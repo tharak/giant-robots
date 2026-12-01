@@ -2,6 +2,7 @@
 //! detail panel. Rendering and input only. Every rule lives in `sim`.
 
 pub mod battle;
+pub mod effects;
 pub mod menu;
 pub mod robot_view;
 pub mod text;
@@ -111,6 +112,7 @@ impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.init_state::<Screen>()
             .init_resource::<Choice>()
+            .init_resource::<effects::Effects>()
             .add_systems(Startup, (setup_camera, setup_palette))
             .add_systems(OnEnter(Screen::Loadout), menu::enter_loadout)
             .add_systems(OnExit(Screen::Loadout), cleanup)
@@ -123,6 +125,8 @@ impl Plugin for GamePlugin {
                     battle::view_controls,
                     battle::input,
                     battle::ai_turn,
+                    effects::collect,
+                    effects::play,
                     battle::check_outcome,
                     battle::sync_visuals,
                     battle::update_text,

@@ -23,7 +23,9 @@ pub fn enter_battle(
     mut commands: Commands,
     choice: Res<super::Choice>,
     palette: Res<Palette>,
+    mut fx: ResMut<super::effects::Effects>,
 ) {
+    fx.reset();
     let mut world = sim::scenario::skirmish_with(choice.seed, Some(choice.preset));
 
     let tiles: Vec<(Hex, Terrain, Biome)> = {
@@ -274,8 +276,9 @@ fn move_group(s: &mut Session, target: Hex) {
 }
 
 /// Plays one rival command per step.
-pub fn ai_turn(time: Res<Time>, mut s: ResMut<Session>) {
-    if s.outcome != Outcome::Ongoing || s.world.resource::<Turn>().side == 0 {
+pub fn ai_turn(time: Res<Time>, mut s: ResMut<Session>, fx: Res<super::effects::Effects>) {
+    // Let the last shot finish playing before the next rival acts.
+    if s.outcome != Outcome::Ongoing || s.world.resource::<Turn>().side == 0 || !fx.active.is_empty() {
         return;
     }
     if !s.ai_timer.tick(time.delta()).just_finished() {
