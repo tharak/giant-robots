@@ -405,11 +405,11 @@ pub fn restart_button(
 
 pub fn update_text(
     mut s: ResMut<Session>,
-    mut readouts: Query<(&Readout, &mut Text)>,
-    mut header: Query<&mut Text, (With<HeaderText>, Without<PanelText>, Without<LogText>, Without<BuildText>)>,
-    mut panel: Query<&mut Text, (With<PanelText>, Without<HeaderText>, Without<LogText>, Without<BuildText>)>,
-    mut log: Query<&mut Text, (With<LogText>, Without<HeaderText>, Without<PanelText>, Without<BuildText>)>,
-    mut build: Query<&mut Text, (With<BuildText>, Without<HeaderText>, Without<PanelText>, Without<LogText>)>,
+    mut readouts: Query<(&Readout, &mut Text), (Without<HeaderText>, Without<PanelText>, Without<LogText>, Without<BuildText>)>,
+    mut header: Query<&mut Text, (With<HeaderText>, Without<PanelText>, Without<LogText>, Without<BuildText>, Without<Readout>)>,
+    mut panel: Query<&mut Text, (With<PanelText>, Without<HeaderText>, Without<LogText>, Without<BuildText>, Without<Readout>)>,
+    mut log: Query<&mut Text, (With<LogText>, Without<HeaderText>, Without<PanelText>, Without<BuildText>, Without<Readout>)>,
+    mut build: Query<&mut Text, (With<BuildText>, Without<HeaderText>, Without<PanelText>, Without<LogText>, Without<Readout>)>,
 ) {
     if !s.is_changed() {
         return;
