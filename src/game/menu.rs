@@ -32,8 +32,12 @@ fn menu_text(choice: &Choice) -> String {
     out
 }
 
-pub fn enter_loadout(mut commands: Commands, choice: Res<Choice>, mut cam: Single<&mut Transform, With<Camera2d>>) {
-    cam.translation = Vec3::ZERO;
+/// Runs on the first frame too, before the camera exists, so it takes the
+/// camera as an optional query rather than a `Single` that would skip the system.
+pub fn enter_loadout(mut commands: Commands, choice: Res<Choice>, mut cams: Query<&mut Transform, With<Camera2d>>) {
+    for mut cam in &mut cams {
+        cam.translation = Vec3::ZERO;
+    }
     commands.spawn((
         Scoped,
         MenuText,

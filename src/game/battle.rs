@@ -22,7 +22,7 @@ pub fn enter_battle(
     mut commands: Commands,
     choice: Res<super::Choice>,
     palette: Res<Palette>,
-    mut cam: Single<&mut Transform, With<Camera2d>>,
+    mut cams: Query<&mut Transform, With<Camera2d>>,
 ) {
     let mut world = sim::scenario::skirmish_with(choice.seed, Some(choice.preset));
 
@@ -49,7 +49,9 @@ pub fn enter_battle(
     }
 
     // Shift the view so the map sits left of the panel.
-    cam.translation = Vec3::new(map_center.x + PANEL_W / 2.0, map_center.y, 0.0);
+    for mut cam in &mut cams {
+        cam.translation = Vec3::new(map_center.x + PANEL_W / 2.0, map_center.y, 0.0);
+    }
 
     commands.insert_resource(Session {
         world,
