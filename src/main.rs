@@ -24,8 +24,19 @@ fn main() {
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin { primary_window: Some(window), ..default() }))
         .add_plugins(GamePlugin)
+        .add_systems(Startup, dev_start)
         .add_systems(Update, hide_splash)
         .run();
+}
+
+/// Developer switch: `GR_START=battle` skips the loadout screen on desktop.
+fn dev_start(mut next: ResMut<NextState<giant_robots::game::Screen>>) {
+    #[cfg(not(target_arch = "wasm32"))]
+    if std::env::var("GR_START").is_ok_and(|v| v == "battle") {
+        next.set(giant_robots::game::Screen::Battle);
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = &mut next;
 }
 
 /// Removes the HTML loading screen once a few frames have rendered.

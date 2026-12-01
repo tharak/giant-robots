@@ -4,6 +4,8 @@
 use bevy::ecs::prelude::*;
 
 use super::parts::{BASE_AP, BASE_MOVE};
+
+/// Faction 0 is the player; 1 and 2 are rivals. Units of [`BANDITS`] belong to no faction.
 use crate::hex::Hex;
 use crate::mapgen::Terrain;
 use crate::voronoi::biomes::Biome;
@@ -64,3 +66,35 @@ pub struct TileTerrain(pub Terrain);
 
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TileBiome(pub Biome);
+
+pub const FACTIONS: u8 = 3;
+pub const BANDITS: u8 = 3;
+
+/// Who holds a tile. `None` is neutral. Lives on every tile entity.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct Owner(pub Option<u8>);
+
+/// A town: a building that holds its province's coins and is needed for the
+/// province to exist. Losing every town of a faction eliminates it.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Town {
+    pub coins: i32,
+}
+
+/// A castle: a building that defends its tile and adds upkeep.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Castle;
+
+/// A bandit camp. Looted coins gather here until they spawn a new bandit.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BanditCamp {
+    pub coins: i32,
+}
+
+/// Set when bandits took this tile's income this turn.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct Looted(pub bool);
+
+/// Index into `PRESETS`: which build a robot was bought as.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Build(pub usize);

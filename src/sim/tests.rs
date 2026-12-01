@@ -7,8 +7,9 @@ fn spec(ids: &[&str], seed: u32) -> RobotSpec {
     let mut rng = Rng::seeded(seed);
     RobotSpec {
         callsign: "Test".into(),
+        build: 0,
         loadout: Loadout::from_ids(ids).unwrap(),
-        pilot: pilot::generate(&mut rng, 0),
+        pilot: Some(pilot::generate(&mut rng, 0)),
     }
 }
 
@@ -30,8 +31,8 @@ fn a_lone_robot_works_on_its_own() {
     let (mut world, r) = bare(vec![(0, Hex::new(0, 0), spec(&["racer_legs", "vulcan"], 3))]);
     let caps = *world.get::<Capabilities>(r[0]).unwrap();
     assert!(caps.move_points > 0 && caps.ap == BASE_AP && caps.sight > 0);
-    // With no enemies and no map, nothing can happen, but nothing should panic.
-    assert_eq!(outcome(&mut world), Outcome::Won(0));
+    // With no towns this faction has already lost, but nothing should panic.
+    assert_eq!(outcome(&mut world), Outcome::Lost);
 }
 
 #[test]

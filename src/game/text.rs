@@ -5,10 +5,13 @@ use bevy::ecs::prelude::*;
 
 use super::Session;
 use crate::sim::combat;
+use crate::sim::parts::{CASTLE_UPKEEP, PRESET_PRICE, PRESET_UPKEEP, PRESETS};
+use crate::sim::territory;
 use crate::sim::{
-    Body, Callsign, Capabilities, CommandError, Condition, Energy, Event, EventLog, Loadout, Pilot, Side, Slot,
-    Status, Turn,
+    BANDITS, Body, Build, Callsign, Capabilities, CommandError, Condition, Energy, Event, EventLog, HexPos, Loadout, Pilot,
+    Side, Slot, Status, Turn,
 };
+use crate::hex::Hex;
 
 pub fn explain(e: CommandError) -> String {
     match e {
@@ -22,7 +25,12 @@ pub fn explain(e: CommandError) -> String {
         CommandError::OutOfRange => "out of weapon range".into(),
         CommandError::OutOfSight => "can't see that far (open the hatch if the head is gone)".into(),
         CommandError::NotEnoughAp { need, have } => format!("needs {need} AP, has {have}"),
-        CommandError::NotEnoughMp => "not enough movement".into(),
+        CommandError::Protected => "too well defended to take".into(),
+        CommandError::NotOwned => "that tile isn't yours".into(),
+        CommandError::NoTown => "no town there".into(),
+        CommandError::Cannot { need, have } => format!("needs {need} coins, has {have}"),
+        CommandError::Occupied => "no free space there".into(),
+        CommandError::NoRoom => "no room for that".into(),
         CommandError::NoPath => "no path there".into(),
         CommandError::Prone => "the robot is down; stand up first (S)".into(),
         CommandError::NotProne => "the robot is already standing".into(),
@@ -53,6 +61,9 @@ pub fn robot_label(world: &World, robot: Entity) -> String {
     if combat::active_pilot(world, robot).is_none() && world.get::<Status>(robot).is_some_and(|s| s.alive) {
         flags.push("NO PILOT");
     }
+    if world.get::<Side>(robot).is_some_and(|s| s.0 == BANDITS) {
+        return format!("BANDIT {}%", (hp * 100.0).round() as i32);
+    }
     let base = format!("{} {}%", name(world, robot), (hp * 100.0).round() as i32);
     if flags.is_empty() { base } else { format!("{base} {}", flags.join(" ")) }
 }
@@ -61,11 +72,50 @@ pub fn header(s: &Session) -> String {
     let turn = s.world.resource::<Turn>();
     let whose = match (s.outcome, turn.side) {
         (crate::sim::Outcome::Ongoing, 0) => "Your turn".to_string(),
-        (crate::sim::Outcome::Ongoing, _) => "Enemy turn".to_string(),
+        (crate::sim::Outcome::Ongoing, side) => format!("Faction {side} is playing"),
         (o, _) => super::outcome_label(o).to_string(),
     };
-    let controls = "Click your robot, then a lit hex to move or a red ring to fire | 1/2 arm  Q aim  O hatch  S stand  D detail  E end turn  Esc deselect";
-    format!("Round {} · {whose}\n{controls}", turn.round)
+    let controls = "Robot: click, then a lit hex to move/capture or a red ring to fire\nZ/X arm  Q aim  O hatch  S stand  C keep  D detail\nTown: click it, then 1 Scout / 2 Assault / 3 Artillery to buy\nE end turn  Esc clear";
+    format!("Round {} | {whose}\n{controls}", turn.round)
+}
+
+/// Side panel for a town: coins, the province it anchors, and what it costs to buy.
+fn town_panel(s: &mut Session, town: Hex) -> String {
+    let world = &mut s.world;
+    let mut lines = vec![format!("Town at {},{}", town.q, town.r)];
+    match territory::province_of(world, town) {
+        Some(p) => {
+            let coins = territory::coins_in(world, &p.towns);
+            let robots = province_robots(world, &p);
+            let castles = p.tiles.iter().filter(|h| territory::is_castle(world, **h)).count() as i32;
+            let upkeep: i32 = robots.iter().map(|(_, u)| *u).sum::<i32>() + castles * CASTLE_UPKEEP;
+            lines.push(format!("Treasury {coins} coins"));
+            lines.push(format!("Province: {} tiles, {} towns", p.tiles.len(), p.towns.len()));
+            lines.push(format!("Income {} a turn, upkeep {} a turn", p.tiles.len(), upkeep));
+            lines.push(format!("Units here: {}, castles: {castles}", robots.len()));
+        }
+        None => lines.push("Not part of a province".into()),
+    }
+    lines.push(String::new());
+    lines.push("Buy here:".into());
+    for (i, (name, _)) in PRESETS.iter().enumerate() {
+        lines.push(format!("  {} {name}: {} coins", i + 1, PRESET_PRICE[i]));
+    }
+    lines.push(String::new());
+    lines.push("Click a unit or an empty tile to leave the town.".into());
+    if !s.message.is_empty() {
+        lines.push(String::new());
+        lines.push(s.message.clone());
+    }
+    lines.join("\n")
+}
+
+fn province_robots(world: &mut World, p: &territory::Province) -> Vec<(Entity, i32)> {
+    let mut q = world.query::<(Entity, &HexPos, &Side, &Status, &Build)>();
+    q.iter(world)
+        .filter(|(_, pos, side, st, _)| st.alive && side.0 == p.owner && p.tiles.binary_search(&pos.0).is_ok())
+        .map(|(e, _, _, _, b)| (e, PRESET_UPKEEP[b.0]))
+        .collect()
 }
 
 fn slot_line(world: &World, robot: Entity, slot: Slot) -> String {
@@ -127,19 +177,22 @@ fn effects(world: &World, robot: Entity) -> Vec<String> {
 
 /// Side panel: the selected robot in brief or in full, or the squad list.
 pub fn panel(s: &mut Session) -> String {
+    if let Some(town) = s.town {
+        return town_panel(s, town);
+    }
     let (selected, detail, arm, aim, message) = (s.selected, s.detail, s.arm, s.aim, s.message.clone());
     let world = &mut s.world;
     let mut lines = Vec::new();
     if let Some(sel) = selected.filter(|e| world.get::<Status>(*e).is_some()) {
         lines.push(format!("{}  ({})", name(world, sel), if world.get::<Side>(sel).map_or(0, |s| s.0) == 0 { "yours" } else { "enemy" }));
         if let Some(p) = combat::active_pilot(world, sel).and_then(|p| world.get::<Pilot>(p)) {
-            lines.push(format!("Pilot {} · {} · health {}/{}", p.name, p.style.name(), p.health, p.max_health));
+            lines.push(format!("Pilot {} | {} | health {}/{}", p.name, p.style.name(), p.health, p.max_health));
         } else {
             lines.push("No pilot: derelict".into());
         }
         let caps = *world.get::<Capabilities>(sel).unwrap();
         let energy = *world.get::<Energy>(sel).unwrap();
-        lines.push(format!("Move {}/{} · AP {}/{} · sight {}", energy.mp.max(0), caps.move_points, energy.ap, caps.ap, caps.sight));
+        lines.push(format!("Move {}/{} | AP {}/{} | sight {}", energy.mp.max(0), caps.move_points, energy.ap, caps.ap, caps.sight));
         let status = world.get::<Status>(sel).unwrap();
         lines.push(format!("Hatch {}", if status.cockpit_open { "open" } else { "closed" }));
         lines.push(format!("Arm {}  aim {}", arm.name(), aim.map_or("any", |a| a.name())));
@@ -158,7 +211,7 @@ pub fn panel(s: &mut Session) -> String {
             lines.extend(fx.into_iter().map(|l| format!("  {l}")));
             if let Some(l) = world.get::<Loadout>(sel) {
                 lines.push(String::new());
-                lines.push(format!("Build: cost {} · weight {}", l.cost(), l.weight()));
+                lines.push(format!("Build: cost {} | weight {}", l.cost(), l.weight()));
             }
         } else {
             for slot in [Slot::Head, Slot::Torso, Slot::LeftArm, Slot::RightArm, Slot::LeftLeg, Slot::RightLeg] {
@@ -226,6 +279,14 @@ fn event_line(world: &World, e: &Event) -> String {
         Event::RobotDestroyed { robot } => format!("{} is wrecked", name(world, *robot)),
         Event::PilotKilled { pilot } => format!("{} dies", world.get::<Pilot>(*pilot).map_or("A pilot".into(), |p| p.name.clone())),
         Event::PilotEjected { pilot } => format!("{} ejects safely", world.get::<Pilot>(*pilot).map_or("A pilot".into(), |p| p.name.clone())),
+        Event::Captured { robot, hex, from } => format!("{} takes {},{} from {}", name(world, *robot), hex.q, hex.r, from.map_or("neutral".to_string(), |f| format!("faction {f}"))),
+        Event::TownCaptured { hex } => format!("A town falls at {},{}", hex.q, hex.r),
+        Event::Looted { hex } => format!("Bandits loot {},{}", hex.q, hex.r),
+        Event::Turned { robot } => format!("{} turns bandit", name(world, *robot)),
+        Event::BanditSpawned { hex } => format!("A bandit camp spawns a bandit at {},{}", hex.q, hex.r),
+        Event::Bought { robot } => format!("{} is bought", name(world, *robot)),
+        Event::CastleBuilt { hex } => format!("A castle goes up at {},{}", hex.q, hex.r),
+        Event::Income { faction, coins } => format!("Faction {faction} earns {coins} coins"),
         Event::TurnEnded { side, round } => format!("-- side {} ends turn {round} --", if *side == 0 { "you" } else { "enemy" }),
     }
 }

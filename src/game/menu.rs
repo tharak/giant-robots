@@ -4,14 +4,14 @@ use bevy::prelude::*;
 
 use super::{Choice, MenuText, Scoped, Screen, Session, outcome_label};
 use crate::sim::combat;
-use crate::sim::{Body, CHASSIS, Loadout, PRESET_BUDGET, PRESETS, Slot, Status, Weapon};
+use crate::sim::{Body, CHASSIS, Loadout, PRESET_PRICE, PRESET_UPKEEP, PRESETS, Slot, Status, Weapon};
 
 fn best_weapon(l: &Loadout) -> Option<Weapon> {
     [Slot::LeftArm, Slot::RightArm].iter().filter_map(|&s| l.weapon(s)).max_by_key(|w| w.damage)
 }
 
 fn menu_text(choice: &Choice) -> String {
-    let mut out = String::from("GIANT ROBOTS\n\nChoose the build your three robots will use:\n\n");
+    let mut out = String::from("GIANT ROBOTS\n\nChoose the build your robots will be bought as:\n\n");
     for (i, (name, ids)) in PRESETS.iter().enumerate() {
         let l = Loadout::from_ids(ids).expect("presets are valid");
         let status = Status { alive: true, prone: false, cockpit_open: false };
@@ -21,14 +21,15 @@ fn menu_text(choice: &Choice) -> String {
         });
         let mark = if i == choice.preset { ">" } else { " " };
         out.push_str(&format!(
-            "{mark} [{}] {name:<10} cost {}/{PRESET_BUDGET}  weight {}  move {}\n      {weapon}\n",
+            "{mark} [{}] {name:<10} price {} coins  upkeep {}/turn  weight {}  move {}\n      {weapon}\n",
             i + 1,
-            l.cost(),
+            PRESET_PRICE[i],
+            PRESET_UPKEEP[i],
             l.weight(),
             caps.move_points,
         ));
     }
-    out.push_str(&format!("\nMap seed {}   R new map\n\nPress 1-3 to pick, Enter to deploy.", choice.seed));
+    out.push_str(&format!("\nYou start with 20 coins in your home town and two robots.\nMap seed {}   R new map\n\nPress 1-3 to pick, Enter to deploy.", choice.seed));
     out
 }
 

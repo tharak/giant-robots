@@ -65,6 +65,8 @@ pub struct Tile {
     pub hex: Hex,
     pub biome: Biome,
     pub terrain: Terrain,
+    /// Voronoi region this hex falls in: the unit of territory.
+    pub region: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -117,7 +119,7 @@ pub fn generate(seed: u32, cols: i32, rows: i32) -> MapData {
         let region = grid.at(x, y) as usize;
         let biome = biomes[region];
         index.insert(hex, tiles.len());
-        tiles.push(Tile { hex, biome, terrain: Terrain::from_biome(biome) });
+        tiles.push(Tile { hex, biome, terrain: Terrain::from_biome(biome), region });
     }
     MapData { seed, tiles, index }
 }

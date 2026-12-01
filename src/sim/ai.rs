@@ -1,13 +1,16 @@
-//! Opponent logic. Each robot follows its pilot's style. The AI only issues
-//! commands the rules accept, so it can drive a whole battle headlessly.
+//! Opponent logic. Each robot follows its pilot's style, and each faction buys
+//! robots and takes ground. The AI only issues commands the rules accept, so it
+//! can drive a whole battle headlessly.
 
 use bevy::ecs::prelude::*;
 
 use super::combat::{self, is_fighter, plan_shot};
 use super::components::*;
-use super::parts::{Body, Condition, Loadout, Slot, Weapon};
+use super::economy;
+use super::parts::{Body, Condition, Loadout, PRESET_PRICE, Slot, Weapon};
 use super::pilot::Style;
-use super::Command;
+use super::politics::Attitudes;
+use super::{Command, territory};
 use crate::hex::Hex;
 
 /// The next useful command for `side`, or `None` when it has nothing more to
@@ -17,6 +20,9 @@ pub fn next_command(world: &mut World, side: u8) -> Option<Command> {
     let enemies = robots_of(world, |s| s != side);
     if enemies.is_empty() {
         return None;
+    }
+    if let Some(c) = buy_if_able(world, side) {
+        return Some(c);
     }
     for robot in robots {
         if !is_fighter(world, robot) {
@@ -45,6 +51,28 @@ fn robots_of(world: &mut World, keep: impl Fn(u8) -> bool) -> Vec<Entity> {
     out
 }
 
+/// Buys the strongest robot the faction's towns can afford, while it has few.
+fn buy_if_able(world: &mut World, side: u8) -> Option<Command> {
+    let alive = robots_of(world, |s| s == side).len();
+    if alive >= 5 {
+        return None;
+    }
+    let mut towns: Vec<Hex> = {
+        let mut q = world.query::<(&HexPos, &Town)>();
+        q.iter(world).map(|(p, _)| p.0).collect()
+    };
+    towns.retain(|h| territory::owner_at(world, *h) == Some(side));
+    towns.sort();
+    for town in towns {
+        let have = economy::treasury_at(world, town);
+        let preset = if have >= PRESET_PRICE[1] as i32 + 2 { 1 } else { 0 };
+        if have >= PRESET_PRICE[preset] as i32 && economy::buy_spot(world, town).is_some() {
+            return Some(Command::Buy { town, preset });
+        }
+    }
+    None
+}
+
 fn open_hatch_if_blind(world: &World, robot: Entity) -> Option<Command> {
     let caps = *world.get::<Capabilities>(robot)?;
     let status = *world.get::<Status>(robot)?;
@@ -60,16 +88,27 @@ fn stand_if_able(world: &World, robot: Entity) -> Option<Command> {
     (status.prone && energy.ap >= 2 && !both_legs_gone).then_some(Command::StandUp(robot))
 }
 
+/// How much this faction wants to shoot `target`: hostile rivals are preferred.
+fn grudge_bonus(world: &World, side: u8, target: Entity) -> i32 {
+    let target_side = world.get::<Side>(target).map_or(BANDITS, |s| s.0);
+    if target_side >= FACTIONS {
+        return 0;
+    }
+    let attitudes = world.get_resource::<Attitudes>().cloned().unwrap_or_default();
+    -attitudes.of(side, target_side) / 10
+}
+
 /// The highest-value shot this robot can take now.
 fn best_shot(world: &World, robot: Entity, enemies: &[Entity]) -> Option<Command> {
     let from = world.get::<HexPos>(robot)?.0;
+    let side = world.get::<Side>(robot)?.0;
     let mut best: Option<(i32, Command)> = None;
     for arm in [Slot::LeftArm, Slot::RightArm] {
         for &target in enemies {
             let Ok(plan) = plan_shot(world, robot, target, arm, None) else { continue };
             let dist = from.distance(world.get::<HexPos>(target).unwrap().0);
-            // Expected damage first, nearer targets as the tie-break.
-            let score = plan.weapon.damage * plan.chance / 100 * 10 - dist;
+            // Expected damage first, nearer and hated targets next.
+            let score = plan.weapon.damage * plan.chance / 100 * 10 - dist + grudge_bonus(world, side, target);
             if best.is_none_or(|(s, _)| score > s) {
                 best = Some((score, Command::Attack { attacker: robot, target, arm, aim: None }));
             }
@@ -78,19 +117,21 @@ fn best_shot(world: &World, robot: Entity, enemies: &[Entity]) -> Option<Command
     best.map(|(_, c)| c)
 }
 
-/// Moves toward the nearest enemy as far as the style wants. Returns `None`
-/// when no better hex is in reach.
+/// Moves toward the nearest enemy as far as the style wants, and takes ground
+/// when it can. Returns `None` when no better hex is in reach.
 fn reposition(world: &mut World, robot: Entity, enemies: &[Entity]) -> Option<Command> {
     let energy = *world.get::<Energy>(robot)?;
     if energy.mp <= 0 || world.get::<Status>(robot)?.prone {
         return None;
     }
     let from = world.get::<HexPos>(robot)?.0;
+    let side = world.get::<Side>(robot)?.0;
     let target = enemies.iter().copied().min_by_key(|&e| from.distance(world.get::<HexPos>(e).unwrap().0))?;
     let target_pos = world.get::<HexPos>(target)?.0;
     let style = combat::style_of(world, robot)?;
     let loadout = *world.get::<Loadout>(robot)?;
     let hp = world.get::<Body>(robot)?.hp_ratio();
+
     // Range the robot wants to fight at, from the weapons it actually has.
     let weapons: Vec<Weapon> = [Slot::LeftArm, Slot::RightArm].iter().filter_map(|&s| loadout.weapon(s)).collect();
     let min_range = weapons.iter().map(|w| w.min_range).max().unwrap_or(1);
@@ -115,10 +156,18 @@ fn reposition(world: &mut World, robot: Entity, enemies: &[Entity]) -> Option<Co
 
     let here = score(from, 0);
     let reach = combat::reachable(world, robot);
-    let best = reach
-        .iter()
-        .filter(|(h, _)| **h != from)
-        .map(|(h, c)| (score(*h, *c), *h))
-        .min()?;
-    (best.0 < here).then_some(Command::Move { robot, to: best.1 })
+    let mut best: Option<(i32, Hex)> = None;
+    for (&h, &c) in &reach {
+        if h == from {
+            continue;
+        }
+        // Taking ground is worth a lot: it is how the faction grows.
+        let capture_bonus = if territory::owner_at(world, h) == Some(side) { 0 } else { -5000 };
+        let s = score(h, c) + capture_bonus;
+        if best.is_none_or(|(bs, bh)| (s, h) < (bs, bh)) {
+            best = Some((s, h));
+        }
+    }
+    let (s, to) = best?;
+    (s < here).then_some(Command::Move { robot, to })
 }

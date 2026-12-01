@@ -9,6 +9,17 @@ use bevy::ecs::prelude::Component;
 pub const BASE_MOVE: i32 = 4;
 pub const BASE_AP: i32 = 3;
 pub const PRESET_BUDGET: u32 = 30;
+/// Coins to buy each preset at a town, and its upkeep and strength per turn.
+/// Indexed like [`PRESETS`].
+pub const PRESET_PRICE: [u32; 3] = [8, 10, 12];
+pub const PRESET_UPKEEP: [i32; 3] = [1, 2, 3];
+pub const PRESET_STRENGTH: [i32; 3] = [1, 2, 3];
+/// Defence a town and a castle add to the tile they stand on, and beside it.
+pub const TOWN_STRENGTH: i32 = 1;
+pub const CASTLE_STRENGTH: i32 = 2;
+/// Coins to raise a castle, and its upkeep per turn.
+pub const CASTLE_PRICE: u32 = 6;
+pub const CASTLE_UPKEEP: i32 = 1;
 /// Weight a chassis carries for free. Each further 6 costs one move point.
 pub const FREE_WEIGHT: i32 = 8;
 

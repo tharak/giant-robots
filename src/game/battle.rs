@@ -1,21 +1,18 @@
 //! The battle view: draws the sim, turns clicks and keys into commands, and
-//! runs the enemy's turn at a readable pace.
+//! runs the rivals' turns at a readable pace.
 
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use super::text;
-use super::{
-    HeaderText, LogText, PANEL_W, PanelText, Palette, Scoped, Screen, Session, Visual, ZOOM, biome_index, world_pos,
-};
+use super::{HeaderText, LogText, PANEL_W, PanelText, Palette, Scoped, Screen, Session, Visual, ZOOM, biome_index, world_pos};
 use crate::hex::Hex;
-use crate::mapgen::HEX_SIZE;
+use crate::mapgen::{HEX_SIZE, Terrain};
 use crate::sim::combat::{self, plan_shot};
-use crate::mapgen::Terrain;
-use crate::sim::{self, Command, HexPos, Outcome, Side, Slot, Status, TileBiome, TileTerrain, Turn};
+use crate::sim::{self, BANDITS, BanditCamp, Castle, Command, HexPos, Outcome, Owner, Side, Slot, Status, Town, TileBiome, TileTerrain, Turn, territory};
 use crate::voronoi::biomes::Biome;
 
-/// Seconds between enemy actions, so the player can follow them.
+/// Seconds between rival actions, so the player can follow them.
 const AI_STEP: f32 = 0.35;
 
 pub fn enter_battle(
@@ -56,6 +53,7 @@ pub fn enter_battle(
     commands.insert_resource(Session {
         world,
         selected: None,
+        town: None,
         detail: false,
         arm: Slot::LeftArm,
         aim: None,
@@ -148,6 +146,7 @@ pub fn input(
 
     if keys.just_pressed(KeyCode::KeyE) {
         s.selected = None;
+        s.town = None;
         act(s, Command::EndTurn);
         return;
     }
@@ -155,11 +154,11 @@ pub fn input(
         s.detail = !s.detail;
         s.dirty = true;
     }
-    if keys.just_pressed(KeyCode::Digit1) {
+    if keys.just_pressed(KeyCode::KeyZ) {
         s.arm = Slot::LeftArm;
         s.dirty = true;
     }
-    if keys.just_pressed(KeyCode::Digit2) {
+    if keys.just_pressed(KeyCode::KeyX) {
         s.arm = Slot::RightArm;
         s.dirty = true;
     }
@@ -169,7 +168,15 @@ pub fn input(
     }
     if keys.just_pressed(KeyCode::Escape) {
         s.selected = None;
+        s.town = None;
         s.dirty = true;
+    }
+    if let Some(town) = s.town {
+        for (key, preset) in [(KeyCode::Digit1, 0), (KeyCode::Digit2, 1), (KeyCode::Digit3, 2)] {
+            if keys.just_pressed(key) {
+                act(s, Command::Buy { town, preset });
+            }
+        }
     }
     if let Some(sel) = s.selected {
         if keys.just_pressed(KeyCode::KeyO) {
@@ -178,6 +185,12 @@ pub fn input(
         }
         if keys.just_pressed(KeyCode::KeyS) {
             act(s, Command::StandUp(sel));
+        }
+        if keys.just_pressed(KeyCode::KeyC) {
+            let at = s.world.get::<HexPos>(sel).map(|p| p.0);
+            if let Some(at) = at {
+                act(s, Command::BuildCastle { at });
+            }
         }
     }
 
@@ -204,6 +217,7 @@ fn click(s: &mut Session, cursor: Vec2, window: Vec2) {
     match (s.selected, occupant) {
         (_, Some(r)) if mine(&s.world, r) => {
             s.selected = Some(r);
+            s.town = None;
             s.dirty = true;
         }
         (Some(sel), Some(target)) if owner(&s.world, target) != 0 => {
@@ -213,23 +227,30 @@ fn click(s: &mut Session, cursor: Vec2, window: Vec2) {
         (Some(sel), None) if combat::reachable(&mut s.world, sel).contains_key(&hex) => {
             act(s, Command::Move { robot: sel, to: hex });
         }
+        (_, None) if territory::is_town(&s.world, hex) && territory::owner_at(&s.world, hex) == Some(0) => {
+            s.selected = None;
+            s.town = Some(hex);
+            s.dirty = true;
+        }
         _ => {
             s.selected = None;
+            s.town = None;
             s.dirty = true;
         }
     }
 }
 
-/// Plays one enemy command per step.
+/// Plays one rival command per step.
 pub fn ai_turn(time: Res<Time>, mut s: ResMut<Session>) {
-    if s.outcome != Outcome::Ongoing || s.world.resource::<Turn>().side != 1 {
+    if s.outcome != Outcome::Ongoing || s.world.resource::<Turn>().side == 0 {
         return;
     }
     if !s.ai_timer.tick(time.delta()).just_finished() {
         return;
     }
     let s = &mut *s;
-    let cmd = sim::ai::next_command(&mut s.world, 1).unwrap_or(Command::EndTurn);
+    let side = s.world.resource::<Turn>().side;
+    let cmd = sim::ai::next_command(&mut s.world, side).unwrap_or(Command::EndTurn);
     act(s, cmd);
 }
 
@@ -244,13 +265,8 @@ pub fn check_outcome(mut s: ResMut<Session>, mut next: ResMut<NextState<Screen>>
     }
 }
 
-/// Redraws the robots, highlights and rings after any change to the sim.
-pub fn sync_visuals(
-    mut commands: Commands,
-    mut s: ResMut<Session>,
-    palette: Res<Palette>,
-    old: Query<Entity, With<Visual>>,
-) {
+/// Redraws the map overlays, robots and labels after any change to the sim.
+pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res<Palette>, old: Query<Entity, With<Visual>>) {
     if !s.dirty {
         return;
     }
@@ -262,20 +278,73 @@ pub fn sync_visuals(
     // Read the overlay inputs before borrowing the world.
     let on_turn = player_turn(&s);
     let selected = s.selected.filter(|_| on_turn);
+    let town = s.town;
     let arm = s.arm;
     let aim = s.aim;
     let world = &mut s.world;
+
+    // Territory: tint owned tiles, and mark towns, camps and castles.
+    let tiles: Vec<(Hex, Option<u8>, bool, bool, bool)> = {
+        let mut q = world.query::<(&HexPos, &Owner, Option<&Town>, Option<&BanditCamp>, Option<&Castle>)>();
+        q.iter(world).map(|(p, o, t, c, k)| (p.0, o.0, t.is_some(), c.is_some(), k.is_some())).collect()
+    };
+    for (hex, owner, is_town, is_camp, is_castle) in &tiles {
+        let p = world_pos(*hex);
+        if let Some(f) = owner {
+            commands.spawn((Scoped, Visual, Mesh2d(palette.hex.clone()), MeshMaterial2d(palette.tint[*f as usize].clone()), Transform::from_xyz(p.x, p.y, 0.2)));
+        }
+        if *is_town {
+            let coins = territory::tile_entity(world, *hex).and_then(|t| world.get::<Town>(t)).map_or(0, |t| t.coins);
+            let mat = owner.map_or(palette.neutral.clone(), |f| palette.faction[f as usize].clone());
+            commands.spawn((Scoped, Visual, Mesh2d(palette.ring.clone()), MeshMaterial2d(mat), Transform::from_xyz(p.x, p.y, 0.9)));
+            commands.spawn((
+                Scoped,
+                Visual,
+                Text2d::new(format!("TOWN {coins}g")),
+                TextFont::from_font_size(9.0),
+                TextColor(Color::WHITE),
+                Transform::from_xyz(p.x, p.y + HEX_SIZE * ZOOM * 0.75, 3.0),
+            ));
+        }
+        if *is_camp {
+            let coins = territory::tile_entity(world, *hex).and_then(|t| world.get::<BanditCamp>(t)).map_or(0, |c| c.coins);
+            commands.spawn((Scoped, Visual, Mesh2d(palette.ring.clone()), MeshMaterial2d(palette.camp.clone()), Transform::from_xyz(p.x, p.y, 0.9)));
+            commands.spawn((
+                Scoped,
+                Visual,
+                Text2d::new(format!("CAMP {coins}")),
+                TextFont::from_font_size(9.0),
+                TextColor(Color::srgb(0.8, 0.6, 0.9)),
+                Transform::from_xyz(p.x, p.y + HEX_SIZE * ZOOM * 0.75, 3.0),
+            ));
+        }
+        if *is_castle {
+            commands.spawn((
+                Scoped,
+                Visual,
+                Text2d::new("KEEP"),
+                TextFont::from_font_size(9.0),
+                TextColor(Color::WHITE),
+                Transform::from_xyz(p.x, p.y + HEX_SIZE * ZOOM * 0.75, 3.0),
+            ));
+        }
+    }
+    if let Some(t) = town {
+        let p = world_pos(t);
+        commands.spawn((Scoped, Visual, Mesh2d(palette.ring.clone()), MeshMaterial2d(palette.select.clone()), Transform::from_xyz(p.x, p.y, 2.0)));
+    }
+
+    // Movement and attack overlays for the selected robot, on the player's turn.
     let robots: Vec<(Entity, Hex, u8, bool)> = {
         let mut q = world.query::<(Entity, &HexPos, &Side, &Status)>();
         q.iter(world).map(|(e, p, side, st)| (e, p.0, side.0, st.alive)).collect()
     };
-
-    // Movement and attack overlays for the selected robot, on the player's turn.
     if let Some(sel) = selected {
         let here = world.get::<HexPos>(sel).map(|p| p.0);
         for hex in combat::reachable(world, sel).keys() {
             if Some(*hex) != here {
-                commands.spawn((Scoped, Visual, Mesh2d(palette.hex.clone()), MeshMaterial2d(palette.reach.clone()), Transform::from_xyz(world_pos(*hex).x, world_pos(*hex).y, 0.5)));
+                let p = world_pos(*hex);
+                commands.spawn((Scoped, Visual, Mesh2d(palette.hex.clone()), MeshMaterial2d(palette.reach.clone()), Transform::from_xyz(p.x, p.y, 0.5)));
             }
         }
         for (e, hex, side, alive) in &robots {
@@ -289,12 +358,12 @@ pub fn sync_visuals(
     for (e, hex, side, alive) in robots {
         let p = world_pos(hex);
         let fighting = combat::is_fighter(world, e);
-        let color = if !alive || !fighting {
+        let color = if !alive || (!fighting && side != BANDITS) {
             palette.wreck.clone()
-        } else if side == 0 {
-            palette.player.clone()
+        } else if side == BANDITS {
+            palette.bandit.clone()
         } else {
-            palette.enemy.clone()
+            palette.faction[side as usize].clone()
         };
         commands.spawn((Scoped, Visual, Mesh2d(palette.disc.clone()), MeshMaterial2d(color), Transform::from_xyz(p.x, p.y, 1.0)));
         commands.spawn((

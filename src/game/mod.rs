@@ -44,6 +44,8 @@ impl Default for Choice {
 pub struct Session {
     pub world: World,
     pub selected: Option<Entity>,
+    /// A town the player has clicked: buy robots there.
+    pub town: Option<Hex>,
     pub detail: bool,
     pub arm: Slot,
     pub aim: Option<Slot>,
@@ -62,8 +64,12 @@ pub struct Palette {
     pub disc: Handle<Mesh>,
     pub ring: Handle<Mesh>,
     pub biome: [Handle<ColorMaterial>; 6],
-    pub player: Handle<ColorMaterial>,
-    pub enemy: Handle<ColorMaterial>,
+    /// Robot and tile colours per faction: 0 is the player, 1 and 2 are rivals.
+    pub faction: [Handle<ColorMaterial>; 3],
+    pub tint: [Handle<ColorMaterial>; 3],
+    pub neutral: Handle<ColorMaterial>,
+    pub bandit: Handle<ColorMaterial>,
+    pub camp: Handle<ColorMaterial>,
     pub wreck: Handle<ColorMaterial>,
     pub reach: Handle<ColorMaterial>,
     pub select: Handle<ColorMaterial>,
@@ -164,8 +170,19 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
         disc: meshes.add(Circle::new(r * 0.55)),
         ring: meshes.add(Annulus::new(r * 0.6, r * 0.7)),
         biome: biome.try_into().unwrap_or_else(|_| unreachable!("six biomes")),
-        player: mats.add(ColorMaterial::from_color(Color::srgb(0.25, 0.6, 1.0))),
-        enemy: mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.35, 0.3))),
+        faction: [
+            mats.add(ColorMaterial::from_color(Color::srgb(0.25, 0.6, 1.0))),
+            mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.35, 0.3))),
+            mats.add(ColorMaterial::from_color(Color::srgb(0.45, 0.85, 0.35))),
+        ],
+        tint: [
+            mats.add(ColorMaterial::from_color(Color::srgba(0.25, 0.6, 1.0, 0.28))),
+            mats.add(ColorMaterial::from_color(Color::srgba(1.0, 0.35, 0.3, 0.28))),
+            mats.add(ColorMaterial::from_color(Color::srgba(0.45, 0.85, 0.35, 0.28))),
+        ],
+        neutral: mats.add(ColorMaterial::from_color(Color::srgb(0.85, 0.85, 0.85))),
+        bandit: mats.add(ColorMaterial::from_color(Color::srgb(0.7, 0.35, 0.85))),
+        camp: mats.add(ColorMaterial::from_color(Color::srgb(0.5, 0.2, 0.6))),
         wreck: mats.add(ColorMaterial::from_color(Color::srgb(0.35, 0.35, 0.38))),
         reach: mats.add(ColorMaterial::from_color(Color::srgba(0.4, 1.0, 0.9, 0.35))),
         select: mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.95, 0.3))),
@@ -192,7 +209,7 @@ pub fn outcome_label(o: Outcome) -> &'static str {
     match o {
         Outcome::Ongoing => "Ongoing",
         Outcome::Won(0) => "Victory",
-        Outcome::Won(_) => "Defeat",
+        Outcome::Won(_) | Outcome::Lost => "Defeat",
         Outcome::Draw => "Draw",
     }
 }

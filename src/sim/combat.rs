@@ -9,7 +9,7 @@ use super::components::*;
 use super::parts::{Body, Condition, FREE_WEIGHT, Loadout, Slot, Weapon};
 use super::pilot::{Pilot, Style};
 use super::rng::Rng;
-use super::{CommandError, Event, EventLog, TileIndex, Turn};
+use super::{CommandError, Event, EventLog, TileIndex, Turn, politics, territory};
 use crate::hex::{Hex, costs_from, find_path};
 use crate::mapgen::Terrain;
 
@@ -123,19 +123,24 @@ pub fn move_robot(world: &mut World, robot: Entity, to: Hex) -> Result<Vec<Event
     if from == to {
         return Ok(Vec::new());
     }
+    let side = world.get::<Side>(robot).unwrap().0;
     let mp = world.get::<Energy>(robot).unwrap().mp.max(0) as u32;
     let occupied = occupied_except(world, robot);
+    // Own ground is open; any other hex can only be the final step, where it is captured.
     let path = {
         let w: &World = world;
         find_path(from, to, mp, |h| {
             if occupied.contains(&h) {
-                None
-            } else {
-                terrain_at(w, h).and_then(|t| t.move_cost())
+                return None;
             }
+            if h != to && territory::owner_at(w, h) != Some(side) {
+                return None;
+            }
+            terrain_at(w, h).and_then(|t| t.move_cost())
         })
     }
     .ok_or(CommandError::NoPath)?;
+    territory::can_capture(world, robot, to)?;
 
     let cost: u32 = path.iter().skip(1).filter_map(|h| terrain_at(world, *h).and_then(|t| t.move_cost())).sum();
     {
@@ -144,7 +149,22 @@ pub fn move_robot(world: &mut World, robot: Entity, to: Hex) -> Result<Vec<Event
         energy.moved = true;
     }
     world.get_mut::<HexPos>(robot).unwrap().0 = to;
-    Ok(vec![Event::Moved { robot, to }])
+
+    let mut events = vec![Event::Moved { robot, to }];
+    let from_owner = territory::owner_at(world, to);
+    if from_owner != Some(side) {
+        territory::set_owner(world, to, Some(side));
+        events.push(Event::Captured { robot, hex: to, from: from_owner });
+        if territory::is_town(world, to) {
+            events.push(Event::TownCaptured { hex: to });
+        }
+        if let Some(victim) = from_owner {
+            politics::grudge(world, victim, side);
+        }
+        // Taking ground ends the move.
+        world.get_mut::<Energy>(robot).unwrap().mp = 0;
+    }
+    Ok(events)
 }
 
 pub fn set_cockpit(world: &mut World, robot: Entity, open: bool) -> Result<Vec<Event>, CommandError> {
@@ -356,15 +376,39 @@ fn eject_pilot(world: &mut World, robot: Entity, events: &mut Vec<Event>) {
     }
 }
 
-/// Hexes a robot can reach this turn with its remaining movement points.
+/// Hexes a robot can reach this turn: own ground it can walk across, plus
+/// any ground it is strong enough to capture as the last step.
 pub fn reachable(world: &mut World, robot: Entity) -> std::collections::BTreeMap<Hex, u32> {
     let from = world.get::<HexPos>(robot).unwrap().0;
+    let side = world.get::<Side>(robot).unwrap().0;
     let mp = world.get::<Energy>(robot).unwrap().mp.max(0) as u32;
     let occupied = occupied_except(world, robot);
-    let w: &World = world;
-    costs_from(from, mp, |h| {
-        if occupied.contains(&h) { None } else { terrain_at(w, h).and_then(|t| t.move_cost()) }
-    })
+    let inner = {
+        let w: &World = world;
+        costs_from(from, mp, |h| {
+            if occupied.contains(&h) || territory::owner_at(w, h) != Some(side) {
+                None
+            } else {
+                terrain_at(w, h).and_then(|t| t.move_cost())
+            }
+        })
+    };
+    let mut out = inner.clone();
+    for (&h, &c) in &inner {
+        for n in h.neighbors() {
+            if inner.contains_key(&n) || occupied.contains(&n) {
+                continue;
+            }
+            let Some(step) = terrain_at(world, n).and_then(|t| t.move_cost()) else { continue };
+            let total = c + step;
+            if total > mp || territory::can_capture(world, robot, n).is_err() {
+                continue;
+            }
+            let best = out.entry(n).or_insert(total);
+            *best = (*best).min(total);
+        }
+    }
+    out
 }
 
 /// Records events into the log, the way every command does.
