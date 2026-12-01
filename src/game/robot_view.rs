@@ -64,6 +64,7 @@ fn condition_colour(c: Condition, dead: bool) -> Color {
 pub fn draw_robots(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let s = s.bypass_change_detection();
     let selected = s.selected;
+    let group = s.group.clone();
     let world = &mut s.world;
     let robots: Vec<(Entity, Hex, u8, bool, Body)> = {
         let mut q = world.query::<(Entity, &HexPos, &Side, &Status, &Body)>();
@@ -95,7 +96,7 @@ pub fn draw_robots(mut s: ResMut<Session>, mut gizmos: Gizmos) {
                 gizmos.line_2d(centre + c, centre + d, colour);
             }
         }
-        if selected == Some(robot) {
+        if selected == Some(robot) || group.contains(&robot) {
             gizmos.circle_2d(Isometry2d::from_translation(centre), HEX_SIZE * ZOOM * 0.8, Color::srgb(1.0, 0.95, 0.3));
         }
     }

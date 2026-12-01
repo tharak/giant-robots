@@ -50,6 +50,8 @@ impl Default for Choice {
 pub struct Session {
     pub world: World,
     pub selected: Option<Entity>,
+    /// Units moved together as a formation. The selected unit is its last member.
+    pub group: Vec<Entity>,
     /// A town the player has clicked: buy robots there.
     pub town: Option<Hex>,
     /// The hex under the cursor, if it is over the map.
@@ -81,6 +83,7 @@ pub struct Palette {
     pub reach: Handle<ColorMaterial>,
     pub select: Handle<ColorMaterial>,
     pub target: Handle<ColorMaterial>,
+    pub ghost: Handle<ColorMaterial>,
 }
 
 /// Anything created for the current screen. Removed when the screen ends.
@@ -193,6 +196,7 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
         reach: mats.add(ColorMaterial::from_color(Color::srgba(0.4, 1.0, 0.9, 0.35))),
         select: mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.95, 0.3))),
         target: mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.2, 0.2))),
+        ghost: mats.add(ColorMaterial::from_color(Color::srgba(1.0, 1.0, 1.0, 0.22))),
     };
     commands.insert_resource(palette);
 }

@@ -51,6 +51,7 @@ pub fn enter_battle(
     commands.insert_resource(Session {
         world,
         selected: None,
+        group: Vec::new(),
         town: None,
         hover: None,
         scale: DEFAULT_VIEW_SCALE,
@@ -146,6 +147,7 @@ pub fn input(
 
     if keys.just_pressed(KeyCode::KeyE) {
         s.selected = None;
+        s.group.clear();
         s.town = None;
         act(s, Command::EndTurn);
         return;
@@ -168,6 +170,7 @@ pub fn input(
     }
     if keys.just_pressed(KeyCode::Escape) {
         s.selected = None;
+        s.group.clear();
         s.town = None;
         s.dirty = true;
     }
@@ -198,8 +201,9 @@ pub fn input(
         && let Some(cursor) = window.cursor_position()
     {
         let size = Vec2::new(window.width(), window.height());
+        let shift = keys.pressed(KeyCode::ShiftLeft) || keys.pressed(KeyCode::ShiftRight);
         if cursor.x < size.x - PANEL_W {
-            click(s, cursor, size);
+            click(s, cursor, size, shift);
         }
     }
 }
@@ -210,34 +214,63 @@ fn next_aim(aim: Option<Slot>) -> Option<Slot> {
     order[(i + 1) % order.len()]
 }
 
-fn click(s: &mut Session, cursor: Vec2, window: Vec2) {
+fn click(s: &mut Session, cursor: Vec2, window: Vec2, shift: bool) {
     let hex = super::hex_at_cursor(s, cursor, window);
     let occupant = robot_at(&mut s.world, hex);
     let mine = |w: &World, r: Entity| owner(w, r) == 0 && combat::is_fighter(w, r);
-    match (s.selected, occupant) {
-        (_, Some(r)) if mine(&s.world, r) => {
+    match occupant {
+        Some(r) if mine(&s.world, r) => {
+            if shift {
+                match s.group.iter().position(|g| *g == r) {
+                    Some(i) => {
+                        s.group.remove(i);
+                    }
+                    None => s.group.push(r),
+                }
+            } else {
+                s.group = vec![r];
+            }
             s.selected = Some(r);
             s.town = None;
-            s.dirty = true;
         }
-        (Some(sel), Some(target)) if owner(&s.world, target) != 0 => {
-            let (arm, aim) = (s.arm, s.aim);
-            act(s, Command::Attack { attacker: sel, target, arm, aim });
+        Some(target) if owner(&s.world, target) != 0 && s.selected.is_some() => {
+            let (attacker, arm, aim) = (s.selected.unwrap(), s.arm, s.aim);
+            act(s, Command::Attack { attacker, target, arm, aim });
         }
-        (Some(sel), None) if combat::reachable(&mut s.world, sel).contains_key(&hex) => {
-            act(s, Command::Move { robot: sel, to: hex });
-        }
-        (_, None) if territory::is_town(&s.world, hex) && territory::owner_at(&s.world, hex) == Some(0) => {
+        None if !s.group.is_empty() => move_group(s, hex),
+        None if territory::is_town(&s.world, hex) && territory::owner_at(&s.world, hex) == Some(0) => {
             s.selected = None;
+            s.group.clear();
             s.town = Some(hex);
-            s.dirty = true;
         }
         _ => {
             s.selected = None;
+            s.group.clear();
             s.town = None;
-            s.dirty = true;
         }
     }
+    s.dirty = true;
+}
+
+/// Moves the group in formation onto `target`, each unit taking its planned hex.
+fn move_group(s: &mut Session, target: Hex) {
+    let group = s.group.clone();
+    let plan = sim::formation::plan(&mut s.world, &group, target);
+    if plan.is_empty() {
+        s.message = "No unit in the group can get there.".into();
+        return;
+    }
+    let (mut moved, mut blocked) = (0, 0);
+    for (robot, to) in plan {
+        if s.world.get::<HexPos>(robot).map(|p| p.0) == Some(to) {
+            continue;
+        }
+        match sim::apply_command(&mut s.world, Command::Move { robot, to }) {
+            Ok(()) => moved += 1,
+            Err(_) => blocked += 1,
+        }
+    }
+    s.message = if blocked > 0 { format!("{moved} moved, {blocked} blocked") } else { format!("{moved} moved") };
 }
 
 /// Plays one rival command per step.
@@ -276,6 +309,7 @@ pub fn view_controls(
     let scale = scale.clamp(MIN_VIEW_SCALE, MAX_VIEW_SCALE);
     if scale != s.scale {
         s.scale = scale;
+        s.dirty = true;
     }
 
     let hover = window
@@ -284,6 +318,7 @@ pub fn view_controls(
         .map(|c| super::hex_at_cursor(&s, c, size));
     if hover != s.hover {
         s.hover = hover;
+        s.dirty = true;
     }
 
     let centre = camera_centre(&s);
@@ -319,10 +354,22 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     // Read the overlay inputs before borrowing the world.
     let on_turn = player_turn(&s);
     let selected = s.selected.filter(|_| on_turn);
+    let group = if on_turn { s.group.clone() } else { Vec::new() };
+    let hover = s.hover;
     let town = s.town;
     let arm = s.arm;
     let aim = s.aim;
     let world = &mut s.world;
+
+    // Where the group would stop if it moved onto the hovered hex.
+    let preview = match hover {
+        Some(h) if !group.is_empty() => sim::formation::plan(world, &group, h),
+        _ => Vec::new(),
+    };
+    for (_, to) in &preview {
+        let p = world_pos(*to);
+        commands.spawn((Scoped, Visual, Mesh2d(palette.hex.clone()), MeshMaterial2d(palette.ghost.clone()), Transform::from_xyz(p.x, p.y, 0.7)));
+    }
 
     // Territory: tint owned tiles, and mark towns, camps and castles.
     let tiles: Vec<(Hex, Option<u8>, bool, bool, bool)> = {

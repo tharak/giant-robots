@@ -70,6 +70,11 @@ impl Hex {
         Hex { q: rx as i32, r: rz as i32 }
     }
 
+    /// The hex nearest to fractional axial coordinates.
+    pub fn round_frac(q: f32, r: f32) -> Hex {
+        Hex::round_axial(q, r)
+    }
+
     /// Every hex within `radius` steps of `self`, including `self`.
     pub fn within(self, radius: i32) -> Vec<Hex> {
         let mut out = Vec::new();

@@ -219,3 +219,24 @@ fn the_same_seed_gives_the_same_fight() {
     let mut b = b;
     assert_eq!(play_out(&mut a), play_out(&mut b));
 }
+
+#[test]
+fn a_group_gets_a_distinct_stop_for_each_unit() {
+    let mut world = empty_world();
+    let (home, _) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    let spots: Vec<Hex> = home.within(1).into_iter().filter(|h| *h != home && land(&world, *h)).take(3).collect();
+    for h in &spots {
+        owned(&mut world, *h, 0);
+    }
+    let units: Vec<Entity> = spots.iter().enumerate().map(|(i, h)| robot(&mut world, 0, *h, 0, 30 + i as u32)).collect();
+    for u in &units {
+        world.get_mut::<Energy>(*u).unwrap().mp = 10;
+    }
+    let plan = crate::sim::formation::plan(&mut world, &units, home.add(Hex::new(3, 0)));
+    assert_eq!(plan.len(), 3, "every unit can move");
+    let mut stops: Vec<Hex> = plan.iter().map(|p| p.1).collect();
+    stops.sort();
+    stops.dedup();
+    assert_eq!(stops.len(), 3, "no two units share a stop");
+}

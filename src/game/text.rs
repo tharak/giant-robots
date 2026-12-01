@@ -220,11 +220,16 @@ pub fn panel(s: &mut Session) -> String {
         None => (s.selected, s.detail),
     };
     let tile = s.hover.map(|h| tile_line(&s.world, h));
+    let group = s.group.len();
     let (arm, aim, message) = (s.arm, s.aim, s.message.clone());
     let world = &mut s.world;
     let mut lines = Vec::new();
     if let Some(tile) = tile {
         lines.push(tile);
+        lines.push(String::new());
+    }
+    if group > 1 {
+        lines.push(format!("Group: {group} units. Click an empty hex to move in formation."));
         lines.push(String::new());
     }
     if let Some(sel) = robot.filter(|e| world.get::<Status>(*e).is_some()) {

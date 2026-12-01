@@ -7,6 +7,7 @@ pub mod bandits;
 pub mod combat;
 pub mod components;
 pub mod economy;
+pub mod formation;
 pub mod parts;
 pub mod pilot;
 pub mod politics;
