@@ -15,7 +15,7 @@ use crate::sim::{Outcome, Tier};
 /// Sim pixels drawn per hex size unit; the view scale is applied on top.
 pub const ZOOM: f32 = 1.3;
 /// World units per screen pixel at the start. Above 1 draws the map smaller.
-pub const DEFAULT_VIEW_SCALE: f32 = 1.0;
+pub const DEFAULT_VIEW_SCALE: f32 = 0.9;
 pub const MIN_VIEW_SCALE: f32 = 0.6;
 pub const MAX_VIEW_SCALE: f32 = 4.0;
 /// Width of the right-hand panel, in screen pixels.
@@ -102,7 +102,8 @@ impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.init_state::<Screen>()
             .init_resource::<Choice>()
-            .add_systems(Startup, (setup_camera, setup_palette))
+            .add_systems(PreStartup, (setup_camera, setup_palette))
+            .add_systems(Startup, open_on_map)
             .add_systems(OnEnter(Screen::Loadout), menu::enter_loadout)
             .add_systems(OnExit(Screen::Loadout), cleanup)
             .add_systems(Update, (menu::loadout_input, menu::refresh_loadout).run_if(in_state(Screen::Loadout)))
@@ -127,6 +128,12 @@ impl Plugin for GamePlugin {
             .add_systems(OnExit(Screen::Over), cleanup)
             .add_systems(Update, menu::over_input.run_if(in_state(Screen::Over)));
     }
+}
+
+/// The game opens straight onto the map. A state change made at startup takes
+/// effect on the first frame, once the shared resources exist.
+fn open_on_map(mut next: ResMut<NextState<Screen>>) {
+    next.set(Screen::Battle);
 }
 
 fn setup_camera(mut commands: Commands) {

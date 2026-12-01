@@ -11,7 +11,7 @@ The robot tactics game this repo used to be is kept at the `robots-v2` tag.
 ```
 cargo test --lib                       # the rules
 cargo run --release --bin sim -- 200   # 200 rival-vs-rival games
-cargo run --bin giant-robots           # play (GR_START=battle skips the start screen)
+cargo run --bin giant-robots           # play (opens on the map)
 bash scripts/build-web.sh              # the browser build into dist/
 ```
 
