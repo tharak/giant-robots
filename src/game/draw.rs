@@ -40,10 +40,15 @@ fn draw_robot(gizmos: &mut Gizmos, centre: Vec2, tier: Tier, side: u8, acted: bo
         base
     };
     let scale = HEX_SIZE * ZOOM * 0.16 * [0.7, 0.85, 1.0, 1.15][tier as usize];
-    gizmos.circle_2d(Isometry2d::from_translation(centre), HEX_SIZE * ZOOM * 0.5, colour);
+    // A white border is drawn a little larger, so the faction colour sits inside it.
+    let border = Color::srgb(1.0, 1.0, 1.0);
+    gizmos.circle_2d(Isometry2d::from_translation(centre), HEX_SIZE * ZOOM * 0.5, border);
+    gizmos.circle_2d(Isometry2d::from_translation(centre), HEX_SIZE * ZOOM * 0.46, colour);
     for (at, size) in PARTS {
-        let pts: Vec<Vec2> = rect(at, size, scale).into_iter().map(|p| centre + p).collect();
-        gizmos.linestrip_2d(pts, colour);
+        let outer: Vec<Vec2> = rect(at, size, scale * 1.2).into_iter().map(|p| centre + p).collect();
+        gizmos.linestrip_2d(outer, border);
+        let inner: Vec<Vec2> = rect(at, size, scale).into_iter().map(|p| centre + p).collect();
+        gizmos.linestrip_2d(inner, colour);
     }
 }
 
