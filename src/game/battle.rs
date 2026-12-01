@@ -163,6 +163,11 @@ fn unit_on(world: &mut World, hex: Hex) -> Option<UnitInfo> {
     snapshot(world).into_iter().find(|u| u.hex == hex)
 }
 
+/// The most coins any one of your provinces holds: the most a single unit can cost.
+pub fn best_treasury(world: &mut World) -> i32 {
+    territory::provinces(world, 0).iter().map(|p| territory::coins_in(world, &p.towns)).max().unwrap_or(0)
+}
+
 /// Zoom with the wheel or +/-, track the hovered hex, and place the camera.
 pub fn view_controls(
     mut s: ResMut<Session>,
@@ -228,8 +233,12 @@ pub fn input(
     }
     for (key, tier) in [(KeyCode::Digit1, Tier::Villager), (KeyCode::Digit2, Tier::Pikeman), (KeyCode::Digit3, Tier::Knight), (KeyCode::Digit4, Tier::Hero)] {
         if keys.just_pressed(key) {
-            s.placing = Some(tier);
-            s.message = format!("Click a free tile in your province to place a {}.", tier.name());
+            if best_treasury(&mut s.world) < tier.price() {
+                s.message = format!("Not enough coins for a {} ({} needed).", tier.name(), tier.price());
+            } else {
+                s.placing = Some(tier);
+                s.message = format!("Click a free tile in your province to place a {}.", tier.name());
+            }
             s.dirty = true;
         }
     }

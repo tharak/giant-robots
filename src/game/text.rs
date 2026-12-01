@@ -126,9 +126,11 @@ pub fn panel(s: &mut Session) -> String {
     // The buy options are always here, whatever is selected.
     lines.push(String::new());
     lines.push("Buy a unit (press a number, then click a free tile in your province):".into());
+    let affordable = super::battle::best_treasury(world);
     for (i, tier) in Tier::ALL.iter().enumerate() {
         let mark = if placing == Some(*tier) { ">" } else { " " };
-        lines.push(format!("{mark}{} {}: {} coins, upkeep {}/turn", i + 1, tier.name(), tier.price(), tier.upkeep()));
+        let note = if affordable < tier.price() { "  (not enough coins)" } else { "" };
+        lines.push(format!("{mark}{} {}: {} coins, upkeep {}/turn{note}", i + 1, tier.name(), tier.price(), tier.upkeep()));
     }
 
     if !message.is_empty() {
