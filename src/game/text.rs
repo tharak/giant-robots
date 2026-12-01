@@ -43,7 +43,38 @@ fn tile_line(world: &World, hex: Hex) -> String {
     format!("Hex {},{}: {}{town}, {owner}", hex.q, hex.r, terrain_name(world, hex))
 }
 
-pub fn header(s: &Session) -> String {
+/// Your money across all provinces: coins held, income, upkeep, and the
+/// projected balance next turn. Provinces that can't pay are named.
+fn finance(world: &mut World) -> String {
+    let mut coins = 0;
+    let mut income = 0;
+    let mut upkeep = 0;
+    let mut short = Vec::new();
+    for p in territory::provinces(world, 0) {
+        let held = territory::coins_in(world, &p.towns);
+        let units: i32 = snapshot(world)
+            .iter()
+            .filter(|u| u.side == 0 && p.tiles.binary_search(&u.hex).is_ok())
+            .map(|u| u.tier.upkeep())
+            .sum();
+        let earn = p.tiles.len() as i32;
+        coins += held;
+        income += earn;
+        upkeep += units;
+        if held + earn - units < 0 {
+            short.push(format!("{} tiles", p.tiles.len()));
+        }
+    }
+    let next = coins + income - upkeep;
+    let mut line = format!("Coins {coins} | income +{income} | upkeep -{upkeep} | next turn {next}");
+    if !short.is_empty() {
+        line.push_str(&format!("  REBELLION: a province of {} can't pay", short.join(", ")));
+    }
+    line
+}
+
+pub fn header(s: &mut Session) -> String {
+    let finance_line = finance(&mut s.world);
     let turn = s.world.resource::<Turn>();
     let whose = match (s.outcome, turn.side) {
         (crate::sim::Outcome::Ongoing, 0) => "Your turn".to_string(),
@@ -51,7 +82,7 @@ pub fn header(s: &Session) -> String {
         (o, _) => super::outcome_label(o).to_string(),
     };
     let controls = "Unit: click it, then a lit hex to move, merge or conquer\nTown: click it, then 1 Villager 2 Pikeman 3 Knight 4 Hero, then a free tile to buy\nE end turn  Esc clear  scroll/+/- zoom";
-    format!("Round {} | {whose}\n{controls}", turn.round)
+    format!("Round {} | {whose}\n{finance_line}\n{controls}", turn.round)
 }
 
 /// Side panel: the hovered tile, then the selected unit, the town, or the overview.

@@ -344,7 +344,7 @@ pub fn update_text(
         return;
     }
     for mut t in &mut header {
-        t.0 = text::header(&s);
+        t.0 = text::header(&mut s);
     }
     let body = text::panel(&mut s);
     for mut t in &mut panel {
