@@ -81,7 +81,7 @@ pub fn header(s: &mut Session) -> String {
         (crate::sim::Outcome::Ongoing, side) => format!("Faction {side} is playing"),
         (o, _) => super::outcome_label(o).to_string(),
     };
-    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nTown: click it, then 1 Villager 2 Pikeman 3 Knight 4 Hero, then a free tile to buy\nE end turn  Esc clear  scroll/+/- zoom";
+    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight or 4 Hero, then click a free tile in your province\nE end turn  Esc clear  scroll/+/- zoom";
     format!("Round {} | {whose}\n{finance_line}\n{controls}", turn.round)
 }
 
@@ -113,14 +113,6 @@ pub fn panel(s: &mut Session) -> String {
         if let Some(p) = territory::province_of(world, t) {
             province_lines(world, &p, &mut lines);
         }
-        lines.push(String::new());
-        lines.push("Buy (click a free tile in the province):".into());
-        for (i, tier) in Tier::ALL.iter().enumerate() {
-            lines.push(format!("  {} {}: {} coins, upkeep {}/turn", i + 1, tier.name(), tier.price(), tier.upkeep()));
-        }
-        if let Some(tier) = placing {
-            lines.push(format!("Placing a {}.", tier.name()));
-        }
     } else {
         let mine = snapshot(world).into_iter().filter(|u| u.side == 0).count();
         let towns = territory::towns_per_faction(world)[0];
@@ -128,6 +120,14 @@ pub fn panel(s: &mut Session) -> String {
         lines.push(format!("{mine} units, {towns} towns"));
         lines.push(String::new());
         lines.push("Click one of your units or towns.".into());
+    }
+
+    // The buy options are always here, whatever is selected.
+    lines.push(String::new());
+    lines.push("Buy a unit (press a number, then click a free tile in your province):".into());
+    for (i, tier) in Tier::ALL.iter().enumerate() {
+        let mark = if placing == Some(*tier) { ">" } else { " " };
+        lines.push(format!("{mark}{} {}: {} coins, upkeep {}/turn", i + 1, tier.name(), tier.price(), tier.upkeep()));
     }
 
     if !message.is_empty() {

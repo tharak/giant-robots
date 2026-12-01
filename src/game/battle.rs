@@ -189,13 +189,11 @@ pub fn input(
         s.placing = None;
         s.dirty = true;
     }
-    if s.town.is_some() {
-        for (key, tier) in [(KeyCode::Digit1, Tier::Villager), (KeyCode::Digit2, Tier::Pikeman), (KeyCode::Digit3, Tier::Knight), (KeyCode::Digit4, Tier::Hero)] {
-            if keys.just_pressed(key) {
-                s.placing = Some(tier);
-                s.message = format!("Click a free tile in the province to place a {}.", tier.name());
-                s.dirty = true;
-            }
+    for (key, tier) in [(KeyCode::Digit1, Tier::Villager), (KeyCode::Digit2, Tier::Pikeman), (KeyCode::Digit3, Tier::Knight), (KeyCode::Digit4, Tier::Hero)] {
+        if keys.just_pressed(key) {
+            s.placing = Some(tier);
+            s.message = format!("Click a free tile in your province to place a {}.", tier.name());
+            s.dirty = true;
         }
     }
 
@@ -211,8 +209,16 @@ pub fn input(
 
 fn click(s: &mut Session, cursor: Vec2, window: Vec2) {
     let hex = super::hex_at_cursor(s, cursor, window);
-    if let (Some(tier), Some(town)) = (s.placing, s.town) {
-        act(s, Command::Buy { town, tier, at: hex });
+    if let Some(tier) = s.placing {
+        // Buy from the province's first town; its coins are pooled across the province.
+        match territory::province_of(&s.world, hex).filter(|p| p.owner == 0) {
+            Some(p) => {
+                let town = p.towns[0];
+                act(s, Command::Buy { town, tier, at: hex });
+            }
+            None => s.message = "Pick a tile inside one of your provinces.".into(),
+        }
+        s.dirty = true;
         return;
     }
     let here = unit_on(&mut s.world, hex);
