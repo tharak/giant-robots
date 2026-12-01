@@ -91,6 +91,26 @@ pub fn draw_preview(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     draw_robot(&mut gizmos, world_pos(hex), tier, 0, false);
 }
 
+/// Draws a thin outline around every hex, so the grid reads clearly.
+pub fn draw_hex_borders(mut s: ResMut<Session>, mut gizmos: Gizmos) {
+    let s = s.bypass_change_detection();
+    let world = &mut s.world;
+    let hexes: Vec<Hex> = {
+        let mut q = world.query::<&HexPos>();
+        q.iter(world).map(|p| p.0).collect()
+    };
+    let r = HEX_SIZE * ZOOM * 0.97;
+    let border = Color::srgba(0.04, 0.06, 0.09, 0.7);
+    for hex in hexes {
+        let c = world_pos(hex);
+        // Pointy-top hex corners, closed.
+        let pts: Vec<Vec2> = (0..=6)
+            .map(|i| c + Vec2::from_angle(std::f32::consts::FRAC_PI_6 + std::f32::consts::TAU * (i % 6) as f32 / 6.0) * r)
+            .collect();
+        gizmos.linestrip_2d(pts, border);
+    }
+}
+
 /// A castle outline, centred on the origin and about 2 units wide.
 fn keep_outline(centre: Vec2, scale: f32) -> Vec<Vec<Vec2>> {
     let p = |x: f32, y: f32| centre + Vec2::new(x, y) * scale;

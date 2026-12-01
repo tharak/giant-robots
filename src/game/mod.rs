@@ -152,6 +152,7 @@ impl Plugin for GamePlugin {
                     battle::restart_button,
                     draw::draw_units,
                     draw::draw_bases,
+                    draw::draw_hex_borders,
                     draw::draw_preview,
                 )
                     .chain()
@@ -185,8 +186,8 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
     let palette = Palette {
         hex: meshes.add(RegularPolygon::new(r * 0.97, 6)),
         ring: meshes.add(Annulus::new(r * 0.6, r * 0.7)),
-        land: solid(Color::srgb(0.38, 0.52, 0.30)),
-        water: solid(Color::srgb(0.16, 0.32, 0.52)),
+        land: solid(Color::srgb(0.42, 0.47, 0.36)),
+        water: solid(Color::srgb(0.12, 0.2, 0.3)),
         faction: [
             solid(Color::srgb(0.25, 0.6, 1.0)),
             solid(Color::srgb(1.0, 0.35, 0.3)),
