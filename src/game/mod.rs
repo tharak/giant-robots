@@ -78,7 +78,6 @@ pub struct Palette {
     /// Robot and tile colours per faction: 0 is the player, 1 and 2 are rivals.
     pub faction: [Handle<ColorMaterial>; 3],
     pub tint: [Handle<ColorMaterial>; 3],
-    pub neutral: Handle<ColorMaterial>,
     pub camp: Handle<ColorMaterial>,
     pub reach: Handle<ColorMaterial>,
     pub select: Handle<ColorMaterial>,
@@ -128,6 +127,7 @@ impl Plugin for GamePlugin {
                     battle::sync_visuals,
                     battle::update_text,
                     robot_view::draw_robots,
+                    robot_view::draw_bases,
                 )
                     .chain()
                     .run_if(in_state(Screen::Battle)),
@@ -187,7 +187,6 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
             mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.35, 0.3))),
             mats.add(ColorMaterial::from_color(Color::srgb(0.45, 0.85, 0.35))),
         ],
-        neutral: mats.add(ColorMaterial::from_color(Color::srgb(0.85, 0.85, 0.85))),
         camp: mats.add(ColorMaterial::from_color(Color::srgb(0.5, 0.2, 0.6))),
         reach: mats.add(ColorMaterial::from_color(Color::srgba(0.4, 1.0, 0.9, 0.35))),
         select: mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.95, 0.3))),

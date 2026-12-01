@@ -8,7 +8,7 @@ use bevy::prelude::*;
 use super::{Session, ZOOM, world_pos};
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
-use crate::sim::{BANDITS, Body, Condition, HexPos, Side, Slot, Status, combat};
+use crate::sim::{BANDITS, Body, Castle, Condition, HexPos, Side, Slot, Status, Town, combat};
 
 const INTACT: Color = Color::srgb(0.35, 1.0, 0.45);
 const DAMAGED: Color = Color::srgb(1.0, 0.9, 0.2);
@@ -107,5 +107,43 @@ fn faction_colour(side: u8) -> Color {
         0 => Color::srgb(0.25, 0.6, 1.0),
         1 => Color::srgb(1.0, 0.35, 0.3),
         _ => Color::srgb(0.45, 0.85, 0.35),
+    }
+}
+
+/// A castle outline in robot units: a keep with three battlements, centred on
+/// the origin and about 2 units wide.
+fn keep_outline(centre: Vec2, scale: f32) -> Vec<Vec<Vec2>> {
+    let p = |x: f32, y: f32| centre + Vec2::new(x, y) * scale;
+    vec![
+        // Walls and the battlements along the top.
+        vec![p(-1.0, -0.8), p(1.0, -0.8), p(1.0, 0.5), p(0.65, 0.5), p(0.65, 0.8), p(0.25, 0.8), p(0.25, 0.5), p(-0.25, 0.5), p(-0.25, 0.8), p(-0.65, 0.8), p(-0.65, 0.5), p(-1.0, 0.5), p(-1.0, -0.8)],
+        // Gate.
+        vec![p(-0.25, -0.8), p(-0.25, -0.35), p(0.25, -0.35), p(0.25, -0.8)],
+    ]
+}
+
+/// Draws every town and castle: a white keep on a dark disc, so the base shows
+/// over any faction colour. Castles are smaller, in amber.
+pub fn draw_bases(mut s: ResMut<Session>, mut gizmos: Gizmos) {
+    let s = s.bypass_change_detection();
+    let world = &mut s.world;
+    let sites: Vec<(Hex, bool)> = {
+        let mut q = world.query::<(&HexPos, Option<&Town>, Option<&Castle>)>();
+        q.iter(world).filter(|(_, t, k)| t.is_some() || k.is_some()).map(|(p, t, _)| (p.0, t.is_some())).collect()
+    };
+    let hex_size = HEX_SIZE * ZOOM;
+    for (hex, is_town) in sites {
+        let centre = world_pos(hex);
+        if is_town {
+            gizmos.circle_2d(Isometry2d::from_translation(centre), hex_size * 0.55, Color::srgb(0.05, 0.05, 0.08));
+            gizmos.circle_2d(Isometry2d::from_translation(centre), hex_size * 0.56, Color::srgb(0.95, 0.95, 0.95));
+            for line in keep_outline(centre, hex_size * 0.32) {
+                gizmos.linestrip_2d(line, Color::srgb(0.95, 0.95, 0.95));
+            }
+        } else {
+            for line in keep_outline(centre, hex_size * 0.2) {
+                gizmos.linestrip_2d(line, Color::srgb(1.0, 0.8, 0.3));
+            }
+        }
     }
 }

@@ -383,8 +383,6 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         }
         if *is_town {
             let coins = territory::tile_entity(world, *hex).and_then(|t| world.get::<Town>(t)).map_or(0, |t| t.coins);
-            let mat = owner.map_or(palette.neutral.clone(), |f| palette.faction[f as usize].clone());
-            commands.spawn((Scoped, Visual, Mesh2d(palette.ring.clone()), MeshMaterial2d(mat), Transform::from_xyz(p.x, p.y, 0.9)));
             commands.spawn((
                 Scoped,
                 Visual,
