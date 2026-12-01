@@ -20,10 +20,13 @@ pub struct RobotSpec {
     pub pilot: Pilot,
 }
 
-pub fn squad(rng: &mut Rng, side: u8) -> Vec<RobotSpec> {
+/// A squad of `SQUAD_SIZE` robots. `preset` fixes every robot's build; `None`
+/// picks a random preset per robot.
+pub fn squad(rng: &mut Rng, side: u8, preset: Option<usize>) -> Vec<RobotSpec> {
     (0..SQUAD_SIZE)
         .map(|i| {
-            let (name, ids) = PRESETS[rng.range(0, PRESETS.len() as i32) as usize];
+            let pick = preset.unwrap_or_else(|| rng.range(0, PRESETS.len() as i32) as usize);
+            let (name, ids) = PRESETS[pick];
             let loadout = Loadout::from_ids(ids).expect("presets are valid");
             let pilot = pilot::generate(rng, side as usize * SQUAD_SIZE + i);
             RobotSpec { callsign: format!("{name} {}", i + 1), loadout, pilot }
@@ -47,13 +50,19 @@ fn start_hexes(map: &MapData, side: u8, count: usize) -> Vec<Hex> {
     spaced
 }
 
-/// A fresh skirmish world for `seed`, with squads placed and turn 1 begun.
+/// A fresh skirmish world for `seed`, with random squads.
 pub fn skirmish(seed: u32) -> World {
+    skirmish_with(seed, None)
+}
+
+/// Like [`skirmish`], but the player's squad (side 0) uses `player_preset`.
+pub fn skirmish_with(seed: u32, player_preset: Option<usize>) -> World {
     let map = mapgen::generate(seed, COLS, ROWS);
     let mut world = open_world(&map.tiles, seed);
     let mut rng = Rng::seeded(seed ^ 0x51ED_2701);
     for side in 0..2u8 {
-        let specs = squad(&mut rng, side);
+        let preset = if side == 0 { player_preset } else { None };
+        let specs = squad(&mut rng, side, preset);
         let hexes = start_hexes(&map, side, specs.len());
         for (spec, hex) in specs.into_iter().zip(hexes) {
             spawn_robot(&mut world, side, hex, spec);

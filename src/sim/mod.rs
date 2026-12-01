@@ -18,7 +18,7 @@ pub use components::*;
 pub use parts::CATALOG;
 pub use parts::PRESETS;
 pub use parts::{BASE_AP, BASE_MOVE};
-pub use parts::{Body, Condition, Item, Kind, Loadout, LoadoutError, PartState, Slot, Weapon};
+pub use parts::{Body, Condition, Item, Kind, Loadout, LoadoutError, PRESET_BUDGET, PartState, Slot, Weapon};
 pub use pilot::{Pilot, Style, generate as generate_pilot};
 pub use rng::Rng;
 
