@@ -150,6 +150,18 @@ fn buying_spends_coins_and_places_a_robot_beside_the_town() {
 }
 
 #[test]
+fn a_bought_unit_never_lands_on_the_town() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 60);
+    owned(&mut world, next, 0);
+    apply_command(&mut world, Command::Buy { town: home, preset: 0 }).unwrap();
+    let mut q = world.query::<(&HexPos, &Side, &Status)>();
+    let on_town = q.iter(&world).any(|(p, s, st)| p.0 == home && s.0 == 0 && st.alive);
+    assert!(!on_town, "the new unit must not cover the town");
+}
+
+#[test]
 fn buying_needs_the_coins() {
     let mut world = empty_world();
     let (home, next) = land_pair(&world);

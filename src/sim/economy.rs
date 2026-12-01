@@ -133,13 +133,18 @@ pub fn treasury_at(world: &World, town: Hex) -> i32 {
 }
 
 /// A free walkable hex in the town's province, nearest the town first, where a
-/// new unit can stand.
+/// new unit can stand. Never the town or a castle itself, so the base stays
+/// clickable.
 pub fn buy_spot(world: &mut World, town: Hex) -> Option<Hex> {
     let province = territory::province_of(world, town)?;
     let mut tiles = province.tiles.clone();
     tiles.sort_by_key(|h| (h.distance(town), *h));
     tiles.into_iter().find(|h| {
-        combat::terrain_at(world, *h).and_then(|t| t.move_cost()).is_some() && !occupied(world, *h)
+        *h != town
+            && !territory::is_town(world, *h)
+            && !territory::is_castle(world, *h)
+            && combat::terrain_at(world, *h).and_then(|t| t.move_cost()).is_some()
+            && !occupied(world, *h)
     })
 }
 
