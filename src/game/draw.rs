@@ -23,40 +23,51 @@ struct Silhouette {
     lines: &'static [(Vec2, Vec2)],
 }
 
-/// Original robot art, one silhouette per tier:
-/// villager, a light scout mech; pikeman, an armoured mech with a spear; knight,
-/// a shielded mech with a visored helm; hero, a tall mech with a crest and cape.
+/// Original robot art, one silhouette per tier: villager, an agile scout with a
+/// gatling arm and a blade; pikeman, a balanced mech with a rifle and a beam
+/// saber; knight, a heavy mech with a cannon arm; hero, a tall crested mech.
 const SILHOUETTES: [Silhouette; 4] = [
-    // Villager: small dome head, slim body, one arm, two short legs.
+    // Villager (agile): slim frame, long legs, visor head, gatling arm, blade.
     Silhouette {
         rects: &[
-            (Vec2::new(0.0, 1.0), Vec2::new(0.5, 0.45)),
-            (Vec2::new(0.0, 0.1), Vec2::new(0.7, 0.9)),
-            (Vec2::new(-0.22, -1.0), Vec2::new(0.25, 0.8)),
-            (Vec2::new(0.22, -1.0), Vec2::new(0.25, 0.8)),
+            (Vec2::new(0.0, 1.2), Vec2::new(0.4, 0.4)),
+            (Vec2::new(0.0, 0.35), Vec2::new(0.6, 1.0)),
+            (Vec2::new(0.5, 0.3), Vec2::new(0.25, 1.0)),
+            (Vec2::new(-0.5, 0.3), Vec2::new(0.25, 0.9)),
+            (Vec2::new(0.0, -0.25), Vec2::new(0.5, 0.3)),
+            (Vec2::new(-0.2, -1.2), Vec2::new(0.2, 1.2)),
+            (Vec2::new(0.2, -1.2), Vec2::new(0.2, 1.2)),
+            (Vec2::new(0.75, -0.2), Vec2::new(0.4, 0.2)),
         ],
-        lines: &[(Vec2::new(0.35, 0.3), Vec2::new(0.7, -0.15))],
-    },
-    // Pikeman: square head, armoured torso with shoulder pads, a spear on the right.
-    Silhouette {
-        rects: &[
-            (Vec2::new(0.0, 1.15), Vec2::new(0.5, 0.5)),
-            (Vec2::new(0.0, 0.2), Vec2::new(0.95, 1.15)),
-            (Vec2::new(-0.6, 0.6), Vec2::new(0.35, 0.3)),
-            (Vec2::new(0.6, 0.6), Vec2::new(0.35, 0.3)),
-            (Vec2::new(-0.3, -1.0), Vec2::new(0.35, 0.95)),
-            (Vec2::new(0.3, -1.0), Vec2::new(0.35, 0.95)),
+        lines: &[
+            (Vec2::new(-0.6, -0.5), Vec2::new(-0.9, -1.3)),
+            (Vec2::new(0.0, 1.45), Vec2::new(0.0, 1.8)),
         ],
-        lines: &[(Vec2::new(0.95, -1.3), Vec2::new(0.95, 1.6))],
     },
-    // Knight: wide helm with a visor line, broad chest, a shield on the left.
+    // Pikeman (balanced): medium frame, rifle in the right hand, beam saber at the left.
     Silhouette {
         rects: &[
-            (Vec2::new(0.0, 1.1), Vec2::new(0.6, 0.55)),
-            (Vec2::new(0.0, 0.15), Vec2::new(1.1, 1.0)),
-            (Vec2::new(-0.9, 0.1), Vec2::new(0.45, 0.95)),
-            (Vec2::new(-0.35, -1.0), Vec2::new(0.4, 1.0)),
-            (Vec2::new(0.35, -1.0), Vec2::new(0.4, 1.0)),
+            (Vec2::new(0.0, 1.15), Vec2::new(0.45, 0.45)),
+            (Vec2::new(0.0, 0.25), Vec2::new(0.85, 1.1)),
+            (Vec2::new(-0.55, 0.6), Vec2::new(0.3, 0.3)),
+            (Vec2::new(0.55, 0.6), Vec2::new(0.3, 0.3)),
+            (Vec2::new(-0.3, -1.0), Vec2::new(0.35, 1.0)),
+            (Vec2::new(0.3, -1.0), Vec2::new(0.35, 1.0)),
+            (Vec2::new(0.7, -0.2), Vec2::new(0.2, 1.4)),
+        ],
+        lines: &[(Vec2::new(-0.7, -0.5), Vec2::new(-0.95, -1.5))],
+    },
+    // Knight (heavy): bulky torso and legs, a cannon on the right arm, a shoulder pack.
+    Silhouette {
+        rects: &[
+            (Vec2::new(0.0, 1.1), Vec2::new(0.55, 0.5)),
+            (Vec2::new(0.0, 0.15), Vec2::new(1.2, 1.1)),
+            (Vec2::new(-0.85, 0.1), Vec2::new(0.4, 0.9)),
+            (Vec2::new(0.9, -0.1), Vec2::new(0.5, 1.1)),
+            (Vec2::new(1.2, -0.5), Vec2::new(0.9, 0.3)),
+            (Vec2::new(-0.35, -1.0), Vec2::new(0.5, 1.0)),
+            (Vec2::new(0.35, -1.0), Vec2::new(0.5, 1.0)),
+            (Vec2::new(0.0, 0.6), Vec2::new(0.6, 0.35)),
         ],
         lines: &[(Vec2::new(-0.25, 1.1), Vec2::new(0.25, 1.1))],
     },
