@@ -8,59 +8,63 @@ use super::{Session, ZOOM, world_pos};
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
 use crate::sim::rules::snapshot;
-use crate::sim::{Acted, HexPos, Tier, Town, Unit, territory};
+use crate::sim::{Acted, HexPos, Side, Tier, Town, Unit, territory};
 
-/// Points of a regular `n`-gon around `centre`, closed.
-fn polygon(centre: Vec2, radius: f32, n: usize, turn: f32) -> Vec<Vec2> {
-    let mut pts: Vec<Vec2> = (0..n)
-        .map(|i| {
-            let a = turn + std::f32::consts::TAU * i as f32 / n as f32;
-            centre + Vec2::from_angle(a) * radius
-        })
-        .collect();
-    pts.push(pts[0]);
-    pts
+/// Wireframe robot parts, in units of the robot's height: centre and size of
+/// each rectangle. Head, torso, two arms, two legs and the backpack.
+const PARTS: [(Vec2, Vec2); 7] = [
+    (Vec2::new(0.0, 1.05), Vec2::new(0.5, 0.5)),
+    (Vec2::new(0.0, 0.2), Vec2::new(1.0, 1.1)),
+    (Vec2::new(-0.85, 0.2), Vec2::new(0.35, 0.95)),
+    (Vec2::new(0.85, 0.2), Vec2::new(0.35, 0.95)),
+    (Vec2::new(-0.35, -1.0), Vec2::new(0.4, 1.0)),
+    (Vec2::new(0.35, -1.0), Vec2::new(0.4, 1.0)),
+    (Vec2::new(0.0, -0.1), Vec2::new(0.55, 0.35)),
+];
+
+/// A closed rectangle around `centre` with `size`, scaled by `scale`.
+fn rect(centre: Vec2, size: Vec2, scale: f32) -> Vec<Vec2> {
+    let h = size / 2.0;
+    let corners = [Vec2::new(-h.x, -h.y), Vec2::new(h.x, -h.y), Vec2::new(h.x, h.y), Vec2::new(-h.x, h.y), Vec2::new(-h.x, -h.y)];
+    corners.iter().map(|c| (centre + *c) * scale).collect()
 }
 
-/// One tier's shape, drawn around `centre` at `size` (1.0 is the normal size).
-fn draw_shape(gizmos: &mut Gizmos, centre: Vec2, tier: Tier, colour: Color, size: f32) {
-    let radius = HEX_SIZE * ZOOM * 0.42 * size;
-    match tier {
-        Tier::Villager => {
-            gizmos.circle_2d(Isometry2d::from_translation(centre), radius * 0.7, colour);
-        }
-        Tier::Pikeman => {
-            gizmos.linestrip_2d(polygon(centre, radius * 0.8, 4, std::f32::consts::FRAC_PI_4), colour);
-        }
-        Tier::Knight => {
-            gizmos.linestrip_2d(polygon(centre, radius, 3, std::f32::consts::FRAC_PI_2), colour);
-        }
-        Tier::Hero => {
-            gizmos.linestrip_2d(polygon(centre, radius, 6, 0.0), colour);
-            gizmos.linestrip_2d(polygon(centre, radius * 0.45, 3, -std::f32::consts::FRAC_PI_2), colour);
-        }
+/// A unit as a wireframe robot: outlined parts in the faction colour, with a
+/// ring in the same colour. Higher tiers are drawn larger. Acted units are dimmed.
+fn draw_robot(gizmos: &mut Gizmos, centre: Vec2, tier: Tier, side: u8, acted: bool) {
+    let base = faction_colour(side);
+    let colour = if acted {
+        let c = base.to_srgba();
+        Color::srgba(c.red * 0.5, c.green * 0.5, c.blue * 0.5, 1.0)
+    } else {
+        base
+    };
+    let scale = HEX_SIZE * ZOOM * 0.16 * [0.7, 0.85, 1.0, 1.15][tier as usize];
+    gizmos.circle_2d(Isometry2d::from_translation(centre), HEX_SIZE * ZOOM * 0.5, colour);
+    for (at, size) in PARTS {
+        let pts: Vec<Vec2> = rect(at, size, scale).into_iter().map(|p| centre + p).collect();
+        gizmos.linestrip_2d(pts, colour);
     }
 }
 
-/// A unit's token: a dark outline with the shape in white on top, so it stands
-/// out on any faction colour. A unit that has acted is grey.
-fn draw_token(gizmos: &mut Gizmos, centre: Vec2, tier: Tier, acted: bool) {
-    let inner = if acted { Color::srgb(0.6, 0.6, 0.62) } else { Color::srgb(0.98, 0.98, 1.0) };
-    draw_shape(gizmos, centre, tier, Color::srgb(0.02, 0.02, 0.04), 1.3);
-    draw_shape(gizmos, centre, tier, inner, 1.0);
+fn faction_colour(side: u8) -> Color {
+    match side {
+        0 => Color::srgb(0.25, 0.6, 1.0),
+        1 => Color::srgb(1.0, 0.35, 0.3),
+        _ => Color::srgb(0.45, 0.85, 0.35),
+    }
 }
 
-/// Draws each unit as its tier's shape: villager circle, pikeman square,
-/// knight triangle, hero hexagon.
+/// Draws each unit as a wireframe robot in its faction colour.
 pub fn draw_units(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let s = s.bypass_change_detection();
     let world = &mut s.world;
-    let units: Vec<(Hex, Tier, bool)> = {
-        let mut q = world.query::<(&HexPos, &Unit, &Acted)>();
-        q.iter(world).map(|(p, u, acted)| (p.0, u.tier, acted.0)).collect()
+    let units: Vec<(Hex, u8, Tier, bool)> = {
+        let mut q = world.query::<(&HexPos, &Side, &Unit, &Acted)>();
+        q.iter(world).map(|(p, side, u, acted)| (p.0, side.0, u.tier, acted.0)).collect()
     };
-    for (hex, tier, acted) in units {
-        draw_token(&mut gizmos, world_pos(hex), tier, acted);
+    for (hex, side, tier, acted) in units {
+        draw_robot(&mut gizmos, world_pos(hex), tier, side, acted);
     }
 }
 
@@ -71,15 +75,15 @@ pub fn can_place(world: &mut World, hex: Hex) -> bool {
     !taken && !territory::is_town(world, hex) && territory::is_land(world, hex) && province.tiles.binary_search(&hex).is_ok()
 }
 
-/// Where a bought unit of the chosen tier would stand: a ghost of its token on
-/// the hovered tile, if the tile is free and inside your province.
+/// Where a bought unit of the chosen tier would stand: a ghost robot on the
+/// hovered tile, if the tile is free and inside your province.
 pub fn draw_preview(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let s = s.bypass_change_detection();
     let (Some(tier), Some(hex)) = (s.placing, s.hover) else { return };
     if !can_place(&mut s.world, hex) {
         return;
     }
-    draw_shape(&mut gizmos, world_pos(hex), tier, Color::srgba(1.0, 1.0, 1.0, 0.8), 1.0);
+    draw_robot(&mut gizmos, world_pos(hex), tier, 0, false);
 }
 
 /// A castle outline, centred on the origin and about 2 units wide.
