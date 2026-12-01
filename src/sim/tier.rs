@@ -26,7 +26,7 @@ impl Tier {
 
     /// Coins to buy one unit.
     pub fn price(self) -> i32 {
-        [10, 20, 30, 40][self as usize]
+        [10, 20, 40, 80][self as usize]
     }
 
     /// Coins a unit costs its province every turn.
