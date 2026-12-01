@@ -1,0 +1,18 @@
+[package]
+name = "giant-robots"
+version = "0.1.0"
+edition = "2024"
+description = "Giant robot tactics: per-part damage, point-built loadouts and mortal pilots, on a Voronoi hex map"
+license = "MIT"
+
+[lib]
+name = "giant_robots"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sim"
+path = "src/bin/sim.rs"
+
+[dependencies]
+bevy = { version = "0.19", default-features = false, features = ["std"] }
+delaunator = "1.0.2"
