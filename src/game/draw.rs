@@ -8,15 +8,7 @@ use super::{Session, ZOOM, world_pos};
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
 use crate::sim::rules::snapshot;
-use crate::sim::{Acted, HexPos, Side, Tier, Town, Unit, territory};
-
-fn faction_colour(side: u8) -> Color {
-    match side {
-        0 => Color::srgb(0.25, 0.6, 1.0),
-        1 => Color::srgb(1.0, 0.35, 0.3),
-        _ => Color::srgb(0.45, 0.85, 0.35),
-    }
-}
+use crate::sim::{Acted, HexPos, Tier, Town, Unit, territory};
 
 /// Points of a regular `n`-gon around `centre`, closed.
 fn polygon(centre: Vec2, radius: f32, n: usize, turn: f32) -> Vec<Vec2> {
@@ -30,9 +22,9 @@ fn polygon(centre: Vec2, radius: f32, n: usize, turn: f32) -> Vec<Vec2> {
     pts
 }
 
-/// One tier's shape, drawn around `centre`.
-fn draw_shape(gizmos: &mut Gizmos, centre: Vec2, tier: Tier, colour: Color) {
-    let radius = HEX_SIZE * ZOOM * 0.42;
+/// One tier's shape, drawn around `centre` at `size` (1.0 is the normal size).
+fn draw_shape(gizmos: &mut Gizmos, centre: Vec2, tier: Tier, colour: Color, size: f32) {
+    let radius = HEX_SIZE * ZOOM * 0.42 * size;
     match tier {
         Tier::Villager => {
             gizmos.circle_2d(Isometry2d::from_translation(centre), radius * 0.7, colour);
@@ -50,27 +42,30 @@ fn draw_shape(gizmos: &mut Gizmos, centre: Vec2, tier: Tier, colour: Color) {
     }
 }
 
+/// A unit's token: a dark outline with the shape in white on top, so it stands
+/// out on any faction colour. A unit that has acted is grey.
+fn draw_token(gizmos: &mut Gizmos, centre: Vec2, tier: Tier, acted: bool) {
+    let inner = if acted { Color::srgb(0.6, 0.6, 0.62) } else { Color::srgb(0.98, 0.98, 1.0) };
+    draw_shape(gizmos, centre, tier, Color::srgb(0.02, 0.02, 0.04), 1.3);
+    draw_shape(gizmos, centre, tier, inner, 1.0);
+}
+
 /// Draws each unit as its tier's shape: villager circle, pikeman square,
 /// knight triangle, hero hexagon.
 pub fn draw_units(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let s = s.bypass_change_detection();
     let world = &mut s.world;
-    let units: Vec<(Hex, u8, Tier, bool)> = {
-        let mut q = world.query::<(&HexPos, &Side, &Unit, &Acted)>();
-        q.iter(world).map(|(p, side, u, acted)| (p.0, side.0, u.tier, acted.0)).collect()
+    let units: Vec<(Hex, Tier, bool)> = {
+        let mut q = world.query::<(&HexPos, &Unit, &Acted)>();
+        q.iter(world).map(|(p, u, acted)| (p.0, u.tier, acted.0)).collect()
     };
-    for (hex, side, tier, acted) in units {
-        let mut colour = faction_colour(side);
-        if acted {
-            let c = colour.to_srgba();
-            colour = Color::srgba(c.red * 0.5, c.green * 0.5, c.blue * 0.5, 1.0);
-        }
-        draw_shape(&mut gizmos, world_pos(hex), tier, colour);
+    for (hex, tier, acted) in units {
+        draw_token(&mut gizmos, world_pos(hex), tier, acted);
     }
 }
 
 /// Where a bought unit of the chosen tier would stand: a faint ghost of its
-/// shape on the hovered tile, if the tile is free and inside your province.
+/// token on the hovered tile, if the tile is free and inside your province.
 pub fn draw_preview(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let s = s.bypass_change_detection();
     let (Some(tier), Some(hex)) = (s.placing, s.hover) else { return };
@@ -80,7 +75,7 @@ pub fn draw_preview(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     if taken || territory::is_town(world, hex) || !territory::is_land(world, hex) || province.tiles.binary_search(&hex).is_err() {
         return;
     }
-    draw_shape(&mut gizmos, world_pos(hex), tier, Color::srgba(0.25, 0.6, 1.0, 0.55));
+    draw_shape(&mut gizmos, world_pos(hex), tier, Color::srgba(1.0, 1.0, 1.0, 0.6), 1.0);
 }
 
 /// A castle outline, centred on the origin and about 2 units wide.
