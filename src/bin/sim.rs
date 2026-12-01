@@ -1,6 +1,6 @@
-//! Headless balance run: plays AI-vs-AI skirmishes and reports the results.
+//! Headless balance run: plays rival-vs-rival games and reports the results.
 //!
-//! `cargo run --release --bin sim -- 300`
+//! `cargo run --release --bin sim -- 200`
 
 use giant_robots::sim::{self, Outcome, scenario};
 
@@ -8,7 +8,7 @@ fn main() {
     let games: u32 = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(200);
     let mut wins = [0u32; 3];
     let (mut lost, mut draws) = (0u32, 0u32);
-    let (mut rounds, mut wrecks, mut deaths, mut captures, mut bandits) = (0u32, 0usize, 0usize, 0usize, 0usize);
+    let (mut rounds, mut conquests, mut rebellions) = (0u32, 0usize, 0usize);
     for seed in 1..=games {
         let mut world = scenario::skirmish(seed);
         let report = sim::play_out(&mut world);
@@ -19,10 +19,8 @@ fn main() {
             Outcome::Ongoing => unreachable!("play_out only returns once the game is decided"),
         }
         rounds += report.rounds;
-        wrecks += report.robots_destroyed;
-        deaths += report.pilots_killed;
-        captures += report.captures;
-        bandits += report.bandits_made;
+        conquests += report.conquests;
+        rebellions += report.rebellions;
     }
     let pct = |n: u32| 100.0 * n as f32 / games as f32;
     let avg = |n: usize| n as f32 / games as f32;
@@ -33,6 +31,5 @@ fn main() {
     println!("player lost:     {} ({:.0}%)", lost, pct(lost));
     println!("draws:           {} ({:.0}%)", draws, pct(draws));
     println!("avg rounds: {:.1}", rounds as f32 / games as f32);
-    println!("avg robots wrecked: {:.1}, pilots killed: {:.1}", avg(wrecks), avg(deaths));
-    println!("avg captures: {:.1}, bandits made: {:.1}", avg(captures), avg(bandits));
+    println!("avg conquests: {:.1}, rebellions: {:.2}", avg(conquests), avg(rebellions));
 }

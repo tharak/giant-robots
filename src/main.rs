@@ -13,7 +13,7 @@ fn main() {
         }
     }));
     let window = Window {
-        title: "Giant Robots".into(),
+        title: "Dominion Isles".into(),
         resolution: WindowResolution::new(1280, 820),
         #[cfg(target_arch = "wasm32")]
         canvas: Some("#game".into()),

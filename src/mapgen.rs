@@ -18,40 +18,18 @@ pub const REGION_COUNT: usize = 24;
 /// Share of the map (from each edge) where edge regions count as sea.
 const COAST: f32 = 0.1;
 
+/// Every land tile is plain ground; the only other kind is water, which no unit enters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Terrain {
     Water,
-    Forest,
-    Open,
-    Swamp,
+    Land,
 }
 
 impl Terrain {
     pub fn from_biome(b: Biome) -> Terrain {
         match b {
             Biome::Ocean => Terrain::Water,
-            Biome::Forest => Terrain::Forest,
-            Biome::Plains => Terrain::Open,
-            Biome::Swamp => Terrain::Swamp,
-        }
-    }
-
-    /// Movement points to enter the hex, or `None` if it can't be entered.
-    pub fn move_cost(self) -> Option<u32> {
-        match self {
-            Terrain::Water => None,
-            Terrain::Open => Some(1),
-            Terrain::Forest => Some(2),
-            Terrain::Swamp => Some(3),
-        }
-    }
-
-    /// Defence bonus for a robot standing in the hex.
-    pub fn cover(self) -> i32 {
-        match self {
-            Terrain::Forest => 15,
-            Terrain::Swamp => 5,
-            _ => 0,
+            _ => Terrain::Land,
         }
     }
 }
@@ -81,7 +59,7 @@ impl MapData {
         self.tile_at(hex).map(|t| t.terrain)
     }
 
-    /// Hexes that a ground unit can stand on.
+    /// Hexes that a unit can stand on.
     pub fn land(&self) -> impl Iterator<Item = Hex> + '_ {
         self.tiles.iter().filter(|t| t.terrain != Terrain::Water).map(|t| t.hex)
     }

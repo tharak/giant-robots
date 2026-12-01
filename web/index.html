@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b0e14">
-  <title>Giant Robots</title>
+  <title>Dominion Isles</title>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0e14; color: #d7deef; font-family: system-ui, sans-serif; }
@@ -16,8 +16,8 @@
   </style>
 </head>
 <body>
-  <canvas id="game" tabindex="0" aria-label="Giant Robots battle"></canvas>
-  <div id="loading"><h1>GIANT ROBOTS</h1><p>Loading the battlefield…</p></div>
+  <canvas id="game" tabindex="0" aria-label="Dominion Isles battle"></canvas>
+  <div id="loading"><h1>DOMINION ISLES</h1><p>Loading the battlefield…</p></div>
   <div id="error" role="alert"></div>
   <script type="module">
     const loading = document.querySelector('#loading');
@@ -28,7 +28,7 @@
       loading.style.display = 'none';
       const panel = document.querySelector('#error');
       panel.style.display = 'grid';
-      panel.textContent = `Unable to start Giant Robots.\n${message}\nUse a browser with WebGL2 enabled, then reload.`;
+      panel.textContent = `Unable to start Dominion Isles.\n${message}\nUse a browser with WebGL2 enabled, then reload.`;
     };
     window.addEventListener('error', (event) => showError(event.error || event.message));
     window.addEventListener('unhandledrejection', (event) => showError(event.reason));

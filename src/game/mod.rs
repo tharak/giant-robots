@@ -1,23 +1,20 @@
-//! The game view: a loadout screen, the battle on a hex map, and the robot
-//! detail panel. Rendering and input only. Every rule lives in `sim`.
+//! The game view: a start screen, the battle on a hex map, and the result screen.
+//! Rendering and input only. Every rule lives in `sim`.
 
 pub mod battle;
-pub mod effects;
+pub mod draw;
 pub mod menu;
-pub mod robot_view;
 pub mod text;
 
 use bevy::prelude::*;
 
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
-use crate::sim::{Outcome, Slot};
-use crate::voronoi::biomes::Biome;
+use crate::sim::{Outcome, Tier};
 
-/// Sim pixels drawn per hex size unit; the view scale below is applied on top.
+/// Sim pixels drawn per hex size unit; the view scale is applied on top.
 pub const ZOOM: f32 = 1.3;
-/// Camera scale on the battle map: world units per screen pixel. Above 1 the
-/// map is drawn smaller than its natural size.
+/// World units per screen pixel at the start. Above 1 draws the map smaller.
 pub const DEFAULT_VIEW_SCALE: f32 = 1.0;
 pub const MIN_VIEW_SCALE: f32 = 0.6;
 pub const MAX_VIEW_SCALE: f32 = 4.0;
@@ -32,40 +29,36 @@ pub enum Screen {
     Over,
 }
 
-/// The player's choices on the loadout screen.
+/// The map the next battle is played on.
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct Choice {
-    pub preset: usize,
     pub seed: u32,
 }
 
 impl Default for Choice {
     fn default() -> Self {
-        Self { preset: 0, seed: 1 }
+        Self { seed: 1 }
     }
 }
 
-/// One live battle. The sim world lives here; the view reads it and sends it
-/// commands.
+/// One live game. The sim world lives here; the view reads it and sends commands.
 #[derive(Resource)]
 pub struct Session {
     pub world: World,
+    /// The player's unit that is selected.
     pub selected: Option<Entity>,
-    /// Units moved together as a formation. The selected unit is its last member.
-    pub group: Vec<Entity>,
-    /// A town the player has clicked: buy robots there.
+    /// A town the player has clicked: buy units there.
     pub town: Option<Hex>,
+    /// The tier to buy next, while placing a unit on a free tile.
+    pub placing: Option<Tier>,
     /// The hex under the cursor, if it is over the map.
     pub hover: Option<Hex>,
     /// Camera scale: world units per screen pixel.
     pub scale: f32,
-    pub detail: bool,
-    pub arm: Slot,
-    pub aim: Option<Slot>,
     pub message: String,
     pub dirty: bool,
     pub ai_timer: Timer,
-    /// Centre of the map, in screen-scaled world units.
+    /// Centre of the map, in world units.
     pub map_center: Vec2,
     pub outcome: Outcome,
 }
@@ -75,15 +68,12 @@ pub struct Session {
 pub struct Palette {
     pub hex: Handle<Mesh>,
     pub ring: Handle<Mesh>,
-    pub biome: [Handle<ColorMaterial>; 4],
-    /// Robot and tile colours per faction: 0 is the player, 1 and 2 are rivals.
+    pub land: Handle<ColorMaterial>,
+    pub water: Handle<ColorMaterial>,
+    /// Owned tiles, by faction: 0 is the player, 1 and 2 are rivals.
     pub faction: [Handle<ColorMaterial>; 3],
-    pub tint: [Handle<ColorMaterial>; 3],
-    pub camp: Handle<ColorMaterial>,
     pub reach: Handle<ColorMaterial>,
     pub select: Handle<ColorMaterial>,
-    pub target: Handle<ColorMaterial>,
-    pub ghost: Handle<ColorMaterial>,
 }
 
 /// Anything created for the current screen. Removed when the screen ends.
@@ -112,7 +102,6 @@ impl Plugin for GamePlugin {
     fn build(&self, app: &mut App) {
         app.init_state::<Screen>()
             .init_resource::<Choice>()
-            .init_resource::<effects::Effects>()
             .add_systems(Startup, (setup_camera, setup_palette))
             .add_systems(OnEnter(Screen::Loadout), menu::enter_loadout)
             .add_systems(OnExit(Screen::Loadout), cleanup)
@@ -125,13 +114,11 @@ impl Plugin for GamePlugin {
                     battle::view_controls,
                     battle::input,
                     battle::ai_turn,
-                    effects::collect,
-                    effects::play,
                     battle::check_outcome,
                     battle::sync_visuals,
                     battle::update_text,
-                    robot_view::draw_robots,
-                    robot_view::draw_bases,
+                    draw::draw_units,
+                    draw::draw_bases,
                 )
                     .chain()
                     .run_if(in_state(Screen::Battle)),
@@ -152,50 +139,21 @@ fn cleanup(mut commands: Commands, q: Query<Entity, With<Scoped>>) {
     }
 }
 
-pub fn biome_color(b: Biome) -> Color {
-    match b {
-        Biome::Ocean => Color::srgb(0.16, 0.32, 0.52),
-        Biome::Forest => Color::srgb(0.14, 0.40, 0.20),
-        Biome::Plains => Color::srgb(0.52, 0.70, 0.36),
-        Biome::Swamp => Color::srgb(0.30, 0.38, 0.24),
-    }
-}
-
-pub fn biome_index(b: Biome) -> usize {
-    match b {
-        Biome::Ocean => 0,
-        Biome::Forest => 1,
-        Biome::Plains => 2,
-        Biome::Swamp => 3,
-    }
-}
-
 fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<ColorMaterial>>) {
     let r = HEX_SIZE * ZOOM;
-    let biomes = [Biome::Ocean, Biome::Forest, Biome::Plains, Biome::Swamp];
-    let mut biome = Vec::new();
-    for b in biomes {
-        biome.push(mats.add(ColorMaterial::from_color(biome_color(b))));
-    }
+    let mut solid = |c: Color| mats.add(ColorMaterial::from_color(c));
     let palette = Palette {
         hex: meshes.add(RegularPolygon::new(r * 0.97, 6)),
         ring: meshes.add(Annulus::new(r * 0.6, r * 0.7)),
-        biome: biome.try_into().unwrap_or_else(|_| unreachable!("six biomes")),
+        land: solid(Color::srgb(0.38, 0.52, 0.30)),
+        water: solid(Color::srgb(0.16, 0.32, 0.52)),
         faction: [
-            mats.add(ColorMaterial::from_color(Color::srgb(0.25, 0.6, 1.0))),
-            mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.35, 0.3))),
-            mats.add(ColorMaterial::from_color(Color::srgb(0.45, 0.85, 0.35))),
+            solid(Color::srgb(0.25, 0.6, 1.0)),
+            solid(Color::srgb(1.0, 0.35, 0.3)),
+            solid(Color::srgb(0.45, 0.85, 0.35)),
         ],
-        tint: [
-            mats.add(ColorMaterial::from_color(Color::srgb(0.25, 0.6, 1.0))),
-            mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.35, 0.3))),
-            mats.add(ColorMaterial::from_color(Color::srgb(0.45, 0.85, 0.35))),
-        ],
-        camp: mats.add(ColorMaterial::from_color(Color::srgb(0.5, 0.2, 0.6))),
-        reach: mats.add(ColorMaterial::from_color(Color::srgba(0.4, 1.0, 0.9, 0.35))),
-        select: mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.95, 0.3))),
-        target: mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.2, 0.2))),
-        ghost: mats.add(ColorMaterial::from_color(Color::srgba(1.0, 1.0, 1.0, 0.22))),
+        reach: solid(Color::srgba(0.4, 1.0, 0.9, 0.35)),
+        select: solid(Color::srgb(1.0, 0.95, 0.3)),
     };
     commands.insert_resource(palette);
 }
@@ -215,7 +173,7 @@ pub fn camera_centre(session: &Session) -> Vec2 {
     session.map_center + Vec2::new(PANEL_W / 2.0 * session.scale, 0.0)
 }
 
-/// Places a pixel point from the sim on screen.
+/// Places a sim pixel point on screen.
 pub fn world_pos(hex: Hex) -> Vec2 {
     hex.to_pixel(HEX_SIZE) * ZOOM
 }

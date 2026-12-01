@@ -1,4 +1,4 @@
-//! Mulberry32, the same generator `space-game` uses for its simulation.
+//! Mulberry32, the generator the simulation uses for any randomness.
 
 use bevy::ecs::prelude::Resource;
 
@@ -20,26 +20,8 @@ impl Rng {
         t ^ (t >> 14)
     }
 
-    /// Uniform in [0, 1).
-    pub fn next_f32(&mut self) -> f32 {
-        self.next_u32() as f32 / 4_294_967_296.0
-    }
-
     /// Uniform integer in [lo, hi).
     pub fn range(&mut self, lo: i32, hi: i32) -> i32 {
         lo + (self.next_u32() % (hi - lo) as u32) as i32
-    }
-
-    /// Index picked with probability proportional to `weights`.
-    pub fn weighted(&mut self, weights: &[i32]) -> usize {
-        let total: i32 = weights.iter().sum();
-        let mut roll = self.range(0, total);
-        for (i, w) in weights.iter().enumerate() {
-            if roll < *w {
-                return i;
-            }
-            roll -= w;
-        }
-        weights.len() - 1
     }
 }

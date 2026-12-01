@@ -1,149 +1,233 @@
+//! The rules, checked on small hand-built worlds so each rule stands alone.
+
 use super::*;
 use crate::hex::Hex;
-use crate::sim::combat;
-use crate::sim::scenario::{RobotSpec, spawn_robot};
+use crate::mapgen::{self, Terrain};
+use crate::sim::rules::{spawn_unit, snapshot};
 
-fn spec(ids: &[&str], seed: u32) -> RobotSpec {
-    let mut rng = Rng::seeded(seed);
-    RobotSpec {
-        callsign: "Test".into(),
-        build: 0,
-        loadout: Loadout::from_ids(ids).unwrap(),
-        pilot: Some(pilot::generate(&mut rng, 0)),
+fn empty_world() -> World {
+    let map = mapgen::generate(3, 24, 16);
+    open_world(&map.tiles, 3)
+}
+
+fn land(world: &World, h: Hex) -> bool {
+    territory::is_land(world, h)
+}
+
+/// Two adjacent land hexes, so a test has a home tile and a tile beside it.
+fn land_pair(world: &World) -> (Hex, Hex) {
+    let mut hexes: Vec<Hex> = world.resource::<TileIndex>().0.keys().copied().collect();
+    hexes.sort();
+    for h in hexes {
+        if !land(world, h) {
+            continue;
+        }
+        if let Some(n) = h.neighbors().into_iter().find(|n| land(world, *n)) {
+            return (h, n);
+        }
     }
+    panic!("the map has adjacent land");
 }
 
-/// A world with only the given robots on the given sides, turn 1 begun.
-fn bare(robots: Vec<(u8, Hex, RobotSpec)>) -> (World, Vec<Entity>) {
-    let mut world = open_world(&[], 1);
-    let ents = robots.into_iter().map(|(side, hex, s)| spawn_robot(&mut world, side, hex, s)).collect();
-    begin_turn(&mut world);
-    (world, ents)
+fn owned(world: &mut World, hex: Hex, owner: u8) {
+    territory::set_owner(world, hex, Some(owner));
 }
 
-fn destroy(world: &mut World, robot: Entity, slot: Slot) {
-    let mut ev = Vec::new();
-    combat::damage_part(world, robot, slot, 100_000, &mut ev, false);
+fn town(world: &mut World, hex: Hex, owner: u8, coins: i32) {
+    owned(world, hex, owner);
+    let tile = territory::tile_entity(world, hex).unwrap();
+    world.entity_mut(tile).insert(Town { coins });
+}
+
+fn unit(world: &mut World, side: u8, hex: Hex, tier: Tier) -> Entity {
+    spawn_unit(world, side, hex, tier, false)
+}
+
+fn coins(world: &World, hex: Hex) -> i32 {
+    world.get::<Town>(territory::tile_entity(world, hex).unwrap()).unwrap().coins
 }
 
 #[test]
-fn a_lone_robot_works_on_its_own() {
-    let (mut world, r) = bare(vec![(0, Hex::new(0, 0), spec(&["racer_legs", "vulcan"], 3))]);
-    let caps = *world.get::<Capabilities>(r[0]).unwrap();
-    assert!(caps.move_points > 0 && caps.ap == BASE_AP && caps.sight > 0);
-    // With no towns this faction has already lost, but nothing should panic.
+fn a_province_needs_a_town() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    owned(&mut world, home, 0);
+    owned(&mut world, next, 0);
+    assert!(territory::provinces(&world, 0).is_empty(), "no town, no province");
+    town(&mut world, home, 0, 0);
+    let provinces = territory::provinces(&world, 0);
+    assert_eq!(provinces.len(), 1);
+    assert_eq!(provinces[0].tiles.len(), 2);
+}
+
+#[test]
+fn income_is_one_coin_per_tile_less_upkeep() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 20);
+    owned(&mut world, next, 0);
+    unit(&mut world, 0, next, Tier::Pikeman); // upkeep 6
+    economy::begin_faction(&mut world, 0);
+    assert_eq!(coins(&world, home), 20 + 2 - Tier::Pikeman.upkeep());
+}
+
+#[test]
+fn a_province_that_cannot_pay_rebels() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 0);
+    unit(&mut world, 0, home, Tier::Knight);
+    unit(&mut world, 0, next, Tier::Villager);
+    let events = economy::begin_faction(&mut world, 0);
+    assert!(events.iter().any(|e| matches!(e, Event::Rebelled { .. })));
+    assert!(snapshot(&mut world).iter().all(|u| u.side != 0), "every unit in the province rebelled");
+}
+
+#[test]
+fn a_unit_cut_off_from_its_town_is_stranded() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    owned(&mut world, next, 0);
+    unit(&mut world, 0, next, Tier::Villager);
+    let events = economy::begin_faction(&mut world, 0);
+    assert!(events.iter().any(|e| matches!(e, Event::Stranded { .. })));
+    let _ = home;
+    assert!(snapshot(&mut world).is_empty());
+}
+
+#[test]
+fn a_villager_cannot_take_ground_guarded_by_a_villager() {
+    let mut world = empty_world();
+    let (home, target) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    let attacker = unit(&mut world, 0, home, Tier::Villager);
+    let guard_at = target.neighbors().into_iter().find(|n| *n != home && land(&world, *n) && *n != target).unwrap();
+    town(&mut world, target, 1, 0);
+    unit(&mut world, 1, guard_at, Tier::Villager);
+    assert_eq!(apply_command(&mut world, Command::Move { unit: attacker, to: target }), Err(CommandError::Protected));
+    assert_eq!(territory::owner_at(&world, target), Some(1));
+}
+
+#[test]
+fn a_pikeman_takes_ground_guarded_by_a_villager() {
+    let mut world = empty_world();
+    let (home, target) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    let attacker = unit(&mut world, 0, home, Tier::Pikeman);
+    owned(&mut world, target, 1);
+    let guard_at = target.neighbors().into_iter().find(|n| *n != home && land(&world, *n) && *n != target).unwrap();
+    unit(&mut world, 1, guard_at, Tier::Villager);
+    apply_command(&mut world, Command::Move { unit: attacker, to: target }).expect("2 beats 1");
+    assert_eq!(territory::owner_at(&world, target), Some(0));
+}
+
+#[test]
+fn a_unit_only_protects_its_own_province_next_door() {
+    let mut world = empty_world();
+    let (home, target) = land_pair(&world);
+    owned(&mut world, target, 1);
+    let far = target.neighbors().into_iter().find(|n| *n != home && land(&world, *n) && *n != target).unwrap();
+    // A rival unit two steps from the target does not protect it.
+    let two_away = far.neighbors().into_iter().find(|n| n.distance(target) == 2 && land(&world, *n));
+    if let Some(two_away) = two_away {
+        unit(&mut world, 1, two_away, Tier::Hero);
+        assert_eq!(rules::protection_at(&mut world, target), 0);
+    }
+}
+
+#[test]
+fn two_villagers_merge_into_a_pikeman() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 0);
+    let mover = unit(&mut world, 0, home, Tier::Villager);
+    unit(&mut world, 0, next, Tier::Villager);
+    apply_command(&mut world, Command::Move { unit: mover, to: next }).expect("merge");
+    let units = snapshot(&mut world);
+    assert_eq!(units.len(), 1);
+    assert_eq!(units[0].tier, Tier::Pikeman);
+}
+
+#[test]
+fn heroes_do_not_merge() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 0);
+    let mover = unit(&mut world, 0, home, Tier::Hero);
+    unit(&mut world, 0, next, Tier::Hero);
+    assert_eq!(apply_command(&mut world, Command::Move { unit: mover, to: next }), Err(CommandError::Blocked));
+}
+
+#[test]
+fn a_unit_may_move_anywhere_in_its_province_once_per_turn() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 0);
+    let u = unit(&mut world, 0, home, Tier::Villager);
+    apply_command(&mut world, Command::Move { unit: u, to: next }).expect("inside the province");
+    assert_eq!(apply_command(&mut world, Command::Move { unit: u, to: home }), Err(CommandError::Acted));
+}
+
+#[test]
+fn a_bought_unit_waits_until_next_turn() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 30);
+    owned(&mut world, next, 0);
+    apply_command(&mut world, Command::Buy { town: home, tier: Tier::Pikeman, at: next }).expect("buy");
+    let bought = snapshot(&mut world)[0];
+    assert!(bought.acted, "a new unit can't act on the turn it is bought");
+    assert_eq!(coins(&world, home), 30 - Tier::Pikeman.price());
+}
+
+#[test]
+fn buying_needs_the_coins() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 5);
+    owned(&mut world, next, 0);
+    assert!(matches!(apply_command(&mut world, Command::Buy { town: home, tier: Tier::Villager, at: next }), Err(CommandError::Cannot { .. })));
+}
+
+#[test]
+fn losing_every_town_loses_the_game() {
+    let mut world = empty_world();
+    let (home, _) = land_pair(&world);
+    town(&mut world, home, 1, 0);
     assert_eq!(outcome(&mut world), Outcome::Lost);
 }
 
 #[test]
-fn one_missing_leg_can_stand_back_up() {
-    let (mut world, r) = bare(vec![(0, Hex::new(0, 0), spec(&["walker_legs", "walker_legs"], 4))]);
-    destroy(&mut world, r[0], Slot::LeftLeg);
-    assert!(world.get::<Status>(r[0]).unwrap().prone, "losing a leg knocks the robot down");
-    apply_command(&mut world, Command::StandUp(r[0])).expect("one leg is enough to stand");
-    assert!(!world.get::<Status>(r[0]).unwrap().prone);
+fn the_same_seed_plays_the_same_game() {
+    let mut a = scenario::skirmish(9);
+    let mut b = scenario::skirmish(9);
+    assert_eq!(play_out(&mut a), play_out(&mut b));
 }
 
 #[test]
-fn two_missing_legs_cannot_stand() {
-    let (mut world, r) = bare(vec![(0, Hex::new(0, 0), spec(&["walker_legs", "walker_legs"], 5))]);
-    destroy(&mut world, r[0], Slot::LeftLeg);
-    destroy(&mut world, r[0], Slot::RightLeg);
-    assert_eq!(apply_command(&mut world, Command::StandUp(r[0])), Err(CommandError::CannotStandUp));
-}
-
-#[test]
-fn a_lost_head_is_blind_until_the_hatch_opens() {
-    let (mut world, r) = bare(vec![(0, Hex::new(0, 0), spec(&["sensor_pod"], 6))]);
-    destroy(&mut world, r[0], Slot::Head);
-    world.run_schedule(Refresh);
-    assert_eq!(world.get::<Capabilities>(r[0]).unwrap().sight, 0);
-    apply_command(&mut world, Command::OpenCockpit(r[0])).unwrap();
-    assert_eq!(world.get::<Capabilities>(r[0]).unwrap().sight, 2);
-}
-
-#[test]
-fn an_open_cockpit_exposes_the_pilot() {
-    let (mut world, r) = bare(vec![
-        (0, Hex::new(0, 0), spec(&["beam_saber"], 7)),
-        (1, Hex::new(1, 0), spec(&["armoured_helm"], 8)),
-    ]);
-    let (attacker, target) = (r[0], r[1]);
-    // The enemy's hatch: set directly, since it is not our turn to open it.
-    world.get_mut::<Status>(target).unwrap().cockpit_open = true;
-    let pilot = world.get::<PilotedBy>(target).unwrap().0.unwrap();
-    let max = world.get::<Pilot>(pilot).unwrap().max_health;
-
-    let mut hits = 0;
-    for _ in 0..200 {
-        world.get_mut::<Energy>(attacker).unwrap().ap = 10;
-        let events = combat::attack(&mut world, attacker, target, Slot::LeftArm, Some(Slot::Head)).unwrap();
-        if events.iter().any(|e| matches!(e, Event::Shot { hit: true, .. })) {
-            hits += 1;
-        }
-        if !world.get::<Pilot>(pilot).unwrap().alive() || !world.get::<Status>(target).unwrap().alive {
-            break;
-        }
+fn rival_games_finish() {
+    for seed in 1..=10u32 {
+        let mut world = scenario::skirmish(seed);
+        assert_ne!(play_out(&mut world).outcome, Outcome::Ongoing);
     }
-    assert!(hits > 0, "some shot should land in 200 tries");
-    assert!(world.get::<Pilot>(pilot).unwrap().health < max, "the open cockpit should expose the pilot");
 }
 
 #[test]
-fn a_closed_cockpit_protects_the_pilot_from_head_hits() {
-    let (mut world, r) = bare(vec![
-        (0, Hex::new(0, 0), spec(&["beam_saber"], 9)),
-        (1, Hex::new(1, 0), spec(&["armoured_helm"], 10)),
-    ]);
-    let pilot = world.get::<PilotedBy>(r[1]).unwrap().0.unwrap();
-    let max = world.get::<Pilot>(pilot).unwrap().max_health;
-    for _ in 0..200 {
-        world.get_mut::<Energy>(r[0]).unwrap().ap = 10;
-        let _ = combat::attack(&mut world, r[0], r[1], Slot::LeftArm, Some(Slot::Head));
-    }
-    assert_eq!(world.get::<Pilot>(pilot).unwrap().health, max);
-}
-
-#[test]
-fn only_the_side_to_move_can_command() {
-    let (mut world, r) = bare(vec![
-        (0, Hex::new(0, 0), spec(&["walker_legs"], 11)),
-        (1, Hex::new(5, 0), spec(&["walker_legs"], 12)),
-    ]);
-    assert_eq!(apply_command(&mut world, Command::OpenCockpit(r[1])), Err(CommandError::NotYourTurn));
-    apply_command(&mut world, Command::EndTurn).unwrap();
-    assert!(apply_command(&mut world, Command::OpenCockpit(r[1])).is_ok());
-}
-
-#[test]
-fn a_destroyed_torso_wrecks_the_robot_and_rolls_for_the_pilot() {
-    let (mut world, r) = bare(vec![(0, Hex::new(0, 0), spec(&["walker_legs"], 13))]);
-    let pilot = world.get::<PilotedBy>(r[0]).unwrap().0.unwrap();
-    destroy(&mut world, r[0], Slot::Torso);
-    assert!(!world.get::<Status>(r[0]).unwrap().alive);
-    assert!(world.get::<PilotedBy>(r[0]).unwrap().0.is_none(), "the pilot has left the robot");
-    let _ = pilot;
-}
-
-#[test]
-fn presets_have_different_speed_and_firepower() {
-    let caps = |name: &str| {
-        let (_, ids) = PRESETS.iter().find(|(n, _)| *n == name).unwrap();
-        let l = Loadout::from_ids(ids).unwrap();
-        combat::derive(&Body::from_loadout(&l), &l, &CHASSIS, &Status { alive: true, prone: false, cockpit_open: false }).move_points
-    };
-    assert!(caps("Scout") > caps("Assault"));
-    assert!(caps("Assault") > caps("Artillery"));
-}
-
-#[test]
-fn battles_finish_and_repeat_for_the_same_seed() {
-    for seed in 1..=12u32 {
-        let mut a = scenario::skirmish(seed);
-        let mut b = scenario::skirmish(seed);
-        let ra = play_out(&mut a);
-        let rb = play_out(&mut b);
-        assert_ne!(ra.outcome, Outcome::Ongoing);
-        assert_eq!(ra, rb, "seed {seed} should replay the same way");
+fn water_is_never_taken() {
+    let mut world = empty_world();
+    let map = mapgen::generate(3, 24, 16);
+    let water = map.tiles.iter().find(|t| t.terrain == Terrain::Water).map(|t| t.hex);
+    if let Some(water) = water {
+        let (home, _) = land_pair(&world);
+        town(&mut world, home, 0, 0);
+        let u = unit(&mut world, 0, home, Tier::Hero);
+        let near = home.neighbors().into_iter().find(|n| n.distance(water) <= 1 && !land(&world, *n));
+        if let Some(_) = near {
+            assert_eq!(rules::can_conquer(&mut world, u, water), Err(CommandError::Water));
+        }
     }
 }
