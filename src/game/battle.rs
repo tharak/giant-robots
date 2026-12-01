@@ -352,8 +352,7 @@ pub fn update_text(
     if !s.is_changed() {
         return;
     }
-    // Zoom reads 1.00x at the starting view, and rises as you zoom in.
-    let zoom = super::DEFAULT_VIEW_SCALE / s.scale;
+    let zoom = super::BASE_VIEW_SCALE / s.scale;
     for mut t in &mut build {
         t.0 = format!("build {} | zoom {zoom:.2}x", super::BUILD);
     }
