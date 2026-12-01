@@ -65,6 +65,9 @@ pub fn robot_label(world: &World, robot: Entity) -> String {
     if world.get::<Side>(robot).is_some_and(|s| s.0 == BANDITS) {
         return format!("BANDIT {}%", (hp * 100.0).round() as i32);
     }
+    if combat::is_spent(world, robot) {
+        flags.push("DONE");
+    }
     let base = format!("{} {}%", name(world, robot), (hp * 100.0).round() as i32);
     if flags.is_empty() { base } else { format!("{base} {}", flags.join(" ")) }
 }

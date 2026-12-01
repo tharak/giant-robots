@@ -84,6 +84,13 @@ pub fn active_pilot(world: &World, robot: Entity) -> Option<Entity> {
     world.get::<Pilot>(pilot)?.alive().then_some(pilot)
 }
 
+/// Whether a robot whose faction is playing has used up its actions this turn.
+pub fn is_spent(world: &World, robot: Entity) -> bool {
+    let Some(energy) = world.get::<Energy>(robot) else { return false };
+    let side = world.get::<Side>(robot).map_or(u8::MAX, |s| s.0);
+    side == world.resource::<Turn>().side && is_fighter(world, robot) && energy.ap <= 0 && energy.mp <= 0
+}
+
 pub fn is_fighter(world: &World, robot: Entity) -> bool {
     world.get::<Status>(robot).is_some_and(|s| s.alive) && active_pilot(world, robot).is_some()
 }

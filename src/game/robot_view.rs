@@ -48,15 +48,21 @@ fn rect(centre: Vec2, size: Vec2, scale: f32, lying: bool) -> [Vec2; 5] {
     out
 }
 
-fn condition_colour(c: Condition, dead: bool) -> Color {
+fn condition_colour(c: Condition, dead: bool, spent: bool) -> Color {
     if dead {
         return DERELICT;
     }
-    match c {
+    let colour = match c {
         Condition::Intact => INTACT,
         Condition::Damaged => DAMAGED,
         Condition::Destroyed => DESTROYED,
+    };
+    if spent {
+        // A unit with nothing left to do this turn is shown dimmed.
+        let s = colour.to_srgba();
+        return Color::srgba(s.red * 0.35, s.green * 0.35, s.blue * 0.35, 1.0);
     }
+    colour
 }
 
 /// Draws every robot on the map. Uses the bypassed `ResMut` so the text and
@@ -76,6 +82,7 @@ pub fn draw_robots(mut s: ResMut<Session>, mut gizmos: Gizmos) {
         let fighting = combat::is_fighter(world, robot);
         let dead = !alive || (!fighting && side != BANDITS);
         let lying = world.get::<Status>(robot).is_some_and(|st| st.prone);
+        let spent = combat::is_spent(world, robot);
 
         let ring_colour = if side == BANDITS {
             Color::srgb(0.7, 0.35, 0.85)
@@ -86,7 +93,7 @@ pub fn draw_robots(mut s: ResMut<Session>, mut gizmos: Gizmos) {
 
         for (slot, at, size) in PARTS {
             let condition = if dead { Condition::Destroyed } else { body.condition(slot) };
-            let colour = condition_colour(condition, dead);
+            let colour = condition_colour(condition, dead, spent);
             let pts = rect(at, size, unit, lying);
             gizmos.linestrip_2d(pts.map(|p| centre + p), colour);
             if condition == Condition::Destroyed {
