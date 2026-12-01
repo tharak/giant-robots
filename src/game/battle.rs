@@ -9,7 +9,7 @@ use super::{HeaderText, LogText, PANEL_W, PanelText, Palette, Scoped, Screen, Se
 use crate::hex::Hex;
 use crate::mapgen::{HEX_SIZE, Terrain};
 use crate::sim::combat::{self, plan_shot};
-use crate::sim::{self, BANDITS, BanditCamp, Castle, Command, HexPos, Outcome, Owner, Side, Slot, Status, Town, TileBiome, TileTerrain, Turn, territory};
+use crate::sim::{self, BanditCamp, Castle, Command, HexPos, Outcome, Owner, Side, Slot, Status, Town, TileBiome, TileTerrain, Turn, territory};
 use crate::voronoi::biomes::Biome;
 
 /// Seconds between rival actions, so the player can follow them.
@@ -355,17 +355,8 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         }
     }
 
-    for (e, hex, side, alive) in robots {
+    for (e, hex, _, _) in robots {
         let p = world_pos(hex);
-        let fighting = combat::is_fighter(world, e);
-        let color = if !alive || (!fighting && side != BANDITS) {
-            palette.wreck.clone()
-        } else if side == BANDITS {
-            palette.bandit.clone()
-        } else {
-            palette.faction[side as usize].clone()
-        };
-        commands.spawn((Scoped, Visual, Mesh2d(palette.disc.clone()), MeshMaterial2d(color), Transform::from_xyz(p.x, p.y, 1.0)));
         commands.spawn((
             Scoped,
             Visual,
@@ -374,9 +365,6 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
             TextColor(Color::WHITE),
             Transform::from_xyz(p.x, p.y - HEX_SIZE * ZOOM * 1.05, 3.0),
         ));
-        if selected == Some(e) {
-            commands.spawn((Scoped, Visual, Mesh2d(palette.ring.clone()), MeshMaterial2d(palette.select.clone()), Transform::from_xyz(p.x, p.y, 2.0)));
-        }
     }
 }
 

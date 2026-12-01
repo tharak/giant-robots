@@ -3,6 +3,7 @@
 
 pub mod battle;
 pub mod menu;
+pub mod robot_view;
 pub mod text;
 
 use bevy::prelude::*;
@@ -61,16 +62,13 @@ pub struct Session {
 #[derive(Resource)]
 pub struct Palette {
     pub hex: Handle<Mesh>,
-    pub disc: Handle<Mesh>,
     pub ring: Handle<Mesh>,
     pub biome: [Handle<ColorMaterial>; 6],
     /// Robot and tile colours per faction: 0 is the player, 1 and 2 are rivals.
     pub faction: [Handle<ColorMaterial>; 3],
     pub tint: [Handle<ColorMaterial>; 3],
     pub neutral: Handle<ColorMaterial>,
-    pub bandit: Handle<ColorMaterial>,
     pub camp: Handle<ColorMaterial>,
-    pub wreck: Handle<ColorMaterial>,
     pub reach: Handle<ColorMaterial>,
     pub select: Handle<ColorMaterial>,
     pub target: Handle<ColorMaterial>,
@@ -116,6 +114,7 @@ impl Plugin for GamePlugin {
                     battle::check_outcome,
                     battle::sync_visuals,
                     battle::update_text,
+                    robot_view::draw_robots,
                 )
                     .chain()
                     .run_if(in_state(Screen::Battle)),
@@ -167,7 +166,6 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
     }
     let palette = Palette {
         hex: meshes.add(RegularPolygon::new(r * 0.97, 6)),
-        disc: meshes.add(Circle::new(r * 0.55)),
         ring: meshes.add(Annulus::new(r * 0.6, r * 0.7)),
         biome: biome.try_into().unwrap_or_else(|_| unreachable!("six biomes")),
         faction: [
@@ -181,9 +179,7 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
             mats.add(ColorMaterial::from_color(Color::srgba(0.45, 0.85, 0.35, 0.28))),
         ],
         neutral: mats.add(ColorMaterial::from_color(Color::srgb(0.85, 0.85, 0.85))),
-        bandit: mats.add(ColorMaterial::from_color(Color::srgb(0.7, 0.35, 0.85))),
         camp: mats.add(ColorMaterial::from_color(Color::srgb(0.5, 0.2, 0.6))),
-        wreck: mats.add(ColorMaterial::from_color(Color::srgb(0.35, 0.35, 0.38))),
         reach: mats.add(ColorMaterial::from_color(Color::srgba(0.4, 1.0, 0.9, 0.35))),
         select: mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.95, 0.3))),
         target: mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.2, 0.2))),
