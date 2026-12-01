@@ -7,7 +7,7 @@ use bevy::window::PrimaryWindow;
 
 use super::text;
 use super::{
-    DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Scoped, Screen,
+    BuildText, DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Scoped, Screen,
     Session, Visual, ZOOM, camera_centre, world_pos,
 };
 use crate::hex::Hex;
@@ -81,6 +81,14 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
     ));
     commands.spawn((
         Scoped,
+        BuildText,
+        Text::new(""),
+        TextFont::from_font_size(11.0),
+        TextColor(Color::srgb(0.6, 0.66, 0.78)),
+        Node { position_type: PositionType::Absolute, left: Val::Px(12.0), bottom: Val::Px(2.0), ..default() },
+    ));
+    commands.spawn((
+        Scoped,
         LogText,
         Text::new(""),
         text_font,
@@ -88,7 +96,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         Node {
             position_type: PositionType::Absolute,
             left: Val::Px(12.0),
-            bottom: Val::Px(10.0),
+            bottom: Val::Px(26.0),
             width: Val::Px(560.0),
             padding: UiRect::all(Val::Px(8.0)),
             ..default()
@@ -336,12 +344,18 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
 
 pub fn update_text(
     mut s: ResMut<Session>,
-    mut header: Query<&mut Text, (With<HeaderText>, Without<PanelText>, Without<LogText>)>,
-    mut panel: Query<&mut Text, (With<PanelText>, Without<HeaderText>, Without<LogText>)>,
-    mut log: Query<&mut Text, (With<LogText>, Without<HeaderText>, Without<PanelText>)>,
+    mut header: Query<&mut Text, (With<HeaderText>, Without<PanelText>, Without<LogText>, Without<BuildText>)>,
+    mut panel: Query<&mut Text, (With<PanelText>, Without<HeaderText>, Without<LogText>, Without<BuildText>)>,
+    mut log: Query<&mut Text, (With<LogText>, Without<HeaderText>, Without<PanelText>, Without<BuildText>)>,
+    mut build: Query<&mut Text, (With<BuildText>, Without<HeaderText>, Without<PanelText>, Without<LogText>)>,
 ) {
     if !s.is_changed() {
         return;
+    }
+    // Zoom reads 1.00x at the starting view, and rises as you zoom in.
+    let zoom = super::DEFAULT_VIEW_SCALE / s.scale;
+    for mut t in &mut build {
+        t.0 = format!("build {} | zoom {zoom:.2}x", super::BUILD);
     }
     for mut t in &mut header {
         t.0 = text::header(&mut s);

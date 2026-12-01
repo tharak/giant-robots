@@ -18,6 +18,12 @@ pub const ZOOM: f32 = 1.3;
 pub const DEFAULT_VIEW_SCALE: f32 = 0.9;
 pub const MIN_VIEW_SCALE: f32 = 0.6;
 pub const MAX_VIEW_SCALE: f32 = 4.0;
+/// The commit this build came from, set by `scripts/build-web.sh`.
+pub const BUILD: &str = match option_env!("BUILD_COMMIT") {
+    Some(commit) => commit,
+    None => "dev",
+};
+
 /// Width of the right-hand panel, in screen pixels.
 pub const PANEL_W: f32 = 360.0;
 
@@ -92,6 +98,10 @@ pub struct PanelText;
 
 #[derive(Component)]
 pub struct LogText;
+
+/// The build commit and zoom value, bottom left.
+#[derive(Component)]
+pub struct BuildText;
 
 #[derive(Component)]
 pub struct MenuText;

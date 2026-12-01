@@ -2,6 +2,9 @@
 # Builds the WebAssembly bundle into dist/ (what GitHub Pages serves).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The commit shown in the game: CI sets GITHUB_SHA, locally it is HEAD.
+BUILD_COMMIT="${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || echo dev)}"
+export BUILD_COMMIT="${BUILD_COMMIT:0:7}"
 cargo build --locked --release --target wasm32-unknown-unknown --bin giant-robots
 WASM_BINDGEN_VERSION=$(python3 - <<'PY'
 import tomllib
