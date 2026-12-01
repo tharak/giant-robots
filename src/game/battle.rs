@@ -378,6 +378,23 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         }
     }
 
+    // Every tile in a province earns a coin each turn: label it at the bottom.
+    for f in 0..sim::FACTIONS {
+        for province in territory::provinces(world, f) {
+            for hex in province.tiles {
+                let p = world_pos(hex);
+                commands.spawn((
+                    Scoped,
+                    Visual,
+                    Text2d::new("+1"),
+                    TextFont::from_font_size(9.0),
+                    TextColor(Color::srgb(1.0, 0.85, 0.3)),
+                    Transform::from_xyz(p.x, p.y - HEX_SIZE * ZOOM * 0.7, 2.5),
+                ));
+            }
+        }
+    }
+
     if let Some(t) = town {
         let p = world_pos(t);
         commands.spawn((Scoped, Visual, Mesh2d(palette.ring.clone()), MeshMaterial2d(palette.select.clone()), Transform::from_xyz(p.x, p.y, 2.0)));
