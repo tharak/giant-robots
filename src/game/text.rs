@@ -12,6 +12,7 @@ use crate::sim::{
     Side, Slot, Status, Turn,
 };
 use crate::hex::Hex;
+use crate::mapgen::Terrain;
 
 pub fn explain(e: CommandError) -> String {
     match e {
@@ -176,14 +177,57 @@ fn effects(world: &World, robot: Entity) -> Vec<String> {
 }
 
 /// Side panel: the selected robot in brief or in full, or the squad list.
+/// The living robot standing on `hex`, if any.
+fn robot_on(world: &mut World, hex: Hex) -> Option<Entity> {
+    let mut q = world.query::<(Entity, &HexPos, &Status)>();
+    q.iter(world).find(|(_, p, st)| p.0 == hex && st.alive).map(|(e, _, _)| e)
+}
+
+fn terrain_name(t: Terrain) -> &'static str {
+    match t {
+        Terrain::Water => "water",
+        Terrain::Snow => "snow",
+        Terrain::Forest => "forest",
+        Terrain::Open => "open ground",
+        Terrain::Swamp => "swamp",
+        Terrain::Sand => "sand",
+    }
+}
+
+/// One line about the hex under the cursor: terrain, cover and owner.
+fn tile_line(world: &World, hex: Hex) -> String {
+    let terrain = combat::terrain_at(world, hex).map_or("off map", terrain_name);
+    let cover = combat::terrain_at(world, hex).map_or(0, |t| t.cover());
+    let owner = match territory::owner_at(world, hex) {
+        Some(0) => "yours".to_string(),
+        Some(f) => format!("faction {f}"),
+        None => "neutral".to_string(),
+    };
+    format!("Hex {},{}: {terrain}, cover {cover}, {owner}", hex.q, hex.r)
+}
+
+/// Side panel. A hovered unit is shown in full; otherwise the town or the
+/// selected robot, or the squad list.
 pub fn panel(s: &mut Session) -> String {
-    if let Some(town) = s.town {
+    let hovered = s.hover.and_then(|h| robot_on(&mut s.world, h));
+    if hovered.is_none()
+        && let Some(town) = s.town
+    {
         return town_panel(s, town);
     }
-    let (selected, detail, arm, aim, message) = (s.selected, s.detail, s.arm, s.aim, s.message.clone());
+    let (robot, detail) = match hovered {
+        Some(r) => (Some(r), true),
+        None => (s.selected, s.detail),
+    };
+    let tile = s.hover.map(|h| tile_line(&s.world, h));
+    let (arm, aim, message) = (s.arm, s.aim, s.message.clone());
     let world = &mut s.world;
     let mut lines = Vec::new();
-    if let Some(sel) = selected.filter(|e| world.get::<Status>(*e).is_some()) {
+    if let Some(tile) = tile {
+        lines.push(tile);
+        lines.push(String::new());
+    }
+    if let Some(sel) = robot.filter(|e| world.get::<Status>(*e).is_some()) {
         lines.push(format!("{}  ({})", name(world, sel), if world.get::<Side>(sel).map_or(0, |s| s.0) == 0 { "yours" } else { "enemy" }));
         if let Some(p) = combat::active_pilot(world, sel).and_then(|p| world.get::<Pilot>(p)) {
             lines.push(format!("Pilot {} | {} | health {}/{}", p.name, p.style.name(), p.health, p.max_health));
@@ -195,7 +239,9 @@ pub fn panel(s: &mut Session) -> String {
         lines.push(format!("Move {}/{} | AP {}/{} | sight {}", energy.mp.max(0), caps.move_points, energy.ap, caps.ap, caps.sight));
         let status = world.get::<Status>(sel).unwrap();
         lines.push(format!("Hatch {}", if status.cockpit_open { "open" } else { "closed" }));
-        lines.push(format!("Arm {}  aim {}", arm.name(), aim.map_or("any", |a| a.name())));
+        if world.get::<Side>(sel).is_some_and(|s| s.0 == 0) {
+            lines.push(format!("Arm {}  aim {}", arm.name(), aim.map_or("any", |a| a.name())));
+        }
         lines.push(String::new());
         if detail {
             lines.push(format!("{:<10} {:>7} {:<10} {}", "slot", "hp", "state", "part"));

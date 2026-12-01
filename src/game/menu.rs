@@ -35,9 +35,12 @@ fn menu_text(choice: &Choice) -> String {
 
 /// Runs on the first frame too, before the camera exists, so it takes the
 /// camera as an optional query rather than a `Single` that would skip the system.
-pub fn enter_loadout(mut commands: Commands, choice: Res<Choice>, mut cams: Query<&mut Transform, With<Camera2d>>) {
-    for mut cam in &mut cams {
+pub fn enter_loadout(mut commands: Commands, choice: Res<Choice>, mut cams: Query<(&mut Transform, &mut Projection), With<Camera2d>>) {
+    for (mut cam, mut projection) in &mut cams {
         cam.translation = Vec3::ZERO;
+        if let Projection::Orthographic(ortho) = &mut *projection {
+            ortho.scale = 1.0;
+        }
     }
     commands.spawn((
         Scoped,

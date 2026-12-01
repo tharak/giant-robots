@@ -13,8 +13,13 @@ use crate::mapgen::HEX_SIZE;
 use crate::sim::{Outcome, Slot};
 use crate::voronoi::biomes::Biome;
 
-/// Screen pixels per sim pixel.
+/// Sim pixels drawn per hex size unit; the view scale below is applied on top.
 pub const ZOOM: f32 = 1.3;
+/// Camera scale on the battle map: world units per screen pixel. Above 1 the
+/// map is drawn smaller than its natural size.
+pub const DEFAULT_VIEW_SCALE: f32 = 1.6;
+pub const MIN_VIEW_SCALE: f32 = 0.6;
+pub const MAX_VIEW_SCALE: f32 = 4.0;
 /// Width of the right-hand panel, in screen pixels.
 pub const PANEL_W: f32 = 360.0;
 
@@ -47,6 +52,10 @@ pub struct Session {
     pub selected: Option<Entity>,
     /// A town the player has clicked: buy robots there.
     pub town: Option<Hex>,
+    /// The hex under the cursor, if it is over the map.
+    pub hover: Option<Hex>,
+    /// Camera scale: world units per screen pixel.
+    pub scale: f32,
     pub detail: bool,
     pub arm: Slot,
     pub aim: Option<Slot>,
@@ -109,6 +118,7 @@ impl Plugin for GamePlugin {
             .add_systems(
                 Update,
                 (
+                    battle::view_controls,
                     battle::input,
                     battle::ai_turn,
                     battle::check_outcome,
@@ -189,11 +199,17 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
 
 /// Converts a window cursor position to a hex on the map.
 pub fn hex_at_cursor(session: &Session, cursor: Vec2, window: Vec2) -> Hex {
+    let centre = camera_centre(session);
     let world = Vec2::new(
-        session.map_center.x + PANEL_W / 2.0 + (cursor.x - window.x / 2.0),
-        session.map_center.y - (cursor.y - window.y / 2.0),
+        centre.x + (cursor.x - window.x / 2.0) * session.scale,
+        centre.y - (cursor.y - window.y / 2.0) * session.scale,
     );
     Hex::from_pixel(world / ZOOM, HEX_SIZE)
+}
+
+/// Where the camera looks: the map is centred left of the side panel.
+pub fn camera_centre(session: &Session) -> Vec2 {
+    session.map_center + Vec2::new(PANEL_W / 2.0 * session.scale, 0.0)
 }
 
 /// Places a pixel point from the sim on screen.

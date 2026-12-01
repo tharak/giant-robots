@@ -5,7 +5,11 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use super::text;
-use super::{HeaderText, LogText, PANEL_W, PanelText, Palette, Scoped, Screen, Session, Visual, ZOOM, biome_index, world_pos};
+use super::{
+    DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Scoped, Screen,
+    Session, Visual, ZOOM, biome_index, camera_centre, world_pos,
+};
+use bevy::input::mouse::AccumulatedMouseScroll;
 use crate::hex::Hex;
 use crate::mapgen::{HEX_SIZE, Terrain};
 use crate::sim::combat::{self, plan_shot};
@@ -19,7 +23,6 @@ pub fn enter_battle(
     mut commands: Commands,
     choice: Res<super::Choice>,
     palette: Res<Palette>,
-    mut cams: Query<&mut Transform, With<Camera2d>>,
 ) {
     let mut world = sim::scenario::skirmish_with(choice.seed, Some(choice.preset));
 
@@ -45,15 +48,12 @@ pub fn enter_battle(
         ));
     }
 
-    // Shift the view so the map sits left of the panel.
-    for mut cam in &mut cams {
-        cam.translation = Vec3::new(map_center.x + PANEL_W / 2.0, map_center.y, 0.0);
-    }
-
     commands.insert_resource(Session {
         world,
         selected: None,
         town: None,
+        hover: None,
+        scale: DEFAULT_VIEW_SCALE,
         detail: false,
         arm: Slot::LeftArm,
         aim: None,
@@ -252,6 +252,47 @@ pub fn ai_turn(time: Res<Time>, mut s: ResMut<Session>) {
     let side = s.world.resource::<Turn>().side;
     let cmd = sim::ai::next_command(&mut s.world, side).unwrap_or(Command::EndTurn);
     act(s, cmd);
+}
+
+/// Zoom with the wheel or +/-, track the hovered hex, and place the camera.
+pub fn view_controls(
+    mut s: ResMut<Session>,
+    scroll: Res<AccumulatedMouseScroll>,
+    keys: Res<ButtonInput<KeyCode>>,
+    window: Single<&Window, With<PrimaryWindow>>,
+    mut cams: Query<(&mut Transform, &mut Projection), With<Camera2d>>,
+) {
+    let size = Vec2::new(window.width(), window.height());
+    let mut scale = s.scale;
+    if scroll.delta.y != 0.0 {
+        scale *= 1.0 - scroll.delta.y * 0.1;
+    }
+    if keys.just_pressed(KeyCode::Equal) {
+        scale *= 0.9;
+    }
+    if keys.just_pressed(KeyCode::Minus) {
+        scale /= 0.9;
+    }
+    let scale = scale.clamp(MIN_VIEW_SCALE, MAX_VIEW_SCALE);
+    if scale != s.scale {
+        s.scale = scale;
+    }
+
+    let hover = window
+        .cursor_position()
+        .filter(|c| c.x < size.x - PANEL_W)
+        .map(|c| super::hex_at_cursor(&s, c, size));
+    if hover != s.hover {
+        s.hover = hover;
+    }
+
+    let centre = camera_centre(&s);
+    for (mut transform, mut projection) in &mut cams {
+        transform.translation = centre.extend(0.0);
+        if let Projection::Orthographic(ortho) = &mut *projection {
+            ortho.scale = s.scale;
+        }
+    }
 }
 
 pub fn check_outcome(mut s: ResMut<Session>, mut next: ResMut<NextState<Screen>>) {
