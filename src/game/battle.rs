@@ -273,7 +273,13 @@ fn click(s: &mut Session, cursor: Vec2, window: Vec2) {
         (Some(sel), Some(u)) if u.entity == sel => {
             s.selected = None;
         }
-        (Some(sel), _) => act(s, Command::Move { unit: sel, to: hex }),
+        (Some(sel), _) => {
+            act(s, Command::Move { unit: sel, to: hex });
+            // A unit that moved is done for the turn; a refused move keeps it selected.
+            if s.message.is_empty() {
+                s.selected = None;
+            }
+        }
         (None, Some(u)) if u.side == 0 => {
             s.selected = Some(u.entity);
             s.town = None;
