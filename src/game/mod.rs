@@ -17,7 +17,7 @@ use crate::voronoi::biomes::Biome;
 pub const ZOOM: f32 = 1.3;
 /// Camera scale on the battle map: world units per screen pixel. Above 1 the
 /// map is drawn smaller than its natural size.
-pub const DEFAULT_VIEW_SCALE: f32 = 1.6;
+pub const DEFAULT_VIEW_SCALE: f32 = 1.0;
 pub const MIN_VIEW_SCALE: f32 = 0.6;
 pub const MAX_VIEW_SCALE: f32 = 4.0;
 /// Width of the right-hand panel, in screen pixels.
@@ -74,7 +74,7 @@ pub struct Session {
 pub struct Palette {
     pub hex: Handle<Mesh>,
     pub ring: Handle<Mesh>,
-    pub biome: [Handle<ColorMaterial>; 6],
+    pub biome: [Handle<ColorMaterial>; 4],
     /// Robot and tile colours per faction: 0 is the player, 1 and 2 are rivals.
     pub faction: [Handle<ColorMaterial>; 3],
     pub tint: [Handle<ColorMaterial>; 3],
@@ -151,28 +151,24 @@ fn cleanup(mut commands: Commands, q: Query<Entity, With<Scoped>>) {
 pub fn biome_color(b: Biome) -> Color {
     match b {
         Biome::Ocean => Color::srgb(0.16, 0.32, 0.52),
-        Biome::Tundra => Color::srgb(0.82, 0.90, 0.93),
         Biome::Forest => Color::srgb(0.14, 0.40, 0.20),
         Biome::Plains => Color::srgb(0.52, 0.70, 0.36),
         Biome::Swamp => Color::srgb(0.30, 0.38, 0.24),
-        Biome::Desert => Color::srgb(0.82, 0.72, 0.52),
     }
 }
 
 pub fn biome_index(b: Biome) -> usize {
     match b {
         Biome::Ocean => 0,
-        Biome::Tundra => 1,
-        Biome::Forest => 2,
-        Biome::Plains => 3,
-        Biome::Swamp => 4,
-        Biome::Desert => 5,
+        Biome::Forest => 1,
+        Biome::Plains => 2,
+        Biome::Swamp => 3,
     }
 }
 
 fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<ColorMaterial>>) {
     let r = HEX_SIZE * ZOOM;
-    let biomes = [Biome::Ocean, Biome::Tundra, Biome::Forest, Biome::Plains, Biome::Swamp, Biome::Desert];
+    let biomes = [Biome::Ocean, Biome::Forest, Biome::Plains, Biome::Swamp];
     let mut biome = Vec::new();
     for b in biomes {
         biome.push(mats.add(ColorMaterial::from_color(biome_color(b))));
@@ -187,9 +183,9 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
             mats.add(ColorMaterial::from_color(Color::srgb(0.45, 0.85, 0.35))),
         ],
         tint: [
-            mats.add(ColorMaterial::from_color(Color::srgba(0.25, 0.6, 1.0, 0.28))),
-            mats.add(ColorMaterial::from_color(Color::srgba(1.0, 0.35, 0.3, 0.28))),
-            mats.add(ColorMaterial::from_color(Color::srgba(0.45, 0.85, 0.35, 0.28))),
+            mats.add(ColorMaterial::from_color(Color::srgb(0.25, 0.6, 1.0))),
+            mats.add(ColorMaterial::from_color(Color::srgb(1.0, 0.35, 0.3))),
+            mats.add(ColorMaterial::from_color(Color::srgb(0.45, 0.85, 0.35))),
         ],
         neutral: mats.add(ColorMaterial::from_color(Color::srgb(0.85, 0.85, 0.85))),
         camp: mats.add(ColorMaterial::from_color(Color::srgb(0.5, 0.2, 0.6))),

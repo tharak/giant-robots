@@ -186,11 +186,9 @@ fn robot_on(world: &mut World, hex: Hex) -> Option<Entity> {
 fn terrain_name(t: Terrain) -> &'static str {
     match t {
         Terrain::Water => "water",
-        Terrain::Snow => "snow",
         Terrain::Forest => "forest",
         Terrain::Open => "open ground",
         Terrain::Swamp => "swamp",
-        Terrain::Sand => "sand",
     }
 }
 

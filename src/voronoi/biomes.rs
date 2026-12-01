@@ -5,36 +5,28 @@ use super::Vec2;
 use super::grid::{NO_OWNER, OwnerGrid};
 use super::rng::ParkMiller;
 
+/// Four kinds of region keep the map readable: sea, forest, plains and swamp.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Biome {
     Ocean,
-    Tundra,
     Forest,
     Plains,
     Swamp,
-    Desert,
 }
 
 impl Biome {
     /// Latitude band: `t` is 0 at the top of the map, 1 at the bottom.
     pub fn from_latitude(t: f32) -> Biome {
-        if t < 0.3 {
-            Biome::Tundra
-        } else if t < 0.45 {
+        if t < 0.4 {
             Biome::Forest
-        } else if t < 0.6 {
+        } else if t < 0.7 {
             Biome::Plains
-        } else if t < 0.72 {
-            Biome::Swamp
         } else {
-            Biome::Desert
+            Biome::Swamp
         }
     }
 }
 
-/// Regions that touch the map edge *and* have their site in the outer
-/// `coast` fraction of the map become ocean. Edge regions with an inland
-/// site stay land, so the map is mostly land with a water rim.
 pub fn assign_biomes(sites: &[Vec2], grid: &OwnerGrid, seed: u32, coast: f32) -> Vec<Biome> {
     let mut rng = ParkMiller::new(seed as i64);
     let (w, h) = (grid.w as f32, grid.h as f32);

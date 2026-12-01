@@ -21,22 +21,18 @@ const COAST: f32 = 0.1;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Terrain {
     Water,
-    Snow,
     Forest,
     Open,
     Swamp,
-    Sand,
 }
 
 impl Terrain {
     pub fn from_biome(b: Biome) -> Terrain {
         match b {
             Biome::Ocean => Terrain::Water,
-            Biome::Tundra => Terrain::Snow,
             Biome::Forest => Terrain::Forest,
             Biome::Plains => Terrain::Open,
             Biome::Swamp => Terrain::Swamp,
-            Biome::Desert => Terrain::Sand,
         }
     }
 
@@ -44,8 +40,8 @@ impl Terrain {
     pub fn move_cost(self) -> Option<u32> {
         match self {
             Terrain::Water => None,
-            Terrain::Open | Terrain::Sand => Some(1),
-            Terrain::Snow | Terrain::Forest => Some(2),
+            Terrain::Open => Some(1),
+            Terrain::Forest => Some(2),
             Terrain::Swamp => Some(3),
         }
     }
