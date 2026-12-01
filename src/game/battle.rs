@@ -350,6 +350,8 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     let on_turn = player_turn(&s);
     let selected = s.selected.filter(|_| on_turn);
     let town = s.town;
+    let placing = s.placing;
+    let hover = s.hover;
     let world = &mut s.world;
 
     // Owned land is painted in its owner's colour.
@@ -366,6 +368,14 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
             MeshMaterial2d(palette.faction[f as usize].clone()),
             Transform::from_xyz(p.x, p.y, 0.2),
         ));
+    }
+
+    // Where a bought unit would stand, on the hovered tile.
+    if let (Some(_), Some(hex)) = (placing, hover) {
+        if super::draw::can_place(world, hex) {
+            let p = world_pos(hex);
+            commands.spawn((Scoped, Visual, Mesh2d(palette.hex.clone()), MeshMaterial2d(palette.ghost.clone()), Transform::from_xyz(p.x, p.y, 0.6)));
+        }
     }
 
     if let Some(t) = town {

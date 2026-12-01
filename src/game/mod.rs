@@ -99,6 +99,8 @@ pub struct Palette {
     pub faction: [Handle<ColorMaterial>; 3],
     pub reach: Handle<ColorMaterial>,
     pub select: Handle<ColorMaterial>,
+    /// The tile a bought unit would stand on.
+    pub ghost: Handle<ColorMaterial>,
 }
 
 /// Anything created for the current screen. Removed when the screen ends.
@@ -192,6 +194,7 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
         ],
         reach: solid(Color::srgba(0.4, 1.0, 0.9, 0.35)),
         select: solid(Color::srgb(1.0, 0.95, 0.3)),
+        ghost: solid(Color::srgba(1.0, 1.0, 1.0, 0.4)),
     };
     commands.insert_resource(palette);
 }

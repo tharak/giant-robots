@@ -64,18 +64,22 @@ pub fn draw_units(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     }
 }
 
-/// Where a bought unit of the chosen tier would stand: a faint ghost of its
-/// token on the hovered tile, if the tile is free and inside your province.
+/// Whether a bought unit could stand on `hex`: free land inside your province.
+pub fn can_place(world: &mut World, hex: Hex) -> bool {
+    let Some(province) = territory::province_of(world, hex).filter(|p| p.owner == 0) else { return false };
+    let taken = snapshot(world).iter().any(|u| u.hex == hex);
+    !taken && !territory::is_town(world, hex) && territory::is_land(world, hex) && province.tiles.binary_search(&hex).is_ok()
+}
+
+/// Where a bought unit of the chosen tier would stand: a ghost of its token on
+/// the hovered tile, if the tile is free and inside your province.
 pub fn draw_preview(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let s = s.bypass_change_detection();
     let (Some(tier), Some(hex)) = (s.placing, s.hover) else { return };
-    let world = &mut s.world;
-    let Some(province) = territory::province_of(world, hex).filter(|p| p.owner == 0) else { return };
-    let taken = snapshot(world).iter().any(|u| u.hex == hex);
-    if taken || territory::is_town(world, hex) || !territory::is_land(world, hex) || province.tiles.binary_search(&hex).is_err() {
+    if !can_place(&mut s.world, hex) {
         return;
     }
-    draw_shape(&mut gizmos, world_pos(hex), tier, Color::srgba(1.0, 1.0, 1.0, 0.6), 1.0);
+    draw_shape(&mut gizmos, world_pos(hex), tier, Color::srgba(1.0, 1.0, 1.0, 0.8), 1.0);
 }
 
 /// A castle outline, centred on the origin and about 2 units wide.
