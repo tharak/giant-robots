@@ -7,7 +7,8 @@ use bevy::prelude::*;
 use super::{Session, ZOOM, world_pos};
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
-use crate::sim::{Acted, HexPos, Side, Tier, Town, Unit};
+use crate::sim::rules::snapshot;
+use crate::sim::{Acted, HexPos, Side, Tier, Town, Unit, territory};
 
 fn faction_colour(side: u8) -> Color {
     match side {
@@ -29,6 +30,26 @@ fn polygon(centre: Vec2, radius: f32, n: usize, turn: f32) -> Vec<Vec2> {
     pts
 }
 
+/// One tier's shape, drawn around `centre`.
+fn draw_shape(gizmos: &mut Gizmos, centre: Vec2, tier: Tier, colour: Color) {
+    let radius = HEX_SIZE * ZOOM * 0.42;
+    match tier {
+        Tier::Villager => {
+            gizmos.circle_2d(Isometry2d::from_translation(centre), radius * 0.7, colour);
+        }
+        Tier::Pikeman => {
+            gizmos.linestrip_2d(polygon(centre, radius * 0.8, 4, std::f32::consts::FRAC_PI_4), colour);
+        }
+        Tier::Knight => {
+            gizmos.linestrip_2d(polygon(centre, radius, 3, std::f32::consts::FRAC_PI_2), colour);
+        }
+        Tier::Hero => {
+            gizmos.linestrip_2d(polygon(centre, radius, 6, 0.0), colour);
+            gizmos.linestrip_2d(polygon(centre, radius * 0.45, 3, -std::f32::consts::FRAC_PI_2), colour);
+        }
+    }
+}
+
 /// Draws each unit as its tier's shape: villager circle, pikeman square,
 /// knight triangle, hero hexagon.
 pub fn draw_units(mut s: ResMut<Session>, mut gizmos: Gizmos) {
@@ -38,30 +59,28 @@ pub fn draw_units(mut s: ResMut<Session>, mut gizmos: Gizmos) {
         let mut q = world.query::<(&HexPos, &Side, &Unit, &Acted)>();
         q.iter(world).map(|(p, side, u, acted)| (p.0, side.0, u.tier, acted.0)).collect()
     };
-    let radius = HEX_SIZE * ZOOM * 0.42;
     for (hex, side, tier, acted) in units {
-        let centre = world_pos(hex);
         let mut colour = faction_colour(side);
         if acted {
             let c = colour.to_srgba();
             colour = Color::srgba(c.red * 0.5, c.green * 0.5, c.blue * 0.5, 1.0);
         }
-        match tier {
-            Tier::Villager => {
-                gizmos.circle_2d(Isometry2d::from_translation(centre), radius * 0.7, colour);
-            }
-            Tier::Pikeman => {
-                gizmos.linestrip_2d(polygon(centre, radius * 0.8, 4, std::f32::consts::FRAC_PI_4), colour);
-            }
-            Tier::Knight => {
-                gizmos.linestrip_2d(polygon(centre, radius, 3, std::f32::consts::FRAC_PI_2), colour);
-            }
-            Tier::Hero => {
-                gizmos.linestrip_2d(polygon(centre, radius, 6, 0.0), colour);
-                gizmos.linestrip_2d(polygon(centre, radius * 0.45, 3, -std::f32::consts::FRAC_PI_2), colour);
-            }
-        }
+        draw_shape(&mut gizmos, world_pos(hex), tier, colour);
     }
+}
+
+/// Where a bought unit of the chosen tier would stand: a faint ghost of its
+/// shape on the hovered tile, if the tile is free and inside your province.
+pub fn draw_preview(mut s: ResMut<Session>, mut gizmos: Gizmos) {
+    let s = s.bypass_change_detection();
+    let (Some(tier), Some(hex)) = (s.placing, s.hover) else { return };
+    let world = &mut s.world;
+    let Some(province) = territory::province_of(world, hex).filter(|p| p.owner == 0) else { return };
+    let taken = snapshot(world).iter().any(|u| u.hex == hex);
+    if taken || territory::is_town(world, hex) || !territory::is_land(world, hex) || province.tiles.binary_search(&hex).is_err() {
+        return;
+    }
+    draw_shape(&mut gizmos, world_pos(hex), tier, Color::srgba(0.25, 0.6, 1.0, 0.55));
 }
 
 /// A castle outline, centred on the origin and about 2 units wide.

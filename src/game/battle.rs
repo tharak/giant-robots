@@ -7,7 +7,7 @@ use bevy::window::PrimaryWindow;
 
 use super::text;
 use super::{
-    BuildText, DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Scoped, Screen,
+    BuildText, DEFAULT_VIEW_SCALE, HeaderText, LogText, Readout, RestartButton, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Scoped, Screen,
     Session, Visual, ZOOM, camera_centre, world_pos,
 };
 use crate::hex::Hex;
@@ -41,6 +41,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
 
     commands.insert_resource(Session {
         world,
+        seed: choice.seed,
         selected: None,
         town: None,
         placing: None,
@@ -79,6 +80,42 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         },
         BackgroundColor(Color::srgba(0.05, 0.07, 0.1, 0.94)),
     ));
+    // The readouts sit in one row under the header, each in its own colour.
+    commands
+        .spawn((
+            Scoped,
+            Node { position_type: PositionType::Absolute, left: Val::Px(12.0), top: Val::Px(86.0), flex_direction: FlexDirection::Row, column_gap: Val::Px(18.0), ..default() },
+        ))
+        .with_children(|row| {
+            for (kind, colour) in [
+                (Readout::Coins, Color::srgb(1.0, 0.85, 0.3)),
+                (Readout::Upkeep, Color::srgb(1.0, 0.45, 0.4)),
+                (Readout::Next, Color::srgb(0.5, 1.0, 0.55)),
+                (Readout::Short, Color::srgb(1.0, 0.3, 0.3)),
+            ] {
+                row.spawn((kind, Text::new(""), TextFont::from_font_size(15.0), TextColor(colour)));
+            }
+        });
+    commands
+        .spawn((
+            Scoped,
+            RestartButton,
+            Button,
+            Node {
+                position_type: PositionType::Absolute,
+                right: Val::Px(12.0),
+                top: Val::Px(10.0),
+                width: Val::Px(84.0),
+                height: Val::Px(28.0),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            BackgroundColor(Color::srgb(0.25, 0.3, 0.42)),
+        ))
+        .with_children(|b| {
+            b.spawn((Text::new("Restart"), TextFont::from_font_size(14.0), TextColor(Color::WHITE)));
+        });
     commands.spawn((
         Scoped,
         BuildText,
@@ -348,8 +385,27 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     }
 }
 
+/// Starts the same map again from its seed.
+pub fn restart_button(
+    mut s: ResMut<Session>,
+    buttons: Query<&Interaction, (Changed<Interaction>, With<RestartButton>)>,
+) {
+    if !buttons.iter().any(|i| *i == Interaction::Pressed) {
+        return;
+    }
+    s.world = sim::scenario::skirmish(s.seed);
+    s.selected = None;
+    s.town = None;
+    s.placing = None;
+    s.outcome = Outcome::Ongoing;
+    s.ai_timer.reset();
+    s.message = "New game.".into();
+    s.dirty = true;
+}
+
 pub fn update_text(
     mut s: ResMut<Session>,
+    mut readouts: Query<(&Readout, &mut Text)>,
     mut header: Query<&mut Text, (With<HeaderText>, Without<PanelText>, Without<LogText>, Without<BuildText>)>,
     mut panel: Query<&mut Text, (With<PanelText>, Without<HeaderText>, Without<LogText>, Without<BuildText>)>,
     mut log: Query<&mut Text, (With<LogText>, Without<HeaderText>, Without<PanelText>, Without<BuildText>)>,
@@ -361,6 +417,16 @@ pub fn update_text(
     let zoom = super::BASE_VIEW_SCALE / s.scale;
     for mut t in &mut build {
         t.0 = format!("build {} | zoom {zoom:.2}x", super::BUILD);
+    }
+    let f = text::finance(&mut s.world);
+    for (kind, mut t) in &mut readouts {
+        t.0 = match kind {
+            Readout::Coins => format!("Coins {}", f.coins),
+            Readout::Upkeep => format!("Upkeep -{}", f.upkeep),
+            Readout::Next => format!("After upkeep {}", f.next),
+            Readout::Short if f.short > 0 => format!("REBELLION: {} province(s) can't pay", f.short),
+            Readout::Short => String::new(),
+        };
     }
     for mut t in &mut header {
         t.0 = text::header(&mut s);

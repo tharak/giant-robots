@@ -22,6 +22,19 @@ pub const BASE_VIEW_SCALE: f32 = 1.0;
 pub const DEFAULT_VIEW_SCALE: f32 = BASE_VIEW_SCALE / START_ZOOM;
 pub const MIN_VIEW_SCALE: f32 = 0.6;
 pub const MAX_VIEW_SCALE: f32 = 4.0;
+/// Marks the restart button.
+#[derive(Component)]
+pub struct RestartButton;
+
+/// The coin, upkeep and balance readouts, each in its own colour.
+#[derive(Component, Clone, Copy, PartialEq, Eq)]
+pub enum Readout {
+    Coins,
+    Upkeep,
+    Next,
+    Short,
+}
+
 /// The commit this build came from, set by `scripts/build-web.sh`.
 pub const BUILD: &str = match option_env!("BUILD_COMMIT") {
     Some(commit) => commit,
@@ -55,6 +68,8 @@ impl Default for Choice {
 #[derive(Resource)]
 pub struct Session {
     pub world: World,
+    /// The map seed, so a restart can rebuild the same game.
+    pub seed: u32,
     /// The player's unit that is selected.
     pub selected: Option<Entity>,
     /// A town the player has clicked: buy units there.
@@ -132,8 +147,10 @@ impl Plugin for GamePlugin {
                     battle::check_outcome,
                     battle::sync_visuals,
                     battle::update_text,
+                    battle::restart_button,
                     draw::draw_units,
                     draw::draw_bases,
+                    draw::draw_preview,
                 )
                     .chain()
                     .run_if(in_state(Screen::Battle)),
