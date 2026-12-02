@@ -65,4 +65,3 @@ politics, swamps and the campaign are not in this version yet.
   `assets/`: `robots.png` (four tiers, white), `tower.png` and `base_level1.png`
   to `base_level5.png`. Originals are in `art/`. Units are not tinted: the hex
   already shows the owner's colour, and acted units are dimmed.
-  the largest).
