@@ -7,7 +7,7 @@ use bevy::prelude::*;
 use super::{Palette, Session, ZOOM, world_pos};
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
-use crate::sim::{FACTIONS, HexPos, Owner, Tier};
+use crate::sim::{FACTIONS, HexPos, Owner, REBELS, Tier};
 
 /// The robot sheet is four tiers down and four colours across; each cell is this many pixels square.
 const CELL: f32 = 512.0;
@@ -22,15 +22,21 @@ pub fn faction_colour(side: u8) -> Color {
 }
 
 /// A robot of `tier` for `side`, drawn at `size` pixels. Acted units are dimmed.
-pub fn robot(palette: &Palette, tier: Tier, acted: bool, size: f32) -> Sprite {
+pub fn robot(palette: &Palette, tier: Tier, side: u8, acted: bool, size: f32) -> Sprite {
     let row = tier as usize as f32;
     Sprite {
         image: palette.robots.clone(),
         rect: Some(Rect::new(0.0, row * CELL, CELL, (row + 1.0) * CELL)),
         custom_size: Some(Vec2::splat(size)),
-        color: dimmed(Color::WHITE, acted),
+        color: dimmed(side_colour(side), acted),
         ..default()
     }
+}
+
+/// Rebels are a light black, so they read apart from the factions. Hexes carry
+/// the faction colours; units and bases are drawn as they are, except rebels.
+pub fn side_colour(side: u8) -> Color {
+    if side == REBELS { Color::srgb(0.36, 0.36, 0.39) } else { Color::WHITE }
 }
 
 /// A picture of `image` in `colour`, `size` pixels square.
@@ -39,8 +45,8 @@ pub fn picture(image: Handle<Image>, colour: Color, size: f32) -> Sprite {
 }
 
 /// A tower, dimmed when it has acted.
-pub fn tower(palette: &Palette, acted: bool, size: f32) -> Sprite {
-    picture(palette.tower.clone(), dimmed(Color::WHITE, acted), size)
+pub fn tower(palette: &Palette, side: u8, acted: bool, size: f32) -> Sprite {
+    picture(palette.tower.clone(), dimmed(side_colour(side), acted), size)
 }
 
 /// A colour darkened by half when `acted`.

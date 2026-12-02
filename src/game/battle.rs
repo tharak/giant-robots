@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use super::text;
-use super::draw::{picture, robot, tower};
+use super::draw::{picture, robot, side_colour, tower};
 use bevy::text::Justify;
 
 use super::{
@@ -565,7 +565,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         if can_place(world, hex, tier) {
             let p = world_pos(hex);
             let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
-            let sprite = if tier.is_fixed() { tower(&palette, false, size * 1.1) } else { robot(&palette, tier, false, size) };
+            let sprite = if tier.is_fixed() { tower(&palette, 0, false, size * 1.1) } else { robot(&palette, tier, 0, false, size) };
             let sprite = Sprite { color: sprite.color.with_alpha(0.5), ..sprite };
             commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.6)));
         }
@@ -589,7 +589,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     };
     for hex in rebel_bases {
         let p = world_pos(hex);
-        commands.spawn((Scoped, Visual, picture(palette.tower.clone(), Color::WHITE, HEX_SIZE * ZOOM * 1.6), Transform::from_xyz(p.x, p.y, 1.4)));
+        commands.spawn((Scoped, Visual, picture(palette.tower.clone(), side_colour(sim::REBELS), HEX_SIZE * ZOOM * 1.6), Transform::from_xyz(p.x, p.y, 1.4)));
     }
 
     // Every unit: towers as the tower picture, the rest as robot art, in their side's colour.
@@ -597,10 +597,10 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         let mut q = world.query::<(&HexPos, &Side, &Unit, &Acted)>();
         q.iter(world).map(|(p, side, u, acted)| (p.0, side.0, u.tier, acted.0)).collect()
     };
-    for (hex, _side, tier, acted) in units {
+    for (hex, side, tier, acted) in units {
         let p = world_pos(hex);
         let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
-        let sprite = if tier.is_fixed() { tower(&palette, acted, size * 1.1) } else { robot(&palette, tier, acted, size) };
+        let sprite = if tier.is_fixed() { tower(&palette, side, acted, size * 1.1) } else { robot(&palette, tier, side, acted, size) };
         commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.5)));
     }
 
