@@ -21,5 +21,6 @@ mkdir -p dist/pkg
 wasm-bindgen --target web --no-typescript --remove-name-section --remove-producers-section \
   --out-dir dist/pkg --out-name giant_robots target/wasm32-unknown-unknown/release/giant-robots.wasm
 cp web/index.html dist/index.html
+cp -r assets/. dist/
 touch dist/.nojekyll
 du -sh dist/pkg/*.wasm

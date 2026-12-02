@@ -85,15 +85,17 @@ fn a_province_that_cannot_pay_rebels() {
 }
 
 #[test]
-fn a_unit_cut_off_from_its_town_is_stranded() {
+fn a_unit_cut_off_from_its_town_turns_bandit() {
     let mut world = empty_world();
     let (home, next) = land_pair(&world);
     owned(&mut world, next, 0);
     unit(&mut world, 0, next, Tier::Villager);
     let events = economy::begin_faction(&mut world, 0);
-    assert!(events.iter().any(|e| matches!(e, Event::Stranded { .. })));
+    assert!(events.iter().any(|e| matches!(e, Event::Outlawed { .. })));
     let _ = home;
-    assert!(snapshot(&mut world).is_empty());
+    let units = snapshot(&mut world);
+    assert_eq!(units.len(), 1);
+    assert_eq!(units[0].side, BANDITS);
 }
 
 #[test]
@@ -242,4 +244,56 @@ fn water_is_never_taken() {
             assert_eq!(rules::can_conquer(&mut world, u, water), Err(CommandError::Water));
         }
     }
+}
+
+#[test]
+fn a_bandit_robs_the_province_it_stands_in() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 5);
+    owned(&mut world, next, 0);
+    unit(&mut world, BANDITS, next, Tier::Villager);
+    let events = economy::bandits_act(&mut world);
+    assert!(events.iter().any(|e| matches!(e, Event::Robbed { .. })));
+    assert_eq!(coins(&world, home), 4);
+}
+
+#[test]
+fn a_bandit_walks_toward_the_nearest_coin_tile() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 5);
+    owned(&mut world, next, 0);
+    let start = home
+        .within(3)
+        .into_iter()
+        .find(|h| land(&world, *h) && territory::owner_at(&world, *h).is_none())
+        .expect("unclaimed land three steps from home");
+    let far = unit(&mut world, BANDITS, start, Tier::Villager);
+    let dist = |h: Hex| h.distance(home).min(h.distance(next));
+    economy::bandits_act(&mut world);
+    let after = snapshot(&mut world).into_iter().find(|u| u.entity == far).unwrap().hex;
+    assert!(dist(after) < dist(start), "a bandit outside any province takes a step towards one");
+}
+
+#[test]
+fn replaying_the_record_rebuilds_the_same_game() {
+    // Undo works by replaying the record from the seed, so the replay must give the same units.
+    let mut world = scenario::skirmish(7);
+    let mut record = Vec::new();
+    for _ in 0..3 {
+        let side = world.resource::<Turn>().side;
+        for _ in 0..64 {
+            let Some(cmd) = ai::next_command(&mut world, side) else { break };
+            apply_command(&mut world, cmd).expect("the AI only issues legal commands");
+            record.push(cmd);
+        }
+        apply_command(&mut world, Command::EndTurn).expect("ending a turn is always legal");
+        record.push(Command::EndTurn);
+    }
+    let mut replay = scenario::skirmish(7);
+    for cmd in &record {
+        apply_command(&mut replay, *cmd).expect("a recorded command replays");
+    }
+    assert_eq!(snapshot(&mut world), snapshot(&mut replay));
 }

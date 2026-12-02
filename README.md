@@ -21,10 +21,13 @@ bash scripts/build-web.sh              # the browser build into dist/
   from every town go neutral.
 - **Income:** each turn a province earns a coin per tile and pays the upkeep
   of its units. Surplus is kept in its towns. If it can't pay, every unit in it
-  rebels. Units that lost their town are stranded and lost.
-- **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Buy at a
-  town and place on a free tile of its province. A bought unit can act in the
-  round it is created.
+  rebels.
+- **Bandits:** a unit cut off from every town turns bandit at the start of its
+  owner's next turn. Each round, bandits in a province rob a coin from its
+  towns; bandits elsewhere walk one step toward the nearest coin-earning tile.
+- **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Buying
+  creates the unit at once, on the free tile nearest a town that can pay for it.
+  It can act in the round it is bought.
 - **Acting:** each unit acts once per turn: move anywhere inside its province,
   merge with an equal unit (not heroes) to get the next tier, or conquer a tile
   next to its province.
@@ -33,9 +36,11 @@ bash scripts/build-web.sh              # the browser build into dist/
   protecting it. Heroes can take any tile next to their province.
 - **Winning:** take every rival town. You lose when you have none. Past 40
   rounds it is a draw.
+- **Undo:** the Undo button takes back your last action this turn. Every
+  command is recorded; undo replays the record from the seed.
 
-Prices, upkeep and the round limit are placeholders to tune. Bandits, castles,
-rival politics, swamps and the campaign are not in this version yet.
+Prices, upkeep and the round limit are placeholders to tune. Castles, rival
+politics, swamps and the campaign are not in this version yet.
 
 ## Layout
 
@@ -44,4 +49,5 @@ rival politics, swamps and the campaign are not in this version yet.
 - `src/sim/`: the headless ECS simulation. `tier.rs` the unit tiers,
   `rules.rs` moving, conquering, merging and buying, `economy.rs` income and
   rebellion, `territory.rs` provinces, `ai.rs` the rival, `scenario.rs` the start.
-- `src/game/`: the view (Bevy). Rendering and input only.
+- `src/game/`: the view (Bevy). Rendering and input only. `assets/robots2.png`
+  is the robot art: the white column, tinted per side.

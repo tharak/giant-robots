@@ -10,7 +10,7 @@ use bevy::prelude::*;
 
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
-use crate::sim::{Outcome, Tier};
+use crate::sim::{Command, Outcome};
 
 /// Sim pixels drawn per hex size unit; the view scale is applied on top.
 pub const ZOOM: f32 = 1.3;
@@ -25,6 +25,18 @@ pub const MAX_VIEW_SCALE: f32 = 4.0;
 /// Marks the restart button.
 #[derive(Component)]
 pub struct RestartButton;
+
+/// Marks the undo button.
+#[derive(Component)]
+pub struct UndoButton;
+
+/// One command in the record: who made it and what happened.
+#[derive(Clone)]
+pub struct Recorded {
+    pub side: u8,
+    pub cmd: Command,
+    pub text: String,
+}
 
 /// The coin, upkeep and balance readouts, each in its own colour.
 #[derive(Component, Clone, Copy, PartialEq, Eq)]
@@ -72,10 +84,10 @@ pub struct Session {
     pub seed: u32,
     /// The player's unit that is selected.
     pub selected: Option<Entity>,
-    /// A town the player has clicked: buy units there.
+    /// A town the player has clicked.
     pub town: Option<Hex>,
-    /// The tier to buy next, while placing a unit on a free tile.
-    pub placing: Option<Tier>,
+    /// Every command applied this game, newest last. Undo rebuilds the game from these.
+    pub history: Vec<Recorded>,
     /// The hex under the cursor, if it is over the map.
     pub hover: Option<Hex>,
     /// Camera scale: world units per screen pixel.
@@ -99,8 +111,8 @@ pub struct Palette {
     pub faction: [Handle<ColorMaterial>; 3],
     pub reach: Handle<ColorMaterial>,
     pub select: Handle<ColorMaterial>,
-    /// The tile a bought unit would stand on.
-    pub ghost: Handle<ColorMaterial>,
+    /// The robot art: a sheet of four tiers in four colours. Column 0 is white, to be tinted.
+    pub robots: Handle<Image>,
 }
 
 /// Anything created for the current screen. Removed when the screen ends.
@@ -150,10 +162,9 @@ impl Plugin for GamePlugin {
                     battle::sync_visuals,
                     battle::update_text,
                     battle::restart_button,
-                    draw::draw_units,
+                    battle::undo_button,
                     draw::draw_bases,
                     draw::draw_hex_borders,
-                    draw::draw_preview,
                 )
                     .chain()
                     .run_if(in_state(Screen::Battle)),
@@ -180,7 +191,7 @@ fn cleanup(mut commands: Commands, q: Query<Entity, With<Scoped>>) {
     }
 }
 
-fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<ColorMaterial>>) {
+fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<ColorMaterial>>, assets: Res<AssetServer>) {
     let r = HEX_SIZE * ZOOM;
     let mut solid = |c: Color| mats.add(ColorMaterial::from_color(c));
     let palette = Palette {
@@ -195,7 +206,7 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
         ],
         reach: solid(Color::srgba(0.4, 1.0, 0.9, 0.35)),
         select: solid(Color::srgb(1.0, 0.95, 0.3)),
-        ghost: solid(Color::srgba(1.0, 1.0, 1.0, 0.4)),
+        robots: assets.load("robots2.png"),
     };
     commands.insert_resource(palette);
 }

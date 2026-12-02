@@ -10,6 +10,10 @@ use crate::mapgen::Terrain;
 /// Player is faction 0; the two rivals are 1 and 2.
 pub const FACTIONS: u8 = 3;
 
+/// Units cut off from their base turn into bandits under this side number.
+/// Bandits are not a faction: they have no towns and take no turn of their own.
+pub const BANDITS: u8 = 3;
+
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Side(pub u8);
 

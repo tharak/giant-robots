@@ -82,14 +82,15 @@ pub fn header(s: &mut Session) -> String {
         (crate::sim::Outcome::Ongoing, side) => format!("Faction {side} is playing"),
         (o, _) => super::outcome_label(o).to_string(),
     };
-    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight or 4 Hero, then click a free tile in your province\nE end turn  Esc clear  scroll/+/- zoom";
+    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight or 4 Hero; the unit appears in a province that can pay\nE end turn  Esc clear  Undo  scroll/+/- zoom";
     format!("Round {} | {whose}\n{controls}", turn.round)
 }
 
 /// Side panel: the hovered tile, then the selected unit, the town, or the overview.
 pub fn panel(s: &mut Session) -> String {
-    let (selected, town, placing, message) = (s.selected, s.town, s.placing, s.message.clone());
+    let (selected, town, message) = (s.selected, s.town, s.message.clone());
     let hover = s.hover;
+    let history = s.history.clone();
     let world = &mut s.world;
     let mut lines = Vec::new();
     if let Some(h) = hover {
@@ -106,7 +107,7 @@ pub fn panel(s: &mut Session) -> String {
                 lines.push(String::new());
                 province_lines(world, &p, &mut lines);
             } else {
-                lines.push("Not in a province: it will be lost.".into());
+                lines.push("Cut off from its base: it turns bandit at the start of your next turn.".into());
             }
         }
     } else if let Some(t) = town {
@@ -125,12 +126,21 @@ pub fn panel(s: &mut Session) -> String {
 
     // The buy options are always here, whatever is selected.
     lines.push(String::new());
-    lines.push("Buy a unit (press a number, then click a free tile in your province):".into());
+    lines.push("Buy a unit (press a number; it appears in a province that can pay):".into());
     let affordable = super::battle::best_treasury(world);
     for (i, tier) in Tier::ALL.iter().enumerate() {
-        let mark = if placing == Some(*tier) { ">" } else { " " };
         let note = if affordable < tier.price() { "  (not enough coins)" } else { "" };
-        lines.push(format!("{mark}{} {}: {} coins, upkeep {}/turn{note}", i + 1, tier.name(), tier.price(), tier.upkeep()));
+        lines.push(format!(" {} {}: {} coins, upkeep {}/turn{note}", i + 1, tier.name(), tier.price(), tier.upkeep()));
+    }
+
+    // The record of your actions, newest last.
+    let record: Vec<&str> = history.iter().filter(|r| r.side == 0).rev().take(8).map(|r| r.text.as_str()).collect();
+    if !record.is_empty() {
+        lines.push(String::new());
+        lines.push("Your actions (newest first):".into());
+        for text in record {
+            lines.push(format!(" {text}"));
+        }
     }
 
     if !message.is_empty() {
@@ -149,6 +159,11 @@ fn province_lines(world: &mut World, p: &territory::Province, lines: &mut Vec<St
     lines.push(format!("Treasury {coins} coins"));
 }
 
+/// The events of one command, as one line for the record.
+pub fn describe(events: &[Event]) -> String {
+    events.iter().map(event_line).collect::<Vec<_>>().join("; ")
+}
+
 fn event_line(e: &Event) -> String {
     match e {
         Event::Moved { to, .. } => format!("A unit moves to {},{}", to.q, to.r),
@@ -162,7 +177,8 @@ fn event_line(e: &Event) -> String {
         Event::TownCaptured { hex } => format!("A town falls at {},{}", hex.q, hex.r),
         Event::Defeated { hex } => format!("A unit is defeated at {},{}", hex.q, hex.r),
         Event::Bought { hex, tier } => format!("A {} is bought at {},{}", tier.name(), hex.q, hex.r),
-        Event::Stranded { hex } => format!("A unit is stranded at {},{} and lost", hex.q, hex.r),
+        Event::Outlawed { hex } => format!("A unit cut off from its base turns bandit at {},{}", hex.q, hex.r),
+        Event::Robbed { hex } => format!("Bandits rob the province at {},{}", hex.q, hex.r),
         Event::Rebelled { hex } => format!("A unit rebels at {},{}", hex.q, hex.r),
         Event::Income { faction, coins } => format!("Faction {faction} earns {coins} coins"),
         Event::TurnEnded { side, round } => format!("-- side {} ends turn {round} --", if *side == 0 { "you".to_string() } else { side.to_string() }),

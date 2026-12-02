@@ -43,7 +43,10 @@ pub enum Event {
     TownCaptured { hex: Hex },
     Defeated { hex: Hex },
     Bought { hex: Hex, tier: Tier },
-    Stranded { hex: Hex },
+    /// A unit cut off from its base has turned into a bandit.
+    Outlawed { hex: Hex },
+    /// A bandit took a coin from the province it stands in.
+    Robbed { hex: Hex },
     Rebelled { hex: Hex },
     Income { faction: u8, coins: i32 },
     TurnEnded { side: u8, round: u32 },
@@ -134,6 +137,10 @@ fn end_turn(world: &mut World) -> Vec<Event> {
     let next = (turn.side + 1) % FACTIONS;
     let round = if next == 0 { turn.round + 1 } else { turn.round };
     world.insert_resource(Turn { side: next, round });
+    if next == 0 {
+        // Bandits move once per round, before the player's economy runs.
+        events.extend(economy::bandits_act(world));
+    }
     events.extend(begin_turn(world));
     events
 }
