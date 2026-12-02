@@ -25,6 +25,7 @@ pub fn explain(e: CommandError) -> String {
         CommandError::NotOwned => "that tile isn't yours".into(),
         CommandError::Cannot { need, have } => format!("needs {need} coins, has {have}"),
         CommandError::Occupied => "that spot is taken or outside the province".into(),
+        CommandError::Fixed => "towers stay where they are".into(),
     }
 }
 
@@ -82,7 +83,7 @@ pub fn header(s: &mut Session) -> String {
         (crate::sim::Outcome::Ongoing, side) => format!("Faction {side} is playing"),
         (o, _) => super::outcome_label(o).to_string(),
     };
-    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight or 4 Hero; the unit appears in a province that can pay\nE end turn  Esc clear  Undo  scroll/+/- zoom";
+    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight, 4 Hero or 5 Tower; it appears in a province that can pay\nE end turn  Esc clear  Undo  scroll/+/- zoom";
     format!("Round {} | {whose}\n{controls}", turn.round)
 }
 
@@ -102,7 +103,11 @@ pub fn panel(s: &mut Session) -> String {
         if let Some(u) = snapshot(world).into_iter().find(|u| u.entity == sel) {
             lines.push(format!("{} (yours)", u.tier.name()));
             lines.push(format!("Strength {}  Upkeep {}/turn", u.tier.strength(), u.tier.upkeep()));
-            lines.push(if u.acted { "Done for this turn".into() } else { "Ready to act".into() });
+            if u.tier.is_fixed() {
+                lines.push("Fixed: it defends the tiles beside it".into());
+            } else {
+                lines.push(if u.acted { "Done for this turn".into() } else { "Ready to act".into() });
+            }
             if let Some(p) = territory::province_of(world, u.hex) {
                 lines.push(String::new());
                 province_lines(world, &p, &mut lines);

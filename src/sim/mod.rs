@@ -80,6 +80,8 @@ pub enum CommandError {
     NoTown,
     NoProvince,
     NotOwned,
+    /// Towers are fixed buildings and can't move.
+    Fixed,
     Cannot { need: i32, have: i32 },
     Occupied,
 }

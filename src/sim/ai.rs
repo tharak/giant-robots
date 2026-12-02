@@ -19,7 +19,7 @@ pub fn next_command(world: &mut World, side: u8) -> Option<Command> {
     if let Some(c) = buy_if_able(world, side) {
         return Some(c);
     }
-    let mut units: Vec<UnitInfo> = snapshot(world).into_iter().filter(|u| u.side == side && !u.acted).collect();
+    let mut units: Vec<UnitInfo> = snapshot(world).into_iter().filter(|u| u.side == side && !u.acted && !u.tier.is_fixed()).collect();
     units.sort_by_key(|u| u.entity);
     for u in units {
         if let Some(to) = best_conquest(world, u) {

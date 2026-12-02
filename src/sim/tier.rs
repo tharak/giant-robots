@@ -1,5 +1,7 @@
-//! Unit tiers. Each tier is stronger than the one before, costs more to buy and
-//! far more to keep. Two units of one tier merge into the next.
+//! Unit tiers. The four robots form a ladder: each is stronger, costs more to
+//! buy and far more to keep than the one before, and two of one merge into the
+//! next. The tower is a fixed building: it never moves or merges, and defends
+//! like a pikeman.
 //!
 //! Prices and upkeep are placeholders to tune. The strengths follow the help
 //! pages: a town defends like a villager, and the hero is the strongest unit.
@@ -10,10 +12,20 @@ pub enum Tier {
     Pikeman,
     Knight,
     Hero,
+    Tower,
 }
 
 impl Tier {
-    pub const ALL: [Tier; 4] = [Tier::Villager, Tier::Pikeman, Tier::Knight, Tier::Hero];
+    /// Every tier, in the order of the buy keys 1 to 5.
+    pub const ALL: [Tier; 5] = [Tier::Villager, Tier::Pikeman, Tier::Knight, Tier::Hero, Tier::Tower];
+
+    /// The robot ladder, weakest first. Units merge up this ladder.
+    pub const LADDER: [Tier; 4] = [Tier::Villager, Tier::Pikeman, Tier::Knight, Tier::Hero];
+
+    /// A fixed building: it stays on the tile it was bought on.
+    pub fn is_fixed(self) -> bool {
+        self == Tier::Tower
+    }
 
     pub fn name(self) -> &'static str {
         match self {
@@ -21,27 +33,38 @@ impl Tier {
             Tier::Pikeman => "Pikeman",
             Tier::Knight => "Knight",
             Tier::Hero => "Hero",
+            Tier::Tower => "Tower",
         }
     }
 
     /// Coins to buy one unit.
     pub fn price(self) -> i32 {
-        [10, 20, 40, 80][self as usize]
+        [10, 20, 40, 80, 20][self as usize]
     }
 
     /// Coins a unit costs its province every turn.
     pub fn upkeep(self) -> i32 {
-        [2, 6, 18, 54][self as usize]
+        [2, 6, 18, 54, 2][self as usize]
     }
 
     /// How strongly the unit defends and attacks.
     pub fn strength(self) -> i32 {
-        self as i32 + 1
+        match self {
+            Tier::Villager => 1,
+            Tier::Pikeman | Tier::Tower => 2,
+            Tier::Knight => 3,
+            Tier::Hero => 4,
+        }
     }
 
-    /// The tier two of this one merge into, if any. A hero is the top tier.
+    /// The tier two of this one merge into, if any. A hero is the top tier, and towers never merge.
     pub fn next(self) -> Option<Tier> {
-        Tier::ALL.get(self as usize + 1).copied()
+        match self {
+            Tier::Villager => Some(Tier::Pikeman),
+            Tier::Pikeman => Some(Tier::Knight),
+            Tier::Knight => Some(Tier::Hero),
+            Tier::Hero | Tier::Tower => None,
+        }
     }
 }
 
@@ -51,11 +74,20 @@ mod tests {
 
     #[test]
     fn each_tier_is_stronger_and_costlier_than_the_last() {
-        for pair in Tier::ALL.windows(2) {
+        for pair in Tier::LADDER.windows(2) {
             assert!(pair[1].strength() > pair[0].strength());
             assert!(pair[1].price() > pair[0].price());
             assert!(pair[1].upkeep() > pair[0].upkeep());
         }
+    }
+
+    #[test]
+    fn a_tower_is_fixed_and_never_merges() {
+        assert!(Tier::Tower.is_fixed());
+        assert!(!Tier::Hero.is_fixed());
+        assert_eq!(Tier::Tower.next(), None);
+        assert_eq!(Tier::Tower.strength(), Tier::Pikeman.strength());
+        assert_eq!((Tier::Tower.price(), Tier::Tower.upkeep()), (20, 2));
     }
 
     #[test]

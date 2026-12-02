@@ -99,6 +99,9 @@ pub fn can_conquer(world: &mut World, unit: Entity, to: Hex) -> Result<(), Comma
 /// Moves, merges or conquers with `unit`, then spends its action.
 pub fn move_unit(world: &mut World, unit: Entity, to: Hex) -> Result<Vec<Event>, CommandError> {
     let u = ensure_active(world, unit)?;
+    if u.tier.is_fixed() {
+        return Err(CommandError::Fixed);
+    }
     if to == u.hex {
         return Err(CommandError::NoMove);
     }

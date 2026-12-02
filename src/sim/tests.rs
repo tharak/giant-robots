@@ -297,3 +297,13 @@ fn replaying_the_record_rebuilds_the_same_game() {
     }
     assert_eq!(snapshot(&mut world), snapshot(&mut replay));
 }
+
+#[test]
+fn a_tower_cannot_move() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 0);
+    let tower = unit(&mut world, 0, next, Tier::Tower);
+    assert_eq!(apply_command(&mut world, Command::Move { unit: tower, to: home }), Err(CommandError::Fixed));
+}

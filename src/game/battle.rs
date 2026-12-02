@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use super::text;
-use super::draw::robot;
+use super::draw::{robot, tower};
 use super::{
     BuildText, DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Readout, Recorded, RestartButton, Scoped,
     Screen, Session, UndoButton, Visual, ZOOM, camera_centre, world_pos,
@@ -307,7 +307,7 @@ pub fn input(
         s.town = None;
         s.dirty = true;
     }
-    for (key, tier) in [(KeyCode::Digit1, Tier::Villager), (KeyCode::Digit2, Tier::Pikeman), (KeyCode::Digit3, Tier::Knight), (KeyCode::Digit4, Tier::Hero)] {
+    for (key, tier) in [(KeyCode::Digit1, Tier::Villager), (KeyCode::Digit2, Tier::Pikeman), (KeyCode::Digit3, Tier::Knight), (KeyCode::Digit4, Tier::Hero), (KeyCode::Digit5, Tier::Tower)] {
         if keys.just_pressed(key) {
             buy_tier(s, tier);
         }
@@ -384,7 +384,7 @@ pub fn check_outcome(mut s: ResMut<Session>, mut next: ResMut<NextState<Screen>>
 pub fn reach_targets(world: &mut World, unit: Entity) -> Vec<Hex> {
     let Some(u) = snapshot(world).into_iter().find(|x| x.entity == unit) else { return Vec::new() };
     let Some(province) = territory::province_of(world, u.hex) else { return Vec::new() };
-    if u.acted {
+    if u.acted || u.tier.is_fixed() {
         return Vec::new();
     }
     let all = snapshot(world);
@@ -448,8 +448,9 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     };
     for (hex, side, tier, acted) in units {
         let p = world_pos(hex);
-        let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15][tier as usize];
-        commands.spawn((Scoped, Visual, robot(&palette, tier, side, acted, size), Transform::from_xyz(p.x, p.y, 1.5)));
+        let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
+        let sprite = if tier.is_fixed() { tower(side, acted, size) } else { robot(&palette, tier, side, acted, size) };
+        commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.5)));
     }
 
     // Every tile in a province earns a coin each turn: label it at the bottom.

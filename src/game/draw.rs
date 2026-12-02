@@ -38,6 +38,14 @@ pub fn robot(palette: &Palette, tier: Tier, side: u8, acted: bool, size: f32) ->
     }
 }
 
+/// A tower: a dimmed-when-acted block in its side's colour, standing on its tile.
+/// There is no tower art yet, so this is a plain block.
+pub fn tower(side: u8, acted: bool, size: f32) -> Sprite {
+    let c = tint(side).to_srgba();
+    let dim = if acted { 0.5 } else { 1.0 };
+    Sprite::from_color(Color::srgb(c.red * dim, c.green * dim, c.blue * dim), Vec2::new(size * 0.6, size * 0.9))
+}
+
 /// A castle outline, centred on the origin and about 2 units wide.
 fn keep_outline(centre: Vec2, scale: f32) -> Vec<Vec<Vec2>> {
     let p = |x: f32, y: f32| centre + Vec2::new(x, y) * scale;

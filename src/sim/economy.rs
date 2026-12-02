@@ -78,6 +78,10 @@ pub fn bandits_act(world: &mut World) -> Vec<Event> {
             }
             continue;
         }
+        if b.tier.is_fixed() {
+            // A tower cut off from its town stays put as a bandit camp.
+            continue;
+        }
         if let Some(step) = bandit_step(world, b.hex) {
             let occupied = snapshot(world).iter().any(|u| u.hex == step);
             if !occupied {
