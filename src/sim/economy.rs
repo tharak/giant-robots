@@ -11,7 +11,7 @@ use super::rng::Rng;
 use super::rules::{self, UnitInfo, snapshot};
 use super::territory;
 use super::tier::Tier;
-use super::Event;
+use super::{Event, RebelCause};
 use crate::hex::{self, Hex};
 
 /// A rebel base holds every hex within this distance: rebels there don't found another.
@@ -28,7 +28,7 @@ pub fn begin_faction(world: &mut World, faction: u8) -> Vec<Event> {
         if territory::province_of(world, u.hex).is_none() {
             // Cut off from its base: the unit turns rebel.
             make_rebel(world, u.entity);
-            events.push(Event::Rebelled { hex: u.hex });
+            events.push(Event::Rebelled { hex: u.hex, cause: RebelCause::CutOff });
         }
     }
 
@@ -45,7 +45,7 @@ pub fn begin_faction(world: &mut World, faction: u8) -> Vec<Event> {
             for u in snapshot(world) {
                 if u.side == faction && province.tiles.binary_search(&u.hex).is_ok() {
                     make_rebel(world, u.entity);
-                    events.push(Event::Rebelled { hex: u.hex });
+                    events.push(Event::Rebelled { hex: u.hex, cause: RebelCause::Unpaid });
                 }
             }
             budget

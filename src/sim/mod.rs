@@ -45,7 +45,7 @@ pub enum Event {
     Defeated { hex: Hex },
     Bought { hex: Hex, tier: Tier },
     /// A unit has turned rebel: it was cut off from its town, or its province couldn't pay.
-    Rebelled { hex: Hex },
+    Rebelled { hex: Hex, cause: RebelCause },
     /// A rebel founded a base on this hex.
     RebelBaseFounded { hex: Hex },
     /// A rebel base spawned a new rebel on this hex.
@@ -54,6 +54,15 @@ pub enum Event {
     Robbed { hex: Hex },
     Income { faction: u8, coins: i32 },
     TurnEnded { side: u8, round: u32 },
+}
+
+/// Why a unit turned rebel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RebelCause {
+    /// Its province has no town left, so it is cut off from its base.
+    CutOff,
+    /// Its province couldn't pay its upkeep.
+    Unpaid,
 }
 
 /// Everything a player or the AI can ask a faction to do.

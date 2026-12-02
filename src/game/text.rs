@@ -6,7 +6,7 @@ use bevy::ecs::prelude::*;
 use super::Session;
 use crate::hex::Hex;
 use crate::sim::rules::{self, snapshot};
-use crate::sim::{CommandError, Event, EventLog, FACTIONS, RebelBase, Tier, Turn, relations, territory};
+use crate::sim::{CommandError, Event, EventLog, FACTIONS, RebelBase, RebelCause, Tier, Turn, relations, territory};
 
 pub fn explain(e: CommandError) -> String {
     match e {
@@ -192,7 +192,13 @@ fn event_line(e: &Event) -> String {
         Event::Defeated { hex } => format!("A unit is defeated at {},{}", hex.q, hex.r),
         Event::Bought { hex, tier } => format!("A {} is bought at {},{}", tier.name(), hex.q, hex.r),
         Event::Robbed { hex } => format!("Rebels rob the province at {},{}", hex.q, hex.r),
-        Event::Rebelled { hex } => format!("A unit turns rebel at {},{}", hex.q, hex.r),
+        Event::Rebelled { hex, cause } => {
+            let why = match cause {
+                RebelCause::CutOff => "it is cut off from its town",
+                RebelCause::Unpaid => "its province can't pay its upkeep",
+            };
+            format!("A unit turns rebel at {},{}: {why}", hex.q, hex.r)
+        }
         Event::RebelBaseFounded { hex } => format!("Rebels found a base at {},{}", hex.q, hex.r),
         Event::RebelSpawned { hex } => format!("A rebel base spawns a rebel at {},{}", hex.q, hex.r),
         Event::Income { faction, coins } => format!("Faction {faction} earns {coins} coins"),
