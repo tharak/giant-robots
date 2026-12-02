@@ -45,11 +45,11 @@ bash scripts/build-web.sh              # the browser build into dist/
   back your last action, ending a turn included, rebuilding the game from the
   seed. Replay plays back the rivals' last turn from the state where you ended
   yours.
-- **Regard:** each faction starts at 100 regard for every other. Taking a
-  faction's tile costs 1 coin plus its town's treasury; killing its unit costs
-  the unit's price. The victim's regard for the attacker drops by that amount
-  (halved, rounded up, when the victim ranks below the attacker by tiles held),
-  never below 0. Rebels hold no regard.
+- **Regard:** each faction starts at 100 for every other. When one faction
+  takes a faction's tile, the victim's regard for the attacker drops by 1 coin
+  plus its town's treasury; killing its unit drops it by the unit's price. Every
+  other faction's regard for the attacker rises by half that, rounded up, up to
+  100. Regard never goes below 0. Rebels hold no regard.
 
 Prices, upkeep and the round limit are placeholders to tune. Towers, rival
 politics, swamps and the campaign are not in this version yet.
@@ -61,8 +61,8 @@ politics, swamps and the campaign are not in this version yet.
 - `src/sim/`: the headless ECS simulation. `tier.rs` the unit tiers,
   `rules.rs` moving, conquering, merging and buying, `economy.rs` income and
   rebellion, `territory.rs` provinces, `ai.rs` the rival, `scenario.rs` the start.
-- `src/game/`: the view (Bevy). Rendering and input only. `assets/robots2.png`
-  is the robot art: the white column, tinted per side. `tower.png` is the tower
-  and rebel base. `base_level1.png` to `base_level5.png` are the towns: the
-  picture follows the upkeep of the town's province (10 per level, 50 and up is
+- `src/game/`: the view (Bevy). Rendering and input only. The art is in
+  `assets/`: `robots.png` (four tiers, white), `tower.png` and `base_level1.png`
+  to `base_level5.png`. Originals are in `art/`. Units are not tinted: the hex
+  already shows the owner's colour, and acted units are dimmed.
   the largest).

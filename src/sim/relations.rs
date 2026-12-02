@@ -1,14 +1,14 @@
-//! How each faction regards the others. Every pair starts at `START`. Taking a
-//! tile or killing a unit costs the victim's regard for the attacker, by the
-//! coin value of what was taken. The cost is halved when the victim ranks below
-//! the attacker, and regard never drops below 0.
+//! How each faction regards the others. Every pair starts at `START`. When one
+//! faction takes a tile or kills a unit of another, the victim's regard for the
+//! attacker drops by the coin value taken, never below 0. Every other faction
+//! thinks a little better of the attacker: by half the value, rounded up, never
+//! above `START`.
 
 use bevy::ecs::prelude::*;
-use std::cmp::Reverse;
 
 use super::components::*;
 
-/// Where every pair of factions starts.
+/// Where every pair of factions starts, and the most regard can reach.
 pub const START: i32 = 100;
 
 const N: usize = FACTIONS as usize;
@@ -22,38 +22,25 @@ impl Default for Relations {
     }
 }
 
-/// How `victim` regards `attacker`.
-pub fn regard(world: &World, victim: u8, attacker: u8) -> i32 {
-    world.resource::<Relations>().0[victim as usize][attacker as usize]
+/// How `observer` regards `attacker`.
+pub fn regard(world: &World, observer: u8, attacker: u8) -> i32 {
+    world.resource::<Relations>().0[observer as usize][attacker as usize]
 }
 
-/// Lowers `victim`'s regard for `attacker` by `coins`, halved (rounded up) when
-/// the victim ranks below the attacker. Never below 0.
+/// `attacker` took `coins` of value from `victim`. The victim's regard for the
+/// attacker drops by `coins`; every other faction's regard for the attacker
+/// rises by half of `coins`, rounded up.
 pub fn penalise(world: &mut World, victim: u8, attacker: u8, coins: i32) {
     if victim == attacker || victim >= FACTIONS || attacker >= FACTIONS {
         return;
     }
-    let cost = if ranks_above(world, attacker, victim) { (coins + 1) / 2 } else { coins };
-    let r = &mut world.resource_mut::<Relations>().0[victim as usize][attacker as usize];
-    *r = (*r - cost).max(0);
-}
-
-/// The factions in ranking order: most tiles first, ties to the lower number.
-pub fn ranking(world: &mut World) -> Vec<u8> {
-    let mut tiles = [0usize; N];
-    let mut q = world.query::<&Owner>();
-    for owner in q.iter(world) {
-        if let Some(f) = owner.0.filter(|f| *f < FACTIONS) {
-            tiles[f as usize] += 1;
+    let gain = (coins + 1) / 2;
+    let rel = &mut world.resource_mut::<Relations>().0;
+    rel[victim as usize][attacker as usize] = (rel[victim as usize][attacker as usize] - coins).max(0);
+    for observer in 0..FACTIONS {
+        if observer != victim && observer != attacker {
+            let r = &mut rel[observer as usize][attacker as usize];
+            *r = (*r + gain).min(START);
         }
     }
-    let mut order: Vec<u8> = (0..FACTIONS).collect();
-    order.sort_by_key(|f| (Reverse(tiles[*f as usize]), *f));
-    order
-}
-
-fn ranks_above(world: &mut World, a: u8, b: u8) -> bool {
-    let order = ranking(world);
-    let pos = |f: u8| order.iter().position(|x| *x == f);
-    pos(a) < pos(b)
 }

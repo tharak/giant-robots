@@ -330,6 +330,22 @@ fn a_rebel_walks_toward_a_coin_tile() {
 }
 
 #[test]
+fn a_third_faction_thinks_a_little_better_of_the_attacker() {
+    // The example: C takes a coin of land from B. B drops by 1, and A rises by half a coin, rounded up.
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 1);
+    let mut rel = world.resource_mut::<relations::Relations>();
+    rel.0[1][2] = 80;
+    rel.0[0][2] = 70;
+    drop(rel);
+    relations::penalise(&mut world, 1, 2, 1);
+    assert_eq!(relations::regard(&world, 1, 2), 79);
+    assert_eq!(relations::regard(&world, 0, 2), 71);
+}
+
+#[test]
 fn a_victim_remembers_being_robbed_of_a_province_tile_and_regard_never_goes_below_zero() {
     let mut world = empty_world();
     let (home, next) = land_pair(&world);

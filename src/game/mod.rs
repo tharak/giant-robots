@@ -123,7 +123,7 @@ pub struct Palette {
     pub faction: [Handle<ColorMaterial>; 3],
     pub reach: Handle<ColorMaterial>,
     pub select: Handle<ColorMaterial>,
-    /// The robot art: a sheet of four tiers in four colours. Column 0 is white, to be tinted.
+    /// The robot art: a strip of four tiers, untinted.
     pub robots: Handle<Image>,
     /// The tower picture, used for towers and rebel bases.
     pub tower: Handle<Image>,
@@ -222,7 +222,7 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
         ],
         reach: solid(Color::srgba(0.4, 1.0, 0.9, 0.35)),
         select: solid(Color::srgb(1.0, 0.95, 0.3)),
-        robots: assets.load("robots2.png"),
+        robots: assets.load("robots.png"),
         tower: assets.load("tower.png"),
         bases: std::array::from_fn(|i| assets.load(format!("base_level{}.png", i + 1))),
     };

@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use super::text;
-use super::draw::{picture, robot, tint, tower};
+use super::draw::{picture, robot, tower};
 use super::{
     BuildText, DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Readout, Recorded, Replay, ReplayButton,
     RestartButton, Scoped, Screen, Session, UndoButton, Visual, ZOOM, camera_centre, world_pos,
@@ -14,7 +14,7 @@ use super::{
 use crate::hex::Hex;
 use crate::mapgen::{HEX_SIZE, Terrain};
 use crate::sim::rules::{self, UnitInfo, snapshot};
-use crate::sim::{self, Acted, Command, EventLog, HexPos, Outcome, Owner, RebelBase, Side, Tier, Town, TileTerrain, Turn, Unit, territory};
+use crate::sim::{self, Acted, Command, EventLog, HexPos, Outcome, RebelBase, Side, Tier, Town, TileTerrain, Turn, Unit, territory};
 
 /// Seconds between rival actions, so the player can follow them.
 const AI_STEP: f32 = 0.35;
@@ -518,15 +518,14 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     }
 
     // Towns: the base picture for their province's upkeep, in their owner's colour.
-    let towns: Vec<(Hex, Option<u8>)> = {
-        let mut q = world.query::<(&HexPos, &Town, &Owner)>();
-        q.iter(world).map(|(p, _, o)| (p.0, o.0)).collect()
+    let towns: Vec<Hex> = {
+        let mut q = world.query::<(&HexPos, &Town)>();
+        q.iter(world).map(|(p, _)| p.0).collect()
     };
-    for (hex, owner) in towns {
+    for hex in towns {
         let level = (base_upkeep(world, hex) / 10).clamp(1, 5) as usize - 1;
         let p = world_pos(hex);
-        let colour = owner.map_or(Color::WHITE, tint);
-        commands.spawn((Scoped, Visual, picture(palette.bases[level].clone(), colour, HEX_SIZE * ZOOM * 2.0), Transform::from_xyz(p.x, p.y, 1.4)));
+        commands.spawn((Scoped, Visual, picture(palette.bases[level].clone(), Color::WHITE, HEX_SIZE * ZOOM * 2.0), Transform::from_xyz(p.x, p.y, 1.4)));
     }
 
     // Rebel bases: the tower picture in the rebel colour.
@@ -536,7 +535,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     };
     for hex in rebel_bases {
         let p = world_pos(hex);
-        commands.spawn((Scoped, Visual, picture(palette.tower.clone(), tint(sim::REBELS), HEX_SIZE * ZOOM * 1.6), Transform::from_xyz(p.x, p.y, 1.4)));
+        commands.spawn((Scoped, Visual, picture(palette.tower.clone(), Color::WHITE, HEX_SIZE * ZOOM * 1.6), Transform::from_xyz(p.x, p.y, 1.4)));
     }
 
     // Every unit: towers as the tower picture, the rest as robot art, in their side's colour.
@@ -544,10 +543,10 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         let mut q = world.query::<(&HexPos, &Side, &Unit, &Acted)>();
         q.iter(world).map(|(p, side, u, acted)| (p.0, side.0, u.tier, acted.0)).collect()
     };
-    for (hex, side, tier, acted) in units {
+    for (hex, _side, tier, acted) in units {
         let p = world_pos(hex);
         let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
-        let sprite = if tier.is_fixed() { tower(&palette, side, acted, size * 1.1) } else { robot(&palette, tier, side, acted, size) };
+        let sprite = if tier.is_fixed() { tower(&palette, acted, size * 1.1) } else { robot(&palette, tier, acted, size) };
         commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.5)));
     }
 
