@@ -4,6 +4,7 @@ use super::*;
 use crate::hex::Hex;
 use crate::mapgen::{self, Terrain};
 use crate::sim::rules::{spawn_unit, snapshot};
+use crate::sim::relations;
 
 fn empty_world() -> World {
     let map = mapgen::generate(3, 24, 16);
@@ -82,20 +83,6 @@ fn a_province_that_cannot_pay_rebels() {
     let events = economy::begin_faction(&mut world, 0);
     assert!(events.iter().any(|e| matches!(e, Event::Rebelled { .. })));
     assert!(snapshot(&mut world).iter().all(|u| u.side != 0), "every unit in the province rebelled");
-}
-
-#[test]
-fn a_unit_cut_off_from_its_town_turns_bandit() {
-    let mut world = empty_world();
-    let (home, next) = land_pair(&world);
-    owned(&mut world, next, 0);
-    unit(&mut world, 0, next, Tier::Villager);
-    let events = economy::begin_faction(&mut world, 0);
-    assert!(events.iter().any(|e| matches!(e, Event::Outlawed { .. })));
-    let _ = home;
-    let units = snapshot(&mut world);
-    assert_eq!(units.len(), 1);
-    assert_eq!(units[0].side, BANDITS);
 }
 
 #[test]
@@ -247,36 +234,6 @@ fn water_is_never_taken() {
 }
 
 #[test]
-fn a_bandit_robs_the_province_it_stands_in() {
-    let mut world = empty_world();
-    let (home, next) = land_pair(&world);
-    town(&mut world, home, 0, 5);
-    owned(&mut world, next, 0);
-    unit(&mut world, BANDITS, next, Tier::Villager);
-    let events = economy::bandits_act(&mut world);
-    assert!(events.iter().any(|e| matches!(e, Event::Robbed { .. })));
-    assert_eq!(coins(&world, home), 4);
-}
-
-#[test]
-fn a_bandit_walks_toward_the_nearest_coin_tile() {
-    let mut world = empty_world();
-    let (home, next) = land_pair(&world);
-    town(&mut world, home, 0, 5);
-    owned(&mut world, next, 0);
-    let start = home
-        .within(3)
-        .into_iter()
-        .find(|h| land(&world, *h) && territory::owner_at(&world, *h).is_none())
-        .expect("unclaimed land three steps from home");
-    let far = unit(&mut world, BANDITS, start, Tier::Villager);
-    let dist = |h: Hex| h.distance(home).min(h.distance(next));
-    economy::bandits_act(&mut world);
-    let after = snapshot(&mut world).into_iter().find(|u| u.entity == far).unwrap().hex;
-    assert!(dist(after) < dist(start), "a bandit outside any province takes a step towards one");
-}
-
-#[test]
 fn replaying_the_record_rebuilds_the_same_game() {
     // Undo works by replaying the record from the seed, so the replay must give the same units.
     let mut world = scenario::skirmish(7);
@@ -299,11 +256,131 @@ fn replaying_the_record_rebuilds_the_same_game() {
 }
 
 #[test]
-fn a_castle_cannot_move() {
+fn a_unit_cut_off_from_its_town_turns_rebel() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    owned(&mut world, next, 0);
+    unit(&mut world, 0, next, Tier::Villager);
+    let events = economy::begin_faction(&mut world, 0);
+    assert!(events.iter().any(|e| matches!(e, Event::Rebelled { .. })));
+    let _ = home;
+    let units = snapshot(&mut world);
+    assert_eq!(units.len(), 1, "the unit is kept, not deleted");
+    assert_eq!(units[0].side, REBELS);
+}
+
+#[test]
+fn a_rebel_founds_a_base_outside_any_rebel_area() {
     let mut world = empty_world();
     let (home, next) = land_pair(&world);
     town(&mut world, home, 0, 0);
     owned(&mut world, next, 0);
-    let castle = unit(&mut world, 0, next, Tier::Castle);
-    assert_eq!(apply_command(&mut world, Command::Move { unit: castle, to: home }), Err(CommandError::Fixed));
+    unit(&mut world, REBELS, next, Tier::Villager);
+    let events = economy::rebels_act(&mut world);
+    assert!(events.iter().any(|e| matches!(e, Event::RebelBaseFounded { .. })));
+    let tile = territory::tile_entity(&world, next).unwrap();
+    assert!(world.get::<RebelBase>(tile).is_some());
+}
+
+#[test]
+fn a_rebel_robs_the_province_and_deposits_in_its_base() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 5);
+    owned(&mut world, next, 0);
+    unit(&mut world, REBELS, next, Tier::Villager);
+    let events = economy::rebels_act(&mut world);
+    assert!(events.iter().any(|e| matches!(e, Event::Robbed { .. })));
+    assert_eq!(coins(&world, home), 4);
+    let tile = territory::tile_entity(&world, next).unwrap();
+    assert_eq!(world.get::<RebelBase>(tile).unwrap().coins, 1);
+}
+
+#[test]
+fn a_rebel_base_with_three_coins_spawns_one_rebel_beside_it() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    owned(&mut world, next, 0);
+    let tile = territory::tile_entity(&world, next).unwrap();
+    world.entity_mut(tile).insert(RebelBase { coins: 3 });
+    economy::rebels_act(&mut world);
+    let rebels: Vec<_> = snapshot(&mut world).into_iter().filter(|u| u.side == REBELS).collect();
+    assert_eq!(rebels.len(), 1);
+    assert!(rebels[0].hex.distance(next) == 1, "the new rebel stands beside its base");
+    assert_eq!(world.get::<RebelBase>(tile).unwrap().coins, 0);
+    let _ = home;
+}
+
+#[test]
+fn a_rebel_walks_toward_a_coin_tile() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 5);
+    owned(&mut world, next, 0);
+    let start = home
+        .within(3)
+        .into_iter()
+        .find(|h| land(&world, *h) && territory::owner_at(&world, *h).is_none())
+        .expect("unclaimed land three steps from home");
+    let far = unit(&mut world, REBELS, start, Tier::Villager);
+    let dist = |h: Hex| h.distance(home).min(h.distance(next));
+    economy::rebels_act(&mut world);
+    let after = snapshot(&mut world).into_iter().find(|u| u.entity == far).unwrap().hex;
+    assert!(dist(after) < dist(start), "a rebel takes a step towards a coin tile");
+}
+
+#[test]
+fn a_victim_remembers_being_robbed_of_a_province_tile_and_regard_never_goes_below_zero() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 1, 0);
+    owned(&mut world, next, 1);
+    let attacker = unit(&mut world, 0, next, Tier::Hero);
+    let _ = attacker;
+    relations::penalise(&mut world, 1, 0, 500);
+    assert_eq!(relations::regard(&world, 1, 0), 0);
+    assert_eq!(relations::regard(&world, 0, 1), relations::START, "only the victim's regard moves");
+}
+
+#[test]
+fn taking_a_rival_tile_lowers_the_rivals_regard_for_the_attacker() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 1);
+    let u = unit(&mut world, 0, home, Tier::Hero);
+    apply_command(&mut world, Command::Move { unit: u, to: next }).expect("the hero takes the tile");
+    assert!(relations::regard(&world, 1, 0) < relations::START);
+}
+
+#[test]
+fn a_hero_can_attack_a_hero() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 1);
+    unit(&mut world, 1, next, Tier::Hero);
+    let u = unit(&mut world, 0, home, Tier::Hero);
+    apply_command(&mut world, Command::Move { unit: u, to: next }).expect("heroes attack each other");
+}
+
+#[test]
+fn an_equal_unit_cannot_attack_a_protected_tile() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 1);
+    unit(&mut world, 1, next, Tier::Pikeman);
+    let u = unit(&mut world, 0, home, Tier::Pikeman);
+    assert_eq!(apply_command(&mut world, Command::Move { unit: u, to: next }), Err(CommandError::Protected));
+}
+
+#[test]
+fn a_tower_cannot_move() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 0);
+    let tower = unit(&mut world, 0, next, Tier::Tower);
+    assert_eq!(apply_command(&mut world, Command::Move { unit: tower, to: home }), Err(CommandError::Fixed));
 }

@@ -1,6 +1,6 @@
 //! Unit tiers. The four robots form a ladder: each is stronger, costs more to
 //! buy and far more to keep than the one before, and two of one merge into the
-//! next. The castle is a fixed building: it never moves or merges, and defends
+//! next. The tower is a fixed building: it never moves or merges, and defends
 //! like a pikeman.
 //!
 //! Prices and upkeep are placeholders to tune. The strengths follow the help
@@ -12,19 +12,19 @@ pub enum Tier {
     Pikeman,
     Knight,
     Hero,
-    Castle,
+    Tower,
 }
 
 impl Tier {
     /// Every tier, in the order of the buy keys 1 to 5.
-    pub const ALL: [Tier; 5] = [Tier::Villager, Tier::Pikeman, Tier::Knight, Tier::Hero, Tier::Castle];
+    pub const ALL: [Tier; 5] = [Tier::Villager, Tier::Pikeman, Tier::Knight, Tier::Hero, Tier::Tower];
 
     /// The robot ladder, weakest first. Units merge up this ladder.
     pub const LADDER: [Tier; 4] = [Tier::Villager, Tier::Pikeman, Tier::Knight, Tier::Hero];
 
     /// A fixed building: it stays on the tile it was bought on.
     pub fn is_fixed(self) -> bool {
-        self == Tier::Castle
+        self == Tier::Tower
     }
 
     pub fn name(self) -> &'static str {
@@ -33,7 +33,7 @@ impl Tier {
             Tier::Pikeman => "Pikeman",
             Tier::Knight => "Knight",
             Tier::Hero => "Hero",
-            Tier::Castle => "Castle",
+            Tier::Tower => "Tower",
         }
     }
 
@@ -51,19 +51,19 @@ impl Tier {
     pub fn strength(self) -> i32 {
         match self {
             Tier::Villager => 1,
-            Tier::Pikeman | Tier::Castle => 2,
+            Tier::Pikeman | Tier::Tower => 2,
             Tier::Knight => 3,
             Tier::Hero => 4,
         }
     }
 
-    /// The tier two of this one merge into, if any. A hero is the top tier, and castles never merge.
+    /// The tier two of this one merge into, if any. A hero is the top tier, and towers never merge.
     pub fn next(self) -> Option<Tier> {
         match self {
             Tier::Villager => Some(Tier::Pikeman),
             Tier::Pikeman => Some(Tier::Knight),
             Tier::Knight => Some(Tier::Hero),
-            Tier::Hero | Tier::Castle => None,
+            Tier::Hero | Tier::Tower => None,
         }
     }
 }
@@ -82,12 +82,12 @@ mod tests {
     }
 
     #[test]
-    fn a_castle_is_fixed_and_never_merges() {
-        assert!(Tier::Castle.is_fixed());
+    fn a_tower_is_fixed_and_never_merges() {
+        assert!(Tier::Tower.is_fixed());
         assert!(!Tier::Hero.is_fixed());
-        assert_eq!(Tier::Castle.next(), None);
-        assert_eq!(Tier::Castle.strength(), Tier::Pikeman.strength());
-        assert_eq!((Tier::Castle.price(), Tier::Castle.upkeep()), (20, 2));
+        assert_eq!(Tier::Tower.next(), None);
+        assert_eq!(Tier::Tower.strength(), Tier::Pikeman.strength());
+        assert_eq!((Tier::Tower.price(), Tier::Tower.upkeep()), (20, 2));
     }
 
     #[test]

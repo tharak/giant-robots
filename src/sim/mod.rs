@@ -5,6 +5,7 @@ pub mod ai;
 pub mod components;
 pub mod economy;
 pub mod rules;
+pub mod relations;
 pub mod rng;
 pub mod scenario;
 pub mod territory;
@@ -43,11 +44,14 @@ pub enum Event {
     TownCaptured { hex: Hex },
     Defeated { hex: Hex },
     Bought { hex: Hex, tier: Tier },
-    /// A unit cut off from its base has turned into a bandit.
-    Outlawed { hex: Hex },
-    /// A bandit took a coin from the province it stands in.
-    Robbed { hex: Hex },
+    /// A unit has turned rebel: it was cut off from its town, or its province couldn't pay.
     Rebelled { hex: Hex },
+    /// A rebel founded a base on this hex.
+    RebelBaseFounded { hex: Hex },
+    /// A rebel base spawned a new rebel on this hex.
+    RebelSpawned { hex: Hex },
+    /// A rebel took a coin from the province it stands on.
+    Robbed { hex: Hex },
     Income { faction: u8, coins: i32 },
     TurnEnded { side: u8, round: u32 },
 }
@@ -80,7 +84,7 @@ pub enum CommandError {
     NoTown,
     NoProvince,
     NotOwned,
-    /// Castles are fixed buildings and can't move.
+    /// Towers are fixed buildings and can't move.
     Fixed,
     Cannot { need: i32, have: i32 },
     Occupied,
@@ -103,6 +107,7 @@ pub fn open_world(tiles: &[Tile], seed: u32) -> World {
     world.insert_resource(rng::Rng::seeded(seed.wrapping_mul(2_654_435_761).wrapping_add(1)));
     world.insert_resource(Turn { side: 0, round: 1 });
     world.insert_resource(EventLog::default());
+    world.insert_resource(relations::Relations::default());
     let mut index = HashMap::with_capacity(tiles.len());
     for tile in tiles {
         let e = world
@@ -140,8 +145,8 @@ fn end_turn(world: &mut World) -> Vec<Event> {
     let round = if next == 0 { turn.round + 1 } else { turn.round };
     world.insert_resource(Turn { side: next, round });
     if next == 0 {
-        // Bandits move once per round, before the player's economy runs.
-        events.extend(economy::bandits_act(world));
+        // Rebels act once per round, before the player's economy runs.
+        events.extend(economy::rebels_act(world));
     }
     events.extend(begin_turn(world));
     events

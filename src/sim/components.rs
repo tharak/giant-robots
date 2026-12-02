@@ -10,9 +10,10 @@ use crate::mapgen::Terrain;
 /// Player is faction 0; the two rivals are 1 and 2.
 pub const FACTIONS: u8 = 3;
 
-/// Units cut off from their base turn into bandits under this side number.
-/// Bandits are not a faction: they have no towns and take no turn of their own.
-pub const BANDITS: u8 = 3;
+/// Rebels, under this side number. Units turn rebel when they are cut off from
+/// their town or their province can't pay. Rebels are not a faction: they have
+/// no towns and no turn of their own.
+pub const REBELS: u8 = 3;
 
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Side(pub u8);
@@ -42,3 +43,13 @@ pub struct Unit {
 /// True once the unit has acted this turn.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct Acted(pub bool);
+
+/// A rebel base on a tile: the coins it has robbed, which pay for new rebels.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RebelBase {
+    pub coins: i32,
+}
+
+/// The tile a rebel is heading for, if it has chosen one.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RebelGoal(pub Option<crate::hex::Hex>);

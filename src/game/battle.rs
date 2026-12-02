@@ -6,15 +6,15 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
 use super::text;
-use super::draw::{robot, castle};
+use super::draw::{picture, robot, tint, tower};
 use super::{
-    BuildText, DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Readout, Recorded, RestartButton, Scoped,
-    Screen, Session, UndoButton, Visual, ZOOM, camera_centre, world_pos,
+    BuildText, DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Readout, Recorded, Replay, ReplayButton,
+    RestartButton, Scoped, Screen, Session, UndoButton, Visual, ZOOM, camera_centre, world_pos,
 };
 use crate::hex::Hex;
 use crate::mapgen::{HEX_SIZE, Terrain};
 use crate::sim::rules::{self, UnitInfo, snapshot};
-use crate::sim::{self, Acted, Command, EventLog, HexPos, Outcome, Side, Tier, TileTerrain, Turn, Unit, territory};
+use crate::sim::{self, Acted, Command, EventLog, HexPos, Outcome, Owner, RebelBase, Side, Tier, Town, TileTerrain, Turn, Unit, territory};
 
 /// Seconds between rival actions, so the player can follow them.
 const AI_STEP: f32 = 0.35;
@@ -46,6 +46,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         selected: None,
         town: None,
         history: Vec::new(),
+        replay: None,
         hover: None,
         scale: DEFAULT_VIEW_SCALE,
         message: String::new(),
@@ -137,6 +138,26 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         .with_children(|b| {
             b.spawn((Text::new("Undo"), TextFont::from_font_size(14.0), TextColor(Color::WHITE)));
         });
+    commands
+        .spawn((
+            Scoped,
+            ReplayButton,
+            Button,
+            Node {
+                position_type: PositionType::Absolute,
+                right: Val::Px(192.0),
+                top: Val::Px(10.0),
+                width: Val::Px(84.0),
+                height: Val::Px(28.0),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            BackgroundColor(Color::srgb(0.25, 0.3, 0.42)),
+        ))
+        .with_children(|b| {
+            b.spawn((Text::new("Replay"), TextFont::from_font_size(14.0), TextColor(Color::WHITE)));
+        });
     commands.spawn((
         Scoped,
         BuildText,
@@ -178,27 +199,63 @@ fn act(s: &mut Session, cmd: Command) {
     }
 }
 
-/// Undoes the player's last action this turn. Rebuilds the game from the seed
-/// and replays every other command, so the rivals' turns and the bandits'
-/// moves come back exactly as they were. The turn's start can't be undone.
+/// Undoes the player's last action, which may be ending a turn: everything the
+/// rivals and rebels did after it is undone too. The game is rebuilt from the
+/// seed and the commands that remain, so every earlier round comes back exactly.
 pub fn undo_last(s: &mut Session) {
-    let undoable = matches!(s.history.last(), Some(r) if r.side == 0 && r.cmd != Command::EndTurn);
-    if !undoable {
-        s.message = "Nothing to undo this turn.".into();
+    let Some(idx) = s.history.iter().rposition(|r| r.side == 0) else {
+        s.message = "Nothing to undo.".into();
         s.dirty = true;
         return;
-    }
-    let undone = s.history.pop().map(|r| r.text).unwrap_or_default();
-    let mut world = sim::scenario::skirmish(s.seed);
-    // Every command in the record was legal when it ran, and the replay starts from the same world.
-    for r in &s.history {
-        let _ = sim::apply_command(&mut world, r.cmd);
-    }
-    s.world = world;
+    };
+    let undone = s.history[idx].text.clone();
+    s.history.truncate(idx);
+    s.world = rebuild(s.seed, &s.history);
     s.selected = None;
     s.town = None;
     s.message = format!("Undone: {undone}");
     s.dirty = true;
+}
+
+/// The game as it stands after `history`, rebuilt from the seed.
+fn rebuild(seed: u32, history: &[Recorded]) -> World {
+    let mut world = sim::scenario::skirmish(seed);
+    // Every command in the record was legal when it ran, and the rebuild starts from the same world.
+    for r in history {
+        let _ = sim::apply_command(&mut world, r.cmd);
+    }
+    world
+}
+
+/// Replays the rivals' moves since the player last ended a turn, from the state
+/// where that turn ended, one command per step. Then the live game returns.
+fn start_replay(s: &mut Session) {
+    let Some(end) = s.history.iter().rposition(|r| r.side == 0 && r.cmd == Command::EndTurn) else {
+        s.message = "Nothing to replay yet.".into();
+        s.dirty = true;
+        return;
+    };
+    let queue: std::collections::VecDeque<Command> = s.history[end + 1..].iter().map(|r| r.cmd).collect();
+    if queue.is_empty() {
+        s.message = "The rivals have not moved yet.".into();
+        s.dirty = true;
+        return;
+    }
+    let start = rebuild(s.seed, &s.history[..=end]);
+    let live = std::mem::replace(&mut s.world, start);
+    s.replay = Some(Replay { live, queue });
+    s.selected = None;
+    s.town = None;
+    s.message = "Replaying the rivals' turn.".into();
+    s.dirty = true;
+}
+
+/// Starts the replay of the rivals' last turn.
+pub fn replay_button(mut s: ResMut<Session>, buttons: Query<&Interaction, (Changed<Interaction>, With<ReplayButton>)>) {
+    if !buttons.iter().any(|i| *i == Interaction::Pressed) || !player_turn(&s) {
+        return;
+    }
+    start_replay(&mut s);
 }
 
 /// Buys a unit of `tier` on the first free tile of a province that can pay for it.
@@ -232,12 +289,18 @@ fn spot_for(world: &mut World, tier: Tier) -> Option<(Hex, Hex)> {
 }
 
 fn player_turn(s: &Session) -> bool {
-    s.world.resource::<Turn>().side == 0 && s.outcome == Outcome::Ongoing
+    s.replay.is_none() && s.world.resource::<Turn>().side == 0 && s.outcome == Outcome::Ongoing
 }
 
 /// The unit standing on `hex`, if any.
 fn unit_on(world: &mut World, hex: Hex) -> Option<UnitInfo> {
     snapshot(world).into_iter().find(|u| u.hex == hex)
+}
+
+/// Upkeep of the units in the province that holds the town at `hex`, which sets the town's picture.
+fn base_upkeep(world: &mut World, hex: Hex) -> i32 {
+    let Some(province) = territory::province_of(world, hex) else { return 0 };
+    snapshot(world).iter().filter(|u| u.side == province.owner && province.tiles.binary_search(&u.hex).is_ok()).map(|u| u.tier.upkeep()).sum()
 }
 
 /// The most coins any one of your provinces holds: the most a single unit can cost.
@@ -307,7 +370,7 @@ pub fn input(
         s.town = None;
         s.dirty = true;
     }
-    for (key, tier) in [(KeyCode::Digit1, Tier::Villager), (KeyCode::Digit2, Tier::Pikeman), (KeyCode::Digit3, Tier::Knight), (KeyCode::Digit4, Tier::Hero), (KeyCode::Digit5, Tier::Castle)] {
+    for (key, tier) in [(KeyCode::Digit1, Tier::Villager), (KeyCode::Digit2, Tier::Pikeman), (KeyCode::Digit3, Tier::Knight), (KeyCode::Digit4, Tier::Hero), (KeyCode::Digit5, Tier::Tower)] {
         if keys.just_pressed(key) {
             buy_tier(s, tier);
         }
@@ -355,22 +418,35 @@ fn click(s: &mut Session, cursor: Vec2, window: Vec2) {
     s.dirty = true;
 }
 
-/// Plays one rival command per step.
+/// Plays one rival command per step, or one step of a replay.
 pub fn ai_turn(time: Res<Time>, mut s: ResMut<Session>) {
-    if s.outcome != Outcome::Ongoing || s.world.resource::<Turn>().side == 0 {
-        return;
-    }
     if !s.ai_timer.tick(time.delta()).just_finished() {
         return;
     }
     let s = &mut *s;
+    if let Some(replay) = s.replay.as_mut() {
+        match replay.queue.pop_front() {
+            Some(cmd) => {
+                let _ = sim::apply_command(&mut s.world, cmd);
+            }
+            None => {
+                s.world = s.replay.take().unwrap().live;
+                s.message = "Replay finished.".into();
+            }
+        }
+        s.dirty = true;
+        return;
+    }
+    if s.outcome != Outcome::Ongoing || s.world.resource::<Turn>().side == 0 {
+        return;
+    }
     let side = s.world.resource::<Turn>().side;
     let cmd = sim::ai::next_command(&mut s.world, side).unwrap_or(Command::EndTurn);
     act(s, cmd);
 }
 
 pub fn check_outcome(mut s: ResMut<Session>, mut next: ResMut<NextState<Screen>>) {
-    if s.outcome != Outcome::Ongoing {
+    if s.outcome != Outcome::Ongoing || s.replay.is_some() {
         return;
     }
     let outcome = sim::outcome(&mut s.world);
@@ -441,7 +517,29 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         ));
     }
 
-    // Every robot, drawn as its tier's art in its side's colour.
+    // Towns: the base picture for their province's upkeep, in their owner's colour.
+    let towns: Vec<(Hex, Option<u8>)> = {
+        let mut q = world.query::<(&HexPos, &Town, &Owner)>();
+        q.iter(world).map(|(p, _, o)| (p.0, o.0)).collect()
+    };
+    for (hex, owner) in towns {
+        let level = (base_upkeep(world, hex) / 10).clamp(1, 5) as usize - 1;
+        let p = world_pos(hex);
+        let colour = owner.map_or(Color::WHITE, tint);
+        commands.spawn((Scoped, Visual, picture(palette.bases[level].clone(), colour, HEX_SIZE * ZOOM * 2.0), Transform::from_xyz(p.x, p.y, 1.4)));
+    }
+
+    // Rebel bases: the tower picture in the rebel colour.
+    let rebel_bases: Vec<Hex> = {
+        let mut q = world.query::<(&HexPos, &RebelBase)>();
+        q.iter(world).map(|(p, _)| p.0).collect()
+    };
+    for hex in rebel_bases {
+        let p = world_pos(hex);
+        commands.spawn((Scoped, Visual, picture(palette.tower.clone(), tint(sim::REBELS), HEX_SIZE * ZOOM * 1.6), Transform::from_xyz(p.x, p.y, 1.4)));
+    }
+
+    // Every unit: towers as the tower picture, the rest as robot art, in their side's colour.
     let units: Vec<(Hex, u8, Tier, bool)> = {
         let mut q = world.query::<(&HexPos, &Side, &Unit, &Acted)>();
         q.iter(world).map(|(p, side, u, acted)| (p.0, side.0, u.tier, acted.0)).collect()
@@ -449,7 +547,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     for (hex, side, tier, acted) in units {
         let p = world_pos(hex);
         let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
-        let sprite = if tier.is_fixed() { castle(side, acted, size) } else { robot(&palette, tier, side, acted, size) };
+        let sprite = if tier.is_fixed() { tower(&palette, side, acted, size * 1.1) } else { robot(&palette, tier, side, acted, size) };
         commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.5)));
     }
 
@@ -505,6 +603,7 @@ pub fn restart_button(
     }
     s.world = sim::scenario::skirmish(s.seed);
     s.history.clear();
+    s.replay = None;
     s.selected = None;
     s.town = None;
     s.outcome = Outcome::Ongoing;

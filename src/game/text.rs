@@ -6,7 +6,7 @@ use bevy::ecs::prelude::*;
 use super::Session;
 use crate::hex::Hex;
 use crate::sim::rules::{self, snapshot};
-use crate::sim::{CommandError, Event, EventLog, Tier, Turn, territory};
+use crate::sim::{CommandError, Event, EventLog, FACTIONS, RebelBase, Tier, Turn, relations, territory};
 
 pub fn explain(e: CommandError) -> String {
     match e {
@@ -25,7 +25,7 @@ pub fn explain(e: CommandError) -> String {
         CommandError::NotOwned => "that tile isn't yours".into(),
         CommandError::Cannot { need, have } => format!("needs {need} coins, has {have}"),
         CommandError::Occupied => "that spot is taken or outside the province".into(),
-        CommandError::Fixed => "castles stay where they are".into(),
+        CommandError::Fixed => "towers stay where they are".into(),
     }
 }
 
@@ -41,7 +41,11 @@ fn tile_line(world: &World, hex: Hex) -> String {
         None => "neutral".to_string(),
     };
     let town = if territory::is_town(world, hex) { ", town" } else { "" };
-    format!("Hex {},{}: {}{town}, {owner}", hex.q, hex.r, terrain_name(world, hex))
+    let base = match territory::tile_entity(world, hex).and_then(|e| world.get::<RebelBase>(e)) {
+        Some(b) => format!(", rebel base with {} coins", b.coins),
+        None => String::new(),
+    };
+    format!("Hex {},{}: {}{town}{base}, {owner}", hex.q, hex.r, terrain_name(world, hex))
 }
 
 /// Your money across all provinces.
@@ -83,7 +87,7 @@ pub fn header(s: &mut Session) -> String {
         (crate::sim::Outcome::Ongoing, side) => format!("Faction {side} is playing"),
         (o, _) => super::outcome_label(o).to_string(),
     };
-    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight, 4 Hero or 5 Castle; it appears in a province that can pay\nE end turn  Esc clear  Undo  scroll/+/- zoom";
+    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight, 4 Hero or 5 Tower; it appears in a province that can pay\nE end turn  Esc clear  Undo  Replay  scroll/+/- zoom";
     format!("Round {} | {whose}\n{controls}", turn.round)
 }
 
@@ -112,7 +116,7 @@ pub fn panel(s: &mut Session) -> String {
                 lines.push(String::new());
                 province_lines(world, &p, &mut lines);
             } else {
-                lines.push("Cut off from its base: it turns bandit at the start of your next turn.".into());
+                lines.push("Cut off from its base: it turns rebel at the start of your next turn.".into());
             }
         }
     } else if let Some(t) = town {
@@ -125,6 +129,10 @@ pub fn panel(s: &mut Session) -> String {
         let towns = territory::towns_per_faction(world)[0];
         lines.push("Your squad".into());
         lines.push(format!("{mine} units, {towns} towns"));
+        lines.push("Regard for you (starts at 100):".into());
+        for f in 1..FACTIONS {
+            lines.push(format!("  Faction {f}: {}", relations::regard(world, f, 0)));
+        }
         lines.push(String::new());
         lines.push("Click one of your units or towns.".into());
     }
@@ -182,9 +190,10 @@ fn event_line(e: &Event) -> String {
         Event::TownCaptured { hex } => format!("A town falls at {},{}", hex.q, hex.r),
         Event::Defeated { hex } => format!("A unit is defeated at {},{}", hex.q, hex.r),
         Event::Bought { hex, tier } => format!("A {} is bought at {},{}", tier.name(), hex.q, hex.r),
-        Event::Outlawed { hex } => format!("A unit cut off from its base turns bandit at {},{}", hex.q, hex.r),
-        Event::Robbed { hex } => format!("Bandits rob the province at {},{}", hex.q, hex.r),
-        Event::Rebelled { hex } => format!("A unit rebels at {},{}", hex.q, hex.r),
+        Event::Robbed { hex } => format!("Rebels rob the province at {},{}", hex.q, hex.r),
+        Event::Rebelled { hex } => format!("A unit turns rebel at {},{}", hex.q, hex.r),
+        Event::RebelBaseFounded { hex } => format!("Rebels found a base at {},{}", hex.q, hex.r),
+        Event::RebelSpawned { hex } => format!("A rebel base spawns a rebel at {},{}", hex.q, hex.r),
         Event::Income { faction, coins } => format!("Faction {faction} earns {coins} coins"),
         Event::TurnEnded { side, round } => format!("-- side {} ends turn {round} --", if *side == 0 { "you".to_string() } else { side.to_string() }),
     }

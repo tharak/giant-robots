@@ -8,7 +8,7 @@ use bevy::ecs::prelude::*;
 use super::components::*;
 use super::tier::Tier;
 use super::territory;
-use super::{CommandError, Event, Turn};
+use super::{CommandError, Event, Turn, relations};
 use crate::hex::Hex;
 
 /// Strength a town adds to the tile it stands on and the tiles beside it.
@@ -128,10 +128,27 @@ pub fn move_unit(world: &mut World, unit: Entity, to: Hex) -> Result<Vec<Event>,
 
     can_conquer(world, unit, to)?;
     let from_owner = territory::owner_at(world, to);
+    let attacker = u.side;
+    // Taking a faction's tile costs its regard for the attacker: one coin, plus its town's treasury.
+    if let Some(victim) = from_owner {
+        let mut coins = 1;
+        if territory::is_town(world, to) {
+            coins += territory::coins_in(world, &[to]);
+        }
+        relations::penalise(world, victim, attacker, coins);
+    }
     let mut events = Vec::new();
     for other in snapshot(world).into_iter().filter(|o| o.hex == to && o.entity != unit) {
+        // Killing a faction's unit costs its coin price in regard. Rebels hold no regard.
+        if other.side != REBELS {
+            relations::penalise(world, other.side, attacker, other.tier.price());
+        }
         world.despawn(other.entity);
         events.push(Event::Defeated { hex: to });
+    }
+    // Taking the ground takes its rebel base too.
+    if let Some(tile) = territory::tile_entity(world, to) {
+        world.entity_mut(tile).remove::<RebelBase>();
     }
     territory::set_owner(world, to, Some(u.side));
     if territory::is_town(world, to) {

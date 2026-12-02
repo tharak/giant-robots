@@ -30,6 +30,16 @@ pub struct RestartButton;
 #[derive(Component)]
 pub struct UndoButton;
 
+/// Marks the replay button.
+#[derive(Component)]
+pub struct ReplayButton;
+
+/// The rivals' turn being replayed. The session's world is the replay; `live` is the game to return to.
+pub struct Replay {
+    pub live: World,
+    pub queue: std::collections::VecDeque<Command>,
+}
+
 /// One command in the record: who made it and what happened.
 #[derive(Clone)]
 pub struct Recorded {
@@ -86,8 +96,10 @@ pub struct Session {
     pub selected: Option<Entity>,
     /// A town the player has clicked.
     pub town: Option<Hex>,
-    /// Every command applied this game, newest last. Undo rebuilds the game from these.
+    /// Every command applied this game, newest last. Undo and replay rebuild the game from these.
     pub history: Vec<Recorded>,
+    /// The rivals' turn being replayed, if any.
+    pub replay: Option<Replay>,
     /// The hex under the cursor, if it is over the map.
     pub hover: Option<Hex>,
     /// Camera scale: world units per screen pixel.
@@ -113,6 +125,10 @@ pub struct Palette {
     pub select: Handle<ColorMaterial>,
     /// The robot art: a sheet of four tiers in four colours. Column 0 is white, to be tinted.
     pub robots: Handle<Image>,
+    /// The tower picture, used for towers and rebel bases.
+    pub tower: Handle<Image>,
+    /// The town pictures, from the smallest base to the largest.
+    pub bases: [Handle<Image>; 5],
 }
 
 /// Anything created for the current screen. Removed when the screen ends.
@@ -163,8 +179,8 @@ impl Plugin for GamePlugin {
                     battle::update_text,
                     battle::restart_button,
                     battle::undo_button,
-                    draw::draw_bases,
-                    draw::draw_hex_borders,
+                    battle::replay_button,
+                                    draw::draw_hex_borders,
                 )
                     .chain()
                     .run_if(in_state(Screen::Battle)),
@@ -207,6 +223,8 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
         reach: solid(Color::srgba(0.4, 1.0, 0.9, 0.35)),
         select: solid(Color::srgb(1.0, 0.95, 0.3)),
         robots: assets.load("robots2.png"),
+        tower: assets.load("tower.png"),
+        bases: std::array::from_fn(|i| assets.load(format!("base_level{}.png", i + 1))),
     };
     commands.insert_resource(palette);
 }
