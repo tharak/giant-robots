@@ -61,11 +61,8 @@ pub fn draw_hex_borders(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let r = HEX_SIZE * ZOOM * 0.97;
     let neutral = Color::srgba(0.04, 0.06, 0.09, 0.7);
     for (hex, owner) in hexes {
-        // An owned hex is outlined in a darker shade of its owner's colour.
-        let border = owner.filter(|f| *f < FACTIONS).map_or(neutral, |f| {
-            let c = faction_colour(f).to_srgba();
-            Color::srgb(c.red * 0.5, c.green * 0.5, c.blue * 0.5)
-        });
+        // Every owned hex is outlined in its owner's colour; neutral hexes stay dark.
+        let border = owner.filter(|f| *f < FACTIONS).map_or(neutral, faction_colour);
         let c = world_pos(hex);
         // Pointy-top hex corners, closed.
         let pts: Vec<Vec2> = (0..=6)
