@@ -279,15 +279,21 @@ fn buy_tier(s: &mut Session, tier: Tier) {
     s.dirty = true;
 }
 
-/// Whether a unit of `tier` could be placed on `hex`: free land in one of your
-/// provinces whose coins cover the price.
+/// Whether a unit of `tier` could be placed on `hex`: in one of your provinces
+/// whose coins cover the price, on free land or on your own unit of the same
+/// tier (they merge).
 pub fn can_place(world: &mut World, hex: Hex, tier: Tier) -> bool {
     let Some(province) = territory::province_of(world, hex).filter(|p| p.owner == 0) else { return false };
     if territory::coins_in(world, &province.towns) < tier.price() {
         return false;
     }
-    let taken = snapshot(world).iter().any(|u| u.hex == hex);
-    !taken && !territory::is_town(world, hex) && territory::is_land(world, hex)
+    if territory::is_town(world, hex) || !territory::is_land(world, hex) {
+        return false;
+    }
+    match snapshot(world).into_iter().find(|u| u.hex == hex) {
+        None => true,
+        Some(o) => o.side == 0 && o.tier == tier && tier.next().is_some(),
+    }
 }
 
 /// Whether any tile in your provinces could take a unit of `tier`.

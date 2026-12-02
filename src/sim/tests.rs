@@ -392,6 +392,18 @@ fn an_equal_unit_cannot_attack_a_protected_tile() {
 }
 
 #[test]
+fn buying_onto_your_own_same_tier_unit_merges_them() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 30);
+    owned(&mut world, next, 0);
+    let standing = unit(&mut world, 0, next, Tier::Villager);
+    apply_command(&mut world, Command::Buy { town: home, tier: Tier::Villager, at: next }).expect("merge by placing");
+    assert_eq!(world.get::<Unit>(standing).unwrap().tier, Tier::Pikeman);
+    assert_eq!(snapshot(&mut world).len(), 1);
+}
+
+#[test]
 fn a_tower_cannot_move() {
     let mut world = empty_world();
     let (home, next) = land_pair(&world);

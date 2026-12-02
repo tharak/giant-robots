@@ -199,10 +199,20 @@ pub fn buy(world: &mut World, town: Hex, tier: Tier, at: Hex) -> Result<Vec<Even
     if province.tiles.binary_search(&at).is_err() || !territory::is_land(world, at) || territory::is_town(world, at) {
         return Err(CommandError::Occupied);
     }
-    if snapshot(world).iter().any(|u| u.hex == at) {
-        return Err(CommandError::Occupied);
+    let occupant = snapshot(world).into_iter().find(|u| u.hex == at);
+    match occupant {
+        None => {
+            spend(world, &province.towns, tier.price());
+            spawn_unit(world, side, at, tier, false);
+            Ok(vec![Event::Bought { hex: at, tier }])
+        }
+        // Placed on your own unit of the same tier: the two merge into the next tier.
+        Some(o) if o.side == side && o.tier == tier && tier.next().is_some() => {
+            let merged = tier.next().unwrap();
+            spend(world, &province.towns, tier.price());
+            world.get_mut::<Unit>(o.entity).unwrap().tier = merged;
+            Ok(vec![Event::Merged { hex: at, tier: merged }])
+        }
+        Some(_) => Err(CommandError::Occupied),
     }
-    spend(world, &province.towns, tier.price());
-    spawn_unit(world, side, at, tier, false);
-    Ok(vec![Event::Bought { hex: at, tier }])
 }
