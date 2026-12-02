@@ -92,6 +92,23 @@ pub fn header(s: &mut Session) -> String {
 }
 
 /// Side panel: the hovered tile, then the selected unit, the town, or the overview.
+/// The weakest of your ready units that can move, merge or conquer onto `hex` this turn.
+fn weakest_taker(world: &mut World, hex: Hex) -> String {
+    let mut best: Option<(i32, Tier, Entity)> = None;
+    for u in snapshot(world).into_iter().filter(|u| u.side == 0 && !u.acted) {
+        if super::battle::reach_targets(world, u.entity).contains(&hex) {
+            let key = (u.tier.strength(), u.tier, u.entity);
+            if best.is_none_or(|b| (b.0, b.1) > (key.0, key.1)) {
+                best = Some(key);
+            }
+        }
+    }
+    match best {
+        Some((_, tier, _)) => format!("Weakest unit that can take it: {}", tier.name()),
+        None => "No unit of yours can take it this turn".into(),
+    }
+}
+
 pub fn panel(s: &mut Session) -> String {
     let (selected, town, message, placing) = (s.selected, s.town, s.message.clone(), s.placing);
     let hover = s.hover;
@@ -100,6 +117,7 @@ pub fn panel(s: &mut Session) -> String {
     let mut lines = Vec::new();
     if let Some(h) = hover {
         lines.push(tile_line(world, h));
+        lines.push(weakest_taker(world, h));
         lines.push(String::new());
     }
 
