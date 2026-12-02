@@ -243,7 +243,13 @@ pub fn input(
         }
     }
 
-    if mouse.just_pressed(MouseButton::Left)
+    // Placing a unit works like moving one: drag the ghost and let go on the tile to place it.
+    let released = if s.placing.is_some() {
+        mouse.just_released(MouseButton::Left)
+    } else {
+        mouse.just_pressed(MouseButton::Left)
+    };
+    if released
         && let Some(cursor) = window.cursor_position()
     {
         let size = Vec2::new(window.width(), window.height());
