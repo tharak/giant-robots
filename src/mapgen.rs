@@ -18,18 +18,44 @@ pub const REGION_COUNT: usize = 24;
 /// Share of the map (from each edge) where edge regions count as sea.
 const COAST: f32 = 0.1;
 
-/// Every land tile is plain ground; the only other kind is water, which no unit enters.
+/// Plains are open ground. Water, forest and swamp are obstacles: no unit enters them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Terrain {
     Water,
     Land,
+    Forest,
+    Swamp,
 }
 
+/// Share of forest and swamp hexes that are obstacles; the rest are open ground.
+const OBSTACLE_PERCENT: u32 = 40;
+
 impl Terrain {
-    pub fn from_biome(b: Biome) -> Terrain {
+    /// The terrain of a hex in `biome`. Forest and swamp are scattered through
+    /// their regions as obstacles; hash decides which hexes, so the same seed always
+    /// gives the same map.
+    pub fn of_hex(b: Biome, hex: Hex, seed: u32) -> Terrain {
+        let patch = hash(seed, hex) % 100 < OBSTACLE_PERCENT;
         match b {
             Biome::Ocean => Terrain::Water,
-            _ => Terrain::Land,
+            Biome::Plains => Terrain::Land,
+            Biome::Forest if patch => Terrain::Forest,
+            Biome::Swamp if patch => Terrain::Swamp,
+            Biome::Forest | Biome::Swamp => Terrain::Land,
+        }
+    }
+
+    /// Whether units can stand here, build, and own it.
+    pub fn is_open(self) -> bool {
+        self == Terrain::Land
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Terrain::Water => "water",
+            Terrain::Land => "land",
+            Terrain::Forest => "forest",
+            Terrain::Swamp => "swamp",
         }
     }
 }
@@ -61,8 +87,16 @@ impl MapData {
 
     /// Hexes that a unit can stand on.
     pub fn land(&self) -> impl Iterator<Item = Hex> + '_ {
-        self.tiles.iter().filter(|t| t.terrain != Terrain::Water).map(|t| t.hex)
+        self.tiles.iter().filter(|t| t.terrain.is_open()).map(|t| t.hex)
     }
+}
+
+/// A well-mixed hash of a hex and the seed.
+fn hash(seed: u32, hex: Hex) -> u32 {
+    let mut x = seed as u64 ^ ((hex.q as u32 as u64) << 32) ^ (hex.r as u32 as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    (x ^ (x >> 31)) as u32
 }
 
 /// Generates a `cols` × `rows` battlefield (odd-r offset layout) from `seed`.
@@ -93,7 +127,7 @@ pub fn generate(seed: u32, cols: i32, rows: i32) -> MapData {
         let region = grid.at(x, y) as usize;
         let biome = biomes[region];
         index.insert(hex, tiles.len());
-        tiles.push(Tile { hex, biome, terrain: Terrain::from_biome(biome), region });
+        tiles.push(Tile { hex, biome, terrain: Terrain::of_hex(biome, hex, seed), region });
     }
     MapData { seed, tiles, index }
 }
@@ -115,11 +149,11 @@ mod tests {
     }
 
     #[test]
-    fn most_seeds_give_a_mostly_land_map() {
+    fn most_seeds_give_a_third_open_land() {
         for seed in 1..=12 {
             let m = generate(seed, 24, 16);
             let land = m.land().count();
-            assert!(land * 2 > m.tiles.len(), "seed {seed}: land {land} of {}", m.tiles.len());
+            assert!(land * 3 > m.tiles.len(), "seed {seed}: open {land} of {}", m.tiles.len());
         }
     }
 
@@ -128,7 +162,7 @@ mod tests {
         let m = generate(99, 24, 16);
         assert_eq!(m.tiles.len(), 24 * 16);
         let land = m.land().count();
-        assert!(land > m.tiles.len() / 2, "too little land: {land}");
+        assert!(land > m.tiles.len() / 3, "too little open land: {land}");
         assert!(land < m.tiles.len(), "no water at all");
         assert!(m.tiles.iter().any(|t| t.terrain == Terrain::Water));
     }

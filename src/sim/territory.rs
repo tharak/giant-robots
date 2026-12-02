@@ -8,7 +8,7 @@ use bevy::ecs::prelude::*;
 use super::components::*;
 use super::TileIndex;
 use crate::hex::Hex;
-use crate::mapgen::{MapData, Terrain};
+use crate::mapgen::MapData;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Province {
@@ -34,7 +34,7 @@ pub fn set_owner(world: &mut World, hex: Hex, owner: Option<u8>) {
 }
 
 pub fn is_land(world: &World, hex: Hex) -> bool {
-    tile_entity(world, hex).and_then(|t| world.get::<TileTerrain>(t)).is_some_and(|t| t.0 == Terrain::Land)
+    tile_entity(world, hex).and_then(|t| world.get::<TileTerrain>(t)).is_some_and(|t| t.0.is_open())
 }
 
 pub fn is_town(world: &World, hex: Hex) -> bool {
@@ -121,7 +121,7 @@ pub fn home_regions(map: &MapData) -> [usize; 3] {
     use bevy::math::Vec2;
     let mut regions: Vec<(usize, Vec<Hex>)> = Vec::new();
     for t in &map.tiles {
-        if t.terrain == Terrain::Water {
+        if !t.terrain.is_open() {
             continue;
         }
         match regions.iter_mut().find(|(r, _)| *r == t.region) {
@@ -155,7 +155,7 @@ pub fn home_regions(map: &MapData) -> [usize; 3] {
 pub fn region_centre_hex(map: &MapData, region: usize) -> Hex {
     use crate::mapgen::HEX_SIZE;
     use bevy::math::Vec2;
-    let hexes: Vec<Hex> = map.tiles.iter().filter(|t| t.region == region && t.terrain != Terrain::Water).map(|t| t.hex).collect();
+    let hexes: Vec<Hex> = map.tiles.iter().filter(|t| t.region == region && t.terrain.is_open()).map(|t| t.hex).collect();
     let n = hexes.len() as f32;
     let c: Vec2 = hexes.iter().fold(Vec2::ZERO, |acc, h| acc + h.to_pixel(HEX_SIZE)) / n;
     *hexes

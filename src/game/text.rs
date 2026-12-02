@@ -6,7 +6,7 @@ use bevy::ecs::prelude::*;
 use super::Session;
 use crate::hex::Hex;
 use crate::sim::rules::{self, snapshot};
-use crate::sim::{CommandError, Event, EventLog, FACTIONS, RebelBase, RebelCause, Tier, Turn, relations, territory};
+use crate::sim::{CommandError, Event, EventLog, FACTIONS, RebelBase, RebelCause, Tier, TileTerrain, Turn, relations, territory};
 
 pub fn explain(e: CommandError) -> String {
     match e {
@@ -14,7 +14,7 @@ pub fn explain(e: CommandError) -> String {
         CommandError::NotYourTurn => "not your turn".into(),
         CommandError::Acted => "that unit has already acted this turn".into(),
         CommandError::NoMove => "it's already there".into(),
-        CommandError::Water => "units can't enter water".into(),
+        CommandError::Water => "units can't enter water, forest or swamp".into(),
         CommandError::NotInProvince => "that unit isn't inside a province".into(),
         CommandError::OtherProvince => "units can only move inside their own province".into(),
         CommandError::TooFar => "that tile doesn't touch your province".into(),
@@ -30,7 +30,7 @@ pub fn explain(e: CommandError) -> String {
 }
 
 fn terrain_name(world: &World, hex: Hex) -> &'static str {
-    if territory::is_land(world, hex) { "land" } else { "water" }
+    territory::tile_entity(world, hex).and_then(|e| world.get::<TileTerrain>(e)).map_or("unknown", |t| t.0.name())
 }
 
 /// One line about the hex under the cursor.

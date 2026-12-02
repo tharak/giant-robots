@@ -117,6 +117,8 @@ pub struct Palette {
     pub ring: Handle<Mesh>,
     pub land: Handle<ColorMaterial>,
     pub water: Handle<ColorMaterial>,
+    pub forest: Handle<ColorMaterial>,
+    pub swamp: Handle<ColorMaterial>,
     /// Owned tiles, by faction: 0 is the player, 1 and 2 are rivals.
     pub faction: [Handle<ColorMaterial>; 3],
     pub reach: Handle<ColorMaterial>,
@@ -217,6 +219,8 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
         ring: meshes.add(Annulus::new(r * 0.6, r * 0.7)),
         land: solid(Color::srgb(0.42, 0.47, 0.36)),
         water: solid(Color::srgb(0.12, 0.2, 0.3)),
+        forest: solid(Color::srgb(0.16, 0.32, 0.2)),
+        swamp: solid(Color::srgb(0.27, 0.3, 0.2)),
         faction: [
             solid(Color::srgb(0.25, 0.6, 1.0)),
             solid(Color::srgb(1.0, 0.35, 0.3)),

@@ -38,7 +38,12 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
 
     for (hex, terrain) in &tiles {
         let p = world_pos(*hex);
-        let material = if *terrain == Terrain::Water { palette.water.clone() } else { palette.land.clone() };
+        let material = match terrain {
+            Terrain::Water => palette.water.clone(),
+            Terrain::Land => palette.land.clone(),
+            Terrain::Forest => palette.forest.clone(),
+            Terrain::Swamp => palette.swamp.clone(),
+        };
         commands.spawn((Scoped, Mesh2d(palette.hex.clone()), MeshMaterial2d(material), Transform::from_xyz(p.x, p.y, 0.0)));
     }
 
@@ -553,7 +558,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     // Owned land is painted in its owner's colour.
     let owned: Vec<(Hex, u8)> = {
         let mut q = world.query::<(&HexPos, &sim::Owner, &TileTerrain)>();
-        q.iter(world).filter_map(|(p, o, t)| o.0.filter(|_| t.0 == Terrain::Land).map(|f| (p.0, f))).collect()
+        q.iter(world).filter_map(|(p, o, t)| o.0.filter(|_| t.0.is_open()).map(|f| (p.0, f))).collect()
     };
     for (hex, f) in owned {
         let p = world_pos(hex);
