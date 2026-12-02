@@ -117,7 +117,6 @@ pub fn move_unit(world: &mut World, unit: Entity, to: Hex) -> Result<Vec<Event>,
                 let merged = u.tier.next().unwrap();
                 world.despawn(unit);
                 world.get_mut::<Unit>(other.entity).unwrap().tier = merged;
-                world.get_mut::<Acted>(other.entity).unwrap().0 = true;
                 Ok(vec![Event::Merged { hex: to, tier: merged }])
             }
             Some(_) => Err(CommandError::Blocked),

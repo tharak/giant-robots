@@ -173,6 +173,18 @@ fn a_unit_may_move_anywhere_in_its_province_once_per_turn() {
 }
 
 #[test]
+fn a_merged_unit_can_act_in_the_round_it_is_created() {
+    let mut world = empty_world();
+    let (home, next) = land_pair(&world);
+    town(&mut world, home, 0, 0);
+    owned(&mut world, next, 0);
+    let stay = unit(&mut world, 0, next, Tier::Villager);
+    let mover = unit(&mut world, 0, home, Tier::Villager);
+    apply_command(&mut world, Command::Move { unit: mover, to: next }).expect("merge");
+    assert!(matches!(apply_command(&mut world, Command::Move { unit: stay, to: home }), Ok(_)), "the merged unit can still act");
+}
+
+#[test]
 fn a_bought_unit_can_act_in_the_round_it_is_created() {
     let mut world = empty_world();
     let (home, next) = land_pair(&world);
