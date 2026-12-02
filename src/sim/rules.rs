@@ -146,7 +146,7 @@ fn set_position(world: &mut World, unit: Entity, to: Hex) {
     world.get_mut::<Acted>(unit).unwrap().0 = true;
 }
 
-/// Spawns a unit of `tier` for `side` on `hex`. A bought unit can't act until next turn.
+/// Spawns a unit of `tier` for `side` on `hex`. `acted` says whether it starts already done for the turn.
 pub fn spawn_unit(world: &mut World, side: u8, hex: Hex, tier: Tier, acted: bool) -> Entity {
     world.spawn((Side(side), HexPos(hex), Unit { tier }, Acted(acted))).id()
 }
@@ -184,6 +184,6 @@ pub fn buy(world: &mut World, town: Hex, tier: Tier, at: Hex) -> Result<Vec<Even
         return Err(CommandError::Occupied);
     }
     spend(world, &province.towns, tier.price());
-    spawn_unit(world, side, at, tier, true);
+    spawn_unit(world, side, at, tier, false);
     Ok(vec![Event::Bought { hex: at, tier }])
 }

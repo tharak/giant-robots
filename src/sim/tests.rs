@@ -173,14 +173,14 @@ fn a_unit_may_move_anywhere_in_its_province_once_per_turn() {
 }
 
 #[test]
-fn a_bought_unit_waits_until_next_turn() {
+fn a_bought_unit_can_act_in_the_round_it_is_created() {
     let mut world = empty_world();
     let (home, next) = land_pair(&world);
     town(&mut world, home, 0, 30);
     owned(&mut world, next, 0);
     apply_command(&mut world, Command::Buy { town: home, tier: Tier::Pikeman, at: next }).expect("buy");
     let bought = snapshot(&mut world)[0];
-    assert!(bought.acted, "a new unit can't act on the turn it is bought");
+    assert!(!bought.acted, "a new unit can act on the turn it is bought");
     assert_eq!(coins(&world, home), 30 - Tier::Pikeman.price());
 }
 

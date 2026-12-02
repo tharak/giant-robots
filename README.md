@@ -23,7 +23,8 @@ bash scripts/build-web.sh              # the browser build into dist/
   of its units. Surplus is kept in its towns. If it can't pay, every unit in it
   rebels. Units that lost their town are stranded and lost.
 - **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Buy at a
-  town and place on a free tile of its province. A bought unit waits a turn.
+  town and place on a free tile of its province. A bought unit can act in the
+  round it is created.
 - **Acting:** each unit acts once per turn: move anywhere inside its province,
   merge with an equal unit (not heroes) to get the next tier, or conquer a tile
   next to its province.
