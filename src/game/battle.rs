@@ -418,14 +418,15 @@ fn click(s: &mut Session, cursor: Vec2, window: Vec2) {
     let hex = super::hex_at_cursor(s, cursor, window);
     let here = unit_on(&mut s.world, hex);
     match (s.selected, here) {
-        // A unit is selected: moving onto anything else (including a friend to merge with) is an order.
-        (Some(sel), Some(u)) if u.entity == sel => {
-            s.selected = None;
-        }
+        // A unit is selected: a lit hex is an order (move, merge or conquer); a left click anywhere else deselects it.
         (Some(sel), _) => {
-            act(s, Command::Move { unit: sel, to: hex });
-            // A unit that moved is done for the turn; a refused move keeps it selected.
-            if s.message.is_empty() {
+            if reach_targets(&mut s.world, sel).contains(&hex) {
+                act(s, Command::Move { unit: sel, to: hex });
+                // A unit that moved is done for the turn; a refused move keeps it selected.
+                if s.message.is_empty() {
+                    s.selected = None;
+                }
+            } else {
                 s.selected = None;
             }
         }
