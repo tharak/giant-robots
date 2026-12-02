@@ -25,7 +25,7 @@ bash scripts/build-web.sh              # the browser build into dist/
 - **Bandits:** a unit cut off from every town turns bandit at the start of its
   owner's next turn. Each round, bandits in a province rob a coin from its
   towns; bandits elsewhere walk one step toward the nearest coin-earning tile.
-- **Towers:** a fixed building (key 5, costs 20, upkeep 2, strength 2). It
+- **Castles:** a fixed building (key 5, costs 20, upkeep 2, strength 2). It
   defends the tiles beside it, never moves or merges, and is drawn as a block
   until it has art.
 - **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Buying

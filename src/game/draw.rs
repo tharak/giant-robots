@@ -38,9 +38,9 @@ pub fn robot(palette: &Palette, tier: Tier, side: u8, acted: bool, size: f32) ->
     }
 }
 
-/// A tower: a dimmed-when-acted block in its side's colour, standing on its tile.
-/// There is no tower art yet, so this is a plain block.
-pub fn tower(side: u8, acted: bool, size: f32) -> Sprite {
+/// A castle: a dimmed-when-acted block in its side's colour, standing on its tile.
+/// There is no castle art yet, so this is a plain block.
+pub fn castle(side: u8, acted: bool, size: f32) -> Sprite {
     let c = tint(side).to_srgba();
     let dim = if acted { 0.5 } else { 1.0 };
     Sprite::from_color(Color::srgb(c.red * dim, c.green * dim, c.blue * dim), Vec2::new(size * 0.6, size * 0.9))

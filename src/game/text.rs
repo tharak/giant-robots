@@ -25,7 +25,7 @@ pub fn explain(e: CommandError) -> String {
         CommandError::NotOwned => "that tile isn't yours".into(),
         CommandError::Cannot { need, have } => format!("needs {need} coins, has {have}"),
         CommandError::Occupied => "that spot is taken or outside the province".into(),
-        CommandError::Fixed => "towers stay where they are".into(),
+        CommandError::Fixed => "castles stay where they are".into(),
     }
 }
 
@@ -83,7 +83,7 @@ pub fn header(s: &mut Session) -> String {
         (crate::sim::Outcome::Ongoing, side) => format!("Faction {side} is playing"),
         (o, _) => super::outcome_label(o).to_string(),
     };
-    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight, 4 Hero or 5 Tower; it appears in a province that can pay\nE end turn  Esc clear  Undo  scroll/+/- zoom";
+    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight, 4 Hero or 5 Castle; it appears in a province that can pay\nE end turn  Esc clear  Undo  scroll/+/- zoom";
     format!("Round {} | {whose}\n{controls}", turn.round)
 }
 
