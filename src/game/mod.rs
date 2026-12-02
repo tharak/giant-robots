@@ -150,6 +150,10 @@ pub struct PanelText;
 #[derive(Component)]
 pub struct LogText;
 
+/// The buy list, at the bottom centre of the map.
+#[derive(Component)]
+pub struct BuyText;
+
 /// The build commit and zoom value, bottom left.
 #[derive(Component)]
 pub struct BuildText;

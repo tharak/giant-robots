@@ -7,8 +7,10 @@ use bevy::window::PrimaryWindow;
 
 use super::text;
 use super::draw::{picture, robot, tower};
+use bevy::text::Justify;
+
 use super::{
-    BuildText, DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Readout, Recorded, Replay, ReplayButton,
+    BuildText, BuyText, DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Readout, Recorded, Replay, ReplayButton,
     RestartButton, Scoped, Screen, Session, UndoButton, Visual, ZOOM, camera_centre, world_pos,
 };
 use crate::hex::Hex;
@@ -84,21 +86,41 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         },
         BackgroundColor(Color::srgba(0.05, 0.07, 0.1, 0.94)),
     ));
-    // The readouts sit in one row under the header, each in its own colour.
+    // The readouts and the buy list sit at the bottom centre of the map.
     commands
         .spawn((
             Scoped,
-            Node { position_type: PositionType::Absolute, left: Val::Px(12.0), top: Val::Px(86.0), flex_direction: FlexDirection::Row, column_gap: Val::Px(18.0), ..default() },
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(0.0),
+                right: Val::Px(PANEL_W),
+                bottom: Val::Px(30.0),
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                row_gap: Val::Px(6.0),
+                ..default()
+            },
         ))
-        .with_children(|row| {
-            for (kind, colour) in [
-                (Readout::Coins, Color::srgb(1.0, 0.85, 0.3)),
-                (Readout::Upkeep, Color::srgb(1.0, 0.45, 0.4)),
-                (Readout::Next, Color::srgb(0.5, 1.0, 0.55)),
-                (Readout::Short, Color::srgb(1.0, 0.3, 0.3)),
-            ] {
-                row.spawn((kind, Text::new(""), TextFont::from_font_size(15.0), TextColor(colour)));
-            }
+        .with_children(|col| {
+            col.spawn(Node { flex_direction: FlexDirection::Row, column_gap: Val::Px(18.0), ..default() }).with_children(|row| {
+                for (kind, colour) in [
+                    (Readout::Coins, Color::srgb(1.0, 0.85, 0.3)),
+                    (Readout::Upkeep, Color::srgb(1.0, 0.45, 0.4)),
+                    (Readout::Next, Color::srgb(0.5, 1.0, 0.55)),
+                    (Readout::Short, Color::srgb(1.0, 0.3, 0.3)),
+                ] {
+                    row.spawn((kind, Text::new(""), TextFont::from_font_size(15.0), TextColor(colour)));
+                }
+            });
+            col.spawn((
+                BuyText,
+                Text::new(""),
+                TextFont::from_font_size(13.0),
+                TextColor(Color::srgb(0.85, 0.9, 1.0)),
+                TextLayout::justify(Justify::Center),
+                Node { padding: UiRect::all(Val::Px(8.0)), ..default() },
+                BackgroundColor(Color::srgba(0.05, 0.07, 0.1, 0.8)),
+            ));
         });
     commands
         .spawn((
@@ -178,7 +200,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
             position_type: PositionType::Absolute,
             left: Val::Px(12.0),
             bottom: Val::Px(26.0),
-            width: Val::Px(560.0),
+            width: Val::Px(340.0),
             padding: UiRect::all(Val::Px(8.0)),
             ..default()
         },
@@ -657,11 +679,12 @@ pub fn restart_button(
 
 pub fn update_text(
     mut s: ResMut<Session>,
-    mut readouts: Query<(&Readout, &mut Text), (Without<HeaderText>, Without<PanelText>, Without<LogText>, Without<BuildText>)>,
-    mut header: Query<&mut Text, (With<HeaderText>, Without<PanelText>, Without<LogText>, Without<BuildText>, Without<Readout>)>,
-    mut panel: Query<&mut Text, (With<PanelText>, Without<HeaderText>, Without<LogText>, Without<BuildText>, Without<Readout>)>,
-    mut log: Query<&mut Text, (With<LogText>, Without<HeaderText>, Without<PanelText>, Without<BuildText>, Without<Readout>)>,
-    mut build: Query<&mut Text, (With<BuildText>, Without<HeaderText>, Without<PanelText>, Without<LogText>, Without<Readout>)>,
+    mut readouts: Query<(&Readout, &mut Text), (Without<HeaderText>, Without<PanelText>, Without<LogText>, Without<BuildText>, Without<BuyText>)>,
+    mut header: Query<&mut Text, (With<HeaderText>, Without<PanelText>, Without<LogText>, Without<BuildText>, Without<Readout>, Without<BuyText>)>,
+    mut panel: Query<&mut Text, (With<PanelText>, Without<HeaderText>, Without<LogText>, Without<BuildText>, Without<Readout>, Without<BuyText>)>,
+    mut log: Query<&mut Text, (With<LogText>, Without<HeaderText>, Without<PanelText>, Without<BuildText>, Without<Readout>, Without<BuyText>)>,
+    mut build: Query<&mut Text, (With<BuildText>, Without<HeaderText>, Without<PanelText>, Without<LogText>, Without<Readout>, Without<BuyText>)>,
+    mut buy: Query<&mut Text, (With<BuyText>, Without<HeaderText>, Without<PanelText>, Without<LogText>, Without<Readout>, Without<BuildText>)>,
 ) {
     if !s.is_changed() {
         return;
@@ -682,6 +705,10 @@ pub fn update_text(
     }
     for mut t in &mut header {
         t.0 = text::header(&mut s);
+    }
+    let buy_body = text::buy_list(&mut s);
+    for mut t in &mut buy {
+        t.0 = buy_body.clone();
     }
     let body = text::panel(&mut s);
     for mut t in &mut panel {

@@ -109,8 +109,23 @@ fn weakest_taker(world: &mut World, hex: Hex) -> String {
     }
 }
 
+/// The buy list, shown at the bottom of the map.
+pub fn buy_list(s: &mut Session) -> String {
+    let placing = s.placing;
+    let world = &mut s.world;
+    let mut lines = Vec::new();
+    lines.push("Buy (press a number, then click a free tile):".into());
+    let affordable = super::battle::best_treasury(world);
+    for (i, tier) in Tier::ALL.iter().enumerate() {
+        let note = if affordable < tier.price() { "  (not enough coins)" } else { "" };
+        let mark = if placing == Some(*tier) { ">" } else { " " };
+        lines.push(format!("{mark}{} {}: {} coins, upkeep {}/turn{note}", i + 1, tier.name(), tier.price(), tier.upkeep()));
+    }
+    lines.join("\n")
+}
+
 pub fn panel(s: &mut Session) -> String {
-    let (selected, town, message, placing) = (s.selected, s.town, s.message.clone(), s.placing);
+    let (selected, town, message) = (s.selected, s.town, s.message.clone());
     let hover = s.hover;
     let history = s.history.clone();
     let world = &mut s.world;
@@ -153,16 +168,6 @@ pub fn panel(s: &mut Session) -> String {
         }
         lines.push(String::new());
         lines.push("Click one of your units or towns.".into());
-    }
-
-    // The buy options are always here, whatever is selected.
-    lines.push(String::new());
-    lines.push("Buy a unit (press a number, then click a free tile in a province that can pay):".into());
-    let affordable = super::battle::best_treasury(world);
-    for (i, tier) in Tier::ALL.iter().enumerate() {
-        let note = if affordable < tier.price() { "  (not enough coins)" } else { "" };
-        let mark = if placing == Some(*tier) { ">" } else { " " };
-        lines.push(format!("{mark}{} {}: {} coins, upkeep {}/turn{note}", i + 1, tier.name(), tier.price(), tier.upkeep()));
     }
 
     // The record of your actions, newest last.
