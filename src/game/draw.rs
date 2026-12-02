@@ -79,8 +79,8 @@ pub fn draw_hex_borders(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     }
 }
 
-/// A shield at the middle of every owned hex that something defends, with one
-/// gold chevron for each point of defence.
+/// A shield at the middle of every empty owned hex that something defends, with one
+/// gold chevron for each point of defence. Hexes with a unit on them get no shield.
 pub fn draw_shields(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let s = s.bypass_change_detection();
     let world = &mut s.world;
@@ -88,7 +88,11 @@ pub fn draw_shields(mut s: ResMut<Session>, mut gizmos: Gizmos) {
         let mut q = world.query::<(&HexPos, &Owner)>();
         q.iter(world).filter(|(_, o)| o.0.is_some()).map(|(p, _)| p.0).collect()
     };
+    let occupied: Vec<Hex> = rules::snapshot(world).iter().map(|u| u.hex).collect();
     for hex in owned {
+        if occupied.contains(&hex) {
+            continue;
+        }
         let power = rules::protection_at(world, hex);
         if power > 0 {
             draw_shield(&mut gizmos, world_pos(hex), power);
