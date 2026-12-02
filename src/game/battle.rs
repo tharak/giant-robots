@@ -19,8 +19,6 @@ use crate::sim::rules::{self, UnitInfo, snapshot};
 use crate::sim::{self, Acted, Command, EventLog, HexPos, Outcome, RebelBase, Side, Tier, Town, TileTerrain, Turn, Unit, territory};
 
 /// Seconds between rival actions, so the player can follow them.
-/// Chess pieces (units, towers, towns) are drawn this many times their base size.
-const PIECE_SCALE: f32 = 2.0;
 const AI_STEP: f32 = 0.35;
 
 pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette: Res<Palette>) {
@@ -572,7 +570,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     if let (Some(tier), Some(hex)) = (placing, hover) {
         if can_place(world, hex, tier) {
             let p = world_pos(hex);
-            let size = HEX_SIZE * ZOOM * 1.5 * PIECE_SCALE * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
+            let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
             let sprite = if tier.is_fixed() { tower(&palette, 0, false, size * 1.1) } else { robot(&palette, tier, 0, false, size) };
             let sprite = Sprite { color: sprite.color.with_alpha(0.5), ..sprite };
             commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.6)));
@@ -587,7 +585,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     for hex in towns {
         let level = (base_upkeep(world, hex) / 10).clamp(1, 5) as usize - 1;
         let p = world_pos(hex);
-        commands.spawn((Scoped, Visual, picture(palette.bases[level].clone(), Color::WHITE, HEX_SIZE * ZOOM * 2.0 * PIECE_SCALE), Transform::from_xyz(p.x, p.y, 1.4)));
+        commands.spawn((Scoped, Visual, picture(palette.bases[level].clone(), Color::WHITE, HEX_SIZE * ZOOM * 2.0), Transform::from_xyz(p.x, p.y, 1.4)));
     }
 
     // Rebel bases: the tower picture in the rebel colour.
@@ -597,7 +595,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     };
     for hex in rebel_bases {
         let p = world_pos(hex);
-        commands.spawn((Scoped, Visual, picture(palette.tower.clone(), side_colour(sim::REBELS), HEX_SIZE * ZOOM * 1.6 * PIECE_SCALE), Transform::from_xyz(p.x, p.y, 1.4)));
+        commands.spawn((Scoped, Visual, picture(palette.tower.clone(), side_colour(sim::REBELS), HEX_SIZE * ZOOM * 1.6), Transform::from_xyz(p.x, p.y, 1.4)));
     }
 
     // Every unit: towers as the tower picture, the rest as robot art, in their side's colour.
@@ -607,7 +605,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     };
     for (hex, side, tier, acted) in units {
         let p = world_pos(hex);
-        let size = HEX_SIZE * ZOOM * 1.5 * PIECE_SCALE * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
+        let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
         let sprite = if tier.is_fixed() { tower(&palette, side, acted, size * 1.1) } else { robot(&palette, tier, side, acted, size) };
         commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.5)));
     }
