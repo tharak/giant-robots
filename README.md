@@ -28,9 +28,9 @@ bash scripts/build-web.sh              # the browser build into dist/
   outside every rebel area (within 2 hexes of a base) founds a base where it
   stands. A base with 3 coins spawns one rebel on a free hex beside it, at most
   once per round.
-- **Towers:** a fixed building (key 5, costs 20, upkeep 2, strength 2). It
+- **Towers:** a fixed building, the bishop (key 5, costs 20, upkeep 2, strength 2). It
   defends the tiles beside it and never moves or merges.
-- **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Press a
+- **Units:** peon (strength 1), knight (2), queen (3), king (4). Press a
   number to pick up a unit to buy; a preview follows the cursor over free tiles
   in your provinces, and a click places it. Esc cancels. A bought unit can act in
   the round it is bought.
@@ -63,6 +63,8 @@ politics, swamps and the campaign are not in this version yet.
   `rules.rs` moving, conquering, merging and buying, `economy.rs` income and
   rebellion, `territory.rs` provinces, `ai.rs` the rival, `scenario.rs` the start.
 - `src/game/`: the view (Bevy). Rendering and input only. The art is in
-  `assets/`: `robots.png` (four tiers, white), `tower.png` and `base_level1.png`
-  to `base_level5.png`. Originals are in `art/`. Units are not tinted: the hex
+  `assets/`: `robots.png` (peon, knight, queen, king from the chess set), `tower.png`
+  (bishop) and `base_level1.png` to `base_level5.png` (rook, growing with the
+  province's upkeep). Chess pieces are rendered from `assets/chess-pieces/chess.fbx`
+  by `art/chess-pieces/render_chess.py`. Units are not tinted: the hex
   already shows the owner's colour, and acted units are dimmed.
