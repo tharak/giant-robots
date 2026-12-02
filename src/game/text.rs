@@ -87,13 +87,13 @@ pub fn header(s: &mut Session) -> String {
         (crate::sim::Outcome::Ongoing, side) => format!("Faction {side} is playing"),
         (o, _) => super::outcome_label(o).to_string(),
     };
-    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight, 4 Hero or 5 Tower; it appears in a province that can pay\nE end turn  Esc clear  Undo  Replay  scroll/+/- zoom";
+    let controls = "Unit: click it, then a lit hex to move, merge or conquer\nBuy: press 1 Villager, 2 Pikeman, 3 Knight, 4 Hero or 5 Tower, then click a free tile to place it\nE end turn  Esc clear  Undo  Replay  scroll/+/- zoom";
     format!("Round {} | {whose}\n{controls}", turn.round)
 }
 
 /// Side panel: the hovered tile, then the selected unit, the town, or the overview.
 pub fn panel(s: &mut Session) -> String {
-    let (selected, town, message) = (s.selected, s.town, s.message.clone());
+    let (selected, town, message, placing) = (s.selected, s.town, s.message.clone(), s.placing);
     let hover = s.hover;
     let history = s.history.clone();
     let world = &mut s.world;
@@ -139,11 +139,12 @@ pub fn panel(s: &mut Session) -> String {
 
     // The buy options are always here, whatever is selected.
     lines.push(String::new());
-    lines.push("Buy a unit (press a number; it appears in a province that can pay):".into());
+    lines.push("Buy a unit (press a number, then click a free tile in a province that can pay):".into());
     let affordable = super::battle::best_treasury(world);
     for (i, tier) in Tier::ALL.iter().enumerate() {
         let note = if affordable < tier.price() { "  (not enough coins)" } else { "" };
-        lines.push(format!(" {} {}: {} coins, upkeep {}/turn{note}", i + 1, tier.name(), tier.price(), tier.upkeep()));
+        let mark = if placing == Some(*tier) { ">" } else { " " };
+        lines.push(format!("{mark}{} {}: {} coins, upkeep {}/turn{note}", i + 1, tier.name(), tier.price(), tier.upkeep()));
     }
 
     // The record of your actions, newest last.

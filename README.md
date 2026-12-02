@@ -30,9 +30,10 @@ bash scripts/build-web.sh              # the browser build into dist/
   once per round.
 - **Towers:** a fixed building (key 5, costs 20, upkeep 2, strength 2). It
   defends the tiles beside it and never moves or merges.
-- **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Buying
-  creates the unit at once, on the free tile nearest a town that can pay for it.
-  It can act in the round it is bought.
+- **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Press a
+  number to pick up a unit to buy; a preview follows the cursor over free tiles
+  in your provinces, and a click places it. Esc cancels. A bought unit can act in
+  the round it is bought.
 - **Acting:** each unit acts once per turn: move anywhere inside its province,
   merge with an equal unit (not heroes) to get the next tier, or conquer a tile
   next to its province.

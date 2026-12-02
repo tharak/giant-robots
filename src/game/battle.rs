@@ -46,6 +46,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         selected: None,
         town: None,
         history: Vec::new(),
+        placing: None,
         replay: None,
         hover: None,
         scale: DEFAULT_VIEW_SCALE,
@@ -193,6 +194,7 @@ fn act(s: &mut Session, cmd: Command) {
             let events = s.world.resource::<EventLog>().0[start..].to_vec();
             s.history.push(Recorded { side, cmd, text: text::describe(&events) });
             s.message.clear();
+            s.placing = None;
             s.dirty = true;
         }
         Err(e) => s.message = format!("Can't do that: {}", text::explain(e)),
@@ -213,6 +215,7 @@ pub fn undo_last(s: &mut Session) {
     s.world = rebuild(s.seed, &s.history);
     s.selected = None;
     s.town = None;
+    s.placing = None;
     s.message = format!("Undone: {undone}");
     s.dirty = true;
 }
@@ -262,30 +265,48 @@ pub fn replay_button(mut s: ResMut<Session>, buttons: Query<&Interaction, (Chang
 fn buy_tier(s: &mut Session, tier: Tier) {
     if best_treasury(&mut s.world) < tier.price() {
         s.message = format!("Not enough coins for a {} ({} needed).", tier.name(), tier.price());
-    } else if let Some((town, at)) = spot_for(&mut s.world, tier) {
-        act(s, Command::Buy { town, tier, at });
-    } else {
+    } else if !any_spot(&mut s.world, tier) {
         s.message = format!("No free tile in a province that can pay for a {}.", tier.name());
+    } else {
+        s.selected = None;
+        s.town = None;
+        s.placing = Some(tier);
+        s.message = format!("Click a free tile in a province that can pay to place the {}. Esc cancels.", tier.name());
     }
     s.dirty = true;
 }
 
-/// The town and the tile for a new unit: the free land nearest a town of a
-/// province holding enough coins.
-fn spot_for(world: &mut World, tier: Tier) -> Option<(Hex, Hex)> {
-    let taken: Vec<Hex> = snapshot(world).iter().map(|u| u.hex).collect();
-    let mut provinces = territory::provinces(world, 0);
-    provinces.retain(|p| territory::coins_in(world, &p.towns) >= tier.price());
-    for p in provinces {
-        let Some(&town) = p.towns.first() else { continue };
-        let mut tiles = p.tiles.clone();
-        tiles.sort_by_key(|h| (h.distance(town), *h));
-        let free = tiles.into_iter().find(|h| territory::is_land(world, *h) && !territory::is_town(world, *h) && !taken.contains(h));
-        if let Some(at) = free {
-            return Some((town, at));
-        }
+/// Whether a unit of `tier` could be placed on `hex`: free land in one of your
+/// provinces whose coins cover the price.
+pub fn can_place(world: &mut World, hex: Hex, tier: Tier) -> bool {
+    let Some(province) = territory::province_of(world, hex).filter(|p| p.owner == 0) else { return false };
+    if territory::coins_in(world, &province.towns) < tier.price() {
+        return false;
     }
-    None
+    let taken = snapshot(world).iter().any(|u| u.hex == hex);
+    !taken && !territory::is_town(world, hex) && territory::is_land(world, hex)
+}
+
+/// Whether any tile in your provinces could take a unit of `tier`.
+fn any_spot(world: &mut World, tier: Tier) -> bool {
+    let tiles: Vec<Hex> = territory::provinces(world, 0).into_iter().flat_map(|p| p.tiles).collect();
+    tiles.into_iter().any(|h| can_place(world, h, tier))
+}
+
+/// Buys the placing unit on `hex`, from the first town of the province it is in.
+fn place_at(s: &mut Session, hex: Hex) {
+    let Some(tier) = s.placing else { return };
+    if !can_place(&mut s.world, hex, tier) {
+        s.message = "Pick a free tile inside one of your provinces that can pay.".into();
+        s.dirty = true;
+        return;
+    }
+    let town = territory::province_of(&s.world, hex).and_then(|p| p.towns.first().copied());
+    match town {
+        Some(town) => act(s, Command::Buy { town, tier, at: hex }),
+        None => s.message = "Pick a free tile inside one of your provinces that can pay.".into(),
+    }
+    s.dirty = true;
 }
 
 fn player_turn(s: &Session) -> bool {
@@ -362,12 +383,14 @@ pub fn input(
     if keys.just_pressed(KeyCode::KeyE) {
         s.selected = None;
         s.town = None;
+        s.placing = None;
         act(s, Command::EndTurn);
         return;
     }
     if keys.just_pressed(KeyCode::Escape) {
         s.selected = None;
         s.town = None;
+        s.placing = None;
         s.dirty = true;
     }
     for (key, tier) in [(KeyCode::Digit1, Tier::Villager), (KeyCode::Digit2, Tier::Pikeman), (KeyCode::Digit3, Tier::Knight), (KeyCode::Digit4, Tier::Hero), (KeyCode::Digit5, Tier::Tower)] {
@@ -381,7 +404,12 @@ pub fn input(
     {
         let size = Vec2::new(window.width(), window.height());
         if cursor.x < size.x - PANEL_W {
-            click(s, cursor, size);
+            if s.placing.is_some() {
+                let hex = super::hex_at_cursor(s, cursor, size);
+                place_at(s, hex);
+            } else {
+                click(s, cursor, size);
+            }
         }
     }
 }
@@ -497,6 +525,8 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     }
 
     let on_turn = player_turn(&s);
+    let placing = s.placing;
+    let hover = s.hover;
     let selected = s.selected.filter(|_| on_turn);
     let town = s.town;
     let world = &mut s.world;
@@ -515,6 +545,17 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
             MeshMaterial2d(palette.faction[f as usize].clone()),
             Transform::from_xyz(p.x, p.y, 0.2),
         ));
+    }
+
+    // The unit being placed, as a faint preview on the hovered tile.
+    if let (Some(tier), Some(hex)) = (placing, hover) {
+        if can_place(world, hex, tier) {
+            let p = world_pos(hex);
+            let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
+            let sprite = if tier.is_fixed() { tower(&palette, false, size * 1.1) } else { robot(&palette, tier, false, size) };
+            let sprite = Sprite { color: sprite.color.with_alpha(0.5), ..sprite };
+            commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.6)));
+        }
     }
 
     // Towns: the base picture for their province's upkeep, in their owner's colour.
@@ -603,6 +644,7 @@ pub fn restart_button(
     s.world = sim::scenario::skirmish(s.seed);
     s.history.clear();
     s.replay = None;
+    s.placing = None;
     s.selected = None;
     s.town = None;
     s.outcome = Outcome::Ongoing;

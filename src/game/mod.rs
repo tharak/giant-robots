@@ -10,7 +10,7 @@ use bevy::prelude::*;
 
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
-use crate::sim::{Command, Outcome};
+use crate::sim::{Command, Outcome, Tier};
 
 /// Sim pixels drawn per hex size unit; the view scale is applied on top.
 pub const ZOOM: f32 = 1.3;
@@ -96,6 +96,8 @@ pub struct Session {
     pub selected: Option<Entity>,
     /// A town the player has clicked.
     pub town: Option<Hex>,
+    /// The unit bought and waiting to be placed on a free tile, shown as a preview.
+    pub placing: Option<Tier>,
     /// Every command applied this game, newest last. Undo and replay rebuild the game from these.
     pub history: Vec<Recorded>,
     /// The rivals' turn being replayed, if any.
