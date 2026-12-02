@@ -42,7 +42,7 @@ bash scripts/build-web.sh              # the browser build into dist/
   protecting it. Heroes can take any tile next to their province.
 - **Winning:** take every rival town. You lose when you have none. Past 40
   rounds it is a draw.
-- **Undo and replay:** every command by every faction is recorded. Undo takes
+- **Undo and replay:** every command by every faction is recorded. Right click takes
   back your last action, ending a turn included, rebuilding the game from the
   seed. Replay plays back the rivals' last turn from the state where you ended
   yours.

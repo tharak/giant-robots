@@ -26,10 +26,6 @@ pub const MAX_VIEW_SCALE: f32 = 4.0;
 #[derive(Component)]
 pub struct RestartButton;
 
-/// Marks the undo button.
-#[derive(Component)]
-pub struct UndoButton;
-
 /// Marks the replay button.
 #[derive(Component)]
 pub struct ReplayButton;
@@ -184,7 +180,6 @@ impl Plugin for GamePlugin {
                     battle::sync_visuals,
                     battle::update_text,
                     battle::restart_button,
-                    battle::undo_button,
                     battle::replay_button,
                                     draw::draw_hex_borders,
                 )

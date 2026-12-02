@@ -11,7 +11,7 @@ use bevy::text::Justify;
 
 use super::{
     BuildText, BuyText, DEFAULT_VIEW_SCALE, HeaderText, LogText, MAX_VIEW_SCALE, MIN_VIEW_SCALE, PANEL_W, PanelText, Palette, Readout, Recorded, Replay, ReplayButton,
-    RestartButton, Scoped, Screen, Session, UndoButton, Visual, ZOOM, camera_centre, world_pos,
+    RestartButton, Scoped, Screen, Session, Visual, ZOOM, camera_centre, world_pos,
 };
 use crate::hex::Hex;
 use crate::mapgen::{HEX_SIZE, Terrain};
@@ -80,7 +80,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
             top: Val::Px(0.0),
             width: Val::Px(PANEL_W),
             height: Val::Percent(100.0),
-            // The panel's text starts below the Replay, Undo and Restart buttons.
+            // The panel's text starts below the Replay and Restart buttons.
             padding: UiRect { left: Val::Px(12.0), right: Val::Px(12.0), top: Val::Px(52.0), bottom: Val::Px(12.0) },
             ..default()
         },
@@ -141,26 +141,6 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         ))
         .with_children(|b| {
             b.spawn((Text::new("Restart"), TextFont::from_font_size(14.0), TextColor(Color::WHITE)));
-        });
-    commands
-        .spawn((
-            Scoped,
-            UndoButton,
-            Button,
-            Node {
-                position_type: PositionType::Absolute,
-                right: Val::Px(102.0),
-                top: Val::Px(10.0),
-                width: Val::Px(84.0),
-                height: Val::Px(28.0),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                ..default()
-            },
-            BackgroundColor(Color::srgb(0.25, 0.3, 0.42)),
-        ))
-        .with_children(|b| {
-            b.spawn((Text::new("Undo"), TextFont::from_font_size(14.0), TextColor(Color::WHITE)));
         });
     commands
         .spawn((
@@ -422,6 +402,15 @@ pub fn input(
         }
     }
 
+    // The right button undoes the last action.
+    if mouse.just_pressed(MouseButton::Right)
+        && let Some(cursor) = window.cursor_position()
+        && cursor.x < window.width() - PANEL_W
+    {
+        undo_last(s);
+        return;
+    }
+
     if mouse.just_pressed(MouseButton::Left)
         && let Some(cursor) = window.cursor_position()
     {
@@ -647,14 +636,6 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
             commands.spawn((Scoped, Visual, Mesh2d(palette.ring.clone()), MeshMaterial2d(palette.select.clone()), Transform::from_xyz(p.x, p.y, 2.0)));
         }
     }
-}
-
-/// Undoes the last action of this turn.
-pub fn undo_button(mut s: ResMut<Session>, buttons: Query<&Interaction, (Changed<Interaction>, With<UndoButton>)>) {
-    if !buttons.iter().any(|i| *i == Interaction::Pressed) || !player_turn(&s) {
-        return;
-    }
-    undo_last(&mut s);
 }
 
 /// Starts the same map again from its seed.
