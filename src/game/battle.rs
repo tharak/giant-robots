@@ -78,7 +78,8 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
             top: Val::Px(0.0),
             width: Val::Px(PANEL_W),
             height: Val::Percent(100.0),
-            padding: UiRect::all(Val::Px(12.0)),
+            // The panel's text starts below the Replay, Undo and Restart buttons.
+            padding: UiRect { left: Val::Px(12.0), right: Val::Px(12.0), top: Val::Px(52.0), bottom: Val::Px(12.0) },
             ..default()
         },
         BackgroundColor(Color::srgba(0.05, 0.07, 0.1, 0.94)),
