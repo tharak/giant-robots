@@ -29,11 +29,11 @@ impl Tier {
 
     pub fn name(self) -> &'static str {
         match self {
-            Tier::Villager => "Peon",
-            Tier::Pikeman => "Knight",
-            Tier::Knight => "Queen",
-            Tier::Hero => "King",
-            Tier::Tower => "Bishop",
+            Tier::Villager => "Villager",
+            Tier::Pikeman => "Pikeman",
+            Tier::Knight => "Knight",
+            Tier::Hero => "Hero",
+            Tier::Tower => "Tower",
         }
     }
 

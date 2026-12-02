@@ -9,7 +9,7 @@ fn menu_text(choice: &Choice) -> String {
         "DOMINION ISLES\n\n\
          Take every rival town. You lose if you lose all of yours.\n\n\
          Each turn every province earns a coin per tile and pays its units.\n\
-         Units that can't be paid rebel. Peon < Knight < Queen < King.\n\
+         Units that can't be paid rebel. Villager < Pikeman < Knight < Hero.\n\
          Two equal units merge into the next tier.\n\n\
          Map seed {}   R new map\n\nPress Enter to start.",
         choice.seed
