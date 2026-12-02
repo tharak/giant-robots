@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use super::{Palette, Session, ZOOM, world_pos};
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
+use crate::sim::rules;
 use crate::sim::{FACTIONS, HexPos, Owner, REBELS, Tier};
 
 /// The robot sheet is four tiers down and four colours across; each cell is this many pixels square.
@@ -75,5 +76,40 @@ pub fn draw_hex_borders(mut s: ResMut<Session>, mut gizmos: Gizmos) {
             .map(|i| c + Vec2::from_angle(std::f32::consts::FRAC_PI_6 + std::f32::consts::TAU * (i % 6) as f32 / 6.0) * r)
             .collect();
         gizmos.linestrip_2d(pts, border);
+    }
+}
+
+/// A shield at the middle of every owned hex that something defends, with one
+/// gold chevron for each point of defence.
+pub fn draw_shields(mut s: ResMut<Session>, mut gizmos: Gizmos) {
+    let s = s.bypass_change_detection();
+    let world = &mut s.world;
+    let owned: Vec<Hex> = {
+        let mut q = world.query::<(&HexPos, &Owner)>();
+        q.iter(world).filter(|(_, o)| o.0.is_some()).map(|(p, _)| p.0).collect()
+    };
+    for hex in owned {
+        let power = rules::protection_at(world, hex);
+        if power > 0 {
+            draw_shield(&mut gizmos, world_pos(hex), power);
+        }
+    }
+}
+
+/// One shield, `power` chevrons high, centred on `centre`.
+fn draw_shield(gizmos: &mut Gizmos, centre: Vec2, power: i32) {
+    let k = HEX_SIZE * ZOOM * 0.2;
+    let outline = |scale: f32| -> Vec<Vec2> {
+        [(-0.8, 0.9), (0.8, 0.9), (0.8, 0.1), (0.0, -1.0), (-0.8, 0.1), (-0.8, 0.9)]
+            .iter()
+            .map(|(x, y)| centre + Vec2::new(*x, *y) * k * scale)
+            .collect()
+    };
+    gizmos.linestrip_2d(outline(1.0), Color::srgb(0.95, 0.95, 0.98));
+    gizmos.linestrip_2d(outline(0.8), Color::srgb(0.1, 0.12, 0.16));
+    for i in 0..power {
+        let y = 0.45 - i as f32 * 0.3;
+        let chevron: Vec<Vec2> = [(-0.5, y + 0.2), (0.0, y), (0.5, y + 0.2)].iter().map(|(x, y)| centre + Vec2::new(*x, *y) * k).collect();
+        gizmos.linestrip_2d(chevron, Color::srgb(1.0, 0.85, 0.3));
     }
 }

@@ -182,6 +182,7 @@ impl Plugin for GamePlugin {
                     battle::restart_button,
                     battle::replay_button,
                                     draw::draw_hex_borders,
+                                    draw::draw_shields,
                 )
                     .chain()
                     .run_if(in_state(Screen::Battle)),
