@@ -423,7 +423,13 @@ pub fn input(
         }
     }
 
-    // The right button undoes the last action.
+    // The right button cancels a unit being placed; otherwise it undoes the last action.
+    if mouse.just_pressed(MouseButton::Right) && s.placing.is_some() {
+        s.placing = None;
+        s.message.clear();
+        s.dirty = true;
+        return;
+    }
     if mouse.just_pressed(MouseButton::Right)
         && let Some(cursor) = window.cursor_position()
         && cursor.x < window.width() - PANEL_W
@@ -588,7 +594,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         let spots = placement_spots(world, tier);
         for hex in &spots {
             let p = world_pos(*hex);
-            commands.spawn((Scoped, Visual, Mesh2d(palette.hex.clone()), MeshMaterial2d(palette.reach.clone()), Transform::from_xyz(p.x, p.y, 0.5)));
+            commands.spawn((Scoped, Visual, Mesh2d(palette.ring.clone()), MeshMaterial2d(palette.select.clone()), Transform::from_xyz(p.x, p.y, 2.0)));
         }
         if let Some(hex) = hover.or(held_at).or(spots.first().copied()) {
             let p = world_pos(hex);
