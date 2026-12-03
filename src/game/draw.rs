@@ -2,10 +2,12 @@
 //! towns and rebel bases. The art is drawn as it is: the hex already shows the
 //! owner's colour. A unit that has acted is dimmed.
 
+use std::collections::HashMap;
+
 use bevy::prelude::*;
 
 use super::{Palette, Session, ZOOM, world_pos};
-use crate::hex::Hex;
+use crate::hex::{DIRECTIONS, Hex};
 use crate::mapgen::HEX_SIZE;
 use crate::sim::rules;
 use crate::sim::{FACTIONS, HexPos, Owner, REBELS, Tier};
@@ -60,45 +62,61 @@ pub fn dimmed(colour: Color, acted: bool) -> Color {
 /// How far each hex corner is rounded off, as a share of the hex's circumradius.
 pub const HEX_CORNER: f32 = 0.3;
 
-/// The outline of a pointy-top hex with circumradius `r` and rounded corners, in order
-/// around the hex, centred on the origin. The first point is not repeated at the end.
+/// Points on each corner arc of a rounded hex.
+const ARC_POINTS: usize = 7;
+
+/// The outline of a pointy-top hex with circumradius `r` and rounded corners, centred on
+/// the origin. It is made of six corner arcs of `ARC_POINTS` points each, going around the
+/// hex. Corner `i` is at 30° + 60°·i; the straight edge between corners `i` and `i + 1`
+/// joins the last point of arc `i` to the first point of arc `i + 1`.
 pub fn rounded_hex(r: f32) -> Vec<Vec2> {
-    const STEPS: usize = 6;
     let rc = r * HEX_CORNER;
     // The corner arcs are centred on a smaller hexagon, so each arc stays rc from the edges.
     let centre_r = r - rc * 2.0 / 3f32.sqrt();
-    let mut pts = Vec::with_capacity(6 * (STEPS + 1));
+    let mut pts = Vec::with_capacity(6 * ARC_POINTS);
     for i in 0..6 {
-        // A corner sits at 30° + 60°·i; its arc runs between the normals of the two edges beside it.
+        // An arc runs between the normals of the two edges beside its corner.
         let corner = std::f32::consts::FRAC_PI_6 + std::f32::consts::TAU * i as f32 / 6.0;
         let centre = Vec2::from_angle(corner) * centre_r;
-        for s in 0..=STEPS {
-            let a = corner - std::f32::consts::FRAC_PI_6 + std::f32::consts::FRAC_PI_3 * s as f32 / STEPS as f32;
+        for s in 0..ARC_POINTS {
+            let a = corner - std::f32::consts::FRAC_PI_6 + std::f32::consts::FRAC_PI_3 * s as f32 / (ARC_POINTS - 1) as f32;
             pts.push(centre + Vec2::from_angle(a) * rc);
         }
-        pts.pop();
     }
     pts
 }
 
-/// Draws a thin outline around every hex, so the grid reads clearly.
+/// Draws the outline of every hex, so the grid reads clearly. An edge shared by two hexes
+/// of the same faction is not drawn, so each faction's land reads as one region.
 pub fn draw_hex_borders(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let s = s.bypass_change_detection();
     let world = &mut s.world;
-    let hexes: Vec<(Hex, Option<u8>)> = {
+    let owners: HashMap<Hex, Option<u8>> = {
         let mut q = world.query::<(&HexPos, &Owner)>();
         q.iter(world).map(|(p, o)| (p.0, o.0)).collect()
     };
     let r = HEX_SIZE * ZOOM * 0.97;
     let neutral = Color::srgba(0.04, 0.06, 0.09, 0.7);
     let outline = rounded_hex(r);
-    for (hex, owner) in hexes {
+    for (&hex, &owner) in &owners {
         // Every owned hex is outlined in its owner's colour; neutral hexes stay dark.
         let border = owner.filter(|f| *f < FACTIONS).map_or(neutral, faction_colour);
         let c = world_pos(hex);
-        let mut pts: Vec<Vec2> = outline.iter().map(|p| c + *p).collect();
-        pts.push(pts[0]);
-        gizmos.linestrip_2d(pts, border);
+        for (k, dir) in DIRECTIONS.iter().enumerate() {
+            let allied = owner.is_some_and(|f| f < FACTIONS) && owners.get(&hex.add(*dir)) == Some(&owner);
+            if allied {
+                continue;
+            }
+            // Direction k points at the edge whose normal is at -60°·k, which is edge (5 - k).
+            let edge = (5 + 6 - k) % 6;
+            let next = (edge + 1) % 6;
+            // The edge with the rounded corner arcs on either side of it.
+            let pts: Vec<Vec2> = (edge * ARC_POINTS..=edge * ARC_POINTS + ARC_POINTS - 1)
+                .chain(next * ARC_POINTS..=next * ARC_POINTS + ARC_POINTS - 1)
+                .map(|i| c + outline[i])
+                .collect();
+            gizmos.linestrip_2d(pts, border);
+        }
     }
 }
 
