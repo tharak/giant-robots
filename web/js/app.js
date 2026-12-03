@@ -1,0 +1,212 @@
+// The page: screens, input, and the frame loop. The rules live in sim/, the picture in
+// game/draw.js, and the words in game/text.js. This file only connects them to the DOM.
+
+import { BUILD } from './build.js';
+import { ALL_TIERS } from './sim/tier.js';
+import { finance, header, buyList, panel, log, outcomeLabel } from './game/text.js';
+import { drawMap } from './game/draw.js';
+import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
+import {
+  newSession,
+  playerTurn,
+  aiStep,
+  checkOutcome,
+  buyTier,
+  placeAt,
+  click,
+  clearSelection,
+  undoLast,
+  startReplay,
+  restart,
+  endTurn,
+  AI_STEP_MS,
+} from './game/session.js';
+import { sameHex } from './core/hex.js';
+
+const el = (id) => document.getElementById(id);
+const canvas = el('map');
+
+/** The seed of the next map to play. */
+let seed = 1;
+/** 'menu', 'battle' or 'over'. */
+let screen = 'battle';
+/** The live game, while on the battle screen. */
+let s = newSession(seed);
+let last = performance.now();
+
+const DIGIT_TIERS = { Digit1: ALL_TIERS[0], Digit2: ALL_TIERS[1], Digit3: ALL_TIERS[2], Digit4: ALL_TIERS[3], Digit5: ALL_TIERS[4] };
+
+function setScreen(next) {
+  screen = next;
+  document.body.dataset.screen = next;
+  if (next === 'menu') showMenu();
+  if (next === 'over') showOver();
+  if (s) s.dirty = true;
+}
+
+function menuText() {
+  return (
+    'DOMINION ISLES\n\n' +
+    'Take every rival town. You lose if you lose all of yours.\n\n' +
+    'Each turn every province earns a coin per tile and pays its units.\n' +
+    "Units that can't be paid rebel. Villager < Pikeman < Knight < Hero.\n" +
+    'Two equal units merge into the next tier.\n\n' +
+    `Map seed ${seed}   R new map\n\nPress Enter to start.`
+  );
+}
+
+function showMenu() {
+  el('menu-text').textContent = menuText();
+}
+
+function overText() {
+  const headline = {
+    won: 'Victory: every rival town is yours.',
+    lost: 'Defeat: you have lost every town.',
+    draw: 'Draw: neither side finished the job.',
+  }[s.outcome] ?? 'Draw: neither side finished the job.';
+  return `${headline}\n\nPress Enter for a new map.`;
+}
+
+function showOver() {
+  el('over-text').textContent = overText();
+  el('over-title').textContent = outcomeLabel(s.outcome);
+}
+
+function startBattle() {
+  s = newSession(seed);
+  setScreen('battle');
+}
+
+/** Paints the battle screen when anything has changed. */
+function render() {
+  s.dirty = false;
+  drawMap(canvas, s);
+  el('header').textContent = header(s);
+  const f = finance(s.world);
+  el('coins').textContent = `Coins ${f.coins}`;
+  el('upkeep').textContent = `Upkeep -${f.upkeep}`;
+  el('next').textContent = `After upkeep ${f.next}`;
+  el('short').textContent = f.short > 0 ? `REBELLION: ${f.short} province(s) can't pay` : '';
+  el('buy').textContent = buyList(s);
+  el('panel-text').textContent = panel(s);
+  el('log').textContent = log(s.world);
+  el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
+}
+
+function frame(now) {
+  const dt = now - last;
+  last = now;
+  if (screen === 'battle' || screen === 'over') {
+    s.aiClock += dt;
+    if (s.aiClock >= AI_STEP_MS) {
+      s.aiClock -= AI_STEP_MS;
+      aiStep(s);
+    }
+    if (screen === 'battle' && checkOutcome(s)) setScreen('over');
+    if (s.dirty) render();
+  }
+  requestAnimationFrame(frame);
+}
+
+/** The map area's camera, from the canvas's current size. */
+function currentCamera() {
+  return camera(s.mapCenter, s.scale, canvas.clientWidth, canvas.clientHeight);
+}
+
+function canvasHex(event) {
+  const rect = canvas.getBoundingClientRect();
+  return hexAtScreen(currentCamera(), { x: event.clientX - rect.left, y: event.clientY - rect.top });
+}
+
+canvas.addEventListener('mousemove', (event) => {
+  if (screen !== 'battle') return;
+  const h = canvasHex(event);
+  if (!s.hover || !sameHex(s.hover, h)) {
+    s.hover = h;
+    s.heldAt = h;
+    s.dirty = true;
+  }
+});
+
+canvas.addEventListener('mouseleave', () => {
+  if (s.hover) {
+    s.hover = null;
+    s.dirty = true;
+  }
+});
+
+canvas.addEventListener('mousedown', (event) => {
+  if (screen !== 'battle' || !playerTurn(s)) return;
+  if (event.button === 2) {
+    // The right button cancels a unit waiting to be placed; otherwise it undoes the last action.
+    if (s.placing !== null) {
+      s.placing = null;
+      s.message = '';
+      s.dirty = true;
+    } else {
+      undoLast(s);
+    }
+    return;
+  }
+  if (event.button !== 0) return;
+  const h = canvasHex(event);
+  s.hover = h;
+  s.heldAt = h;
+  if (s.placing !== null) placeAt(s, h);
+  else click(s, h);
+});
+
+canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+
+canvas.addEventListener(
+  'wheel',
+  (event) => {
+    event.preventDefault();
+    s.scale = Math.min(MAX_VIEW_SCALE, Math.max(MIN_VIEW_SCALE, s.scale * Math.exp(event.deltaY * 0.001)));
+    s.dirty = true;
+  },
+  { passive: false },
+);
+
+window.addEventListener('keydown', (event) => {
+  if (screen === 'menu') {
+    if (event.code === 'KeyR') {
+      seed += 1;
+      showMenu();
+    } else if (event.code === 'Enter') {
+      startBattle();
+    }
+    return;
+  }
+  if (screen === 'over') {
+    if (event.code === 'Enter') {
+      seed += 1;
+      setScreen('menu');
+    }
+    return;
+  }
+  // Zoom works at any time.
+  if (event.code === 'Equal') s.scale = Math.max(MIN_VIEW_SCALE, s.scale * 0.9);
+  if (event.code === 'Minus') s.scale = Math.min(MAX_VIEW_SCALE, s.scale / 0.9);
+  if (event.code === 'Equal' || event.code === 'Minus') s.dirty = true;
+  if (!playerTurn(s)) return;
+  if (event.code === 'KeyE') endTurn(s);
+  else if (event.code === 'Escape') clearSelection(s);
+  else if (DIGIT_TIERS[event.code]) buyTier(s, DIGIT_TIERS[event.code]);
+});
+
+el('replay').addEventListener('click', () => {
+  if (screen === 'battle' && playerTurn(s)) startReplay(s);
+});
+
+el('restart').addEventListener('click', () => {
+  if (screen === 'battle') restart(s);
+});
+
+window.addEventListener('resize', () => {
+  if (s) s.dirty = true;
+});
+
+setScreen('battle');
+requestAnimationFrame(frame);

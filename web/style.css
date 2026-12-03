@@ -1,0 +1,157 @@
+/* Colours are the Resurrect 64 palette (lospec.com/palette-list/resurrect-64). They are
+   solid everywhere: no transparency, a state is shown by another colour. */
+
+:root {
+  --ink: #2e222f;
+  --night: #323353;
+  --slate: #484a77;
+  --mist: #9babb2;
+  --pale: #c7dcd0;
+  --white: #ffffff;
+  --gold: #f9c22b;
+  --coral: #f68181;
+  --red: #e83b3b;
+  --leaf: #91db69;
+  --cream: #fdcbb0;
+  --highlight: #fbff86;
+  --blue: #4d65b4;
+  --blue-lit: #4d9be6;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--pale);
+  font-family: system-ui, sans-serif;
+}
+
+#app { position: relative; width: 100%; height: 100%; }
+
+/* One screen at a time: the battle, the menu, or the battle with the result on top. */
+#battle { display: none; width: 100%; height: 100%; }
+body[data-screen="battle"] #battle,
+body[data-screen="over"] #battle { display: flex; }
+#menu { display: none; }
+body[data-screen="menu"] #menu { display: block; }
+#over { display: none; }
+body[data-screen="over"] #over { display: block; }
+
+#stage { position: relative; flex: 1; min-width: 0; height: 100%; }
+#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; user-select: none; cursor: default; }
+
+#panel {
+  width: 360px;
+  height: 100%;
+  overflow-y: auto;
+  background: var(--night);
+  padding: 12px;
+  flex: none;
+}
+#panel-text, .hud, .screen pre, .card pre {
+  margin: 0;
+  font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+.hud { position: absolute; }
+.header {
+  top: 10px;
+  left: 12px;
+  right: 210px;
+  color: var(--pale);
+  background: var(--night);
+  padding: 6px 8px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.buttons { top: 10px; right: 12px; display: flex; gap: 8px; }
+.readouts {
+  bottom: 30px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  font-size: 15px;
+  pointer-events: none;
+}
+.buy {
+  bottom: 64px;
+  left: 12px;
+  background: var(--night);
+  color: var(--pale);
+  padding: 8px;
+  font-size: 13px;
+  pointer-events: none;
+}
+.log {
+  bottom: 64px;
+  right: 12px;
+  width: 300px;
+  background: var(--night);
+  color: var(--pale);
+  padding: 8px;
+  font-size: 12px;
+  pointer-events: none;
+}
+.build {
+  bottom: 2px;
+  left: 12px;
+  color: var(--mist);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.readouts .gold { color: var(--gold); }
+.readouts .coral { color: var(--coral); }
+.readouts .leaf { color: var(--leaf); }
+.readouts .red { color: var(--red); }
+
+button {
+  width: 84px;
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  background: var(--slate);
+  color: var(--white);
+  font: 14px system-ui, sans-serif;
+  cursor: pointer;
+}
+button:hover { background: var(--blue); }
+button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
+
+/* The menu fills the screen. */
+.screen {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  padding: 60px;
+  color: var(--pale);
+}
+.screen pre { font-size: 18px; line-height: 1.5; }
+
+/* The result sits on top of the finished battle. */
+.card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, 90vw);
+  background: var(--night);
+  color: var(--cream);
+  padding: 28px 32px;
+  border: 2px solid var(--slate);
+}
+.card h2 { margin: 0 0 12px; font-weight: 500; color: var(--highlight); letter-spacing: .08em; }
+.card pre { font-size: 18px; line-height: 1.5; }
+
+@media (max-width: 760px) {
+  #panel { display: none; }
+  .header { right: 12px; }
+  .log { display: none; }
+}

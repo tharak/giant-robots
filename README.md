@@ -4,16 +4,24 @@ A hex territory game in the style of Konkr. Take every rival town. Each
 province earns a coin per tile and pays for its units; units that can't be
 paid rebel.
 
-The robot tactics game this repo used to be is kept at the `robots-v2` tag.
+It runs in the browser with no build step: plain ES modules, a canvas for the
+map and HTML for the panels. The Rust prototype is kept at the `rust-prototype`
+tag, and the robot tactics game this repo used to be at `robots-v2`.
 
 ## Running
 
 ```
-cargo test --lib                       # the rules
-cargo run --release --bin sim -- 200   # 200 rival-vs-rival games
-cargo run --bin giant-robots           # play (opens on the map)
-bash scripts/build-web.sh              # the browser build into dist/
+node --test web/tests/                 # the rules and the game layer
+npx http-server web                    # or any static server, then open the page
 ```
+
+Opening `web/index.html` straight from disk also works in most browsers, but a
+local server avoids module-loading restrictions.
+
+Controls: click a unit, then a lit hex to move, merge or conquer. Press 1 to 5
+to buy a unit or tower and click a ringed tile to place it. E ends the turn, Esc
+clears the selection, right click undoes (or cancels a buy), and scroll or +/-
+zooms.
 
 ## Rules in this version
 
@@ -31,9 +39,9 @@ bash scripts/build-web.sh              # the browser build into dist/
 - **Towers:** a fixed building (key 5, costs 20, upkeep 2, strength 2). It
   defends the tiles beside it and never moves or merges.
 - **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Press a
-  number to pick up a unit to buy; a preview follows the cursor over free tiles
-  in your provinces, and a click places it. Esc cancels. A bought unit can act in
-  the round it is bought.
+  number to buy a unit; it is held on the cursor and the tiles it can go on are
+  ringed. A click places it, and right click or Esc cancels. A bought unit can
+  act in the round it is bought.
 - **Acting:** each unit acts once per turn: move anywhere inside its province,
   merge with an equal unit (not heroes) to get the next tier, or conquer a tile
   next to its province.
@@ -57,12 +65,31 @@ politics, swamps and the campaign are not in this version yet.
 
 ## Layout
 
-- `src/voronoi/`, `src/hex.rs`, `src/mapgen.rs`: the map. Voronoi regions give
-  the land and water.
-- `src/sim/`: the headless ECS simulation. `tier.rs` the unit tiers,
-  `rules.rs` moving, conquering, merging and buying, `economy.rs` income and
-  rebellion, `territory.rs` provinces, `ai.rs` the rival, `scenario.rs` the start.
-- `src/game/`: the view (Bevy). Rendering and input only. The art is in
-  `assets/`: `robots.png` (four tiers, white), `tower.png` and `base_level1.png`
-  to `base_level5.png`. Originals are in `art/`. Units are not tinted: the hex
-  already shows the owner's colour, and acted units are dimmed.
+- `web/index.html`, `web/style.css`, `web/js/app.js`: the page. Screens, input
+  and the frame loop.
+- `web/js/core/`: hex maths (`hex.js`) and the seeded random numbers (`rng.js`).
+- `web/js/ecs/world.js`: the entity component system. Entities are numbers,
+  components are plain objects keyed by name, and resources are singletons.
+- `web/js/map/`: the map. `voronoi.js` makes the land from relaxed Voronoi
+  regions; `mapgen.js` assigns terrain and obstacles from a seed.
+- `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
+  unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
+  income and rebellion, `territory.js` provinces, `ai.js` the rival,
+  `scenario.js` the start, `world.js` commands, undo and replay.
+- `web/js/game/`: the view and the player's session. `session.js` holds the live
+  game, `draw.js` paints the map, `text.js` writes the panels, `targets.js`
+  works out where units can go, `geometry.js` the camera and hex shapes,
+  `colours.js` the palette.
+- `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
+- `web/tests/`: `node:test` suites for the core, the simulation and the session.
+
+Colours are the Resurrect 64 palette, solid everywhere. A state that needs to
+stand out takes the next palette colour rather than a transparent overlay.
+
+Units are drawn as chevrons, one for each point of strength: a villager has one,
+a hero four. A tower is a square with its chevrons inside.
+
+## Deploying
+
+`.github/workflows/pages.yml` runs the tests, stamps `web/js/build.js` with the
+commit and publishes `web/` to GitHub Pages on pushes to `main`.

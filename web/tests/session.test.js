@@ -1,0 +1,130 @@
+// The player's actions on a live game: buying, placing, moving, undo and the rival turn.
+// These run the same code as the page, without the page.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  newSession,
+  buyTier,
+  placeAt,
+  act,
+  click,
+  endTurn,
+  undoLast,
+  aiStep,
+  startReplay,
+  clearSelection,
+  playerTurn,
+} from '../js/game/session.js';
+import { placementSpots, reachTargets } from '../js/game/targets.js';
+import { snapshot } from '../js/sim/rules.js';
+import * as territory from '../js/sim/territory.js';
+
+const coinsOf = (s) => territory.coinsIn(s.world, territory.provinces(s.world, 0)[0].towns);
+
+test('a new game starts on the player turn with the record empty', () => {
+  const s = newSession(1);
+  assert.equal(playerTurn(s), true);
+  assert.equal(s.history.length, 0);
+  assert.equal(s.outcome, 'ongoing');
+});
+
+test('pressing a buy key holds the unit until it is placed on a ringed tile', () => {
+  const s = newSession(1);
+  const before = coinsOf(s);
+  buyTier(s, 'villager');
+  assert.equal(s.placing, 'villager', 'the unit is held');
+  assert.equal(coinsOf(s), before, 'no coins are spent while it is held');
+  const spot = placementSpots(s.world, 'villager')[0];
+  placeAt(s, spot);
+  assert.equal(s.placing, null);
+  assert.equal(coinsOf(s), before - 10);
+  assert.equal(s.history.length, 1);
+  assert.ok(snapshot(s.world).some((u) => u.side === 0 && u.tier === 'villager' && u.hex.q === spot.q && u.hex.r === spot.r));
+});
+
+test('placing on a tile that cannot take the unit is refused and keeps it held', () => {
+  const s = newSession(1);
+  buyTier(s, 'villager');
+  const spots = placementSpots(s.world, 'villager');
+  const lands = s.world.query('HexPos', 'TileTerrain');
+  const water = lands.map((id) => s.world.get(id, 'HexPos').hex).find((h) => !spots.some((x) => x.q === h.q && x.r === h.r));
+  placeAt(s, water);
+  assert.equal(s.placing, 'villager');
+  assert.equal(s.history.length, 0);
+});
+
+test('a buy the player cannot afford is refused in the message line', () => {
+  const s = newSession(1);
+  buyTier(s, 'hero');
+  assert.equal(s.placing, null);
+  assert.match(s.message, /Not enough coins/);
+});
+
+test('undo takes back the last action and rebuilds the game without it', () => {
+  const s = newSession(2);
+  const before = coinsOf(s);
+  buyTier(s, 'villager');
+  placeAt(s, placementSpots(s.world, 'villager')[0]);
+  assert.equal(coinsOf(s), before - 10);
+  undoLast(s);
+  assert.equal(s.history.length, 0);
+  assert.equal(coinsOf(s), before);
+  assert.match(s.message, /^Undone:/);
+});
+
+test('undo with nothing to undo says so', () => {
+  const s = newSession(1);
+  undoLast(s);
+  assert.equal(s.message, 'Nothing to undo.');
+});
+
+test('clicking a unit then a reachable tile moves it and clears the selection', () => {
+  const s = newSession(1);
+  const mine = snapshot(s.world).find((u) => u.side === 0);
+  click(s, mine.hex);
+  assert.equal(s.selected, mine.entity);
+  const target = reachTargets(s.world, mine.entity)[0];
+  assert.ok(target, 'the unit can reach something');
+  click(s, target);
+  assert.equal(s.selected, null);
+  assert.equal(s.history.at(-1).cmd.type, 'Move');
+});
+
+test('clearing the selection also drops a held unit', () => {
+  const s = newSession(1);
+  buyTier(s, 'villager');
+  clearSelection(s);
+  assert.equal(s.placing, null);
+});
+
+test('ending the turn hands play to the rivals, and they hand it back', () => {
+  const s = newSession(3);
+  endTurn(s);
+  assert.equal(s.world.resource('Turn').side, 1);
+  assert.equal(playerTurn(s), false);
+  for (let i = 0; i < 2000 && s.world.resource('Turn').side !== 0; i++) aiStep(s);
+  assert.equal(s.world.resource('Turn').side, 0);
+  assert.equal(s.world.resource('Turn').round, 2);
+  assert.equal(playerTurn(s), true);
+});
+
+test('the rivals turn can be replayed from where the player ended theirs', () => {
+  const s = newSession(4);
+  endTurn(s);
+  for (let i = 0; i < 2000 && s.world.resource('Turn').side !== 0; i++) aiStep(s);
+  startReplay(s);
+  assert.notEqual(s.replay, null, 'a replay starts when the rivals have moved');
+  for (let i = 0; i < 5000 && s.replay; i++) aiStep(s);
+  assert.equal(s.replay, null);
+  assert.equal(s.message, 'Replay finished.');
+});
+
+test('a refused command reports why, and records nothing', () => {
+  const s = newSession(1);
+  const ok = act(s, { type: 'Move', unit: 999999, to: { q: 0, r: 0 } });
+  assert.equal(ok, false);
+  assert.match(s.message, /Can't do that: that unit is gone/);
+  assert.equal(s.history.length, 0);
+});

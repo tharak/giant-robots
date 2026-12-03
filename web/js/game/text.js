@@ -1,0 +1,251 @@
+// Words on screen: the header, the side panel, the buy list and the event log. Pure
+// formatting over the simulation state.
+
+import { sameHex } from '../core/hex.js';
+import { snapshot } from '../sim/rules.js';
+import { FACTIONS } from '../sim/constants.js';
+import { ALL_TIERS, tierName, priceOf, upkeepOf, strengthOf, isFixed } from '../sim/tier.js';
+import { regard } from '../sim/relations.js';
+import * as territory from '../sim/territory.js';
+import { reachTargets, bestTreasury, baseUpkeep } from './targets.js';
+
+const TIER_ORDER = ['villager', 'pikeman', 'knight', 'hero', 'tower'];
+
+export function outcomeLabel(outcome) {
+  switch (outcome) {
+    case 'won':
+      return 'Victory';
+    case 'lost':
+      return 'Defeat';
+    case 'draw':
+      return 'Draw';
+    default:
+      return 'Ongoing';
+  }
+}
+
+export function explain(e) {
+  switch (e.code) {
+    case 'NoSuchUnit':
+      return 'that unit is gone';
+    case 'NotYourTurn':
+      return 'not your turn';
+    case 'Acted':
+      return 'that unit has already acted this turn';
+    case 'NoMove':
+      return "it's already there";
+    case 'Water':
+      return "units can't enter water, forest or swamp";
+    case 'NotInProvince':
+      return "that unit isn't inside a province";
+    case 'OtherProvince':
+      return 'units can only move inside their own province';
+    case 'TooFar':
+      return "that tile doesn't touch your province";
+    case 'Protected':
+      return 'a stronger unit or town protects that tile';
+    case 'Blocked':
+      return "that tile is held by a unit that can't merge with yours";
+    case 'NoTown':
+      return 'no town there';
+    case 'NoProvince':
+      return 'that town has no province';
+    case 'NotOwned':
+      return "that tile isn't yours";
+    case 'Cannot':
+      return `needs ${e.need} coins, has ${e.have}`;
+    case 'Occupied':
+      return 'that spot is taken or outside the province';
+    case 'Fixed':
+      return 'towers stay where they are';
+    default:
+      return e.code;
+  }
+}
+
+function terrainName(world, h) {
+  const tile = territory.tileEntity(world, h);
+  return tile === undefined ? 'unknown' : world.get(tile, 'TileTerrain').terrain;
+}
+
+/** One line about the hex under the cursor. */
+function tileLine(world, h) {
+  const owner = territory.ownerAt(world, h);
+  const ownerText = owner === 0 ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
+  const town = territory.isTown(world, h) ? ', town' : '';
+  const tile = territory.tileEntity(world, h);
+  const base = tile !== undefined && world.has(tile, 'RebelBase') ? `, rebel base with ${world.get(tile, 'RebelBase').coins} coins` : '';
+  return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${town}${base}, ${ownerText}`;
+}
+
+/** Your money across all provinces. */
+export function finance(world) {
+  const f = { coins: 0, upkeep: 0, next: 0, short: 0 };
+  let income = 0;
+  for (const p of territory.provinces(world, 0)) {
+    const held = territory.coinsIn(world, p.towns);
+    const units = snapshot(world)
+      .filter((u) => u.side === 0 && p.tiles.some((t) => sameHex(t, u.hex)))
+      .reduce((sum, u) => sum + upkeepOf(u.tier), 0);
+    const earn = p.tiles.length;
+    f.coins += held;
+    income += earn;
+    f.upkeep += units;
+    if (held + earn - units < 0) f.short += 1;
+  }
+  f.next = f.coins + income - f.upkeep;
+  return f;
+}
+
+export function header(s) {
+  const turn = s.world.resource('Turn');
+  let whose;
+  if (s.outcome !== 'ongoing') whose = outcomeLabel(s.outcome);
+  else if (turn.side === 0) whose = 'Your turn';
+  else whose = `Faction ${turn.side} is playing`;
+  const controls =
+    'Unit: click it, then a lit hex to move, merge or conquer (any other click deselects)\n' +
+    'Buy: press 1 Villager, 2 Pikeman, 3 Knight, 4 Hero or 5 Tower, then click a ringed tile to place it\n' +
+    'E end turn  Esc clear  right click: undo or cancel a buy  Replay  scroll/+/- zoom';
+  return `Round ${turn.round} | ${whose}\n${controls}`;
+}
+
+/** The weakest of your ready units that can take `h` this turn. */
+function weakestTaker(world, h) {
+  let best = null;
+  for (const u of snapshot(world).filter((x) => x.side === 0 && !x.acted)) {
+    if (!reachTargets(world, u.entity).some((t) => sameHex(t, h))) continue;
+    const key = [strengthOf(u.tier), TIER_ORDER.indexOf(u.tier)];
+    if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && key[1] < best.key[1])) best = { key, tier: u.tier };
+  }
+  return best ? `Weakest unit that can take it: ${tierName(best.tier)}` : "No unit of yours can take it this turn";
+}
+
+/** The buy list, shown at the bottom of the map. */
+export function buyList(s) {
+  const affordable = bestTreasury(s.world);
+  const lines = ['Buy (press a number, then click a ringed tile):'];
+  ALL_TIERS.forEach((tier, i) => {
+    const note = affordable < priceOf(tier) ? '  (not enough coins)' : '';
+    const mark = s.placing === tier ? '>' : ' ';
+    lines.push(`${mark}${i + 1} ${tierName(tier)}: ${priceOf(tier)} coins, upkeep ${upkeepOf(tier)}/turn${note}`);
+  });
+  return lines.join('\n');
+}
+
+/** Side panel: the hovered tile, then the selected unit, the town, or the overview. */
+export function panel(s) {
+  const world = s.world;
+  const lines = [];
+  if (s.hover) {
+    lines.push(tileLine(world, s.hover));
+    lines.push(weakestTaker(world, s.hover));
+    lines.push('');
+  }
+
+  if (s.selected !== null) {
+    const u = snapshot(world).find((x) => x.entity === s.selected);
+    if (u) {
+      lines.push(`${tierName(u.tier)} (yours)`);
+      lines.push(`Strength ${strengthOf(u.tier)}  Upkeep ${upkeepOf(u.tier)}/turn`);
+      if (isFixed(u.tier)) lines.push('Fixed: it defends the tiles beside it');
+      else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
+      const p = territory.provinceOf(world, u.hex);
+      if (p) {
+        lines.push('');
+        provinceLines(world, p, lines);
+      } else {
+        lines.push('Cut off from its base: it turns rebel at the start of your next turn.');
+      }
+    }
+  } else if (s.town) {
+    lines.push('Town');
+    const p = territory.provinceOf(world, s.town);
+    if (p) provinceLines(world, p, lines);
+  } else {
+    const mine = snapshot(world).filter((u) => u.side === 0).length;
+    const towns = territory.townsPerFaction(world)[0];
+    lines.push('Your squad');
+    lines.push(`${mine} units, ${towns} towns`);
+    lines.push('Regard for you (starts at 100):');
+    for (let f = 1; f < FACTIONS; f++) lines.push(`  Faction ${f}: ${regard(world, f, 0)}`);
+    lines.push('');
+    lines.push('Click one of your units or towns.');
+  }
+
+  const record = s.history
+    .filter((r) => r.side === 0)
+    .slice(-8)
+    .reverse()
+    .map((r) => r.text);
+  if (record.length > 0) {
+    lines.push('');
+    lines.push('Your actions (newest first):');
+    for (const text of record) lines.push(` ${text}`);
+  }
+
+  if (s.message) {
+    lines.push('');
+    lines.push(s.message);
+  }
+  return lines.join('\n');
+}
+
+function provinceLines(world, p, lines) {
+  const coins = territory.coinsIn(world, p.towns);
+  const units = snapshot(world).filter((u) => u.side === p.owner && p.tiles.some((t) => sameHex(t, u.hex)));
+  const upkeep = units.reduce((sum, u) => sum + upkeepOf(u.tier), 0);
+  lines.push(`Province: ${p.tiles.length} tiles, ${p.towns.length} towns, ${units.length} units`);
+  lines.push(`Income ${p.tiles.length} / upkeep ${upkeep} per turn`);
+  lines.push(`Treasury ${coins} coins`);
+}
+
+/** The events of one command, as one line for the record. */
+export function describe(events) {
+  return events.map(eventLine).join('; ');
+}
+
+function eventLine(e) {
+  switch (e.type) {
+    case 'Moved':
+      return `A unit moves to ${e.to.q},${e.to.r}`;
+    case 'Merged':
+      return `Units merge into a ${tierName(e.tier)} at ${e.hex.q},${e.hex.r}`;
+    case 'Conquered':
+      return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
+    case 'TownCaptured':
+      return `A town falls at ${e.hex.q},${e.hex.r}`;
+    case 'Defeated':
+      return `A unit is defeated at ${e.hex.q},${e.hex.r}`;
+    case 'Bought':
+      return `A ${tierName(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
+    case 'Robbed':
+      return `Rebels rob the province at ${e.hex.q},${e.hex.r}`;
+    case 'Rebelled': {
+      const why = e.cause === 'CutOff' ? 'it is cut off from its town' : "its province can't pay its upkeep";
+      return `A unit turns rebel at ${e.hex.q},${e.hex.r}: ${why}`;
+    }
+    case 'RebelBaseFounded':
+      return `Rebels found a base at ${e.hex.q},${e.hex.r}`;
+    case 'RebelSpawned':
+      return `A rebel base spawns a rebel at ${e.hex.q},${e.hex.r}`;
+    case 'Income':
+      return `Faction ${e.faction} earns ${e.coins} coins`;
+    case 'TurnEnded':
+      return `-- side ${e.side === 0 ? 'you' : e.side} ends turn ${e.round} --`;
+    default:
+      return e.type;
+  }
+}
+
+/** The most recent events, newest last. */
+export function log(world) {
+  const events = world.resource('EventLog');
+  const lines = events.slice(-8).map(eventLine);
+  return lines.length > 0 ? lines.join('\n') : 'The game begins.';
+}
+
+/** The upkeep-based town level, from 1 to 5, that sets how big a town is drawn. */
+export function townLevel(world, h) {
+  return Math.min(5, Math.max(1, Math.floor(baseUpkeep(world, h) / 10)));
+}

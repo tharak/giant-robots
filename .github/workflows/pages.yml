@@ -15,23 +15,25 @@ concurrency:
 
 jobs:
   build:
-    name: WebAssembly build
+    name: Test and package
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
         with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: wasm
-          cache-on-failure: true
-      - run: bash scripts/build-web.sh
+          node-version: 22
+      - name: Test
+        run: node --test web/tests/
+      - name: Stamp the build with the commit
+        run: |
+          SHA="${GITHUB_SHA:-$(git rev-parse HEAD)}"
+          printf "// The commit shown in the game. The Pages workflow replaces this line with the commit it deploys.\nexport const BUILD = '%s';\n" "${SHA:0:7}" > web/js/build.js
+          touch web/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: web
 
   deploy:
     name: Deploy Pages

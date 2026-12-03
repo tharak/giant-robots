@@ -1,0 +1,380 @@
+// The rules, checked on small hand-built worlds so each rule stands alone.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { generate } from '../js/map/mapgen.js';
+import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
+import { skirmish } from '../js/sim/scenario.js';
+import { snapshot, spawnUnit, protectionAt, canConquer } from '../js/sim/rules.js';
+import * as territory from '../js/sim/territory.js';
+import * as economy from '../js/sim/economy.js';
+import * as relations from '../js/sim/relations.js';
+import { nextCommand } from '../js/sim/ai.js';
+import { priceOf, upkeepOf } from '../js/sim/tier.js';
+import { CommandError } from '../js/sim/errors.js';
+import { neighbors, sameHex, within, distance } from '../js/core/hex.js';
+import { REBELS, START_REGARD } from '../js/sim/constants.js';
+
+function emptyWorld() {
+  const map = generate(3, 24, 16);
+  return openWorld(map.tiles, 3);
+}
+
+const isLand = (world, h) => territory.isLand(world, h);
+
+/** Two adjacent land hexes, so a test has a home tile and a tile beside it. */
+function landPair(world) {
+  const hexes = [...world.resource('TileIndex').keys()]
+    .map((k) => world.get(world.resource('TileIndex').get(k), 'HexPos').hex)
+    .sort((a, b) => a.q - b.q || a.r - b.r);
+  for (const h of hexes) {
+    if (!isLand(world, h)) continue;
+    const n = neighbors(h).find((x) => isLand(world, x));
+    if (n) return [h, n];
+  }
+  throw new Error('the map has adjacent land');
+}
+
+const owned = (world, h, owner) => territory.setOwner(world, h, owner);
+
+function town(world, h, owner, coins) {
+  owned(world, h, owner);
+  world.insert(territory.tileEntity(world, h), 'Town', { coins });
+}
+
+const unit = (world, side, h, tier) => spawnUnit(world, side, h, tier, false);
+
+const coins = (world, h) => world.get(territory.tileEntity(world, h), 'Town').coins;
+
+/** A land neighbour of `h` that is not `avoid` or `skip`. */
+const landNeighbour = (world, h, avoid, skip) =>
+  neighbors(h).find((n) => !sameHex(n, avoid) && !sameHex(n, skip) && isLand(world, n));
+
+test('a province needs a town', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  owned(world, home, 0);
+  owned(world, next, 0);
+  assert.equal(territory.provinces(world, 0).length, 0, 'no town, no province');
+  town(world, home, 0, 0);
+  const provinces = territory.provinces(world, 0);
+  assert.equal(provinces.length, 1);
+  assert.equal(provinces[0].tiles.length, 2);
+});
+
+test('income is one coin per tile, less upkeep', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 20);
+  owned(world, next, 0);
+  unit(world, 0, next, 'pikeman');
+  economy.beginFaction(world, 0);
+  assert.equal(coins(world, home), 20 + 2 - upkeepOf('pikeman'));
+});
+
+test('a province that cannot pay rebels', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  unit(world, 0, home, 'knight');
+  unit(world, 0, next, 'villager');
+  const events = economy.beginFaction(world, 0);
+  assert.ok(events.some((e) => e.type === 'Rebelled'));
+  assert.ok(snapshot(world).every((u) => u.side !== 0), 'every unit in the province rebelled');
+});
+
+test('a villager cannot take ground guarded by a villager', () => {
+  const world = emptyWorld();
+  const [home, target] = landPair(world);
+  town(world, home, 0, 0);
+  const attacker = unit(world, 0, home, 'villager');
+  const guardAt = landNeighbour(world, target, home, target);
+  town(world, target, 1, 0);
+  unit(world, 1, guardAt, 'villager');
+  assert.throws(() => applyCommand(world, { type: 'Move', unit: attacker, to: target }), (e) => e.code === 'Protected');
+  assert.equal(territory.ownerAt(world, target), 1);
+});
+
+test('a pikeman takes ground guarded by a villager', () => {
+  const world = emptyWorld();
+  const [home, target] = landPair(world);
+  town(world, home, 0, 0);
+  const attacker = unit(world, 0, home, 'pikeman');
+  owned(world, target, 1);
+  const guardAt = landNeighbour(world, target, home, target);
+  unit(world, 1, guardAt, 'villager');
+  applyCommand(world, { type: 'Move', unit: attacker, to: target });
+  assert.equal(territory.ownerAt(world, target), 0, '2 beats 1');
+});
+
+test('two villagers merge into a pikeman', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  const mover = unit(world, 0, home, 'villager');
+  unit(world, 0, next, 'villager');
+  applyCommand(world, { type: 'Move', unit: mover, to: next });
+  const units = snapshot(world);
+  assert.equal(units.length, 1);
+  assert.equal(units[0].tier, 'pikeman');
+});
+
+test('heroes do not merge', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  const mover = unit(world, 0, home, 'hero');
+  unit(world, 0, next, 'hero');
+  assert.throws(() => applyCommand(world, { type: 'Move', unit: mover, to: next }), (e) => e.code === 'Blocked');
+});
+
+test('a unit may move anywhere in its province once per turn', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  const u = unit(world, 0, home, 'villager');
+  applyCommand(world, { type: 'Move', unit: u, to: next });
+  assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: home }), (e) => e.code === 'Acted');
+});
+
+test('a merged unit can act in the round it is created', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  const stay = unit(world, 0, next, 'villager');
+  const mover = unit(world, 0, home, 'villager');
+  applyCommand(world, { type: 'Move', unit: mover, to: next });
+  applyCommand(world, { type: 'Move', unit: stay, to: home });
+});
+
+test('a bought unit can act in the round it is created', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 30);
+  owned(world, next, 0);
+  applyCommand(world, { type: 'Buy', town: home, tier: 'pikeman', at: next });
+  const bought = snapshot(world)[0];
+  assert.equal(bought.acted, false, 'a new unit can act on the turn it is bought');
+  assert.equal(coins(world, home), 30 - priceOf('pikeman'));
+});
+
+test('buying needs the coins', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 5);
+  owned(world, next, 0);
+  assert.throws(() => applyCommand(world, { type: 'Buy', town: home, tier: 'villager', at: next }), (e) => e.code === 'Cannot');
+});
+
+test('losing every town loses the game', () => {
+  const world = emptyWorld();
+  const [home] = landPair(world);
+  town(world, home, 1, 0);
+  assert.equal(outcome(world), 'lost');
+});
+
+test('the same seed plays the same game', () => {
+  assert.deepEqual(playOut(skirmish(9)), playOut(skirmish(9)));
+});
+
+test('rival games finish', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    assert.notEqual(playOut(skirmish(seed)).outcome, 'ongoing');
+  }
+});
+
+test('water is never taken', () => {
+  const world = emptyWorld();
+  const map = generate(3, 24, 16);
+  const water = map.tiles.find((t) => t.terrain === 'water');
+  const [home] = landPair(world);
+  town(world, home, 0, 0);
+  const u = unit(world, 0, home, 'hero');
+  assert.throws(() => canConquer(world, u, water.hex), (e) => e.code === 'Water');
+});
+
+test('replaying the record rebuilds the same game', () => {
+  // Undo works by replaying the record from the seed, so the replay must give the same units.
+  const world = skirmish(7);
+  const record = [];
+  for (let turn = 0; turn < 3; turn++) {
+    const side = world.resource('Turn').side;
+    for (let i = 0; i < 64; i++) {
+      const cmd = nextCommand(world, side);
+      if (!cmd) break;
+      applyCommand(world, cmd);
+      record.push(cmd);
+    }
+    applyCommand(world, { type: 'EndTurn' });
+    record.push({ type: 'EndTurn' });
+  }
+  const replay = skirmish(7);
+  for (const cmd of record) applyCommand(replay, cmd);
+  const strip = (w) => snapshot(w).map(({ hex, side, tier, acted }) => ({ hex, side, tier, acted }));
+  assert.deepEqual(strip(world), strip(replay));
+});
+
+test('a unit cut off from its town turns rebel but is kept', () => {
+  const world = emptyWorld();
+  const [, next] = landPair(world);
+  owned(world, next, 0);
+  unit(world, 0, next, 'villager');
+  const events = economy.beginFaction(world, 0);
+  assert.ok(events.some((e) => e.type === 'Rebelled'));
+  const units = snapshot(world);
+  assert.equal(units.length, 1, 'the unit is kept, not deleted');
+  assert.equal(units[0].side, REBELS);
+});
+
+test('a rebel founds a base outside any rebel area', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  unit(world, REBELS, next, 'villager');
+  const events = economy.rebelsAct(world);
+  assert.ok(events.some((e) => e.type === 'RebelBaseFounded'));
+  assert.ok(world.has(territory.tileEntity(world, next), 'RebelBase'));
+});
+
+test('a rebel robs the province and deposits in its base', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 5);
+  owned(world, next, 0);
+  unit(world, REBELS, next, 'villager');
+  const events = economy.rebelsAct(world);
+  assert.ok(events.some((e) => e.type === 'Robbed'));
+  assert.equal(coins(world, home), 4);
+  assert.equal(world.get(territory.tileEntity(world, next), 'RebelBase').coins, 1);
+});
+
+test('a rebel base with three coins spawns one rebel beside it', () => {
+  const world = emptyWorld();
+  const [, next] = landPair(world);
+  owned(world, next, 0);
+  const tile = territory.tileEntity(world, next);
+  world.insert(tile, 'RebelBase', { coins: 3 });
+  economy.rebelsAct(world);
+  const rebels = snapshot(world).filter((u) => u.side === REBELS);
+  assert.equal(rebels.length, 1);
+  assert.ok(neighbors(next).some((n) => sameHex(n, rebels[0].hex)), 'the new rebel stands beside its base');
+  assert.equal(world.get(tile, 'RebelBase').coins, 0);
+});
+
+test('a rebel walks toward a coin tile', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 5);
+  owned(world, next, 0);
+  const start = within(home, 3).find((h) => isLand(world, h) && territory.ownerAt(world, h) === null);
+  assert.ok(start, 'unclaimed land three steps from home');
+  const far = unit(world, REBELS, start, 'villager');
+  const dist = (h) => Math.min(distanceOf(h, home), distanceOf(h, next));
+  economy.rebelsAct(world);
+  const after = snapshot(world).find((u) => u.entity === far).hex;
+  assert.ok(dist(after) < dist(start), 'a rebel takes a step towards a coin tile');
+});
+
+const distanceOf = distance;
+
+test('a third faction thinks a little better of the attacker', () => {
+  // C takes a coin of land from B. B drops by 1, and A rises by half a coin, rounded up.
+  const world = emptyWorld();
+  const [home] = landPair(world);
+  town(world, home, 0, 0);
+  const rel = world.resource('Relations');
+  rel[1][2] = 80;
+  rel[0][2] = 70;
+  relations.penalise(world, 1, 2, 1);
+  assert.equal(relations.regard(world, 1, 2), 79);
+  assert.equal(relations.regard(world, 0, 2), 71);
+});
+
+test('regard never goes below zero, and only the victim loses it', () => {
+  const world = emptyWorld();
+  relations.penalise(world, 1, 0, 500);
+  assert.equal(relations.regard(world, 1, 0), 0);
+  assert.equal(relations.regard(world, 0, 1), START_REGARD);
+});
+
+test('taking a rival tile lowers the rival regard for the attacker', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 1);
+  const u = unit(world, 0, home, 'hero');
+  applyCommand(world, { type: 'Move', unit: u, to: next });
+  assert.ok(relations.regard(world, 1, 0) < START_REGARD);
+});
+
+test('a hero can attack a hero', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 1);
+  unit(world, 1, next, 'hero');
+  const u = unit(world, 0, home, 'hero');
+  applyCommand(world, { type: 'Move', unit: u, to: next });
+});
+
+test('an equal unit cannot attack a protected tile', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 1);
+  unit(world, 1, next, 'pikeman');
+  const u = unit(world, 0, home, 'pikeman');
+  assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: next }), (e) => e.code === 'Protected');
+});
+
+test('buying onto your own same-tier unit merges them', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 30);
+  owned(world, next, 0);
+  const standing = unit(world, 0, next, 'villager');
+  applyCommand(world, { type: 'Buy', town: home, tier: 'villager', at: next });
+  assert.equal(world.get(standing, 'Unit').tier, 'pikeman');
+  assert.equal(snapshot(world).length, 1);
+});
+
+test('a tower cannot move', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  const tower = unit(world, 0, next, 'tower');
+  assert.throws(() => applyCommand(world, { type: 'Move', unit: tower, to: home }), (e) => e.code === 'Fixed');
+});
+
+test('a rival unit two steps away does not protect a tile', () => {
+  const world = emptyWorld();
+  const [home, target] = landPair(world);
+  owned(world, target, 1);
+  const far = within(target, 2).find((h) => distance(h, target) === 2 && isLand(world, h));
+  assert.ok(far, 'land two steps from the target');
+  unit(world, 1, far, 'hero');
+  assert.equal(protectionAt(world, target), 0);
+  assert.ok(home);
+})
+
+test('a town protects the tiles beside it', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  assert.equal(protectionAt(world, next), 1, 'a town protects the owned tile beside it');
+  assert.equal(protectionAt(world, home), 1, 'and the tile it stands on');
+})
+
+test('a refused command throws a CommandError with a code', () => {
+  const world = emptyWorld();
+  assert.throws(() => applyCommand(world, { type: 'Move', unit: 999999, to: { q: 0, r: 0 } }), (e) => e instanceof CommandError && e.code === 'NoSuchUnit');
+})
