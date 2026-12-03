@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 22
       - name: Test
-        run: node --test web/tests/
+        run: node --test web/tests/*.test.js
       - name: Stamp the build with the commit
         run: |
           SHA="${GITHUB_SHA:-$(git rev-parse HEAD)}"
