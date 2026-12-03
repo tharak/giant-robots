@@ -254,12 +254,18 @@ function drawBorders(ctx, world, cam) {
 /** A shield on every empty owned hex that something defends, with one gold chevron for each point of defence. */
 function drawShields(ctx, world, scale) {
   const occupied = new Set(snapshot(world).map((u) => key(u.hex)));
+  const towns = new Set(world.query('HexPos', 'Town').map((id) => key(world.get(id, 'HexPos').hex)));
   for (const id of world.query('HexPos', 'Owner')) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
-    if (owner === null || occupied.has(key(h))) continue;
+    if (owner === null) continue;
     const power = protectionAt(world, h);
-    if (power > 0) drawShield(ctx, worldPos(h), power, 1.5 * scale);
+    if (power === 0) continue;
+    // A hex with a unit or town on it keeps the shield in its upper-right corner, clear of the chevrons.
+    const p = worldPos(h);
+    const busy = occupied.has(key(h)) || towns.has(key(h));
+    const at = busy ? { x: p.x + HEX * 0.42, y: p.y + HEX * 0.42 } : p;
+    drawShield(ctx, at, power, 1.5 * scale);
   }
 }
 
