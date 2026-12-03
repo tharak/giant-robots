@@ -57,6 +57,30 @@ pub fn dimmed(colour: Color, acted: bool) -> Color {
     Color::srgb(c.red * dim, c.green * dim, c.blue * dim)
 }
 
+/// How far each hex corner is rounded off, as a share of the hex's circumradius.
+pub const HEX_CORNER: f32 = 0.3;
+
+/// The outline of a pointy-top hex with circumradius `r` and rounded corners, in order
+/// around the hex, centred on the origin. The first point is not repeated at the end.
+pub fn rounded_hex(r: f32) -> Vec<Vec2> {
+    const STEPS: usize = 6;
+    let rc = r * HEX_CORNER;
+    // The corner arcs are centred on a smaller hexagon, so each arc stays rc from the edges.
+    let centre_r = r - rc * 2.0 / 3f32.sqrt();
+    let mut pts = Vec::with_capacity(6 * (STEPS + 1));
+    for i in 0..6 {
+        // A corner sits at 30° + 60°·i; its arc runs between the normals of the two edges beside it.
+        let corner = std::f32::consts::FRAC_PI_6 + std::f32::consts::TAU * i as f32 / 6.0;
+        let centre = Vec2::from_angle(corner) * centre_r;
+        for s in 0..=STEPS {
+            let a = corner - std::f32::consts::FRAC_PI_6 + std::f32::consts::FRAC_PI_3 * s as f32 / STEPS as f32;
+            pts.push(centre + Vec2::from_angle(a) * rc);
+        }
+        pts.pop();
+    }
+    pts
+}
+
 /// Draws a thin outline around every hex, so the grid reads clearly.
 pub fn draw_hex_borders(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     let s = s.bypass_change_detection();
@@ -67,14 +91,13 @@ pub fn draw_hex_borders(mut s: ResMut<Session>, mut gizmos: Gizmos) {
     };
     let r = HEX_SIZE * ZOOM * 0.97;
     let neutral = Color::srgba(0.04, 0.06, 0.09, 0.7);
+    let outline = rounded_hex(r);
     for (hex, owner) in hexes {
         // Every owned hex is outlined in its owner's colour; neutral hexes stay dark.
         let border = owner.filter(|f| *f < FACTIONS).map_or(neutral, faction_colour);
         let c = world_pos(hex);
-        // Pointy-top hex corners, closed.
-        let pts: Vec<Vec2> = (0..=6)
-            .map(|i| c + Vec2::from_angle(std::f32::consts::FRAC_PI_6 + std::f32::consts::TAU * (i % 6) as f32 / 6.0) * r)
-            .collect();
+        let mut pts: Vec<Vec2> = outline.iter().map(|p| c + *p).collect();
+        pts.push(pts[0]);
         gizmos.linestrip_2d(pts, border);
     }
 }

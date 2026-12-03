@@ -6,6 +6,7 @@ pub mod draw;
 pub mod menu;
 pub mod text;
 
+use bevy::math::primitives::ConvexPolygon;
 use bevy::prelude::*;
 
 use crate::hex::Hex;
@@ -215,7 +216,7 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
     let r = HEX_SIZE * ZOOM;
     let mut solid = |c: Color| mats.add(ColorMaterial::from_color(c));
     let palette = Palette {
-        hex: meshes.add(RegularPolygon::new(r * 0.97, 6)),
+        hex: meshes.add(ConvexPolygon::new(draw::rounded_hex(r * 0.97)).expect("a rounded hex is convex").mesh().build()),
         ring: meshes.add(Annulus::new(r * 0.6, r * 0.7)),
         land: solid(Color::srgb(0.42, 0.47, 0.36)),
         water: solid(Color::srgb(0.12, 0.2, 0.3)),
