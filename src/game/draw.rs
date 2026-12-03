@@ -18,9 +18,9 @@ const CELL: f32 = 512.0;
 /// The colour of a faction, as the hexes it owns are painted.
 pub fn faction_colour(side: u8) -> Color {
     match side {
-        0 => Color::srgb(0.25, 0.6, 1.0),
-        1 => Color::srgb(1.0, 0.35, 0.3),
-        _ => Color::srgb(0.45, 0.85, 0.35),
+        0 => Color::srgb_u8(0x4d, 0x65, 0xb4),
+        1 => Color::srgb_u8(0xb3, 0x38, 0x31),
+        _ => Color::srgb_u8(0x54, 0x7e, 0x64),
     }
 }
 

@@ -223,9 +223,9 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
         forest: solid(Color::srgb(0.16, 0.32, 0.2)),
         swamp: solid(Color::srgb(0.27, 0.3, 0.2)),
         faction: [
-            solid(Color::srgb(0.25, 0.6, 1.0)),
-            solid(Color::srgb(1.0, 0.35, 0.3)),
-            solid(Color::srgb(0.45, 0.85, 0.35)),
+            solid(Color::srgb_u8(0x4d, 0x65, 0xb4)),
+            solid(Color::srgb_u8(0xb3, 0x38, 0x31)),
+            solid(Color::srgb_u8(0x54, 0x7e, 0x64)),
         ],
         reach: solid(Color::srgba(0.4, 1.0, 0.9, 0.35)),
         select: solid(Color::srgb(1.0, 0.95, 0.3)),
