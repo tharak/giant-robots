@@ -104,6 +104,8 @@ pub struct Session {
     pub replay: Option<Replay>,
     /// The hex under the cursor, if it is over the map.
     pub hover: Option<Hex>,
+    /// The last hex the cursor was over, so a bought unit stays where the player last aimed it.
+    pub held_at: Option<Hex>,
     /// Camera scale: world units per screen pixel.
     pub scale: f32,
     pub message: String,

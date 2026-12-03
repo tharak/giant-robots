@@ -57,6 +57,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         placing: None,
         replay: None,
         hover: None,
+        held_at: None,
         scale: DEFAULT_VIEW_SCALE,
         message: String::new(),
         dirty: true,
@@ -304,8 +305,13 @@ pub fn can_place(world: &mut World, hex: Hex, tier: Tier) -> bool {
 
 /// Whether any tile in your provinces could take a unit of `tier`.
 fn any_spot(world: &mut World, tier: Tier) -> bool {
+    !placement_spots(world, tier).is_empty()
+}
+
+/// The tiles in your provinces that a unit of `tier` can be placed on.
+fn placement_spots(world: &mut World, tier: Tier) -> Vec<Hex> {
     let tiles: Vec<Hex> = territory::provinces(world, 0).into_iter().flat_map(|p| p.tiles).collect();
-    tiles.into_iter().any(|h| can_place(world, h, tier))
+    tiles.into_iter().filter(|h| can_place(world, *h, tier)).collect()
 }
 
 /// Buys the placing unit on `hex`, from the first town of the province it is in.
@@ -373,6 +379,9 @@ pub fn view_controls(
     if hover != s.hover {
         s.hover = hover;
         s.dirty = true;
+    }
+    if let Some(h) = hover {
+        s.held_at = Some(h);
     }
 
     let centre = camera_centre(&s);
@@ -552,6 +561,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     let on_turn = player_turn(&s);
     let placing = s.placing;
     let hover = s.hover;
+    let held_at = s.held_at;
     let selected = s.selected.filter(|_| on_turn);
     let town = s.town;
     let world = &mut s.world;
@@ -572,13 +582,19 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         ));
     }
 
-    // The unit being placed, as a grey preview on the hovered tile.
-    if let (Some(tier), Some(hex)) = (placing, hover) {
-        if can_place(world, hex, tier) {
+    // A bought unit is held: the tiles it can go on are lit, and the unit follows the cursor
+    // (or stays on the last tile it was over). It shows grey over a tile it cannot take.
+    if let Some(tier) = placing {
+        let spots = placement_spots(world, tier);
+        for hex in &spots {
+            let p = world_pos(*hex);
+            commands.spawn((Scoped, Visual, Mesh2d(palette.hex.clone()), MeshMaterial2d(palette.reach.clone()), Transform::from_xyz(p.x, p.y, 0.5)));
+        }
+        if let Some(hex) = hover.or(held_at).or(spots.first().copied()) {
             let p = world_pos(hex);
             let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
-            let sprite = if tier.is_fixed() { tower(&palette, 0, false, size * 1.1) } else { robot(&palette, tier, 0, false, size) };
-            let sprite = Sprite { color: paint(colours::MIST), ..sprite };
+            let mut sprite = if tier.is_fixed() { tower(&palette, 0, false, size * 1.1) } else { robot(&palette, tier, 0, false, size) };
+            sprite.color = if spots.contains(&hex) { side_colour(0, false) } else { paint(colours::MIST) };
             commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.6)));
         }
     }
