@@ -5,7 +5,7 @@ use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
-use super::colours::{self, hexa, paint};
+use super::colours::{self, paint};
 use super::text;
 use super::draw::{picture, robot, side_colour, tower};
 use bevy::text::Justify;
@@ -90,7 +90,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
             padding: UiRect { left: Val::Px(12.0), right: Val::Px(12.0), top: Val::Px(52.0), bottom: Val::Px(12.0) },
             ..default()
         },
-        BackgroundColor(hexa(colours::NIGHT, 0.94)),
+        BackgroundColor(paint(colours::NIGHT)),
     ));
     // The readouts and the buy list sit at the bottom centre of the map.
     commands
@@ -125,7 +125,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
                 TextColor(paint(colours::PALE)),
                 TextLayout::justify(Justify::Center),
                 Node { padding: UiRect::all(Val::Px(8.0)), ..default() },
-                BackgroundColor(hexa(colours::NIGHT, 0.8)),
+                BackgroundColor(paint(colours::NIGHT)),
             ));
         });
     commands
@@ -190,7 +190,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
             padding: UiRect::all(Val::Px(8.0)),
             ..default()
         },
-        BackgroundColor(hexa(colours::NIGHT, 0.8)),
+        BackgroundColor(paint(colours::NIGHT)),
     ));
 }
 
@@ -572,13 +572,13 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
         ));
     }
 
-    // The unit being placed, as a faint preview on the hovered tile.
+    // The unit being placed, as a grey preview on the hovered tile.
     if let (Some(tier), Some(hex)) = (placing, hover) {
         if can_place(world, hex, tier) {
             let p = world_pos(hex);
             let size = HEX_SIZE * ZOOM * 1.5 * [0.7, 0.85, 1.0, 1.15, 1.0][tier as usize];
             let sprite = if tier.is_fixed() { tower(&palette, 0, false, size * 1.1) } else { robot(&palette, tier, 0, false, size) };
-            let sprite = Sprite { color: sprite.color.with_alpha(0.5), ..sprite };
+            let sprite = Sprite { color: paint(colours::MIST), ..sprite };
             commands.spawn((Scoped, Visual, sprite, Transform::from_xyz(p.x, p.y, 1.6)));
         }
     }
@@ -601,7 +601,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     };
     for hex in rebel_bases {
         let p = world_pos(hex);
-        commands.spawn((Scoped, Visual, picture(palette.tower.clone(), side_colour(sim::REBELS), HEX_SIZE * ZOOM * 1.6), Transform::from_xyz(p.x, p.y, 1.4)));
+        commands.spawn((Scoped, Visual, picture(palette.tower.clone(), side_colour(sim::REBELS, false), HEX_SIZE * ZOOM * 1.6), Transform::from_xyz(p.x, p.y, 1.4)));
     }
 
     // Every unit: towers as the tower picture, the rest as robot art, in their side's colour.

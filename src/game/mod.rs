@@ -10,7 +10,7 @@ pub mod text;
 use bevy::math::primitives::ConvexPolygon;
 use bevy::prelude::*;
 
-use colours::{hexa, paint};
+use colours::paint;
 
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
@@ -226,7 +226,7 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
         forest: solid(paint(colours::FOREST)),
         swamp: solid(paint(colours::SWAMP)),
         faction: colours::FACTION_COLOURS.map(|c| solid(paint(c))),
-        reach: solid(hexa(colours::REACH, 0.35)),
+        reach: solid(paint(colours::REACH)),
         select: solid(paint(colours::HIGHLIGHT)),
         robots: assets.load("robots.png"),
         tower: assets.load("tower.png"),

@@ -1,12 +1,12 @@
 //! Drawing for the hex grid, with gizmos every frame, and the sprites for units,
 //! towns and rebel bases. The art is drawn as it is: the hex already shows the
-//! owner's colour. A unit that has acted is dimmed.
+//! owner's colour. A unit that has acted is drawn one step down the palette.
 
 use std::collections::HashMap;
 
 use bevy::prelude::*;
 
-use super::colours::{self, hexa, paint};
+use super::colours::{self, paint};
 use super::{Palette, Session, ZOOM, world_pos};
 use crate::hex::{DIRECTIONS, Hex};
 use crate::mapgen::HEX_SIZE;
@@ -21,22 +21,29 @@ pub fn faction_colour(side: u8) -> Color {
     paint(colours::FACTION_COLOURS[(side as usize).min(colours::FACTION_COLOURS.len() - 1)])
 }
 
-/// A robot of `tier` for `side`, drawn at `size` pixels. Acted units are dimmed.
+/// A robot of `tier` for `side`, drawn at `size` pixels. Acted units take the darker step.
 pub fn robot(palette: &Palette, tier: Tier, side: u8, acted: bool, size: f32) -> Sprite {
     let row = tier as usize as f32;
     Sprite {
         image: palette.robots.clone(),
         rect: Some(Rect::new(0.0, row * CELL, CELL, (row + 1.0) * CELL)),
         custom_size: Some(Vec2::splat(size)),
-        color: dimmed(side_colour(side), acted),
+        color: side_colour(side, acted),
         ..default()
     }
 }
 
-/// Rebels are a light black, so they read apart from the factions. Hexes carry
-/// the faction colours; units and bases are drawn as they are, except rebels.
-pub fn side_colour(side: u8) -> Color {
-    if side == REBELS { paint(colours::REBEL) } else { paint(colours::WHITE) }
+/// The tint of a unit or tower. Rebels are a light black, so they read apart from the
+/// factions. Hexes carry the faction colours; units and bases are drawn as they are,
+/// except rebels. An acted one takes the next colour down the palette.
+pub fn side_colour(side: u8, acted: bool) -> Color {
+    let v = match (side == REBELS, acted) {
+        (true, false) => colours::REBEL,
+        (true, true) => colours::REBEL_ACTED,
+        (false, false) => colours::WHITE,
+        (false, true) => colours::PALE,
+    };
+    paint(v)
 }
 
 /// A picture of `image` in `colour`, `size` pixels square.
@@ -44,16 +51,9 @@ pub fn picture(image: Handle<Image>, colour: Color, size: f32) -> Sprite {
     Sprite { image, color: colour, custom_size: Some(Vec2::splat(size)), ..default() }
 }
 
-/// A tower, dimmed when it has acted.
+/// A tower, one step darker on the palette when it has acted.
 pub fn tower(palette: &Palette, side: u8, acted: bool, size: f32) -> Sprite {
-    picture(palette.tower.clone(), dimmed(side_colour(side), acted), size)
-}
-
-/// A colour darkened by half when `acted`.
-pub fn dimmed(colour: Color, acted: bool) -> Color {
-    let c = colour.to_srgba();
-    let dim = if acted { 0.5 } else { 1.0 };
-    Color::srgb(c.red * dim, c.green * dim, c.blue * dim)
+    picture(palette.tower.clone(), side_colour(side, acted), size)
 }
 
 /// How far each hex corner is rounded off, as a share of the hex's circumradius.
@@ -93,7 +93,7 @@ pub fn draw_hex_borders(mut s: ResMut<Session>, mut gizmos: Gizmos) {
         q.iter(world).map(|(p, o)| (p.0, o.0)).collect()
     };
     let r = HEX_SIZE * ZOOM * 0.97;
-    let neutral = hexa(colours::INK, 0.7);
+    let neutral = paint(colours::INK);
     let outline = rounded_hex(r);
     for (&hex, &owner) in &owners {
         // Every owned hex is outlined in its owner's colour; neutral hexes stay dark.

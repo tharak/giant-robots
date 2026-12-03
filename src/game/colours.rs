@@ -3,15 +3,10 @@
 
 use bevy::prelude::*;
 
-/// A palette colour at full opacity, from its hex value.
+/// A palette colour, from its hex value. Colours are always solid: a state is shown by
+/// picking another palette colour, never by transparency.
 pub fn paint(v: u32) -> Color {
     Color::srgb_u8((v >> 16) as u8, (v >> 8) as u8, v as u8)
-}
-
-/// A palette colour at `alpha`, from its hex value.
-pub fn hexa(v: u32, alpha: f32) -> Color {
-    let c = paint(v).to_srgba();
-    Color::srgba(c.red, c.green, c.blue, alpha)
 }
 
 /// The darkest tone: outlines and shadows.
@@ -46,6 +41,8 @@ pub const FOREST: u32 = 0x165a4c;
 pub const SWAMP: u32 = 0x4c3e24;
 /// Rebels, a light black.
 pub const REBEL: u32 = 0x625565;
+/// Rebels that have acted: the next colour down the palette from `REBEL`.
+pub const REBEL_ACTED: u32 = 0x3e3546;
 
 /// The colour of each faction: blue, red, green.
 pub const FACTION_COLOURS: [u32; 3] = [0x4d65b4, 0xb33831, 0x547e64];
