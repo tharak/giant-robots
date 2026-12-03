@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 
+use super::colours::{self, paint};
 use super::{Choice, MenuText, Scoped, Screen, Session, outcome_label};
 
 fn menu_text(choice: &Choice) -> String {
@@ -28,7 +29,7 @@ pub fn enter_loadout(mut commands: Commands, choice: Res<Choice>, mut cams: Quer
         MenuText,
         Text::new(menu_text(&choice)),
         TextFont::from_font_size(18.0),
-        TextColor(Color::srgb(0.9, 0.93, 1.0)),
+        TextColor(paint(colours::PALE)),
         Node { position_type: PositionType::Absolute, left: Val::Px(60.0), top: Val::Px(60.0), ..default() },
     ));
 }
@@ -61,7 +62,7 @@ pub fn enter_over(mut commands: Commands, s: Res<Session>) {
         Scoped,
         Text::new(format!("{headline}\n\nPress Enter for a new map.")),
         TextFont::from_font_size(22.0),
-        TextColor(Color::srgb(0.95, 0.9, 0.7)),
+        TextColor(paint(colours::CREAM)),
         Node { position_type: PositionType::Absolute, left: Val::Px(60.0), top: Val::Px(60.0), ..default() },
     ));
 }

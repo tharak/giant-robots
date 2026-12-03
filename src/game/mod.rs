@@ -2,12 +2,15 @@
 //! Rendering and input only. Every rule lives in `sim`.
 
 pub mod battle;
+pub mod colours;
 pub mod draw;
 pub mod menu;
 pub mod text;
 
 use bevy::math::primitives::ConvexPolygon;
 use bevy::prelude::*;
+
+use colours::{hexa, paint};
 
 use crate::hex::Hex;
 use crate::mapgen::HEX_SIZE;
@@ -218,17 +221,13 @@ fn setup_palette(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>, mut m
     let palette = Palette {
         hex: meshes.add(ConvexPolygon::new(draw::rounded_hex(r * 0.97)).expect("a rounded hex is convex").mesh().build()),
         ring: meshes.add(Annulus::new(r * 0.6, r * 0.7)),
-        land: solid(Color::srgb(0.42, 0.47, 0.36)),
-        water: solid(Color::srgb(0.12, 0.2, 0.3)),
-        forest: solid(Color::srgb(0.16, 0.32, 0.2)),
-        swamp: solid(Color::srgb(0.27, 0.3, 0.2)),
-        faction: [
-            solid(Color::srgb_u8(0x4d, 0x65, 0xb4)),
-            solid(Color::srgb_u8(0xb3, 0x38, 0x31)),
-            solid(Color::srgb_u8(0x54, 0x7e, 0x64)),
-        ],
-        reach: solid(Color::srgba(0.4, 1.0, 0.9, 0.35)),
-        select: solid(Color::srgb(1.0, 0.95, 0.3)),
+        land: solid(paint(colours::LAND)),
+        water: solid(paint(colours::WATER)),
+        forest: solid(paint(colours::FOREST)),
+        swamp: solid(paint(colours::SWAMP)),
+        faction: colours::FACTION_COLOURS.map(|c| solid(paint(c))),
+        reach: solid(hexa(colours::REACH, 0.35)),
+        select: solid(paint(colours::HIGHLIGHT)),
         robots: assets.load("robots.png"),
         tower: assets.load("tower.png"),
         bases: std::array::from_fn(|i| assets.load(format!("base_level{}.png", i + 1))),

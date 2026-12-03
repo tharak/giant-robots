@@ -5,6 +5,7 @@ use bevy::input::mouse::AccumulatedMouseScroll;
 use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 
+use super::colours::{self, hexa, paint};
 use super::text;
 use super::draw::{picture, robot, side_colour, tower};
 use bevy::text::Justify;
@@ -70,7 +71,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         HeaderText,
         Text::new(""),
         text_font.clone(),
-        TextColor(Color::WHITE),
+        TextColor(paint(colours::WHITE)),
         Node { position_type: PositionType::Absolute, left: Val::Px(12.0), top: Val::Px(10.0), ..default() },
     ));
     commands.spawn((
@@ -78,7 +79,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         PanelText,
         Text::new(""),
         text_font.clone(),
-        TextColor(Color::srgb(0.85, 0.9, 1.0)),
+        TextColor(paint(colours::PALE)),
         Node {
             position_type: PositionType::Absolute,
             right: Val::Px(0.0),
@@ -89,7 +90,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
             padding: UiRect { left: Val::Px(12.0), right: Val::Px(12.0), top: Val::Px(52.0), bottom: Val::Px(12.0) },
             ..default()
         },
-        BackgroundColor(Color::srgba(0.05, 0.07, 0.1, 0.94)),
+        BackgroundColor(hexa(colours::NIGHT, 0.94)),
     ));
     // The readouts and the buy list sit at the bottom centre of the map.
     commands
@@ -109,10 +110,10 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         .with_children(|col| {
             col.spawn(Node { flex_direction: FlexDirection::Row, column_gap: Val::Px(18.0), ..default() }).with_children(|row| {
                 for (kind, colour) in [
-                    (Readout::Coins, Color::srgb(1.0, 0.85, 0.3)),
-                    (Readout::Upkeep, Color::srgb(1.0, 0.45, 0.4)),
-                    (Readout::Next, Color::srgb(0.5, 1.0, 0.55)),
-                    (Readout::Short, Color::srgb(1.0, 0.3, 0.3)),
+                    (Readout::Coins, paint(colours::GOLD)),
+                    (Readout::Upkeep, paint(colours::CORAL)),
+                    (Readout::Next, paint(colours::LEAF)),
+                    (Readout::Short, paint(colours::RED)),
                 ] {
                     row.spawn((kind, Text::new(""), TextFont::from_font_size(15.0), TextColor(colour)));
                 }
@@ -121,10 +122,10 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
                 BuyText,
                 Text::new(""),
                 TextFont::from_font_size(13.0),
-                TextColor(Color::srgb(0.85, 0.9, 1.0)),
+                TextColor(paint(colours::PALE)),
                 TextLayout::justify(Justify::Center),
                 Node { padding: UiRect::all(Val::Px(8.0)), ..default() },
-                BackgroundColor(Color::srgba(0.05, 0.07, 0.1, 0.8)),
+                BackgroundColor(hexa(colours::NIGHT, 0.8)),
             ));
         });
     commands
@@ -142,10 +143,10 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
                 align_items: AlignItems::Center,
                 ..default()
             },
-            BackgroundColor(Color::srgb(0.25, 0.3, 0.42)),
+            BackgroundColor(paint(colours::SLATE)),
         ))
         .with_children(|b| {
-            b.spawn((Text::new("Restart"), TextFont::from_font_size(14.0), TextColor(Color::WHITE)));
+            b.spawn((Text::new("Restart"), TextFont::from_font_size(14.0), TextColor(paint(colours::WHITE))));
         });
     commands
         .spawn((
@@ -162,17 +163,17 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
                 align_items: AlignItems::Center,
                 ..default()
             },
-            BackgroundColor(Color::srgb(0.25, 0.3, 0.42)),
+            BackgroundColor(paint(colours::SLATE)),
         ))
         .with_children(|b| {
-            b.spawn((Text::new("Replay"), TextFont::from_font_size(14.0), TextColor(Color::WHITE)));
+            b.spawn((Text::new("Replay"), TextFont::from_font_size(14.0), TextColor(paint(colours::WHITE))));
         });
     commands.spawn((
         Scoped,
         BuildText,
         Text::new(""),
         TextFont::from_font_size(11.0),
-        TextColor(Color::srgb(0.6, 0.66, 0.78)),
+        TextColor(paint(colours::MIST)),
         Node { position_type: PositionType::Absolute, left: Val::Px(12.0), bottom: Val::Px(2.0), ..default() },
     ));
     commands.spawn((
@@ -180,7 +181,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
         LogText,
         Text::new(""),
         text_font,
-        TextColor(Color::srgb(0.75, 0.8, 0.9)),
+        TextColor(paint(colours::PALE)),
         Node {
             position_type: PositionType::Absolute,
             left: Val::Px(12.0),
@@ -189,7 +190,7 @@ pub fn enter_battle(mut commands: Commands, choice: Res<super::Choice>, palette:
             padding: UiRect::all(Val::Px(8.0)),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.05, 0.07, 0.1, 0.8)),
+        BackgroundColor(hexa(colours::NIGHT, 0.8)),
     ));
 }
 
@@ -590,7 +591,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
     for hex in towns {
         let level = (base_upkeep(world, hex) / 10).clamp(1, 5) as usize - 1;
         let p = world_pos(hex);
-        commands.spawn((Scoped, Visual, picture(palette.bases[level].clone(), Color::WHITE, HEX_SIZE * ZOOM * 2.0), Transform::from_xyz(p.x, p.y, 1.4)));
+        commands.spawn((Scoped, Visual, picture(palette.bases[level].clone(), paint(colours::WHITE), HEX_SIZE * ZOOM * 2.0), Transform::from_xyz(p.x, p.y, 1.4)));
     }
 
     // Rebel bases: the tower picture in the rebel colour.
@@ -625,7 +626,7 @@ pub fn sync_visuals(mut commands: Commands, mut s: ResMut<Session>, palette: Res
                     Visual,
                     Text2d::new("+1"),
                     TextFont::from_font_size(9.0),
-                    TextColor(Color::srgb(1.0, 0.85, 0.3)),
+                    TextColor(paint(colours::GOLD)),
                     Transform::from_xyz(p.x, p.y - HEX_SIZE * ZOOM * 0.7, 2.5),
                 ));
             }

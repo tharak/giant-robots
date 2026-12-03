@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use bevy::prelude::*;
 
+use super::colours::{self, hexa, paint};
 use super::{Palette, Session, ZOOM, world_pos};
 use crate::hex::{DIRECTIONS, Hex};
 use crate::mapgen::HEX_SIZE;
@@ -17,11 +18,7 @@ const CELL: f32 = 512.0;
 
 /// The colour of a faction, as the hexes it owns are painted.
 pub fn faction_colour(side: u8) -> Color {
-    match side {
-        0 => Color::srgb_u8(0x4d, 0x65, 0xb4),
-        1 => Color::srgb_u8(0xb3, 0x38, 0x31),
-        _ => Color::srgb_u8(0x54, 0x7e, 0x64),
-    }
+    paint(colours::FACTION_COLOURS[(side as usize).min(colours::FACTION_COLOURS.len() - 1)])
 }
 
 /// A robot of `tier` for `side`, drawn at `size` pixels. Acted units are dimmed.
@@ -39,7 +36,7 @@ pub fn robot(palette: &Palette, tier: Tier, side: u8, acted: bool, size: f32) ->
 /// Rebels are a light black, so they read apart from the factions. Hexes carry
 /// the faction colours; units and bases are drawn as they are, except rebels.
 pub fn side_colour(side: u8) -> Color {
-    if side == REBELS { Color::srgb(0.36, 0.36, 0.39) } else { Color::WHITE }
+    if side == REBELS { paint(colours::REBEL) } else { paint(colours::WHITE) }
 }
 
 /// A picture of `image` in `colour`, `size` pixels square.
@@ -96,7 +93,7 @@ pub fn draw_hex_borders(mut s: ResMut<Session>, mut gizmos: Gizmos) {
         q.iter(world).map(|(p, o)| (p.0, o.0)).collect()
     };
     let r = HEX_SIZE * ZOOM * 0.97;
-    let neutral = Color::srgba(0.04, 0.06, 0.09, 0.7);
+    let neutral = hexa(colours::INK, 0.7);
     let outline = rounded_hex(r);
     for (&hex, &owner) in &owners {
         // Every owned hex is outlined in its owner's colour; neutral hexes stay dark.
@@ -150,11 +147,11 @@ fn draw_shield(gizmos: &mut Gizmos, centre: Vec2, power: i32) {
             .map(|(x, y)| centre + Vec2::new(*x, *y) * k * scale)
             .collect()
     };
-    gizmos.linestrip_2d(outline(1.0), Color::srgb(0.95, 0.95, 0.98));
-    gizmos.linestrip_2d(outline(0.8), Color::srgb(0.1, 0.12, 0.16));
+    gizmos.linestrip_2d(outline(1.0), paint(colours::WHITE));
+    gizmos.linestrip_2d(outline(0.8), paint(colours::INK));
     for i in 0..power {
         let y = 0.45 - i as f32 * 0.3;
         let chevron: Vec<Vec2> = [(-0.5, y + 0.2), (0.0, y), (0.5, y + 0.2)].iter().map(|(x, y)| centre + Vec2::new(*x, *y) * k).collect();
-        gizmos.linestrip_2d(chevron, Color::srgb(1.0, 0.85, 0.3));
+        gizmos.linestrip_2d(chevron, paint(colours::GOLD));
     }
 }
