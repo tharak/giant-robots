@@ -232,7 +232,7 @@ test('a unit cut off from its town turns rebel but is kept', () => {
   assert.equal(units[0].side, REBELS);
 });
 
-test('a rebel creates a base outside any rebel area, paid for with its coin', () => {
+test('a rebel creates a base when there is none, and the base starts empty', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   town(world, home, 0, 0);
@@ -241,6 +241,16 @@ test('a rebel creates a base outside any rebel area, paid for with its coin', ()
   const events = economy.rebelsAct(world);
   assert.ok(events.some((e) => e.type === 'RebelBaseCreated'));
   assert.equal(world.get(territory.tileEntity(world, next), 'RebelBase').coins, 0);
+});
+
+test('a tower cut off from its province becomes a rebel base', () => {
+  const world = emptyWorld();
+  const [, next] = landPair(world);
+  const tower = unit(world, 0, next, 'tower');
+  economy.beginFaction(world, 0);
+  assert.equal(world.has(tower, 'Unit'), false, 'the tower is gone');
+  assert.ok(world.has(territory.tileEntity(world, next), 'RebelBase'));
+  assert.equal(snapshot(world).length, 0);
 });
 
 test('a rebel makes a coin for the nearest base and takes none from towns', () => {

@@ -22,9 +22,6 @@ export const START_REGARD = 100;
 /** Units a rival faction may field at once. */
 export const MAX_UNITS = 8;
 
-/** A rebel base holds every hex within this distance: rebels there don't create another. */
-export const BASE_AREA = 2;
-
 /** Coins a rebel base spends to spawn one rebel. */
 export const SPAWN_COST = 3;
 

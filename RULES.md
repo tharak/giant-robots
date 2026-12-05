@@ -62,15 +62,16 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 ## Rebels
 
 A unit turns rebel when it is cut off from every town, or when its province
-can't pay its upkeep. A rebel keeps its unit type.
+can't pay its upkeep. A rebel keeps its unit type, except that a tower cut off
+from every town is not kept: it is left behind as a rebel base on its hex, with
+0 coins.
 
 Each round, rebels act in this order:
 
-1. **Mint.** Each rebel makes 1 coin. If a rebel base is within 2 hexes of the
-   rebel, the coin goes into the nearest rebel base, ties going to the base
-   first in hex order. Otherwise the coin pays for a new rebel base on the
-   rebel's hex, if that hex is free land that isn't a town. If it isn't, the
-   coin is not made.
+1. **Mint.** Each rebel makes 1 coin. The coin goes into the nearest rebel
+   base, ties going to the base first in hex order. If there is no rebel base at
+   all, the coin pays for one on the rebel's hex, if that hex is free land that
+   isn't a town. If it isn't, the coin is not made.
 2. **Move.** Each rebel moves to a random neighbouring land hex that has no
    unit on it. If there is none, it stays put.
 3. **Spawn.** Each base with at least 3 coins spawns one villager on a free
@@ -237,7 +238,8 @@ province rule is enforced.
   the side wraps to 0, the round. It runs `rebelsAct` at that wrap, then
   `beginFaction` for the new side.
 - `beginFaction` in `sim/economy.js` does the start-of-turn steps: cut-off units
-  turn rebel, each province is settled, and acted flags are cleared.
+  turn rebel (a cut-off tower instead becomes a `RebelBase` through `createBase`),
+  each province is settled, and acted flags are cleared.
 
 ### Provinces
 
@@ -264,10 +266,9 @@ the total kept is the budget. Otherwise the total is budget minus upkeep.
 `rebelsAct` in `sim/economy.js` runs once per round from `endTurn`. It goes
 through the rebels in creation order, and for each one does two things.
 
-1. **Mint.** If the rebel is within `BASE_AREA` (2 hexes) of a base, `deposit`
-   adds the coin to the nearest base, ties going to the lower hex. Otherwise
-   `createBase` puts a `RebelBase` on the rebel's hex, if it is land that isn't a
-   town. The coin pays for it, so the new base starts with 0 coins. If neither
+1. **Mint.** `deposit` adds the coin to the nearest base, ties going to the lower
+   hex. If there is no base, `createBase` puts a `RebelBase` on the rebel's hex,
+   if it is land that isn't a town. The new base starts with 0 coins. If neither
    applies, nothing happens.
 2. **Move.** `randomEmptyStep` picks a neighbouring land hex with no unit on it,
    using `Rng`, and the rebel moves there.
