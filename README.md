@@ -31,8 +31,9 @@ zooms.
   of its units. Surplus is kept in its towns. If it can't pay, every unit in it
   rebels.
 - **Rebels:** a unit cut off from every town, or in a province that can't pay
-  its upkeep, turns rebel. Rebels roam toward a random coin-earning tile and rob
-  a coin from its province, depositing it in the nearest rebel base. A rebel
+  its upkeep, turns rebel. Rebels roam toward a random coin-earning tile, and
+  each makes a coin for the nearest rebel base. A tile with a rebel on it earns
+  no income. A rebel
   outside every rebel area (within 2 hexes of a base) founds a base where it
   stands. A base with 3 coins spawns one rebel on a free hex beside it, at most
   once per round.

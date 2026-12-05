@@ -243,16 +243,27 @@ test('a rebel founds a base outside any rebel area', () => {
   assert.ok(world.has(territory.tileEntity(world, next), 'RebelBase'));
 });
 
-test('a rebel robs the province and deposits in its base', () => {
+test('a rebel makes a coin for the nearest base and takes none from towns', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   town(world, home, 0, 5);
   owned(world, next, 0);
   unit(world, REBELS, next, 'villager');
+  world.insert(territory.tileEntity(world, next), 'RebelBase', { coins: 0 });
   const events = economy.rebelsAct(world);
-  assert.ok(events.some((e) => e.type === 'Robbed'));
-  assert.equal(coins(world, home), 4);
+  assert.ok(events.some((e) => e.type === 'Minted'));
+  assert.equal(coins(world, home), 5);
   assert.equal(world.get(territory.tileEntity(world, next), 'RebelBase').coins, 1);
+});
+
+test('a tile with a rebel on it earns no income', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  unit(world, REBELS, next, 'villager');
+  economy.beginFaction(world, 0);
+  assert.equal(coins(world, home), 1);
 });
 
 test('a rebel base with three coins spawns one rebel beside it', () => {

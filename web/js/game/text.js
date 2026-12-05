@@ -219,8 +219,8 @@ function eventLine(e) {
       return `A unit is defeated at ${e.hex.q},${e.hex.r}`;
     case 'Bought':
       return `A ${tierName(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
-    case 'Robbed':
-      return `Rebels rob the province at ${e.hex.q},${e.hex.r}`;
+    case 'Minted':
+      return `A rebel makes a coin at ${e.hex.q},${e.hex.r}`;
     case 'Rebelled': {
       const why = e.cause === 'CutOff' ? 'it is cut off from its town' : "its province can't pay its upkeep";
       return `A unit turns rebel at ${e.hex.q},${e.hex.r}: ${why}`;

@@ -49,7 +49,7 @@ not a faction. They have no towns, no turn, and no regard.
 
 For each province:
 
-- **Income:** 1 coin per tile.
+- **Income:** 1 coin per tile. A tile with a rebel standing on it earns nothing.
 - **Upkeep:** the sum of the upkeep of every unit standing on one of its tiles.
 - **Budget:** the coins held in its towns, plus income.
 - If the budget covers upkeep, the province keeps budget minus upkeep. The
@@ -68,9 +68,8 @@ Each round, rebels act in this order:
 
 1. **Found a base.** A rebel that is more than 2 hexes from every rebel base,
    and stands on free land that isn't a town, founds a base on its hex.
-2. **Rob.** A rebel standing in a province takes 1 coin from the first town of
-   that province that has coins, and deposits it in the nearest rebel base.
-   Ties go to the base first in hex order.
+2. **Mint.** Each rebel makes 1 coin for the nearest rebel base. Ties go to the
+   base first in hex order. If there is no base, the coin is not made.
 3. **Walk.** Each rebel takes one step toward a random coin-earning tile (land
    that belongs to a province). It keeps the same goal until it reaches it or
    the tile stops earning. A rebel doesn't step onto an occupied hex.
@@ -252,7 +251,7 @@ at 24 by 16.
 
 `beginFaction` in `sim/economy.js`, for each province:
 
-- income is the tile count,
+- income is the count of its tiles with no rebel standing on them,
 - upkeep is the sum of `upkeepOf` over the units on its tiles,
 - budget is `coinsIn` the towns plus income.
 
@@ -268,9 +267,8 @@ through the rebels in creation order, and for each one does four things.
 1. **Found.** If the rebel is outside every base's area (distance 2 or less, from
    `BASE_AREA`), `foundBase` puts a `RebelBase` on its hex. This needs land that
    isn't a town.
-2. **Rob.** If the rebel is in a province, `rob` takes a coin from the first town
-   with coins, and `deposit` gives it to the nearest base. Ties go to the lower
-   hex.
+2. **Mint.** `deposit` adds 1 coin to the nearest base, ties going to the lower
+   hex. It returns false when there is no base, and no coin is made.
 3. **Walk.** The rebel keeps its `RebelGoal` while the goal is a coin tile and not
    reached. Otherwise `randomCoinTile` draws a new one using `Rng`, from the
    provinces of all three factions in hex order. `stepToward` takes the first step
@@ -366,8 +364,5 @@ round 40 has ended.
 
 ### Where the code differs from the rules
 
-- **Robbed coin with no base.** `rob` takes the coin, and `deposit` finds no base
-  to give it to, so the coin is lost. This can happen when a rebel stands on a
-  town and can't found a base there, and no base exists yet.
 - **Rival AI.** The rules say rivals move to the best hex. The code only conquers.
   Rival units don't move inside their province or merge.
