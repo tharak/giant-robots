@@ -265,6 +265,22 @@ test('a tower cut off from its province becomes a rebel base', () => {
   assert.equal(snapshot(world).length, 0);
 });
 
+test('a rebel never steps onto a fenced hex', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 5);
+  owned(world, next, 0);
+  // A tower two hexes away fences some of the rebel's neighbours.
+  const far = within(next, 2).find((h) => distance(h, next) === 2 && isLand(world, h));
+  unit(world, 0, far, 'tower');
+  const base = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
+  world.insert(territory.tileEntity(world, base), 'RebelBase', { coins: 0 });
+  const rebel = unit(world, REBELS, next, 'villager');
+  economy.rebelsAct(world);
+  const after = snapshot(world).find((u) => u.entity === rebel).hex;
+  assert.equal(economy.fenced(world, after), false, 'the rebel stands on an unfenced hex');
+});
+
 test('a rebel makes a coin for the nearest base and takes none from towns', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
@@ -306,6 +322,9 @@ test('a rebel moves to a random empty land hex next to it', () => {
   const [home, next] = landPair(world);
   town(world, home, 0, 5);
   owned(world, next, 0);
+  // A base far away, so the rebel doesn't make one under itself, which would fence its neighbours.
+  const base = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
+  world.insert(territory.tileEntity(world, base), 'RebelBase', { coins: 0 });
   const far = unit(world, REBELS, next, 'villager');
   economy.rebelsAct(world);
   const after = snapshot(world).find((u) => u.entity === far).hex;

@@ -73,10 +73,13 @@ Each round, rebels act in this order:
    all, the coin pays for one on the rebel's hex, if that hex is free land that
    isn't a town. If it isn't, the coin is not made.
 2. **Move.** Each rebel moves to a random neighbouring land hex that has no
-   unit on it. If there is none, it stays put.
-3. **Spawn.** Each base with at least 3 coins spawns one villager on a free
-   land hex beside it that isn't a town. This costs 3 coins, and a base spawns
-   at most once per round.
+   unit on it and isn't fenced. If there is none, it stays put.
+3. **Spawn.** Each base with more than 2 coins creates one rebel: a villager on a
+   free land hex beside it that isn't a town. This costs 3 coins, and a base
+   spawns at most once per round.
+
+A hex is **fenced** when a tower or a rebel base stands on it or beside it.
+Rebels can't move onto a fenced hex, but one may already stand on it.
 
 Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
 no regard. Taking a tile with a rebel base removes the base.
@@ -271,10 +274,11 @@ through the rebels in creation order, and for each one does two things.
    hex. If there is no base, `createBase` puts a `RebelBase` on the rebel's hex,
    if it is land that isn't a town. The new base starts with 0 coins. If neither
    applies, nothing happens.
-2. **Move.** `randomEmptyStep` picks a neighbouring land hex with no unit on it,
-   using `Rng`, and the rebel moves there.
+2. **Move.** `randomEmptyStep` picks a neighbouring land hex with no unit on it
+   and not `fenced`, using `Rng`, and the rebel moves there. `fenced` is exported
+   from `sim/economy.js`.
 
-Then each base in hex order with at least 3 coins (`SPAWN_COST`) spawns a
+Then each base in hex order with more than 2 coins (at least `SPAWN_COST`, 3) spawns a
 villager on the first free land neighbour that isn't a town.
 
 ### Buying, merging and conquest

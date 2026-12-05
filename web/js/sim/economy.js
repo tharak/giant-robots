@@ -142,10 +142,21 @@ function deposit(world, h) {
   return true;
 }
 
-/** A random neighbouring land hex with no unit on it, or null when there is none. */
+/**
+ * A hex is fenced when it is a tower or rebel base, or beside one. Rebels can't move onto
+ * a fenced hex.
+ */
+export function fenced(world, h) {
+  const sources = [...snapshot(world).filter((u) => u.tier === 'tower').map((u) => u.hex), ...bases(world)];
+  return sources.some((s) => sameHex(s, h) || neighbors(s).some((n) => sameHex(n, h)));
+}
+
+/** A random neighbouring land hex with no unit on it and not fenced, or null when there is none. */
 function randomEmptyStep(world, from) {
   const occupied = snapshot(world).map((u) => u.hex);
-  const free = neighbors(from).filter((h) => territory.isLand(world, h) && !occupied.some((o) => sameHex(o, h)));
+  const free = neighbors(from).filter(
+    (h) => territory.isLand(world, h) && !occupied.some((o) => sameHex(o, h)) && !fenced(world, h),
+  );
   if (free.length === 0) return null;
   return free[world.resource('Rng').range(0, free.length)];
 }

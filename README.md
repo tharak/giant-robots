@@ -33,8 +33,10 @@ zooms.
 - **Rebels:** a unit cut off from every town, or in a province that can't pay
   its upkeep, turns rebel. A tower in either case becomes a rebel base instead. A tile with a rebel on it earns no income. Each rebel makes a coin each
   round: it goes into the nearest rebel base, or, if there is none, pays for one
-  where it stands. Then it moves to a random empty hex next to it. A base with 3
-  coins spawns one rebel on a free hex beside it, at most once per round.
+  where it stands. Then it moves to a random empty hex next to it that isn't
+  fenced. A tower or rebel base fences its own hex and the hexes beside it. A
+  base with more than 2 coins creates one rebel on a free hex beside it, at most
+  once per round.
 - **Towers:** a fixed building (key 5, costs 20, upkeep 2, strength 2). It
   defends the tiles beside it and never moves or merges.
 - **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Press a
