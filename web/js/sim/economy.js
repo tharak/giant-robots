@@ -19,14 +19,12 @@ export function beginFaction(world, faction) {
   for (const u of snapshot(world).filter((u) => u.side === faction)) {
     if (territory.provinceOf(world, u.hex) === null) {
       if (u.tier === 'tower') {
-        // A tower cut off from its province is left behind as a rebel base.
-        world.despawn(u.entity);
-        if (createBase(world, u.hex)) events.push({ type: 'RebelBaseCreated', hex: u.hex, cause: 'Tower' });
-        continue;
+        loseTower(world, u, events, 'CutOff');
+      } else {
+        // Cut off from its base: the unit turns rebel.
+        makeRebel(world, u.entity);
+        events.push({ type: 'Rebelled', hex: u.hex, cause: 'CutOff' });
       }
-      // Cut off from its base: the unit turns rebel.
-      makeRebel(world, u.entity);
-      events.push({ type: 'Rebelled', hex: u.hex, cause: 'CutOff' });
     }
   }
 
@@ -41,9 +39,12 @@ export function beginFaction(world, faction) {
     const budget = territory.coinsIn(world, province.towns) + income;
     let total;
     if (budget < upkeep) {
-      // Can't pay: every unit in the province rebels.
+      // Can't pay: every unit in the province rebels. A tower becomes a rebel base instead.
       for (const u of snapshot(world)) {
-        if (u.side === faction && inProvince(u)) {
+        if (u.side !== faction || !inProvince(u)) continue;
+        if (u.tier === 'tower') {
+          loseTower(world, u, events, 'Unpaid');
+        } else {
           makeRebel(world, u.entity);
           events.push({ type: 'Rebelled', hex: u.hex, cause: 'Unpaid' });
         }
@@ -60,6 +61,12 @@ export function beginFaction(world, faction) {
     world.get(u.entity, 'Acted').acted = false;
   }
   return events;
+}
+
+/** A tower that loses its province is removed and leaves a rebel base on its hex. */
+function loseTower(world, unit, events, cause) {
+  world.despawn(unit.entity);
+  if (createBase(world, unit.hex)) events.push({ type: 'RebelBaseCreated', hex: unit.hex, cause });
 }
 
 function makeRebel(world, unit) {

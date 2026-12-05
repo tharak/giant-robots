@@ -62,9 +62,9 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 ## Rebels
 
 A unit turns rebel when it is cut off from every town, or when its province
-can't pay its upkeep. A rebel keeps its unit type, except that a tower cut off
-from every town is not kept: it is left behind as a rebel base on its hex, with
-0 coins.
+can't pay its upkeep. A rebel keeps its unit type, with one exception: a tower
+that is cut off from every town, or whose province can't pay, does not rebel. It
+is removed and leaves a rebel base on its hex, with 0 coins.
 
 Each round, rebels act in this order:
 
@@ -238,7 +238,8 @@ province rule is enforced.
   the side wraps to 0, the round. It runs `rebelsAct` at that wrap, then
   `beginFaction` for the new side.
 - `beginFaction` in `sim/economy.js` does the start-of-turn steps: cut-off units
-  turn rebel (a cut-off tower instead becomes a `RebelBase` through `createBase`),
+  turn rebel (a cut-off tower instead becomes a `RebelBase` through `createBase`,
+  and so does a tower in a province that can't pay),
   each province is settled, and acted flags are cleared.
 
 ### Provinces

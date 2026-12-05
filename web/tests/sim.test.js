@@ -243,6 +243,18 @@ test('a rebel creates a base when there is none, and the base starts empty', () 
   assert.equal(world.get(territory.tileEntity(world, next), 'RebelBase').coins, 0);
 });
 
+test('a tower becomes a rebel base when its province cannot pay', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  town(world, home, 0, 0);
+  owned(world, next, 0);
+  const tower = unit(world, 0, next, 'tower');
+  unit(world, 0, home, 'hero'); // upkeep 54 the province cannot pay
+  economy.beginFaction(world, 0);
+  assert.equal(world.has(tower, 'Unit'), false, 'the tower is gone');
+  assert.ok(world.has(territory.tileEntity(world, next), 'RebelBase'));
+});
+
 test('a tower cut off from its province becomes a rebel base', () => {
   const world = emptyWorld();
   const [, next] = landPair(world);
