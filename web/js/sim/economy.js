@@ -1,11 +1,12 @@
 // The start of a faction's turn. Each province earns a coin per tile and pays the
 // upkeep of its units. If it can't, every unit in it rebels, and so does a unit cut
-// off from its town. A tile with a rebel on it earns no coin. Rebels roam to random
-// coin-earning tiles, and each one makes a coin for the nearest rebel base. A rebel
-// outside any rebel area founds a base, and a base with enough coins spawns another rebel.
+// off from its town. A tile with a rebel on it earns no coin. Each rebel mints a coin
+// each round: it goes into a rebel base in reach, or pays for a new base where the
+// rebel stands. Then the rebel moves to a random empty hex, and a base with enough
+// coins spawns another rebel.
 
-import { compareHex, key, neighbors, distance, sameHex, findPath } from '../core/hex.js';
-import { BASE_AREA, FACTIONS, REBELS, SPAWN_COST } from './constants.js';
+import { compareHex, neighbors, distance, sameHex } from '../core/hex.js';
+import { BASE_AREA, REBELS, SPAWN_COST } from './constants.js';
 import { upkeepOf } from './tier.js';
 import { snapshot, spawnUnit } from './rules.js';
 import * as territory from './territory.js';
@@ -58,34 +59,25 @@ export function beginFaction(world, faction) {
 function makeRebel(world, unit) {
   world.get(unit, 'Side').side = REBELS;
   world.get(unit, 'Acted').acted = false;
-  world.remove(unit, 'RebelGoal');
 }
 
 /**
- * The round's rebel turn. Each rebel outside every rebel area founds a base where it
- * stands. Each rebel makes one coin for the nearest base, then walks toward a random
- * coin tile. Finally each base with enough coins spawns one rebel beside it.
+ * The round's rebel turn. Each rebel, in creation order, mints one coin. If a rebel base
+ * is in reach the coin goes into the nearest base; otherwise it pays for a new base where
+ * the rebel stands, if the tile allows one. Then the rebel moves to a random empty
+ * neighbouring land hex. Finally each base with enough coins spawns one rebel beside it.
  */
 export function rebelsAct(world) {
   const events = [];
   const rebels = snapshot(world).filter((u) => u.side === REBELS);
   for (const r of rebels) {
-    if (!inBaseArea(world, r.hex) && foundBase(world, r.hex)) {
-      events.push({ type: 'RebelBaseFounded', hex: r.hex });
+    if (inBaseArea(world, r.hex)) {
+      if (deposit(world, r.hex)) events.push({ type: 'Minted', hex: r.hex });
+    } else if (createBase(world, r.hex)) {
+      events.push({ type: 'RebelBaseCreated', hex: r.hex });
     }
-    if (deposit(world, r.hex)) events.push({ type: 'Minted', hex: r.hex });
-    const current = world.get(r.entity, 'RebelGoal')?.goal ?? null;
-    const goal =
-      current && !sameHex(current, r.hex) && isCoinTile(world, current) ? current : randomCoinTile(world, r.hex);
-    const step = goal ? stepToward(world, r.hex, goal) : null;
-    if (step) {
-      setGoal(world, r.entity, goal);
-      if (!snapshot(world).some((u) => sameHex(u.hex, step))) {
-        world.get(r.entity, 'HexPos').hex = step;
-      }
-    } else {
-      setGoal(world, r.entity, null);
-    }
+    const step = randomEmptyStep(world, r.hex);
+    if (step) world.get(r.entity, 'HexPos').hex = step;
   }
 
   for (const base of bases(world)) {
@@ -116,8 +108,8 @@ function inBaseArea(world, h) {
   return bases(world).some((b) => distance(b, h) <= BASE_AREA);
 }
 
-/** Founds a rebel base on a free land tile. Returns whether one was founded. */
-function foundBase(world, h) {
+/** Creates a rebel base on a free land tile, paid for with the rebel's coin. Returns whether one was created. */
+function createBase(world, h) {
   if (!territory.isLand(world, h) || territory.isTown(world, h)) return false;
   const tile = territory.tileEntity(world, h);
   if (tile === undefined || world.has(tile, 'RebelBase')) return false;
@@ -125,7 +117,7 @@ function foundBase(world, h) {
   return true;
 }
 
-/** Makes a coin for the rebel base nearest `h`. Returns whether there was a base to take it. */
+/** Puts a coin into the rebel base nearest `h`. Returns whether there was a base to take it. */
 function deposit(world, h) {
   const list = bases(world);
   if (list.length === 0) return false;
@@ -141,31 +133,12 @@ function deposit(world, h) {
   return true;
 }
 
-function isCoinTile(world, h) {
-  return territory.isLand(world, h) && territory.provinceOf(world, h) !== null;
-}
-
-/** A random tile that earns coins, other than `avoid`. */
-function randomCoinTile(world, avoid) {
-  const seen = new Map();
-  for (let f = 0; f < FACTIONS; f++) {
-    for (const p of territory.provinces(world, f)) {
-      for (const t of p.tiles) seen.set(key(t), t);
-    }
-  }
-  const tiles = [...seen.values()].sort(compareHex).filter((h) => !sameHex(h, avoid));
-  if (tiles.length === 0) return null;
-  return tiles[world.resource('Rng').range(0, tiles.length)];
-}
-
-/** The first step on the cheapest land path from `from` to `target`. */
-function stepToward(world, from, target) {
-  const path = findPath(from, target, 400, (h) => (territory.isLand(world, h) ? 1 : null));
-  return path && path.length > 1 ? path[1] : null;
-}
-
-function setGoal(world, unit, goal) {
-  world.insert(unit, 'RebelGoal', { goal });
+/** A random neighbouring land hex with no unit on it, or null when there is none. */
+function randomEmptyStep(world, from) {
+  const occupied = snapshot(world).map((u) => u.hex);
+  const free = neighbors(from).filter((h) => territory.isLand(world, h) && !occupied.some((o) => sameHex(o, h)));
+  if (free.length === 0) return null;
+  return free[world.resource('Rng').range(0, free.length)];
 }
 
 /** The province's coins are kept in its towns: the first holds the total, the rest are emptied. */

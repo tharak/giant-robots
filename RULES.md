@@ -66,14 +66,14 @@ can't pay its upkeep. A rebel keeps its unit type.
 
 Each round, rebels act in this order:
 
-1. **Found a base.** A rebel that is more than 2 hexes from every rebel base,
-   and stands on free land that isn't a town, founds a base on its hex.
-2. **Mint.** Each rebel makes 1 coin for the nearest rebel base. Ties go to the
-   base first in hex order. If there is no base, the coin is not made.
-3. **Walk.** Each rebel takes one step toward a random coin-earning tile (land
-   that belongs to a province). It keeps the same goal until it reaches it or
-   the tile stops earning. A rebel doesn't step onto an occupied hex.
-4. **Spawn.** Each base with at least 3 coins spawns one villager on a free
+1. **Mint.** Each rebel makes 1 coin. If a rebel base is within 2 hexes of the
+   rebel, the coin goes into the nearest rebel base, ties going to the base
+   first in hex order. Otherwise the coin pays for a new rebel base on the
+   rebel's hex, if that hex is free land that isn't a town. If it isn't, the
+   coin is not made.
+2. **Move.** Each rebel moves to a random neighbouring land hex that has no
+   unit on it. If there is none, it stays put.
+3. **Spawn.** Each base with at least 3 coins spawns one villager on a free
    land hex beside it that isn't a town. This costs 3 coins, and a base spawns
    at most once per round.
 
@@ -215,7 +215,7 @@ commands. Tests are in `web/tests/`.
 with `HexPos`, `TileTerrain` and `Owner` (0, 1, 2, or `null` for neutral). A hex
 holding a town also has `Town` (`coins`), and a hex with a rebel base has
 `RebelBase` (`coins`). A unit is an entity with `Side`, `HexPos`, `Unit` (`tier`)
-and `Acted`. A rebel also has `RebelGoal`. Side number 3 is the rebels
+and `Acted`. Side number 3 is the rebels
 (`REBELS` in `sim/constants.js`).
 
 Resources hold the rest: `Rng` (a seeded Mulberry32), `Turn` (`side`, `round`),
@@ -262,17 +262,15 @@ the total kept is the budget. Otherwise the total is budget minus upkeep.
 ### Rebels
 
 `rebelsAct` in `sim/economy.js` runs once per round from `endTurn`. It goes
-through the rebels in creation order, and for each one does four things.
+through the rebels in creation order, and for each one does two things.
 
-1. **Found.** If the rebel is outside every base's area (distance 2 or less, from
-   `BASE_AREA`), `foundBase` puts a `RebelBase` on its hex. This needs land that
-   isn't a town.
-2. **Mint.** `deposit` adds 1 coin to the nearest base, ties going to the lower
-   hex. It returns false when there is no base, and no coin is made.
-3. **Walk.** The rebel keeps its `RebelGoal` while the goal is a coin tile and not
-   reached. Otherwise `randomCoinTile` draws a new one using `Rng`, from the
-   provinces of all three factions in hex order. `stepToward` takes the first step
-   of `findPath` over land, and only moves if that hex is empty.
+1. **Mint.** If the rebel is within `BASE_AREA` (2 hexes) of a base, `deposit`
+   adds the coin to the nearest base, ties going to the lower hex. Otherwise
+   `createBase` puts a `RebelBase` on the rebel's hex, if it is land that isn't a
+   town. The coin pays for it, so the new base starts with 0 coins. If neither
+   applies, nothing happens.
+2. **Move.** `randomEmptyStep` picks a neighbouring land hex with no unit on it,
+   using `Rng`, and the rebel moves there.
 
 Then each base in hex order with at least 3 coins (`SPAWN_COST`) spawns a
 villager on the first free land neighbour that isn't a town.

@@ -225,8 +225,8 @@ function eventLine(e) {
       const why = e.cause === 'CutOff' ? 'it is cut off from its town' : "its province can't pay its upkeep";
       return `A unit turns rebel at ${e.hex.q},${e.hex.r}: ${why}`;
     }
-    case 'RebelBaseFounded':
-      return `Rebels found a base at ${e.hex.q},${e.hex.r}`;
+    case 'RebelBaseCreated':
+      return `Rebels create a base at ${e.hex.q},${e.hex.r}`;
     case 'RebelSpawned':
       return `A rebel base spawns a rebel at ${e.hex.q},${e.hex.r}`;
     case 'Income':

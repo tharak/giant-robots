@@ -232,15 +232,15 @@ test('a unit cut off from its town turns rebel but is kept', () => {
   assert.equal(units[0].side, REBELS);
 });
 
-test('a rebel founds a base outside any rebel area', () => {
+test('a rebel creates a base outside any rebel area, paid for with its coin', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   town(world, home, 0, 0);
   owned(world, next, 0);
   unit(world, REBELS, next, 'villager');
   const events = economy.rebelsAct(world);
-  assert.ok(events.some((e) => e.type === 'RebelBaseFounded'));
-  assert.ok(world.has(territory.tileEntity(world, next), 'RebelBase'));
+  assert.ok(events.some((e) => e.type === 'RebelBaseCreated'));
+  assert.equal(world.get(territory.tileEntity(world, next), 'RebelBase').coins, 0);
 });
 
 test('a rebel makes a coin for the nearest base and takes none from towns', () => {
@@ -279,18 +279,16 @@ test('a rebel base with three coins spawns one rebel beside it', () => {
   assert.equal(world.get(tile, 'RebelBase').coins, 0);
 });
 
-test('a rebel walks toward a coin tile', () => {
+test('a rebel moves to a random empty land hex next to it', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   town(world, home, 0, 5);
   owned(world, next, 0);
-  const start = within(home, 3).find((h) => isLand(world, h) && territory.ownerAt(world, h) === null);
-  assert.ok(start, 'unclaimed land three steps from home');
-  const far = unit(world, REBELS, start, 'villager');
-  const dist = (h) => Math.min(distanceOf(h, home), distanceOf(h, next));
+  const far = unit(world, REBELS, next, 'villager');
   economy.rebelsAct(world);
   const after = snapshot(world).find((u) => u.entity === far).hex;
-  assert.ok(dist(after) < dist(start), 'a rebel takes a step towards a coin tile');
+  assert.ok(neighbors(next).some((n) => sameHex(n, after)), 'the rebel stepped to a neighbouring hex');
+  assert.ok(isLand(world, after), 'onto land');
 });
 
 const distanceOf = distance;
