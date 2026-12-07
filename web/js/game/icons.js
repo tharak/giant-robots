@@ -29,8 +29,11 @@ const COIN_RADIUS = 0.42;
 /** Outline thickness, as a share of the icon's size, added around each icon for contrast. */
 const OUTLINE = 0.08;
 
-/** Paints the sword (`'attack'`) or shield (`'defense'`) centred on (cx, cy), `size` world units across. */
-export function drawIcon(ctx, kind, cx, cy, size, colour) {
+/**
+ * Paints the sword (`'attack'`), shield (`'defense'`) or coin (`'coin'`, `'upkeep'`) centred on
+ * (cx, cy), `size` world units across. A shield with `outline` set is only its border, in `colour`.
+ */
+export function drawIcon(ctx, kind, cx, cy, size, colour, outline = false) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (kind === 'attack') {
@@ -70,6 +73,18 @@ export function drawIcon(ctx, kind, cx, cy, size, colour) {
     SHIELD.forEach(([u, v], i) => (i === 0 ? ctx.moveTo(cx + u * size, cy + v * size) : ctx.lineTo(cx + u * size, cy + v * size)));
     ctx.closePath();
   };
+  if (outline) {
+    // An INK edge under the coloured border keeps it visible on a hex of the same colour.
+    path();
+    ctx.strokeStyle = css(INK);
+    ctx.lineWidth = OUTLINE * 4 * size;
+    ctx.stroke();
+    path();
+    ctx.strokeStyle = css(colour);
+    ctx.lineWidth = OUTLINE * 2 * size;
+    ctx.stroke();
+    return;
+  }
   path();
   ctx.strokeStyle = css(INK);
   ctx.lineWidth = OUTLINE * 2 * size;
@@ -80,7 +95,7 @@ export function drawIcon(ctx, kind, cx, cy, size, colour) {
 }
 
 /** The same icon as an SVG element of `px` pixels, for the legend. */
-export function iconSvg(kind, colour, px) {
+export function iconSvg(kind, colour, px, outline = false) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '-0.5 -0.5 1 1');
@@ -104,6 +119,10 @@ export function iconSvg(kind, colour, px) {
   } else if (kind === 'coin' || kind === 'upkeep') {
     add('circle', { cx: 0, cy: 0, r: COIN_RADIUS, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2 });
     if (kind === 'upkeep') add('line', { x1: -0.22, y1: 0, x2: 0.22, y2: 0, stroke: css(INK), 'stroke-width': 0.12 });
+  } else if (outline) {
+    const points = SHIELD.map((p) => flip(p).join(',')).join(' ');
+    add('polygon', { points, fill: 'none', stroke: css(INK), 'stroke-width': OUTLINE * 4, 'stroke-linejoin': 'round' });
+    add('polygon', { points, fill: 'none', stroke: css(colour), 'stroke-width': OUTLINE * 2, 'stroke-linejoin': 'round' });
   } else {
     const points = SHIELD.map((p) => flip(p).join(',')).join(' ');
     add('polygon', { points, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2, 'stroke-linejoin': 'round' });

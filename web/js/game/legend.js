@@ -41,7 +41,7 @@ export const LEGEND = [
       { colour: c.REBEL_ACTED, label: 'Rebel that has acted' },
       { colour: c.REBEL, label: 'Rebel base: diamond with one shield' },
       { colour: c.PALE, label: 'Town (dots: upkeep level)' },
-      { icon: 'defense', colour: c.GOLD, label: 'Gold shields: defence of an empty tile' },
+      { icon: 'defense', colour: c.FACTION_COLOURS[0], outline: true, label: 'Outlined shields: defended tile, in the owner\'s colour' },
     ],
   },
   {
@@ -66,7 +66,7 @@ export function renderLegend(root) {
     for (const row of group.rows) {
       const line = document.createElement('div');
       line.className = 'legend-row';
-      const mark = row.icon ? iconSvg(row.icon, row.colour, 14) : swatch(row.colour);
+      const mark = row.icon ? iconSvg(row.icon, row.colour, 14, row.outline) : swatch(row.colour);
       const label = document.createElement('span');
       label.textContent = row.label;
       line.append(mark, label);
