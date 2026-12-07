@@ -46,7 +46,7 @@ export function drawIcon(ctx, kind, cx, cy, size, colour) {
     }
     return;
   }
-  if (kind === 'upkeep') {
+  if (kind === 'coin' || kind === 'upkeep') {
     ctx.beginPath();
     ctx.arc(cx, cy, size * COIN_RADIUS, 0, Math.PI * 2);
     ctx.fillStyle = css(colour);
@@ -54,6 +54,15 @@ export function drawIcon(ctx, kind, cx, cy, size, colour) {
     ctx.strokeStyle = css(INK);
     ctx.lineWidth = OUTLINE * 2 * size;
     ctx.stroke();
+    if (kind === 'upkeep') {
+      // A minus sign across the coin: the coin is paid out.
+      ctx.beginPath();
+      ctx.moveTo(cx - size * 0.22, cy);
+      ctx.lineTo(cx + size * 0.22, cy);
+      ctx.strokeStyle = css(INK);
+      ctx.lineWidth = size * 0.12;
+      ctx.stroke();
+    }
     return;
   }
   const path = () => {
@@ -92,8 +101,9 @@ export function iconSvg(kind, colour, px) {
         add('line', { x1, y1, x2, y2, stroke: pass.colour, 'stroke-width': l.width + pass.extra, 'stroke-linecap': 'round' });
       }
     }
-  } else if (kind === 'upkeep') {
+  } else if (kind === 'coin' || kind === 'upkeep') {
     add('circle', { cx: 0, cy: 0, r: COIN_RADIUS, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2 });
+    if (kind === 'upkeep') add('line', { x1: -0.22, y1: 0, x2: 0.22, y2: 0, stroke: css(INK), 'stroke-width': 0.12 });
   } else {
     const points = SHIELD.map((p) => flip(p).join(',')).join(' ');
     add('polygon', { points, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2, 'stroke-linejoin': 'round' });

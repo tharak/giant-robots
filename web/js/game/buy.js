@@ -12,7 +12,7 @@ const COLUMNS = [
   { title: 'Key' },
   { icon: 'attack', colour: c.PALE, title: 'Attack' },
   { icon: 'defense', colour: c.PALE, title: 'Defence' },
-  { icon: 'upkeep', colour: c.GOLD, title: 'Price' },
+  { icon: 'coin', colour: c.GOLD, title: 'Price' },
   { icon: 'upkeep', colour: c.CORAL, title: 'Upkeep' },
 ];
 
