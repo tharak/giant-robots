@@ -2,7 +2,7 @@
 
 Each map is 9 by 7 hexes, drawn in odd-r layout (odd rows shift right). Hexes are written as (col,row).
 
-Cell legend, 4 characters per hex: owner (0, 1, 2, `.` neutral, `~` level -1 (water), `f` level 1 (forest), `s` level -0.5 (swamp)), town `T` or rebel base `B`, unit side (`R` for rebels), unit tier (`v` villager, `p` pikeman, `k` knight, `h` hero, `t` tower).
+Cell legend, 4 characters per hex: owner (0, 1, 2, `.` neutral, `~` level -1, `f` level 1), town `T` or rebel base `B`, unit side (`R` for rebels), unit tier (`v` villager, `p` pikeman, `k` knight, `h` hero, `t` tower).
 
 ## Provinces: Land with no town is not a province
 
@@ -844,7 +844,7 @@ The neutral tile (3,3) holds a rebel base with 4 coins. Your villager takes the 
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Map and setup: Water, forest and swamp cannot be entered or taken
+## Map and setup: Water and forest cannot be entered or taken
 
 The villager on (2,3) is refused on water (3,3) and on forest (3,2). Those tiles stay as they are.
 
