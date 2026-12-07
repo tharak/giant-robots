@@ -89,11 +89,10 @@ body[data-screen="over"] #over { display: block; }
   font: 13px/1.4 system-ui, sans-serif;
   pointer-events: none;
 }
-.buy-title { margin-bottom: 6px; color: var(--cream); }
 .buy table { border-collapse: collapse; }
 .buy th, .buy td { padding: 2px 10px; text-align: right; white-space: nowrap; }
 .buy th { color: var(--mist); font-weight: 500; border-bottom: 1px solid var(--slate); }
-.buy td:nth-child(2), .buy th:nth-child(2) { text-align: left; }
+.buy th svg { display: block; margin-left: auto; }
 .buy tr.placing td { color: var(--highlight); }
 .buy tr.short td { color: var(--mist); }
 .log {

@@ -1,24 +1,35 @@
-// The buy table at the bottom of the map: one row for each unit or tower you can buy, with
-// the key that buys it, its stats and its price. The row being placed is highlighted, and a
-// row you cannot yet afford is dimmed.
+// The buy table at the bottom of the map: one row for each unit or tower you can buy. The
+// columns are the key that buys it, then its attack, defence, price and upkeep as icons. The
+// row being placed is highlighted, and a row you cannot yet afford is dimmed.
 
-import { ALL_TIERS, tierName, priceOf, upkeepOf, attackOf, defenseOf } from '../sim/tier.js';
+import { ALL_TIERS, priceOf, upkeepOf, attackOf, defenseOf } from '../sim/tier.js';
 import { bestTreasury } from './targets.js';
+import { iconSvg } from './icons.js';
+import * as c from './colours.js';
 
-const HEADINGS = ['Key', 'Unit', 'Attack', 'Defence', 'Price', 'Upkeep'];
+/** The column headings: a key, then the icon that stands for each number. */
+const COLUMNS = [
+  { title: 'Key' },
+  { icon: 'attack', colour: c.PALE, title: 'Attack' },
+  { icon: 'defense', colour: c.PALE, title: 'Defence' },
+  { icon: 'upkeep', colour: c.GOLD, title: 'Price' },
+  { icon: 'upkeep', colour: c.CORAL, title: 'Upkeep' },
+];
 
 /** Fills `root` with the buy table for the session `s`. */
 export function renderBuy(root, s) {
   const affordable = bestTreasury(s.world);
   root.replaceChildren();
 
-  const title = document.createElement('div');
-  title.className = 'buy-title';
-  title.textContent = 'Buy: press a key, then click a ringed tile';
-
   const table = document.createElement('table');
   const head = table.createTHead().insertRow();
-  for (const text of HEADINGS) cell(head, 'th', text);
+  for (const col of COLUMNS) {
+    const th = document.createElement('th');
+    th.title = col.title;
+    if (col.icon) th.append(iconSvg(col.icon, col.colour, 14));
+    else th.textContent = col.title;
+    head.append(th);
+  }
 
   const body = table.createTBody();
   ALL_TIERS.forEach((tier, i) => {
@@ -28,19 +39,18 @@ export function renderBuy(root, s) {
       row.className = 'short';
       row.title = 'Not enough coins';
     }
-    cell(row, 'td', String(i + 1));
-    cell(row, 'td', tierName(tier));
-    cell(row, 'td', String(attackOf(tier)));
-    cell(row, 'td', String(defenseOf(tier)));
-    cell(row, 'td', String(priceOf(tier)));
-    cell(row, 'td', String(upkeepOf(tier)));
+    cell(row, String(i + 1));
+    cell(row, String(attackOf(tier)));
+    cell(row, String(defenseOf(tier)));
+    cell(row, String(priceOf(tier)));
+    cell(row, String(upkeepOf(tier)));
   });
 
-  root.append(title, table);
+  root.append(table);
 }
 
-function cell(row, tag, text) {
-  const el = document.createElement(tag);
+function cell(row, text) {
+  const el = document.createElement('td');
   el.textContent = text;
   row.append(el);
 }
