@@ -4,10 +4,10 @@
 import { sameHex } from '../core/hex.js';
 import { snapshot } from '../sim/rules.js';
 import { FACTIONS } from '../sim/constants.js';
-import { ALL_TIERS, tierName, priceOf, upkeepOf, attackOf, defenseOf, isFixed } from '../sim/tier.js';
+import { tierName, priceOf, upkeepOf, attackOf, defenseOf, isFixed } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
-import { reachTargets, bestTreasury, baseUpkeep } from './targets.js';
+import { reachTargets, baseUpkeep } from './targets.js';
 
 const TIER_ORDER = ['villager', 'pikeman', 'knight', 'hero', 'tower'];
 
@@ -124,18 +124,6 @@ function weakestTaker(world, h) {
 /** A unit's name and numbers, such as "Unit 2/2" or "Tower 0/2" (attack/defence). */
 export function unitText(tier) {
   return `${tierName(tier)} ${attackOf(tier)}/${defenseOf(tier)}`;
-}
-
-/** The buy list, shown at the bottom of the map. */
-export function buyList(s) {
-  const affordable = bestTreasury(s.world);
-  const lines = ['Buy (press a number, then click a ringed tile):'];
-  ALL_TIERS.forEach((tier, i) => {
-    const note = affordable < priceOf(tier) ? '  (not enough coins)' : '';
-    const mark = s.placing === tier ? '>' : ' ';
-    lines.push(`${mark}${i + 1} ${unitText(tier)}: ${priceOf(tier)} coins, upkeep ${upkeepOf(tier)}/turn${note}`);
-  });
-  return lines.join('\n');
 }
 
 /** Side panel: the hovered tile, then the selected unit, the town, or the overview. */

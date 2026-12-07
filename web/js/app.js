@@ -4,7 +4,8 @@
 import { BUILD } from './build.js';
 import { ALL_TIERS } from './sim/tier.js';
 import { STARTER_SEED } from './map/starter.js';
-import { finance, header, buyList, panel, log, outcomeLabel } from './game/text.js';
+import { finance, header, panel, log, outcomeLabel } from './game/text.js';
+import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
 import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
@@ -91,7 +92,7 @@ function render() {
   el('upkeep').textContent = `Upkeep -${f.upkeep}`;
   el('next').textContent = `After upkeep ${f.next}`;
   el('short').textContent = f.short > 0 ? `REBELLION: ${f.short} province(s) can't pay` : '';
-  el('buy').textContent = buyList(s);
+  renderBuy(el('buy'), s);
   el('panel-text').textContent = panel(s);
   el('log').textContent = log(s.world);
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
