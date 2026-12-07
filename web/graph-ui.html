@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dominion Isles: views, live</title>
+<style>
+  body { margin: 0; background: #2e222f; color: #c7dcd0; font: 13px system-ui, sans-serif; }
+  header { padding: 10px 16px; background: #323353; }
+  header h1 { margin: 0 0 4px; font-size: 16px; font-weight: 500; }
+  header p { margin: 0; color: #9babb2; }
+  .board { position: relative; overflow: auto; height: calc(100vh - 70px); }
+  .columns { position: relative; display: flex; gap: 120px; padding: 40px 24px; min-width: max-content; }
+  .column { width: 300px; display: flex; flex-direction: column; gap: 18px; }
+  .column > h2 { margin: 0 0 4px; font-size: 13px; color: #fdcbb0; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; }
+  .card { background: #323353; border: 2px solid #484a77; padding: 8px; }
+  .card.component { border-color: #f9c22b; }
+  .card.view { border-color: #8ff8e2; }
+  .card.map { border-color: #91db69; }
+  .card.ui { border-color: #f68181; }
+  .card h3 { margin: 0 0 6px; font: 600 12px ui-monospace, monospace; color: #fbff86; }
+  .card .note { color: #9babb2; font-size: 11px; margin: 4px 0 0; }
+  .card pre { margin: 0; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; color: #c7dcd0; }
+  .card canvas { display: block; width: 100%; background: #2e222f; }
+  .card canvas.map { height: 300px; }
+  .card canvas.view { height: 130px; }
+  .card table { border-collapse: collapse; font: 11px ui-monospace, monospace; }
+  .card th, .card td { padding: 2px 6px; text-align: right; }
+  .card th { color: #9babb2; border-bottom: 1px solid #484a77; }
+  .card td:nth-child(2) { text-align: right; }
+  .legend-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+  .legend-swatch { width: 12px; height: 12px; border: 1px solid #2e222f; }
+  .legend-title { color: #fdcbb0; font-size: 10px; text-transform: uppercase; margin-top: 4px; }
+  .legend-icon { width: 14px; height: 14px; }
+  svg.links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+  svg.links path { fill: none; stroke-width: 1.4; stroke-opacity: .55; }
+  .link-component { stroke: #f9c22b; }
+  .link-view { stroke: #8ff8e2; }
+  .link-map { stroke: #91db69; }
+  .link-ui { stroke: #f68181; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dominion Isles: the views and UI, live</h1>
+  <p>Each box shows what that part draws or prints, from a starter game. Lines run from the components a part reads to the part.</p>
+</header>
+<div class="board" id="board">
+  <div class="columns" id="columns">
+    <div class="column" id="col-components"><h2>Components</h2></div>
+    <div class="column" id="col-views"><h2>Views (one layer each)</h2></div>
+    <div class="column" id="col-map"><h2>Map</h2></div>
+    <div class="column" id="col-ui"><h2>UI text and controls</h2></div>
+  </div>
+  <svg class="links" id="links"></svg>
+</div>
+
+<script type="module">
+  import { STARTER_SEED } from './js/map/starter.js';
+  import { newSession, mapSize } from './js/game/session.js';
+  import { header, finance, panel, log } from './js/game/text.js';
+  import { renderBuy } from './js/game/buy.js';
+  import { renderLegend } from './js/game/legend.js';
+  import { drawMap } from './js/game/draw.js';
+  import { camera } from './js/game/geometry.js';
+  import * as c from './js/game/colours.js';
+  import { css } from './js/game/colours.js';
+  import * as view from './js/view/index.js';
+
+  const s = newSession(STARTER_SEED);
+  const world = s.world;
+  const $ = (id) => document.getElementById(id);
+
+  // The components, each with a sample value from the starter game.
+  const COMPONENTS = [
+    { name: 'HexPos', sample: () => sampleOf('HexPos'), reads: 'a hex, in odd-r offset' },
+    { name: 'TileTerrain', sample: () => sampleOf('TileTerrain'), reads: 'level -1, 0 or 1' },
+    { name: 'Owner', sample: () => sampleOf('Owner'), reads: 'faction 0, 1, 2 or null' },
+    { name: 'Town', sample: () => sampleOf('Town'), reads: 'coins in the town' },
+    { name: 'RebelBase', sample: () => sampleOf('RebelBase'), reads: 'coins it holds' },
+    { name: 'Unit', sample: () => sampleOf('Unit'), reads: 'tier and moveRange' },
+    { name: 'Side', sample: () => sampleOf('Side'), reads: 'faction or rebels' },
+    { name: 'Acted', sample: () => sampleOf('Acted'), reads: 'has the unit acted' },
+    { name: 'Turn', resource: true, sample: () => JSON.stringify(world.resource('Turn')), reads: 'round and side' },
+    { name: 'EventLog', resource: true, sample: () => JSON.stringify(world.resource('EventLog').slice(-1)), reads: 'the latest event' },
+  ];
+
+  function sampleOf(name) {
+    const ids = world.query(name);
+    const first = ids[0];
+    if (first === undefined) return 'none';
+    const value = world.get(first, name);
+    const count = ids.length;
+    return `${JSON.stringify(value)}\n(${count} on the map)`;
+  }
+
+  // The views, each drawn on its own.
+  const VIEWS = [
+    { name: 'tiles', fn: view.drawTiles, reads: ['HexPos', 'TileTerrain', 'Owner'] },
+    { name: 'selection', fn: (f) => { view.drawReach(f); view.drawRings(f); }, reads: ['HexPos'] },
+    { name: 'towns', fn: view.drawTowns, reads: ['HexPos', 'Town'] },
+    { name: 'rebelBases', fn: view.drawRebelBases, reads: ['HexPos', 'RebelBase'] },
+    { name: 'units', fn: view.drawUnits, reads: ['HexPos', 'Unit', 'Side', 'Acted', 'Owner', 'Town'] },
+    { name: 'borders', fn: view.drawBorders, reads: ['HexPos', 'Owner'] },
+    { name: 'coins', fn: view.drawCoins, reads: ['Owner', 'HexPos'], screen: true },
+  ];
+
+  /** Draws one view alone, at the fitted scale, the same way the map is drawn. */
+  function drawAlone(canvas, fn, screen) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.clientWidth;
+    const H = canvas.clientHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = css(c.INK);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const size = mapSize(world);
+    const scale = Math.max(size.w / W, size.h / H);
+    const cam = camera(s.mapCenter, scale, W, H);
+    const a = dpr / scale;
+    ctx.setTransform(a, 0, 0, -a, dpr * (W / 2 - s.mapCenter.x / scale), dpr * (H / 2 + s.mapCenter.y / scale));
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const frame = { ctx, s, world, cam };
+    if (screen) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fn(frame);
+  }
+
+  function card(parent, kind, title, note) {
+    const el = document.createElement('div');
+    el.className = `card ${kind}`;
+    const h = document.createElement('h3');
+    h.textContent = title;
+    el.append(h);
+    if (note) {
+      const n = document.createElement('p');
+      n.className = 'note';
+      n.textContent = note;
+      el.append(n);
+    }
+    parent.append(el);
+    return el;
+  }
+
+  function pre(parent, text) {
+    const p = document.createElement('pre');
+    p.textContent = text;
+    parent.append(p);
+    return p;
+  }
+
+  const nodes = new Map();
+  const links = [];
+  const link = (from, to, kind) => links.push({ from, to, kind });
+
+  // Components.
+  for (const comp of COMPONENTS) {
+    const el = card($('col-components'), 'component', comp.name, comp.reads);
+    pre(el, comp.sample());
+    nodes.set(`c:${comp.name}`, el);
+  }
+
+  // Views: each a small render of its own layer, reading the components listed.
+  for (const v of VIEWS) {
+    const el = card($('col-views'), 'view', `view: ${v.name}`, `reads ${v.reads.join(', ')}`);
+    const canvas = document.createElement('canvas');
+    canvas.className = 'view';
+    el.append(canvas);
+    nodes.set(`v:${v.name}`, el);
+    v.canvas = canvas;
+    for (const name of v.reads) link(`c:${name}`, `v:${v.name}`, 'component');
+    link(`v:${v.name}`, 'map', 'view');
+  }
+
+  // The whole map, drawn by every view in order.
+  const mapEl = card($('col-map'), 'map', 'map (all views in order)', 'drawMap in game/draw.js');
+  const mapCanvas = document.createElement('canvas');
+  mapCanvas.className = 'map';
+  mapEl.append(mapCanvas);
+  nodes.set('map', mapEl);
+
+  // The UI: live text and controls.
+  const ui = [
+    { id: 'ui:header', title: 'header (#header)', reads: ['Turn'], render: (el) => pre(el, header(s)) },
+    { id: 'ui:readouts', title: 'readouts (#readouts)', reads: ['Owner', 'Town', 'Unit'], render: (el) => {
+      const f = finance(world);
+      pre(el, `Coins ${f.coins}   Upkeep -${f.upkeep}   After upkeep ${f.next}`);
+    } },
+    { id: 'ui:buy', title: 'buy table (#buy)', reads: ['Town'], render: (el) => { const t = document.createElement('div'); el.append(t); renderBuy(t, s); } },
+    { id: 'ui:panel', title: 'side panel (#panel)', reads: ['Unit', 'Town', 'Owner'], render: (el) => pre(el, panel(s)) },
+    { id: 'ui:log', title: 'event log (#log)', reads: ['EventLog'], render: (el) => pre(el, log(world)) },
+    { id: 'ui:legend', title: 'legend (#legend)', reads: [], render: (el) => { const d = document.createElement('div'); el.append(d); renderLegend(d); } },
+  ];
+  for (const u of ui) {
+    const el = card($('col-ui'), 'ui', u.title, u.reads.length ? `reads ${u.reads.join(', ')}` : 'static');
+    u.render(el);
+    nodes.set(u.id, el);
+    for (const name of u.reads) link(`c:${name}`, u.id, 'ui');
+  }
+
+  // Draw the views and the map.
+  for (const v of VIEWS) drawAlone(v.canvas, v.fn, v.screen);
+  drawMap(mapCanvas, s);
+
+  // Lines between boxes, from the right edge of the source to the left edge of the target.
+  function drawLinks() {
+    const board = $('board');
+    const svg = $('links');
+    const origin = board.getBoundingClientRect();
+    svg.setAttribute('width', board.scrollWidth);
+    svg.setAttribute('height', board.scrollHeight);
+    svg.replaceChildren();
+    const at = (key) => {
+      const el = nodes.get(key);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { left: r.left - origin.left + board.scrollLeft, right: r.right - origin.left + board.scrollLeft, y: r.top - origin.top + board.scrollTop + r.height / 2 };
+    };
+    for (const l of links) {
+      const a = at(l.from);
+      const b = at(l.to);
+      if (!a || !b) continue;
+      const x1 = a.right;
+      const x2 = b.left;
+      const dx = Math.max(50, Math.abs(x2 - x1) / 2);
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M${x1},${a.y} C${x1 + dx},${a.y} ${x2 - dx},${b.y} ${x2},${b.y}`);
+      path.setAttribute('class', `link-${l.kind}`);
+      svg.append(path);
+    }
+  }
+  drawLinks();
+  window.addEventListener('resize', drawLinks);
+</script>
+</body>
+</html>

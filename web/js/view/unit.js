@@ -2,16 +2,19 @@
 // A unit is drawn as its own view: its stack of swords and shields, centred on its hex. A tower
 // is a square with its stack inside. Rebels are drawn as 1/0.
 
-import { snapshot } from '../sim/rules.js';
+import { snapshot, protectionAt } from '../sim/rules.js';
+import { key } from '../core/hex.js';
 import { REBELS } from '../sim/constants.js';
 import { attackOf, defenseOf, isFixed, REBEL } from '../sim/tier.js';
 import { placementSpots, canPlace } from '../game/targets.js';
 import * as c from '../game/colours.js';
 import { worldPos } from '../game/geometry.js';
 import { HEX } from './common.js';
-import { drawStack, statRows, UNIT_LAYOUT, TOWER_LAYOUT } from './stack.js';
+import { drawStack, drawRow, statRows, UNIT_LAYOUT, TOWER_LAYOUT } from './stack.js';
 
-export function drawUnits({ ctx, s, world }) {
+export function drawUnits(f) {
+  const { ctx, s, world } = f;
+  drawProtectionRows(f);
   for (const u of snapshot(world)) drawUnit(ctx, u.hex, u.side, u.tier, u.acted);
 
   // A bought unit being placed: it follows the cursor, or stays on the last tile it was over.
@@ -58,4 +61,24 @@ function drawUnitBody(ctx, p, stats, building, colour, icons) {
     ctx.stroke();
   }
   drawStack(ctx, p, statRows(stats, icons), building ? TOWER_LAYOUT : UNIT_LAYOUT);
+}
+
+/**
+ * The defence of protected tiles: the unit view's defence row, as an outline in the protecting
+ * owner's colour. A tile with a unit or town on it keeps it in its upper-right corner.
+ */
+function drawProtectionRows({ ctx, world }) {
+  const occupied = new Set(snapshot(world).map((u) => key(u.hex)));
+  const towns = new Set(world.query('HexPos', 'Town').map((id) => key(world.get(id, 'HexPos').hex)));
+  for (const id of world.query('HexPos', 'Owner')) {
+    const h = world.get(id, 'HexPos').hex;
+    const owner = world.get(id, 'Owner').owner;
+    if (owner === null) continue;
+    const power = protectionAt(world, h);
+    if (power === 0) continue;
+    const p = worldPos(h);
+    const busy = occupied.has(key(h)) || towns.has(key(h));
+    const at = busy ? { x: p.x + HEX * 0.42, y: p.y + HEX * 0.42 } : p;
+    drawRow(ctx, at, { kind: 'defense', count: power, colour: c.FACTION_COLOURS[owner] }, { size: HEX * 0.3, width: HEX * 0.6 }, true);
+  }
 }

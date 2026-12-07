@@ -6,8 +6,8 @@
 //   Town                        -> town.js        (a disc with the upkeep dots)
 //   RebelBase                   -> rebelBase.js   (a diamond with its shield)
 //   Unit, Side, Acted           -> unit.js        (the unit's stack of swords and shields)
+//   Owner, Unit, Town           -> unit.js        (defended tiles: the same defence row, outlined)
 //   Owner (and the units round it) -> borders.js  (hex outlines in the owner's colour)
-//   Owner, protection           -> protection.js  (outline shields on defended hexes)
 //   Owner, territory            -> coins.js       (the +1 labels, in screen pixels)
 //   Turn, EventLog              -> text.js        (the words in the header, panel and log)
 
@@ -17,5 +17,4 @@ export { drawTowns } from './town.js';
 export { drawRebelBases } from './rebelBase.js';
 export { drawUnits } from './unit.js';
 export { drawBorders } from './borders.js';
-export { drawProtection } from './protection.js';
 export { drawCoins } from './coins.js';
