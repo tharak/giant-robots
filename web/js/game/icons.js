@@ -1,5 +1,5 @@
-// The two icons a unit carries: a sword for its attack and a shield for its defence. Each
-// is drawn in a box from -0.5 to 0.5, with y pointing up, so the same shapes serve the map
+// The icons a unit shows: a sword for its attack, a shield for its defence and a coin for its
+// upkeep. Each is drawn in a box from -0.5 to 0.5, with y pointing up, so the same shapes serve the map
 // (where y points up already) and the legend (where they are flipped for SVG). The numbers
 // beside them are drawn separately, in screen pixels, as the map's labels are.
 
@@ -23,6 +23,9 @@ const SHIELD = [
   [-0.36, 0.0],
 ];
 
+/** Radius of the coin that stands for upkeep, as a share of the icon's size. */
+const COIN_RADIUS = 0.42;
+
 /** Outline thickness, as a share of the icon's size, added around each icon for contrast. */
 const OUTLINE = 0.08;
 
@@ -41,6 +44,16 @@ export function drawIcon(ctx, kind, cx, cy, size, colour) {
         ctx.stroke();
       }
     }
+    return;
+  }
+  if (kind === 'upkeep') {
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * COIN_RADIUS, 0, Math.PI * 2);
+    ctx.fillStyle = css(colour);
+    ctx.fill();
+    ctx.strokeStyle = css(INK);
+    ctx.lineWidth = OUTLINE * 2 * size;
+    ctx.stroke();
     return;
   }
   const path = () => {
@@ -79,6 +92,8 @@ export function iconSvg(kind, colour, px) {
         add('line', { x1, y1, x2, y2, stroke: pass.colour, 'stroke-width': l.width + pass.extra, 'stroke-linecap': 'round' });
       }
     }
+  } else if (kind === 'upkeep') {
+    add('circle', { cx: 0, cy: 0, r: COIN_RADIUS, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2 });
   } else {
     const points = SHIELD.map((p) => flip(p).join(',')).join(' ');
     add('polygon', { points, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2, 'stroke-linejoin': 'round' });

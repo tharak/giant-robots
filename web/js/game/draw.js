@@ -1,16 +1,17 @@
 // Drawing the map on a canvas. Everything is drawn in world units through one transform,
-// so the hexes, units and rings scale together. Only the numbers and coin labels are drawn
-// in screen pixels, so they stay readable at any zoom.
+// so the hexes, units and rings scale together. Only the coin labels are drawn in screen
+// pixels, so they stay readable at any zoom.
 //
-// A unit is drawn as a sword (its attack) and a shield (its defence), each with its number
-// under it. A tower is a square with its icons inside it. Towns are pale discs with one dot
-// for each level of upkeep, and rebel bases are rebel-coloured diamonds. A tile with no unit
-// on it, but with something defending it, shows a shield with the defence number.
+// A unit shows its stats as three rows of icons stacked inside its hex: swords for attack,
+// shields for defence and coins for upkeep. A row with nothing in it is not drawn. A tower is
+// a square with its rows inside it. Towns are pale discs with one dot for each level of upkeep,
+// and rebel bases are rebel-coloured diamonds with their shield on them. A tile with no unit
+// on it, but with something defending it, shows a row of gold shields.
 
 import { key, neighbors } from '../core/hex.js';
 import { FACTIONS, REBELS } from '../sim/constants.js';
 import { snapshot, protectionAt } from '../sim/rules.js';
-import { attackOf, defenseOf, isFixed } from '../sim/tier.js';
+import { attackOf, defenseOf, upkeepOf, isFixed, REBEL, REBEL_BASE } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
 import { reachTargets, placementSpots, canPlace } from './targets.js';
 import { townLevel } from './text.js';
@@ -22,6 +23,10 @@ import { HEX_SIZE, ZOOM, roundedHex, worldPos, camera, toScreen, ARC_POINTS } fr
 
 const HEX = HEX_SIZE * ZOOM;
 const TERRAIN_FILL = { land: c.LAND, water: c.WATER, forest: c.FOREST, swamp: c.SWAMP };
+
+/** Icon size, row spacing and the widest a row may run, for a unit and for a tower, in hex sizes. */
+const UNIT_LAYOUT = { size: HEX * 0.28, gap: HEX * 0.32, width: HEX * 1.0 };
+const TOWER_LAYOUT = { size: HEX * 0.2, gap: HEX * 0.24, width: HEX * 0.7 };
 
 /** Paints the whole map for the session `s` onto `canvas`, which fills its CSS box. */
 export function drawMap(canvas, s) {
@@ -42,17 +47,15 @@ export function drawMap(canvas, s) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  const labels = drawWorld(ctx, s, cam);
+  drawWorld(ctx, s, cam);
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawCoinLabels(ctx, s, cam);
-  drawNumbers(ctx, cam, labels);
 }
 
-/** Draws the map in world units. Returns the numbers to print on screen over it. */
+/** Draws the map in world units. */
 function drawWorld(ctx, s, cam) {
   const world = s.world;
-  const labels = [];
   const shape = roundedHex(HEX * 0.97);
   const hexPath = (h) => {
     const p = worldPos(h);
@@ -94,9 +97,8 @@ function drawWorld(ctx, s, cam) {
   for (const id of world.query('HexPos', 'Town')) drawTown(ctx, world.get(id, 'HexPos').hex, townLevel(world, world.get(id, 'HexPos').hex));
   for (const id of world.query('HexPos', 'RebelBase')) drawRebelBase(ctx, world.get(id, 'HexPos').hex);
 
-  // Every unit, as its sword and shield in its side's colour.
-  const units = snapshot(world);
-  for (const u of units) drawUnit(ctx, labels, u.hex, u.side, u.tier, u.acted);
+  // Every unit, as its rows of icons in its side's colour.
+  for (const u of snapshot(world)) drawUnit(ctx, u.hex, u.side, u.tier, u.acted);
 
   // A bought unit being placed: it follows the cursor, or stays on the last tile it was over.
   if (s.placing !== null) {
@@ -104,7 +106,7 @@ function drawWorld(ctx, s, cam) {
     const at = s.hover ?? s.heldAt ?? spots[0] ?? null;
     if (at) {
       const valid = canPlace(world, at, s.placing);
-      drawUnitBody(ctx, labels, worldPos(at), s.placing, valid ? c.FACTION_COLOURS[0] : c.MIST);
+      drawUnitBody(ctx, worldPos(at), statsOfTier(s.placing), isFixed(s.placing), valid ? c.FACTION_COLOURS[0] : c.MIST);
     }
   }
 
@@ -119,8 +121,7 @@ function drawWorld(ctx, s, cam) {
   }
 
   drawBorders(ctx, world, cam);
-  drawShields(ctx, labels, world);
-  return labels;
+  drawShields(ctx, world);
 }
 
 /** A ring around a hex, in the selection colour. */
@@ -152,6 +153,7 @@ function drawTown(ctx, h, level) {
   }
 }
 
+/** A rebel base: a diamond, with its shield (defence 1) on it. */
 function drawRebelBase(ctx, h) {
   const p = worldPos(h);
   const r = HEX * 0.45;
@@ -166,10 +168,11 @@ function drawRebelBase(ctx, h) {
   ctx.strokeStyle = css(c.INK);
   ctx.lineWidth = HEX * 0.1;
   ctx.stroke();
+  drawStack(ctx, p, statRows(REBEL_BASE, c.PALE), UNIT_LAYOUT);
 }
 
-/** A unit, in its side's colour, dimmed one step on the palette once it has acted. */
-function drawUnit(ctx, labels, h, side, tier, acted) {
+/** A unit, in its side's colour, dimmed one step on the palette once it has acted. Rebels are 1/0. */
+function drawUnit(ctx, h, side, tier, acted) {
   const colour =
     side === REBELS
       ? acted
@@ -178,15 +181,20 @@ function drawUnit(ctx, labels, h, side, tier, acted) {
       : acted
         ? c.FACTION_ACTED[side]
         : c.FACTION_COLOURS[side];
-  drawUnitBody(ctx, labels, worldPos(h), tier, colour);
+  if (side === REBELS) drawUnitBody(ctx, worldPos(h), REBEL, false, colour);
+  else drawUnitBody(ctx, worldPos(h), statsOfTier(tier), isFixed(tier), colour);
+}
+
+/** The stats a tier shows: its attack, defence and upkeep. */
+function statsOfTier(tier) {
+  return { attack: attackOf(tier), defense: defenseOf(tier), upkeep: upkeepOf(tier) };
 }
 
 /**
- * A unit's sword and shield, side by side, with their numbers under them. A fixed building
- * is drawn inside a square, with smaller icons.
+ * A unit's stats as rows of icons. A fixed building is drawn inside a square, with smaller
+ * rows. Upkeep is shown in coral, the colour of upkeep on the readouts.
  */
-function drawUnitBody(ctx, labels, p, tier, colour) {
-  const building = isFixed(tier);
+function drawUnitBody(ctx, p, stats, building, colour) {
   if (building) {
     const side = HEX * 0.8;
     ctx.beginPath();
@@ -197,17 +205,38 @@ function drawUnitBody(ctx, labels, p, tier, colour) {
     ctx.lineWidth = HEX * 0.08;
     ctx.stroke();
   }
-  const size = HEX * (building ? 0.3 : 0.36);
-  const gap = HEX * (building ? 0.18 : 0.2);
-  const parts = [
-    ['attack', attackOf(tier), -gap],
-    ['defense', defenseOf(tier), gap],
+  drawStack(ctx, p, statRows(stats, colour), building ? TOWER_LAYOUT : UNIT_LAYOUT);
+}
+
+/** The three rows for a set of stats: swords, shields, and coins for upkeep. */
+function statRows(stats, colour) {
+  return [
+    { kind: 'attack', count: stats.attack, colour },
+    { kind: 'defense', count: stats.defense, colour },
+    { kind: 'upkeep', count: stats.upkeep, colour: c.CORAL },
   ];
-  for (const [kind, n, dx] of parts) {
-    const at = { x: p.x + dx, y: p.y };
-    drawIcon(ctx, kind, at.x, at.y, size, colour);
-    labels.push({ at: { x: at.x, y: at.y - size * 0.8 }, text: String(n), colour: c.WHITE, outline: true });
-  }
+}
+
+/**
+ * Stacks the rows vertically, centred on `p`, skipping any row with nothing in it: the rows
+ * that remain are centred on `p` as well.
+ */
+function drawStack(ctx, p, rows, layout) {
+  const shown = rows.filter((r) => r.count > 0);
+  const top = p.y + ((shown.length - 1) * layout.gap) / 2;
+  shown.forEach((r, i) => drawRow(ctx, { x: p.x, y: top - i * layout.gap }, r, layout));
+}
+
+/**
+ * One horizontal row of `count` icons, centred on `at`. The icons sit side by side, and are
+ * drawn closer together, overlapping, once they would run wider than `layout.width`.
+ */
+function drawRow(ctx, at, row, layout) {
+  const { size, width } = layout;
+  const n = row.count;
+  const pitch = n === 1 ? 0 : Math.max(0, Math.min(size * 1.1, (width - size) / (n - 1)));
+  const start = at.x - (pitch * (n - 1)) / 2;
+  for (let i = 0; i < n; i++) drawIcon(ctx, row.kind, start + i * pitch, at.y, size, row.colour);
 }
 
 /**
@@ -247,10 +276,11 @@ function drawBorders(ctx, world, cam) {
 }
 
 /**
- * A shield on every owned hex that something defends, showing the defence. A hex with a
- * unit or town on it keeps the shield in its upper-right corner, clear of the icons.
+ * A row of gold shields on every owned hex that something defends, one for each point of
+ * defence. A hex with a unit or town on it keeps the row in its upper-right corner, clear of
+ * the unit.
  */
-function drawShields(ctx, labels, world) {
+function drawShields(ctx, world) {
   const occupied = new Set(snapshot(world).map((u) => key(u.hex)));
   const towns = new Set(world.query('HexPos', 'Town').map((id) => key(world.get(id, 'HexPos').hex)));
   for (const id of world.query('HexPos', 'Owner')) {
@@ -262,9 +292,7 @@ function drawShields(ctx, labels, world) {
     const p = worldPos(h);
     const busy = occupied.has(key(h)) || towns.has(key(h));
     const at = busy ? { x: p.x + HEX * 0.42, y: p.y + HEX * 0.42 } : p;
-    const size = HEX * 0.34;
-    drawIcon(ctx, 'defense', at.x, at.y, size, c.GOLD);
-    labels.push({ at: { x: at.x, y: at.y - size * 0.05 }, text: String(power), colour: c.INK, outline: false });
+    drawRow(ctx, at, { kind: 'defense', count: power, colour: c.GOLD }, { size: HEX * 0.3, width: HEX * 0.6 });
   }
 }
 
@@ -282,23 +310,5 @@ function drawCoinLabels(ctx, s, cam) {
         ctx.fillText('+1', sp.x, sp.y);
       }
     }
-  }
-}
-
-/** The numbers over the icons, in screen pixels, so they stay readable at any zoom. */
-function drawNumbers(ctx, cam, labels) {
-  ctx.font = 'bold 11px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 3;
-  for (const l of labels) {
-    const sp = toScreen(cam, l.at);
-    if (l.outline) {
-      ctx.strokeStyle = css(c.INK);
-      ctx.strokeText(l.text, sp.x, sp.y);
-    }
-    ctx.fillStyle = css(l.colour);
-    ctx.fillText(l.text, sp.x, sp.y);
   }
 }
