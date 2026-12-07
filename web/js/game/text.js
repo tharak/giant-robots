@@ -35,7 +35,7 @@ export function explain(e) {
     case 'NoMove':
       return "it's already there";
     case 'Water':
-      return "units can't enter water, forest or swamp";
+      return 'units can only enter flat land (level 0)';
     case 'NotInProvince':
       return "that unit isn't inside a province";
     case 'OtherProvince':
@@ -63,9 +63,10 @@ export function explain(e) {
   }
 }
 
-function terrainName(world, h) {
+/** A tile's level, from -1 (a depression) to 1 (elevation). */
+function levelName(world, h) {
   const tile = territory.tileEntity(world, h);
-  return tile === undefined ? 'unknown' : world.get(tile, 'TileTerrain').terrain;
+  return tile === undefined ? 'unknown' : `level ${world.get(tile, 'TileTerrain').level}`;
 }
 
 /** One line about the hex under the cursor. */
@@ -75,7 +76,7 @@ function tileLine(world, h) {
   const town = territory.isTown(world, h) ? ', town' : '';
   const tile = territory.tileEntity(world, h);
   const base = tile !== undefined && world.has(tile, 'RebelBase') ? `, rebel base with ${world.get(tile, 'RebelBase').coins} coins` : '';
-  return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${town}${base}, ${ownerText}`;
+  return `Hex ${h.q},${h.r}: ${levelName(world, h)}${town}${base}, ${ownerText}`;
 }
 
 /** Your money across all provinces. */

@@ -8,7 +8,7 @@ import { finance, header, panel, log, outcomeLabel } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
-import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE } from './game/geometry.js';
+import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
 import {
   newSession,
   mapSize,
@@ -85,7 +85,7 @@ function startBattle() {
 
 /**
  * Fits the whole map to the screen. The first fit starts the map at that zoom; after that a
- * resize keeps the zoom, but never zooms out past the fit. Fitting is the furthest out the view goes.
+ * resize keeps the zoom.
  */
 function fitView() {
   const W = canvas.clientWidth;
@@ -98,9 +98,9 @@ function fitView() {
   s.scale = first ? fit : clampZoom(s.scale);
 }
 
-/** Keeps a zoom between the closest view and the fit. */
+/** Keeps a zoom between the closest view (1.67x) and the furthest out (0.75x). */
 function clampZoom(scale) {
-  return Math.min(s.fit ?? Infinity, Math.max(MIN_VIEW_SCALE, scale));
+  return Math.min(MAX_VIEW_SCALE, Math.max(MIN_VIEW_SCALE, scale));
 }
 
 /** Paints the battle screen when anything has changed. */

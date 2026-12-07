@@ -15,20 +15,22 @@ import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as economy from './economy.js';
 import { REBELS } from './constants.js';
+import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL, SWAMP_LEVEL } from '../map/mapgen.js';
 
 /** Sample maps are small so each one fits on screen. */
 export const SAMPLE_COLS = 9;
 export const SAMPLE_ROWS = 7;
 
 const TIER_GLYPH = { villager: 'v', pikeman: 'p', knight: 'k', hero: 'h', tower: 't' };
-const TERRAIN_GLYPH = { water: '~', forest: 'f', swamp: 's' };
+/** The glyph of a tile that is not flat land: -1 is water, 1 is forest, -0.5 is swamp. */
+const LEVEL_GLYPH = { [WATER_LEVEL]: '~', [FOREST_LEVEL]: 'f', [SWAMP_LEVEL]: 's' };
 
 /** A world of plain land, with no owners, towns or units. */
 export function blankWorld(seed = 1) {
   const tiles = [];
   for (let r = 0; r < SAMPLE_ROWS; r++) {
     for (let c = 0; c < SAMPLE_COLS; c++) {
-      tiles.push({ hex: fromOffset(c, r), biome: 'plains', terrain: 'land', region: 0 });
+      tiles.push({ hex: fromOffset(c, r), biome: 'plains', level: LAND_LEVEL, region: 0 });
     }
   }
   return openWorld(tiles, seed);
@@ -41,8 +43,8 @@ const tileOf = (w, p) => territory.tileEntity(w, H(p));
 function own(w, p, owner) {
   territory.setOwner(w, H(p), owner);
 }
-function water(w, p, terrain = 'water') {
-  w.get(tileOf(w, p), 'TileTerrain').terrain = terrain;
+function water(w, p, level = WATER_LEVEL) {
+  w.get(tileOf(w, p), 'TileTerrain').level = level;
 }
 function town(w, p, owner, coins) {
   own(w, p, owner);
@@ -93,9 +95,9 @@ export function render(w) {
     for (let c = 0; c < SAMPLE_COLS; c++) {
       const h = H([c, r]);
       const tile = territory.tileEntity(w, h);
-      const terrain = w.get(tile, 'TileTerrain').terrain;
+      const level = w.get(tile, 'TileTerrain').level;
       const owner = territory.ownerAt(w, h);
-      const first = terrain in TERRAIN_GLYPH ? TERRAIN_GLYPH[terrain] : owner === null ? '.' : String(owner);
+      const first = level in LEVEL_GLYPH ? LEVEL_GLYPH[level] : owner === null ? '.' : String(owner);
       const second = w.has(tile, 'Town') ? 'T' : w.has(tile, 'RebelBase') ? 'B' : ' ';
       const u = unitsAt(w, [c, r])[0];
       const third = u ? (u.side === REBELS ? 'R' : String(u.side)) : ' ';
@@ -670,8 +672,8 @@ export const EXAMPLES = [
     setup(w) {
       town(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
-      water(w, [3, 3], 'water');
-      water(w, [3, 2], 'forest');
+      water(w, [3, 3], WATER_LEVEL);
+      water(w, [3, 2], FOREST_LEVEL);
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {

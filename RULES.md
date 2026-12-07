@@ -18,8 +18,8 @@ not a faction. They have no towns, no turn, and no regard.
 
 - The map is 24 by 16 hexes and comes from a seed. The same seed gives the same
   map. Press R on the menu for a new seed.
-- Hexes are land or water. Forest and swamp patches are also not land, so they
-  work like water (see Terrain).
+- Every hex is the same ground with a level from -1 to 1 (see Terrain). Only
+  level 0 is land that units can enter.
 - Three large land regions, spread across the map, are the home regions.
 - Each faction starts with:
   - every land hex in its home region,
@@ -198,8 +198,12 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 
 ## Terrain
 
-- **Water** and **swamp and forest patches** are not land. They can't be
-  owned, moved onto or conquered. A refusal shows as "Water".
+- There is one kind of ground, with a **level** from -1 to 1. -1 is a
+  depression (water), 0 is flat land, and 1 is elevation (forest). Swamp is a
+  shallow depression at -0.5.
+- Only level 0 is land. A tile that is not level 0 can't be owned, moved onto or
+  conquered. A refusal shows as "Water".
+- On the map a depression is shaded dark inside its edge, and elevation pale.
 
 ## Notes on the README
 
@@ -217,7 +221,7 @@ commands. Tests are in `web/tests/`.
 ### Data model
 
 `web/js/ecs/world.js` is a small entity-component store. Every hex is an entity
-with `HexPos`, `TileTerrain` and `Owner` (0, 1, 2, or `null` for neutral). A hex
+with `HexPos`, `TileTerrain` (its `level`) and `Owner` (0, 1, 2, or `null` for neutral). A hex
 holding a town also has `Town` (`coins`), and a hex with a rebel base has
 `RebelBase` (`coins`). A unit is an entity with `Side`, `HexPos`, `Unit` (`tier`)
 and `Acted`. Side number 3 is the rebels
@@ -344,7 +348,7 @@ conquers.
 ### Map and setup
 
 `map/mapgen.js` generates a Voronoi map (`map/voronoi.js`) of 24 regions. Each
-region gets a biome, and `terrainOf` gives each hex water, land, forest or swamp.
+region gets a biome, and `levelOf` gives each hex its level.
 `sim/scenario.js` `skirmish` picks the home regions with `homeRegions`. It takes
 regions with at least 8 land hexes. The leftmost and rightmost by centre become
 two of them, and the third is the one furthest from both centres. The town goes

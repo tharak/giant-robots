@@ -21,7 +21,7 @@ export function setOwner(world, h, owner) {
 
 export function isLand(world, h) {
   const tile = tileEntity(world, h);
-  return tile !== undefined && isOpen(world.get(tile, 'TileTerrain').terrain);
+  return tile !== undefined && isOpen(world.get(tile, 'TileTerrain').level);
 }
 
 export function isTown(world, h) {
@@ -112,7 +112,7 @@ export function dissolveOrphans(world) {
 export function homeRegions(map) {
   const regions = new Map();
   for (const t of map.tiles) {
-    if (!isOpen(t.terrain)) continue;
+    if (!isOpen(t.level)) continue;
     if (!regions.has(t.region)) regions.set(t.region, []);
     regions.get(t.region).push(t.hex);
   }
@@ -154,7 +154,7 @@ function distance2(a, b) {
 
 /** The land hex of `region` nearest its centre: where a town goes. */
 export function regionCentreHex(map, region) {
-  const hexes = map.tiles.filter((t) => t.region === region && isOpen(t.terrain)).map((t) => t.hex);
+  const hexes = map.tiles.filter((t) => t.region === region && isOpen(t.level)).map((t) => t.hex);
   let x = 0;
   let y = 0;
   for (const h of hexes) {

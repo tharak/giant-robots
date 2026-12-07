@@ -72,7 +72,7 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/ecs/world.js`: the entity component system. Entities are numbers,
   components are plain objects keyed by name, and resources are singletons.
 - `web/js/map/`: the map. `voronoi.js` makes the land from relaxed Voronoi
-  regions; `mapgen.js` assigns terrain and obstacles from a seed.
+  regions; `mapgen.js` assigns each hex a level from a seed.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
   income and rebellion, `territory.js` provinces, `ai.js` the rival,

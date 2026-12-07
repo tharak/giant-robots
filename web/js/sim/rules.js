@@ -16,6 +16,7 @@ export function snapshot(world) {
     hex: world.get(id, 'HexPos').hex,
     side: world.get(id, 'Side').side,
     tier: world.get(id, 'Unit').tier,
+    moveRange: world.get(id, 'Unit').moveRange,
     acted: world.get(id, 'Acted').acted,
   }));
 }
@@ -127,7 +128,7 @@ function setPosition(world, unit, to) {
 
 /** Spawns a unit of `tier` for `side` on `h`. `acted` says whether it starts already done for the turn. */
 export function spawnUnit(world, side, h, tier, acted) {
-  return world.spawn({ Side: { side }, HexPos: { hex: h }, Unit: { tier }, Acted: { acted } });
+  return world.spawn({ Side: { side }, HexPos: { hex: h }, Unit: { tier, moveRange: [0] }, Acted: { acted } });
 }
 
 /** Takes coins from the towns in order, up to `amount`. */

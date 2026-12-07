@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 import { hex, distance, fromOffset, toPixel, fromPixel, within, findPath, neighbors, sameHex } from '../js/core/hex.js';
 import { ParkMiller, Mulberry32 } from '../js/core/rng.js';
-import { generate, HEX_SIZE, isOpen } from '../js/map/mapgen.js';
+import { generate, HEX_SIZE, isOpen, WATER_LEVEL } from '../js/map/mapgen.js';
 import { LADDER, TIERS, attackOf, defenseOf, priceOf, upkeepOf, nextTier, isFixed } from '../js/sim/tier.js';
 import { World } from '../js/ecs/world.js';
 
@@ -68,7 +68,7 @@ test('the same seed makes the same map, and different seeds differ', () => {
 test('most seeds give at least a third of the map as open land', () => {
   for (let seed = 1; seed <= 12; seed++) {
     const m = generate(seed, 24, 16);
-    const land = m.tiles.filter((t) => isOpen(t.terrain)).length;
+    const land = m.tiles.filter((t) => isOpen(t.level)).length;
     assert.ok(land * 3 > m.tiles.length, `seed ${seed}: open ${land} of ${m.tiles.length}`);
   }
 });
@@ -76,10 +76,10 @@ test('most seeds give at least a third of the map as open land', () => {
 test('a map is an island with land inside', () => {
   const m = generate(99, 24, 16);
   assert.equal(m.tiles.length, 24 * 16);
-  const land = m.tiles.filter((t) => isOpen(t.terrain)).length;
+  const land = m.tiles.filter((t) => isOpen(t.level)).length;
   assert.ok(land > m.tiles.length / 3, `too little open land: ${land}`);
   assert.ok(land < m.tiles.length, 'no water at all');
-  assert.ok(m.tiles.some((t) => t.terrain === 'water'));
+  assert.ok(m.tiles.some((t) => t.level === WATER_LEVEL));
 });
 
 test('each unit step has more attack and defence, and costs more', () => {

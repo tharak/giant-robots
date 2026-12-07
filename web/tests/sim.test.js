@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { generate } from '../js/map/mapgen.js';
+import { generate, WATER_LEVEL } from '../js/map/mapgen.js';
 import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { snapshot, spawnUnit, protectionAt, canConquer } from '../js/sim/rules.js';
@@ -192,7 +192,7 @@ test('rival games finish', () => {
 test('water is never taken', () => {
   const world = emptyWorld();
   const map = generate(3, 24, 16);
-  const water = map.tiles.find((t) => t.terrain === 'water');
+  const water = map.tiles.find((t) => t.level === WATER_LEVEL);
   const [home] = landPair(world);
   town(world, home, 0, 0);
   const u = unit(world, 0, home, 'hero');

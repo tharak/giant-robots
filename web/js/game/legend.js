@@ -14,10 +14,11 @@ export const LEGEND = [
   {
     title: 'Terrain',
     rows: [
-      { colour: c.LAND, label: 'Land' },
-      { colour: c.WATER, label: 'Water (no unit can enter)' },
-      { colour: c.FOREST, label: 'Forest (no unit can enter)' },
-      { colour: c.SWAMP, label: 'Swamp (no unit can enter)' },
+      { colour: c.WATER, label: 'Level -1: depression (water colour)' },
+      { colour: c.LAND, label: 'Level 0: flat land, the only ground units enter' },
+      { colour: c.FOREST, label: 'Level 1: elevation (forest colour)' },
+      { colour: c.INK, label: 'Dark edge: a depression' },
+      { colour: c.PALE, label: 'Pale edge: elevation' },
     ],
   },
   {

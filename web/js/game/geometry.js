@@ -17,6 +17,8 @@ export const BASE_VIEW_SCALE = 1.0;
 /** Camera scale at the start: the base scale at the starting zoom. */
 export const DEFAULT_VIEW_SCALE = BASE_VIEW_SCALE / START_ZOOM;
 export const MIN_VIEW_SCALE = 0.6;
+/** The furthest out the view goes: 0.75x. */
+export const MAX_VIEW_SCALE = BASE_VIEW_SCALE / 0.75;
 
 /** How far each hex corner is rounded off, as a share of the hex's circumradius. */
 export const HEX_CORNER = 0.3;
