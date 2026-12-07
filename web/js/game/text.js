@@ -103,10 +103,7 @@ export function header(s) {
   if (s.outcome !== 'ongoing') whose = outcomeLabel(s.outcome);
   else if (turn.side === 0) whose = 'Your turn';
   else whose = `Faction ${turn.side} is playing`;
-  const controls =
-    'Unit: click it, then a lit hex to move, merge or conquer (any other click deselects)\n' +
-    'Buy: press 1 to 4 for a unit (bigger numbers each time), 5 for a Tower, then click a ringed tile\n' +
-    'E end turn  Esc clear  right click: undo or cancel a buy  Replay  scroll/+/- zoom';
+  const controls = 'E end turn  Esc clear  right click: undo or cancel a buy  Replay  scroll/+/- zoom';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 

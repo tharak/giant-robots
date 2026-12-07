@@ -8,9 +8,10 @@ import { finance, header, panel, log, outcomeLabel } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
-import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
+import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE } from './game/geometry.js';
 import {
   newSession,
+  mapSize,
   playerTurn,
   aiStep,
   checkOutcome,
@@ -82,8 +83,29 @@ function startBattle() {
   setScreen('battle');
 }
 
+/**
+ * Fits the whole map to the screen. The first fit starts the map at that zoom; after that a
+ * resize keeps the zoom, but never zooms out past the fit. Fitting is the furthest out the view goes.
+ */
+function fitView() {
+  const W = canvas.clientWidth;
+  const H = canvas.clientHeight;
+  if (W === 0 || H === 0) return;
+  const size = mapSize(s.world);
+  const fit = Math.max(size.w / W, size.h / H);
+  const first = s.fit === null;
+  s.fit = fit;
+  s.scale = first ? fit : clampZoom(s.scale);
+}
+
+/** Keeps a zoom between the closest view and the fit. */
+function clampZoom(scale) {
+  return Math.min(s.fit ?? Infinity, Math.max(MIN_VIEW_SCALE, scale));
+}
+
 /** Paints the battle screen when anything has changed. */
 function render() {
+  fitView();
   s.dirty = false;
   drawMap(canvas, s);
   el('header').textContent = header(s);
@@ -167,7 +189,7 @@ canvas.addEventListener(
   'wheel',
   (event) => {
     event.preventDefault();
-    s.scale = Math.min(MAX_VIEW_SCALE, Math.max(MIN_VIEW_SCALE, s.scale * Math.exp(event.deltaY * 0.001)));
+    s.scale = clampZoom(s.scale * Math.exp(event.deltaY * 0.001));
     s.dirty = true;
   },
   { passive: false },
@@ -191,8 +213,8 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   // Zoom works at any time.
-  if (event.code === 'Equal') s.scale = Math.max(MIN_VIEW_SCALE, s.scale * 0.9);
-  if (event.code === 'Minus') s.scale = Math.min(MAX_VIEW_SCALE, s.scale / 0.9);
+  if (event.code === 'Equal') s.scale = clampZoom(s.scale * 0.9);
+  if (event.code === 'Minus') s.scale = clampZoom(s.scale / 0.9);
   if (event.code === 'Equal' || event.code === 'Minus') s.dirty = true;
   if (!playerTurn(s)) return;
   if (event.code === 'KeyE') endTurn(s);

@@ -30,11 +30,31 @@ export function newSession(seed) {
     hover: null,
     heldAt: null,
     scale: DEFAULT_VIEW_SCALE,
+    fit: null,
     message: '',
     dirty: true,
     aiClock: 0,
     mapCenter: mapCentre(world),
     outcome: 'ongoing',
+  };
+}
+
+/**
+ * The size of the whole map in world units, with a margin of one hex on each side: the width
+ * and height a view needs to show all of it.
+ */
+export function mapSize(world) {
+  let lo = { x: Infinity, y: Infinity };
+  let hi = { x: -Infinity, y: -Infinity };
+  for (const id of world.query('HexPos')) {
+    const p = toPixel(world.get(id, 'HexPos').hex, HEX_SIZE);
+    lo = { x: Math.min(lo.x, p.x), y: Math.min(lo.y, p.y) };
+    hi = { x: Math.max(hi.x, p.x), y: Math.max(hi.y, p.y) };
+  }
+  const hex = HEX_SIZE * ZOOM;
+  return {
+    w: (hi.x - lo.x) * ZOOM + Math.sqrt(3) * hex,
+    h: (hi.y - lo.y) * ZOOM + 2 * hex,
   };
 }
 
