@@ -1,20 +1,15 @@
-// The map legend: what each colour on the battle map stands for. The swatches are read from
-// the same colours the map is drawn with, so the legend cannot drift from the picture.
+// The map legend: what each colour and icon on the battle map stands for. The swatches are
+// read from the same colours the map is drawn with, so the legend cannot drift from the picture.
 
 import * as c from './colours.js';
 import { css } from './colours.js';
-import { LADDER, TIERS } from '../sim/tier.js';
+import { iconSvg } from './icons.js';
 
-/** One row per unit tier, in the ladder's order, shaded in the owner's colour. */
-const UNIT_ROWS = [
-  ...LADDER.map((t) => ({
-    colour: c.FACTION_COLOURS[0],
-    label: `${TIERS[t].name}: ${TIERS[t].strength} chevron${TIERS[t].strength === 1 ? '' : 's'}`,
-  })),
-  { colour: c.FACTION_COLOURS[0], label: 'Tower: square, 2 chevrons (fixed)' },
-];
-
-/** Each group is a heading and the swatches under it, in the order they appear on screen. */
+/**
+ * Each group is a heading and the rows under it, in the order they appear on screen. A row
+ * has a `colour` and either a `label`, shown beside a colour swatch, or an `icon` ('attack' or
+ * 'defense') drawn in that colour.
+ */
 export const LEGEND = [
   {
     title: 'Terrain',
@@ -37,12 +32,15 @@ export const LEGEND = [
   {
     title: 'Units and buildings',
     rows: [
-      ...UNIT_ROWS,
+      { colour: c.FACTION_COLOURS[0], label: 'Your unit (1/1 up to 4/4)' },
       { colour: c.FACTION_ACTED[0], label: 'Your unit that has acted (dimmed)' },
+      { icon: 'attack', colour: c.PALE, label: 'Sword: attack, the number beside it' },
+      { icon: 'defense', colour: c.PALE, label: 'Shield: defence, the number beside it' },
+      { colour: c.INK, label: 'Square: tower (0 attack, 2 defence)' },
       { colour: c.REBEL, label: 'Rebel, or rebel base (diamond)' },
       { colour: c.REBEL_ACTED, label: 'Rebel that has acted' },
-      { colour: c.PALE, label: 'Town (dots: upkeep level)' },
-      { colour: c.GOLD, label: 'Shield: defence, one chevron each' },
+      { colour: c.PALE, label: 'Town (dots: upkeep level, 1 defence)' },
+      { icon: 'defense', colour: c.GOLD, label: 'Gold shield: defence of an empty tile' },
     ],
   },
   {
@@ -56,7 +54,7 @@ export const LEGEND = [
   },
 ];
 
-/** Fills `root` with the legend, one heading and its swatches per group. */
+/** Fills `root` with the legend, one heading and its rows per group. */
 export function renderLegend(root) {
   root.replaceChildren();
   for (const group of LEGEND) {
@@ -67,13 +65,18 @@ export function renderLegend(root) {
     for (const row of group.rows) {
       const line = document.createElement('div');
       line.className = 'legend-row';
-      const swatch = document.createElement('span');
-      swatch.className = 'legend-swatch';
-      swatch.style.background = css(row.colour);
+      const mark = row.icon ? iconSvg(row.icon, row.colour, 14) : swatch(row.colour);
       const label = document.createElement('span');
       label.textContent = row.label;
-      line.append(swatch, label);
+      line.append(mark, label);
       root.append(line);
     }
   }
+}
+
+function swatch(colour) {
+  const el = document.createElement('span');
+  el.className = 'legend-swatch';
+  el.style.background = css(colour);
+  return el;
 }

@@ -13,8 +13,8 @@ export const REBELS = 3;
 /** Rounds before a game is a draw. */
 export const MAX_ROUNDS = 40;
 
-/** Strength a town adds to the tile it stands on and the tiles beside it. */
-export const TOWN_STRENGTH = 1;
+/** Defence a town adds to the tile it stands on and the tiles beside it. */
+export const TOWN_DEFENSE = 1;
 
 /** Where every pair of factions starts, and the most regard can reach. */
 export const START_REGARD = 100;

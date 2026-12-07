@@ -634,9 +634,9 @@ The base on (4,3) has 9 coins. It spawns one rebel, spending 3, and keeps 6.
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Conquest and protection: A unit conquers when its strength beats the protection
+## Conquest and protection: A unit conquers when its attack beats the protection
 
-The rival pikeman on (3,3) gives protection 2. Your knight has strength 3, so it takes the tile and the pikeman dies.
+The rival pikeman on (3,3) gives protection 2. Your knight has attack 3, so it takes the tile and the pikeman dies.
 
 **Before**
 
@@ -664,9 +664,9 @@ The rival pikeman on (3,3) gives protection 2. Your knight has strength 3, so it
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Conquest and protection: Equal strength does not conquer
+## Conquest and protection: Equal attack does not conquer
 
-The rival pikeman on (3,3) gives protection 2. Your pikeman also has strength 2, which is not greater, so it is refused as Protected.
+The rival pikeman on (3,3) gives protection 2. Your pikeman also has attack 2, which is not greater, so it is refused as Protected.
 
 **Before**
 
@@ -696,7 +696,7 @@ The rival pikeman on (3,3) gives protection 2. Your pikeman also has strength 2,
 
 ## Conquest and protection: A town protects the tiles beside it
 
-The rival town on (4,3) gives its neighbour (3,3) protection 1. A villager has strength 1, so it is refused.
+The rival town on (4,3) gives its neighbour (3,3) protection 1. A villager has attack 1, so it is refused.
 
 **Before**
 
@@ -726,7 +726,7 @@ The rival town on (4,3) gives its neighbour (3,3) protection 1. A villager has s
 
 ## Conquest and protection: A tower protects the tiles beside it
 
-The rival tower on (4,3) has strength 2 and protects (3,3). A pikeman has strength 2, which is not greater, so it is refused.
+The rival tower on (4,3) has defence 2 and protects (3,3). A pikeman has attack 2, which is not greater, so it is refused.
 
 **Before**
 

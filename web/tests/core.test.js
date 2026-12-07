@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { hex, distance, fromOffset, toPixel, fromPixel, within, findPath, neighbors, sameHex } from '../js/core/hex.js';
 import { ParkMiller, Mulberry32 } from '../js/core/rng.js';
 import { generate, HEX_SIZE, isOpen } from '../js/map/mapgen.js';
-import { LADDER, TIERS, strengthOf, priceOf, upkeepOf, nextTier, isFixed } from '../js/sim/tier.js';
+import { LADDER, TIERS, attackOf, defenseOf, priceOf, upkeepOf, nextTier, isFixed } from '../js/sim/tier.js';
 import { World } from '../js/ecs/world.js';
 
 test('rings around a hex grow by six per step', () => {
@@ -82,21 +82,23 @@ test('a map is an island with land inside', () => {
   assert.ok(m.tiles.some((t) => t.terrain === 'water'));
 });
 
-test('each tier is stronger and costlier than the last', () => {
+test('each unit step has more attack and defence, and costs more', () => {
   for (let i = 1; i < LADDER.length; i++) {
     const lo = LADDER[i - 1];
     const hi = LADDER[i];
-    assert.ok(strengthOf(hi) > strengthOf(lo));
+    assert.ok(attackOf(hi) > attackOf(lo));
+    assert.ok(defenseOf(hi) > defenseOf(lo));
     assert.ok(priceOf(hi) > priceOf(lo));
     assert.ok(upkeepOf(hi) > upkeepOf(lo));
   }
 });
 
-test('a tower is fixed, never merges and defends like a pikeman', () => {
+test('a tower is fixed, never merges, cannot attack and defends with 2', () => {
   assert.ok(isFixed('tower'));
   assert.ok(!isFixed('hero'));
   assert.equal(nextTier('tower'), null);
-  assert.equal(strengthOf('tower'), strengthOf('pikeman'));
+  assert.equal(attackOf('tower'), 0);
+  assert.equal(defenseOf('tower'), 2);
   assert.deepEqual([priceOf('tower'), upkeepOf('tower')], [20, 2]);
 });
 
@@ -104,7 +106,9 @@ test('merging stops at the hero', () => {
   assert.equal(nextTier('villager'), 'pikeman');
   assert.equal(nextTier('knight'), 'hero');
   assert.equal(nextTier('hero'), null);
-  assert.equal(TIERS.hero.strength, 4);
+  assert.deepEqual([TIERS.villager.attack, TIERS.villager.defense], [1, 1]);
+  assert.deepEqual([TIERS.pikeman.attack, TIERS.pikeman.defense], [2, 2]);
+  assert.deepEqual([TIERS.hero.attack, TIERS.hero.defense], [4, 4]);
 });
 
 test('a world keeps components per entity and queries in creation order', () => {

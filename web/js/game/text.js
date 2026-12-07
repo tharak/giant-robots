@@ -4,7 +4,7 @@
 import { sameHex } from '../core/hex.js';
 import { snapshot } from '../sim/rules.js';
 import { FACTIONS } from '../sim/constants.js';
-import { ALL_TIERS, tierName, priceOf, upkeepOf, strengthOf, isFixed } from '../sim/tier.js';
+import { ALL_TIERS, tierName, priceOf, upkeepOf, attackOf, defenseOf, isFixed } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 import { reachTargets, bestTreasury, baseUpkeep } from './targets.js';
@@ -105,7 +105,7 @@ export function header(s) {
   else whose = `Faction ${turn.side} is playing`;
   const controls =
     'Unit: click it, then a lit hex to move, merge or conquer (any other click deselects)\n' +
-    'Buy: press 1 Villager, 2 Pikeman, 3 Knight, 4 Hero or 5 Tower, then click a ringed tile to place it\n' +
+    'Buy: press 1 to 4 for a unit (bigger numbers each time), 5 for a Tower, then click a ringed tile\n' +
     'E end turn  Esc clear  right click: undo or cancel a buy  Replay  scroll/+/- zoom';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
@@ -115,10 +115,15 @@ function weakestTaker(world, h) {
   let best = null;
   for (const u of snapshot(world).filter((x) => x.side === 0 && !x.acted)) {
     if (!reachTargets(world, u.entity).some((t) => sameHex(t, h))) continue;
-    const key = [strengthOf(u.tier), TIER_ORDER.indexOf(u.tier)];
+    const key = [attackOf(u.tier), TIER_ORDER.indexOf(u.tier)];
     if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && key[1] < best.key[1])) best = { key, tier: u.tier };
   }
-  return best ? `Weakest unit that can take it: ${tierName(best.tier)}` : "No unit of yours can take it this turn";
+  return best ? `Weakest unit that can take it: ${unitText(best.tier)}` : "No unit of yours can take it this turn";
+}
+
+/** A unit's name and numbers, such as "Unit 2/2" or "Tower 0/2" (attack/defence). */
+export function unitText(tier) {
+  return `${tierName(tier)} ${attackOf(tier)}/${defenseOf(tier)}`;
 }
 
 /** The buy list, shown at the bottom of the map. */
@@ -128,7 +133,7 @@ export function buyList(s) {
   ALL_TIERS.forEach((tier, i) => {
     const note = affordable < priceOf(tier) ? '  (not enough coins)' : '';
     const mark = s.placing === tier ? '>' : ' ';
-    lines.push(`${mark}${i + 1} ${tierName(tier)}: ${priceOf(tier)} coins, upkeep ${upkeepOf(tier)}/turn${note}`);
+    lines.push(`${mark}${i + 1} ${unitText(tier)}: ${priceOf(tier)} coins, upkeep ${upkeepOf(tier)}/turn${note}`);
   });
   return lines.join('\n');
 }
@@ -146,8 +151,8 @@ export function panel(s) {
   if (s.selected !== null) {
     const u = snapshot(world).find((x) => x.entity === s.selected);
     if (u) {
-      lines.push(`${tierName(u.tier)} (yours)`);
-      lines.push(`Strength ${strengthOf(u.tier)}  Upkeep ${upkeepOf(u.tier)}/turn`);
+      lines.push(`${unitText(u.tier)} (yours)`);
+      lines.push(`Attack ${attackOf(u.tier)}  Defense ${defenseOf(u.tier)}  Upkeep ${upkeepOf(u.tier)}/turn`);
       if (isFixed(u.tier)) lines.push('Fixed: it defends the tiles beside it');
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       const p = territory.provinceOf(world, u.hex);
@@ -210,7 +215,7 @@ function eventLine(e) {
     case 'Moved':
       return `A unit moves to ${e.to.q},${e.to.r}`;
     case 'Merged':
-      return `Units merge into a ${tierName(e.tier)} at ${e.hex.q},${e.hex.r}`;
+      return `Units merge into a ${unitText(e.tier)} at ${e.hex.q},${e.hex.r}`;
     case 'Conquered':
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'TownCaptured':
@@ -218,7 +223,7 @@ function eventLine(e) {
     case 'Defeated':
       return `A unit is defeated at ${e.hex.q},${e.hex.r}`;
     case 'Bought':
-      return `A ${tierName(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
+      return `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
     case 'Minted':
       return `A rebel makes a coin at ${e.hex.q},${e.hex.r}`;
     case 'Rebelled': {

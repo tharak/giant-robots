@@ -530,8 +530,8 @@ export const EXAMPLES = [
   {
     id: 'strength-beats-protection',
     rule: 'Conquest and protection',
-    title: 'A unit conquers when its strength beats the protection',
-    expect: 'The rival pikeman on (3,3) gives protection 2. Your knight has strength 3, so it takes the tile and the pikeman dies.',
+    title: 'A unit conquers when its attack beats the protection',
+    expect: 'The rival pikeman on (3,3) gives protection 2. Your knight has attack 3, so it takes the tile and the pikeman dies.',
     setup(w) {
       town(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -550,8 +550,8 @@ export const EXAMPLES = [
   {
     id: 'equal-protection-refused',
     rule: 'Conquest and protection',
-    title: 'Equal strength does not conquer',
-    expect: 'The rival pikeman on (3,3) gives protection 2. Your pikeman also has strength 2, which is not greater, so it is refused as Protected.',
+    title: 'Equal attack does not conquer',
+    expect: 'The rival pikeman on (3,3) gives protection 2. Your pikeman also has attack 2, which is not greater, so it is refused as Protected.',
     setup(w) {
       town(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -570,7 +570,7 @@ export const EXAMPLES = [
     id: 'town-protects',
     rule: 'Conquest and protection',
     title: 'A town protects the tiles beside it',
-    expect: 'The rival town on (4,3) gives its neighbour (3,3) protection 1. A villager has strength 1, so it is refused.',
+    expect: 'The rival town on (4,3) gives its neighbour (3,3) protection 1. A villager has attack 1, so it is refused.',
     setup(w) {
       town(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -589,7 +589,7 @@ export const EXAMPLES = [
     id: 'tower-protects',
     rule: 'Conquest and protection',
     title: 'A tower protects the tiles beside it',
-    expect: 'The rival tower on (4,3) has strength 2 and protects (3,3). A pikeman has strength 2, which is not greater, so it is refused.',
+    expect: 'The rival tower on (4,3) has defence 2 and protects (3,3). A pikeman has attack 2, which is not greater, so it is refused.',
     setup(w) {
       town(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);

@@ -1,21 +1,23 @@
 // Drawing the map on a canvas. Everything is drawn in world units through one transform,
-// so the hexes, units and rings scale together. Only the coin labels are drawn in screen
-// pixels, so they stay readable at any zoom.
+// so the hexes, units and rings scale together. Only the numbers and coin labels are drawn
+// in screen pixels, so they stay readable at any zoom.
 //
-// Units are drawn as chevrons, one for each point of strength: a villager has one, a hero
-// four. A tower is a square with its chevrons inside it. Towns are pale discs with one dot
-// for each level of upkeep, and rebel bases are rebel-coloured diamonds.
+// A unit is drawn as a sword (its attack) and a shield (its defence), each with its number
+// under it. A tower is a square with its icons inside it. Towns are pale discs with one dot
+// for each level of upkeep, and rebel bases are rebel-coloured diamonds. A tile with no unit
+// on it, but with something defending it, shows a shield with the defence number.
 
 import { key, neighbors } from '../core/hex.js';
 import { FACTIONS, REBELS } from '../sim/constants.js';
 import { snapshot, protectionAt } from '../sim/rules.js';
-import { strengthOf, isFixed } from '../sim/tier.js';
+import { attackOf, defenseOf, isFixed } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
 import { reachTargets, placementSpots, canPlace } from './targets.js';
 import { townLevel } from './text.js';
 import { playerTurn } from './session.js';
 import * as c from './colours.js';
 import { css } from './colours.js';
+import { drawIcon } from './icons.js';
 import { HEX_SIZE, ZOOM, roundedHex, worldPos, camera, toScreen, ARC_POINTS } from './geometry.js';
 
 const HEX = HEX_SIZE * ZOOM;
@@ -40,14 +42,17 @@ export function drawMap(canvas, s) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  drawWorld(ctx, s, cam);
+  const labels = drawWorld(ctx, s, cam);
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawCoinLabels(ctx, s, cam);
+  drawNumbers(ctx, cam, labels);
 }
 
+/** Draws the map in world units. Returns the numbers to print on screen over it. */
 function drawWorld(ctx, s, cam) {
   const world = s.world;
+  const labels = [];
   const shape = roundedHex(HEX * 0.97);
   const hexPath = (h) => {
     const p = worldPos(h);
@@ -89,9 +94,9 @@ function drawWorld(ctx, s, cam) {
   for (const id of world.query('HexPos', 'Town')) drawTown(ctx, world.get(id, 'HexPos').hex, townLevel(world, world.get(id, 'HexPos').hex));
   for (const id of world.query('HexPos', 'RebelBase')) drawRebelBase(ctx, world.get(id, 'HexPos').hex);
 
-  // Every unit, as chevrons in its side's colour.
+  // Every unit, as its sword and shield in its side's colour.
   const units = snapshot(world);
-  for (const u of units) drawUnit(ctx, u.hex, u.side, u.tier, u.acted);
+  for (const u of units) drawUnit(ctx, labels, u.hex, u.side, u.tier, u.acted);
 
   // A bought unit being placed: it follows the cursor, or stays on the last tile it was over.
   if (s.placing !== null) {
@@ -99,7 +104,7 @@ function drawWorld(ctx, s, cam) {
     const at = s.hover ?? s.heldAt ?? spots[0] ?? null;
     if (at) {
       const valid = canPlace(world, at, s.placing);
-      drawChevrons(ctx, worldPos(at), strengthOf(s.placing), valid ? c.FACTION_COLOURS[0] : c.MIST, 1, isFixed(s.placing));
+      drawUnitBody(ctx, labels, worldPos(at), s.placing, valid ? c.FACTION_COLOURS[0] : c.MIST);
     }
   }
 
@@ -114,7 +119,8 @@ function drawWorld(ctx, s, cam) {
   }
 
   drawBorders(ctx, world, cam);
-  drawShields(ctx, world, cam.scale);
+  drawShields(ctx, labels, world);
+  return labels;
 }
 
 /** A ring around a hex, in the selection colour. */
@@ -162,8 +168,8 @@ function drawRebelBase(ctx, h) {
   ctx.stroke();
 }
 
-/** A unit: chevrons in its side's colour, dimmed one step on the palette once it has acted. */
-function drawUnit(ctx, h, side, tier, acted) {
+/** A unit, in its side's colour, dimmed one step on the palette once it has acted. */
+function drawUnit(ctx, labels, h, side, tier, acted) {
   const colour =
     side === REBELS
       ? acted
@@ -172,16 +178,17 @@ function drawUnit(ctx, h, side, tier, acted) {
       : acted
         ? c.FACTION_ACTED[side]
         : c.FACTION_COLOURS[side];
-  drawChevrons(ctx, worldPos(h), strengthOf(tier), colour, 1, isFixed(tier));
+  drawUnitBody(ctx, labels, worldPos(h), tier, colour);
 }
 
 /**
- * One chevron for each point of strength, stacked up the hex. A fixed building is drawn
- * inside a square.
+ * A unit's sword and shield, side by side, with their numbers under them. A fixed building
+ * is drawn inside a square, with smaller icons.
  */
-function drawChevrons(ctx, p, n, colour, scale, building) {
+function drawUnitBody(ctx, labels, p, tier, colour) {
+  const building = isFixed(tier);
   if (building) {
-    const side = HEX * 0.8 * scale;
+    const side = HEX * 0.8;
     ctx.beginPath();
     ctx.rect(p.x - side / 2, p.y - side / 2, side, side);
     ctx.fillStyle = css(c.INK);
@@ -190,29 +197,17 @@ function drawChevrons(ctx, p, n, colour, scale, building) {
     ctx.lineWidth = HEX * 0.08;
     ctx.stroke();
   }
-  const inner = building ? 0.7 : 1;
-  const w = HEX * 0.8 * scale * inner;
-  const h = HEX * 0.28 * scale * inner;
-  const step = HEX * 0.3 * scale * inner;
-  for (let i = 0; i < n; i++) {
-    const y = p.y + (i - (n - 1) / 2) * step;
-    const pts = [
-      { x: p.x - w / 2, y: y - h / 2 },
-      { x: p.x, y: y + h / 2 },
-      { x: p.x + w / 2, y: y - h / 2 },
-    ];
-    // An INK under-stroke keeps the chevron readable on any land.
-    strokePolyline(ctx, pts, c.INK, HEX * 0.2 * scale * inner);
-    strokePolyline(ctx, pts, colour, HEX * 0.11 * scale * inner);
+  const size = HEX * (building ? 0.3 : 0.36);
+  const gap = HEX * (building ? 0.18 : 0.2);
+  const parts = [
+    ['attack', attackOf(tier), -gap],
+    ['defense', defenseOf(tier), gap],
+  ];
+  for (const [kind, n, dx] of parts) {
+    const at = { x: p.x + dx, y: p.y };
+    drawIcon(ctx, kind, at.x, at.y, size, colour);
+    labels.push({ at: { x: at.x, y: at.y - size * 0.8 }, text: String(n), colour: c.WHITE, outline: true });
   }
-}
-
-function strokePolyline(ctx, pts, colour, width) {
-  ctx.beginPath();
-  pts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
-  ctx.strokeStyle = css(colour);
-  ctx.lineWidth = width;
-  ctx.stroke();
 }
 
 /**
@@ -251,8 +246,11 @@ function drawBorders(ctx, world, cam) {
   }
 }
 
-/** A shield on every empty owned hex that something defends, with one gold chevron for each point of defence. */
-function drawShields(ctx, world, scale) {
+/**
+ * A shield on every owned hex that something defends, showing the defence. A hex with a
+ * unit or town on it keeps the shield in its upper-right corner, clear of the icons.
+ */
+function drawShields(ctx, labels, world) {
   const occupied = new Set(snapshot(world).map((u) => key(u.hex)));
   const towns = new Set(world.query('HexPos', 'Town').map((id) => key(world.get(id, 'HexPos').hex)));
   for (const id of world.query('HexPos', 'Owner')) {
@@ -261,35 +259,12 @@ function drawShields(ctx, world, scale) {
     if (owner === null) continue;
     const power = protectionAt(world, h);
     if (power === 0) continue;
-    // A hex with a unit or town on it keeps the shield in its upper-right corner, clear of the chevrons.
     const p = worldPos(h);
     const busy = occupied.has(key(h)) || towns.has(key(h));
     const at = busy ? { x: p.x + HEX * 0.42, y: p.y + HEX * 0.42 } : p;
-    drawShield(ctx, at, power, 1.5 * scale);
-  }
-}
-
-function drawShield(ctx, centre, power, lw) {
-  const k = HEX * 0.2;
-  const outline = (scale) =>
-    [
-      [-0.8, 0.9],
-      [0.8, 0.9],
-      [0.8, 0.1],
-      [0.0, -1.0],
-      [-0.8, 0.1],
-      [-0.8, 0.9],
-    ].map(([x, y]) => ({ x: centre.x + x * k * scale, y: centre.y + y * k * scale }));
-  strokePolyline(ctx, outline(1.0), c.WHITE, lw);
-  strokePolyline(ctx, outline(0.8), c.INK, lw);
-  for (let i = 0; i < power; i++) {
-    const y = 0.45 - i * 0.3;
-    const chevron = [
-      { x: centre.x - 0.5 * k, y: centre.y + (y + 0.2) * k },
-      { x: centre.x, y: centre.y + y * k },
-      { x: centre.x + 0.5 * k, y: centre.y + (y + 0.2) * k },
-    ];
-    strokePolyline(ctx, chevron, c.GOLD, lw);
+    const size = HEX * 0.34;
+    drawIcon(ctx, 'defense', at.x, at.y, size, c.GOLD);
+    labels.push({ at: { x: at.x, y: at.y - size * 0.05 }, text: String(power), colour: c.INK, outline: false });
   }
 }
 
@@ -307,5 +282,23 @@ function drawCoinLabels(ctx, s, cam) {
         ctx.fillText('+1', sp.x, sp.y);
       }
     }
+  }
+}
+
+/** The numbers over the icons, in screen pixels, so they stay readable at any zoom. */
+function drawNumbers(ctx, cam, labels) {
+  ctx.font = 'bold 11px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3;
+  for (const l of labels) {
+    const sp = toScreen(cam, l.at);
+    if (l.outline) {
+      ctx.strokeStyle = css(c.INK);
+      ctx.strokeText(l.text, sp.x, sp.y);
+    }
+    ctx.fillStyle = css(l.colour);
+    ctx.fillText(l.text, sp.x, sp.y);
   }
 }

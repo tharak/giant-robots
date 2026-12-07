@@ -6,10 +6,10 @@ import { applyCommand, outcome } from '../sim/world.js';
 import { skirmish } from '../sim/scenario.js';
 import { nextCommand } from '../sim/ai.js';
 import { CommandError } from '../sim/errors.js';
-import { TIERS } from '../sim/tier.js';
+import { priceOf } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
 import { sameHex, toPixel } from '../core/hex.js';
-import { describe, explain } from './text.js';
+import { describe, explain, unitText } from './text.js';
 import { placementSpots, canPlace, unitOn, reachTargets } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 
@@ -172,7 +172,8 @@ export function bestTreasury(world) {
 
 /** Presses a buy key: the unit is held until the player places it on a ringed tile. */
 export function buyTier(s, tier) {
-  const { name, price } = TIERS[tier];
+  const name = unitText(tier);
+  const price = priceOf(tier);
   if (bestTreasury(s.world) < price) {
     s.message = `Not enough coins for a ${name} (${price} needed).`;
   } else if (placementSpots(s.world, tier).length === 0) {

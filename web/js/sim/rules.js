@@ -4,8 +4,8 @@
 
 import { neighbors, sameHex } from '../core/hex.js';
 import { CommandError } from './errors.js';
-import { REBELS, TOWN_STRENGTH } from './constants.js';
-import { nextTier, priceOf, strengthOf } from './tier.js';
+import { REBELS, TOWN_DEFENSE } from './constants.js';
+import { nextTier, priceOf, attackOf, defenseOf } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
 
@@ -21,7 +21,7 @@ export function snapshot(world) {
 }
 
 /**
- * Strength of the strongest unit or town defending `h`: units and towns of the tile's
+ * Defence of the strongest unit or town defending `h`: units and towns of the tile's
  * owner that stand on it or beside it. Neutral tiles have no defence.
  */
 export function protectionAt(world, h) {
@@ -31,10 +31,10 @@ export function protectionAt(world, h) {
   const inArea = (x) => area.some((a) => sameHex(a, x));
   let best = 0;
   for (const u of snapshot(world)) {
-    if (u.side === owner && inArea(u.hex)) best = Math.max(best, strengthOf(u.tier));
+    if (u.side === owner && inArea(u.hex)) best = Math.max(best, defenseOf(u.tier));
   }
   for (const a of area) {
-    if (territory.isTown(world, a) && territory.ownerAt(world, a) === owner) best = Math.max(best, TOWN_STRENGTH);
+    if (territory.isTown(world, a) && territory.ownerAt(world, a) === owner) best = Math.max(best, TOWN_DEFENSE);
   }
   return best;
 }
@@ -66,7 +66,7 @@ export function canConquer(world, unit, to) {
   if (!province) throw new CommandError('NotInProvince');
   if (!neighbors(to).some((n) => province.tiles.some((t) => sameHex(t, n)))) throw new CommandError('TooFar');
   if (u.tier === 'hero') return;
-  if (strengthOf(u.tier) <= protectionAt(world, to)) throw new CommandError('Protected');
+  if (attackOf(u.tier) <= protectionAt(world, to)) throw new CommandError('Protected');
 }
 
 /** Moves, merges or conquers with `unit`, then spends its action. Returns the events. */

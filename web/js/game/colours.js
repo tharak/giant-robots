@@ -17,7 +17,7 @@ export const MIST = 0x9babb2;
 /** Body text. */
 export const PALE = 0xc7dcd0;
 export const WHITE = 0xffffff;
-/** Coins, and the defence chevrons. */
+/** Coins, and the gold shields that show defence on an empty tile. */
 export const GOLD = 0xf9c22b;
 /** Upkeep, and the warning that a faction is short of coins. */
 export const CORAL = 0xf68181;

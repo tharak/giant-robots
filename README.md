@@ -37,9 +37,9 @@ zooms.
   fenced. A tower or rebel base fences its own hex and the hexes beside it. A
   base with more than 2 coins creates one rebel on a free hex beside it, at most
   once per round.
-- **Towers:** a fixed building (key 5, costs 20, upkeep 2, strength 2). It
+- **Towers:** a fixed building (key 5, costs 20, upkeep 2, 0 attack, 2 defence). It
   defends the tiles beside it and never moves or merges.
-- **Units:** villager (strength 1), pikeman (2), knight (3), hero (4). Press a
+- **Units:** every unit has an attack and a defence, 1/1 up to 4/4 (keys 1 to 4). Press a
   number to buy a unit; it is held on the cursor and the tiles it can go on are
   ringed. A click places it, and right click or Esc cancels. A bought unit can
   act in the round it is bought.
@@ -87,8 +87,8 @@ politics, swamps and the campaign are not in this version yet.
 Colours are the Resurrect 64 palette, solid everywhere. A state that needs to
 stand out takes the next palette colour rather than a transparent overlay.
 
-Units are drawn as chevrons, one for each point of strength: a villager has one,
-a hero four. A tower is a square with its chevrons inside.
+Units are drawn as a sword (attack) and a shield (defence), each with its number.
+A tower is a square with its sword and shield inside.
 
 ## Deploying
 
