@@ -2,8 +2,8 @@
 // so the hexes, units and rings scale together. Only the coin labels are drawn in screen
 // pixels, so they stay readable at any zoom.
 //
-// A unit shows its stats as three rows of icons stacked inside its hex: swords for attack,
-// shields for defence and coins for upkeep. A row with nothing in it is not drawn. A tower is
+// A unit shows its stats as two rows of icons stacked inside its hex: swords for attack and
+// shields for defence. A row with nothing in it is not drawn. A tower is
 // a square with its rows inside it. Towns are pale discs with one dot for each level of upkeep,
 // and rebel bases are rebel-coloured diamonds with their shield on them. A tile with no unit
 // on it, but with something defending it, shows a row of gold shields.
@@ -11,7 +11,7 @@
 import { key, neighbors } from '../core/hex.js';
 import { FACTIONS, REBELS } from '../sim/constants.js';
 import { snapshot, protectionAt } from '../sim/rules.js';
-import { attackOf, defenseOf, upkeepOf, isFixed, REBEL, REBEL_BASE } from '../sim/tier.js';
+import { attackOf, defenseOf, isFixed, REBEL, REBEL_BASE } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
 import { reachTargets, placementSpots, canPlace } from './targets.js';
 import { townLevel } from './text.js';
@@ -185,15 +185,12 @@ function drawUnit(ctx, h, side, tier, acted) {
   else drawUnitBody(ctx, worldPos(h), statsOfTier(tier), isFixed(tier), colour);
 }
 
-/** The stats a tier shows: its attack, defence and upkeep. */
+/** The stats a tier shows: its attack and defence. */
 function statsOfTier(tier) {
-  return { attack: attackOf(tier), defense: defenseOf(tier), upkeep: upkeepOf(tier) };
+  return { attack: attackOf(tier), defense: defenseOf(tier) };
 }
 
-/**
- * A unit's stats as rows of icons. A fixed building is drawn inside a square, with smaller
- * rows. Upkeep is shown in coral, the colour of upkeep on the readouts.
- */
+/** A unit's stats as rows of icons. A fixed building is drawn inside a square, with smaller rows. */
 function drawUnitBody(ctx, p, stats, building, colour) {
   if (building) {
     const side = HEX * 0.8;
@@ -208,12 +205,11 @@ function drawUnitBody(ctx, p, stats, building, colour) {
   drawStack(ctx, p, statRows(stats, colour), building ? TOWER_LAYOUT : UNIT_LAYOUT);
 }
 
-/** The three rows for a set of stats: swords, shields, and coins for upkeep. */
+/** The rows for a set of stats: swords for attack, then shields for defence. */
 function statRows(stats, colour) {
   return [
     { kind: 'attack', count: stats.attack, colour },
     { kind: 'defense', count: stats.defense, colour },
-    { kind: 'upkeep', count: stats.upkeep, colour: c.CORAL },
   ];
 }
 
