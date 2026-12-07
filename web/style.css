@@ -99,17 +99,13 @@ body[data-screen="over"] #over { display: block; }
   font-size: 12px;
   pointer-events: none;
 }
+/* The legend sits in the side panel, below the text. */
 .legend {
-  top: 46px;
-  right: 12px;
-  width: 210px;
-  max-height: calc(100% - 120px);
-  overflow: hidden;
-  background: var(--night);
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--slate);
   color: var(--pale);
-  padding: 8px;
-  font: 11px/1.35 system-ui, sans-serif;
-  pointer-events: none;
+  font: 12px/1.4 system-ui, sans-serif;
 }
 .legend-title { margin-top: 6px; color: var(--cream); letter-spacing: .06em; text-transform: uppercase; font-size: 10px; }
 .legend-title:first-child { margin-top: 0; }
@@ -170,5 +166,5 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 @media (max-width: 760px) {
   #panel { display: none; }
   .header { right: 12px; }
-  .log, .legend { display: none; }
+  .log { display: none; }
 }
