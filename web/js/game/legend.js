@@ -12,22 +12,11 @@ import { iconSvg } from './icons.js';
  */
 export const LEGEND = [
   {
-    title: 'Terrain',
+    title: 'Level',
     rows: [
-      { colour: c.WATER, label: 'Level -1: depression (water colour)' },
-      { colour: c.LAND, label: 'Level 0: flat land, the only ground units enter' },
-      { colour: c.FOREST, label: 'Level 1: elevation (forest colour)' },
-      { colour: c.INK, label: 'Dark edge: a depression' },
-      { colour: c.PALE, label: 'Pale edge: elevation' },
-    ],
-  },
-  {
-    title: 'Owners',
-    rows: [
-      { colour: c.FACTION_COLOURS[0], label: 'You' },
-      { colour: c.FACTION_COLOURS[1], label: 'Rival 1' },
-      { colour: c.FACTION_COLOURS[2], label: 'Rival 2' },
-      { colour: c.INK, label: 'Neutral (dark outline)' },
+      { colour: c.WATER, label: '-1' },
+      { colour: c.LAND, label: '0' },
+      { colour: c.FOREST, label: '1' },
     ],
   },
   {

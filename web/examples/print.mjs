@@ -12,7 +12,7 @@ out.push('# Sample maps for each rule', '');
 out.push(
   `Each map is ${SAMPLE_COLS} by ${SAMPLE_ROWS} hexes, drawn in odd-r layout (odd rows shift right). Hexes are written as (col,row).`,
   '',
-  'Cell legend, 4 characters per hex: owner (0, 1, 2, `.` neutral, `~` level -1 (water), `f` level 1 (forest), `s` level -0.5 (swamp)), town `T` or rebel base `B`, unit side (`R` for rebels), unit tier (`v` villager, `p` pikeman, `k` knight, `h` hero, `t` tower).',
+  'Cell legend, 4 characters per hex: owner (0, 1, 2, `.` neutral, `~` level -1, `f` level 1), town `T` or rebel base `B`, unit side (`R` for rebels), unit tier (`v` villager, `p` pikeman, `k` knight, `h` hero, `t` tower).',
   '',
 );
 for (const ex of EXAMPLES) {

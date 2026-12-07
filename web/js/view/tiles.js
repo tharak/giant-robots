@@ -1,25 +1,18 @@
 // The tile view: every hex's ground (HexPos, TileTerrain), then the land each faction owns
-// painted over it (Owner). The colour follows the level: -1 is water, 0 is land and 1 is forest,
-// with the colours between them mixed. A depression (below 0) is shaded inside its edge in dark,
-// and elevation (above 0) in pale, so the edge is wider the further the level is from 0.
+// painted over it (Owner). Each level has its own colour: -1, 0 and 1. A tile that is not level 0
+// has a dark edge inside its border when it is -1, and a pale one when it is 1.
 
 import { FACTIONS } from '../sim/constants.js';
 import * as c from '../game/colours.js';
 import { css } from '../game/colours.js';
 import { hexPath, HEX } from './common.js';
 
-/** The fill of a tile at `level`, mixed between water, land and forest. */
-export function levelColour(level) {
-  if (level < 0) return mix(c.LAND, c.WATER, -level);
-  if (level > 0) return mix(c.LAND, c.FOREST, level);
-  return c.LAND;
-}
+/** The fill of each level. */
+export const LEVEL_COLOUR = { '-1': c.WATER, '0': c.LAND, '1': c.FOREST };
 
-/** Mixes two palette colours (0xRRGGBB) by `t` from 0 to 1. */
-function mix(a, b, t) {
-  const channel = (v, shift) => (v >> shift) & 255;
-  const out = [16, 8, 0].map((shift) => Math.round(channel(a, shift) + (channel(b, shift) - channel(a, shift)) * t));
-  return (out[0] << 16) | (out[1] << 8) | out[2];
+/** The fill of a tile at `level`. */
+export function levelColour(level) {
+  return LEVEL_COLOUR[level];
 }
 
 export function drawTiles({ ctx, world }) {
@@ -42,7 +35,7 @@ export function drawTiles({ ctx, world }) {
   }
   for (const t of tiles) {
     if (t.level === 0) continue;
-    const edge = HEX * 0.3 * Math.abs(t.level);
+    const edge = HEX * 0.3;
     ctx.save();
     hexPath(ctx, t.hex);
     ctx.clip();

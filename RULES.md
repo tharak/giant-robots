@@ -198,9 +198,8 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 
 ## Terrain
 
-- There is one kind of ground, with a **level** from -1 to 1. -1 is a
-  depression (water), 0 is flat land, and 1 is elevation (forest). Swamp is a
-  shallow depression at -0.5.
+- There is one kind of ground, with a **level** of -1, 0 or 1. -1 is a
+  depression (water), 0 is flat land, and 1 is elevation (forest).
 - Only level 0 is land. A tile that is not level 0 can't be owned, moved onto or
   conquered. A refusal shows as "Water".
 - On the map a depression is shaded dark inside its edge, and elevation pale.

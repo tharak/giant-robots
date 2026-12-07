@@ -83,12 +83,17 @@ politics, swamps and the campaign are not in this version yet.
   `colours.js` the palette.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
 - `web/tests/`: `node:test` suites for the core, the simulation and the session.
+- `web/tools/graph.mjs`: writes `web/graph.html`, the graph of modules, views, components and page elements.
 
 Colours are the Resurrect 64 palette, solid everywhere. A state that needs to
 stand out takes the next palette colour rather than a transparent overlay.
 
-Units are drawn as a sword (attack) and a shield (defence), each with its number.
-A tower is a square with its sword and shield inside.
+Units are drawn as rows of icons: swords for attack and shields for defence, one
+icon for each point. A tower is a square with its rows inside.
+
+The structure of the game (which module, view, component and page element
+connects to which) is drawn in `web/graph.html`. It is generated from the source,
+so rerun `node web/tools/graph.mjs` after changing the code.
 
 ## Deploying
 

@@ -3,7 +3,7 @@
 // so they can be read without the game.
 //
 // Cell legend (4 characters per hex):
-//   1st: tile owner 0, 1, 2, or '.' for neutral land; '~' water, 'f' forest, 's' swamp
+//   1st: tile owner 0, 1, 2, or '.' for neutral land; '~' level -1, 'f' level 1
 //   2nd: 'T' town, 'B' rebel base, or ' '
 //   3rd: unit side 0, 1, 2, or 'R' for rebels, or ' ' for none
 //   4th: unit tier v villager, p pikeman, k knight, h hero, t tower, or ' '
@@ -15,15 +15,15 @@ import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as economy from './economy.js';
 import { REBELS } from './constants.js';
-import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL, SWAMP_LEVEL } from '../map/mapgen.js';
+import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 
 /** Sample maps are small so each one fits on screen. */
 export const SAMPLE_COLS = 9;
 export const SAMPLE_ROWS = 7;
 
 const TIER_GLYPH = { villager: 'v', pikeman: 'p', knight: 'k', hero: 'h', tower: 't' };
-/** The glyph of a tile that is not flat land: -1 is water, 1 is forest, -0.5 is swamp. */
-const LEVEL_GLYPH = { [WATER_LEVEL]: '~', [FOREST_LEVEL]: 'f', [SWAMP_LEVEL]: 's' };
+/** The glyph of a tile that is not flat land: '~' for level -1, 'f' for level 1. */
+const LEVEL_GLYPH = { [WATER_LEVEL]: '~', [FOREST_LEVEL]: 'f' };
 
 /** A world of plain land, with no owners, towns or units. */
 export function blankWorld(seed = 1) {
@@ -667,7 +667,7 @@ export const EXAMPLES = [
   {
     id: 'water-and-forest-block',
     rule: 'Map and setup',
-    title: 'Water, forest and swamp cannot be entered or taken',
+    title: 'Water and forest cannot be entered or taken',
     expect: 'The villager on (2,3) is refused on water (3,3) and on forest (3,2). Those tiles stay as they are.',
     setup(w) {
       town(w, [1, 3], 0, 10);

@@ -10,16 +10,14 @@ export const HEX_SIZE = 16;
 export const REGION_COUNT = 24;
 /** Share of the map (from each edge) where edge regions count as sea. */
 const COAST = 0.1;
-/** Share of forest and swamp hexes that are obstacles; the rest are open ground. */
+/** Share of forest and swamp hexes that are patches of their level; the rest are flat land. */
 const OBSTACLE_PERCENT = 40;
 
 /**
- * Every tile is the same kind of ground with a level from -1 to 1. -1 is a depression (water),
- * 0 is flat land and 1 is elevation (forest). Swamp is a shallow depression. Only flat land is
- * open: no unit enters a tile that is not level 0.
+ * Every tile is the same kind of ground with a level of -1, 0 or 1. Only level 0 is open: no
+ * unit enters a tile that is not level 0.
  */
 export const WATER_LEVEL = -1;
-export const SWAMP_LEVEL = -0.5;
 export const FOREST_LEVEL = 1;
 export const LAND_LEVEL = 0;
 
@@ -39,7 +37,7 @@ export function levelOf(biome, h, seed) {
     case 'forest':
       return patch ? FOREST_LEVEL : LAND_LEVEL;
     case 'swamp':
-      return patch ? SWAMP_LEVEL : LAND_LEVEL;
+      return patch ? WATER_LEVEL : LAND_LEVEL;
     default:
       throw new Error(`unknown biome ${biome}`);
   }
