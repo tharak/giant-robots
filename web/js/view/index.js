@@ -6,7 +6,6 @@
 //   Town                        -> town.js        (a disc with the upkeep dots)
 //   RebelBase                   -> rebelBase.js   (a diamond with its shield)
 //   Unit, Side, Acted           -> unit.js        (the unit's stack of swords and shields)
-//   Owner, Unit, Town           -> unit.js        (defended tiles: the same defence row, outlined)
 //   Owner (and the units round it) -> borders.js  (hex outlines in the owner's colour)
 //   Owner, territory            -> coins.js       (the +1 labels, in screen pixels)
 //   Turn, EventLog              -> text.js        (the words in the header, panel and log)

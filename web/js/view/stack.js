@@ -17,20 +17,20 @@ export function statRows(stats, colour) {
 }
 
 /** Stacks the rows vertically, centred on `p`. Rows with nothing in them are skipped. */
-export function drawStack(ctx, p, rows, layout, outline = false) {
+export function drawStack(ctx, p, rows, layout) {
   const shown = rows.filter((r) => r.count > 0);
   const top = p.y + ((shown.length - 1) * layout.gap) / 2;
-  shown.forEach((r, i) => drawRow(ctx, { x: p.x, y: top - i * layout.gap }, r, layout, outline));
+  shown.forEach((r, i) => drawRow(ctx, { x: p.x, y: top - i * layout.gap }, r, layout));
 }
 
 /**
  * One horizontal row of `count` icons centred on `at`. The icons sit side by side, and are
  * drawn closer together, overlapping, once they would run wider than `layout.width`.
  */
-export function drawRow(ctx, at, row, layout, outline = false) {
+export function drawRow(ctx, at, row, layout) {
   const { size, width } = layout;
   const n = row.count;
   const pitch = n === 1 ? 0 : Math.max(0, Math.min(size * 1.1, (width - size) / (n - 1)));
   const start = at.x - (pitch * (n - 1)) / 2;
-  for (let i = 0; i < n; i++) drawIcon(ctx, row.kind, start + i * pitch, at.y, size, row.colour, outline);
+  for (let i = 0; i < n; i++) drawIcon(ctx, row.kind, start + i * pitch, at.y, size, row.colour);
 }
