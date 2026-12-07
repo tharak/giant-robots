@@ -106,7 +106,7 @@ function drawWorld(ctx, s, cam) {
     const at = s.hover ?? s.heldAt ?? spots[0] ?? null;
     if (at) {
       const valid = canPlace(world, at, s.placing);
-      drawUnitBody(ctx, worldPos(at), statsOfTier(s.placing), isFixed(s.placing), valid ? c.FACTION_COLOURS[0] : c.MIST);
+      drawUnitBody(ctx, worldPos(at), statsOfTier(s.placing), isFixed(s.placing), valid ? c.FACTION_COLOURS[0] : c.MIST, c.PALE);
     }
   }
 
@@ -181,8 +181,10 @@ function drawUnit(ctx, h, side, tier, acted) {
       : acted
         ? c.FACTION_ACTED[side]
         : c.FACTION_COLOURS[side];
-  if (side === REBELS) drawUnitBody(ctx, worldPos(h), REBEL, false, colour);
-  else drawUnitBody(ctx, worldPos(h), statsOfTier(tier), isFixed(tier), colour);
+  // The icons stay neutral, so a unit reads by its owner's colour on the hex and its icons read as stats.
+  const icons = acted ? c.MIST : c.PALE;
+  if (side === REBELS) drawUnitBody(ctx, worldPos(h), REBEL, false, colour, icons);
+  else drawUnitBody(ctx, worldPos(h), statsOfTier(tier), isFixed(tier), colour, icons);
 }
 
 /** The stats a tier shows: its attack and defence. */
@@ -191,7 +193,7 @@ function statsOfTier(tier) {
 }
 
 /** A unit's stats as rows of icons. A fixed building is drawn inside a square, with smaller rows. */
-function drawUnitBody(ctx, p, stats, building, colour) {
+function drawUnitBody(ctx, p, stats, building, colour, icons) {
   if (building) {
     const side = HEX * 0.8;
     ctx.beginPath();
@@ -202,7 +204,7 @@ function drawUnitBody(ctx, p, stats, building, colour) {
     ctx.lineWidth = HEX * 0.08;
     ctx.stroke();
   }
-  drawStack(ctx, p, statRows(stats, colour), building ? TOWER_LAYOUT : UNIT_LAYOUT);
+  drawStack(ctx, p, statRows(stats, icons), building ? TOWER_LAYOUT : UNIT_LAYOUT);
 }
 
 /** The rows for a set of stats: swords for attack, then shields for defence. */
