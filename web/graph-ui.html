@@ -64,8 +64,7 @@
   import { openWorld } from './js/sim/world.js';
   import { spawnUnit } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
-  import { fromOffset } from './js/core/hex.js';
-  import { REBELS } from './js/sim/constants.js';
+  import { within } from './js/core/hex.js';
   import * as c from './js/game/colours.js';
   import { css } from './js/game/colours.js';
   import * as view from './js/view/index.js';
@@ -108,34 +107,20 @@
     { name: 'coins', fn: view.drawCoins, reads: ['Owner', 'HexPos'], screen: true },
   ];
 
-  /**
-   * A tiny map with one of each thing the views draw: a depression, elevation, an owned tile, a
-   * town, a unit, a tower, a rebel and a rebel base.
-   */
+  /** A hexagon of radius 2 (19 hexes), owned by the player, with a 4/4 hero in the middle. */
   function miniWorld() {
-    const tiles = [];
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 5; c++) {
-        let level = 0;
-        if (c === 0 && r === 0) level = -1;
-        if (c === 4 && r === 0) level = 1;
-        tiles.push({ hex: fromOffset(c, r), biome: 'plains', level, region: 0 });
-      }
-    }
+    const hexes = within({ q: 0, r: 0 }, 2);
+    const tiles = hexes.map((h) => ({ hex: h, biome: 'plains', level: 0, region: 0 }));
     const w = openWorld(tiles, 1);
-    const at = (c, r) => fromOffset(c, r);
-    for (let r = 1; r <= 2; r++) for (let c = 1; c <= 3; c++) territory.setOwner(w, at(c, r), 0);
-    w.insert(territory.tileEntity(w, at(2, 1)), 'Town', { coins: 10 });
-    spawnUnit(w, 0, at(1, 2), 'pikeman', false);
-    spawnUnit(w, 0, at(2, 2), 'tower', false);
-    spawnUnit(w, REBELS, at(4, 3), 'villager', false);
-    w.insert(territory.tileEntity(w, at(4, 3)), 'RebelBase', { coins: 0 });
+    for (const h of hexes) territory.setOwner(w, h, 0);
+    spawnUnit(w, 0, { q: 0, r: 0 }, 'hero', false);
     return w;
   }
   const mini = miniWorld();
-  // The pikeman is selected, so the selection view shows the tiles it can reach.
-  const pikeman = mini.query('Unit')[0];
-  const miniS = { world: mini, placing: null, selected: pikeman, town: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: centreOf(mini) };
+
+  // The hero is selected, so the selection view shows the tiles it can reach.
+  const hero = mini.query('Unit')[0];
+  const miniS = { world: mini, placing: null, selected: hero, town: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: centreOf(mini) };
 
   function centreOf(w) {
     let x = 0;
