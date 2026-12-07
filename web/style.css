@@ -99,6 +99,23 @@ body[data-screen="over"] #over { display: block; }
   font-size: 12px;
   pointer-events: none;
 }
+.legend {
+  top: 46px;
+  right: 12px;
+  width: 210px;
+  max-height: calc(100% - 120px);
+  overflow: hidden;
+  background: var(--night);
+  color: var(--pale);
+  padding: 8px;
+  font: 11px/1.35 system-ui, sans-serif;
+  pointer-events: none;
+}
+.legend-title { margin-top: 6px; color: var(--cream); letter-spacing: .06em; text-transform: uppercase; font-size: 10px; }
+.legend-title:first-child { margin-top: 0; }
+.legend-row { display: flex; align-items: center; gap: 6px; }
+.legend-swatch { flex: none; width: 12px; height: 12px; border: 1px solid var(--ink); }
+
 .build {
   bottom: 2px;
   left: 12px;
@@ -153,5 +170,5 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 @media (max-width: 760px) {
   #panel { display: none; }
   .header { right: 12px; }
-  .log { display: none; }
+  .log, .legend { display: none; }
 }

@@ -6,6 +6,7 @@ import { ALL_TIERS } from './sim/tier.js';
 import { STARTER_SEED } from './map/starter.js';
 import { finance, header, buyList, panel, log, outcomeLabel } from './game/text.js';
 import { drawMap } from './game/draw.js';
+import { renderLegend } from './game/legend.js';
 import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
 import {
   newSession,
@@ -26,6 +27,7 @@ import { sameHex } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
 const canvas = el('map');
+renderLegend(el('legend'));
 
 /** The seed of the next map to play. */
 let seed = STARTER_SEED;
