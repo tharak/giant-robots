@@ -49,7 +49,6 @@
   <div class="columns" id="columns">
     <div class="column" id="col-components"><h2>Components</h2></div>
     <div class="column" id="col-views"><h2>Views (one layer each)</h2></div>
-    <div class="column" id="col-map"><h2>Map</h2></div>
     <div class="column" id="col-ui"><h2>UI text and controls</h2></div>
   </div>
   <svg class="links" id="links"></svg>
@@ -61,8 +60,12 @@
   import { header, finance, panel, log } from './js/game/text.js';
   import { renderBuy } from './js/game/buy.js';
   import { renderLegend } from './js/game/legend.js';
-  import { drawMap } from './js/game/draw.js';
-  import { camera } from './js/game/geometry.js';
+  import { camera, worldPos } from './js/game/geometry.js';
+  import { openWorld } from './js/sim/world.js';
+  import { spawnUnit } from './js/sim/rules.js';
+  import * as territory from './js/sim/territory.js';
+  import { fromOffset } from './js/core/hex.js';
+  import { REBELS } from './js/sim/constants.js';
   import * as c from './js/game/colours.js';
   import { css } from './js/game/colours.js';
   import * as view from './js/view/index.js';
@@ -105,8 +108,52 @@
     { name: 'coins', fn: view.drawCoins, reads: ['Owner', 'HexPos'], screen: true },
   ];
 
-  /** Draws one view alone, at the fitted scale, the same way the map is drawn. */
+  /**
+   * A tiny map with one of each thing the views draw: a depression, elevation, an owned tile, a
+   * town, a unit, a tower, a rebel and a rebel base.
+   */
+  function miniWorld() {
+    const tiles = [];
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 5; c++) {
+        let level = 0;
+        if (c === 0 && r === 0) level = -1;
+        if (c === 4 && r === 0) level = 1;
+        tiles.push({ hex: fromOffset(c, r), biome: 'plains', level, region: 0 });
+      }
+    }
+    const w = openWorld(tiles, 1);
+    const at = (c, r) => fromOffset(c, r);
+    for (let r = 1; r <= 2; r++) for (let c = 1; c <= 3; c++) territory.setOwner(w, at(c, r), 0);
+    w.insert(territory.tileEntity(w, at(2, 1)), 'Town', { coins: 10 });
+    spawnUnit(w, 0, at(1, 2), 'pikeman', false);
+    spawnUnit(w, 0, at(2, 2), 'tower', false);
+    spawnUnit(w, REBELS, at(4, 3), 'villager', false);
+    w.insert(territory.tileEntity(w, at(4, 3)), 'RebelBase', { coins: 0 });
+    return w;
+  }
+  const mini = miniWorld();
+  // The pikeman is selected, so the selection view shows the tiles it can reach.
+  const pikeman = mini.query('Unit')[0];
+  const miniS = { world: mini, placing: null, selected: pikeman, town: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: centreOf(mini) };
+
+  function centreOf(w) {
+    let x = 0;
+    let y = 0;
+    let n = 0;
+    for (const id of w.query('HexPos')) {
+      const p = worldPos(w.get(id, 'HexPos').hex);
+      x += p.x;
+      y += p.y;
+      n += 1;
+    }
+    return { x: x / n, y: y / n };
+  }
+
+  /** Draws one view alone on the tiny map, at a scale that fits it. */
   function drawAlone(canvas, fn, screen) {
+    const world = mini;
+    const s = miniS;
     const dpr = window.devicePixelRatio || 1;
     const W = canvas.clientWidth;
     const H = canvas.clientHeight;
@@ -171,15 +218,8 @@
     nodes.set(`v:${v.name}`, el);
     v.canvas = canvas;
     for (const name of v.reads) link(`c:${name}`, `v:${v.name}`, 'component');
-    link(`v:${v.name}`, 'map', 'view');
   }
 
-  // The whole map, drawn by every view in order.
-  const mapEl = card($('col-map'), 'map', 'map (all views in order)', 'drawMap in game/draw.js');
-  const mapCanvas = document.createElement('canvas');
-  mapCanvas.className = 'map';
-  mapEl.append(mapCanvas);
-  nodes.set('map', mapEl);
 
   // The UI: live text and controls.
   const ui = [
@@ -202,7 +242,6 @@
 
   // Draw the views and the map.
   for (const v of VIEWS) drawAlone(v.canvas, v.fn, v.screen);
-  drawMap(mapCanvas, s);
 
   // Lines between boxes, from the right edge of the source to the left edge of the target.
   function drawLinks() {
