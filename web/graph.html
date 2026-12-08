@@ -28,7 +28,7 @@
 <header>
   <h1>Dominion Isles: how the modules, views, components and page elements connect</h1>
   <div class="key"><span class="import">module imports</span><span class="component">reads or writes a component</span><span class="element">looks up a page element</span></div>
-  <div>Generated from the source by web/tools/graph.mjs: 84 nodes, 248 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
+  <div>Generated from the source by web/tools/graph.mjs: 84 nodes, 250 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
 </header>
 <div class="wrap">
 <svg width="1560" height="942" xmlns="http://www.w3.org/2000/svg">
@@ -266,6 +266,7 @@
 <path class="edge" data-from="m:view/selection.js" data-to="m:view/common.js" d="M720,220 C820,220 420,136 520,136" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/selection.js → m:view/common.js</title></path>
 <path class="edge" data-from="m:view/selection.js" data-to="c:HexPos" d="M720,220 C870,220 870,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:view/selection.js → c:HexPos</title></path>
 <path class="edge" data-from="m:view/stack.js" data-to="m:game/icons.js" d="M720,248 C945,248 45,192 270,192" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/stack.js → m:game/icons.js</title></path>
+<path class="edge" data-from="m:view/stack.js" data-to="m:game/colours.js" d="M720,248 C945,248 45,108 270,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/stack.js → m:game/colours.js</title></path>
 <path class="edge" data-from="m:view/stack.js" data-to="m:view/common.js" d="M720,248 C820,248 420,136 520,136" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/stack.js → m:view/common.js</title></path>
 <path class="edge" data-from="m:view/tiles.js" data-to="m:sim/constants.js" d="M720,276 C780,276 710,304 770,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/tiles.js → m:sim/constants.js</title></path>
 <path class="edge" data-from="m:view/tiles.js" data-to="m:game/colours.js" d="M720,276 C945,276 45,108 270,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/tiles.js → m:game/colours.js</title></path>
@@ -284,6 +285,7 @@
 <path class="edge" data-from="m:view/unit.js" data-to="m:sim/territory.js" d="M720,332 C780,332 710,528 770,528" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:sim/territory.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:core/hex.js" d="M720,332 C780,332 710,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:core/hex.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:sim/tier.js" d="M720,332 C780,332 710,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:sim/tier.js</title></path>
+<path class="edge" data-from="m:view/unit.js" data-to="m:sim/economy.js" d="M720,332 C780,332 710,332 770,332" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:sim/economy.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:game/targets.js" d="M720,332 C945,332 45,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:game/targets.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:game/colours.js" d="M720,332 C945,332 45,108 270,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:game/colours.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:game/geometry.js" d="M720,332 C945,332 45,164 270,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:game/geometry.js</title></path>
@@ -294,7 +296,7 @@
   <g><g class="node module" data-id="m:app.js"><rect x="20" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="28" y="84" fill="#c7dcd0">app.js</text><title>app.js: 0 in, 32 out</title></g>
 <g class="node module" data-id="m:build.js"><rect x="20" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="28" y="112" fill="#c7dcd0">build.js</text><title>build.js: 1 in, 0 out</title></g>
 <g class="node module" data-id="m:game/buy.js"><rect x="270" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="84" fill="#c7dcd0">game/buy.js</text><title>game/buy.js: 1 in, 4 out</title></g>
-<g class="node module" data-id="m:game/colours.js"><rect x="270" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="112" fill="#c7dcd0">game/colours.js</text><title>game/colours.js: 12 in, 0 out</title></g>
+<g class="node module" data-id="m:game/colours.js"><rect x="270" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="112" fill="#c7dcd0">game/colours.js</text><title>game/colours.js: 13 in, 0 out</title></g>
 <g class="node module" data-id="m:game/draw.js"><rect x="270" y="126" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="140" fill="#c7dcd0">game/draw.js</text><title>game/draw.js: 1 in, 3 out</title></g>
 <g class="node module" data-id="m:game/geometry.js"><rect x="270" y="154" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="168" fill="#c7dcd0">game/geometry.js</text><title>game/geometry.js: 10 in, 2 out</title></g>
 <g class="node module" data-id="m:game/icons.js"><rect x="270" y="182" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="196" fill="#c7dcd0">game/icons.js</text><title>game/icons.js: 3 in, 1 out</title></g>
@@ -309,10 +311,10 @@
 <g class="node module" data-id="m:view/index.js"><rect x="520" y="154" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="168" fill="#c7dcd0">view/index.js</text><title>view/index.js: 1 in, 7 out</title></g>
 <g class="node module" data-id="m:view/rebelBase.js"><rect x="520" y="182" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="196" fill="#c7dcd0">view/rebelBase.js</text><title>view/rebelBase.js: 1 in, 7 out</title></g>
 <g class="node module" data-id="m:view/selection.js"><rect x="520" y="210" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="224" fill="#c7dcd0">view/selection.js</text><title>view/selection.js: 1 in, 6 out</title></g>
-<g class="node module" data-id="m:view/stack.js"><rect x="520" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="252" fill="#c7dcd0">view/stack.js</text><title>view/stack.js: 2 in, 2 out</title></g>
+<g class="node module" data-id="m:view/stack.js"><rect x="520" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="252" fill="#c7dcd0">view/stack.js</text><title>view/stack.js: 2 in, 3 out</title></g>
 <g class="node module" data-id="m:view/tiles.js"><rect x="520" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="280" fill="#c7dcd0">view/tiles.js</text><title>view/tiles.js: 1 in, 6 out</title></g>
 <g class="node module" data-id="m:view/town.js"><rect x="520" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="308" fill="#c7dcd0">view/town.js</text><title>view/town.js: 1 in, 6 out</title></g>
-<g class="node module" data-id="m:view/unit.js"><rect x="520" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="336" fill="#c7dcd0">view/unit.js</text><title>view/unit.js: 1 in, 12 out</title></g>
+<g class="node module" data-id="m:view/unit.js"><rect x="520" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="336" fill="#c7dcd0">view/unit.js</text><title>view/unit.js: 1 in, 13 out</title></g>
 <g class="node module" data-id="m:ascii/view.js"><rect x="770" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="84" fill="#c7dcd0">ascii/view.js</text><title>ascii/view.js: 1 in, 7 out</title></g>
 <g class="node module" data-id="m:core/hex.js"><rect x="770" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="112" fill="#c7dcd0">core/hex.js</text><title>core/hex.js: 17 in, 0 out</title></g>
 <g class="node module" data-id="m:core/rng.js"><rect x="770" y="126" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="140" fill="#c7dcd0">core/rng.js</text><title>core/rng.js: 2 in, 0 out</title></g>
@@ -322,7 +324,7 @@
 <g class="node module" data-id="m:map/voronoi.js"><rect x="770" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="252" fill="#c7dcd0">map/voronoi.js</text><title>map/voronoi.js: 1 in, 1 out</title></g>
 <g class="node module" data-id="m:sim/ai.js"><rect x="770" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="280" fill="#c7dcd0">sim/ai.js</text><title>sim/ai.js: 2 in, 8 out</title></g>
 <g class="node module" data-id="m:sim/constants.js"><rect x="770" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="308" fill="#c7dcd0">sim/constants.js</text><title>sim/constants.js: 15 in, 0 out</title></g>
-<g class="node module" data-id="m:sim/economy.js"><rect x="770" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="336" fill="#c7dcd0">sim/economy.js</text><title>sim/economy.js: 3 in, 11 out</title></g>
+<g class="node module" data-id="m:sim/economy.js"><rect x="770" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="336" fill="#c7dcd0">sim/economy.js</text><title>sim/economy.js: 4 in, 11 out</title></g>
 <g class="node module" data-id="m:sim/errors.js"><rect x="770" y="350" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="364" fill="#c7dcd0">sim/errors.js</text><title>sim/errors.js: 5 in, 0 out</title></g>
 <g class="node module" data-id="m:sim/examples.js"><rect x="770" y="378" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="392" fill="#c7dcd0">sim/examples.js</text><title>sim/examples.js: 0 in, 14 out</title></g>
 <g class="node module" data-id="m:sim/relations.js"><rect x="770" y="406" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="420" fill="#c7dcd0">sim/relations.js</text><title>sim/relations.js: 3 in, 3 out</title></g>

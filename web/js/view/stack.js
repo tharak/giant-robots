@@ -1,20 +1,21 @@
 // The stack: a unit's stats drawn as rows of icons. Each row is a horizontal run of icons, one
 // for each point, and the rows are stacked vertically, with a spacer between them: sword, shield,
-// then the upkeep coin. A row with nothing in it is not drawn.
+// then the coins the hex earns. A row with nothing in it is not drawn.
 
 import { drawIcon } from '../game/icons.js';
+import { GOLD } from '../game/colours.js';
 import { HEX } from './common.js';
 
 /** Icon size, row spacing and the widest a row may run, for a unit and for a tower. */
 export const UNIT_LAYOUT = { size: HEX * 0.28, gap: HEX * 0.42, width: HEX * 1.0 };
 export const TOWER_LAYOUT = { size: HEX * 0.2, gap: HEX * 0.28, width: HEX * 0.7 };
 
-/** The rows for a set of stats: swords for attack, shields for defence, then coins for upkeep. */
+/** The rows for a set of stats: swords for attack, shields for defence, then the hex's coins. */
 export function statRows(stats, colour) {
   return [
     { kind: 'attack', count: stats.attack, colour },
     { kind: 'defense', count: stats.defense, colour },
-    { kind: 'upkeep', count: stats.upkeep ?? 0, colour },
+    { kind: 'coin', count: stats.income ?? 0, colour: GOLD },
   ];
 }
 

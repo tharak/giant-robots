@@ -26,7 +26,7 @@ export const LEGEND = [
       { colour: c.FACTION_ACTED[0], label: 'Your unit that has acted (dimmed)' },
       { icon: 'attack', colour: c.PALE, label: 'Sword: attack, one for each point' },
       { icon: 'defense', colour: c.PALE, label: 'Shield: defence, one for each point' },
-      { icon: 'upkeep', colour: c.PALE, label: 'Coin: upkeep, one for each point' },
+      { icon: 'coin', colour: c.GOLD, label: 'Coin: what the hex earns, one for each' },
       { colour: c.INK, label: 'Square: tower' },
       { colour: c.REBEL, label: 'Rebel: one sword (attack 1)' },
       { colour: c.REBEL_ACTED, label: 'Rebel that has acted' },
