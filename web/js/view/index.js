@@ -16,4 +16,5 @@ export { drawTowns } from './town.js';
 export { drawRebelBases } from './rebelBase.js';
 export { drawUnits } from './unit.js';
 export { drawBorders } from './borders.js';
+export { drawIncome } from './income.js';
 export { drawCoins } from './coins.js';

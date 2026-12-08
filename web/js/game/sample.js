@@ -18,6 +18,7 @@ export function sampleSession() {
     hover: null,
     heldAt: null,
     history: [],
+    coinsOnHover: true,
     message: '',
     dirty: true,
   };

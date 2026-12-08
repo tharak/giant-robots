@@ -35,6 +35,7 @@ export function drawMap(canvas, s) {
   view.drawUnits(frame);
   view.drawRings(frame);
   view.drawBorders(frame);
+  view.drawIncome(frame);
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   view.drawCoins(frame);

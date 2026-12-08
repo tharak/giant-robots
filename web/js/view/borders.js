@@ -9,6 +9,20 @@ import { css } from '../game/colours.js';
 import { worldPos, roundedHex, ARC_POINTS } from '../game/geometry.js';
 import { HEX } from './common.js';
 
+/**
+ * The points of the edge of hex `hex` that faces its neighbour `k` (0 to 5, in the order of
+ * `neighbors`), with the rounded corners either side of it. `arcs` is roundedHex of the hex.
+ */
+export function edgeRun(hex, k, arcs) {
+  // Direction k points at the edge whose normal is at -60°·k, which is edge (5 - k).
+  const edge = (5 + 6 - k) % 6;
+  const next = (edge + 1) % 6;
+  const p = worldPos(hex);
+  const run = [...Array(ARC_POINTS).keys()].map((i) => arcs[edge * ARC_POINTS + i]);
+  run.push(...[...Array(ARC_POINTS).keys()].map((i) => arcs[next * ARC_POINTS + i]));
+  return run.map((pt) => ({ x: p.x + pt.x, y: p.y + pt.y }));
+}
+
 export function drawBorders({ ctx, world, cam }) {
   const owners = new Map();
   for (const id of world.query('HexPos', 'Owner')) {
@@ -21,18 +35,11 @@ export function drawBorders({ ctx, world, cam }) {
     const faction = owner !== null && owner < FACTIONS;
     const colour = faction ? c.FACTION_COLOURS[owner] : c.INK;
     const around = neighbors(hex);
-    // Direction k points at the edge whose normal is at -60°·k, which is edge (5 - k).
     for (let k = 0; k < 6; k++) {
       const n = owners.get(key(around[k]));
       if (faction && n && n.owner === owner) continue;
-      const edge = (5 + 6 - k) % 6;
-      const next = (edge + 1) % 6;
-      const p = worldPos(hex);
       ctx.beginPath();
-      // The edge with the rounded corner arcs on either side of it.
-      const run = [...Array(ARC_POINTS).keys()].map((i) => arcs[edge * ARC_POINTS + i]);
-      run.push(...[...Array(ARC_POINTS).keys()].map((i) => arcs[next * ARC_POINTS + i]));
-      run.forEach((pt, i) => (i === 0 ? ctx.moveTo(p.x + pt.x, p.y + pt.y) : ctx.lineTo(p.x + pt.x, p.y + pt.y)));
+      edgeRun(hex, k, arcs).forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
       ctx.strokeStyle = css(colour);
       ctx.lineWidth = lw;
       ctx.stroke();

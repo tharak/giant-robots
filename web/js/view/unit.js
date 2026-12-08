@@ -9,6 +9,7 @@ import * as territory from '../sim/territory.js';
 import { within, key } from '../core/hex.js';
 import { attackOf, defenseOf, defenseRangeOf, isFixed, REBEL } from '../sim/tier.js';
 import { incomeAt } from '../sim/economy.js';
+import { shownProvince } from './income.js';
 import { placementSpots, canPlace } from '../game/targets.js';
 import * as c from '../game/colours.js';
 import { css } from '../game/colours.js';
@@ -19,7 +20,9 @@ import { drawStack, drawRow, statRows, UNIT_LAYOUT, TOWER_LAYOUT } from './stack
 export function drawUnits(f) {
   const { ctx, s, world } = f;
   drawDefence(ctx, world);
-  for (const u of snapshot(world)) drawUnit(ctx, u.hex, u.side, u.tier, u.acted, incomeAt(world, u.hex));
+  // A session that shows coins on hover shows a unit's coins only while its province is shown.
+  const showCoins = !s.coinsOnHover || shownProvince(s) !== null;
+  for (const u of snapshot(world)) drawUnit(ctx, u.hex, u.side, u.tier, u.acted, showCoins ? incomeAt(world, u.hex) : 0);
 
   // A bought unit being placed: it follows the cursor, or stays on the last tile it was over.
   if (s.placing !== null) {
