@@ -4,7 +4,7 @@
 import { BUILD } from './build.js';
 import { ALL_TIERS } from './sim/tier.js';
 import { STARTER_SEED } from './map/starter.js';
-import { finance, header, panel, log, outcomeLabel } from './game/text.js';
+import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
@@ -134,10 +134,10 @@ function renderAscii() {
   el('ascii').textContent = text;
 }
 
-/** The side panel of the sample: the hovered tile, or the overview. Redrawn only when it changes. */
+/** The side panel of the sample: everything about the hovered hex, or the overview. Redrawn only when it changes. */
 let samplePanelText = '';
 function renderSamplePanel() {
-  const text = panel(sample);
+  const text = sample.hover ? hexDetails(sample.world, sample.hover) : panel(sample);
   if (text === samplePanelText) return;
   samplePanelText = text;
   el('sample-panel').textContent = text;

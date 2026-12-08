@@ -2,9 +2,9 @@
 // formatting over the simulation state.
 
 import { sameHex } from '../core/hex.js';
-import { snapshot } from '../sim/rules.js';
-import { FACTIONS } from '../sim/constants.js';
-import { tierName, priceOf, upkeepOf, attackOf, defenseOf, isFixed } from '../sim/tier.js';
+import { snapshot, protectionAt } from '../sim/rules.js';
+import { FACTIONS, REBELS } from '../sim/constants.js';
+import { tierName, priceOf, upkeepOf, attackOf, defenseOf, attackRangeOf, defenseRangeOf, isFixed } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 import { reachTargets, baseUpkeep } from './targets.js';
@@ -67,6 +67,36 @@ export function explain(e) {
 function levelName(world, h) {
   const tile = territory.tileEntity(world, h);
   return tile === undefined ? 'unknown' : `level ${world.get(tile, 'TileTerrain').level}`;
+}
+
+/** Everything about the hex `h`: its terrain, owner, town, rebel base, the units on it and its protection. */
+export function hexDetails(world, h) {
+  const tile = territory.tileEntity(world, h);
+  const lines = [`Hex ${h.q},${h.r}`];
+  if (tile === undefined) return [...lines, 'Off the map'].join('\n');
+
+  lines.push(`Terrain: ${levelName(world, h)}, ${territory.isLand(world, h) ? 'open land' : 'not open'}`);
+  const owner = territory.ownerAt(world, h);
+  lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}`}`);
+  if (territory.isTown(world, h)) lines.push(`Town with ${world.get(tile, 'Town').coins} coins`);
+  if (world.has(tile, 'RebelBase')) lines.push(`Rebel base with ${world.get(tile, 'RebelBase').coins} coins`);
+
+  const units = snapshot(world).filter((u) => sameHex(u.hex, h));
+  if (units.length === 0) lines.push('Units: none');
+  for (const u of units) {
+    const side = u.side === REBELS ? 'rebel' : u.side === 0 ? 'yours' : `faction ${u.side}`;
+    lines.push(
+      `Unit: ${tierName(u.tier)} (${side}${u.acted ? ', acted' : ''})`,
+      `  attack ${attackOf(u.tier)}, range ${attackRangeOf(u.tier)}`,
+      `  defence ${defenseOf(u.tier)}, range ${defenseRangeOf(u.tier)}`,
+      `  upkeep ${upkeepOf(u.tier)}${isFixed(u.tier) ? ', fixed' : ''}`,
+    );
+  }
+
+  lines.push(`Protection: ${protectionAt(world, h)}`);
+  const p = territory.provinceOf(world, h);
+  lines.push(p ? `In a province of ${p.tiles.length} tiles` : 'Not in a province');
+  return lines.join('\n');
 }
 
 /** One line about the hex under the cursor. */
