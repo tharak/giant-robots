@@ -11,12 +11,6 @@ import { upkeepOf } from './tier.js';
 import { snapshot, spawnUnit } from './rules.js';
 import * as territory from './territory.js';
 
-/** The coins the hex `h` earns each turn: one for a tile in a province, none with a rebel on it. */
-export function incomeAt(world, h) {
-  if (territory.provinceOf(world, h) === null) return 0;
-  return snapshot(world).some((u) => u.side === REBELS && sameHex(u.hex, h)) ? 0 : 1;
-}
-
 /** Income, upkeep and rebellion for `faction`, and fresh actions for its units. */
 export function beginFaction(world, faction) {
   territory.dissolveOrphans(world);

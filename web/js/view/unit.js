@@ -8,8 +8,6 @@ import { FACTIONS, REBELS } from '../sim/constants.js';
 import * as territory from '../sim/territory.js';
 import { within, key } from '../core/hex.js';
 import { attackOf, defenseOf, defenseRangeOf, isFixed, REBEL } from '../sim/tier.js';
-import { incomeAt } from '../sim/economy.js';
-import { shownProvince } from './income.js';
 import { placementSpots, canPlace } from '../game/targets.js';
 import * as c from '../game/colours.js';
 import { css } from '../game/colours.js';
@@ -20,9 +18,7 @@ import { drawStack, drawRow, statRows, UNIT_LAYOUT, TOWER_LAYOUT } from './stack
 export function drawUnits(f) {
   const { ctx, s, world } = f;
   drawDefence(ctx, world);
-  // A session that shows coins on hover shows a unit's coins only while its province is shown.
-  const showCoins = !s.coinsOnHover || shownProvince(s) !== null;
-  for (const u of snapshot(world)) drawUnit(ctx, u.hex, u.side, u.tier, u.acted, showCoins ? incomeAt(world, u.hex) : 0);
+  for (const u of snapshot(world)) drawUnit(ctx, u.hex, u.side, u.tier, u.acted);
 
   // A bought unit being placed: it follows the cursor, or stays on the last tile it was over.
   if (s.placing !== null) {
@@ -30,13 +26,13 @@ export function drawUnits(f) {
     const at = s.hover ?? s.heldAt ?? spots[0] ?? null;
     if (at) {
       const valid = canPlace(world, at, s.placing);
-      drawUnitBody(ctx, worldPos(at), statsOfTier(s.placing, incomeAt(world, at)), isFixed(s.placing), valid ? c.FACTION_COLOURS[0] : c.MIST, c.PALE);
+      drawUnitBody(ctx, worldPos(at), statsOfTier(s.placing), isFixed(s.placing), valid ? c.FACTION_COLOURS[0] : c.MIST, c.PALE);
     }
   }
 }
 
 /** A unit's colour: its owner's, dimmed once it has acted. The icons stay neutral. */
-function drawUnit(ctx, h, side, tier, acted, income) {
+function drawUnit(ctx, h, side, tier, acted) {
   const colour =
     side === REBELS
       ? acted
@@ -47,12 +43,12 @@ function drawUnit(ctx, h, side, tier, acted, income) {
         : c.FACTION_COLOURS[side];
   const icons = acted ? c.MIST : c.PALE;
   if (side === REBELS) drawUnitBody(ctx, worldPos(h), REBEL, false, colour, icons);
-  else drawUnitBody(ctx, worldPos(h), statsOfTier(tier, income), isFixed(tier), colour, icons);
+  else drawUnitBody(ctx, worldPos(h), statsOfTier(tier), isFixed(tier), colour, icons);
 }
 
-/** The stats a unit shows: its attack and defence, and the coins its hex earns. */
-function statsOfTier(tier, income) {
-  return { attack: attackOf(tier), defense: defenseOf(tier), income };
+/** The stats a unit shows: its attack and defence. */
+function statsOfTier(tier) {
+  return { attack: attackOf(tier), defense: defenseOf(tier) };
 }
 
 /** A unit's stack, with a square round it for a fixed building. */

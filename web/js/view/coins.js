@@ -10,8 +10,8 @@ import { worldPos, toScreen } from '../game/geometry.js';
 import { HEX } from './common.js';
 
 export function drawCoins({ ctx, s, cam }) {
-  // A session that shows coins on hover (the sample) has no +1 labels.
-  if (s.coinsOnHover) return;
+  // The sample has no +1 labels.
+  if (s.coinLabels === false) return;
   ctx.font = '9px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
