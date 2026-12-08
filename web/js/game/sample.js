@@ -17,6 +17,8 @@ export function sampleSession() {
     placing: null,
     hover: null,
     heldAt: null,
+    history: [],
+    message: '',
     dirty: true,
   };
 }

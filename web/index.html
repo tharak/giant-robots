@@ -7,7 +7,7 @@
   <title>Dominion Isles</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body data-screen="battle">
+<body data-screen="sample">
   <div id="app">
     <main id="battle">
       <div id="stage">
@@ -32,7 +32,10 @@
 
     <section id="sample" aria-label="Sample map, shown two ways">
       <div id="sample-stage"><canvas id="sample-map" class="sample-map" aria-label="Sample map"></canvas></div>
-      <pre id="ascii" class="ascii" aria-label="ASCII view of the sample map"></pre>
+      <div id="sample-side">
+        <pre id="ascii" class="ascii" aria-label="ASCII view of the sample map"></pre>
+        <pre id="sample-panel" class="sample-panel" aria-label="Sample map details"></pre>
+      </div>
     </section>
 
     <section id="menu" class="screen">

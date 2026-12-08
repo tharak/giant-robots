@@ -37,7 +37,7 @@ renderLegend(el('legend'));
 /** The seed of the next map to play. */
 let seed = STARTER_SEED;
 /** 'menu', 'battle' or 'over'. */
-let screen = 'battle';
+let screen = 'sample';
 /** The live game, while on the battle screen. */
 let s = newSession(seed);
 let last = performance.now();
@@ -125,6 +125,7 @@ function render() {
 
 /** The ASCII view of the sample world, redrawn only when its text changes. */
 const sample = sampleSession();
+const sampleCanvas = el('sample-map');
 let asciiText = '';
 function renderAscii() {
   const text = asciiMap(sample, SAMPLE_FACTION);
@@ -132,6 +133,32 @@ function renderAscii() {
   asciiText = text;
   el('ascii').textContent = text;
 }
+
+/** The side panel of the sample: the hovered tile, or the overview. Redrawn only when it changes. */
+let samplePanelText = '';
+function renderSamplePanel() {
+  const text = panel(sample);
+  if (text === samplePanelText) return;
+  samplePanelText = text;
+  el('sample-panel').textContent = text;
+}
+
+/** The hex under the pointer on the sample map. */
+function sampleHex(event) {
+  const rect = sampleCanvas.getBoundingClientRect();
+  const cam = camera(sample.mapCenter, sample.scale, sampleCanvas.clientWidth, sampleCanvas.clientHeight);
+  return hexAtScreen(cam, { x: event.clientX - rect.left, y: event.clientY - rect.top });
+}
+
+sampleCanvas.addEventListener('mousemove', (event) => {
+  if (screen !== 'sample') return;
+  const h = sampleHex(event);
+  if (!sample.hover || !sameHex(sample.hover, h)) sample.hover = h;
+});
+
+sampleCanvas.addEventListener('mouseleave', () => {
+  sample.hover = null;
+});
 
 function frame(now) {
   const dt = now - last;
@@ -146,8 +173,9 @@ function frame(now) {
     if (s.dirty) render();
   }
   if (screen === 'sample') {
-    drawMap(el('sample-map'), sample);
+    drawMap(sampleCanvas, sample);
     renderAscii();
+    renderSamplePanel();
   }
   requestAnimationFrame(frame);
 }
@@ -256,5 +284,5 @@ window.addEventListener('resize', () => {
   if (s) s.dirty = true;
 });
 
-setScreen('battle');
+setScreen('sample');
 requestAnimationFrame(frame);
