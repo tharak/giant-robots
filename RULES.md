@@ -98,7 +98,9 @@ no regard. Taking a tile with a rebel base removes the base.
   it protects the tiles with. Each has a range: the ladder units have an attack
   range of 1 and a defence range of 1, so they reach and protect the tiles beside them.
   The tower has an attack range of 0 and a defence range of 1. The base (in the sample
-  map only) is a fixed unit with attack 0 at range 0 and defence 1 at range 1. Both are drawn as icons: a sword for
+  map only) is a fixed unit with attack 0 at range 0 and defence 1 at range 1.
+  The archer (sample map only, not bought yet) has attack 2 at range 3, defence 1 at
+  range 2 and upkeep 20. Both are drawn as icons: a sword for
   attack and a shield for defence, each with its number.
 - **Towers** are fixed buildings. They never move, merge or attack. They defend
   with 1 at range 1, like a villager. Rivals don't move their towers either.

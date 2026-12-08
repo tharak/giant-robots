@@ -22,9 +22,16 @@ export function asciiMap(s, faction) {
     if (world.get(id, 'Owner').owner === faction) put(world.get(id, 'HexPos').hex, 'B');
   }
   for (const u of snapshot(world)) {
-    if (u.side === faction) put(u.hex, u.tier === 'base' ? 'B' : String(ALL_TIERS.indexOf(u.tier) + 1));
+    if (u.side === faction) put(u.hex, unitChar(u.tier));
   }
   return render([...cells.values()]) + '\n\nB base  1-4 units (key)  ~ water  . land  ^ forest';
+}
+
+/** A unit's character: B for the base, its buy key for a bought unit, else the first letter of its tier. */
+function unitChar(tier) {
+  if (tier === 'base') return 'B';
+  const key = ALL_TIERS.indexOf(tier);
+  return key >= 0 ? String(key + 1) : tier[0].toUpperCase();
 }
 
 /** Lays the cells out as odd-r hex rows: each row starts at its column, odd rows shifted half a hex. */

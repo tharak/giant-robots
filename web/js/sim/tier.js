@@ -13,6 +13,9 @@ export const TIERS = {
   knight: { name: 'Unit', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', fixed: false },
   hero: { name: 'Unit', attack: 4, attackRange: 1, defense: 4, defenseRange: 1, price: 80, upkeep: 54, next: null, fixed: false },
   tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, price: 20, upkeep: 2, next: null, fixed: true },
+  // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
+  // not in ALL_TIERS, and it has no price. It is placed on the sample map.
+  archer: { name: 'Unit', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, fixed: false },
   // The base: a fixed unit on the town's hex. It is not bought, so it is not in ALL_TIERS.
   base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, price: 0, upkeep: 0, next: null, fixed: true },
 };

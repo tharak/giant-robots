@@ -22,8 +22,10 @@ const ISLAND_RADIUS = 2;
 const ISLAND_SPACING = 6;
 /** Radius of the map. Its outermost ring is the +1 border. */
 const MAP_RADIUS = 10;
-/** Unit islands: one for each unit tier, in the corner directions round the base. */
-const UNIT_ISLANDS = DIRECTIONS.slice(0, ALL_TIERS.length).map((d) => ({
+/** The units on the sample map, one on each unit island: the buy tiers, then the archer. */
+const SAMPLE_UNITS = [...ALL_TIERS, 'archer'];
+/** Unit islands: one for each unit on the map, in the corner directions round the base. */
+const UNIT_ISLANDS = DIRECTIONS.slice(0, SAMPLE_UNITS.length).map((d) => ({
   q: d.q * ISLAND_SPACING,
   r: d.r * ISLAND_SPACING,
 }));
@@ -44,7 +46,7 @@ export function sampleWorld() {
   }
   world.insert(territory.tileEntity(world, BASE), 'Town', { coins: START_COINS });
   spawnUnit(world, SAMPLE_FACTION, BASE, 'base', false);
-  ALL_TIERS.forEach((tier, i) => spawnUnit(world, SAMPLE_FACTION, UNIT_ISLANDS[i], tier, false));
+  SAMPLE_UNITS.forEach((tier, i) => spawnUnit(world, SAMPLE_FACTION, UNIT_ISLANDS[i], tier, false));
   return world;
 }
 
