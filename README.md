@@ -89,7 +89,8 @@ Colours are the Resurrect 64 palette, solid everywhere. A state that needs to
 stand out takes the next palette colour rather than a transparent overlay.
 
 Units are drawn as rows of icons: swords for attack and shields for defence, one
-icon for each point. A tower is a square with its rows inside.
+icon for each point. A tower is a square with its rows inside. An empty tile that a unit
+defends shows that unit's shields.
 
 The structure of the game (which module, view, component and page element
 connects to which) is drawn in `web/graph.html`. It is generated from the source,

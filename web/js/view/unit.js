@@ -1,18 +1,22 @@
 // The unit view: every unit (Unit, Side, Acted, HexPos) and the ghost of a unit being placed.
 // A unit is drawn as its own view: its stack of swords and shields, centred on its hex. A tower
-// is a square with its stack inside. Rebels are drawn as 1/0.
+// is a square with its stack inside. Rebels are drawn as 1/0. An empty tile that a unit defends
+// shows that unit's shields in the same icons.
 
 import { snapshot } from '../sim/rules.js';
-import { REBELS } from '../sim/constants.js';
+import { FACTIONS, REBELS } from '../sim/constants.js';
+import * as territory from '../sim/territory.js';
+import { neighbors, key } from '../core/hex.js';
 import { attackOf, defenseOf, isFixed, REBEL } from '../sim/tier.js';
 import { placementSpots, canPlace } from '../game/targets.js';
 import * as c from '../game/colours.js';
 import { worldPos } from '../game/geometry.js';
 import { HEX } from './common.js';
-import { drawStack, statRows, UNIT_LAYOUT, TOWER_LAYOUT } from './stack.js';
+import { drawStack, drawRow, statRows, UNIT_LAYOUT, TOWER_LAYOUT } from './stack.js';
 
 export function drawUnits(f) {
   const { ctx, s, world } = f;
+  drawDefence(ctx, world);
   for (const u of snapshot(world)) drawUnit(ctx, u.hex, u.side, u.tier, u.acted);
 
   // A bought unit being placed: it follows the cursor, or stays on the last tile it was over.
@@ -59,4 +63,29 @@ function drawUnitBody(ctx, p, stats, building, colour, icons) {
     ctx.stroke();
   }
   drawStack(ctx, p, statRows(stats, icons), building ? TOWER_LAYOUT : UNIT_LAYOUT);
+}
+
+/**
+ * The shields of the units that defend the empty tiles beside them. A unit defends each
+ * neighbouring tile its owner holds; the tile shows the strongest such defence as a row of
+ * shields. Tiles with a unit or town on them are skipped, as their own stack already shows it.
+ */
+function drawDefence(ctx, world) {
+  const units = snapshot(world);
+  const busy = new Set(units.map((u) => key(u.hex)));
+  for (const id of world.query('HexPos', 'Town')) busy.add(key(world.get(id, 'HexPos').hex));
+  const power = new Map();
+  for (const u of units) {
+    if (u.side >= FACTIONS) continue;
+    for (const n of neighbors(u.hex)) {
+      if (busy.has(key(n)) || territory.ownerAt(world, n) !== u.side) continue;
+      const k = key(n);
+      const seen = power.get(k);
+      power.set(k, { hex: n, count: Math.max(seen?.count ?? 0, defenseOf(u.tier)) });
+    }
+  }
+  for (const { hex, count } of power.values()) {
+    if (count === 0) continue;
+    drawRow(ctx, worldPos(hex), { kind: 'defense', count, colour: c.PALE }, UNIT_LAYOUT);
+  }
 }
