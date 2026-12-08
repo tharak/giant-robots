@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { hex, distance, fromOffset, toPixel, fromPixel, within, findPath, neighbors, sameHex } from '../js/core/hex.js';
 import { ParkMiller, Mulberry32 } from '../js/core/rng.js';
 import { generate, HEX_SIZE, isOpen, WATER_LEVEL } from '../js/map/mapgen.js';
-import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, priceOf, upkeepOf, nextTier, isFixed } from '../js/sim/tier.js';
+import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, priceOf, upkeepOf, nextTier, isFixed, ARMOR, ATTACK_TYPES } from '../js/sim/tier.js';
 import { World } from '../js/ecs/world.js';
 
 test('rings around a hex grow by six per step', () => {
@@ -127,4 +127,18 @@ test('a world keeps components per entity and queries in creation order', () => 
 test('neighbours are six distinct hexes', () => {
   const ns = neighbors(hex(3, -2));
   assert.equal(new Set(ns.map((h) => `${h.q},${h.r}`)).size, 6);
+});
+
+test('attacks have a type and defences an armor; units default to slash and unarmored, the tower and base are fortified', () => {
+  assert.deepEqual(ARMOR, ['unarmored', 'light', 'medium', 'heavy', 'fortified']);
+  assert.deepEqual(ATTACK_TYPES, ['crush', 'slash', 'puncture', 'siege']);
+  for (const t of ['villager', 'pikeman', 'knight', 'hero', 'archer']) {
+    assert.equal(defenseTypeOf(t), 'unarmored');
+    assert.equal(attackTypeOf(t), 'slash');
+  }
+  for (const t of ['tower', 'base']) assert.equal(defenseTypeOf(t), 'fortified');
+  for (const t of Object.keys(TIERS)) {
+    assert.ok(ATTACK_TYPES.includes(attackTypeOf(t)));
+    assert.ok(ARMOR.includes(defenseTypeOf(t)));
+  }
 });

@@ -6,18 +6,25 @@
 //
 // Prices and upkeep are placeholders to tune. The ladder keeps its internal names
 // (villager, pikeman, knight, hero), but every one is shown as a Unit with its numbers.
+//
+// Every attack has a type, and every defence an armor. Units default to slash and unarmored.
+
+/** The armor a defence has. A unit with no armor is the default. */
+export const ARMOR = Object.freeze(['unarmored', 'light', 'medium', 'heavy', 'fortified']);
+/** The kind of blow an attack deals. */
+export const ATTACK_TYPES = Object.freeze(['crush', 'slash', 'puncture', 'siege']);
 
 export const TIERS = {
-  villager: { name: 'Unit', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', fixed: false },
-  pikeman: { name: 'Unit', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', fixed: false },
-  knight: { name: 'Unit', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', fixed: false },
-  hero: { name: 'Unit', attack: 4, attackRange: 1, defense: 4, defenseRange: 1, price: 80, upkeep: 54, next: null, fixed: false },
-  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, price: 20, upkeep: 2, next: null, fixed: true },
+  villager: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', fixed: false },
+  pikeman: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', fixed: false },
+  knight: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', fixed: false },
+  hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 4, defenseRange: 1, price: 80, upkeep: 54, next: null, fixed: false },
+  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, fixed: true },
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.
-  archer: { name: 'Unit', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, fixed: false },
+  archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, fixed: false },
   // The base: a fixed unit on the town's hex. It is not bought, so it is not in ALL_TIERS.
-  base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, price: 0, upkeep: 0, next: null, fixed: true },
+  base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, fixed: true },
 };
 
 /** Every tier, in the order of the buy keys 1 to 5. */
@@ -35,6 +42,8 @@ export const priceOf = (t) => TIERS[t].price;
 export const upkeepOf = (t) => TIERS[t].upkeep;
 export const nextTier = (t) => TIERS[t].next;
 export const isFixed = (t) => TIERS[t].fixed;
+export const attackTypeOf = (t) => TIERS[t].attackType;
+export const defenseTypeOf = (t) => TIERS[t].defenseType;
 
 /** Rebels: a unit that turned against its faction. It attacks for 1, defends for nothing and pays no upkeep. */
 export const REBEL = { attack: 1, defense: 0, upkeep: 0 };

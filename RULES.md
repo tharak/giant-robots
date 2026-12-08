@@ -104,6 +104,10 @@ no regard. Taking a tile with a rebel base removes the base.
   attack and a shield for defence, each with its number.
 - **Towers** are fixed buildings. They never move, merge or attack. They defend
   with 1 at range 1, like a villager. Rivals don't move their towers either.
+- **Types:** every attack has a type (`crush`, `slash`, `puncture` or `siege`) and every
+  defence an armor (`unarmored`, `light`, `medium`, `heavy` or `fortified`). Units default
+  to slash and unarmored. Towers and bases are fortified. The types are data for now; no rule
+  reads them yet.
 - **Heroes** can't merge.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.

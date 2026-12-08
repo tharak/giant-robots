@@ -4,7 +4,7 @@
 import { sameHex } from '../core/hex.js';
 import { snapshot, protectionAt } from '../sim/rules.js';
 import { FACTIONS, REBELS } from '../sim/constants.js';
-import { tierName, priceOf, upkeepOf, attackOf, defenseOf, attackRangeOf, defenseRangeOf, isFixed } from '../sim/tier.js';
+import { tierName, priceOf, upkeepOf, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, isFixed } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 import { reachTargets, baseUpkeep } from './targets.js';
@@ -87,8 +87,8 @@ export function hexDetails(world, h) {
     const side = u.side === REBELS ? 'rebel' : u.side === 0 ? 'yours' : `faction ${u.side}`;
     lines.push(
       `Unit: ${tierName(u.tier)} (${side}${u.acted ? ', acted' : ''})`,
-      `  attack ${attackOf(u.tier)}, range ${attackRangeOf(u.tier)}`,
-      `  defence ${defenseOf(u.tier)}, range ${defenseRangeOf(u.tier)}`,
+      `  attack ${attackOf(u.tier)} ${attackTypeOf(u.tier)}, range ${attackRangeOf(u.tier)}`,
+      `  defence ${defenseOf(u.tier)} ${defenseTypeOf(u.tier)}, range ${defenseRangeOf(u.tier)}`,
       `  upkeep ${upkeepOf(u.tier)}${isFixed(u.tier) ? ', fixed' : ''}`,
     );
   }
