@@ -10,6 +10,7 @@ import { neighbors, key } from '../core/hex.js';
 import { attackOf, defenseOf, upkeepOf, isFixed, REBEL } from '../sim/tier.js';
 import { placementSpots, canPlace } from '../game/targets.js';
 import * as c from '../game/colours.js';
+import { css } from '../game/colours.js';
 import { worldPos } from '../game/geometry.js';
 import { HEX } from './common.js';
 import { drawStack, drawRow, statRows, UNIT_LAYOUT, TOWER_LAYOUT } from './stack.js';

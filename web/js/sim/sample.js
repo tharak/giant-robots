@@ -1,7 +1,9 @@
-// A small sample world for the ASCII view: one faction, a base in the middle, one unit of each
-// unit tier round it, then a ring of terrain at level -1 and another ring at level +1.
+// The sample map: a base in the middle, and one island for each unit tier round it, the tower
+// included. Each island is a disc of land of radius 2, the gaps between them are water (-1), and
+// the outermost ring of the map is a +1 border. The canvas and the ASCII view are both fed the
+// session this file makes, so they show the same state.
 
-import { within, neighbors, distance } from '../core/hex.js';
+import { within, distance, DIRECTIONS } from '../core/hex.js';
 import { openWorld } from './world.js';
 import { spawnUnit } from './rules.js';
 import * as territory from './territory.js';
@@ -9,32 +11,40 @@ import { ALL_TIERS } from './tier.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 import { START_COINS } from './constants.js';
 
-/** The faction that owns the sample base and its land. */
+/** The faction that owns the sample base and its islands. */
 export const SAMPLE_FACTION = 0;
+/** Radius of each island, in hexes. */
+const ISLAND_RADIUS = 2;
+/**
+ * Distance from the base to each unit island. Two islands of radius 2 with one hex of water
+ * between them are six hexes apart.
+ */
+const ISLAND_SPACING = 6;
+/** Radius of the map. Its outermost ring is the +1 border. */
+const MAP_RADIUS = 10;
+/** Unit islands: one for each unit tier, in the corner directions round the base. */
+const UNIT_ISLANDS = DIRECTIONS.slice(0, ALL_TIERS.length).map((d) => ({
+  q: d.q * ISLAND_SPACING,
+  r: d.r * ISLAND_SPACING,
+}));
+const BASE = { q: 0, r: 0 };
 
-/** Radius of the land round the base, then the water ring, then the forest ring. */
-const LAND_RADIUS = 1;
-const WATER_RADIUS = 2;
-const FOREST_RADIUS = 3;
-
-/** The sample world: the base at the origin, the unit tiers round it, and the two terrain rings. */
+/** The sample world: the base, the islands with one unit each, the water and the border. */
 export function sampleWorld() {
-  const origin = { q: 0, r: 0 };
-  const tiles = within(origin, FOREST_RADIUS).map((hex) => ({ hex, level: levelAt(distance(hex, origin)) }));
+  const centres = [BASE, ...UNIT_ISLANDS];
+  const tiles = within(BASE, MAP_RADIUS).map((hex) => ({ hex, level: levelAt(hex, centres) }));
   const world = openWorld(tiles, 1);
   for (const t of tiles) {
     if (t.level === LAND_LEVEL) territory.setOwner(world, t.hex, SAMPLE_FACTION);
   }
-  world.insert(territory.tileEntity(world, origin), 'Town', { coins: START_COINS });
-  // The four unit tiers, one each, on four of the six hexes round the base. The tower is a
-  // fixed building, so it is not placed.
-  neighbors(origin).slice(0, 4).forEach((h, i) => spawnUnit(world, SAMPLE_FACTION, h, ALL_TIERS[i], false));
+  world.insert(territory.tileEntity(world, BASE), 'Town', { coins: START_COINS });
+  ALL_TIERS.forEach((tier, i) => spawnUnit(world, SAMPLE_FACTION, UNIT_ISLANDS[i], tier, false));
   return world;
 }
 
-/** The terrain level at `d` hexes from the base. */
-function levelAt(d) {
-  if (d <= LAND_RADIUS) return LAND_LEVEL;
-  if (d <= WATER_RADIUS) return WATER_LEVEL;
-  return FOREST_LEVEL;
+/** The terrain at a hex: land on an island, the +1 border on the outermost ring, water between. */
+function levelAt(hex, centres) {
+  if (distance(hex, BASE) === MAP_RADIUS) return FOREST_LEVEL;
+  if (centres.some((c) => distance(hex, c) <= ISLAND_RADIUS)) return LAND_LEVEL;
+  return WATER_LEVEL;
 }

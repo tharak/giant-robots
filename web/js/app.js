@@ -9,7 +9,8 @@ import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
 import { asciiMap } from './ascii/view.js';
-import { sampleWorld, SAMPLE_FACTION } from './sim/sample.js';
+import { sampleSession } from './game/sample.js';
+import { SAMPLE_FACTION } from './sim/sample.js';
 import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
 import {
   newSession,
@@ -123,7 +124,7 @@ function render() {
 }
 
 /** The ASCII view of the sample world, redrawn only when its text changes. */
-const sample = sampleWorld();
+const sample = sampleSession();
 let asciiText = '';
 function renderAscii() {
   const text = asciiMap(sample, SAMPLE_FACTION);
@@ -143,6 +144,9 @@ function frame(now) {
     }
     if (screen === 'battle' && checkOutcome(s)) setScreen('over');
     if (s.dirty) render();
+  }
+  if (screen === 'sample') {
+    drawMap(el('sample-map'), sample);
     renderAscii();
   }
   requestAnimationFrame(frame);
@@ -209,6 +213,11 @@ canvas.addEventListener(
 );
 
 window.addEventListener('keydown', (event) => {
+  // V shows the sample map, both ways, and goes back to the battle.
+  if (event.code === 'KeyV' && (screen === 'battle' || screen === 'sample')) {
+    setScreen(screen === 'battle' ? 'sample' : 'battle');
+    return;
+  }
   if (screen === 'menu') {
     if (event.code === 'KeyR') {
       seed += 1;

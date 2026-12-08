@@ -9,8 +9,9 @@ import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 /** The character for the ground at each level. */
 const TERRAIN = { [WATER_LEVEL]: '~', [LAND_LEVEL]: '.', [FOREST_LEVEL]: '^' };
 
-/** The text of the map for `faction`, with a key line under it. */
-export function asciiMap(world, faction) {
+/** The text of the map for `faction` in the session `s`, with a key line under it. */
+export function asciiMap(s, faction) {
+  const world = s.world;
   const cells = new Map();
   const put = (h, ch) => cells.set(`${h.q},${h.r}`, { h, ch });
   for (const id of world.query('HexPos', 'TileTerrain')) {
@@ -34,7 +35,8 @@ function render(cells) {
   const minR = Math.min(...cells.map(({ h }) => h.r));
   const maxR = Math.max(...cells.map(({ h }) => h.r));
   const lines = [];
-  for (let r = minR; r <= maxR; r++) {
+  // The canvas has y pointing up, so the highest row is printed first to match it.
+  for (let r = maxR; r >= minR; r--) {
     const row = cells.filter(({ h }) => h.r === r).sort((a, b) => col(a) - col(b));
     let line = r & 1 ? ' ' : '';
     let at = minC;

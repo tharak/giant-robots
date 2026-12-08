@@ -28,10 +28,10 @@
 <header>
   <h1>Dominion Isles: how the modules, views, components and page elements connect</h1>
   <div class="key"><span class="import">module imports</span><span class="component">reads or writes a component</span><span class="element">looks up a page element</span></div>
-  <div>Generated from the source by web/tools/graph.mjs: 78 nodes, 243 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
+  <div>Generated from the source by web/tools/graph.mjs: 82 nodes, 246 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
 </header>
 <div class="wrap">
-<svg width="1560" height="802" xmlns="http://www.w3.org/2000/svg">
+<svg width="1560" height="886" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="import" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7d8aa0"/></marker>
     <marker id="component" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f9c22b"/></marker>
@@ -46,14 +46,15 @@
   <g><path class="edge" data-from="m:app.js" data-to="m:build.js" d="M220,80 C320,80 -80,108 20,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:build.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="m:sim/tier.js" d="M220,80 C495,80 495,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:sim/tier.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="m:map/starter.js" d="M220,80 C495,80 495,220 770,220" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:map/starter.js</title></path>
-<path class="edge" data-from="m:app.js" data-to="m:game/text.js" d="M220,80 C280,80 210,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:game/text.js</title></path>
+<path class="edge" data-from="m:app.js" data-to="m:game/text.js" d="M220,80 C280,80 210,332 270,332" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:game/text.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="m:game/buy.js" d="M220,80 C280,80 210,80 270,80" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:game/buy.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="m:game/draw.js" d="M220,80 C280,80 210,136 270,136" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:game/draw.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="m:game/legend.js" d="M220,80 C280,80 210,220 270,220" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:game/legend.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="m:ascii/view.js" d="M220,80 C495,80 495,80 770,80" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:ascii/view.js</title></path>
+<path class="edge" data-from="m:app.js" data-to="m:game/sample.js" d="M220,80 C280,80 210,248 270,248" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:game/sample.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="m:sim/sample.js" d="M220,80 C495,80 495,472 770,472" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:sim/sample.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="m:game/geometry.js" d="M220,80 C280,80 210,164 270,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:game/geometry.js</title></path>
-<path class="edge" data-from="m:app.js" data-to="m:game/session.js" d="M220,80 C280,80 210,248 270,248" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:game/session.js</title></path>
+<path class="edge" data-from="m:app.js" data-to="m:game/session.js" d="M220,80 C280,80 210,276 270,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:game/session.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="m:core/hex.js" d="M220,80 C495,80 495,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:app.js → m:core/hex.js</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:map" d="M220,80 C745,80 745,360 1270,360" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:map</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:legend" d="M220,80 C745,80 745,304 1270,304" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:legend</title></path>
@@ -62,14 +63,15 @@
 <path class="edge" data-from="m:app.js" data-to="d:over-title" d="M220,80 C745,80 745,528 1270,528" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:over-title</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:header" d="M220,80 C745,80 745,276 1270,276" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:header</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:coins" d="M220,80 C745,80 745,248 1270,248" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:coins</title></path>
-<path class="edge" data-from="m:app.js" data-to="d:upkeep" d="M220,80 C745,80 745,752 1270,752" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:upkeep</title></path>
+<path class="edge" data-from="m:app.js" data-to="d:upkeep" d="M220,80 C745,80 745,836 1270,836" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:upkeep</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:next" d="M220,80 C745,80 745,444 1270,444" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:next</title></path>
-<path class="edge" data-from="m:app.js" data-to="d:short" d="M220,80 C745,80 745,696 1270,696" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:short</title></path>
+<path class="edge" data-from="m:app.js" data-to="d:short" d="M220,80 C745,80 745,780 1270,780" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:short</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:buy" d="M220,80 C745,80 745,220 1270,220" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:buy</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:panel-text" d="M220,80 C745,80 745,584 1270,584" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:panel-text</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:log" d="M220,80 C745,80 745,332 1270,332" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:log</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:build" d="M220,80 C745,80 745,164 1270,164" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:build</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:ascii" d="M220,80 C745,80 745,108 1270,108" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:ascii</title></path>
+<path class="edge" data-from="m:app.js" data-to="d:sample-map" d="M220,80 C745,80 745,724 1270,724" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:sample-map</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:replay" d="M220,80 C745,80 745,640 1270,640" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:replay</title></path>
 <path class="edge" data-from="m:app.js" data-to="d:restart" d="M220,80 C745,80 745,668 1270,668" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:restart</title></path>
 <path class="edge" data-from="m:ascii/view.js" data-to="m:sim/rules.js" d="M970,80 C1070,80 670,444 770,444" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:ascii/view.js → m:sim/rules.js</title></path>
@@ -80,7 +82,7 @@
 <path class="edge" data-from="m:ascii/view.js" data-to="c:Town" d="M970,80 C1030,80 960,360 1020,360" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:ascii/view.js → c:Town</title></path>
 <path class="edge" data-from="m:ascii/view.js" data-to="c:Owner" d="M970,80 C1030,80 960,164 1020,164" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:ascii/view.js → c:Owner</title></path>
 <path class="edge" data-from="m:game/buy.js" data-to="m:sim/tier.js" d="M470,80 C620,80 620,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/buy.js → m:sim/tier.js</title></path>
-<path class="edge" data-from="m:game/buy.js" data-to="m:game/targets.js" d="M470,80 C570,80 170,276 270,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/buy.js → m:game/targets.js</title></path>
+<path class="edge" data-from="m:game/buy.js" data-to="m:game/targets.js" d="M470,80 C570,80 170,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/buy.js → m:game/targets.js</title></path>
 <path class="edge" data-from="m:game/buy.js" data-to="m:game/icons.js" d="M470,80 C570,80 170,192 270,192" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/buy.js → m:game/icons.js</title></path>
 <path class="edge" data-from="m:game/buy.js" data-to="m:game/colours.js" d="M470,80 C570,80 170,108 270,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/buy.js → m:game/colours.js</title></path>
 <path class="edge" data-from="m:game/draw.js" data-to="m:game/geometry.js" d="M470,136 C570,136 170,164 270,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/draw.js → m:game/geometry.js</title></path>
@@ -91,35 +93,36 @@
 <path class="edge" data-from="m:game/icons.js" data-to="m:game/colours.js" d="M470,192 C570,192 170,108 270,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/icons.js → m:game/colours.js</title></path>
 <path class="edge" data-from="m:game/legend.js" data-to="m:game/colours.js" d="M470,220 C570,220 170,108 270,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/legend.js → m:game/colours.js</title></path>
 <path class="edge" data-from="m:game/legend.js" data-to="m:game/icons.js" d="M470,220 C570,220 170,192 270,192" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/legend.js → m:game/icons.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:sim/world.js" d="M470,248 C620,248 620,584 770,584" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/world.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:sim/scenario.js" d="M470,248 C620,248 620,500 770,500" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/scenario.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:sim/ai.js" d="M470,248 C620,248 620,276 770,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/ai.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:sim/errors.js" d="M470,248 C620,248 620,360 770,360" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/errors.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:sim/tier.js" d="M470,248 C620,248 620,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/tier.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:sim/territory.js" d="M470,248 C620,248 620,528 770,528" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/territory.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:core/hex.js" d="M470,248 C620,248 620,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:core/hex.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:game/text.js" d="M470,248 C570,248 170,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:game/text.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:game/targets.js" d="M470,248 C570,248 170,276 270,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:game/targets.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="m:game/geometry.js" d="M470,248 C570,248 170,164 270,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:game/geometry.js</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="c:HexPos" d="M470,248 C745,248 745,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/session.js → c:HexPos</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="r:Turn" d="M470,248 C745,248 745,388 1020,388" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/session.js → r:Turn</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="r:Turn" d="M470,248 C745,248 745,388 1020,388" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/session.js → r:Turn</title></path>
-<path class="edge" data-from="m:game/session.js" data-to="r:Turn" d="M470,248 C745,248 745,388 1020,388" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/session.js → r:Turn</title></path>
-<path class="edge" data-from="m:game/targets.js" data-to="m:core/hex.js" d="M470,276 C620,276 620,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/targets.js → m:core/hex.js</title></path>
-<path class="edge" data-from="m:game/targets.js" data-to="m:sim/rules.js" d="M470,276 C620,276 620,444 770,444" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/targets.js → m:sim/rules.js</title></path>
-<path class="edge" data-from="m:game/targets.js" data-to="m:sim/tier.js" d="M470,276 C620,276 620,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/targets.js → m:sim/tier.js</title></path>
-<path class="edge" data-from="m:game/targets.js" data-to="m:sim/territory.js" d="M470,276 C620,276 620,528 770,528" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/targets.js → m:sim/territory.js</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="m:core/hex.js" d="M470,304 C620,304 620,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:core/hex.js</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="m:sim/rules.js" d="M470,304 C620,304 620,444 770,444" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/rules.js</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="m:sim/constants.js" d="M470,304 C620,304 620,304 770,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/constants.js</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="m:sim/tier.js" d="M470,304 C620,304 620,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/tier.js</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="m:sim/relations.js" d="M470,304 C620,304 620,416 770,416" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/relations.js</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="m:sim/territory.js" d="M470,304 C620,304 620,528 770,528" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/territory.js</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="m:game/targets.js" d="M470,304 C570,304 170,276 270,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:game/targets.js</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="c:TileTerrain" d="M470,304 C745,304 745,332 1020,332" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → c:TileTerrain</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="c:RebelBase" d="M470,304 C745,304 745,192 1020,192" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → c:RebelBase</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="r:Turn" d="M470,304 C745,304 745,388 1020,388" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → r:Turn</title></path>
-<path class="edge" data-from="m:game/text.js" data-to="r:EventLog" d="M470,304 C745,304 745,108 1020,108" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → r:EventLog</title></path>
+<path class="edge" data-from="m:game/sample.js" data-to="m:sim/sample.js" d="M470,248 C620,248 620,472 770,472" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/sample.js → m:sim/sample.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:sim/world.js" d="M470,276 C620,276 620,584 770,584" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/world.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:sim/scenario.js" d="M470,276 C620,276 620,500 770,500" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/scenario.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:sim/ai.js" d="M470,276 C620,276 620,276 770,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/ai.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:sim/errors.js" d="M470,276 C620,276 620,360 770,360" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/errors.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:sim/tier.js" d="M470,276 C620,276 620,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/tier.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:sim/territory.js" d="M470,276 C620,276 620,528 770,528" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:sim/territory.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:core/hex.js" d="M470,276 C620,276 620,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:core/hex.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:game/text.js" d="M470,276 C570,276 170,332 270,332" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:game/text.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:game/targets.js" d="M470,276 C570,276 170,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:game/targets.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="m:game/geometry.js" d="M470,276 C570,276 170,164 270,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/session.js → m:game/geometry.js</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="c:HexPos" d="M470,276 C745,276 745,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/session.js → c:HexPos</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="r:Turn" d="M470,276 C745,276 745,388 1020,388" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/session.js → r:Turn</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="r:Turn" d="M470,276 C745,276 745,388 1020,388" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/session.js → r:Turn</title></path>
+<path class="edge" data-from="m:game/session.js" data-to="r:Turn" d="M470,276 C745,276 745,388 1020,388" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/session.js → r:Turn</title></path>
+<path class="edge" data-from="m:game/targets.js" data-to="m:core/hex.js" d="M470,304 C620,304 620,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/targets.js → m:core/hex.js</title></path>
+<path class="edge" data-from="m:game/targets.js" data-to="m:sim/rules.js" d="M470,304 C620,304 620,444 770,444" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/targets.js → m:sim/rules.js</title></path>
+<path class="edge" data-from="m:game/targets.js" data-to="m:sim/tier.js" d="M470,304 C620,304 620,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/targets.js → m:sim/tier.js</title></path>
+<path class="edge" data-from="m:game/targets.js" data-to="m:sim/territory.js" d="M470,304 C620,304 620,528 770,528" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/targets.js → m:sim/territory.js</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="m:core/hex.js" d="M470,332 C620,332 620,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:core/hex.js</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="m:sim/rules.js" d="M470,332 C620,332 620,444 770,444" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/rules.js</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="m:sim/constants.js" d="M470,332 C620,332 620,304 770,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/constants.js</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="m:sim/tier.js" d="M470,332 C620,332 620,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/tier.js</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="m:sim/relations.js" d="M470,332 C620,332 620,416 770,416" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/relations.js</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="m:sim/territory.js" d="M470,332 C620,332 620,528 770,528" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/territory.js</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="m:game/targets.js" d="M470,332 C570,332 170,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:game/targets.js</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="c:TileTerrain" d="M470,332 C745,332 745,332 1020,332" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → c:TileTerrain</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="c:RebelBase" d="M470,332 C745,332 745,192 1020,192" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → c:RebelBase</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="r:Turn" d="M470,332 C745,332 745,388 1020,388" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → r:Turn</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="r:EventLog" d="M470,332 C745,332 745,108 1020,108" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → r:EventLog</title></path>
 <path class="edge" data-from="m:map/mapgen.js" data-to="m:core/hex.js" d="M970,192 C1070,192 670,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:map/mapgen.js → m:core/hex.js</title></path>
 <path class="edge" data-from="m:map/mapgen.js" data-to="m:map/voronoi.js" d="M970,192 C1070,192 670,248 770,248" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:map/mapgen.js → m:map/voronoi.js</title></path>
 <path class="edge" data-from="m:map/starter.js" data-to="m:core/hex.js" d="M970,220 C1070,220 670,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:map/starter.js → m:core/hex.js</title></path>
@@ -254,8 +257,8 @@
 <path class="edge" data-from="m:view/rebelBase.js" data-to="m:view/stack.js" d="M720,192 C820,192 420,248 520,248" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/rebelBase.js → m:view/stack.js</title></path>
 <path class="edge" data-from="m:view/rebelBase.js" data-to="c:HexPos" d="M720,192 C870,192 870,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:view/rebelBase.js → c:HexPos</title></path>
 <path class="edge" data-from="m:view/rebelBase.js" data-to="c:RebelBase" d="M720,192 C870,192 870,192 1020,192" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:view/rebelBase.js → c:RebelBase</title></path>
-<path class="edge" data-from="m:view/selection.js" data-to="m:game/targets.js" d="M720,220 C945,220 45,276 270,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/selection.js → m:game/targets.js</title></path>
-<path class="edge" data-from="m:view/selection.js" data-to="m:game/session.js" d="M720,220 C945,220 45,248 270,248" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/selection.js → m:game/session.js</title></path>
+<path class="edge" data-from="m:view/selection.js" data-to="m:game/targets.js" d="M720,220 C945,220 45,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/selection.js → m:game/targets.js</title></path>
+<path class="edge" data-from="m:view/selection.js" data-to="m:game/session.js" d="M720,220 C945,220 45,276 270,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/selection.js → m:game/session.js</title></path>
 <path class="edge" data-from="m:view/selection.js" data-to="m:game/colours.js" d="M720,220 C945,220 45,108 270,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/selection.js → m:game/colours.js</title></path>
 <path class="edge" data-from="m:view/selection.js" data-to="m:game/geometry.js" d="M720,220 C945,220 45,164 270,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/selection.js → m:game/geometry.js</title></path>
 <path class="edge" data-from="m:view/selection.js" data-to="m:view/common.js" d="M720,220 C820,220 420,136 520,136" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/selection.js → m:view/common.js</title></path>
@@ -268,7 +271,7 @@
 <path class="edge" data-from="m:view/tiles.js" data-to="c:HexPos" d="M720,276 C870,276 870,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:view/tiles.js → c:HexPos</title></path>
 <path class="edge" data-from="m:view/tiles.js" data-to="c:TileTerrain" d="M720,276 C870,276 870,332 1020,332" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:view/tiles.js → c:TileTerrain</title></path>
 <path class="edge" data-from="m:view/tiles.js" data-to="c:Owner" d="M720,276 C870,276 870,164 1020,164" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:view/tiles.js → c:Owner</title></path>
-<path class="edge" data-from="m:view/town.js" data-to="m:game/text.js" d="M720,304 C945,304 45,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/town.js → m:game/text.js</title></path>
+<path class="edge" data-from="m:view/town.js" data-to="m:game/text.js" d="M720,304 C945,304 45,332 270,332" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/town.js → m:game/text.js</title></path>
 <path class="edge" data-from="m:view/town.js" data-to="m:game/colours.js" d="M720,304 C945,304 45,108 270,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/town.js → m:game/colours.js</title></path>
 <path class="edge" data-from="m:view/town.js" data-to="m:game/geometry.js" d="M720,304 C945,304 45,164 270,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/town.js → m:game/geometry.js</title></path>
 <path class="edge" data-from="m:view/town.js" data-to="m:view/common.js" d="M720,304 C820,304 420,136 520,136" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/town.js → m:view/common.js</title></path>
@@ -279,14 +282,14 @@
 <path class="edge" data-from="m:view/unit.js" data-to="m:sim/territory.js" d="M720,332 C780,332 710,528 770,528" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:sim/territory.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:core/hex.js" d="M720,332 C780,332 710,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:core/hex.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:sim/tier.js" d="M720,332 C780,332 710,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:sim/tier.js</title></path>
-<path class="edge" data-from="m:view/unit.js" data-to="m:game/targets.js" d="M720,332 C945,332 45,276 270,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:game/targets.js</title></path>
+<path class="edge" data-from="m:view/unit.js" data-to="m:game/targets.js" d="M720,332 C945,332 45,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:game/targets.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:game/colours.js" d="M720,332 C945,332 45,108 270,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:game/colours.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:game/geometry.js" d="M720,332 C945,332 45,164 270,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:game/geometry.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:view/common.js" d="M720,332 C820,332 420,136 520,136" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:view/common.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="m:view/stack.js" d="M720,332 C820,332 420,248 520,248" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:view/unit.js → m:view/stack.js</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="c:HexPos" d="M720,332 C870,332 870,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:view/unit.js → c:HexPos</title></path>
 <path class="edge" data-from="m:view/unit.js" data-to="c:Town" d="M720,332 C870,332 870,360 1020,360" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:view/unit.js → c:Town</title></path></g>
-  <g><g class="node module" data-id="m:app.js"><rect x="20" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="28" y="84" fill="#c7dcd0">app.js</text><title>app.js: 0 in, 29 out</title></g>
+  <g><g class="node module" data-id="m:app.js"><rect x="20" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="28" y="84" fill="#c7dcd0">app.js</text><title>app.js: 0 in, 31 out</title></g>
 <g class="node module" data-id="m:build.js"><rect x="20" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="28" y="112" fill="#c7dcd0">build.js</text><title>build.js: 1 in, 0 out</title></g>
 <g class="node module" data-id="m:game/buy.js"><rect x="270" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="84" fill="#c7dcd0">game/buy.js</text><title>game/buy.js: 1 in, 4 out</title></g>
 <g class="node module" data-id="m:game/colours.js"><rect x="270" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="112" fill="#c7dcd0">game/colours.js</text><title>game/colours.js: 12 in, 0 out</title></g>
@@ -294,9 +297,10 @@
 <g class="node module" data-id="m:game/geometry.js"><rect x="270" y="154" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="168" fill="#c7dcd0">game/geometry.js</text><title>game/geometry.js: 10 in, 2 out</title></g>
 <g class="node module" data-id="m:game/icons.js"><rect x="270" y="182" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="196" fill="#c7dcd0">game/icons.js</text><title>game/icons.js: 3 in, 1 out</title></g>
 <g class="node module" data-id="m:game/legend.js"><rect x="270" y="210" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="224" fill="#c7dcd0">game/legend.js</text><title>game/legend.js: 1 in, 2 out</title></g>
-<g class="node module" data-id="m:game/session.js"><rect x="270" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="252" fill="#c7dcd0">game/session.js</text><title>game/session.js: 2 in, 14 out</title></g>
-<g class="node module" data-id="m:game/targets.js"><rect x="270" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="280" fill="#c7dcd0">game/targets.js</text><title>game/targets.js: 5 in, 4 out</title></g>
-<g class="node module" data-id="m:game/text.js"><rect x="270" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="308" fill="#c7dcd0">game/text.js</text><title>game/text.js: 3 in, 11 out</title></g>
+<g class="node module" data-id="m:game/sample.js"><rect x="270" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="252" fill="#c7dcd0">game/sample.js</text><title>game/sample.js: 1 in, 1 out</title></g>
+<g class="node module" data-id="m:game/session.js"><rect x="270" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="280" fill="#c7dcd0">game/session.js</text><title>game/session.js: 2 in, 14 out</title></g>
+<g class="node module" data-id="m:game/targets.js"><rect x="270" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="308" fill="#c7dcd0">game/targets.js</text><title>game/targets.js: 5 in, 4 out</title></g>
+<g class="node module" data-id="m:game/text.js"><rect x="270" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="336" fill="#c7dcd0">game/text.js</text><title>game/text.js: 3 in, 11 out</title></g>
 <g class="node module" data-id="m:view/borders.js"><rect x="520" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="84" fill="#c7dcd0">view/borders.js</text><title>view/borders.js: 1 in, 7 out</title></g>
 <g class="node module" data-id="m:view/coins.js"><rect x="520" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="112" fill="#c7dcd0">view/coins.js</text><title>view/coins.js: 1 in, 5 out</title></g>
 <g class="node module" data-id="m:view/common.js"><rect x="520" y="126" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="140" fill="#c7dcd0">view/common.js</text><title>view/common.js: 8 in, 2 out</title></g>
@@ -321,7 +325,7 @@
 <g class="node module" data-id="m:sim/examples.js"><rect x="770" y="378" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="392" fill="#c7dcd0">sim/examples.js</text><title>sim/examples.js: 0 in, 14 out</title></g>
 <g class="node module" data-id="m:sim/relations.js"><rect x="770" y="406" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="420" fill="#c7dcd0">sim/relations.js</text><title>sim/relations.js: 3 in, 3 out</title></g>
 <g class="node module" data-id="m:sim/rules.js"><rect x="770" y="434" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="448" fill="#c7dcd0">sim/rules.js</text><title>sim/rules.js: 10 in, 14 out</title></g>
-<g class="node module" data-id="m:sim/sample.js"><rect x="770" y="462" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="476" fill="#c7dcd0">sim/sample.js</text><title>sim/sample.js: 1 in, 7 out</title></g>
+<g class="node module" data-id="m:sim/sample.js"><rect x="770" y="462" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="476" fill="#c7dcd0">sim/sample.js</text><title>sim/sample.js: 2 in, 7 out</title></g>
 <g class="node module" data-id="m:sim/scenario.js"><rect x="770" y="490" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="504" fill="#c7dcd0">sim/scenario.js</text><title>sim/scenario.js: 1 in, 9 out</title></g>
 <g class="node module" data-id="m:sim/territory.js"><rect x="770" y="518" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="532" fill="#c7dcd0">sim/territory.js</text><title>sim/territory.js: 12 in, 8 out</title></g>
 <g class="node module" data-id="m:sim/tier.js"><rect x="770" y="546" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="560" fill="#c7dcd0">sim/tier.js</text><title>sim/tier.js: 12 in, 0 out</title></g>
@@ -361,9 +365,12 @@
 <g class="node element" data-id="d:readouts"><rect x="1270" y="602" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="616" fill="#c7dcd0">#readouts</text><title>#readouts: 0 in, 0 out</title></g>
 <g class="node element" data-id="d:replay"><rect x="1270" y="630" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="644" fill="#c7dcd0">#replay</text><title>#replay: 1 in, 0 out</title></g>
 <g class="node element" data-id="d:restart"><rect x="1270" y="658" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="672" fill="#c7dcd0">#restart</text><title>#restart: 1 in, 0 out</title></g>
-<g class="node element" data-id="d:short"><rect x="1270" y="686" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="700" fill="#c7dcd0">#short</text><title>#short: 1 in, 0 out</title></g>
-<g class="node element" data-id="d:stage"><rect x="1270" y="714" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="728" fill="#c7dcd0">#stage</text><title>#stage: 0 in, 0 out</title></g>
-<g class="node element" data-id="d:upkeep"><rect x="1270" y="742" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="756" fill="#c7dcd0">#upkeep</text><title>#upkeep: 1 in, 0 out</title></g></g>
+<g class="node element" data-id="d:sample"><rect x="1270" y="686" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="700" fill="#c7dcd0">#sample</text><title>#sample: 0 in, 0 out</title></g>
+<g class="node element" data-id="d:sample-map"><rect x="1270" y="714" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="728" fill="#c7dcd0">#sample-map</text><title>#sample-map: 1 in, 0 out</title></g>
+<g class="node element" data-id="d:sample-stage"><rect x="1270" y="742" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="756" fill="#c7dcd0">#sample-stage</text><title>#sample-stage: 0 in, 0 out</title></g>
+<g class="node element" data-id="d:short"><rect x="1270" y="770" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="784" fill="#c7dcd0">#short</text><title>#short: 1 in, 0 out</title></g>
+<g class="node element" data-id="d:stage"><rect x="1270" y="798" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="812" fill="#c7dcd0">#stage</text><title>#stage: 0 in, 0 out</title></g>
+<g class="node element" data-id="d:upkeep"><rect x="1270" y="826" width="200" height="20" rx="3" fill="#323353" stroke="#91db69"/><text x="1278" y="840" fill="#c7dcd0">#upkeep</text><title>#upkeep: 1 in, 0 out</title></g></g>
 </svg>
 </div>
 <script>
