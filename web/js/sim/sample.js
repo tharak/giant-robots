@@ -38,6 +38,7 @@ export function sampleWorld() {
     if (t.level === LAND_LEVEL) territory.setOwner(world, t.hex, SAMPLE_FACTION);
   }
   world.insert(territory.tileEntity(world, BASE), 'Town', { coins: START_COINS });
+  spawnUnit(world, SAMPLE_FACTION, BASE, 'base', false);
   ALL_TIERS.forEach((tier, i) => spawnUnit(world, SAMPLE_FACTION, UNIT_ISLANDS[i], tier, false));
   return world;
 }

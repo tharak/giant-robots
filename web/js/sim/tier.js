@@ -1,17 +1,20 @@
-// Units. Every unit is one kind of thing with an attack and a defence: the ladder is
-// the same unit with bigger numbers, and two of one merge into the next step up. A
-// unit attacks to take ground and defends the tiles beside it. The tower is a fixed
-// building: it never moves, merges or attacks, and it defends with 2.
+// Units. Every unit is one kind of thing with an attack and a defence, and each has a range
+// for both: how far from its hex the attack reaches and the defence covers. The ladder is the
+// same unit with bigger numbers, and two of one merge into the next step up. The tower is a
+// fixed building: it never moves, merges or attacks. The base is a fixed unit on the town's hex
+// that is not for sale.
 //
 // Prices and upkeep are placeholders to tune. The ladder keeps its internal names
 // (villager, pikeman, knight, hero), but every one is shown as a Unit with its numbers.
 
 export const TIERS = {
-  villager: { name: 'Unit', attack: 1, defense: 1, price: 10, upkeep: 2, next: 'pikeman', fixed: false },
-  pikeman: { name: 'Unit', attack: 2, defense: 2, price: 20, upkeep: 6, next: 'knight', fixed: false },
-  knight: { name: 'Unit', attack: 3, defense: 3, price: 40, upkeep: 18, next: 'hero', fixed: false },
-  hero: { name: 'Unit', attack: 4, defense: 4, price: 80, upkeep: 54, next: null, fixed: false },
-  tower: { name: 'Tower', attack: 0, defense: 2, price: 20, upkeep: 2, next: null, fixed: true },
+  villager: { name: 'Unit', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', fixed: false },
+  pikeman: { name: 'Unit', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', fixed: false },
+  knight: { name: 'Unit', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', fixed: false },
+  hero: { name: 'Unit', attack: 4, attackRange: 1, defense: 4, defenseRange: 1, price: 80, upkeep: 54, next: null, fixed: false },
+  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, price: 20, upkeep: 2, next: null, fixed: true },
+  // The base: a fixed unit on the town's hex. It is not bought, so it is not in ALL_TIERS.
+  base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, price: 0, upkeep: 0, next: null, fixed: true },
 };
 
 /** Every tier, in the order of the buy keys 1 to 5. */
@@ -23,6 +26,8 @@ export const LADDER = ['villager', 'pikeman', 'knight', 'hero'];
 export const tierName = (t) => TIERS[t].name;
 export const attackOf = (t) => TIERS[t].attack;
 export const defenseOf = (t) => TIERS[t].defense;
+export const attackRangeOf = (t) => TIERS[t].attackRange;
+export const defenseRangeOf = (t) => TIERS[t].defenseRange;
 export const priceOf = (t) => TIERS[t].price;
 export const upkeepOf = (t) => TIERS[t].upkeep;
 export const nextTier = (t) => TIERS[t].next;

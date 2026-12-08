@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { hex, distance, fromOffset, toPixel, fromPixel, within, findPath, neighbors, sameHex } from '../js/core/hex.js';
 import { ParkMiller, Mulberry32 } from '../js/core/rng.js';
 import { generate, HEX_SIZE, isOpen, WATER_LEVEL } from '../js/map/mapgen.js';
-import { LADDER, TIERS, attackOf, defenseOf, priceOf, upkeepOf, nextTier, isFixed } from '../js/sim/tier.js';
+import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, priceOf, upkeepOf, nextTier, isFixed } from '../js/sim/tier.js';
 import { World } from '../js/ecs/world.js';
 
 test('rings around a hex grow by six per step', () => {
@@ -93,12 +93,13 @@ test('each unit step has more attack and defence, and costs more', () => {
   }
 });
 
-test('a tower is fixed, never merges, cannot attack and defends with 2', () => {
+test('a tower is fixed, never merges, cannot attack and defends with 1 in range 1', () => {
   assert.ok(isFixed('tower'));
   assert.ok(!isFixed('hero'));
   assert.equal(nextTier('tower'), null);
   assert.equal(attackOf('tower'), 0);
-  assert.equal(defenseOf('tower'), 2);
+  assert.equal(defenseOf('tower'), 1);
+  assert.deepEqual([attackRangeOf('tower'), defenseRangeOf('tower')], [0, 1]);
   assert.deepEqual([priceOf('tower'), upkeepOf('tower')], [20, 2]);
 });
 

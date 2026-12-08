@@ -92,13 +92,16 @@ no regard. Taking a tile with a rebel base removes the base.
 | Unit  |      2 |       2 |    20 |      6 | Unit 3/3    |   2 |
 | Unit  |      3 |       3 |    40 |     18 | Unit 4/4    |   3 |
 | Unit  |      4 |       4 |    80 |     54 | (none)      |   4 |
-| Tower |      0 |       2 |    20 |      2 | (none)      |   5 |
+| Tower |      0 |       1 |    20 |      2 | (none)      |   5 |
 
 - **Attack** decides what a unit can conquer (see Conquest). **Defence** is what
-  it protects the tiles beside it with. Both are drawn as icons: a sword for
+  it protects the tiles with. Each has a range: the ladder units have an attack
+  range of 1 and a defence range of 1, so they reach and protect the tiles beside them.
+  The tower has an attack range of 0 and a defence range of 1. The base (in the sample
+  map only) is a fixed unit with attack 0 at range 0 and defence 1 at range 1. Both are drawn as icons: a sword for
   attack and a shield for defence, each with its number.
 - **Towers** are fixed buildings. They never move, merge or attack. They defend
-  with 2, like a pikeman. Rivals don't move their towers either.
+  with 1 at range 1, like a villager. Rivals don't move their towers either.
 - **Heroes** can't merge.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.
@@ -139,8 +142,9 @@ Moving onto a unit that isn't a valid merge is refused.
 ## Conquest and protection
 
 - **Protection** of a hex is the defence of the strongest unit or town of the
-  hex's owner that stands on the hex or on one of its six neighbours. Units
-  count by their defence. Towns have a defence of 1. A defending unit standing on the
+  hex's owner whose defence range covers the hex: a unit covers the hexes within
+  its defence range of its own hex, so range 1 is the hex and its six neighbours.
+  Units count by their defence. Towns have a defence of 1. A defending unit standing on the
   target itself counts. Neutral hexes have no protection.
 - A unit can conquer only if its attack is **greater than** the protection
   of the hex. Otherwise it is refused as Protected.
@@ -297,9 +301,9 @@ villager on the first free land neighbour that isn't a town.
   land (`Water`), the unit is in a province (`NotInProvince`), and the hex is next
   to a tile of that province (`TooFar`). Heroes return here. Anything else must
   have attack greater than `protectionAt` (`Protected`).
-- `protectionAt` is the largest defence among the hex owner's units standing on
-  the hex or one of its six neighbours, or `TOWN_DEFENSE` (1) if one of its towns
-  is among them.
+- `protectionAt` is the largest defence among the hex owner's units whose defence
+  range covers the hex, or `TOWN_DEFENSE` (1) if one of its towns is on the hex or
+  beside it.
 - `moveUnit` on a conquest charges regard (below), removes every unit on the hex,
   removes any rebel base, sets the owner, and moves the unit there with `acted`
   set. Taking a town also emits `TownCaptured`.

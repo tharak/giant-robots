@@ -6,8 +6,8 @@
 import { snapshot } from '../sim/rules.js';
 import { FACTIONS, REBELS } from '../sim/constants.js';
 import * as territory from '../sim/territory.js';
-import { neighbors, key } from '../core/hex.js';
-import { attackOf, defenseOf, upkeepOf, isFixed, REBEL } from '../sim/tier.js';
+import { within, key } from '../core/hex.js';
+import { attackOf, defenseOf, defenseRangeOf, upkeepOf, isFixed, REBEL } from '../sim/tier.js';
 import { placementSpots, canPlace } from '../game/targets.js';
 import * as c from '../game/colours.js';
 import { css } from '../game/colours.js';
@@ -78,7 +78,7 @@ function drawDefence(ctx, world) {
   const power = new Map();
   for (const u of units) {
     if (u.side >= FACTIONS) continue;
-    for (const n of neighbors(u.hex)) {
+    for (const n of within(u.hex, defenseRangeOf(u.tier))) {
       if (busy.has(key(n)) || territory.ownerAt(world, n) !== u.side) continue;
       const k = key(n);
       const seen = power.get(k);

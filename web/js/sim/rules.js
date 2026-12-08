@@ -2,10 +2,10 @@
 // province, merges with an equal unit it lands on, or conquers a tile next to its
 // province. Conquest needs a unit stronger than everything protecting the tile.
 
-import { neighbors, sameHex } from '../core/hex.js';
+import { distance, neighbors, sameHex } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { REBELS, TOWN_DEFENSE } from './constants.js';
-import { nextTier, priceOf, attackOf, defenseOf } from './tier.js';
+import { nextTier, priceOf, attackOf, defenseOf, attackRangeOf, defenseRangeOf, isFixed } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
 
@@ -22,17 +22,17 @@ export function snapshot(world) {
 }
 
 /**
- * Defence of the strongest unit or town defending `h`: units and towns of the tile's
- * owner that stand on it or beside it. Neutral tiles have no defence.
+ * Defence of the strongest unit or town defending `h`: a unit of the tile's owner defends the
+ * tiles within its defence range of its own hex, and a town defends the tiles beside it.
+ * Neutral tiles have no defence.
  */
 export function protectionAt(world, h) {
   const owner = territory.ownerAt(world, h);
   if (owner === null) return 0;
-  const area = [...neighbors(h), h];
-  const inArea = (x) => area.some((a) => sameHex(a, x));
+  const area = [h, ...neighbors(h)];
   let best = 0;
   for (const u of snapshot(world)) {
-    if (u.side === owner && inArea(u.hex)) best = Math.max(best, defenseOf(u.tier));
+    if (u.side === owner && distance(u.hex, h) <= defenseRangeOf(u.tier)) best = Math.max(best, defenseOf(u.tier));
   }
   for (const a of area) {
     if (territory.isTown(world, a) && territory.ownerAt(world, a) === owner) best = Math.max(best, TOWN_DEFENSE);
@@ -65,7 +65,7 @@ export function canConquer(world, unit, to) {
   if (!territory.isLand(world, to)) throw new CommandError('Water');
   const province = territory.provinceOf(world, u.hex);
   if (!province) throw new CommandError('NotInProvince');
-  if (!neighbors(to).some((n) => province.tiles.some((t) => sameHex(t, n)))) throw new CommandError('TooFar');
+  if (!province.tiles.some((t) => distance(t, to) <= attackRangeOf(u.tier))) throw new CommandError('TooFar');
   if (u.tier === 'hero') return;
   if (attackOf(u.tier) <= protectionAt(world, to)) throw new CommandError('Protected');
 }
@@ -73,7 +73,7 @@ export function canConquer(world, unit, to) {
 /** Moves, merges or conquers with `unit`, then spends its action. Returns the events. */
 export function moveUnit(world, unit, to) {
   const u = ensureActive(world, unit);
-  if (u.tier === 'tower') throw new CommandError('Fixed');
+  if (isFixed(u.tier)) throw new CommandError('Fixed');
   if (sameHex(to, u.hex)) throw new CommandError('NoMove');
 
   if (territory.ownerAt(world, to) === u.side) {

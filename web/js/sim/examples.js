@@ -591,16 +591,16 @@ export const EXAMPLES = [
     id: 'tower-protects',
     rule: 'Conquest and protection',
     title: 'A tower protects the tiles beside it',
-    expect: 'The rival tower on (4,3) has defence 2 and protects (3,3). A pikeman has attack 2, which is not greater, so it is refused.',
+    expect: 'The rival tower on (4,3) has defence 1 and protects (3,3). A villager has attack 1, which is not greater, so it is refused.',
     setup(w) {
       town(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       own(w, [3, 3], 1);
       unit(w, 1, [4, 3], 'tower');
-      unit(w, 0, [2, 3], 'pikeman');
+      unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      return [attempt(w, 'Pikeman (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) })];
+      return [attempt(w, 'Villager (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) })];
     },
     check(w) {
       must(ownerOf(w, [3, 3]) === 1, 'the tile should stay with the rival');

@@ -37,8 +37,8 @@ zooms.
   fenced. A tower or rebel base fences its own hex and the hexes beside it. A
   base with more than 2 coins creates one rebel on a free hex beside it, at most
   once per round.
-- **Towers:** a fixed building (key 5, costs 20, upkeep 2, 0 attack, 2 defence). It
-  defends the tiles beside it and never moves or merges.
+- **Towers:** a fixed building (key 5, costs 20, upkeep 2, 0 attack, 1 defence). It
+  defends the tile it stands on and the tiles beside it, and never moves or merges.
 - **Units:** every unit has an attack and a defence, 1/1 up to 4/4 (keys 1 to 4). Press a
   number to buy a unit; it is held on the cursor and the tiles it can go on are
   ringed. A click places it, and right click or Esc cancels. A bought unit can

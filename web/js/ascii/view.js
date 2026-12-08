@@ -22,7 +22,7 @@ export function asciiMap(s, faction) {
     if (world.get(id, 'Owner').owner === faction) put(world.get(id, 'HexPos').hex, 'B');
   }
   for (const u of snapshot(world)) {
-    if (u.side === faction) put(u.hex, String(ALL_TIERS.indexOf(u.tier) + 1));
+    if (u.side === faction) put(u.hex, u.tier === 'base' ? 'B' : String(ALL_TIERS.indexOf(u.tier) + 1));
   }
   return render([...cells.values()]) + '\n\nB base  1-4 units (key)  ~ water  . land  ^ forest';
 }
