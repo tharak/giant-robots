@@ -7,7 +7,7 @@ import { snapshot } from '../sim/rules.js';
 import { FACTIONS, REBELS } from '../sim/constants.js';
 import * as territory from '../sim/territory.js';
 import { neighbors, key } from '../core/hex.js';
-import { attackOf, defenseOf, isFixed, REBEL } from '../sim/tier.js';
+import { attackOf, defenseOf, upkeepOf, isFixed, REBEL } from '../sim/tier.js';
 import { placementSpots, canPlace } from '../game/targets.js';
 import * as c from '../game/colours.js';
 import { worldPos } from '../game/geometry.js';
@@ -45,9 +45,9 @@ function drawUnit(ctx, h, side, tier, acted) {
   else drawUnitBody(ctx, worldPos(h), statsOfTier(tier), isFixed(tier), colour, icons);
 }
 
-/** The stats a tier shows: its attack and defence. */
+/** The stats a tier shows: its attack, defence and upkeep. */
 function statsOfTier(tier) {
-  return { attack: attackOf(tier), defense: defenseOf(tier) };
+  return { attack: attackOf(tier), defense: defenseOf(tier), upkeep: upkeepOf(tier) };
 }
 
 /** A unit's stack, with a square round it for a fixed building. */
