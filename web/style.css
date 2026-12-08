@@ -44,6 +44,19 @@ body[data-screen="over"] #over { display: block; }
 #stage { position: relative; flex: 1; min-width: 0; height: 100%; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; user-select: none; cursor: default; }
 
+/* The ASCII view takes the other half of the battle screen, beside the map. */
+.ascii {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  background: var(--night);
+  color: var(--pale);
+  font: 16px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre;
+}
 #panel {
   width: 360px;
   height: 100%;

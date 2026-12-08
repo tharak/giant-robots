@@ -8,6 +8,8 @@ import { finance, header, panel, log, outcomeLabel } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
+import { asciiMap } from './ascii/view.js';
+import { sampleWorld, SAMPLE_FACTION } from './sim/sample.js';
 import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
 import {
   newSession,
@@ -120,6 +122,16 @@ function render() {
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
 }
 
+/** The ASCII view of the sample world, redrawn only when its text changes. */
+const sample = sampleWorld();
+let asciiText = '';
+function renderAscii() {
+  const text = asciiMap(sample, SAMPLE_FACTION);
+  if (text === asciiText) return;
+  asciiText = text;
+  el('ascii').textContent = text;
+}
+
 function frame(now) {
   const dt = now - last;
   last = now;
@@ -131,6 +143,7 @@ function frame(now) {
     }
     if (screen === 'battle' && checkOutcome(s)) setScreen('over');
     if (s.dirty) render();
+    renderAscii();
   }
   requestAnimationFrame(frame);
 }
