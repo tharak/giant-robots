@@ -3,7 +3,7 @@
 // the outermost ring of the map is a +1 border. The canvas and the ASCII view are both fed the
 // session this file makes, so they show the same state.
 
-import { within, distance, DIRECTIONS } from '../core/hex.js';
+import { within, distance, sameHex, DIRECTIONS } from '../core/hex.js';
 import { openWorld } from './world.js';
 import { spawnUnit } from './rules.js';
 import * as territory from './territory.js';
@@ -28,6 +28,11 @@ const UNIT_ISLANDS = DIRECTIONS.slice(0, ALL_TIERS.length).map((d) => ({
   r: d.r * ISLAND_SPACING,
 }));
 const BASE = { q: 0, r: 0 };
+/**
+ * The bridge hex between the base and each unit island: the one hex of water between them, which
+ * is land. It is halfway, so the spacing is even.
+ */
+const BRIDGES = UNIT_ISLANDS.map((i) => ({ q: i.q / 2, r: i.r / 2 }));
 
 /** The sample world: the base, the islands with one unit each, the water and the border. */
 export function sampleWorld() {
@@ -47,5 +52,6 @@ export function sampleWorld() {
 function levelAt(hex, centres) {
   if (distance(hex, BASE) === MAP_RADIUS) return FOREST_LEVEL;
   if (centres.some((c) => distance(hex, c) <= ISLAND_RADIUS)) return LAND_LEVEL;
+  if (BRIDGES.some((b) => sameHex(b, hex))) return LAND_LEVEL;
   return WATER_LEVEL;
 }
