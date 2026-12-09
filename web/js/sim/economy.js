@@ -22,6 +22,7 @@ export function provinceUpkeep(world, province, units = snapshot(world)) {
 
 /** Income, upkeep and rebellion for `faction`, and fresh actions for its units. */
 export function beginFaction(world, faction) {
+  territory.assignBases(world);
   const events = [];
 
   for (const u of snapshot(world).filter((u) => u.side === faction && u.tier !== 'base')) {

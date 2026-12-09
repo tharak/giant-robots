@@ -28,7 +28,7 @@
 <header>
   <h1>Dominion Isles: how the modules, views, components and page elements connect</h1>
   <div class="key"><span class="import">module imports</span><span class="component">reads or writes a component</span><span class="element">looks up a page element</span></div>
-  <div>Generated from the source by web/tools/graph.mjs: 93 nodes, 255 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
+  <div>Generated from the source by web/tools/graph.mjs: 93 nodes, 256 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
 </header>
 <div class="wrap">
 <svg width="1560" height="1054" xmlns="http://www.w3.org/2000/svg">
@@ -123,6 +123,7 @@
 <path class="edge" data-from="m:game/text.js" data-to="m:game/targets.js" d="M470,332 C570,332 170,304 270,304" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:game/targets.js</title></path>
 <path class="edge" data-from="m:game/text.js" data-to="m:sim/economy.js" d="M470,332 C620,332 620,360 770,360" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/text.js → m:sim/economy.js</title></path>
 <path class="edge" data-from="m:game/text.js" data-to="c:TileTerrain" d="M470,332 C745,332 745,444 1020,444" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → c:TileTerrain</title></path>
+<path class="edge" data-from="m:game/text.js" data-to="c:HexPos" d="M470,332 C745,332 745,248 1020,248" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → c:HexPos</title></path>
 <path class="edge" data-from="m:game/text.js" data-to="c:Base" d="M470,332 C745,332 745,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → c:Base</title></path>
 <path class="edge" data-from="m:game/text.js" data-to="c:RebelBase" d="M470,332 C745,332 745,304 1020,304" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → c:RebelBase</title></path>
 <path class="edge" data-from="m:game/text.js" data-to="r:Turn" d="M470,332 C745,332 745,472 1020,472" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:game/text.js → r:Turn</title></path>
@@ -309,7 +310,7 @@
 <g class="node module" data-id="m:game/sample.js"><rect x="270" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="252" fill="#c7dcd0">game/sample.js</text><title>game/sample.js: 1 in, 1 out</title></g>
 <g class="node module" data-id="m:game/session.js"><rect x="270" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="280" fill="#c7dcd0">game/session.js</text><title>game/session.js: 2 in, 15 out</title></g>
 <g class="node module" data-id="m:game/targets.js"><rect x="270" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="308" fill="#c7dcd0">game/targets.js</text><title>game/targets.js: 5 in, 3 out</title></g>
-<g class="node module" data-id="m:game/text.js"><rect x="270" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="336" fill="#c7dcd0">game/text.js</text><title>game/text.js: 2 in, 13 out</title></g>
+<g class="node module" data-id="m:game/text.js"><rect x="270" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="336" fill="#c7dcd0">game/text.js</text><title>game/text.js: 2 in, 14 out</title></g>
 <g class="node module" data-id="m:view/base.js"><rect x="520" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="84" fill="#c7dcd0">view/base.js</text><title>view/base.js: 1 in, 10 out</title></g>
 <g class="node module" data-id="m:view/borders.js"><rect x="520" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="112" fill="#c7dcd0">view/borders.js</text><title>view/borders.js: 1 in, 7 out</title></g>
 <g class="node module" data-id="m:view/coins.js"><rect x="520" y="126" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="140" fill="#c7dcd0">view/coins.js</text><title>view/coins.js: 1 in, 5 out</title></g>
@@ -346,7 +347,7 @@
 <g class="node component" data-id="c:Defense"><rect x="1020" y="154" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="168" fill="#c7dcd0">Defense</text><title>Defense: 2 in, 0 out</title></g>
 <g class="node resource" data-id="r:EventLog"><rect x="1020" y="182" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="196" fill="#c7dcd0">EventLog (resource)</text><title>EventLog (resource): 4 in, 0 out</title></g>
 <g class="node component" data-id="c:Fixed"><rect x="1020" y="210" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="224" fill="#c7dcd0">Fixed</text><title>Fixed: 1 in, 0 out</title></g>
-<g class="node component" data-id="c:HexPos"><rect x="1020" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="252" fill="#c7dcd0">HexPos</text><title>HexPos: 12 in, 0 out</title></g>
+<g class="node component" data-id="c:HexPos"><rect x="1020" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="252" fill="#c7dcd0">HexPos</text><title>HexPos: 13 in, 0 out</title></g>
 <g class="node component" data-id="c:Owner"><rect x="1020" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="280" fill="#c7dcd0">Owner</text><title>Owner: 4 in, 0 out</title></g>
 <g class="node component" data-id="c:RebelBase"><rect x="1020" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="308" fill="#c7dcd0">RebelBase</text><title>RebelBase: 5 in, 0 out</title></g>
 <g class="node resource" data-id="r:Relations"><rect x="1020" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="336" fill="#c7dcd0">Relations (resource)</text><title>Relations (resource): 3 in, 0 out</title></g>

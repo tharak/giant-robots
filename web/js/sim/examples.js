@@ -926,6 +926,7 @@ export const EXAMPLES = [
 export function runExample(example) {
   const w = blankWorld();
   example.setup(w);
+  territory.assignBases(w);
   const before = render(w);
   const log = example.act ? example.act(w) : [];
   const after = render(w);

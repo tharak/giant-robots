@@ -39,6 +39,7 @@ function setUp(map, homes) {
     }
     const base = territory.regionCentreHex(map, region);
     spawnBase(world, faction, base, START_COINS);
+    territory.assignBases(world);
     for (const spot of unitSpots(world, base, faction, START_UNITS)) {
       spawnUnit(world, faction, spot, 'villager', false);
     }

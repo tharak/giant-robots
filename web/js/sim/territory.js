@@ -1,7 +1,8 @@
 // Territory: who holds each tile, and provinces. A province is connected tiles of one
 // owner that hold a base. A tile cut off from every base keeps its owner, but is in no province,
-// so it earns nothing. The base is a unit (tier
-// 'base') with a Base component that holds the province's coins.
+// so it earns nothing. The base is a unit (tier 'base') with a Base component that holds the
+// province's coins. Each tile's Owner names its faction and the base that holds it: the nearest
+// base of its province (assignBases). A cut-off tile keeps its last base until that base is gone.
 
 import { compareHex, key, neighbors, toPixel, distance, sameHex } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
@@ -16,10 +17,42 @@ export function ownerAt(world, h) {
   return tile === undefined ? null : world.get(tile, 'Owner').owner;
 }
 
-/** Sets the owner of the tile at `h`. */
+/** Sets the owner of the tile at `h`. A tile that changes faction has no base until assignBases runs. */
 export function setOwner(world, h, owner) {
   const tile = tileEntity(world, h);
-  if (tile !== undefined) world.get(tile, 'Owner').owner = owner;
+  if (tile === undefined) return;
+  const o = world.get(tile, 'Owner');
+  if (o.owner !== owner) o.base = null;
+  o.owner = owner;
+}
+
+/** The base entity that holds the tile at `h`, or null. */
+export function baseOf(world, h) {
+  const tile = tileEntity(world, h);
+  return tile === undefined ? null : world.get(tile, 'Owner').base ?? null;
+}
+
+/**
+ * Points every tile's Owner at its base: the nearest base of its province, ties to the first in
+ * hex order. A tile in no province keeps its last base while that base stands, else it has none.
+ */
+export function assignBases(world) {
+  const assigned = new Set();
+  for (let faction = 0; faction < FACTIONS; faction++) {
+    for (const p of provinces(world, faction)) {
+      const bases = p.bases.map((h) => ({ hex: h, id: baseAt(world, h) }));
+      for (const t of p.tiles) {
+        const nearest = bases.reduce((best, b) => (distance(b.hex, t) < distance(best.hex, t) ? b : best));
+        world.get(tileEntity(world, t), 'Owner').base = nearest.id;
+        assigned.add(key(t));
+      }
+    }
+  }
+  for (const tile of world.query('HexPos', 'Owner')) {
+    const o = world.get(tile, 'Owner');
+    if (assigned.has(key(world.get(tile, 'HexPos').hex))) continue;
+    if (o.owner === null || (o.base != null && !world.has(o.base, 'Base'))) o.base = null;
+  }
 }
 
 /** The base unit standing on `h`, or undefined. */

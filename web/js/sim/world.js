@@ -24,7 +24,7 @@ export function openWorld(tiles, seed) {
   world.setResource('Relations', newRelations());
   const index = new Map();
   for (const tile of tiles) {
-    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { level: tile.level }, Owner: { owner: null } });
+    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { level: tile.level }, Owner: { owner: null, base: null } });
     index.set(key(tile.hex), e);
   }
   world.setResource('TileIndex', index);
@@ -51,6 +51,8 @@ export function applyCommand(world, cmd) {
       throw new CommandError('NoSuchCommand');
   }
   world.resource('EventLog').push(...events);
+  // Ownership may have changed: each tile is held by the nearest base of its province.
+  territory.assignBases(world);
   return events;
 }
 

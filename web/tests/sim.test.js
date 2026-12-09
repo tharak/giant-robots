@@ -492,3 +492,22 @@ test("a destroyed base's coins go to the attacker's base nearest it", () => {
   assert.equal(coins(world, home), 9, 'the nearest base gets the loot');
   assert.equal(coins(world, far), 0, 'the far base gets nothing');
 });
+
+test("each tile's owner is the nearest base of its province, and is cleared when that base is destroyed", () => {
+  const world = emptyWorld();
+  const [home, target] = landPair(world);
+  base(world, home, 0, 0);
+  const from = landNeighbour(world, home, target, target);
+  owned(world, from, 0);
+  base(world, target, 1, 0);
+  const rivalTile = landNeighbour(world, target, home, from);
+  owned(world, rivalTile, 1);
+  territory.assignBases(world);
+  assert.equal(territory.baseOf(world, from), territory.baseAt(world, home), 'your tile is held by your base');
+  assert.equal(territory.baseOf(world, rivalTile), territory.baseAt(world, target), "the rival's tile by theirs");
+  const attacker = unit(world, 0, from, 'pikeman');
+  applyCommand(world, { type: 'Move', unit: attacker, to: target });
+  assert.equal(territory.baseOf(world, target), territory.baseAt(world, home), 'the taken hex joins your nearest base');
+  assert.equal(territory.ownerAt(world, rivalTile), 1, 'the cut-off rival tile keeps its faction');
+  assert.equal(territory.baseOf(world, rivalTile), null, 'but its base is gone');
+});

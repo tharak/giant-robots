@@ -79,6 +79,12 @@ export function hexDetails(world, h) {
   lines.push(`Terrain: ${levelName(world, h)}, ${territory.isLand(world, h) ? 'open land' : 'not open'}`);
   const owner = territory.ownerAt(world, h);
   lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}`}`);
+  const holder = territory.baseOf(world, h);
+  if (holder !== null) {
+    const at = world.get(holder, 'HexPos').hex;
+    const cut = territory.provinceOf(world, h) ? '' : ' (cut off: earns nothing)';
+    lines.push(`Held by the base at ${at.q},${at.r}${cut}`);
+  } else if (owner !== null) lines.push('Held by no base (cut off: earns nothing)');
   const base = territory.baseAt(world, h);
   if (base !== undefined) lines.push(`Base with ${world.get(base, 'Base').coins} coins`);
   if (world.has(tile, 'RebelBase')) lines.push(`Rebel base with ${world.get(tile, 'RebelBase').coins} coins`);

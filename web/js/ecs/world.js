@@ -10,7 +10,7 @@ export class World {
     this.resources = new Map();
   }
 
-  /** Creates an entity with the given components, e.g. { HexPos: {hex}, Owner: {owner: null} }. */
+  /** Creates an entity with the given components, e.g. { HexPos: {hex}, Owner: {owner: null, base: null} }. */
   spawn(parts = {}) {
     const id = this.nextId++;
     for (const [name, value] of Object.entries(parts)) {

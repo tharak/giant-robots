@@ -77,7 +77,7 @@
   const COMPONENTS = [
     { name: 'HexPos', sample: () => sampleOf('HexPos'), reads: 'a hex, in odd-r offset' },
     { name: 'TileTerrain', sample: () => sampleOf('TileTerrain'), reads: 'level -1, 0 or 1' },
-    { name: 'Owner', sample: () => sampleOf('Owner'), reads: 'faction 0, 1, 2 or null' },
+    { name: 'Owner', sample: () => sampleOf('Owner'), reads: 'faction 0, 1, 2 or null, and the base that holds it' },
     { name: 'Base', sample: () => sampleOf('Base'), reads: 'coins the base holds' },
     { name: 'RebelBase', sample: () => sampleOf('RebelBase'), reads: 'coins it holds' },
     { name: 'Unit', sample: () => sampleOf('Unit'), reads: 'tier' },
