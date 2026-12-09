@@ -7,16 +7,17 @@ import { snapshot } from '../sim/rules.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 
 /** The emoji for the ground at each level. */
-const TERRAIN = { [WATER_LEVEL]: '🌊', [LAND_LEVEL]: '🟩', [FOREST_LEVEL]: '🌲' };
+// Land shows no emoji: the hex is left empty.
+const TERRAIN = { [WATER_LEVEL]: '🌊', [LAND_LEVEL]: '', [FOREST_LEVEL]: '🏔️' };
 
 /** The emoji for each kind of unit, and for the base. */
 const UNIT = {
-  base: '🏰',
-  villager: '🧑',
+  base: '🏠',
+  villager: '🧑‍🌾',
   pikeman: '🔱',
-  knight: '🐴',
-  hero: '🦸',
-  tower: '🗼',
+  knight: '🤺',
+  hero: '🏇',
+  tower: '🏰',
   archer: '🏹',
 };
 
@@ -45,8 +46,8 @@ export function emojiHexes(s, faction) {
   return layout([...cells.values()]);
 }
 
-/** The emoji of the key, under the map: the base and the units, then the ground. */
-export const KEY = [Object.values(UNIT).join(' '), Object.values(TERRAIN).join(' ')];
+/** The emoji of the key, under the map: the base and the units, then the water and the mountains. */
+export const KEY = [Object.values(UNIT).join(' '), [TERRAIN[WATER_LEVEL], TERRAIN[FOREST_LEVEL]].join(' ')];
 
 /** Places each cell on the odd-r grid: a row's hexes start at its column, odd rows shifted half a hex. */
 function layout(cells) {
