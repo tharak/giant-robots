@@ -29,7 +29,8 @@ export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' 
 const UNKNOWN = '❓';
 
 /**
- * The hex map for `faction` in the session `s`. Each cell is { col, row, odd, emoji, attack, defense }: `col` and
+ * The hex map for `faction` in the session `s`. Each cell is { h, col, row, odd, emoji, attack, defense }: `h` is
+ * its hex, and `col` and
  * `row` count from the top left of the map, and `odd` says the row is shifted half a hex (odd-r).
  * `key` lists the emoji that stand for each kind of hex.
  */
@@ -72,6 +73,7 @@ function layout(cells) {
   const maxR = Math.max(...cells.map(({ h }) => h.r));
   // The canvas has y pointing up, so the highest row is drawn first to match it.
   const out = cells.map(({ h, emoji, attack, defense }) => ({
+    h,
     col: col({ h }) - minC,
     row: maxR - h.r,
     odd: (h.r & 1) === 1,

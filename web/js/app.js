@@ -152,8 +152,14 @@ function renderAscii() {
     face.className = 'face';
     face.textContent = c.emoji;
     hex.append(face, ...statIcons(c));
+    hex.addEventListener('mouseenter', () => {
+      if (screen === 'sample') sample.hover = c.h;
+    });
     inner.append(hex);
   }
+  inner.addEventListener('mouseleave', () => {
+    sample.hover = null;
+  });
   const key = document.createElement('div');
   key.className = 'ascii-key';
   key.textContent = KEY.join('\n');
