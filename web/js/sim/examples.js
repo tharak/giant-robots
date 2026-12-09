@@ -54,6 +54,15 @@ function setTurn(w, side) {
 const units = (w) => snapshot(w);
 // The units on a hex, the base included: it is a unit like any other.
 const unitsAt = (w, p) => units(w).filter((u) => sameHex(u.hex, H(p)));
+/**
+ * Fixes the rebels' random picks, in the order they act: each [from, to] makes the rebel on
+ * `from` pick `to`, one of its own hex and the six beside it.
+ */
+function rebelPicks(w, ...picks) {
+  const queue = picks.map(([from, to]) => [H(from), ...neighbors(H(from))].findIndex((h) => sameHex(h, H(to))));
+  if (queue.includes(-1)) throw new Error('rebelPicks: a pick must be the rebel\'s hex or one beside it');
+  w.setResource('Rng', { range: () => queue.shift() });
+}
 const unitIdAt = (w, p) => {
   const u = unitsAt(w, p)[0];
   if (!u) throw new Error(`no unit at ${p}`);
@@ -354,54 +363,60 @@ export const EXAMPLES = [
   {
     id: 'rebel-moves',
     rule: 'Rebels, 2. Move',
-    title: 'A rebel moves to a random empty land hex beside it',
+    title: 'A rebel picks a random hex: a free one beside it, so it moves',
     expect:
-      'The rebel on (4,3) has six land neighbours and nothing on them. It moves to one of them. The far rebel base on (0,6) takes the coin.',
+      'A rebel picks one hex at random from its own and the six beside it. Here the rebel on (4,3) picks (5,3), which is free land, so it moves there. The far rebel base on (0,6) takes the coin.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'villager');
     },
     act(w) {
+      rebelPicks(w, [[4, 3], [5, 3]]);
       economy.rebelsAct(w);
       const r = units(w).find((u) => u.side === REBELS);
-      return [`Rebel now on (${r.hex.q},${r.hex.r})`];
+      return [`Rebel picks (5,3), now on (${r.hex.q},${r.hex.r})`];
     },
     check(w) {
-      const r = units(w).find((u) => u.side === REBELS);
-      must(neighbors(H([4, 3])).some((n) => sameHex(n, r.hex)), 'the rebel should move to a neighbour of (4,3)');
+      must(unitsAt(w, [5, 3])[0]?.side === REBELS, 'the rebel should move to (5,3)');
     },
   },
   {
-    id: 'rebel-stays-boxed-in',
+    id: 'rebel-stays-unowns',
     rule: 'Rebels, 2. Move',
-    title: 'A rebel with no empty land beside it stays put',
-    expect: 'Every neighbour of (4,3) is water, so the rebel has nowhere to go and stays on (4,3).',
+    title: 'A rebel that does not move takes its hex from its owner',
+    expect:
+      'Two rebels stand on your tiles (3,3) and (4,4). The first picks its own hex, the second picks water on (5,4). Neither moves, so both hexes lose their owner. Your base on (1,3) keeps the rest.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'villager');
-      for (const p of [[5, 3], [3, 3], [4, 2], [5, 2], [4, 4], [5, 4]]) water(w, p);
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3], [4, 3], [4, 4]]) own(w, p, 0);
+      water(w, [5, 4]);
+      unit(w, REBELS, [3, 3], 'villager');
+      unit(w, REBELS, [4, 4], 'villager');
     },
     act(w) {
+      rebelPicks(w, [[3, 3], [3, 3]], [[4, 4], [5, 4]]);
       economy.rebelsAct(w);
-      return ['Round over.'];
+      return [`(3,3) owner ${ownerOf(w, [3, 3])}, (4,4) owner ${ownerOf(w, [4, 4])}`];
     },
     check(w) {
-      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
+      must(unitsAt(w, [3, 3])[0]?.side === REBELS && unitsAt(w, [4, 4])[0]?.side === REBELS, 'both rebels should stay');
+      must(ownerOf(w, [3, 3]) === null && ownerOf(w, [4, 4]) === null, 'both hexes should lose their owner');
+      must(ownerOf(w, [2, 3]) === 0, 'the other tiles stay yours');
     },
   },
   {
     id: 'fenced-by-tower',
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A rebel cannot step onto a hex beside a tower',
-    expect:
-      'The only free neighbour of the rebel on (4,3) is (5,3). A tower on (6,3) fences (5,3), so the rebel stays put.',
+    expect: 'The rebel on (4,3) picks (5,3). A tower on (6,3) fences (5,3), so the rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'villager');
-      for (const p of [[3, 3], [4, 2], [5, 2], [4, 4], [5, 4]]) water(w, p);
       unit(w, 0, [6, 3], 'tower');
     },
     act(w) {
+      rebelPicks(w, [[4, 3], [5, 3]]);
       economy.rebelsAct(w);
       return ['Round over.'];
     },
@@ -420,9 +435,9 @@ export const EXAMPLES = [
       rebelBase(w, [0, 6], 0);
       rebelBase(w, [6, 3], 0);
       unit(w, REBELS, [4, 3], 'villager');
-      for (const p of [[3, 3], [4, 2], [5, 2], [4, 4], [5, 4]]) water(w, p);
     },
     act(w) {
+      rebelPicks(w, [[4, 3], [5, 3]]);
       economy.rebelsAct(w);
       return [`Base (6,3) coins ${rebelBaseAt(w, [6, 3]).coins}`];
     },
@@ -436,14 +451,14 @@ export const EXAMPLES = [
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A rebel already on a fenced hex may leave it',
     expect:
-      'The rebel on (5,3) is beside a tower on (6,3), so it stands on a fenced hex. Its only free neighbour is (4,3), which is not fenced, so it moves there.',
+      'The rebel on (5,3) is beside a tower on (6,3), so it stands on a fenced hex. It picks (4,3), which is not fenced, so it moves there.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [5, 3], 'villager');
       unit(w, 0, [6, 3], 'tower');
-      for (const p of [[5, 2], [6, 2], [5, 4], [6, 4]]) water(w, p);
     },
     act(w) {
+      rebelPicks(w, [[5, 3], [4, 3]]);
       economy.rebelsAct(w);
       return ['Round over.'];
     },

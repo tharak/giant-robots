@@ -76,8 +76,10 @@ Each round, rebels act in this order:
    rebel base, ties going to the rebel base first in hex order. If there is no rebel base at
    all, the coin pays for one on the rebel's hex, if that hex is free land that
    isn't a base. If it isn't, the coin is not made.
-2. **Move.** Each rebel moves to a random neighbouring land hex that has no
-   unit on it and isn't fenced. If there is none, it stays put.
+2. **Move.** Each rebel picks one hex at random from its own and the six beside
+   it. If it can move there (land, no unit on it, not fenced), it moves. If not,
+   because it picked its own hex or one it can't enter, it stays put, and the hex
+   it stands on loses its owner.
 3. **Spawn.** Each rebel base with more than 2 coins creates one rebel: a villager on a
    free land hex beside it that isn't a base. This costs 3 coins, and a rebel base
    spawns at most once per round.

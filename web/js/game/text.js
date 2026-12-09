@@ -272,6 +272,8 @@ function eventLine(e) {
     }
     case 'RebelBaseCreated':
       return `Rebels create a base at ${e.hex.q},${e.hex.r}`;
+    case 'RebelUnowned':
+      return `A rebel stays at ${e.hex.q},${e.hex.r} and the hex loses its owner`;
     case 'RebelSpawned':
       return `A rebel base spawns a rebel at ${e.hex.q},${e.hex.r}`;
     case 'Income':

@@ -350,7 +350,7 @@ test('a rebel base with three coins spawns one rebel beside it', () => {
   assert.equal(world.get(tile, 'RebelBase').coins, 0);
 });
 
-test('a rebel moves to a random empty land hex next to it', () => {
+test('a rebel moves to a random hex beside it, or stays and takes its hex from its owner', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 5);
@@ -361,8 +361,13 @@ test('a rebel moves to a random empty land hex next to it', () => {
   const far = unit(world, REBELS, next, 'villager');
   economy.rebelsAct(world);
   const after = snapshot(world).find((u) => u.entity === far).hex;
-  assert.ok(neighbors(next).some((n) => sameHex(n, after)), 'the rebel stepped to a neighbouring hex');
-  assert.ok(isLand(world, after), 'onto land');
+  if (sameHex(after, next)) {
+    // It picked its own hex or one it can't enter: it stays, and the hex loses its owner.
+    assert.equal(territory.ownerAt(world, next), null, 'a rebel that stays takes its hex from its owner');
+  } else {
+    assert.ok(neighbors(next).some((n) => sameHex(n, after)), 'the rebel stepped to a neighbouring hex');
+    assert.ok(isLand(world, after), 'onto land');
+  }
 });
 
 const distanceOf = distance;

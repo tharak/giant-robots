@@ -28,7 +28,7 @@
 <header>
   <h1>Dominion Isles: how the modules, views, components and page elements connect</h1>
   <div class="key"><span class="import">module imports</span><span class="component">reads or writes a component</span><span class="element">looks up a page element</span></div>
-  <div>Generated from the source by web/tools/graph.mjs: 78 nodes, 194 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
+  <div>Generated from the source by web/tools/graph.mjs: 78 nodes, 195 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
 </header>
 <div class="wrap">
 <svg width="1560" height="970" xmlns="http://www.w3.org/2000/svg">
@@ -165,6 +165,7 @@
 <path class="edge" data-from="m:sim/examples.js" data-to="m:map/mapgen.js" d="M970,360 C1070,360 670,164 770,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/examples.js → m:map/mapgen.js</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="r:Turn" d="M970,360 C1030,360 960,472 1020,472" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/examples.js → r:Turn</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="r:Turn" d="M970,360 C1030,360 960,472 1020,472" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/examples.js → r:Turn</title></path>
+<path class="edge" data-from="m:sim/examples.js" data-to="r:Rng" d="M970,360 C1030,360 960,360 1020,360" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/examples.js → r:Rng</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="r:Turn" d="M970,360 C1030,360 960,472 1020,472" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/examples.js → r:Turn</title></path>
 <path class="edge" data-from="m:sim/relations.js" data-to="m:sim/constants.js" d="M970,388 C1070,388 670,276 770,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/relations.js → m:sim/constants.js</title></path>
 <path class="edge" data-from="m:sim/relations.js" data-to="r:Relations" d="M970,388 C1030,388 960,332 1020,332" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/relations.js → r:Relations</title></path>
@@ -259,7 +260,7 @@
 <g class="node module" data-id="m:sim/constants.js"><rect x="770" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="280" fill="#c7dcd0">sim/constants.js</text><title>sim/constants.js: 12 in, 0 out</title></g>
 <g class="node module" data-id="m:sim/economy.js"><rect x="770" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="308" fill="#c7dcd0">sim/economy.js</text><title>sim/economy.js: 5 in, 10 out</title></g>
 <g class="node module" data-id="m:sim/errors.js"><rect x="770" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="336" fill="#c7dcd0">sim/errors.js</text><title>sim/errors.js: 5 in, 0 out</title></g>
-<g class="node module" data-id="m:sim/examples.js"><rect x="770" y="350" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="364" fill="#c7dcd0">sim/examples.js</text><title>sim/examples.js: 0 in, 11 out</title></g>
+<g class="node module" data-id="m:sim/examples.js"><rect x="770" y="350" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="364" fill="#c7dcd0">sim/examples.js</text><title>sim/examples.js: 0 in, 12 out</title></g>
 <g class="node module" data-id="m:sim/relations.js"><rect x="770" y="378" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="392" fill="#c7dcd0">sim/relations.js</text><title>sim/relations.js: 3 in, 3 out</title></g>
 <g class="node module" data-id="m:sim/rules.js"><rect x="770" y="406" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="420" fill="#c7dcd0">sim/rules.js</text><title>sim/rules.js: 9 in, 18 out</title></g>
 <g class="node module" data-id="m:sim/sample.js"><rect x="770" y="434" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="448" fill="#c7dcd0">sim/sample.js</text><title>sim/sample.js: 2 in, 7 out</title></g>
@@ -277,7 +278,7 @@
 <g class="node component" data-id="c:Owner"><rect x="1020" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="280" fill="#c7dcd0">Owner</text><title>Owner: 3 in, 0 out</title></g>
 <g class="node component" data-id="c:RebelBase"><rect x="1020" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="308" fill="#c7dcd0">RebelBase</text><title>RebelBase: 4 in, 0 out</title></g>
 <g class="node resource" data-id="r:Relations"><rect x="1020" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="336" fill="#c7dcd0">Relations (resource)</text><title>Relations (resource): 3 in, 0 out</title></g>
-<g class="node resource" data-id="r:Rng"><rect x="1020" y="350" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="364" fill="#c7dcd0">Rng (resource)</text><title>Rng (resource): 2 in, 0 out</title></g>
+<g class="node resource" data-id="r:Rng"><rect x="1020" y="350" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="364" fill="#c7dcd0">Rng (resource)</text><title>Rng (resource): 3 in, 0 out</title></g>
 <g class="node component" data-id="c:Side"><rect x="1020" y="378" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="392" fill="#c7dcd0">Side</text><title>Side: 4 in, 0 out</title></g>
 <g class="node resource" data-id="r:TileIndex"><rect x="1020" y="406" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="420" fill="#c7dcd0">TileIndex (resource)</text><title>TileIndex (resource): 2 in, 0 out</title></g>
 <g class="node component" data-id="c:TileTerrain"><rect x="1020" y="434" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="448" fill="#c7dcd0">TileTerrain</text><title>TileTerrain: 5 in, 0 out</title></g>

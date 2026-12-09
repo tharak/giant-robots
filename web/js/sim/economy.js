@@ -4,7 +4,8 @@
 // base itself never rebels: it holds the province's coins. A
 // tile with a rebel on it earns no coin. Each rebel mints a coin each round: it goes
 // into the nearest rebel base, or pays for a first base where it stands. Then the rebel
-// moves to a random empty hex, and a base with enough coins spawns another rebel.
+// picks a random hex (its own or one beside it) and moves there if it can, or stays and takes its
+// hex from its owner, and a base with enough coins spawns another rebel.
 
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { REBELS, SPAWN_COST } from './constants.js';
@@ -91,8 +92,9 @@ function makeRebel(world, unit) {
 /**
  * The round's rebel turn. Each rebel, in creation order, mints one coin. The coin goes
  * into the nearest rebel base. If there is no base at all, the coin pays for one where the
- * rebel stands, if the tile allows it. Then the rebel moves to a random empty neighbouring
- * land hex. Finally each base with enough coins spawns one rebel beside it.
+ * rebel stands, if the tile allows it. Then the rebel picks a random hex among its own and the
+ * six beside it. If it can move there it does; if not (its own hex, or one it can't enter) it
+ * stays, and its hex loses its owner. Finally each base with enough coins spawns one rebel beside it.
  */
 export function rebelsAct(world) {
   const events = [];
@@ -103,9 +105,16 @@ export function rebelsAct(world) {
     } else if (createRebelBase(world, r.hex)) {
       events.push({ type: 'RebelBaseCreated', hex: r.hex });
     }
-    const step = randomEmptyStep(world, r.hex);
-    if (step) world.get(r.entity, 'HexPos').hex = step;
+    const step = randomStep(world, r.hex);
+    if (step) {
+      world.get(r.entity, 'HexPos').hex = step;
+    } else if (territory.ownerAt(world, r.hex) !== null) {
+      // A rebel that stays put takes its hex from whoever owned it.
+      territory.setOwner(world, r.hex, null);
+      events.push({ type: 'RebelUnowned', hex: r.hex });
+    }
   }
+  if (events.some((e) => e.type === 'RebelUnowned')) territory.assignBases(world);
 
   for (const base of rebelBases(world)) {
     const tile = territory.tileEntity(world, base);
@@ -165,14 +174,17 @@ export function fenced(world, h) {
   return sources.some((s) => sameHex(s, h) || neighbors(s).some((n) => sameHex(n, h)));
 }
 
-/** A random neighbouring land hex with no unit on it and not fenced, or null when there is none. */
-function randomEmptyStep(world, from) {
-  const occupied = snapshot(world).map((u) => u.hex);
-  const free = neighbors(from).filter(
-    (h) => territory.isLand(world, h) && !occupied.some((o) => sameHex(o, h)) && !fenced(world, h),
-  );
-  if (free.length === 0) return null;
-  return free[world.resource('Rng').range(0, free.length)];
+/**
+ * The rebel's move: one hex picked at random from its own and the six beside it. Returns the
+ * picked hex when the rebel can move there (land, no unit, not fenced), or null when it stays:
+ * it picked its own hex, or one it can't enter.
+ */
+function randomStep(world, from) {
+  const options = [from, ...neighbors(from)];
+  const pick = options[world.resource('Rng').range(0, options.length)];
+  if (sameHex(pick, from)) return null;
+  const occupied = snapshot(world).some((u) => sameHex(u.hex, pick));
+  return territory.isLand(world, pick) && !occupied && !fenced(world, pick) ? pick : null;
 }
 
 /** The province's coins are kept in its bases: the first holds the total, the rest are emptied. */
