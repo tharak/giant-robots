@@ -144,18 +144,27 @@ export function moveUnit(world, unit, to) {
     relations.penalise(world, fromOwner, attacker, coins);
   }
   const events = [];
-  // Every unit on the hex is destroyed, the base too: its coins go with it.
+  // Every unit on the hex is destroyed, the base too. A base's coins are looted by the attacker.
+  let loot = 0;
   for (const other of snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit)) {
     // Killing a faction's unit costs its coin price in regard. Rebels hold no regard.
     if (other.side !== REBELS) relations.penalise(world, other.side, attacker, priceOf(other.tier));
+    if (other.tier === 'base') {
+      loot += world.get(other.entity, 'Base').coins;
+      events.push({ type: 'BaseDestroyed', hex: to, coins: world.get(other.entity, 'Base').coins });
+    } else {
+      events.push({ type: 'Defeated', hex: to });
+    }
     world.despawn(other.entity);
-    events.push({ type: other.tier === 'base' ? 'BaseDestroyed' : 'Defeated', hex: to });
   }
   // Taking the ground takes its rebel base too.
   const tile = territory.tileEntity(world, to);
   if (tile !== undefined) world.remove(tile, 'RebelBase');
   territory.setOwner(world, to, u.side);
   setPosition(world, unit, to);
+  // The loot goes into the attacker's province, which now holds the taken hex.
+  const province = territory.provinceOf(world, to);
+  if (loot > 0 && province) world.get(territory.baseAt(world, province.bases[0]), 'Base').coins += loot;
   events.push({ type: 'Conquered', hex: to, from: fromOwner });
   return events;
 }

@@ -464,4 +464,5 @@ test('taking a base destroys it, and the attacker moves onto its hex', () => {
   assert.equal(territory.baseAt(world, target), undefined, 'the base is gone');
   assert.ok(sameHex(world.get(attacker, 'HexPos').hex, target), 'the attacker stands where the base was');
   assert.equal(territory.ownerAt(world, target), 0);
+  assert.equal(coins(world, home), 7, "the destroyed base's coins go to the attacker");
 });

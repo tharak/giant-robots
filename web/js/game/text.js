@@ -235,7 +235,7 @@ function eventLine(e) {
     case 'Conquered':
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'BaseDestroyed':
-      return `A base is destroyed at ${e.hex.q},${e.hex.r}`;
+      return `A base is destroyed at ${e.hex.q},${e.hex.r}, and its ${e.coins} coins are looted`;
     case 'Defeated':
       return `A unit is defeated at ${e.hex.q},${e.hex.r}`;
     case 'Bought':
