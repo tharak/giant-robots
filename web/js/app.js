@@ -8,7 +8,8 @@ import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/te
 import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
-import { emojiHexes, KEY, STAT, EMOJI_LEGEND } from './ascii/view.js';
+import { emojiHexes } from './ascii/view.js';
+import { drawEmojiMap, renderEmojiLegend } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
 import { SAMPLE_FACTION } from './sim/sample.js';
 import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
@@ -36,21 +37,6 @@ const canvas = el('map');
 renderLegend(el('legend'));
 renderLegend(el('sample-legend'));
 
-/** The legend of the emoji map: each emoji and what it stands for. Drawn once. */
-function renderEmojiLegend(root) {
-  root.replaceChildren();
-  for (const { emoji, label } of EMOJI_LEGEND) {
-    const line = document.createElement('div');
-    line.className = 'legend-row';
-    const mark = document.createElement('span');
-    mark.className = 'legend-emoji';
-    mark.textContent = emoji;
-    const text = document.createElement('span');
-    text.textContent = label;
-    line.append(mark, text);
-    root.append(line);
-  }
-}
 renderEmojiLegend(el('ascii-legend'));
 
 /** The seed of the next map to play. */
@@ -146,7 +132,6 @@ function render() {
 const sample = sampleSession();
 const sampleCanvas = el('sample-map');
 let HEX_W = 40; // px across a hex, flat side to flat side; set by fitHexes
-let HEX_H = HEX_W * 2 / Math.sqrt(3); // px from peak to peak
 
 /** Fits the sample's map to the height of its pane: the canvas map scales so all of it shows. */
 function fitSample() {
@@ -162,7 +147,6 @@ function fitHexes(map) {
   const rowsTall = (map.rows - 1) * 0.75 + 1; // in hex heights
   const w = avail > 0 && map.rows > 0 ? avail / ((2 / Math.sqrt(3)) * rowsTall) : 40;
   HEX_W = Math.max(8, Math.floor(w));
-  HEX_H = HEX_W * 2 / Math.sqrt(3);
 }
 
 let asciiShape = '';
@@ -172,67 +156,14 @@ function renderAscii() {
   const shape = JSON.stringify([map, HEX_W]);
   if (shape === asciiShape) return;
   asciiShape = shape;
-  const root = el('ascii');
-  root.replaceChildren();
-  const inner = document.createElement('div');
-  inner.className = 'hexmap';
-  const rowStep = HEX_H * 0.75;
-  inner.style.width = `${map.cols * HEX_W + (map.odd ? HEX_W / 2 : 0)}px`;
-  inner.style.height = `${(map.rows - 1) * rowStep + HEX_H}px`;
-  for (const c of map.cells) {
-    const hex = document.createElement('div');
-    hex.className = 'hex';
-    hex.style.left = `${c.col * HEX_W + (c.odd ? HEX_W / 2 : 0)}px`;
-    hex.style.top = `${c.row * rowStep}px`;
-    hex.style.width = `${HEX_W}px`;
-    hex.style.height = `${HEX_H}px`;
-    const face = document.createElement('span');
-    face.className = 'face';
-    face.style.fontSize = `${HEX_W * 0.34}px`;
-    face.textContent = c.emoji;
-    hex.append(face, ...statIcons(c));
-    hex.addEventListener('mouseenter', () => {
-      if (screen === 'sample') sample.hover = c.h;
-    });
-    inner.append(hex);
-  }
-  inner.addEventListener('mouseleave', () => {
-    sample.hover = null;
+  drawEmojiMap(el('ascii'), map, HEX_W, {
+    onEnter: (h) => {
+      if (screen === 'sample') sample.hover = h;
+    },
+    onLeave: () => {
+      sample.hover = null;
+    },
   });
-  const key = document.createElement('div');
-  key.className = 'ascii-key';
-  key.textContent = KEY.join('\n');
-  root.append(inner, key);
-}
-
-/**
- * The stack on a hex, the same as the canvas draws it: the daggers for attack in a row above the
- * unit, the shields for defence in a row below it. A row with nothing in it is not drawn, and a
- * row wider than the hex overlaps its icons.
- */
-function statIcons(c) {
-  const size = HEX_W * 0.2; // px across each icon
-  const width = HEX_W * 0.8; // widest a row may run
-  const rows = [
-    { emoji: STAT.attack, count: c.attack, y: -HEX_W * 0.225 },
-    { emoji: STAT.defense, count: c.defense, y: HEX_W * 0.225 },
-  ];
-  const icons = [];
-  for (const r of rows) {
-    if (r.count <= 0) continue;
-    const pitch = r.count === 1 ? 0 : Math.max(0, Math.min(size * 1.1, (width - size) / (r.count - 1)));
-    const start = HEX_W / 2 - (pitch * (r.count - 1)) / 2;
-    for (let i = 0; i < r.count; i++) {
-      const icon = document.createElement('span');
-      icon.className = 'stat';
-      icon.textContent = r.emoji;
-      icon.style.left = `${start + i * pitch}px`;
-      icon.style.top = `${HEX_H / 2 + r.y}px`;
-      icon.style.fontSize = `${size}px`;
-      icons.push(icon);
-    }
-  }
-  return icons;
 }
 
 /** The side panel of the sample: everything about the hovered hex, or the overview. Redrawn only when it changes. */

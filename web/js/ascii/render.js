@@ -1,0 +1,86 @@
+// The emoji view as DOM, shared by every page that shows it: the sample screen and the views page.
+// The module works out nothing: it takes the hex map from view.js and draws it at the hex width
+// it is given. A hover hook, if one is given, is called with the hex under the pointer.
+
+import { KEY, STAT, EMOJI_LEGEND } from './view.js';
+
+/**
+ * Fills `root` with the hex map `map` (from emojiHexes) at `hexWidth` px per hex, with the key
+ * under it. `hooks` may give `onEnter(hex)` and `onLeave()` for the pointer.
+ */
+export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
+  const W = hexWidth;
+  const H = W * 2 / Math.sqrt(3); // px from peak to peak
+  const rowStep = H * 0.75;
+  root.replaceChildren();
+  const inner = document.createElement('div');
+  inner.className = 'hexmap';
+  inner.style.width = `${map.cols * W + (map.odd ? W / 2 : 0)}px`;
+  inner.style.height = `${(map.rows - 1) * rowStep + H}px`;
+  for (const c of map.cells) {
+    const hex = document.createElement('div');
+    hex.className = 'hex';
+    hex.style.left = `${c.col * W + (c.odd ? W / 2 : 0)}px`;
+    hex.style.top = `${c.row * rowStep}px`;
+    hex.style.width = `${W}px`;
+    hex.style.height = `${H}px`;
+    const face = document.createElement('span');
+    face.className = 'face';
+    face.style.fontSize = `${W * 0.34}px`;
+    face.textContent = c.emoji;
+    hex.append(face, ...statIcons(c, W, H));
+    if (hooks.onEnter) hex.addEventListener('mouseenter', () => hooks.onEnter(c.h));
+    inner.append(hex);
+  }
+  if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
+  const key = document.createElement('div');
+  key.className = 'ascii-key';
+  key.textContent = KEY.join('\n');
+  root.append(inner, key);
+}
+
+/**
+ * The stack on a hex, the same as the canvas draws it: the daggers for attack in a row above the
+ * unit, the shields for defence in a row below it. A row with nothing in it is not drawn, and a
+ * row wider than the hex overlaps its icons.
+ */
+function statIcons(c, W, H) {
+  const size = W * 0.2; // px across each icon
+  const width = W * 0.8; // widest a row may run
+  const rows = [
+    { emoji: STAT.attack, count: c.attack, y: -W * 0.225 },
+    { emoji: STAT.defense, count: c.defense, y: W * 0.225 },
+  ];
+  const icons = [];
+  for (const r of rows) {
+    if (r.count <= 0) continue;
+    const pitch = r.count === 1 ? 0 : Math.max(0, Math.min(size * 1.1, (width - size) / (r.count - 1)));
+    const start = W / 2 - (pitch * (r.count - 1)) / 2;
+    for (let i = 0; i < r.count; i++) {
+      const icon = document.createElement('span');
+      icon.className = 'stat';
+      icon.textContent = r.emoji;
+      icon.style.left = `${start + i * pitch}px`;
+      icon.style.top = `${H / 2 + r.y}px`;
+      icon.style.fontSize = `${size}px`;
+      icons.push(icon);
+    }
+  }
+  return icons;
+}
+
+/** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
+export function renderEmojiLegend(root) {
+  root.replaceChildren();
+  for (const { emoji, label } of EMOJI_LEGEND) {
+    const line = document.createElement('div');
+    line.className = 'legend-row';
+    const mark = document.createElement('span');
+    mark.className = 'legend-emoji';
+    mark.textContent = emoji;
+    const text = document.createElement('span');
+    text.textContent = label;
+    line.append(mark, text);
+    root.append(line);
+  }
+}

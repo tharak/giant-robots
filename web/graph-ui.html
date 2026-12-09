@@ -22,6 +22,14 @@
   .card .note { color: #9babb2; font-size: 11px; margin: 4px 0 0; }
   .card pre { margin: 0; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; color: #c7dcd0; }
   .card canvas { display: block; width: 100%; background: #2e222f; }
+  /* The emoji view, as style.css draws it on the sample screen. */
+  .hexmap { position: relative; }
+  .hex { position: absolute; background: #484a77; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+  .hex > .face { position: absolute; inset: 3px; display: flex; align-items: center; justify-content: center; background: #323353; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); line-height: 1; }
+  .hex > .stat { position: absolute; transform: translate(-50%, -50%); line-height: 1; white-space: nowrap; }
+  .ascii-key { margin-top: 8px; font-size: 14px; line-height: 1.4; white-space: pre; }
+  .legend-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .legend-emoji { flex: none; width: 1.6em; text-align: center; font-size: 14px; }
   .card canvas.map { height: 300px; }
   .card canvas.view { height: 130px; }
   .card table { border-collapse: collapse; font: 11px ui-monospace, monospace; }
@@ -68,6 +76,8 @@
   import * as c from './js/game/colours.js';
   import { css } from './js/game/colours.js';
   import * as view from './js/view/index.js';
+  import { emojiHexes } from './js/ascii/view.js';
+  import { drawEmojiMap, renderEmojiLegend } from './js/ascii/render.js';
 
   const s = newSession(STARTER_SEED);
   const world = s.world;
@@ -206,6 +216,17 @@
   }
 
 
+  // The emoji view: the same hex map as the sample screen, drawn by the same code (js/ascii/render.js).
+  {
+    const reads = ['HexPos', 'TileTerrain', 'Owner', 'Town', 'Unit', 'Side', 'Acted'];
+    const el = card($('col-views'), 'view', 'view: emoji map (ascii)', `reads ${reads.join(', ')}`);
+    const box = document.createElement('div');
+    el.append(box);
+    drawEmojiMap(box, emojiHexes({ world: mini }, 0), 36);
+    nodes.set('v:emoji', el);
+    for (const name of reads) link(`c:${name}`, 'v:emoji', 'component');
+  }
+
   // The UI: live text and controls.
   const ui = [
     { id: 'ui:header', title: 'header (#header)', reads: ['Turn'], render: (el) => pre(el, header(s)) },
@@ -217,6 +238,7 @@
     { id: 'ui:panel', title: 'side panel (#panel)', reads: ['Unit', 'Town', 'Owner'], render: (el) => pre(el, panel(s)) },
     { id: 'ui:log', title: 'event log (#log)', reads: ['EventLog'], render: (el) => pre(el, log(world)) },
     { id: 'ui:legend', title: 'legend (#legend)', reads: [], render: (el) => { const d = document.createElement('div'); el.append(d); renderLegend(d); } },
+    { id: 'ui:emoji-legend', title: 'emoji legend (#ascii-legend)', reads: [], render: (el) => { const d = document.createElement('div'); el.append(d); renderEmojiLegend(d); } },
   ];
   for (const u of ui) {
     const el = card($('col-ui'), 'ui', u.title, u.reads.length ? `reads ${u.reads.join(', ')}` : 'static');
