@@ -196,6 +196,7 @@ export function panel(s) {
     if (u) {
       lines.push(`${unitText(u.tier)} (yours)`);
       lines.push(`Attack ${u.attack}  Defense ${u.defense}  Upkeep ${u.upkeep}/turn`);
+      if (world.has(u.entity, 'Base')) lines.push(`Holds ${world.get(u.entity, 'Base').coins} coins: ${baseLabel(world, u.entity)}`);
       if (u.fixed) lines.push('Fixed: it defends the tiles beside it');
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       const p = territory.provinceOf(world, u.hex);
@@ -206,10 +207,6 @@ export function panel(s) {
         lines.push('Cut off from its base: it turns rebel at the start of your next turn.');
       }
     }
-  } else if (s.base) {
-    lines.push('Base');
-    const p = territory.provinceOf(world, s.base);
-    if (p) provinceLines(world, p, lines);
   } else {
     const mine = snapshot(world).filter((u) => u.side === 0 && u.tier !== 'base').length;
     const bases = territory.basesPerFaction(world)[0];

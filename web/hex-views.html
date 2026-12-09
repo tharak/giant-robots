@@ -60,7 +60,7 @@
     if (tier === 'base') spawnBase(world, 0, hex, 10);
     else spawnUnit(world, 0, hex, tier, false);
   });
-  const session = { world, placing: null, selected: null, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', scale: 1 };
+  const session = { world, placing: null, selected: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', scale: 1 };
 
   // The components, each with a sample value from the world.
   const COMPONENTS = [

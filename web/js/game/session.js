@@ -23,7 +23,6 @@ export function newSession(seed) {
     seed,
     world,
     selected: null,
-    base: null,
     placing: null,
     history: [],
     replay: null,
@@ -88,7 +87,6 @@ export function selectionMarks(s) {
     const u = world.get(s.selected, 'HexPos');
     if (u) rings.push(u.hex);
   }
-  if (s.base !== null) rings.push(s.base);
   if (s.placing !== null) rings.push(...placementSpots(world, s.placing));
   return { reach, rings };
 }
@@ -123,7 +121,6 @@ export function undoLast(s) {
   s.history.length = idx;
   s.world = rebuild(s.seed, s.history);
   s.selected = null;
-  s.base = null;
   s.placing = null;
   s.message = `Undone: ${undone}`;
   s.dirty = true;
@@ -166,7 +163,6 @@ export function startReplay(s) {
   s.replay = { live: s.world, queue };
   s.world = start;
   s.selected = null;
-  s.base = null;
   s.message = "Replaying the rivals' turn.";
   s.dirty = true;
 }
@@ -213,8 +209,7 @@ export function buyTier(s, tier) {
     s.message = `No free tile in a province that can pay for a ${name}.`;
   } else {
     s.selected = null;
-    s.base = null;
-    s.placing = tier;
+      s.placing = tier;
     s.message = `Click a ringed tile to place the ${name}. Esc cancels.`;
   }
   s.dirty = true;
@@ -237,7 +232,7 @@ export function placeAt(s, h) {
   s.dirty = true;
 }
 
-/** A click on the map when nothing is being placed: select, move, or look at a base. */
+/** A click on the map when nothing is being placed: select a unit of yours, or move the selected one. */
 export function click(s, h) {
   const here = unitOn(s.world, h);
   if (s.selected !== null) {
@@ -248,22 +243,16 @@ export function click(s, h) {
     } else {
       s.selected = null;
     }
-  } else if (here && here.side === 0 && here.tier !== 'base') {
+  } else if (here && here.side === 0) {
+    // Any unit of yours, the base included: a fixed one is selected but has nowhere to go.
     s.selected = here.entity;
-    s.base = null;
-  } else if (territory.isBase(s.world, h) && territory.ownerAt(s.world, h) === 0) {
-    // The base is a unit too, but clicking it opens the base, not a move.
-    s.base = h;
-  } else {
-    s.base = null;
   }
   s.dirty = true;
 }
 
-/** Clears the selection, the base view and any unit being placed. */
+/** Clears the selection and any unit being placed. */
 export function clearSelection(s) {
   s.selected = null;
-  s.base = null;
   s.placing = null;
   s.dirty = true;
 }
@@ -275,7 +264,6 @@ export function restart(s) {
   s.replay = null;
   s.placing = null;
   s.selected = null;
-  s.base = null;
   s.outcome = 'ongoing';
   s.aiClock = 0;
   s.message = 'New game.';

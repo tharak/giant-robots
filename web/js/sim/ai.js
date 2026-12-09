@@ -81,8 +81,6 @@ function freeTile(world, province, units) {
   return (
     tiles.find(
       (h) =>
-        !sameHex(h, base) &&
-        !territory.isBase(world, h) &&
         territory.isLand(world, h) &&
         !units.some((u) => sameHex(u.hex, h)),
     ) ?? null

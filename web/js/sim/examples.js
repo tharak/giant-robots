@@ -52,8 +52,8 @@ function setTurn(w, side) {
 }
 
 const units = (w) => snapshot(w);
-// The units on a hex, not counting the base: the base is a unit, but the examples count the army.
-const unitsAt = (w, p) => units(w).filter((u) => sameHex(u.hex, H(p)) && u.tier !== 'base');
+// The units on a hex, the base included: it is a unit like any other.
+const unitsAt = (w, p) => units(w).filter((u) => sameHex(u.hex, H(p)));
 const unitIdAt = (w, p) => {
   const u = unitsAt(w, p)[0];
   if (!u) throw new Error(`no unit at ${p}`);
@@ -331,26 +331,26 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'mint-no-base-on-base',
-    rule: 'Rebels, 1. Mint',
-    title: 'No rebel base can be made on a base',
+    id: 'rebel-not-onto-base',
+    rule: 'Rebels, 2. Move',
+    title: 'A rebel never steps onto a base: the base is a unit',
     expect:
-      'There are no rebel bases and the rebel stands on a base at (4,4). No rebel base is made and no coin is minted. The rebel then moves to a neighbouring hex.',
+      'Every neighbour of the rebel on (4,3) is water but (5,3), and your base stands there. The base is a unit, and a hex holds one unit, so the rebel has nowhere to go and stays on (4,3).',
     setup(w) {
-      base(w, [4, 4], null, 0);
-      unit(w, REBELS, [4, 4], 'villager');
+      rebelBase(w, [0, 6], 0);
+      unit(w, REBELS, [4, 3], 'villager');
+      for (const p of [[3, 3], [4, 2], [5, 2], [4, 4], [5, 4]]) water(w, p);
+      base(w, [5, 3], 0, 0);
     },
     act(w) {
       economy.rebelsAct(w);
       return ['Round over.'];
     },
     check(w) {
-      must(rebelBaseAt(w, [4, 4]) === null, 'no rebel base should be made on the base');
-      must(unitsAt(w, [4, 4]).length === 0, 'the rebel should have moved off the base');
+      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
+      must(territory.isBase(w, H([5, 3])), 'the base should still stand on (5,3)');
     },
   },
-
-  // ---------------------------------------------------------------- Rebels: moving and fences
   {
     id: 'rebel-moves',
     rule: 'Rebels, 2. Move',
@@ -696,85 +696,108 @@ export const EXAMPLES = [
     id: 'acts-once',
     rule: 'Acting',
     title: 'A unit acts once per turn',
-    expect: 'The villager moves from (1,3) to (2,3). A second move in the same turn is refused as Acted.',
+    expect: 'The villager moves from (2,3) to (3,3). A second move in the same turn, back to (2,3), is refused as Acted.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
-      own(w, [2, 2], 0);
-      unit(w, 0, [1, 3], 'villager');
+      own(w, [3, 3], 0);
+      unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      const id = unitIdAt(w, [1, 3]);
+      const id = unitIdAt(w, [2, 3]);
       return [
-        attempt(w, 'Villager (1,3) -> (2,3)', { type: 'Move', unit: id, to: H([2, 3]) }),
-        attempt(w, 'Villager (2,3) -> (2,2)', { type: 'Move', unit: id, to: H([2, 2]) }),
+        attempt(w, 'Villager (2,3) -> (3,3)', { type: 'Move', unit: id, to: H([3, 3]) }),
+        attempt(w, 'Villager (3,3) -> (2,3)', { type: 'Move', unit: id, to: H([2, 3]) }),
       ];
     },
     check(w) {
-      must(unitsAt(w, [2, 3]).length === 1, 'the first move should succeed');
-      must(unitsAt(w, [2, 2]).length === 0, 'the second move should be refused');
+      must(unitsAt(w, [3, 3]).length === 1, 'the first move should succeed');
+      must(unitsAt(w, [2, 3]).length === 0, 'the second move should be refused');
     },
   },
 
   // ---------------------------------------------------------------- Merging and towers
   {
-    id: 'villagers-merge',
+    id: 'all-merges',
     rule: 'Units and Acting (merge)',
-    title: 'Two villagers merge into a pikeman',
-    expect: 'The villager on (1,3) moves onto the villager on (2,3). The moving one is removed and the other becomes a pikeman.',
+    title: 'Every merge: villagers make a pikeman, pikemen a knight, knights a hero',
+    expect:
+      'Three pairs of equal units, one of each step. Each left one moves onto the right one: two villagers (1/1) make a pikeman (2/2) on (3,2), two pikemen make a knight (3/3) on (3,3), and two knights make a hero (4/3) on (3,4).',
     setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      unit(w, 0, [1, 3], 'villager');
-      unit(w, 0, [2, 3], 'villager');
+      base(w, [1, 1], 0, 10);
+      for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
+      unit(w, 0, [2, 2], 'villager');
+      unit(w, 0, [3, 2], 'villager');
+      unit(w, 0, [2, 3], 'pikeman');
+      unit(w, 0, [3, 3], 'pikeman');
+      unit(w, 0, [2, 4], 'knight');
+      unit(w, 0, [3, 4], 'knight');
     },
     act(w) {
-      return [attempt(w, 'Villager (1,3) -> (2,3)', { type: 'Move', unit: unitIdAt(w, [1, 3]), to: H([2, 3]) })];
+      return [
+        attempt(w, 'Villager (2,2) -> villager (3,2)', { type: 'Move', unit: unitIdAt(w, [2, 2]), to: H([3, 2]) }),
+        attempt(w, 'Pikeman (2,3) -> pikeman (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) }),
+        attempt(w, 'Knight (2,4) -> knight (3,4)', { type: 'Move', unit: unitIdAt(w, [2, 4]), to: H([3, 4]) }),
+      ];
     },
     check(w) {
-      must(unitsAt(w, [2, 3]).length === 1 && unitsAt(w, [2, 3])[0].tier === 'pikeman', 'a pikeman should stand on (2,3)');
-      must(unitsAt(w, [1, 3]).length === 0, 'the villager should be gone from (1,3)');
+      must(unitsAt(w, [3, 2])[0]?.tier === 'pikeman', 'two villagers should make a pikeman');
+      must(unitsAt(w, [3, 3])[0]?.tier === 'knight', 'two pikemen should make a knight');
+      must(unitsAt(w, [3, 4])[0]?.tier === 'hero', 'two knights should make a hero');
+      for (const p of [[2, 2], [2, 3], [2, 4]]) must(unitsAt(w, p).length === 0, `the mover on ${p} should be gone`);
     },
   },
   {
-    id: 'heroes-no-merge',
+    id: 'no-merge',
     rule: 'Units and Acting (merge)',
-    title: 'Heroes do not merge',
-    expect: 'The hero on (1,3) moves onto the hero on (2,3). The move is refused as Blocked.',
+    title: 'Heroes, towers and bases do not merge',
+    expect:
+      'A hero onto a hero is refused as Blocked: the hero is the top step. A tower and the base cannot move at all, so each is refused as Fixed. A villager onto the base is refused as Blocked: the base is a unit, and not a villager.',
     setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      unit(w, 0, [1, 3], 'hero');
+      base(w, [1, 1], 0, 10);
+      for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
       unit(w, 0, [2, 3], 'hero');
+      unit(w, 0, [3, 3], 'hero');
+      unit(w, 0, [2, 4], 'tower');
+      unit(w, 0, [3, 4], 'tower');
+      unit(w, 0, [2, 1], 'villager');
     },
     act(w) {
-      return [attempt(w, 'Hero (1,3) -> (2,3)', { type: 'Move', unit: unitIdAt(w, [1, 3]), to: H([2, 3]) })];
+      return [
+        attempt(w, 'Hero (2,3) -> hero (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) }),
+        attempt(w, 'Tower (2,4) -> tower (3,4)', { type: 'Move', unit: unitIdAt(w, [2, 4]), to: H([3, 4]) }),
+        attempt(w, 'Base (1,1) -> (1,2)', { type: 'Move', unit: unitIdAt(w, [1, 1]), to: H([1, 2]) }),
+        attempt(w, 'Villager (2,1) -> base (1,1)', { type: 'Move', unit: unitIdAt(w, [2, 1]), to: H([1, 1]) }),
+      ];
     },
     check(w) {
-      must(unitsAt(w, [1, 3]).length === 1 && unitsAt(w, [2, 3]).length === 1, 'both heroes should stay');
+      for (const p of [[2, 3], [3, 3], [2, 4], [3, 4], [1, 1], [2, 1]]) must(unitsAt(w, p).length === 1, `${p} should keep its unit`);
+      must(unitsAt(w, [3, 3])[0].tier === 'hero' && unitsAt(w, [3, 4])[0].tier === 'tower', 'nothing should merge');
+      must(unitsAt(w, [1, 1])[0].tier === 'base', 'the base should stay');
     },
   },
   {
     id: 'tower-fixed',
     rule: 'Towers',
     title: 'Towers never move and cannot be merged into',
-    expect: 'The tower on (2,3) cannot move, so it is refused as Fixed. A villager moving onto it is refused as Blocked.',
+    expect: 'The tower on (2,3) cannot move to (3,3), so it is refused as Fixed. A villager moving onto it from (2,2) is refused as Blocked.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       own(w, [2, 2], 0);
+      own(w, [3, 3], 0);
       unit(w, 0, [2, 3], 'tower');
-      unit(w, 0, [1, 3], 'villager');
+      unit(w, 0, [2, 2], 'villager');
     },
     act(w) {
       return [
-        attempt(w, 'Tower (2,3) -> (2,2)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([2, 2]) }),
-        attempt(w, 'Villager (1,3) -> (2,3)', { type: 'Move', unit: unitIdAt(w, [1, 3]), to: H([2, 3]) }),
+        attempt(w, 'Tower (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) }),
+        attempt(w, 'Villager (2,2) -> (2,3)', { type: 'Move', unit: unitIdAt(w, [2, 2]), to: H([2, 3]) }),
       ];
     },
     check(w) {
       must(unitsAt(w, [2, 3])[0].tier === 'tower', 'the tower should stay on (2,3)');
-      must(unitsAt(w, [1, 3])[0].tier === 'villager', 'the villager should stay on (1,3)');
+      must(unitsAt(w, [2, 2])[0].tier === 'villager', 'the villager should stay on (2,2)');
     },
   },
 
@@ -908,6 +931,13 @@ export function exampleWorld(example) {
   const w = blankWorld();
   example.setup(w);
   territory.assignBases(w);
+  // A hex holds one unit, the base included: a map that breaks this shows something the game cannot.
+  const seen = new Set();
+  for (const u of units(w)) {
+    const k = `${u.hex.q},${u.hex.r}`;
+    if (seen.has(k)) throw new Error(`${example.id}: two units on one hex (${k})`);
+    seen.add(k);
+  }
   return w;
 }
 

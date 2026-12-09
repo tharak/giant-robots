@@ -28,7 +28,7 @@
 <header>
   <h1>Dominion Isles: how the modules, views, components and page elements connect</h1>
   <div class="key"><span class="import">module imports</span><span class="component">reads or writes a component</span><span class="element">looks up a page element</span></div>
-  <div>Generated from the source by web/tools/graph.mjs: 78 nodes, 193 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
+  <div>Generated from the source by web/tools/graph.mjs: 78 nodes, 194 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
 </header>
 <div class="wrap">
 <svg width="1560" height="970" xmlns="http://www.w3.org/2000/svg">
@@ -89,6 +89,7 @@
 <path class="edge" data-from="m:ascii/view.js" data-to="c:TileTerrain" d="M720,108 C870,108 870,444 1020,444" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:ascii/view.js → c:TileTerrain</title></path>
 <path class="edge" data-from="m:ascii/view.js" data-to="c:Owner" d="M720,108 C870,108 870,276 1020,276" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:ascii/view.js → c:Owner</title></path>
 <path class="edge" data-from="m:ascii/view.js" data-to="c:RebelBase" d="M720,108 C870,108 870,304 1020,304" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:ascii/view.js → c:RebelBase</title></path>
+<path class="edge" data-from="m:ascii/view.js" data-to="c:Base" d="M720,108 C870,108 870,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:ascii/view.js → c:Base</title></path>
 <path class="edge" data-from="m:game/buy.js" data-to="m:sim/tier.js" d="M470,80 C620,80 620,528 770,528" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/buy.js → m:sim/tier.js</title></path>
 <path class="edge" data-from="m:game/buy.js" data-to="m:game/targets.js" d="M470,80 C570,80 170,248 270,248" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/buy.js → m:game/targets.js</title></path>
 <path class="edge" data-from="m:game/buy.js" data-to="m:game/icons.js" d="M470,80 C570,80 170,164 270,164" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/buy.js → m:game/icons.js</title></path>
@@ -148,11 +149,11 @@
 <path class="edge" data-from="m:sim/economy.js" data-to="m:sim/constants.js" d="M970,304 C1070,304 670,276 770,276" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/economy.js → m:sim/constants.js</title></path>
 <path class="edge" data-from="m:sim/economy.js" data-to="m:sim/rules.js" d="M970,304 C1070,304 670,416 770,416" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/economy.js → m:sim/rules.js</title></path>
 <path class="edge" data-from="m:sim/economy.js" data-to="m:sim/territory.js" d="M970,304 C1070,304 670,500 770,500" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/economy.js → m:sim/territory.js</title></path>
+<path class="edge" data-from="m:sim/economy.js" data-to="c:Base" d="M970,304 C1030,304 960,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/economy.js → c:Base</title></path>
 <path class="edge" data-from="m:sim/economy.js" data-to="c:Acted" d="M970,304 C1030,304 960,80 1020,80" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/economy.js → c:Acted</title></path>
 <path class="edge" data-from="m:sim/economy.js" data-to="c:Side" d="M970,304 C1030,304 960,388 1020,388" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/economy.js → c:Side</title></path>
 <path class="edge" data-from="m:sim/economy.js" data-to="c:HexPos" d="M970,304 C1030,304 960,248 1020,248" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/economy.js → c:HexPos</title></path>
 <path class="edge" data-from="m:sim/economy.js" data-to="c:RebelBase" d="M970,304 C1030,304 960,304 1020,304" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/economy.js → c:RebelBase</title></path>
-<path class="edge" data-from="m:sim/economy.js" data-to="c:Base" d="M970,304 C1030,304 960,136 1020,136" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/economy.js → c:Base</title></path>
 <path class="edge" data-from="m:sim/economy.js" data-to="r:Rng" d="M970,304 C1030,304 960,360 1020,360" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/economy.js → r:Rng</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="m:core/hex.js" d="M970,360 C1070,360 670,80 770,80" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/examples.js → m:core/hex.js</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="m:sim/world.js" d="M970,360 C1070,360 670,556 770,556" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/examples.js → m:sim/world.js</title></path>
@@ -247,7 +248,7 @@
 <g class="node module" data-id="m:game/targets.js"><rect x="270" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="252" fill="#c7dcd0">game/targets.js</text><title>game/targets.js: 3 in, 3 out</title></g>
 <g class="node module" data-id="m:game/text.js"><rect x="270" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="278" y="280" fill="#c7dcd0">game/text.js</text><title>game/text.js: 3 in, 14 out</title></g>
 <g class="node module" data-id="m:ascii/render.js"><rect x="520" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="84" fill="#c7dcd0">ascii/render.js</text><title>ascii/render.js: 1 in, 2 out</title></g>
-<g class="node module" data-id="m:ascii/view.js"><rect x="520" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="112" fill="#c7dcd0">ascii/view.js</text><title>ascii/view.js: 2 in, 12 out</title></g>
+<g class="node module" data-id="m:ascii/view.js"><rect x="520" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="112" fill="#c7dcd0">ascii/view.js</text><title>ascii/view.js: 2 in, 13 out</title></g>
 <g class="node module" data-id="m:core/hex.js"><rect x="770" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="84" fill="#c7dcd0">core/hex.js</text><title>core/hex.js: 15 in, 0 out</title></g>
 <g class="node module" data-id="m:core/rng.js"><rect x="770" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="112" fill="#c7dcd0">core/rng.js</text><title>core/rng.js: 2 in, 0 out</title></g>
 <g class="node module" data-id="m:ecs/world.js"><rect x="770" y="126" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="140" fill="#c7dcd0">ecs/world.js</text><title>ecs/world.js: 1 in, 0 out</title></g>
@@ -268,7 +269,7 @@
 <g class="node module" data-id="m:sim/world.js"><rect x="770" y="546" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="560" fill="#c7dcd0">sim/world.js</text><title>sim/world.js: 4 in, 26 out</title></g>
 <g class="node component" data-id="c:Acted"><rect x="1020" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="84" fill="#c7dcd0">Acted</text><title>Acted: 2 in, 0 out</title></g>
 <g class="node component" data-id="c:Attack"><rect x="1020" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="112" fill="#c7dcd0">Attack</text><title>Attack: 1 in, 0 out</title></g>
-<g class="node component" data-id="c:Base"><rect x="1020" y="126" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="140" fill="#c7dcd0">Base</text><title>Base: 5 in, 0 out</title></g>
+<g class="node component" data-id="c:Base"><rect x="1020" y="126" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="140" fill="#c7dcd0">Base</text><title>Base: 6 in, 0 out</title></g>
 <g class="node component" data-id="c:Defense"><rect x="1020" y="154" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="168" fill="#c7dcd0">Defense</text><title>Defense: 1 in, 0 out</title></g>
 <g class="node resource" data-id="r:EventLog"><rect x="1020" y="182" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="196" fill="#c7dcd0">EventLog (resource)</text><title>EventLog (resource): 4 in, 0 out</title></g>
 <g class="node component" data-id="c:Fixed"><rect x="1020" y="210" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="224" fill="#c7dcd0">Fixed</text><title>Fixed: 1 in, 0 out</title></g>

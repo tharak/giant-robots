@@ -154,7 +154,7 @@ export function moveUnit(world, unit, to) {
   for (const other of snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit)) {
     // Killing a faction's unit costs its coin price in regard. Rebels hold no regard.
     if (other.side !== REBELS) relations.penalise(world, other.side, attacker, priceOf(other.tier));
-    if (other.tier === 'base') {
+    if (world.has(other.entity, 'Base')) {
       loot += world.get(other.entity, 'Base').coins;
       events.push({ type: 'BaseDestroyed', hex: to, coins: world.get(other.entity, 'Base').coins });
     } else {
@@ -187,6 +187,10 @@ function setPosition(world, unit, to) {
 
 /** Spawns a unit of `tier` for `side` on `h`. `acted` says whether it starts already done for the turn. */
 export function spawnUnit(world, side, h, tier, acted) {
+  // A hex holds one unit, the base included.
+  if (world.query('HexPos', 'Unit').some((id) => sameHex(world.get(id, 'HexPos').hex, h))) {
+    throw new Error(`spawnUnit: the hex ${h.q},${h.r} already holds a unit`);
+  }
   const id = world.spawn({ Side: { side }, HexPos: { hex: h }, Acted: { acted }, ...unitComponents(tier) });
   if (side === REBELS) makeRebelStats(world, id);
   return id;
@@ -240,7 +244,7 @@ export function checkBuy(world, side, base, tier, at) {
   const have = territory.coinsIn(world, province.bases);
   if (have < priceOf(tier)) throw new CommandError('Cannot', { need: priceOf(tier), have });
   const inProvince = province.tiles.some((t) => sameHex(t, at));
-  if (!inProvince || !territory.isLand(world, at) || territory.isBase(world, at)) throw new CommandError('Occupied');
+  if (!inProvince || !territory.isLand(world, at)) throw new CommandError('Occupied');
   const occupant = snapshot(world).find((u) => sameHex(u.hex, at));
   if (!occupant) return { province, mergeInto: null };
   // Placed on your own unit of the same tier: the two merge into the next tier.

@@ -58,7 +58,7 @@ function menuText() {
     'DOMINION ISLES\n\n' +
     'Take every rival base. You lose if you lose all of yours.\n\n' +
     'Each turn every province earns a coin per tile and pays its units.\n' +
-    "Units that can't be paid rebel. Each unit has attack and defence, 1/1 up to 4/3.\n" +
+    "Units that can't be paid rebel. Each unit has an attack and a defence.\n" +
     'Two equal units merge into the next step up.\n\n' +
     `Map seed ${seed}   R new map\n\nPress Enter to start.`
   );

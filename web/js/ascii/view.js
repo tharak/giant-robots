@@ -87,9 +87,9 @@ export function emojiHexes(s, faction = null) {
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
-    const label = u.tier === 'base' ? baseLabel(world, u.entity) : null;
+    const label = world.has(u.entity, 'Base') ? baseLabel(world, u.entity) : null;
     const emoji = u.side === REBELS ? REBEL_UNIT : UNIT[u.tier] ?? UNKNOWN;
-    put(u.hex, { emoji, attack: u.attack, defense: u.defense, label, rebel: u.side === REBELS, acted: u.acted && u.tier !== 'base' });
+    put(u.hex, { emoji, attack: u.attack, defense: u.defense, label, rebel: u.side === REBELS, acted: u.acted });
   }
   const marks = selectionMarks(s);
   for (const h of marks.reach) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'reach' });

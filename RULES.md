@@ -104,7 +104,8 @@ attack 2 or more can take it. Taking a tile with a rebel base removes the rebel 
   range of 1 and a defence range of 1, so they reach and protect the tiles beside them.
   The tower has an attack range of 0 and a defence range of 1. The base is a fixed
   unit with attack 0 at range 0 and defence 1 at range 1. It holds its province's
-  coins, is never bought, and is not counted as one of your units.
+  coins and is never bought. Like every unit it takes a whole hex: no other unit
+  can stand on it, and nothing can be bought onto it.
   The archer (sample map only, not bought yet) has attack 2 at range 3, defence 1 at
   range 2 and upkeep 20. Both are drawn as icons: a sword for
   attack and a shield for defence, each with its number.
@@ -114,7 +115,8 @@ attack 2 or more can take it. Taking a tile with a rebel base removes the rebel 
   defence an armor (`unarmored`, `light`, `medium`, `heavy` or `fortified`). Units default
   to slash and unarmored. Towers and bases are fortified. The types are data for now; no rule
   reads them yet.
-- **Heroes** can't merge.
+- **Heroes, towers and bases** can't merge. Any attack/defence pair is a valid
+  unit; the table lists only the ones the game has now.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.
 
@@ -145,7 +147,7 @@ Each unit acts once per turn. Click a unit, then a lit hex. The unit can:
   so no unit can stand on it. Towers and bases can't move.
 - **Merge** into one of your own units of the same tier by moving onto it. The
   moving unit is removed, and the unit it landed on becomes the next tier.
-  Heroes can't merge. The unit that stays keeps its acted status.
+  Heroes, towers and bases can't merge. The unit that stays keeps its acted status.
 - **Conquer** a land hex that isn't already yours, next to a tile of its
   province, if protection allows it (see Conquest).
 
@@ -160,8 +162,8 @@ Moving onto a unit that isn't a valid merge is refused.
   defence of 1. A defending unit standing on the target itself counts. Neutral hexes have no protection.
 - A unit can conquer only if its attack is **greater than** the protection
   of the hex. Otherwise it is refused as Protected.
-- There are no exceptions: the hero is a 4/3, so its attack of 4 beats any
-  protection up to 3, a hero's included.
+- There are no exceptions: a unit takes a hex only with attack greater than its
+  protection.
 - On a conquest, every unit on the hex is removed, and the attacker moves there.
   Taking a rival's unit costs regard (see Regard).
 - Taking a base destroys it. Its coins go to the attacker: they are added to the

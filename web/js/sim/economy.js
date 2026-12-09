@@ -31,7 +31,7 @@ export function beginFaction(world, faction) {
   territory.assignBases(world);
   const events = [];
 
-  for (const u of snapshot(world).filter((u) => u.side === faction && u.tier !== 'base')) {
+  for (const u of snapshot(world).filter((u) => u.side === faction)) {
     if (territory.provinceOf(world, u.hex) === null) {
       if (u.tier === 'tower') {
         loseTower(world, u, events, 'CutOff');
@@ -51,9 +51,10 @@ export function beginFaction(world, faction) {
     const budget = territory.coinsIn(world, province.bases) + income;
     let total;
     if (budget < upkeep) {
-      // Can't pay: every unit in the province rebels. A tower becomes a rebel base instead.
+      // Can't pay: every unit in the province rebels. A tower becomes a rebel base instead, and
+      // the base, which holds the province's coins (its Base component), stays.
       for (const u of snapshot(world)) {
-        if (u.side !== faction || !inProvince(u) || u.tier === 'base') continue;
+        if (u.side !== faction || !inProvince(u) || world.has(u.entity, 'Base')) continue;
         if (u.tier === 'tower') {
           loseTower(world, u, events, 'Unpaid');
         } else {
@@ -111,7 +112,7 @@ export function rebelsAct(world) {
     if (tile === undefined || world.get(tile, 'RebelBase').coins < SPAWN_COST) continue;
     const taken = snapshot(world).map((u) => u.hex);
     const spot = neighbors(base).find(
-      (h) => territory.isLand(world, h) && !territory.isBase(world, h) && !taken.some((t) => sameHex(t, h)),
+      (h) => territory.isLand(world, h) && !taken.some((t) => sameHex(t, h)),
     );
     if (spot) {
       world.get(tile, 'RebelBase').coins -= SPAWN_COST;
@@ -132,7 +133,7 @@ function rebelBases(world) {
 
 /** Creates a rebel base on a free land tile. Returns whether one was created. */
 function createRebelBase(world, h) {
-  if (!territory.isLand(world, h) || territory.isBase(world, h)) return false;
+  if (!territory.isLand(world, h)) return false;
   const tile = territory.tileEntity(world, h);
   if (tile === undefined || world.has(tile, 'RebelBase')) return false;
   world.insert(tile, 'RebelBase', { coins: 0 });

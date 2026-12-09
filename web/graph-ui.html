@@ -113,7 +113,7 @@
 
   // The hero is selected, so the map shows the tiles it can reach.
   const hero = mini.query('Unit').find((id) => mini.get(id, 'Unit').tier === 'hero');
-  const miniS = { world: mini, placing: null, selected: hero, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing' };
+  const miniS = { world: mini, placing: null, selected: hero, hover: null, heldAt: null, replay: null, outcome: 'ongoing' };
 
 
   /** Draws a session's emoji map into `box`, fitted to `W` by `H` pixels with the game's fitScale. */

@@ -55,6 +55,17 @@ const coins = (world, h) => world.get(territory.baseAt(world, h), 'Base').coins;
 const landNeighbour = (world, h, avoid, skip) =>
   neighbors(h).find((n) => !sameHex(n, avoid) && !sameHex(n, skip) && isLand(world, n));
 
+/**
+ * Your base on a land hex beside `home`, away from `away`, with `home` owned too: a hex holds one
+ * unit, the base included, so a test's unit stands on `home` and the base beside it.
+ */
+function baseBeside(world, home, away, coins) {
+  const h = landNeighbour(world, home, away, away);
+  base(world, h, 0, coins);
+  owned(world, home, 0);
+  return h;
+}
+
 test('a province needs a base', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
@@ -80,7 +91,7 @@ test('income is one coin per tile, less upkeep', () => {
 test('a province that cannot pay rebels', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, next, 0);
   owned(world, next, 0);
   unit(world, 0, home, 'knight');
   unit(world, 0, next, 'villager');
@@ -92,7 +103,7 @@ test('a province that cannot pay rebels', () => {
 test('a villager cannot take ground guarded by a villager', () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, target, 0);
   const attacker = unit(world, 0, home, 'villager');
   const guardAt = landNeighbour(world, target, home, target);
   base(world, target, 1, 0);
@@ -104,7 +115,7 @@ test('a villager cannot take ground guarded by a villager', () => {
 test('a pikeman takes ground guarded by a villager', () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, target, 0);
   const attacker = unit(world, 0, home, 'pikeman');
   owned(world, target, 1);
   const guardAt = landNeighbour(world, target, home, target);
@@ -116,7 +127,7 @@ test('a pikeman takes ground guarded by a villager', () => {
 test('two villagers merge into a pikeman', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, next, 0);
   owned(world, next, 0);
   const mover = unit(world, 0, home, 'villager');
   unit(world, 0, next, 'villager');
@@ -129,7 +140,7 @@ test('two villagers merge into a pikeman', () => {
 test('heroes do not merge', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, next, 0);
   owned(world, next, 0);
   const mover = unit(world, 0, home, 'hero');
   unit(world, 0, next, 'hero');
@@ -139,7 +150,7 @@ test('heroes do not merge', () => {
 test('a unit may move anywhere in its province once per turn', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, next, 0);
   owned(world, next, 0);
   const u = unit(world, 0, home, 'villager');
   applyCommand(world, { type: 'Move', unit: u, to: next });
@@ -149,7 +160,7 @@ test('a unit may move anywhere in its province once per turn', () => {
 test('a merged unit can act in the round it is created', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, next, 0);
   owned(world, next, 0);
   // A third tile of the province to move to: the base holds its own hex, so nothing can go there.
   const third = landNeighbour(world, next, home, home);
@@ -200,8 +211,8 @@ test('water is never taken', () => {
   const world = emptyWorld();
   const map = generate(3, 24, 16);
   const water = map.tiles.find((t) => t.level === WATER_LEVEL);
-  const [home] = landPair(world);
-  base(world, home, 0, 0);
+  const [home, away] = landPair(world);
+  baseBeside(world, home, away, 0);
   const u = unit(world, 0, home, 'hero');
   assert.throws(() => canConquer(world, u, water.hex), (e) => e.code === 'Water');
 });
@@ -268,7 +279,7 @@ test('a rebel creates a base when there is none, and the base starts empty', () 
 test('a tower becomes a rebel base when its province cannot pay', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, next, 0);
   owned(world, next, 0);
   const tower = unit(world, 0, next, 'tower');
   unit(world, 0, home, 'hero'); // upkeep 54 the province cannot pay
@@ -379,7 +390,7 @@ test('regard never goes below zero, and only the victim loses it', () => {
 test('taking a rival tile lowers the rival regard for the attacker', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, next, 0);
   owned(world, next, 1);
   const u = unit(world, 0, home, 'hero');
   applyCommand(world, { type: 'Move', unit: u, to: next });
@@ -389,7 +400,7 @@ test('taking a rival tile lowers the rival regard for the attacker', () => {
 test('a hero can attack a hero', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, next, 0);
   owned(world, next, 1);
   unit(world, 1, next, 'hero');
   const u = unit(world, 0, home, 'hero');
@@ -399,7 +410,7 @@ test('a hero can attack a hero', () => {
 test('an equal unit cannot attack a protected tile', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, next, 0);
   owned(world, next, 1);
   unit(world, 1, next, 'pikeman');
   const u = unit(world, 0, home, 'pikeman');
