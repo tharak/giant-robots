@@ -15,8 +15,8 @@ const UNIT = {
   base: '🏠',
   villager: '👨',
   pikeman: '\u{1F9D1}\u{200D}\u{1F33E}',
-  knight: '🤺',
-  hero: '🏇',
+  knight: '🥷',
+  hero: '🧙',
   tower: '🏰',
   archer: '🏹',
 };
