@@ -4,8 +4,8 @@ A hex territory game in the style of Konkr. Take every rival base. Each
 province earns a coin per tile and pays for its units; units that can't be
 paid rebel.
 
-It runs in the browser with no build step: plain ES modules, a canvas for the
-map and HTML for the panels. The Rust prototype is kept at the `rust-prototype`
+It runs in the browser with no build step: plain ES modules, and HTML for both
+the map (an emoji hex map) and the panels. The Rust prototype is kept at the `rust-prototype`
 tag, and the robot tactics game this repo used to be at `robots-v2`.
 
 ## Running
@@ -22,8 +22,7 @@ module-loading restrictions.
 Controls: click a unit, then a lit hex to move, merge or conquer. Press 1 to 5
 to buy a unit or tower and click a ringed tile to place it. E ends the turn, Esc
 clears the selection, right click undoes (or cancels a buy), and scroll or +/-
-zooms. The battle map is drawn in emoji by default; M switches to the canvas and
-back. V shows the sample map, both ways.
+zooms. V shows the sample map.
 
 ## Rules in this version
 
@@ -80,10 +79,12 @@ politics, swamps and the campaign are not in this version yet.
   unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
   income and rebellion, `territory.js` provinces, `ai.js` the rival,
   `scenario.js` the start, `world.js` commands, undo and replay.
-- `web/js/game/`: the view and the player's session. `session.js` holds the live
-  game, `draw.js` paints the map, `text.js` writes the panels, `targets.js`
-  works out where units can go, `geometry.js` the camera and hex shapes,
-  `colours.js` the palette.
+- `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
+  owner, units, stacks, base labels, reach and rings), `render.js` draws it as
+  HTML hexes, with its legend.
+- `web/js/game/`: the player's session. `session.js` holds the live game and
+  sizes the map, `text.js` writes the panels, `targets.js` works out where units
+  can go, `geometry.js` the zoom range, `colours.js` the palette.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
 - `web/tests/`: `node:test` suites for the core, the simulation and the session.
 - `web/tools/graph.mjs`: writes `web/graph.html`, the graph of modules, views, components and page elements.

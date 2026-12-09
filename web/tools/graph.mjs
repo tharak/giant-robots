@@ -36,7 +36,7 @@ const COLUMN = { entry: 0, game: 1, view: 2, sim: 3, component: 4, page: 5 };
 function columnOf(path) {
   if (path === 'app.js' || path === 'build.js') return COLUMN.entry;
   if (path.startsWith('game/')) return COLUMN.game;
-  if (path.startsWith('view/')) return COLUMN.view;
+  if (path.startsWith('ascii/')) return COLUMN.view;
   return COLUMN.sim;
 }
 

@@ -46,15 +46,15 @@ export function hexElement(c, W) {
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
   face.textContent = c.emoji;
-  // The tile's owner colours the hex, as on the canvas; a rebel's hex is the rebels' grey, and a
-  // unit that has acted is dimmed. The selection marks are the canvas's reach and rings.
+  // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
+  // acted is dimmed. The selection marks are the reach and the rings.
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) face.style.background = css(FACTION_COLOURS[c.owner]);
   if (c.rebel) face.style.background = css(REBEL);
   if (c.mark === 'reach') face.style.background = css(REACH);
   if (c.acted) face.classList.add('acted');
   hex.append(face, ...statIcons(c, W, H));
   if (c.label) {
-    // A base's coins and the turn's change, at the bottom of the hex as on the canvas.
+    // A base's coins and the turn's change, at the bottom of the hex.
     const label = document.createElement('span');
     label.className = 'label';
     label.textContent = c.label;
@@ -67,7 +67,7 @@ export function hexElement(c, W) {
 }
 
 /**
- * The stack on a hex, the same as the canvas draws it: the daggers for attack in a row above the
+ * The stack on a hex: the daggers for attack in a row above the
  * unit, the shields for defence in a row below it. A row with nothing in it is not drawn, and a
  * row wider than the hex overlaps its icons.
  */
@@ -99,12 +99,17 @@ function statIcons(c, W, H) {
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, label } of EMOJI_LEGEND) {
+  for (const { emoji, swatch, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
     mark.className = 'legend-emoji';
-    mark.textContent = emoji;
+    if (swatch !== undefined) {
+      mark.classList.add('legend-swatch');
+      mark.style.background = css(swatch);
+    } else {
+      mark.textContent = emoji;
+    }
     const text = document.createElement('span');
     text.textContent = label;
     line.append(mark, text);

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dominion Isles: views, live</title>
+<link rel="stylesheet" href="ascii.css">
 <style>
   body { margin: 0; background: #2e222f; color: #c7dcd0; font: 13px system-ui, sans-serif; }
   header { padding: 10px 16px; background: #323353; }
@@ -21,9 +22,7 @@
   .card h3 { margin: 0 0 6px; font: 600 12px ui-monospace, monospace; color: #fbff86; }
   .card .note { color: #9babb2; font-size: 11px; margin: 4px 0 0; }
   .card pre { margin: 0; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; color: #c7dcd0; }
-  .card canvas { display: block; width: 100%; background: #2e222f; }
-  .card canvas.map { height: 300px; }
-  .card canvas.view { height: 130px; }
+  .emoji-box { position: relative; display: flex; flex-direction: column; justify-content: center; margin-top: 8px; }
   .card table { border-collapse: collapse; font: 11px ui-monospace, monospace; }
   .card th, .card td { padding: 2px 6px; text-align: right; }
   .card th { color: #9babb2; border-bottom: 1px solid #484a77; }
@@ -48,7 +47,7 @@
 <div class="board" id="board">
   <div class="columns" id="columns">
     <div class="column" id="col-components"><h2>Components</h2></div>
-    <div class="column" id="col-views"><h2>Views (one layer each)</h2></div>
+    <div class="column" id="col-views"><h2>View</h2></div>
     <div class="column" id="col-ui"><h2>UI text and controls</h2></div>
   </div>
   <svg class="links" id="links"></svg>
@@ -56,18 +55,15 @@
 
 <script type="module">
   import { STARTER_SEED } from './js/map/starter.js';
-  import { newSession, mapSize, mapCentre } from './js/game/session.js';
+  import { newSession, fitScale, hexPixels } from './js/game/session.js';
   import { header, finance, panel, log } from './js/game/text.js';
   import { renderBuy } from './js/game/buy.js';
-  import { renderLegend } from './js/game/legend.js';
-  import { camera } from './js/game/geometry.js';
   import { openWorld } from './js/sim/world.js';
   import { spawnUnit, spawnBase } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
   import { within } from './js/core/hex.js';
-  import * as c from './js/game/colours.js';
-  import { css } from './js/game/colours.js';
-  import * as view from './js/view/index.js';
+  import { emojiHexes } from './js/ascii/view.js';
+  import { drawEmojiMap, renderEmojiLegend } from './js/ascii/render.js';
 
   const s = newSession(STARTER_SEED);
   const world = s.world;
@@ -100,17 +96,8 @@
     return `${JSON.stringify(value)}\n(${count} on the map)`;
   }
 
-  // The views, each drawn on its own.
-  const VIEWS = [
-    { name: 'tiles', fn: view.drawTiles, reads: ['HexPos', 'TileTerrain', 'Owner'] },
-    { name: 'selection', fn: (f) => { view.drawReach(f); view.drawRings(f); }, reads: ['HexPos'] },
-    { name: 'bases', fn: view.drawBases, reads: ['HexPos', 'Base', 'Attack', 'Defense'] },
-    { name: 'rebelBases', fn: view.drawRebelBases, reads: ['HexPos', 'RebelBase'] },
-    { name: 'units', fn: view.drawUnits, reads: ['HexPos', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Fixed', 'Owner'] },
-    { name: 'borders', fn: view.drawBorders, reads: ['HexPos', 'Owner'] },
-    { name: 'coins', fn: view.drawCoins, reads: ['Owner', 'HexPos'], screen: true },
-    { name: 'baseLabels', fn: view.drawBaseLabels, reads: ['HexPos', 'Base', 'Owner', 'Upkeep'], screen: true },
-  ];
+  // The view: the emoji hex map, as the game draws it, and the components it reads.
+  const VIEW_READS = ['HexPos', 'TileTerrain', 'Owner', 'RebelBase', 'Base', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Upkeep'];
 
   /** A hexagon of radius 2 (19 hexes), owned by the player, with a hero in the middle and a base on its edge, so the hexes are a province. */
   function miniWorld() {
@@ -124,34 +111,14 @@
   }
   const mini = miniWorld();
 
-  // The hero is selected, so the selection view shows the tiles it can reach.
+  // The hero is selected, so the map shows the tiles it can reach.
   const hero = mini.query('Unit').find((id) => mini.get(id, 'Unit').tier === 'hero');
-  const miniS = { world: mini, placing: null, selected: hero, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: mapCentre(mini) };
+  const miniS = { world: mini, placing: null, selected: hero, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing' };
 
 
-  /** Draws one view alone on the tiny map, at a scale that fits it. */
-  function drawAlone(canvas, fn, screen) {
-    const world = mini;
-    const s = miniS;
-    const dpr = window.devicePixelRatio || 1;
-    const W = canvas.clientWidth;
-    const H = canvas.clientHeight;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = css(c.INK);
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const size = mapSize(world);
-    const scale = Math.max(size.w / W, size.h / H);
-    const cam = camera(s.mapCenter, scale, W, H);
-    const a = dpr / scale;
-    ctx.setTransform(a, 0, 0, -a, dpr * (W / 2 - s.mapCenter.x / scale), dpr * (H / 2 + s.mapCenter.y / scale));
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const frame = { ctx, s, world, cam };
-    if (screen) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fn(frame);
+  /** Draws a session's emoji map into `box`, fitted to `W` by `H` pixels with the game's fitScale. */
+  function drawMini(box, session, W, H) {
+    drawEmojiMap(box, emojiHexes(session), hexPixels(fitScale(session.world, W, H)));
   }
 
   function card(parent, kind, title, note) {
@@ -188,16 +155,16 @@
     nodes.set(`c:${comp.name}`, el);
   }
 
-  // Views: each a small render of its own layer, reading the components listed.
-  for (const v of VIEWS) {
-    const el = card($('col-views'), 'view', `view: ${v.name}`, `reads ${v.reads.join(', ')}`);
-    const canvas = document.createElement('canvas');
-    canvas.className = 'view';
-    el.append(canvas);
-    nodes.set(`v:${v.name}`, el);
-    v.canvas = canvas;
-    for (const name of v.reads) link(`c:${name}`, `v:${v.name}`, 'component');
-  }
+  // The view: the emoji map, once on a small province with a hero selected (its reach lit), and
+  // once over the whole starter game.
+  const viewCard = card($('col-views'), 'view', 'view: emoji map (ascii/)', `reads ${VIEW_READS.join(', ')}`);
+  const miniBox = document.createElement('div');
+  miniBox.className = 'emoji-box';
+  const fullBox = document.createElement('div');
+  fullBox.className = 'emoji-box';
+  viewCard.append(miniBox, fullBox);
+  nodes.set('v:emoji', viewCard);
+  for (const name of VIEW_READS) link(`c:${name}`, 'v:emoji', 'component');
 
 
   // The UI: live text and controls.
@@ -210,7 +177,7 @@
     { id: 'ui:buy', title: 'buy table (#buy)', reads: ['Base'], render: (el) => { const t = document.createElement('div'); el.append(t); renderBuy(t, s); } },
     { id: 'ui:panel', title: 'side panel (#panel)', reads: ['Unit', 'Base', 'Owner'], render: (el) => pre(el, panel(s)) },
     { id: 'ui:log', title: 'event log (#log)', reads: ['EventLog'], render: (el) => pre(el, log(world)) },
-    { id: 'ui:legend', title: 'legend (#legend)', reads: [], render: (el) => { const d = document.createElement('div'); el.append(d); renderLegend(d); } },
+    { id: 'ui:legend', title: 'legend (#legend)', reads: [], render: (el) => { const d = document.createElement('div'); el.append(d); renderEmojiLegend(d); } },
   ];
   for (const u of ui) {
     const el = card($('col-ui'), 'ui', u.title, u.reads.length ? `reads ${u.reads.join(', ')}` : 'static');
@@ -219,8 +186,9 @@
     for (const name of u.reads) link(`c:${name}`, u.id, 'ui');
   }
 
-  // Draw the views and the map.
-  for (const v of VIEWS) drawAlone(v.canvas, v.fn, v.screen);
+  // Draw the map, fitted to the card.
+  drawMini(miniBox, miniS, 280, 200);
+  drawMini(fullBox, s, 280, 220);
 
   // Lines between boxes, from the right edge of the source to the left edge of the target.
   function drawLinks() {

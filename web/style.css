@@ -42,37 +42,25 @@ body[data-screen="menu"] #menu { display: block; }
 body[data-screen="over"] #over { display: block; }
 
 #stage { position: relative; flex: 1; min-width: 0; height: 100%; }
-#map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; user-select: none; cursor: default; }
-/* The battle map is drawn one of two ways: the emoji map (the default) or the canvas. M switches. */
-#emoji-map { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; overflow: auto; user-select: none; }
-body[data-map="emoji"] #emoji-map { display: flex; }
-body[data-map="emoji"] #map { visibility: hidden; }
+/* The battle map: the emoji hex map, filling the stage under the HUD. */
+#emoji-map { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: auto; user-select: none; }
 
-/* The sample screen: the two maps side by side on top, and the details of the hovered hex along the bottom. */
+/* The sample screen: the map, with the hovered hex's details and the legend beside it. */
 #sample { display: none; width: 100%; height: 100%; flex-direction: column; }
 body[data-screen="sample"] #sample { display: flex; }
 #sample-maps { display: flex; flex: 1 1 auto; min-height: 0; }
-#sample-stage { position: relative; flex: 1; min-width: 0; }
 #sample-side { flex: 1; min-width: 0; overflow: auto; background: var(--night); display: flex; flex-direction: column; justify-content: center; }
 .sample-panel {
-  flex: 1 1 0;
+  flex: 0 0 22em;
   min-width: 0;
-  height: auto;
   margin: 0;
   padding: 12px;
   overflow-y: auto;
-  border-left: 1px solid var(--slate);
-  border-right: 1px solid var(--slate);
+  border-bottom: 1px solid var(--slate);
   color: var(--pale);
   font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   white-space: pre-wrap;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
 }
-.sample-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ascii {
   flex: none;
   min-width: 0;
@@ -154,7 +142,7 @@ body[data-screen="sample"] #sample { display: flex; }
 .legend-title:first-child { margin-top: 0; }
 .legend-row { display: flex; align-items: center; gap: 6px; }
 .legend-swatch { flex: none; width: 12px; height: 12px; border: 1px solid var(--ink); }
-#sample-bottom { display: flex; flex: none; height: 30%; min-height: 160px; border-top: 1px solid var(--slate); }
+#sample-bottom { display: flex; flex-direction: column; flex: none; width: 320px; border-left: 1px solid var(--slate); }
 .sample-legend { flex: 1 1 0; min-width: 0; overflow-y: auto; margin: 0; padding: 12px; border-top: none; }
 
 .build {

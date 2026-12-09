@@ -1,23 +1,20 @@
 // The page: screens, input, and the frame loop. The rules live in sim/, the picture in
-// game/draw.js, and the words in game/text.js. This file only connects them to the DOM.
+// ascii/ (the emoji hex map), and the words in game/text.js. This file only connects them to the DOM.
 
 import { BUILD } from './build.js';
 import { ALL_TIERS } from './sim/tier.js';
 import { STARTER_SEED } from './map/starter.js';
 import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/text.js';
 import { renderBuy } from './game/buy.js';
-import { drawMap } from './game/draw.js';
-import { renderLegend } from './game/legend.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawEmojiMap, renderEmojiLegend } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
 import { SAMPLE_FACTION } from './sim/sample.js';
-import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
+import { BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
 import {
   newSession,
-  mapSize,
+  fitScale,
   hexPixels,
-  mapCentre,
   playerTurn,
   aiStep,
   checkOutcome,
@@ -34,15 +31,9 @@ import {
 import { sameHex } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
-const canvas = el('map');
-renderLegend(el('legend'));
-renderLegend(el('sample-legend'));
-
+const stage = el('emoji-map');
+renderEmojiLegend(el('legend'));
 renderEmojiLegend(el('ascii-legend'));
-
-/** How the battle map is drawn: 'emoji' (the default) or 'canvas'. M switches. */
-let mapView = 'emoji';
-document.body.dataset.map = mapView;
 
 /** The seed of the next map to play. */
 let seed = STARTER_SEED;
@@ -101,11 +92,10 @@ function startBattle() {
  * resize keeps the zoom.
  */
 function fitView() {
-  const W = canvas.clientWidth;
-  const H = canvas.clientHeight;
+  const W = stage.clientWidth;
+  const H = stage.clientHeight;
   if (W === 0 || H === 0) return;
-  const size = mapSize(s.world);
-  const fit = Math.max(size.w / W, size.h / H);
+  const fit = fitScale(s.world, W, H);
   const first = s.fit === null;
   s.fit = fit;
   s.scale = first ? fit : clampZoom(s.scale);
@@ -120,8 +110,7 @@ function clampZoom(scale) {
 function render() {
   fitView();
   s.dirty = false;
-  if (mapView === 'emoji') renderBattleEmoji();
-  else drawMap(canvas, s);
+  renderBattleEmoji();
   el('header').textContent = header(s);
   const f = finance(s.world);
   el('coins').textContent = `Coins ${f.coins}`;
@@ -135,8 +124,8 @@ function render() {
 }
 
 /**
- * The battle as the emoji map: every side's units, the owners' colours and the canvas's reach and
- * rings, at the canvas's zoom. Redrawn only when what it shows changes.
+ * The battle as the emoji map: every side's units, the owners' colours, the reach and the rings,
+ * at the session's zoom. Redrawn only when what it shows changes.
  */
 let battleEmojiShape = '';
 function renderBattleEmoji() {
@@ -145,7 +134,7 @@ function renderBattleEmoji() {
   const shape = JSON.stringify([map, W]);
   if (shape === battleEmojiShape) return;
   battleEmojiShape = shape;
-  drawEmojiMap(el('emoji-map'), map, W, {
+  drawEmojiMap(stage, map, W, {
     onEnter: (h) => hoverHex(h),
     onLeave: () => hoverHex(null),
     onPress: (h, button) => pressHex(h, button),
@@ -154,20 +143,17 @@ function renderBattleEmoji() {
 
 /** The emoji view of the sample world: a hex map with an emoji in each hex. Redrawn only when it changes. */
 const sample = sampleSession();
-const sampleCanvas = el('sample-map');
 
-/** Fits the sample's map to the height of its pane: the canvas map scales so all of it shows. */
+/** Fits the sample's map to its pane: the hexes are sized so all of the map shows. */
 function fitSample() {
-  const H = sampleCanvas.clientHeight;
-  if (H === 0) return;
-  sample.scale = mapSize(sample.world).h / H;
-  sample.mapCenter = mapCentre(sample.world);
+  const pane = el('sample-side');
+  if (pane.clientWidth === 0 || pane.clientHeight === 0) return;
+  sample.scale = fitScale(sample.world, pane.clientWidth, pane.clientHeight);
 }
 
 let asciiShape = '';
 function renderAscii() {
   const map = emojiHexes(sample, SAMPLE_FACTION);
-  // The same hex size as the canvas map: both are fitted from the sample's scale.
   const W = hexPixels(sample.scale);
   const shape = JSON.stringify([map, W]);
   if (shape === asciiShape) return;
@@ -191,23 +177,6 @@ function renderSamplePanel() {
   el('sample-panel').textContent = text;
 }
 
-/** The hex under the pointer on the sample map. */
-function sampleHex(event) {
-  const rect = sampleCanvas.getBoundingClientRect();
-  const cam = camera(sample.mapCenter, sample.scale, sampleCanvas.clientWidth, sampleCanvas.clientHeight);
-  return hexAtScreen(cam, { x: event.clientX - rect.left, y: event.clientY - rect.top });
-}
-
-sampleCanvas.addEventListener('mousemove', (event) => {
-  if (screen !== 'sample') return;
-  const h = sampleHex(event);
-  if (!sample.hover || !sameHex(sample.hover, h)) sample.hover = h;
-});
-
-sampleCanvas.addEventListener('mouseleave', () => {
-  sample.hover = null;
-});
-
 function frame(now) {
   const dt = now - last;
   last = now;
@@ -222,24 +191,13 @@ function frame(now) {
   }
   if (screen === 'sample') {
     fitSample();
-    drawMap(sampleCanvas, sample);
     renderAscii();
     renderSamplePanel();
   }
   requestAnimationFrame(frame);
 }
 
-/** The map area's camera, from the canvas's current size. */
-function currentCamera() {
-  return camera(s.mapCenter, s.scale, canvas.clientWidth, canvas.clientHeight);
-}
-
-function canvasHex(event) {
-  const rect = canvas.getBoundingClientRect();
-  return hexAtScreen(currentCamera(), { x: event.clientX - rect.left, y: event.clientY - rect.top });
-}
-
-/** The pointer is over `h` (or off the map, when null), on either battle map. */
+/** The pointer is over `h` (or off the map, when null). */
 function hoverHex(h) {
   if (screen !== 'battle') return;
   if (h === null) {
@@ -256,7 +214,7 @@ function hoverHex(h) {
   }
 }
 
-/** A mouse button on `h`, on either battle map: left selects, moves or places; right cancels or undoes. */
+/** A mouse button on `h`: left selects, moves or places; right cancels or undoes. */
 function pressHex(h, button) {
   if (screen !== 'battle' || !playerTurn(s)) return;
   if (button === 2) {
@@ -277,22 +235,8 @@ function pressHex(h, button) {
   else click(s, h);
 }
 
-canvas.addEventListener('mousemove', (event) => hoverHex(canvasHex(event)));
-canvas.addEventListener('mouseleave', () => hoverHex(null));
-canvas.addEventListener('mousedown', (event) => pressHex(canvasHex(event), event.button));
-canvas.addEventListener('contextmenu', (event) => event.preventDefault());
-el('emoji-map').addEventListener('contextmenu', (event) => event.preventDefault());
-el('emoji-map').addEventListener(
-  'wheel',
-  (event) => {
-    event.preventDefault();
-    s.scale = clampZoom(s.scale * Math.exp(event.deltaY * 0.001));
-    s.dirty = true;
-  },
-  { passive: false },
-);
-
-canvas.addEventListener(
+stage.addEventListener('contextmenu', (event) => event.preventDefault());
+stage.addEventListener(
   'wheel',
   (event) => {
     event.preventDefault();
@@ -303,17 +247,9 @@ canvas.addEventListener(
 );
 
 window.addEventListener('keydown', (event) => {
-  // V shows the sample map, both ways, and goes back to the battle.
+  // V shows the sample map, and goes back to the battle.
   if (event.code === 'KeyV' && (screen === 'battle' || screen === 'sample')) {
     setScreen(screen === 'battle' ? 'sample' : 'battle');
-    return;
-  }
-  // M draws the battle map the other way: the emoji map or the canvas.
-  if (event.code === 'KeyM' && screen === 'battle') {
-    mapView = mapView === 'emoji' ? 'canvas' : 'emoji';
-    document.body.dataset.map = mapView;
-    battleEmojiShape = '';
-    s.dirty = true;
     return;
   }
   if (screen === 'menu') {

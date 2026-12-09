@@ -161,7 +161,7 @@ export function header(s) {
   if (s.outcome !== 'ongoing') whose = outcomeLabel(s.outcome);
   else if (turn.side === 0) whose = 'Your turn';
   else whose = `Faction ${turn.side} is playing`;
-  const controls = 'E end turn  Esc clear  right click: undo or cancel a buy  Replay  scroll/+/- zoom  M emoji/canvas map';
+  const controls = 'E end turn  Esc clear  right click: undo or cancel a buy  Replay  scroll/+/- zoom';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 

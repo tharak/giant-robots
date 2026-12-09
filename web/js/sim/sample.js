@@ -1,7 +1,7 @@
 // The sample map: a base in the middle, and one island for each unit tier round it, the tower
 // included. Each island is a disc of land of radius 2, the gaps between them are water (-1), and
-// the outermost ring of the map is a +1 border. The canvas and the emoji view are both fed the
-// session this file makes, so they show the same state.
+// the outermost ring of the map is a +1 border. The sample screen's map is fed the session
+// this file makes.
 
 import { within, distance, sameHex, DIRECTIONS } from '../core/hex.js';
 import { openWorld } from './world.js';

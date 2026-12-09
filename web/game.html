@@ -12,8 +12,7 @@
   <div id="app">
     <main id="battle">
       <div id="stage">
-        <canvas id="map" tabindex="0" aria-label="Dominion Isles battle map"></canvas>
-        <div id="emoji-map" class="ascii" role="application" aria-label="Dominion Isles battle map, in emoji"></div>
+        <div id="emoji-map" class="ascii" role="application" aria-label="Dominion Isles battle map"></div>
         <pre id="header" class="hud header"></pre>
         <div id="buttons" class="hud buttons">
           <button id="replay" type="button">Replay</button>
@@ -32,15 +31,13 @@
       <aside id="panel"><pre id="panel-text"></pre><div id="legend" class="legend" aria-label="Map legend"></div></aside>
     </main>
 
-    <section id="sample" aria-label="Sample map, shown two ways">
+    <section id="sample" aria-label="Sample map">
       <div id="sample-maps">
-        <div id="sample-stage"><canvas id="sample-map" class="sample-map" aria-label="Sample map"></canvas></div>
-        <div id="sample-side"><div id="ascii" class="ascii" role="img" aria-label="Emoji hex map of the sample"></div></div>
-      </div>
-      <div id="sample-bottom">
-        <div id="sample-legend" class="legend sample-legend" aria-label="Legend for the sample map"></div>
-        <pre id="sample-panel" class="sample-panel" aria-label="Sample map details"></pre>
-        <div id="ascii-legend" class="legend sample-legend" aria-label="Legend for the emoji map"></div>
+        <div id="sample-side"><div id="ascii" class="ascii" role="img" aria-label="Hex map of the sample"></div></div>
+        <div id="sample-bottom">
+          <pre id="sample-panel" class="sample-panel" aria-label="Sample map details"></pre>
+          <div id="ascii-legend" class="legend sample-legend" aria-label="Legend for the map"></div>
+        </div>
       </div>
     </section>
 

@@ -1,16 +1,17 @@
 // The emoji view: the model as a hex map, one emoji in the middle of each hex. It reads the world
 // and the session's selection, so it shows whatever the model holds at the time: each tile's
 // owner, the bases and units by kind (every side's, or one faction's), the terrain under them,
-// and the same reach and rings as the canvas. This module works out what each hex shows; the
+// and the reach and rings of the selection. This module works out what each hex shows; the
 // app draws the hexes (ascii/render.js).
 
 import { snapshot, defenceMap } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
 import { REBELS } from '../sim/constants.js';
 import { REBEL_BASE } from '../sim/tier.js';
-import { selectionMarks } from '../view/selection.js';
+import { selectionMarks } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
+import * as c from '../game/colours.js';
 
 /** The emoji for the ground at each level. */
 // Land shows no emoji: the hex is left empty.
@@ -34,8 +35,16 @@ const REBEL_BASE_EMOJI = '\u{1F3DA}\u{FE0F}';
 /** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */
 export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' };
 
-/** What each emoji of the emoji map stands for, for its legend: the emoji and a label. */
+/** What each emoji and colour of the emoji map stands for, for its legend: an emoji or a colour swatch, and a label. */
 export const EMOJI_LEGEND = [
+  { swatch: c.FACTION_COLOURS[0], label: 'Your tiles' },
+  { swatch: c.FACTION_COLOURS[1], label: 'Faction 1 tiles' },
+  { swatch: c.FACTION_COLOURS[2], label: 'Faction 2 tiles' },
+  { swatch: c.REBEL, label: 'A rebel or rebel base stands here' },
+  { swatch: c.REACH, label: 'Where the selected unit can go' },
+  { swatch: c.HIGHLIGHT, label: 'Ring: the selection, or where a bought unit can go' },
+  { emoji: '', label: 'A dimmed hex: its unit has acted' },
+  { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
   { emoji: UNIT.base, label: 'Base' },
   { emoji: UNIT.villager, label: 'Villager' },
   { emoji: UNIT.pikeman, label: 'Pikeman' },
@@ -60,7 +69,7 @@ const UNKNOWN = '❓';
  * cell is { h, col, row, odd, emoji, attack, defense, label, owner, rebel, acted, mark }: `h` is
  * its hex, `col` and `row` count from the top left of the map, and `odd` says the row is shifted
  * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
- * on it, and `mark` is 'reach' or 'ring' as the canvas's selection view draws it.
+ * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -85,7 +94,7 @@ export function emojiHexes(s, faction = null) {
   const marks = selectionMarks(s);
   for (const h of marks.reach) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'reach' });
   for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring' });
-  // The shields of the defended tiles, as the canvas draws them: a tile keeps its terrain emoji and shows its defence.
+  // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {
     const cell = cells.get(`${hex.q},${hex.r}`);
     if (cell) cell.defense = count;
@@ -101,7 +110,7 @@ function layout(cells) {
   const maxC = Math.max(...cells.map(col));
   const minR = Math.min(...cells.map(({ h }) => h.r));
   const maxR = Math.max(...cells.map(({ h }) => h.r));
-  // The canvas has y pointing up, so the highest row is drawn first to match it.
+  // The world's y points up, so the highest row is drawn first.
   const out = cells.map((c) => ({
     ...c,
     col: col(c) - minC,

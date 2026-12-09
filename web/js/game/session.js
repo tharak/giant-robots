@@ -34,7 +34,6 @@ export function newSession(seed) {
     message: '',
     dirty: true,
     aiClock: 0,
-    mapCenter: mapCentre(world),
     outcome: 'ongoing',
   };
 }
@@ -68,28 +67,30 @@ export function fitScale(world, W, H) {
 }
 
 /**
- * The width of one hex in pixels, flat side to flat side, at `scale` world units per pixel. The
- * canvas hexes and the emoji hexes are both sized with this, so they come out the same size.
+ * The width of one hex in pixels, flat side to flat side, at `scale` world units per pixel. Every
+ * map sizes its hexes with this.
  */
 export function hexPixels(scale) {
   return Math.sqrt(3) * HEX_SIZE * ZOOM / scale;
 }
 
-/** The centre of the map's pixel bounds, in world units. */
-export function mapCentre(world) {
-  let lo = { x: Infinity, y: Infinity };
-  let hi = { x: -Infinity, y: -Infinity };
-  for (const id of world.query('HexPos', 'TileTerrain')) {
-    const p = toPixel(world.get(id, 'HexPos').hex, HEX_SIZE);
-    lo = { x: Math.min(lo.x, p.x), y: Math.min(lo.y, p.y) };
-    hi = { x: Math.max(hi.x, p.x), y: Math.max(hi.y, p.y) };
-  }
-  return { x: ((lo.x + hi.x) / 2) * ZOOM, y: ((lo.y + hi.y) / 2) * ZOOM };
-}
-
 /** Whether the player may act now: their turn, not replaying, and the game still on. */
 export function playerTurn(s) {
   return s.replay === null && s.world.resource('Turn').side === 0 && s.outcome === 'ongoing';
+}
+
+/** The hexes the map lights (`reach`: where the selected unit can go) and rings (`rings`: the selection, and where a held unit can be placed). */
+export function selectionMarks(s) {
+  const world = s.world;
+  const reach = playerTurn(s) && s.selected !== null ? reachTargets(world, s.selected) : [];
+  const rings = [];
+  if (playerTurn(s) && s.selected !== null) {
+    const u = world.get(s.selected, 'HexPos');
+    if (u) rings.push(u.hex);
+  }
+  if (s.base !== null) rings.push(s.base);
+  if (s.placing !== null) rings.push(...placementSpots(world, s.placing));
+  return { reach, rings };
 }
 
 /** Runs a command, records it, and reports refusals in the message line. */

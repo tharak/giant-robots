@@ -21,7 +21,6 @@
   .card h3 { margin: 0 0 6px; font: 600 12px ui-monospace, monospace; color: #fbff86; }
   .card .note { color: #9babb2; font-size: 11px; margin: 4px 0 0; }
   .card pre { margin: 0; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; color: #c7dcd0; }
-  .view-canvas { display: block; width: 100%; height: 220px; background: #2e222f; }
   .emoji-box { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 220px; }
   .legend-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
   svg.links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
@@ -44,8 +43,7 @@
   import { openWorld } from './js/sim/world.js';
   import { spawnUnit, spawnBase } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
-  import { drawMap } from './js/game/draw.js';
-  import { mapCentre, fitScale, hexPixels } from './js/game/session.js';
+  import { fitScale, hexPixels } from './js/game/session.js';
   import { emojiHexes } from './js/ascii/view.js';
   import { drawEmojiMap } from './js/ascii/render.js';
 
@@ -62,7 +60,7 @@
     if (tier === 'base') spawnBase(world, 0, hex, 10);
     else spawnUnit(world, 0, hex, tier, false);
   });
-  const session = { world, placing: null, selected: null, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', coinLabels: false, scale: 1, mapCenter: mapCentre(world) };
+  const session = { world, placing: null, selected: null, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', scale: 1 };
 
   // The components, each with a sample value from the world.
   const COMPONENTS = [
@@ -87,8 +85,7 @@
 
   // What each view reads, over every entity in the world.
   const VIEW_READS = {
-    canvas: ['HexPos', 'TileTerrain', 'Owner', 'Base', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Fixed'],
-    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Unit', 'Side', 'Attack', 'Defense'],
+    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Base', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Upkeep'],
   };
 
   const links = [];
@@ -103,34 +100,20 @@
     nodes.set(`c:${comp.name}`, el);
   }
 
-  // View 1: the canvas view, the same views as the first sample map, drawn over the whole world.
-  const canvasCard = document.createElement('div');
-  canvasCard.className = 'card view';
-  canvasCard.innerHTML = `<h3>view: canvas (tiles, bases, units)</h3><p class="note">reads ${VIEW_READS.canvas.join(', ')}</p><canvas class="view-canvas"></canvas>`;
-  $('col-views').append(canvasCard);
-  nodes.set('v:canvas', canvasCard);
-  const canvas = canvasCard.querySelector('canvas');
-
-  function drawCanvas() {
-    // The game's own drawMap, fitted to this canvas.
-    session.scale = fitScale(world, canvas.clientWidth, canvas.clientHeight);
-    drawMap(canvas, session);
-  }
-
-  // View 2: the emoji view, the same hex map as the second sample map, over the whole world.
+  // The view: the emoji hex map, the same as the game's, over the whole world.
   const emojiCard = document.createElement('div');
   emojiCard.className = 'card view';
-  emojiCard.innerHTML = `<h3>view: emoji (ascii)</h3><p class="note">reads ${VIEW_READS.emoji.join(', ')}</p><div class="emoji-box"></div>`;
+  emojiCard.innerHTML = `<h3>view: emoji map (ascii/)</h3><p class="note">reads ${VIEW_READS.emoji.join(', ')}</p><div class="emoji-box"></div>`;
   $('col-views').append(emojiCard);
   nodes.set('v:emoji', emojiCard);
 
-  // The emoji hexes take their size from the canvas's scale, so both views draw hexes of one size.
+  // Fitted to its card with the game's own fitScale and hexPixels.
   function drawEmoji() {
-    const scale = fitScale(world, canvas.clientWidth, canvas.clientHeight);
-    drawEmojiMap(emojiCard.querySelector('.emoji-box'), emojiHexes({ world }, 0), hexPixels(scale));
+    const box = emojiCard.querySelector('.emoji-box');
+    const scale = fitScale(world, box.clientWidth, 220);
+    drawEmojiMap(box, emojiHexes(session), hexPixels(scale));
   }
 
-  drawCanvas();
   drawEmoji();
 
   // Each view's reads, drawn as a line from the component to the view.
@@ -160,7 +143,6 @@
   }
   drawLinks();
   window.addEventListener('resize', () => {
-    drawCanvas();
     drawEmoji();
     drawLinks();
   });
