@@ -6,7 +6,7 @@
 import { snapshot, defenceMap } from '../sim/rules.js';
 import { REBELS } from '../sim/constants.js';
 import * as territory from '../sim/territory.js';
-import { attackOf, defenseOf, isFixed, REBEL } from '../sim/tier.js';
+import { attackOf, defenseOf, isFixed } from '../sim/tier.js';
 import { placementSpots, canPlace } from '../game/targets.js';
 import * as c from '../game/colours.js';
 import { css } from '../game/colours.js';
@@ -17,7 +17,8 @@ import { drawStack, drawRow, statRows, UNIT_LAYOUT, TOWER_LAYOUT } from './stack
 export function drawUnits(f) {
   const { ctx, s, world } = f;
   drawDefence(ctx, world);
-  for (const u of snapshot(world)) drawUnit(ctx, u.hex, u.side, u.tier, u.acted);
+  // The base is a unit too, but the base view draws it.
+  for (const u of snapshot(world)) if (u.tier !== 'base') drawUnit(ctx, u);
 
   // A bought unit being placed: it follows the cursor, or stays on the last tile it was over.
   if (s.placing !== null) {
@@ -30,22 +31,21 @@ export function drawUnits(f) {
   }
 }
 
-/** A unit's colour: its owner's, dimmed once it has acted. The icons stay neutral. */
-function drawUnit(ctx, h, side, tier, acted) {
+/** A unit's colour: its owner's, dimmed once it has acted. The icons stay neutral. Its stack is read from its components. */
+function drawUnit(ctx, u) {
   const colour =
-    side === REBELS
-      ? acted
+    u.side === REBELS
+      ? u.acted
         ? c.REBEL_ACTED
         : c.REBEL
-      : acted
-        ? c.FACTION_ACTED[side]
-        : c.FACTION_COLOURS[side];
-  const icons = acted ? c.MIST : c.PALE;
-  if (side === REBELS) drawUnitBody(ctx, worldPos(h), REBEL, false, colour, icons);
-  else drawUnitBody(ctx, worldPos(h), statsOfTier(tier), isFixed(tier), colour, icons);
+      : u.acted
+        ? c.FACTION_ACTED[u.side]
+        : c.FACTION_COLOURS[u.side];
+  const icons = u.acted ? c.MIST : c.PALE;
+  drawUnitBody(ctx, worldPos(u.hex), { attack: u.attack, defense: u.defense }, u.fixed, colour, icons);
 }
 
-/** The stats a unit shows: its attack and defence. */
+/** The stats a unit of `tier` will have, for the unit being placed: it is not an entity yet. */
 function statsOfTier(tier) {
   return { attack: attackOf(tier), defense: defenseOf(tier) };
 }
@@ -68,7 +68,7 @@ function drawUnitBody(ctx, p, stats, building, colour, icons) {
 /**
  * The shields of the units that defend the empty tiles beside them. A unit defends each
  * neighbouring tile its owner holds; the tile shows the strongest such defence as a row of
- * shields. Tiles with a unit or town on them are skipped, as their own stack already shows it.
+ * shields. Tiles with a unit (the base included) on them are skipped, as their own stack shows it.
  */
 function drawDefence(ctx, world) {
   for (const { hex, count } of defenceMap(world)) {

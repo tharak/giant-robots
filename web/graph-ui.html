@@ -56,13 +56,13 @@
 
 <script type="module">
   import { STARTER_SEED } from './js/map/starter.js';
-  import { newSession, mapSize } from './js/game/session.js';
+  import { newSession, mapSize, mapCentre } from './js/game/session.js';
   import { header, finance, panel, log } from './js/game/text.js';
   import { renderBuy } from './js/game/buy.js';
   import { renderLegend } from './js/game/legend.js';
-  import { camera, worldPos } from './js/game/geometry.js';
+  import { camera } from './js/game/geometry.js';
   import { openWorld } from './js/sim/world.js';
-  import { spawnUnit } from './js/sim/rules.js';
+  import { spawnUnit, spawnBase } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
   import { within } from './js/core/hex.js';
   import * as c from './js/game/colours.js';
@@ -78,9 +78,13 @@
     { name: 'HexPos', sample: () => sampleOf('HexPos'), reads: 'a hex, in odd-r offset' },
     { name: 'TileTerrain', sample: () => sampleOf('TileTerrain'), reads: 'level -1, 0 or 1' },
     { name: 'Owner', sample: () => sampleOf('Owner'), reads: 'faction 0, 1, 2 or null' },
-    { name: 'Town', sample: () => sampleOf('Town'), reads: 'coins in the town' },
+    { name: 'Base', sample: () => sampleOf('Base'), reads: 'coins the base holds' },
     { name: 'RebelBase', sample: () => sampleOf('RebelBase'), reads: 'coins it holds' },
-    { name: 'Unit', sample: () => sampleOf('Unit'), reads: 'tier and moveRange' },
+    { name: 'Unit', sample: () => sampleOf('Unit'), reads: 'tier' },
+    { name: 'Attack', sample: () => sampleOf('Attack'), reads: 'attack value, range and type' },
+    { name: 'Defense', sample: () => sampleOf('Defense'), reads: 'defence value, range and armour' },
+    { name: 'Upkeep', sample: () => sampleOf('Upkeep'), reads: 'coins paid each turn' },
+    { name: 'Fixed', sample: () => sampleOf('Fixed'), reads: 'never moves (tower, base)' },
     { name: 'Side', sample: () => sampleOf('Side'), reads: 'faction or rebels' },
     { name: 'Acted', sample: () => sampleOf('Acted'), reads: 'has the unit acted' },
     { name: 'Turn', resource: true, sample: () => JSON.stringify(world.resource('Turn')), reads: 'round and side' },
@@ -100,40 +104,29 @@
   const VIEWS = [
     { name: 'tiles', fn: view.drawTiles, reads: ['HexPos', 'TileTerrain', 'Owner'] },
     { name: 'selection', fn: (f) => { view.drawReach(f); view.drawRings(f); }, reads: ['HexPos'] },
-    { name: 'towns', fn: view.drawTowns, reads: ['HexPos', 'Town'] },
+    { name: 'bases', fn: view.drawBases, reads: ['HexPos', 'Base', 'Attack', 'Defense'] },
     { name: 'rebelBases', fn: view.drawRebelBases, reads: ['HexPos', 'RebelBase'] },
-    { name: 'units', fn: view.drawUnits, reads: ['HexPos', 'Unit', 'Side', 'Acted', 'Owner', 'Town'] },
+    { name: 'units', fn: view.drawUnits, reads: ['HexPos', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Fixed', 'Owner'] },
     { name: 'borders', fn: view.drawBorders, reads: ['HexPos', 'Owner'] },
     { name: 'coins', fn: view.drawCoins, reads: ['Owner', 'HexPos'], screen: true },
   ];
 
-  /** A hexagon of radius 2 (19 hexes), owned by the player, with a 4/4 hero in the middle. */
+  /** A hexagon of radius 2 (19 hexes), owned by the player, with a hero in the middle and a base on its edge, so the hexes are a province. */
   function miniWorld() {
     const hexes = within({ q: 0, r: 0 }, 2);
     const tiles = hexes.map((h) => ({ hex: h, biome: 'plains', level: 0, region: 0 }));
     const w = openWorld(tiles, 1);
     for (const h of hexes) territory.setOwner(w, h, 0);
     spawnUnit(w, 0, { q: 0, r: 0 }, 'hero', false);
+    spawnBase(w, 0, hexes.find((h) => h.q !== 0 || h.r !== 0), 10);
     return w;
   }
   const mini = miniWorld();
 
   // The hero is selected, so the selection view shows the tiles it can reach.
-  const hero = mini.query('Unit')[0];
-  const miniS = { world: mini, placing: null, selected: hero, town: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: centreOf(mini) };
+  const hero = mini.query('Unit').find((id) => mini.get(id, 'Unit').tier === 'hero');
+  const miniS = { world: mini, placing: null, selected: hero, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: mapCentre(mini) };
 
-  function centreOf(w) {
-    let x = 0;
-    let y = 0;
-    let n = 0;
-    for (const id of w.query('HexPos')) {
-      const p = worldPos(w.get(id, 'HexPos').hex);
-      x += p.x;
-      y += p.y;
-      n += 1;
-    }
-    return { x: x / n, y: y / n };
-  }
 
   /** Draws one view alone on the tiny map, at a scale that fits it. */
   function drawAlone(canvas, fn, screen) {
@@ -209,12 +202,12 @@
   // The UI: live text and controls.
   const ui = [
     { id: 'ui:header', title: 'header (#header)', reads: ['Turn'], render: (el) => pre(el, header(s)) },
-    { id: 'ui:readouts', title: 'readouts (#readouts)', reads: ['Owner', 'Town', 'Unit'], render: (el) => {
+    { id: 'ui:readouts', title: 'readouts (#readouts)', reads: ['Owner', 'Base', 'Unit'], render: (el) => {
       const f = finance(world);
       pre(el, `Coins ${f.coins}   Upkeep -${f.upkeep}   After upkeep ${f.next}`);
     } },
-    { id: 'ui:buy', title: 'buy table (#buy)', reads: ['Town'], render: (el) => { const t = document.createElement('div'); el.append(t); renderBuy(t, s); } },
-    { id: 'ui:panel', title: 'side panel (#panel)', reads: ['Unit', 'Town', 'Owner'], render: (el) => pre(el, panel(s)) },
+    { id: 'ui:buy', title: 'buy table (#buy)', reads: ['Base'], render: (el) => { const t = document.createElement('div'); el.append(t); renderBuy(t, s); } },
+    { id: 'ui:panel', title: 'side panel (#panel)', reads: ['Unit', 'Base', 'Owner'], render: (el) => pre(el, panel(s)) },
     { id: 'ui:log', title: 'event log (#log)', reads: ['EventLog'], render: (el) => pre(el, log(world)) },
     { id: 'ui:legend', title: 'legend (#legend)', reads: [], render: (el) => { const d = document.createElement('div'); el.append(d); renderLegend(d); } },
   ];

@@ -13,7 +13,7 @@ export function sampleSession() {
     mapCenter: { x: 0, y: 0 },
     scale: SAMPLE_SCALE,
     selected: null,
-    town: null,
+    base: null,
     placing: null,
     hover: null,
     heldAt: null,

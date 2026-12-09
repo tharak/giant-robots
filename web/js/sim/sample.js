@@ -5,7 +5,7 @@
 
 import { within, distance, sameHex, DIRECTIONS } from '../core/hex.js';
 import { openWorld } from './world.js';
-import { spawnUnit } from './rules.js';
+import { spawnUnit, spawnBase } from './rules.js';
 import * as territory from './territory.js';
 import { ALL_TIERS } from './tier.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
@@ -44,8 +44,7 @@ export function sampleWorld() {
   for (const t of tiles) {
     if (t.level === LAND_LEVEL) territory.setOwner(world, t.hex, SAMPLE_FACTION);
   }
-  world.insert(territory.tileEntity(world, BASE), 'Town', { coins: START_COINS });
-  spawnUnit(world, SAMPLE_FACTION, BASE, 'base', false);
+  spawnBase(world, SAMPLE_FACTION, BASE, START_COINS);
   SAMPLE_UNITS.forEach((tier, i) => spawnUnit(world, SAMPLE_FACTION, UNIT_ISLANDS[i], tier, false));
   return world;
 }

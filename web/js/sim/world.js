@@ -42,7 +42,7 @@ export function applyCommand(world, cmd) {
       events = moveUnit(world, cmd.unit, cmd.to);
       break;
     case 'Buy':
-      events = buy(world, cmd.town, cmd.tier, cmd.at);
+      events = buy(world, cmd.base, cmd.tier, cmd.at);
       break;
     case 'EndTurn':
       events = endTurn(world);
@@ -74,12 +74,12 @@ function endTurn(world) {
   return events;
 }
 
-/** The player wins by taking every rival town, and loses by losing all of theirs. Past the round limit it is a draw. */
+/** The player wins by taking every rival base, and loses by losing all of theirs. Past the round limit it is a draw. */
 export function outcome(world) {
-  const towns = territory.townsPerFaction(world);
+  const bases = territory.basesPerFaction(world);
   const round = world.resource('Turn').round;
-  if (towns[0] === 0) return 'lost';
-  if (towns[1] === 0 && towns[2] === 0) return 'won';
+  if (bases[0] === 0) return 'lost';
+  if (bases[1] === 0 && bases[2] === 0) return 'won';
   if (round > MAX_ROUNDS) return 'draw';
   return 'ongoing';
 }

@@ -1,11 +1,12 @@
 // Territory: who holds each tile, and provinces. A province is connected tiles of one
-// owner that hold a town. A tile cut off from every town goes neutral.
+// owner that hold a base. A tile cut off from every base goes neutral. The base is a unit (tier
+// 'base') with a Base component that holds the province's coins.
 
-import { compareHex, key, neighbors, toPixel, distance } from '../core/hex.js';
+import { compareHex, key, neighbors, toPixel, distance, sameHex } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
 import { HEX_SIZE, isOpen } from '../map/mapgen.js';
 
-/** @typedef {{owner: number, tiles: object[], towns: object[]}} Province */
+/** @typedef {{owner: number, tiles: object[], bases: object[]}} Province */
 
 export const tileEntity = (world, h) => world.resource('TileIndex').get(key(h));
 
@@ -14,9 +15,17 @@ export function ownerAt(world, h) {
   return tile === undefined ? null : world.get(tile, 'Owner').owner;
 }
 
+/** Sets the owner of the tile at `h`. A base standing there changes side with its ground. */
 export function setOwner(world, h, owner) {
   const tile = tileEntity(world, h);
   if (tile !== undefined) world.get(tile, 'Owner').owner = owner;
+  const base = baseAt(world, h);
+  if (base !== undefined) world.get(base, 'Side').side = owner;
+}
+
+/** The base unit standing on `h`, or undefined. */
+export function baseAt(world, h) {
+  return world.query('HexPos', 'Base').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
 }
 
 export function isLand(world, h) {
@@ -24,17 +33,16 @@ export function isLand(world, h) {
   return tile !== undefined && isOpen(world.get(tile, 'TileTerrain').level);
 }
 
-export function isTown(world, h) {
-  const tile = tileEntity(world, h);
-  return tile !== undefined && world.has(tile, 'Town');
+export function isBase(world, h) {
+  return baseAt(world, h) !== undefined;
 }
 
-/** Coins held by the given towns. */
-export function coinsIn(world, towns) {
+/** Coins held by the bases on the given hexes. */
+export function coinsIn(world, bases) {
   let sum = 0;
-  for (const h of towns) {
-    const tile = tileEntity(world, h);
-    if (tile !== undefined && world.has(tile, 'Town')) sum += world.get(tile, 'Town').coins;
+  for (const h of bases) {
+    const base = baseAt(world, h);
+    if (base !== undefined) sum += world.get(base, 'Base').coins;
   }
   return sum;
 }
@@ -48,7 +56,7 @@ function ownedBy(world, faction) {
   return out.sort(compareHex);
 }
 
-/** Connected groups of one faction's tiles that hold a town, in a stable order. */
+/** Connected groups of one faction's tiles that hold a base, in a stable order. */
 export function provinces(world, faction) {
   const owned = ownedBy(world, faction);
   const ownedKeys = new Set(owned.map(key));
@@ -57,13 +65,13 @@ export function provinces(world, faction) {
   for (const start of owned) {
     if (seen.has(key(start))) continue;
     const tiles = [];
-    const towns = [];
+    const bases = [];
     const queue = [start];
     seen.add(key(start));
     for (let i = 0; i < queue.length; i++) {
       const h = queue[i];
       tiles.push(h);
-      if (isTown(world, h)) towns.push(h);
+      if (isBase(world, h)) bases.push(h);
       for (const n of neighbors(h)) {
         if (ownedKeys.has(key(n)) && !seen.has(key(n))) {
           seen.add(key(n));
@@ -71,10 +79,10 @@ export function provinces(world, faction) {
         }
       }
     }
-    if (towns.length > 0) {
+    if (bases.length > 0) {
       tiles.sort(compareHex);
-      towns.sort(compareHex);
-      out.push({ owner: faction, tiles, towns });
+      bases.sort(compareHex);
+      out.push({ owner: faction, tiles, bases });
     }
   }
   return out;
@@ -87,11 +95,11 @@ export function provinceOf(world, h) {
   return provinces(world, faction).find((p) => p.tiles.some((t) => t.q === h.q && t.r === h.r)) ?? null;
 }
 
-/** Towns owned by each faction. Neutral towns don't count. */
-export function townsPerFaction(world) {
+/** Bases owned by each faction. Neutral bases don't count. */
+export function basesPerFaction(world) {
   const counts = Array(FACTIONS).fill(0);
-  for (const tile of world.query('Town', 'Owner')) {
-    const f = world.get(tile, 'Owner').owner;
+  for (const id of world.query('Base', 'Side')) {
+    const f = world.get(id, 'Side').side;
     if (f !== null && f < FACTIONS) counts[f] += 1;
   }
   return counts;
@@ -152,7 +160,7 @@ function distance2(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
-/** The land hex of `region` nearest its centre: where a town goes. */
+/** The land hex of `region` nearest its centre: where a base goes. */
 export function regionCentreHex(map, region) {
   const hexes = map.tiles.filter((t) => t.region === region && isOpen(t.level)).map((t) => t.hex);
   let x = 0;

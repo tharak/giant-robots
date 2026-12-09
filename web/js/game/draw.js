@@ -30,7 +30,7 @@ export function drawMap(canvas, s) {
   const frame = { ctx, s, world: s.world, cam };
   view.drawTiles(frame);
   view.drawReach(frame);
-  view.drawTowns(frame);
+  view.drawBases(frame);
   view.drawRebelBases(frame);
   view.drawUnits(frame);
   view.drawRings(frame);

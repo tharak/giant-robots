@@ -61,7 +61,7 @@ function setScreen(next) {
 function menuText() {
   return (
     'DOMINION ISLES\n\n' +
-    'Take every rival town. You lose if you lose all of yours.\n\n' +
+    'Take every rival base. You lose if you lose all of yours.\n\n' +
     'Each turn every province earns a coin per tile and pays its units.\n' +
     "Units that can't be paid rebel. Each unit has attack and defence, 1/1 up to 4/4.\n" +
     'Two equal units merge into the next step up.\n\n' +
@@ -75,8 +75,8 @@ function showMenu() {
 
 function overText() {
   const headline = {
-    won: 'Victory: every rival town is yours.',
-    lost: 'Defeat: you have lost every town.',
+    won: 'Victory: every rival base is yours.',
+    lost: 'Defeat: you have lost every base.',
     draw: 'Draw: neither side finished the job.',
   }[s.outcome] ?? 'Draw: neither side finished the job.';
   return `${headline}\n\nPress Enter for a new map.`;

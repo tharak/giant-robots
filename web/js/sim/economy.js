@@ -1,22 +1,31 @@
 // The start of a faction's turn. Each province earns a coin per tile and pays the
 // upkeep of its units. If it can't, every unit in it rebels, and so does a unit cut
-// off from its town, and a tower cut off this way is left behind as a rebel base. A
+// off from its base, and a tower cut off this way is left behind as a rebel base. The
+// base itself never rebels: it holds the province's coins. A
 // tile with a rebel on it earns no coin. Each rebel mints a coin each round: it goes
 // into the nearest rebel base, or pays for a first base where it stands. Then the rebel
 // moves to a random empty hex, and a base with enough coins spawns another rebel.
 
-import { compareHex, neighbors, distance, sameHex } from '../core/hex.js';
+import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { REBELS, SPAWN_COST } from './constants.js';
-import { upkeepOf } from './tier.js';
-import { snapshot, spawnUnit } from './rules.js';
+import { snapshot, spawnUnit, makeRebelStats } from './rules.js';
 import * as territory from './territory.js';
+
+/**
+ * The upkeep a province pays each turn: the Upkeep of every unit of its owner standing in it.
+ * `units` is the snapshot to read, so a caller that already has one need not query again.
+ */
+export function provinceUpkeep(world, province, units = snapshot(world)) {
+  const inside = new Set(province.tiles.map(key));
+  return units.filter((u) => u.side === province.owner && inside.has(key(u.hex))).reduce((sum, u) => sum + u.upkeep, 0);
+}
 
 /** Income, upkeep and rebellion for `faction`, and fresh actions for its units. */
 export function beginFaction(world, faction) {
   territory.dissolveOrphans(world);
   const events = [];
 
-  for (const u of snapshot(world).filter((u) => u.side === faction)) {
+  for (const u of snapshot(world).filter((u) => u.side === faction && u.tier !== 'base')) {
     if (territory.provinceOf(world, u.hex) === null) {
       if (u.tier === 'tower') {
         loseTower(world, u, events, 'CutOff');
@@ -30,18 +39,17 @@ export function beginFaction(world, faction) {
 
   for (const province of territory.provinces(world, faction)) {
     const inProvince = (u) => province.tiles.some((t) => sameHex(t, u.hex));
+    const units = snapshot(world);
     // A tile with a rebel on it earns nothing.
-    const income = province.tiles.filter((t) => !snapshot(world).some((u) => u.side === REBELS && sameHex(u.hex, t)))
-      .length;
-    const upkeep = snapshot(world)
-      .filter((u) => u.side === faction && inProvince(u))
-      .reduce((sum, u) => sum + upkeepOf(u.tier), 0);
-    const budget = territory.coinsIn(world, province.towns) + income;
+    const rebelHexes = new Set(units.filter((u) => u.side === REBELS).map((u) => key(u.hex)));
+    const income = province.tiles.filter((t) => !rebelHexes.has(key(t))).length;
+    const upkeep = provinceUpkeep(world, province, units);
+    const budget = territory.coinsIn(world, province.bases) + income;
     let total;
     if (budget < upkeep) {
       // Can't pay: every unit in the province rebels. A tower becomes a rebel base instead.
       for (const u of snapshot(world)) {
-        if (u.side !== faction || !inProvince(u)) continue;
+        if (u.side !== faction || !inProvince(u) || u.tier === 'base') continue;
         if (u.tier === 'tower') {
           loseTower(world, u, events, 'Unpaid');
         } else {
@@ -53,7 +61,7 @@ export function beginFaction(world, faction) {
     } else {
       total = budget - upkeep;
     }
-    setTreasury(world, province.towns, Math.max(total, 0));
+    setTreasury(world, province.bases, Math.max(total, 0));
     events.push({ type: 'Income', faction, coins: income });
   }
 
@@ -66,11 +74,12 @@ export function beginFaction(world, faction) {
 /** A tower that loses its province is removed and leaves a rebel base on its hex. */
 function loseTower(world, unit, events, cause) {
   world.despawn(unit.entity);
-  if (createBase(world, unit.hex)) events.push({ type: 'RebelBaseCreated', hex: unit.hex, cause });
+  if (createRebelBase(world, unit.hex)) events.push({ type: 'RebelBaseCreated', hex: unit.hex, cause });
 }
 
 function makeRebel(world, unit) {
   world.get(unit, 'Side').side = REBELS;
+  makeRebelStats(world, unit);
   world.get(unit, 'Acted').acted = false;
 }
 
@@ -86,19 +95,19 @@ export function rebelsAct(world) {
   for (const r of rebels) {
     if (deposit(world, r.hex)) {
       events.push({ type: 'Minted', hex: r.hex });
-    } else if (createBase(world, r.hex)) {
+    } else if (createRebelBase(world, r.hex)) {
       events.push({ type: 'RebelBaseCreated', hex: r.hex });
     }
     const step = randomEmptyStep(world, r.hex);
     if (step) world.get(r.entity, 'HexPos').hex = step;
   }
 
-  for (const base of bases(world)) {
+  for (const base of rebelBases(world)) {
     const tile = territory.tileEntity(world, base);
     if (tile === undefined || world.get(tile, 'RebelBase').coins < SPAWN_COST) continue;
     const taken = snapshot(world).map((u) => u.hex);
     const spot = neighbors(base).find(
-      (h) => territory.isLand(world, h) && !territory.isTown(world, h) && !taken.some((t) => sameHex(t, h)),
+      (h) => territory.isLand(world, h) && !territory.isBase(world, h) && !taken.some((t) => sameHex(t, h)),
     );
     if (spot) {
       world.get(tile, 'RebelBase').coins -= SPAWN_COST;
@@ -110,7 +119,7 @@ export function rebelsAct(world) {
 }
 
 /** Every rebel base, in hex order. */
-function bases(world) {
+function rebelBases(world) {
   return world
     .query('HexPos', 'RebelBase')
     .map((id) => world.get(id, 'HexPos').hex)
@@ -118,8 +127,8 @@ function bases(world) {
 }
 
 /** Creates a rebel base on a free land tile. Returns whether one was created. */
-function createBase(world, h) {
-  if (!territory.isLand(world, h) || territory.isTown(world, h)) return false;
+function createRebelBase(world, h) {
+  if (!territory.isLand(world, h) || territory.isBase(world, h)) return false;
   const tile = territory.tileEntity(world, h);
   if (tile === undefined || world.has(tile, 'RebelBase')) return false;
   world.insert(tile, 'RebelBase', { coins: 0 });
@@ -128,7 +137,7 @@ function createBase(world, h) {
 
 /** Puts a coin into the rebel base nearest `h`. Returns false when there is no base. */
 function deposit(world, h) {
-  const list = bases(world);
+  const list = rebelBases(world);
   if (list.length === 0) return false;
   let best = list[0];
   for (const b of list) {
@@ -147,7 +156,7 @@ function deposit(world, h) {
  * a fenced hex.
  */
 export function fenced(world, h) {
-  const sources = [...snapshot(world).filter((u) => u.tier === 'tower').map((u) => u.hex), ...bases(world)];
+  const sources = [...snapshot(world).filter((u) => u.tier === 'tower').map((u) => u.hex), ...rebelBases(world)];
   return sources.some((s) => sameHex(s, h) || neighbors(s).some((n) => sameHex(n, h)));
 }
 
@@ -161,10 +170,10 @@ function randomEmptyStep(world, from) {
   return free[world.resource('Rng').range(0, free.length)];
 }
 
-/** The province's coins are kept in its towns: the first holds the total, the rest are emptied. */
-function setTreasury(world, towns, total) {
-  towns.forEach((h, i) => {
-    const tile = territory.tileEntity(world, h);
-    if (tile !== undefined) world.get(tile, 'Town').coins = i === 0 ? total : 0;
+/** The province's coins are kept in its bases: the first holds the total, the rest are emptied. */
+function setTreasury(world, bases, total) {
+  bases.forEach((h, i) => {
+    const id = territory.baseAt(world, h);
+    if (id !== undefined) world.get(id, 'Base').coins = i === 0 ? total : 0;
   });
 }

@@ -10,7 +10,7 @@ import { priceOf } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
 import { sameHex, toPixel } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
-import { placementSpots, canPlace, unitOn, reachTargets } from './targets.js';
+import { placementSpots, canPlace, unitOn, reachTargets, bestTreasury } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 
 /** Milliseconds between rival actions, so the player can follow them. */
@@ -23,7 +23,7 @@ export function newSession(seed) {
     seed,
     world,
     selected: null,
-    town: null,
+    base: null,
     placing: null,
     history: [],
     replay: null,
@@ -46,7 +46,7 @@ export function newSession(seed) {
 export function mapSize(world) {
   let lo = { x: Infinity, y: Infinity };
   let hi = { x: -Infinity, y: -Infinity };
-  for (const id of world.query('HexPos')) {
+  for (const id of world.query('HexPos', 'TileTerrain')) {
     const p = toPixel(world.get(id, 'HexPos').hex, HEX_SIZE);
     lo = { x: Math.min(lo.x, p.x), y: Math.min(lo.y, p.y) };
     hi = { x: Math.max(hi.x, p.x), y: Math.max(hi.y, p.y) };
@@ -79,7 +79,7 @@ export function hexPixels(scale) {
 export function mapCentre(world) {
   let lo = { x: Infinity, y: Infinity };
   let hi = { x: -Infinity, y: -Infinity };
-  for (const id of world.query('HexPos')) {
+  for (const id of world.query('HexPos', 'TileTerrain')) {
     const p = toPixel(world.get(id, 'HexPos').hex, HEX_SIZE);
     lo = { x: Math.min(lo.x, p.x), y: Math.min(lo.y, p.y) };
     hi = { x: Math.max(hi.x, p.x), y: Math.max(hi.y, p.y) };
@@ -122,7 +122,7 @@ export function undoLast(s) {
   s.history.length = idx;
   s.world = rebuild(s.seed, s.history);
   s.selected = null;
-  s.town = null;
+  s.base = null;
   s.placing = null;
   s.message = `Undone: ${undone}`;
   s.dirty = true;
@@ -165,7 +165,7 @@ export function startReplay(s) {
   s.replay = { live: s.world, queue };
   s.world = start;
   s.selected = null;
-  s.town = null;
+  s.base = null;
   s.message = "Replaying the rivals' turn.";
   s.dirty = true;
 }
@@ -202,11 +202,6 @@ export function checkOutcome(s) {
   return true;
 }
 
-/** The most coins any one of your provinces holds. */
-export function bestTreasury(world) {
-  return Math.max(0, ...territory.provinces(world, 0).map((p) => territory.coinsIn(world, p.towns)));
-}
-
 /** Presses a buy key: the unit is held until the player places it on a ringed tile. */
 export function buyTier(s, tier) {
   const name = unitText(tier);
@@ -217,14 +212,14 @@ export function buyTier(s, tier) {
     s.message = `No free tile in a province that can pay for a ${name}.`;
   } else {
     s.selected = null;
-    s.town = null;
+    s.base = null;
     s.placing = tier;
     s.message = `Click a ringed tile to place the ${name}. Esc cancels.`;
   }
   s.dirty = true;
 }
 
-/** Places the held unit on `h`, bought from the first town of the province it is in. */
+/** Places the held unit on `h`, bought from the first base of the province it is in. */
 export function placeAt(s, h) {
   const tier = s.placing;
   if (tier === null || !canPlace(s.world, h, tier)) {
@@ -233,15 +228,15 @@ export function placeAt(s, h) {
     return;
   }
   const province = territory.provinceOf(s.world, h);
-  if (province && province.towns.length > 0) {
-    act(s, { type: 'Buy', town: province.towns[0], tier, at: h });
+  if (province && province.bases.length > 0) {
+    act(s, { type: 'Buy', base: province.bases[0], tier, at: h });
   } else {
     s.message = 'Pick a free tile inside one of your provinces that can pay.';
   }
   s.dirty = true;
 }
 
-/** A click on the map when nothing is being placed: select, move, or look at a town. */
+/** A click on the map when nothing is being placed: select, move, or look at a base. */
 export function click(s, h) {
   const here = unitOn(s.world, h);
   if (s.selected !== null) {
@@ -252,21 +247,22 @@ export function click(s, h) {
     } else {
       s.selected = null;
     }
-  } else if (here && here.side === 0) {
+  } else if (here && here.side === 0 && here.tier !== 'base') {
     s.selected = here.entity;
-    s.town = null;
-  } else if (territory.isTown(s.world, h) && territory.ownerAt(s.world, h) === 0) {
-    s.town = h;
+    s.base = null;
+  } else if (territory.isBase(s.world, h) && territory.ownerAt(s.world, h) === 0) {
+    // The base is a unit too, but clicking it opens the base, not a move.
+    s.base = h;
   } else {
-    s.town = null;
+    s.base = null;
   }
   s.dirty = true;
 }
 
-/** Clears the selection, the town view and any unit being placed. */
+/** Clears the selection, the base view and any unit being placed. */
 export function clearSelection(s) {
   s.selected = null;
-  s.town = null;
+  s.base = null;
   s.placing = null;
   s.dirty = true;
 }
@@ -278,7 +274,7 @@ export function restart(s) {
   s.replay = null;
   s.placing = null;
   s.selected = null;
-  s.town = null;
+  s.base = null;
   s.outcome = 'ongoing';
   s.aiClock = 0;
   s.message = 'New game.';

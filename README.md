@@ -1,6 +1,6 @@
 # Dominion Isles
 
-A hex territory game in the style of Konkr. Take every rival town. Each
+A hex territory game in the style of Konkr. Take every rival base. Each
 province earns a coin per tile and pays for its units; units that can't be
 paid rebel.
 
@@ -25,17 +25,17 @@ zooms.
 
 ## Rules in this version
 
-- **Provinces:** connected tiles of one owner that hold a town. Tiles cut off
-  from every town go neutral.
+- **Provinces:** connected tiles of one owner that hold a base. Tiles cut off
+  from every base go neutral.
 - **Income:** each turn a province earns a coin per tile and pays the upkeep
-  of its units. Surplus is kept in its towns. If it can't pay, every unit in it
+  of its units. Surplus is kept in its bases. If it can't pay, every unit in it
   rebels.
-- **Rebels:** a unit cut off from every town, or in a province that can't pay
+- **Rebels:** a unit cut off from every base, or in a province that can't pay
   its upkeep, turns rebel. A tower in either case becomes a rebel base instead. A tile with a rebel on it earns no income. Each rebel makes a coin each
   round: it goes into the nearest rebel base, or, if there is none, pays for one
   where it stands. Then it moves to a random empty hex next to it that isn't
   fenced. A tower or rebel base fences its own hex and the hexes beside it. A
-  base with more than 2 coins creates one rebel on a free hex beside it, at most
+  rebel base with more than 2 coins creates one rebel on a free hex beside it, at most
   once per round.
 - **Towers:** a fixed building (key 5, costs 20, upkeep 2, 0 attack, 1 defence). It
   defends the tile it stands on and the tiles beside it, and never moves or merges.
@@ -46,10 +46,10 @@ zooms.
 - **Acting:** each unit acts once per turn: move anywhere inside its province,
   merge with an equal unit (not heroes) to get the next tier, or conquer a tile
   next to its province.
-- **Protection:** a unit or town protects the tiles beside it that belong to
+- **Protection:** a unit or base protects the tiles beside it that belong to
   the same owner. A tile can be taken only by a unit stronger than everything
   protecting it. Heroes can take any tile next to their province.
-- **Winning:** take every rival town. You lose when you have none. Past 40
+- **Winning:** take every rival base. You lose when you have none. Past 40
   rounds it is a draw.
 - **Undo and replay:** every command by every faction is recorded. Right click takes
   back your last action, ending a turn included, rebuilding the game from the
@@ -57,7 +57,7 @@ zooms.
   yours.
 - **Regard:** each faction starts at 100 for every other. When one faction
   takes a faction's tile, the victim's regard for the attacker drops by 1 coin
-  plus its town's treasury; killing its unit drops it by the unit's price. Every
+  plus its base's treasury; killing its unit drops it by the unit's price. Every
   other faction's regard for the attacker rises by half that, rounded up, up to
   100. Regard never goes below 0. Rebels hold no regard.
 

@@ -7,12 +7,12 @@ to tune.
 
 ## Goal
 
-- **Win:** take every rival town. Both rivals must have no towns left.
-- **Lose:** you have no towns left.
+- **Win:** take every rival base. Both rivals must have no bases left.
+- **Lose:** you have no bases left.
 - **Draw:** the game passes round 40 with neither of the above.
 
 There are three factions: you, and two rivals. Rebels are a side of their own,
-not a faction. They have no towns, no turn, and no regard.
+not a faction. They have no bases, no turn, and no regard.
 
 ## Map and setup
 
@@ -23,8 +23,8 @@ not a faction. They have no towns, no turn, and no regard.
 - Three large land regions, spread across the map, are the home regions.
 - Each faction starts with:
   - every land hex in its home region,
-  - a town on the region's centre hex, holding 20 coins,
-  - 2 villagers on free land within 2 hexes of that town.
+  - a base on the region's centre hex, holding 20 coins,
+  - 2 villagers on free land within 2 hexes of that base.
 - Everything else starts neutral. You are faction 0 and go first.
 
 ## Turns and rounds
@@ -33,7 +33,7 @@ not a faction. They have no towns, no turn, and no regard.
 - Rebels act once per round, after rival 2 ends its turn and before your
   economy runs.
 - At the start of each faction's turn, in this order:
-  1. Any of its units that are cut off from every town turn rebel.
+  1. Any of its units that are cut off from every base turn rebel.
   2. Each of its provinces is settled (income, upkeep, rebellion, see below).
   3. All of its units can act again.
 - Press E to end your turn.
@@ -41,7 +41,7 @@ not a faction. They have no towns, no turn, and no regard.
 ## Provinces
 
 - A **province** is a group of connected tiles held by one faction that
-  contains at least one town.
+  contains at least one base.
 - A tile that is part of no province goes neutral. This is checked after every
   command, so taking a tile can cut off and neutralise the tiles beyond it.
 
@@ -51,9 +51,9 @@ For each province:
 
 - **Income:** 1 coin per tile. A tile with a rebel standing on it earns nothing.
 - **Upkeep:** the sum of the upkeep of every unit standing on one of its tiles.
-- **Budget:** the coins held in its towns, plus income.
+- **Budget:** the coins held in its bases, plus income.
 - If the budget covers upkeep, the province keeps budget minus upkeep. The
-  coins stay in its towns, with the first town holding the total.
+  coins stay in its bases, with the first base holding the total.
 - If the budget does not cover upkeep, every unit in the province turns rebel,
   and the province keeps its budget without paying upkeep.
 
@@ -61,28 +61,28 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 
 ## Rebels
 
-A unit turns rebel when it is cut off from every town, or when its province
+A unit turns rebel when it is cut off from every base, or when its province
 can't pay its upkeep. A rebel keeps its unit type, with one exception: a tower
-that is cut off from every town, or whose province can't pay, does not rebel. It
+that is cut off from every base, or whose province can't pay, does not rebel. It
 is removed and leaves a rebel base on its hex, with 0 coins.
 
 Each round, rebels act in this order:
 
 1. **Mint.** Each rebel makes 1 coin. The coin goes into the nearest rebel
-   base, ties going to the base first in hex order. If there is no rebel base at
+   rebel base, ties going to the rebel base first in hex order. If there is no rebel base at
    all, the coin pays for one on the rebel's hex, if that hex is free land that
-   isn't a town. If it isn't, the coin is not made.
+   isn't a base. If it isn't, the coin is not made.
 2. **Move.** Each rebel moves to a random neighbouring land hex that has no
    unit on it and isn't fenced. If there is none, it stays put.
-3. **Spawn.** Each base with more than 2 coins creates one rebel: a villager on a
-   free land hex beside it that isn't a town. This costs 3 coins, and a base
+3. **Spawn.** Each rebel base with more than 2 coins creates one rebel: a villager on a
+   free land hex beside it that isn't a base. This costs 3 coins, and a rebel base
    spawns at most once per round.
 
 A hex is **fenced** when a tower or a rebel base stands on it or beside it.
 Rebels can't move onto a fenced hex, but one may already stand on it.
 
 Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
-no regard. Taking a tile with a rebel base removes the base.
+no regard. Taking a tile with a rebel base removes the rebel base.
 
 ## Units
 
@@ -97,8 +97,9 @@ no regard. Taking a tile with a rebel base removes the base.
 - **Attack** decides what a unit can conquer (see Conquest). **Defence** is what
   it protects the tiles with. Each has a range: the ladder units have an attack
   range of 1 and a defence range of 1, so they reach and protect the tiles beside them.
-  The tower has an attack range of 0 and a defence range of 1. The base (in the sample
-  map only) is a fixed unit with attack 0 at range 0 and defence 1 at range 1.
+  The tower has an attack range of 0 and a defence range of 1. The base is a fixed
+  unit with attack 0 at range 0 and defence 1 at range 1. It holds its province's
+  coins, is never bought, and is not counted as one of your units.
   The archer (sample map only, not bought yet) has attack 2 at range 3, defence 1 at
   range 2 and upkeep 20. Both are drawn as icons: a sword for
   attack and a shield for defence, each with its number.
@@ -120,11 +121,11 @@ no regard. Taking a tile with a rebel base removes the base.
 
 Rules for buying:
 
-- You must buy at a town you own, and the town's province must hold enough
-  coins across all its towns to cover the price. The coins are taken from the
-  towns in order.
-- Place it on a free land hex in that town's province. You can't place on a
-  town or on a rival's unit.
+- You must buy at a base you own, and the base's province must hold enough
+  coins across all its bases to cover the price. The coins are taken from the
+  bases in order.
+- Place it on a free land hex in that base's province. You can't place on a
+  base or on a rival's unit.
 - If you place it on your own unit of the same tier, the two merge into the
   next tier, and you pay the price of the bought unit. A villager placed on a
   villager makes a pikeman. Towers and heroes have no next tier, so they can't
@@ -135,8 +136,8 @@ Rules for buying:
 
 Each unit acts once per turn. Click a unit, then a lit hex. The unit can:
 
-- **Move** to an empty hex inside its own province. You can move onto your
-  own town hex. Towers can't move.
+- **Move** to an empty hex inside its own province. The base holds its own hex,
+  so no unit can stand on it. Towers and bases can't move.
 - **Merge** into one of your own units of the same tier by moving onto it. The
   moving unit is removed, and the unit it landed on becomes the next tier.
   Heroes can't merge. The unit that stays keeps its acted status.
@@ -147,17 +148,18 @@ Moving onto a unit that isn't a valid merge is refused.
 
 ## Conquest and protection
 
-- **Protection** of a hex is the defence of the strongest unit or town of the
-  hex's owner whose defence range covers the hex: a unit covers the hexes within
-  its defence range of its own hex, so range 1 is the hex and its six neighbours.
-  Units count by their defence. Towns have a defence of 1. A defending unit standing on the
-  target itself counts. Neutral hexes have no protection.
+- **Protection** of a hex is the defence of the strongest unit of the hex's
+  owner whose defence range covers the hex: a unit covers the hexes within its
+  defence range of its own hex, so range 1 is the hex and its six neighbours.
+  The base is a unit, so it protects its hex and the hexes beside it with its
+  defence of 1. A defending unit standing on the target itself counts. Neutral hexes have no protection.
 - A unit can conquer only if its attack is **greater than** the protection
   of the hex. Otherwise it is refused as Protected.
 - **Heroes ignore protection** and can take any hex next to their province.
-- On a conquest, every unit on the hex is removed. Taking a rival's unit costs
-  regard (see Regard).
-- Taking a town takes the town's coins with it.
+- On a conquest, every unit on the hex is removed, except the base. Taking a
+  rival's unit costs regard (see Regard).
+- Taking a base captures it: it changes side with its hex, and keeps its coins,
+  which are now yours. The attacker stays where it was, as the base holds its hex.
 - Conquering a neutral hex costs no regard.
 
 ## Regard
@@ -166,7 +168,7 @@ Regard is tracked between every pair of factions. It starts at 100. It has no
 effect on play yet.
 
 - When one faction takes a tile from another, the victim's regard for the
-  attacker drops by 1, plus the town's treasury if the tile is a town.
+  attacker drops by 1, plus the base's treasury if the tile is a base.
 - When one faction kills a unit of another, the victim's regard for the
   attacker drops by the unit's price. Rebels don't count.
 - Every other faction's regard for the attacker rises by half of the loss,
@@ -177,14 +179,14 @@ effect on play yet.
 
 On its turn, each rival does the following.
 
-1. **Buy.** It buys a pikeman, or failing that a villager, at one of its towns
+1. **Buy.** It buys a pikeman, or failing that a villager, at one of its bases
    when:
    - its treasury covers the price,
    - its income still covers its upkeep after the purchase,
    - and it has a free tile.
    It stops buying at 8 units.
 2. **Conquer.** Each of its units that hasn't acted, other than towers, moves to
-   the best hex it can take. Towns score 30, rival hexes 10, neutral hexes 5.
+   the best hex it can take. Bases score 30, rival hexes 10, neutral hexes 5.
    Ties go to the first hex in hex order.
 
 A rival takes one action every 350 milliseconds, so you can follow it.
@@ -231,9 +233,12 @@ commands. Tests are in `web/tests/`.
 
 `web/js/ecs/world.js` is a small entity-component store. Every hex is an entity
 with `HexPos`, `TileTerrain` (its `level`) and `Owner` (0, 1, 2, or `null` for neutral). A hex
-holding a town also has `Town` (`coins`), and a hex with a rebel base has
-`RebelBase` (`coins`). A unit is an entity with `Side`, `HexPos`, `Unit` (`tier`)
-and `Acted`. Side number 3 is the rebels
+with a rebel base has `RebelBase` (`coins`). A unit is an entity with `Side`,
+`HexPos`, `Unit` (`tier`), `Acted` and its stats as components, attached from the
+tier table by `unitComponents`: `Attack` (`value`, `range`, `type`), `Defense`
+(`value`, `range`, `armor`), `Upkeep` (`coins`) and, for towers and bases,
+`Fixed`. The base is a unit of tier `base` with one more component, `Base`
+(`coins`): the province's treasury. `spawnUnit` and `spawnBase` make them. Side number 3 is the rebels
 (`REBELS` in `sim/constants.js`).
 
 Resources hold the rest: `Rng` (a seeded Mulberry32), `Turn` (`side`, `round`),
@@ -262,7 +267,7 @@ province rule is enforced.
 ### Provinces
 
 `sim/territory.js`. `provinces` flood-fills a faction's owned hexes into connected
-groups and keeps the groups that contain a town. `provinceOf` finds the group that
+groups and keeps the groups that contain a base. `provinceOf` finds the group that
 holds a hex. `dissolveOrphans` sets to neutral any owned hex outside every
 province. Nothing is cached: provinces are recomputed when asked, which is cheap
 at 24 by 16.
@@ -273,53 +278,57 @@ at 24 by 16.
 
 - income is the count of its tiles with no rebel standing on them,
 - upkeep is the sum of `upkeepOf` over the units on its tiles,
-- budget is `coinsIn` the towns plus income.
+- budget is `coinsIn` the bases plus income.
 
 If budget is below upkeep, `makeRebel` runs on every unit in the province, and
 the total kept is the budget. Otherwise the total is budget minus upkeep.
-`setTreasury` writes the total into the first town and zeroes the others.
+`setTreasury` writes the total into the first base and zeroes the others.
 
 ### Rebels
 
 `rebelsAct` in `sim/economy.js` runs once per round from `endTurn`. It goes
 through the rebels in creation order, and for each one does two things.
 
-1. **Mint.** `deposit` adds the coin to the nearest base, ties going to the lower
-   hex. If there is no base, `createBase` puts a `RebelBase` on the rebel's hex,
-   if it is land that isn't a town. The new base starts with 0 coins. If neither
+1. **Mint.** `deposit` adds the coin to the nearest rebel base, ties going to the lower
+   hex. If there is no rebel base, `createRebelBase` puts a `RebelBase` on the rebel's hex,
+   if it is land that isn't a base. The new rebel base starts with 0 coins. If neither
    applies, nothing happens.
 2. **Move.** `randomEmptyStep` picks a neighbouring land hex with no unit on it
    and not `fenced`, using `Rng`, and the rebel moves there. `fenced` is exported
    from `sim/economy.js`.
 
-Then each base in hex order with more than 2 coins (at least `SPAWN_COST`, 3) spawns a
-villager on the first free land neighbour that isn't a town.
+Then each rebel base in hex order with more than 2 coins (at least `SPAWN_COST`, 3) spawns a
+villager on the first free land neighbour that isn't a base.
 
 ### Buying, merging and conquest
 
 `sim/rules.js`.
 
-- `buy` checks, in order: the town is a town, it is yours, its province holds
+- `buy` asks `checkBuy`, which changes nothing and checks, in order: there is a base, it is yours, its province holds
   enough coins (`coinsIn`), and the hex is free land or a merge target in that
-  province. `spend` takes the price from the province's towns in order. A
+  province. `spend` takes the price from the province's bases in order. A
   bought unit starts with `acted` false. A merge keeps the occupant's `acted`.
 - `canConquer` checks, in order: the hex is not already yours (`NoMove`), it is
   land (`Water`), the unit is in a province (`NotInProvince`), and the hex is next
   to a tile of that province (`TooFar`). Heroes return here. Anything else must
   have attack greater than `protectionAt` (`Protected`).
-- `protectionAt` is the largest defence among the hex owner's units whose defence
-  range covers the hex, or `TOWN_DEFENSE` (1) if one of its towns is on the hex or
-  beside it.
-- `moveUnit` on a conquest charges regard (below), removes every unit on the hex,
-  removes any rebel base, sets the owner, and moves the unit there with `acted`
-  set. Taking a town also emits `TownCaptured`.
+- `protectionAt` is the largest defence among the hex owner's units (the base
+  included) whose defence range covers the hex.
+- `moveUnit` asks `checkMove`, which changes nothing and says whether the move is
+  a move, a merge or a conquest. The player's lit hexes (`game/targets.js`) ask
+  the same `checkMove` and `checkBuy`, so they always match the rules.
+- On a conquest `moveUnit` charges regard (below), removes every unit on the hex
+  but the base, removes any rebel base, and sets the owner. `setOwner` also
+  changes the side of a base on the hex, so taking a base captures it and emits
+  `BaseCaptured`; the attacker then stays put with `acted` set. Otherwise it
+  moves there with `acted` set.
 
 ### Regard
 
 `sim/relations.js`. `penalise(victim, attacker, coins)` lowers the victim's regard
 for the attacker by `coins`, to a floor of 0. Every other faction's regard for the
 attacker rises by `ceil(coins / 2)`, to a cap of 100. `moveUnit` calls it with 1
-plus the town's treasury for a tile, and with the unit's price for each non-rebel
+plus the base's treasury for a tile, and with the unit's price for each non-rebel
 unit killed. The regard is shown in the info text (`game/text.js`). No rule reads
 it.
 
@@ -327,15 +336,15 @@ it.
 
 `sim/ai.js`. `nextCommand` returns one command at a time.
 
-1. `buyIfAble` runs first. It scans the side's towns in hex order and tries a
+1. `buyIfAble` runs first. It scans the side's bases in hex order and tries a
    pikeman, then a villager. It buys when the treasury covers the price, when
    income minus upkeep minus the new unit's upkeep is not negative, and when
-   `freeTile` finds a tile in the province (nearest the first town). It stops at
+   `freeTile` finds a tile in the province (nearest the first base). It stops at
    `MAX_UNITS` (8) units.
 2. Otherwise it takes the first unit that hasn't acted and isn't a tower, and
    `bestConquest` picks its target. Candidates are the land hexes next to the
    province that the side doesn't own and `canConquer` allows. Each scores 30 for
-   a town, 10 for a rival hex and 5 for neutral. The first best score wins.
+   a base, 10 for a rival hex and 5 for neutral. The first best score wins.
 
 When nothing is left, it returns `null`, and `aiStep` in `session.js` sends
 `EndTurn`. The AI never moves a unit inside its province or merges it. It only
@@ -360,13 +369,13 @@ conquers.
 region gets a biome, and `levelOf` gives each hex its level.
 `sim/scenario.js` `skirmish` picks the home regions with `homeRegions`. It takes
 regions with at least 8 land hexes. The leftmost and rightmost by centre become
-two of them, and the third is the one furthest from both centres. The town goes
+two of them, and the third is the one furthest from both centres. The base goes
 on `regionCentreHex`, the land hex nearest the region's centre.
 
 ### Winning, losing and draws
 
 `outcome` in `sim/world.js`, checked by `checkOutcome` in `session.js` after each
-command. In order: no towns for you is a loss, no towns for either rival is a win,
+command. In order: no bases for you is a loss, no bases for either rival is a win,
 and a round above 40 is a draw. So the draw comes when round 41 begins, after
 round 40 has ended.
 
@@ -374,7 +383,7 @@ round 40 has ended.
 
 `app.js`.
 
-- Left click: `click` selects a unit, shows a town, or moves to a lit hex.
+- Left click: `click` selects a unit, shows a base, or moves to a lit hex.
 - Digit 1 to 5: `buyTier`. Left click on a ringed tile: `placeAt`.
 - E: `endTurn`. Esc: `clearSelection`.
 - Right click: cancels a placing, or else calls `undoLast`.

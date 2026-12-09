@@ -3,7 +3,7 @@
 //
 //   HexPos, TileTerrain, Owner  -> tiles.js       (terrain, then the owner's land)
 //   selected unit, placement    -> selection.js   (reach tiles, rings)
-//   Town                        -> town.js        (a disc with the upkeep dots)
+//   Base (a unit)               -> base.js        (a disc with the upkeep dots and its stack)
 //   RebelBase                   -> rebelBase.js   (a diamond with its shield)
 //   Unit, Side, Acted           -> unit.js        (the unit's stack of swords and shields)
 //   Owner (and the units round it) -> borders.js  (hex outlines in the owner's colour)
@@ -12,7 +12,7 @@
 
 export { drawTiles } from './tiles.js';
 export { drawReach, drawRings } from './selection.js';
-export { drawTowns } from './town.js';
+export { drawBases } from './base.js';
 export { drawRebelBases } from './rebelBase.js';
 export { drawUnits } from './unit.js';
 export { drawBorders } from './borders.js';

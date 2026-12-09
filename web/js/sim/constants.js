@@ -5,7 +5,7 @@ export const FACTIONS = 3;
 
 /**
  * Rebels, under this side number. Units turn rebel when they are cut off from their
- * town or their province can't pay. Rebels are not a faction: they have no towns and
+ * base or their province can't pay. Rebels are not a faction: they have no bases and
  * no turn of their own.
  */
 export const REBELS = 3;
@@ -13,8 +13,6 @@ export const REBELS = 3;
 /** Rounds before a game is a draw. */
 export const MAX_ROUNDS = 40;
 
-/** Defence a town adds to the tile it stands on and the tiles beside it. */
-export const TOWN_DEFENSE = 1;
 
 /** Where every pair of factions starts, and the most regard can reach. */
 export const START_REGARD = 100;
@@ -25,7 +23,7 @@ export const MAX_UNITS = 8;
 /** Coins a rebel base spends to spawn one rebel. */
 export const SPAWN_COST = 3;
 
-/** Villagers each faction starts with, and coins in a home town. */
+/** Villagers each faction starts with, and coins in a home base. */
 export const START_UNITS = 2;
 export const START_COINS = 20;
 

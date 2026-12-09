@@ -1,8 +1,8 @@
 // Units. Every unit is one kind of thing with an attack and a defence, and each has a range
 // for both: how far from its hex the attack reaches and the defence covers. The ladder is the
 // same unit with bigger numbers, and two of one merge into the next step up. The tower is a
-// fixed building: it never moves, merges or attacks. The base is a fixed unit on the town's hex
-// that is not for sale.
+// fixed building: it never moves, merges or attacks. The base is a fixed unit that holds its
+// province's coins and is not for sale.
 //
 // Prices and upkeep are placeholders to tune. The ladder keeps its internal names
 // (villager, pikeman, knight, hero), but every one is shown as a Unit with its numbers.
@@ -23,7 +23,8 @@ export const TIERS = {
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.
   archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, fixed: false },
-  // The base: a fixed unit on the town's hex. It is not bought, so it is not in ALL_TIERS.
+  // The base: a fixed unit that holds its province's coins (a Base component) and defends the
+  // tiles beside it. It is not bought, so it is not in ALL_TIERS.
   base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, fixed: true },
 };
 
@@ -44,6 +45,22 @@ export const nextTier = (t) => TIERS[t].next;
 export const isFixed = (t) => TIERS[t].fixed;
 export const attackTypeOf = (t) => TIERS[t].attackType;
 export const defenseTypeOf = (t) => TIERS[t].defenseType;
+
+/**
+ * The components a unit of `tier` carries: its tier, and its stats as data the systems read.
+ * The tier table is only the blueprint; once a unit exists, its components are the truth.
+ */
+export function unitComponents(tier) {
+  const t = TIERS[tier];
+  const parts = {
+    Unit: { tier },
+    Attack: { value: t.attack, range: t.attackRange, type: t.attackType },
+    Defense: { value: t.defense, range: t.defenseRange, armor: t.defenseType },
+    Upkeep: { coins: t.upkeep },
+  };
+  if (t.fixed) parts.Fixed = {};
+  return parts;
+}
 
 /** Rebels: a unit that turned against its faction. It attacks for 1, defends for nothing and pays no upkeep. */
 export const REBEL = { attack: 1, defense: 0, upkeep: 0 };

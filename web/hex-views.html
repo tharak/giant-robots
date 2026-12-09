@@ -42,7 +42,7 @@
 </div>
 <script type="module">
   import { openWorld } from './js/sim/world.js';
-  import { spawnUnit } from './js/sim/rules.js';
+  import { spawnUnit, spawnBase } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
   import * as view from './js/view/index.js';
   import { camera } from './js/game/geometry.js';
@@ -54,24 +54,30 @@
 
   const $ = (id) => document.getElementById(id);
 
-  // One world: a row of forest hexes, owned by the player, each with one unit of a tier.
+  // One world: a row of hexes, owned by the player, each with one unit of a tier. The base is a
+  // unit too, spawned with its Base component (its coins).
   const TIERS = ['villager', 'pikeman', 'knight', 'hero', 'archer', 'tower', 'base'];
   const tiles = TIERS.map((_, q) => ({ hex: { q, r: 0 }, biome: 'plains', level: 1, region: 0 }));
   const world = openWorld(tiles, 1);
   TIERS.forEach((tier, q) => {
     const hex = { q, r: 0 };
     territory.setOwner(world, hex, 0);
-    spawnUnit(world, 0, hex, tier, false);
+    if (tier === 'base') spawnBase(world, 0, hex, 10);
+    else spawnUnit(world, 0, hex, tier, false);
   });
-  const session = { world, placing: null, selected: null, town: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: mapCentre(world) };
+  const session = { world, placing: null, selected: null, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: mapCentre(world) };
 
   // The components, each with a sample value from the world.
   const COMPONENTS = [
     { name: 'HexPos', reads: 'a hex, in odd-r offset' },
     { name: 'TileTerrain', reads: 'level -1, 0 or 1' },
     { name: 'Owner', reads: 'faction 0, 1, 2 or null' },
-    { name: 'Town', reads: 'coins in the town' },
-    { name: 'Unit', reads: 'tier and moveRange' },
+    { name: 'Base', reads: 'coins the base holds' },
+    { name: 'Unit', reads: 'tier' },
+    { name: 'Attack', reads: 'attack value, range and type' },
+    { name: 'Defense', reads: 'defence value, range and armour' },
+    { name: 'Upkeep', reads: 'coins paid each turn' },
+    { name: 'Fixed', reads: 'never moves (tower, base)' },
     { name: 'Side', reads: 'faction or rebels' },
     { name: 'Acted', reads: 'has the unit acted' },
   ];
@@ -84,8 +90,8 @@
 
   // What each view reads, over every entity in the world.
   const VIEW_READS = {
-    canvas: ['HexPos', 'TileTerrain', 'Owner', 'Unit', 'Side', 'Acted'],
-    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Town', 'Unit', 'Side', 'Acted'],
+    canvas: ['HexPos', 'TileTerrain', 'Owner', 'Base', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Fixed'],
+    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Unit', 'Side', 'Attack', 'Defense'],
   };
 
   const links = [];
@@ -103,7 +109,7 @@
   // View 1: the canvas view, the same views as the first sample map, drawn over the whole world.
   const canvasCard = document.createElement('div');
   canvasCard.className = 'card view';
-  canvasCard.innerHTML = `<h3>view: canvas (tiles, units)</h3><p class="note">reads ${VIEW_READS.canvas.join(', ')}</p><canvas class="view-canvas"></canvas>`;
+  canvasCard.innerHTML = `<h3>view: canvas (tiles, bases, units)</h3><p class="note">reads ${VIEW_READS.canvas.join(', ')}</p><canvas class="view-canvas"></canvas>`;
   $('col-views').append(canvasCard);
   nodes.set('v:canvas', canvasCard);
   const canvas = canvasCard.querySelector('canvas');
@@ -126,6 +132,7 @@
     ctx.lineJoin = 'round';
     const frame = { ctx, s: session, world, cam };
     view.drawTiles(frame);
+    view.drawBases(frame);
     view.drawUnits(frame);
   }
 

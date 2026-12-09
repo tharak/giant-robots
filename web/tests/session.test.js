@@ -21,7 +21,7 @@ import { placementSpots, reachTargets } from '../js/game/targets.js';
 import { snapshot } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 
-const coinsOf = (s) => territory.coinsIn(s.world, territory.provinces(s.world, 0)[0].towns);
+const coinsOf = (s) => territory.coinsIn(s.world, territory.provinces(s.world, 0)[0].bases);
 
 test('a new game starts on the player turn with the record empty', () => {
   const s = newSession(1);
@@ -82,7 +82,7 @@ test('undo with nothing to undo says so', () => {
 
 test('clicking a unit then a reachable tile moves it and clears the selection', () => {
   const s = newSession(1);
-  const mine = snapshot(s.world).find((u) => u.side === 0);
+  const mine = snapshot(s.world).find((u) => u.side === 0 && u.tier !== 'base');
   click(s, mine.hex);
   assert.equal(s.selected, mine.entity);
   const target = reachTargets(s.world, mine.entity)[0];

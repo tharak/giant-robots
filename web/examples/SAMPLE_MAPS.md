@@ -2,11 +2,11 @@
 
 Each map is 9 by 7 hexes, drawn in odd-r layout (odd rows shift right). Hexes are written as (col,row).
 
-Cell legend, 4 characters per hex: owner (0, 1, 2, `.` neutral, `~` level -1, `f` level 1), town `T` or rebel base `B`, unit side (`R` for rebels), unit tier (`v` villager, `p` pikeman, `k` knight, `h` hero, `t` tower).
+Cell legend, 4 characters per hex: owner (0, 1, 2, `.` neutral, `~` level -1, `f` level 1), base `B` or rebel base `R`, unit side (`R` for rebels), unit tier (`v` villager, `p` pikeman, `k` knight, `h` hero, `t` tower).
 
-## Provinces: Land with no town is not a province
+## Provinces: Land with no base is not a province
 
-The three tiles have no town, so they go neutral at the start of your turn.
+The three tiles have no base, so they go neutral at the start of your turn.
 
 **Before**
 
@@ -36,15 +36,15 @@ The three tiles have no town, so they go neutral at the start of your turn.
 
 ## Provinces: Taking a bridge tile cuts off the tiles beyond it
 
-The rival knight takes (2,3), the bridge between your town and (3,3)-(4,3). Those two tiles are no longer joined to a town, so they go neutral. Your town keeps (1,3).
+The rival knight takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base, so they go neutral. Your base keeps (1,3).
 
 **Before**
 
 ```
 .    .    .    .    .    .    .    .    .   
-  .    .    1T   .    .    .    .    .    .   
+  .    .    1B   .    .    .    .    .    .   
 .    .    1 1k .    .    .    .    .    .   
-  .    0T   0    0    0    .    .    .    .   
+  .    0B   0    0    0    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -56,9 +56,9 @@ The rival knight takes (2,3), the bridge between your town and (3,3)-(4,3). Thos
 
 ```
 .    .    .    .    .    .    .    .    .   
-  .    .    1T   .    .    .    .    .    .   
+  .    .    1B   .    .    .    .    .    .   
 .    .    1    .    .    .    .    .    .   
-  .    0T   1 1k .    .    .    .    .    .   
+  .    0B   1 1k .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -66,7 +66,7 @@ The rival knight takes (2,3), the bridge between your town and (3,3)-(4,3). Thos
 
 ## Income, upkeep and rebellion: Income is one coin per tile
 
-Your province has 4 tiles and no units, so the town goes from 10 coins to 14.
+Your province has 4 tiles and no units, so the base goes from 10 coins to 14.
 
 **Before**
 
@@ -74,13 +74,13 @@ Your province has 4 tiles and no units, so the town goes from 10 coins to 14.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0    0    .    .    .    .    .   
-  .    .    0T   0    .    .    .    .    .   
+  .    .    0B   0    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-- Town coins now 14
+- Base coins now 14
 
 **After**
 
@@ -88,7 +88,7 @@ Your province has 4 tiles and no units, so the town goes from 10 coins to 14.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0    0    .    .    .    .    .   
-  .    .    0T   0    .    .    .    .    .   
+  .    .    0B   0    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -96,7 +96,7 @@ Your province has 4 tiles and no units, so the town goes from 10 coins to 14.
 
 ## Income, upkeep and rebellion: A tile with a rebel on it earns nothing
 
-The same province as the income example, but a rebel stands on (3,3). Income is 3, so the town goes to 13.
+The same province as the income example, but a rebel stands on (3,3). Income is 3, so the base goes to 13.
 
 **Before**
 
@@ -104,13 +104,13 @@ The same province as the income example, but a rebel stands on (3,3). Income is 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0    0    .    .    .    .    .   
-  .    .    0T   0 Rv .    .    .    .    .   
+  .    .    0B   0 Rv .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-- Town coins now 13
+- Base coins now 13
 
 **After**
 
@@ -118,7 +118,7 @@ The same province as the income example, but a rebel stands on (3,3). Income is 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0    0    .    .    .    .    .   
-  .    .    0T   0 Rv .    .    .    .    .   
+  .    .    0B   0 Rv .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -126,7 +126,7 @@ The same province as the income example, but a rebel stands on (3,3). Income is 
 
 ## Income, upkeep and rebellion: Upkeep is paid from the budget
 
-Budget is 10 + 4 = 14. The pikeman costs 6 upkeep, so the town keeps 8 and the pikeman stays loyal.
+Budget is 10 + 4 = 14. The pikeman costs 6 upkeep, so the base keeps 8 and the pikeman stays loyal.
 
 **Before**
 
@@ -134,13 +134,13 @@ Budget is 10 + 4 = 14. The pikeman costs 6 upkeep, so the town keeps 8 and the p
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0 0p 0    .    .    .    .    .   
-  .    .    0T   0    .    .    .    .    .   
+  .    .    0B   0    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-- Town coins now 8
+- Base coins now 8
 
 **After**
 
@@ -148,7 +148,7 @@ Budget is 10 + 4 = 14. The pikeman costs 6 upkeep, so the town keeps 8 and the p
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0 0p 0    .    .    .    .    .   
-  .    .    0T   0    .    .    .    .    .   
+  .    .    0B   0    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -156,7 +156,7 @@ Budget is 10 + 4 = 14. The pikeman costs 6 upkeep, so the town keeps 8 and the p
 
 ## Income, upkeep and rebellion: A province that cannot pay rebels
 
-Budget is 0 + 4 = 4 and the pikeman costs 6, so it cannot pay. The pikeman turns rebel. The town keeps the whole budget, 4 coins.
+Budget is 0 + 4 = 4 and the pikeman costs 6, so it cannot pay. The pikeman turns rebel. The base keeps the whole budget, 4 coins.
 
 **Before**
 
@@ -164,13 +164,13 @@ Budget is 0 + 4 = 4 and the pikeman costs 6, so it cannot pay. The pikeman turns
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0 0p 0    .    .    .    .    .   
-  .    .    0T   0    .    .    .    .    .   
+  .    .    0B   0    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-- Town coins now 4
+- Base coins now 4
 
 **After**
 
@@ -178,13 +178,13 @@ Budget is 0 + 4 = 4 and the pikeman costs 6, so it cannot pay. The pikeman turns
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0 Rp 0    .    .    .    .    .   
-  .    .    0T   0    .    .    .    .    .   
+  .    .    0B   0    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Rebels: A unit cut off from every town turns rebel
+## Rebels: A unit cut off from every base turns rebel
 
 The villager on (5,3) has no province to belong to, so it turns rebel at the start of your turn.
 
@@ -194,7 +194,7 @@ The villager on (5,3) has no province to belong to, so it turns rebel at the sta
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    .    .    0 0v .    .    .   
+  .    0B   0    .    .    0 0v .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -208,13 +208,13 @@ The villager on (5,3) has no province to belong to, so it turns rebel at the sta
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    .    .    . Rv .    .    .   
+  .    0B   0    .    .    . Rv .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Rebels: A tower cut off from every town becomes a rebel base
+## Rebels: A tower cut off from every base becomes a rebel base
 
 The tower on (5,3) is removed and leaves a rebel base on its hex, with 0 coins.
 
@@ -224,7 +224,7 @@ The tower on (5,3) is removed and leaves a rebel base on its hex, with 0 coins.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    .    .    0 0t .    .    .   
+  .    0B   0    .    .    0 0t .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -238,7 +238,7 @@ The tower on (5,3) is removed and leaves a rebel base on its hex, with 0 coins.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    .    .    .B   .    .    .   
+  .    0B   0    .    .    .R   .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -254,7 +254,7 @@ Budget is 0 + 3 = 3. Upkeep is 2 for the villager plus 2 for the tower, 4 in all
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    0 0t .    .    .    .    .   
-  .    .    0T   0 0v .    .    .    .    .   
+  .    .    0B   0 0v .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -267,16 +267,16 @@ Budget is 0 + 3 = 3. Upkeep is 2 for the villager plus 2 for the tower, 4 in all
 ```
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
-.    .    .    0B   .    .    .    .    .   
-  .    .    0T   0 Rv .    .    .    .    .   
+.    .    .    0R   .    .    .    .    .   
+  .    .    0B   0 Rv .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Rebels, 1. Mint: A rebel mints into the nearest base
+## Rebels, 1. Mint: A rebel mints into the nearest rebel base
 
-The rebel on (3,3) is 2 hexes from the base on (1,3) and 3 from (6,3). The coin goes to (1,3).
+The rebel on (3,3) is 2 hexes from the rebel base on (1,3) and 3 from (6,3). The coin goes to (1,3).
 
 **Before**
 
@@ -284,13 +284,13 @@ The rebel on (3,3) is 2 hexes from the base on (1,3) and 3 from (6,3). The coin 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .B   .    . Rv .    .    .B   .    .   
+  .    .R   .    . Rv .    .    .R   .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-- Base (1,3) coins 1, base (6,3) coins 0
+- Base (1,3) coins 1, rebel base (6,3) coins 0
 
 **After**
 
@@ -298,13 +298,13 @@ The rebel on (3,3) is 2 hexes from the base on (1,3) and 3 from (6,3). The coin 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    . Rv .    .    .    .   
-  .    .B   .    .    .    .    .B   .    .   
+  .    .R   .    .    .    .    .R   .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Rebels, 1. Mint: A tie goes to the base first in hex order
+## Rebels, 1. Mint: A tie goes to the rebel base first in hex order
 
 The rebel on (4,3) is 2 hexes from both (2,3) and (6,3). (2,3) comes first in hex order, so it gets the coin.
 
@@ -314,13 +314,13 @@ The rebel on (4,3) is 2 hexes from both (2,3) and (6,3). (2,3) comes first in he
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .    .B   .    . Rv .    .B   .    .   
+  .    .    .R   .    . Rv .    .R   .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-- Base (2,3) coins 1, base (6,3) coins 0
+- Base (2,3) coins 1, rebel base (6,3) coins 0
 
 **After**
 
@@ -328,15 +328,15 @@ The rebel on (4,3) is 2 hexes from both (2,3) and (6,3). (2,3) comes first in he
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    . Rv .    .    .    .   
-  .    .    .B   .    .    .    .B   .    .   
+  .    .    .R   .    .    .    .R   .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Rebels, 1. Mint: With no base, the coin pays for one under the rebel
+## Rebels, 1. Mint: With no rebel base, the coin pays for one under the rebel
 
-There are no bases. The rebel on (4,4) pays for a base on its own hex. No coin is made, the new base has 0 coins, and it fences the rebel in, so the rebel stays put.
+There are no rebel bases. The rebel on (4,4) pays for a rebel base on its own hex. No coin is made, the new rebel base has 0 coins, and it fences the rebel in, so the rebel stays put.
 
 **Before**
 
@@ -353,6 +353,22 @@ There are no bases. The rebel on (4,4) pays for a base on its own hex. No coin i
 - Round over.
 
 **After**
+
+```
+.    .    .    .    .    .    .    .    .   
+  .    .    .    .    .    .    .    .    .   
+.    .    .    .    .    .    .    .    .   
+  .    .    .    .    .    .    .    .    .   
+.    .    .    .    .RRv .    .    .    .   
+  .    .    .    .    .    .    .    .    .   
+.    .    .    .    .    .    .    .    .   
+```
+
+## Rebels, 1. Mint: No rebel base can be made on a base
+
+There are no rebel bases and the rebel stands on a base at (4,4). No rebel base is made and no coin is minted. The rebel then moves to a neighbouring hex.
+
+**Before**
 
 ```
 .    .    .    .    .    .    .    .    .   
@@ -364,22 +380,6 @@ There are no bases. The rebel on (4,4) pays for a base on its own hex. No coin i
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Rebels, 1. Mint: No base can be made on a town
-
-There are no bases and the rebel stands on a town at (4,4). No base is made and no coin is minted. The rebel then moves to a neighbouring hex.
-
-**Before**
-
-```
-.    .    .    .    .    .    .    .    .   
-  .    .    .    .    .    .    .    .    .   
-.    .    .    .    .    .    .    .    .   
-  .    .    .    .    .    .    .    .    .   
-.    .    .    .    .TRv .    .    .    .   
-  .    .    .    .    .    .    .    .    .   
-.    .    .    .    .    .    .    .    .   
-```
-
 - Round over.
 
 **After**
@@ -389,14 +389,14 @@ There are no bases and the rebel stands on a town at (4,4). No base is made and 
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
-.    .    .    .    .T   .    .    .    .   
+.    .    .    .    .B   .    .    .    .   
   .    .    .    .    . Rv .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
 ## Rebels, 2. Move: A rebel moves to a random empty land hex beside it
 
-The rebel on (4,3) has six land neighbours and nothing on them. It moves to one of them. The far base on (0,6) takes the coin.
+The rebel on (4,3) has six land neighbours and nothing on them. It moves to one of them. The far rebel base on (0,6) takes the coin.
 
 **Before**
 
@@ -407,7 +407,7 @@ The rebel on (4,3) has six land neighbours and nothing on them. It moves to one 
   .    .    .    .    . Rv .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
 - Rebel now on (3,4)
@@ -421,7 +421,7 @@ The rebel on (4,3) has six land neighbours and nothing on them. It moves to one 
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    . Rv .    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
 ## Rebels, 2. Move: A rebel with no empty land beside it stays put
@@ -437,7 +437,7 @@ Every neighbour of (4,3) is water, so the rebel has nowhere to go and stays on (
   .    .    .    ~    . Rv ~    .    .    .   
 .    .    .    .    ~    ~    .    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
 - Round over.
@@ -451,7 +451,7 @@ Every neighbour of (4,3) is water, so the rebel has nowhere to go and stays on (
   .    .    .    ~    . Rv ~    .    .    .   
 .    .    .    .    ~    ~    .    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
 ## Rebels, 2. Move (fenced): A rebel cannot step onto a hex beside a tower
@@ -467,7 +467,7 @@ The only free neighbour of the rebel on (4,3) is (5,3). A tower on (6,3) fences 
   .    .    .    ~    . Rv .    . 0t .    .   
 .    .    .    .    ~    ~    .    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
 - Round over.
@@ -481,12 +481,12 @@ The only free neighbour of the rebel on (4,3) is (5,3). A tower on (6,3) fences 
   .    .    .    ~    . Rv .    . 0t .    .   
 .    .    .    .    ~    ~    .    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
 ## Rebels, 2. Move (fenced): A rebel cannot step onto a hex beside a rebel base
 
-As the tower example, but a rebel base on (6,3) fences (5,3). The rebel stays put. The base is nearest, so it takes the coin.
+As the tower example, but a rebel base on (6,3) fences (5,3). The rebel stays put. The rebel base is nearest, so it takes the coin.
 
 **Before**
 
@@ -494,10 +494,10 @@ As the tower example, but a rebel base on (6,3) fences (5,3). The rebel stays pu
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    ~    ~    .    .    .   
-  .    .    .    ~    . Rv .    .B   .    .   
+  .    .    .    ~    . Rv .    .R   .    .   
 .    .    .    .    ~    ~    .    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
 - Base (6,3) coins 1
@@ -508,10 +508,10 @@ As the tower example, but a rebel base on (6,3) fences (5,3). The rebel stays pu
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    ~    ~    .    .    .   
-  .    .    .    ~    . Rv .    .B   .    .   
+  .    .    .    ~    . Rv .    .R   .    .   
 .    .    .    .    ~    ~    .    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
 ## Rebels, 2. Move (fenced): A rebel already on a fenced hex may leave it
@@ -527,7 +527,7 @@ The rebel on (5,3) is beside a tower on (6,3), so it stands on a fenced hex. Its
   .    .    .    .    .    . Rv . 0t .    .   
 .    .    .    .    .    ~    ~    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
 - Round over.
@@ -541,12 +541,12 @@ The rebel on (5,3) is beside a tower on (6,3), so it stands on a fenced hex. Its
   .    .    .    .    . Rv .    . 0t .    .   
 .    .    .    .    .    ~    ~    .    .   
   .    .    .    .    .    .    .    .    .   
-.B   .    .    .    .    .    .    .    .   
+.R   .    .    .    .    .    .    .    .   
 ```
 
-## Rebels, 3. Spawn: A base with more than 2 coins spawns a rebel
+## Rebels, 3. Spawn: A rebel base with more than 2 coins spawns a rebel
 
-The base on (4,3) has 3 coins. It spends 3 and creates one rebel on a free land hex beside it.
+The rebel base on (4,3) has 3 coins. It spends 3 and creates one rebel on a free land hex beside it.
 
 **Before**
 
@@ -554,7 +554,7 @@ The base on (4,3) has 3 coins. It spends 3 and creates one rebel on a free land 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .    .    .    .B   .    .    .    .   
+  .    .    .    .    .R   .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -568,15 +568,15 @@ The base on (4,3) has 3 coins. It spends 3 and creates one rebel on a free land 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .    .    .    .B   . Rv .    .    .   
+  .    .    .    .    .R   . Rv .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Rebels, 3. Spawn: A base with 2 coins spawns nothing
+## Rebels, 3. Spawn: A rebel base with 2 coins spawns nothing
 
-The base on (4,3) has 2 coins, which is not more than 2. It keeps its coins and spawns nothing.
+The rebel base on (4,3) has 2 coins, which is not more than 2. It keeps its coins and spawns nothing.
 
 **Before**
 
@@ -584,7 +584,7 @@ The base on (4,3) has 2 coins, which is not more than 2. It keeps its coins and 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .    .    .    .B   .    .    .    .   
+  .    .    .    .    .R   .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -598,15 +598,15 @@ The base on (4,3) has 2 coins, which is not more than 2. It keeps its coins and 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .    .    .    .B   .    .    .    .   
+  .    .    .    .    .R   .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Rebels, 3. Spawn: A base spawns at most one rebel a round
+## Rebels, 3. Spawn: A rebel base spawns at most one rebel a round
 
-The base on (4,3) has 9 coins. It spawns one rebel, spending 3, and keeps 6.
+The rebel base on (4,3) has 9 coins. It spawns one rebel, spending 3, and keeps 6.
 
 **Before**
 
@@ -614,7 +614,7 @@ The base on (4,3) has 9 coins. It spawns one rebel, spending 3, and keeps 6.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .    .    .    .B   .    .    .    .   
+  .    .    .    .    .R   .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -628,7 +628,7 @@ The base on (4,3) has 9 coins. It spawns one rebel, spending 3, and keeps 6.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .    .    .    .B   . Rv .    .    .   
+  .    .    .    .    .R   . Rv .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -644,7 +644,7 @@ The rival pikeman on (3,3) gives protection 2. Your knight has attack 3, so it t
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0k 1 1p .    .    .    .    .   
+  .    0B   0 0k 1 1p .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -658,7 +658,7 @@ The rival pikeman on (3,3) gives protection 2. Your knight has attack 3, so it t
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    0 0k .    .    .    .    .   
+  .    0B   0    0 0k .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -674,7 +674,7 @@ The rival pikeman on (3,3) gives protection 2. Your pikeman also has attack 2, w
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0p 1 1p .    .    .    .    .   
+  .    0B   0 0p 1 1p .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -688,15 +688,15 @@ The rival pikeman on (3,3) gives protection 2. Your pikeman also has attack 2, w
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0p 1 1p .    .    .    .    .   
+  .    0B   0 0p 1 1p .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Conquest and protection: A town protects the tiles beside it
+## Conquest and protection: A base protects the tiles beside it
 
-The rival town on (4,3) gives its neighbour (3,3) protection 1. A villager has attack 1, so it is refused.
+The rival base on (4,3) gives its neighbour (3,3) protection 1. A villager has attack 1, so it is refused.
 
 **Before**
 
@@ -704,7 +704,7 @@ The rival town on (4,3) gives its neighbour (3,3) protection 1. A villager has a
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0v 1    1T   .    .    .    .   
+  .    0B   0 0v 1    1B   .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -718,7 +718,7 @@ The rival town on (4,3) gives its neighbour (3,3) protection 1. A villager has a
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0v 1    1T   .    .    .    .   
+  .    0B   0 0v 1    1B   .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -726,7 +726,7 @@ The rival town on (4,3) gives its neighbour (3,3) protection 1. A villager has a
 
 ## Conquest and protection: A tower protects the tiles beside it
 
-The rival tower on (4,3) has defence 2 and protects (3,3). A pikeman has attack 2, which is not greater, so it is refused.
+The rival tower on (4,3) has defence 1 and protects (3,3). A villager has attack 1, which is not greater, so it is refused.
 
 **Before**
 
@@ -734,13 +734,13 @@ The rival tower on (4,3) has defence 2 and protects (3,3). A pikeman has attack 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0p 1    . 1t .    .    .    .   
+  .    0B   0 0v 1    . 1t .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-- Pikeman (2,3) -> (3,3): refused (Protected)
+- Villager (2,3) -> (3,3): refused (Protected)
 
 **After**
 
@@ -748,7 +748,7 @@ The rival tower on (4,3) has defence 2 and protects (3,3). A pikeman has attack 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0p 1    . 1t .    .    .    .   
+  .    0B   0 0v 1    . 1t .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -764,7 +764,7 @@ The rival hero on (3,3) gives protection 4. Your hero still takes the tile, and 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0h 1 1h .    .    .    .    .   
+  .    0B   0 0h 1 1h .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -778,7 +778,7 @@ The rival hero on (3,3) gives protection 4. Your hero still takes the tile, and 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    0 0h .    .    .    .    .   
+  .    0B   0    0 0h .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -794,7 +794,7 @@ The tile (3,3) is neutral with a rebel on it. Your villager takes it and the reb
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0v . Rv .    .    .    .    .   
+  .    0B   0 0v . Rv .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -808,7 +808,7 @@ The tile (3,3) is neutral with a rebel on it. Your villager takes it and the reb
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    0 0v .    .    .    .    .   
+  .    0B   0    0 0v .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -824,7 +824,7 @@ The neutral tile (3,3) holds a rebel base with 4 coins. Your villager takes the 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0v .B   .    .    .    .    .   
+  .    0B   0 0v .R   .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -838,7 +838,7 @@ The neutral tile (3,3) holds a rebel base with 4 coins. Your villager takes the 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    0 0v .    .    .    .    .   
+  .    0B   0    0 0v .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -854,7 +854,7 @@ The villager on (2,3) is refused on water (3,3) and on forest (3,2). Those tiles
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    f    .    .    .    .    .   
-  .    0T   0 0v ~    .    .    .    .    .   
+  .    0B   0 0v ~    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -869,7 +869,7 @@ The villager on (2,3) is refused on water (3,3) and on forest (3,2). Those tiles
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    f    .    .    .    .    .   
-  .    0T   0 0v ~    .    .    .    .    .   
+  .    0B   0 0v ~    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -877,7 +877,7 @@ The villager on (2,3) is refused on water (3,3) and on forest (3,2). Those tiles
 
 ## Acting: A unit moves only inside its own province
 
-The villager on (2,3) belongs to the province of town (1,3). The tile (4,3) belongs to the province of town (5,3), so the move is refused.
+The villager on (2,3) belongs to the province of base (1,3). The tile (4,3) belongs to the province of base (5,3), so the move is refused.
 
 **Before**
 
@@ -885,7 +885,7 @@ The villager on (2,3) belongs to the province of town (1,3). The tile (4,3) belo
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0v .    0    0T   .    .    .   
+  .    0B   0 0v .    0    0B   .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -899,7 +899,7 @@ The villager on (2,3) belongs to the province of town (1,3). The tile (4,3) belo
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0v .    0    0T   .    .    .   
+  .    0B   0 0v .    0    0B   .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -915,7 +915,7 @@ The villager moves from (1,3) to (2,3). A second move in the same turn is refuse
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0    .    .    .    .    .    .   
-  .    0T0v 0    .    .    .    .    .    .   
+  .    0B0v 0    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -930,7 +930,7 @@ The villager moves from (1,3) to (2,3). A second move in the same turn is refuse
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0    .    .    .    .    .    .   
-  .    0T   0 0v .    .    .    .    .    .   
+  .    0B   0 0v .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -946,7 +946,7 @@ The villager on (1,3) moves onto the villager on (2,3). The moving one is remove
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T0v 0 0v .    .    .    .    .    .   
+  .    0B0v 0 0v .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -960,7 +960,7 @@ The villager on (1,3) moves onto the villager on (2,3). The moving one is remove
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0p .    .    .    .    .    .   
+  .    0B   0 0p .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -976,7 +976,7 @@ The hero on (1,3) moves onto the hero on (2,3). The move is refused as Blocked.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T0h 0 0h .    .    .    .    .    .   
+  .    0B0h 0 0h .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -990,7 +990,7 @@ The hero on (1,3) moves onto the hero on (2,3). The move is refused as Blocked.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T0h 0 0h .    .    .    .    .    .   
+  .    0B0h 0 0h .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1006,7 +1006,7 @@ The tower on (2,3) cannot move, so it is refused as Fixed. A villager moving ont
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0    .    .    .    .    .    .   
-  .    0T0v 0 0t .    .    .    .    .    .   
+  .    0B0v 0 0t .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1021,15 +1021,15 @@ The tower on (2,3) cannot move, so it is refused as Fixed. A villager moving ont
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    0    .    .    .    .    .    .   
-  .    0T0v 0 0t .    .    .    .    .    .   
+  .    0B0v 0 0t .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Buying: Buy a unit at a town and place it in the province
+## Buying: Buy a unit at a base and place it in the province
 
-The town (1,3) has 10 coins. A villager costs 10 and is placed on (2,3), which is in the province. The coins go to 0.
+The base (1,3) has 10 coins. A villager costs 10 and is placed on (2,3), which is in the province. The coins go to 0.
 
 **Before**
 
@@ -1037,7 +1037,7 @@ The town (1,3) has 10 coins. A villager costs 10 and is placed on (2,3), which i
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    .    .    .    .    .    .   
+  .    0B   0    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1051,15 +1051,15 @@ The town (1,3) has 10 coins. A villager costs 10 and is placed on (2,3), which i
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0v .    .    .    .    .    .   
+  .    0B   0 0v .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Buying: A town cannot buy what the province cannot pay for
+## Buying: A base cannot buy what the province cannot pay for
 
-The town has 10 coins and a pikeman costs 20, so the buy is refused as Cannot.
+The base has 10 coins and a pikeman costs 20, so the buy is refused as Cannot.
 
 **Before**
 
@@ -1067,7 +1067,7 @@ The town has 10 coins and a pikeman costs 20, so the buy is refused as Cannot.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    .    .    .    .    .    .   
+  .    0B   0    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1081,7 +1081,7 @@ The town has 10 coins and a pikeman costs 20, so the buy is refused as Cannot.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    .    .    .    .    .    .   
+  .    0B   0    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1097,7 +1097,7 @@ Your villager stands on (2,3). Buying a villager there merges them into a pikema
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0v .    .    .    .    .    .   
+  .    0B   0 0v .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1111,15 +1111,15 @@ Your villager stands on (2,3). Buying a villager there merges them into a pikema
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0 0p .    .    .    .    .    .   
+  .    0B   0 0p .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Buying: A unit cannot be bought outside the town's province
+## Buying: A unit cannot be bought outside the base's province
 
-The hex (4,3) is neutral and outside the town's province, so the buy is refused as Occupied.
+The hex (4,3) is neutral and outside the base's province, so the buy is refused as Occupied.
 
 **Before**
 
@@ -1127,7 +1127,7 @@ The hex (4,3) is neutral and outside the town's province, so the buy is refused 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    .    .    .    .    .    .   
+  .    0B   0    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1141,15 +1141,15 @@ The hex (4,3) is neutral and outside the town's province, so the buy is refused 
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   0    .    .    .    .    .    .   
+  .    0B   0    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Goal: You win when both rivals have no towns
+## Goal: You win when both rivals have no bases
 
-Your town is the only town on the map, so the outcome is won.
+Your base is the only base on the map, so the outcome is won.
 
 **Before**
 
@@ -1157,7 +1157,7 @@ Your town is the only town on the map, so the outcome is won.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   .    .    .    .    .    .    .   
+  .    0B   .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1171,15 +1171,15 @@ Your town is the only town on the map, so the outcome is won.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   .    .    .    .    .    .    .   
+  .    0B   .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
 ```
 
-## Goal: You lose when you have no towns
+## Goal: You lose when you have no bases
 
-The rival town on (5,3) stands and you have none, so the outcome is lost.
+The rival base on (5,3) stands and you have none, so the outcome is lost.
 
 **Before**
 
@@ -1187,7 +1187,7 @@ The rival town on (5,3) stands and you have none, so the outcome is lost.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .    .    .    .    1T   .    .    .   
+  .    .    .    .    .    1B   .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1201,7 +1201,7 @@ The rival town on (5,3) stands and you have none, so the outcome is lost.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    .    .    .    .    1T   .    .    .   
+  .    .    .    .    .    1B   .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1209,7 +1209,7 @@ The rival town on (5,3) stands and you have none, so the outcome is lost.
 
 ## Goal: Past round 40 with no winner is a draw
 
-Both sides still hold a town and the round is 41, so the outcome is a draw.
+Both sides still hold a base and the round is 41, so the outcome is a draw.
 
 **Before**
 
@@ -1217,7 +1217,7 @@ Both sides still hold a town and the round is 41, so the outcome is a draw.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   .    .    .    1T   .    .    .   
+  .    0B   .    .    .    1B   .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -1231,7 +1231,7 @@ Both sides still hold a town and the round is 41, so the outcome is a draw.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0T   .    .    .    1T   .    .    .   
+  .    0B   .    .    .    1B   .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   

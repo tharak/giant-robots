@@ -30,7 +30,7 @@ export const LEGEND = [
       { colour: c.REBEL, label: 'Rebel: one sword (attack 1)' },
       { colour: c.REBEL_ACTED, label: 'Rebel that has acted' },
       { colour: c.REBEL, label: 'Rebel base: diamond with one shield' },
-      { colour: c.PALE, label: 'Town (dots: upkeep level)' },
+      { colour: c.PALE, label: 'Base (dots: upkeep level)' },
     ],
   },
   {

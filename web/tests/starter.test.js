@@ -16,12 +16,12 @@ test('the starter seed gives the fixed starter map', () => {
   assert.deepEqual(a, b);
 });
 
-test('each faction starts with a town and two villagers on its home region', () => {
+test('each faction starts with a base and two villagers on its home region', () => {
   const world = starter();
   for (let faction = 0; faction < 3; faction++) {
-    const towns = territory.townsPerFaction(world)[faction];
-    assert.equal(towns, 1, `faction ${faction} has one town`);
-    const own = snapshot(world).filter((u) => u.side === faction);
+    const bases = territory.basesPerFaction(world)[faction];
+    assert.equal(bases, 1, `faction ${faction} has one base`);
+    const own = snapshot(world).filter((u) => u.side === faction && u.tier === 'villager');
     assert.equal(own.length, 2, `faction ${faction} has two villagers`);
   }
 });

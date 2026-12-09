@@ -1,11 +1,11 @@
-// Starting positions: three factions, each with a home region, a town holding coins,
+// Starting positions: three factions, each with a home region, a base holding coins,
 // and two villagers. Everything else is neutral.
 
 import { compareHex, distance, within, sameHex } from '../core/hex.js';
 import { generate, LAND_LEVEL } from '../map/mapgen.js';
 import { starterMap, STARTER_SEED, HOMES, REBEL_PATCH } from '../map/starter.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS } from './constants.js';
-import { snapshot, spawnUnit } from './rules.js';
+import { snapshot, spawnUnit, spawnBase } from './rules.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
 import * as territory from './territory.js';
@@ -30,17 +30,16 @@ export function starter() {
   return world;
 }
 
-/** Lays the factions onto `map`: each home region becomes a faction, with a town and two villagers. */
+/** Lays the factions onto `map`: each home region becomes a faction, with a base and two villagers. */
 function setUp(map, homes) {
   const world = openWorld(map.tiles, map.seed);
   homes.forEach((region, faction) => {
     for (const t of map.tiles) {
       if (t.region === region && t.level === LAND_LEVEL) territory.setOwner(world, t.hex, faction);
     }
-    const town = territory.regionCentreHex(map, region);
-    const tile = territory.tileEntity(world, town);
-    world.insert(tile, 'Town', { coins: START_COINS });
-    for (const spot of unitSpots(world, town, faction, START_UNITS)) {
+    const base = territory.regionCentreHex(map, region);
+    spawnBase(world, faction, base, START_COINS);
+    for (const spot of unitSpots(world, base, faction, START_UNITS)) {
       spawnUnit(world, faction, spot, 'villager', false);
     }
   });
@@ -48,13 +47,13 @@ function setUp(map, homes) {
   return world;
 }
 
-/** Free land hexes near a town, closest first, for a faction's first units. */
-function unitSpots(world, town, faction, count) {
+/** Free land hexes near a base, closest first, for a faction's first units. */
+function unitSpots(world, base, faction, count) {
   const taken = snapshot(world).map((u) => u.hex);
-  const spots = within(town, 2)
-    .filter((h) => !sameHex(h, town) && territory.ownerAt(world, h) === faction)
+  const spots = within(base, 2)
+    .filter((h) => !sameHex(h, base) && territory.ownerAt(world, h) === faction)
     .filter((h) => territory.isLand(world, h) && !taken.some((t) => sameHex(t, h)))
-    .sort((a, b) => distance(a, town) - distance(b, town) || compareHex(a, b));
+    .sort((a, b) => distance(a, base) - distance(b, base) || compareHex(a, b));
   const picked = spots.slice(0, count);
   if (picked.length !== count) throw new Error('home region too small for its first units');
   return picked;

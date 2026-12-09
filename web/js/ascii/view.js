@@ -4,7 +4,6 @@
 // goes; the app draws the hexes.
 
 import { snapshot, defenceMap } from '../sim/rules.js';
-import { attackOf, defenseOf } from '../sim/tier.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 
 /** The emoji for the ground at each level. */
@@ -53,21 +52,13 @@ const UNKNOWN = '❓';
 export function emojiHexes(s, faction) {
   const world = s.world;
   const cells = new Map();
-  const put = (h, emoji, tier = null) => cells.set(`${h.q},${h.r}`, {
-    h,
-    emoji,
-    attack: tier ? attackOf(tier) : 0,
-    defense: tier ? defenseOf(tier) : 0,
-  });
+  const put = (h, emoji, stats = { attack: 0, defense: 0 }) => cells.set(`${h.q},${h.r}`, { h, emoji, ...stats });
   for (const id of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(id, 'HexPos').hex;
     put(h, TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN);
   }
-  for (const id of world.query('HexPos', 'Town', 'Owner')) {
-    if (world.get(id, 'Owner').owner === faction) put(world.get(id, 'HexPos').hex, UNIT.base, 'base');
-  }
   for (const u of snapshot(world)) {
-    if (u.side === faction) put(u.hex, UNIT[u.tier] ?? UNKNOWN, u.tier);
+    if (u.side === faction) put(u.hex, UNIT[u.tier] ?? UNKNOWN, { attack: u.attack, defense: u.defense });
   }
   // The shields of the defended tiles, as the canvas draws them: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {
