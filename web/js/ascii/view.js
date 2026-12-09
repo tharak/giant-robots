@@ -3,7 +3,7 @@
 // base, its units by kind, and the terrain under them. This module works out where each emoji
 // goes; the app draws the hexes.
 
-import { snapshot } from '../sim/rules.js';
+import { snapshot, defenceMap } from '../sim/rules.js';
 import { attackOf, defenseOf } from '../sim/tier.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 
@@ -68,6 +68,11 @@ export function emojiHexes(s, faction) {
   }
   for (const u of snapshot(world)) {
     if (u.side === faction) put(u.hex, UNIT[u.tier] ?? UNKNOWN, u.tier);
+  }
+  // The shields of the defended tiles, as the canvas draws them: a tile keeps its terrain emoji and shows its defence.
+  for (const { hex, count } of defenceMap(world)) {
+    const cell = cells.get(`${hex.q},${hex.r}`);
+    if (cell) cell.defense = count;
   }
   return layout([...cells.values()]);
 }

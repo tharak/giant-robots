@@ -2,9 +2,9 @@
 // province, merges with an equal unit it lands on, or conquers a tile next to its
 // province. Conquest needs a unit stronger than everything protecting the tile.
 
-import { distance, neighbors, sameHex } from '../core/hex.js';
+import { distance, neighbors, sameHex, within, key } from '../core/hex.js';
 import { CommandError } from './errors.js';
-import { REBELS, TOWN_DEFENSE } from './constants.js';
+import { FACTIONS, REBELS, TOWN_DEFENSE } from './constants.js';
 import { nextTier, priceOf, attackOf, defenseOf, attackRangeOf, defenseRangeOf, isFixed } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
@@ -38,6 +38,28 @@ export function protectionAt(world, h) {
     if (territory.isTown(world, a) && territory.ownerAt(world, a) === owner) best = Math.max(best, TOWN_DEFENSE);
   }
   return best;
+}
+
+/**
+ * The defence each empty tile shows: a unit defends the neighbouring tiles its owner holds within
+ * its defence range, and a tile shows the strongest such defence. Tiles with a unit or town on
+ * them are skipped, as their own stack already shows it. Returns { hex, count } for each tile.
+ */
+export function defenceMap(world) {
+  const units = snapshot(world);
+  const busy = new Set(units.map((u) => key(u.hex)));
+  for (const id of world.query('HexPos', 'Town')) busy.add(key(world.get(id, 'HexPos').hex));
+  const power = new Map();
+  for (const u of units) {
+    if (u.side >= FACTIONS) continue;
+    for (const n of within(u.hex, defenseRangeOf(u.tier))) {
+      if (busy.has(key(n)) || territory.ownerAt(world, n) !== u.side) continue;
+      const k = key(n);
+      const seen = power.get(k);
+      power.set(k, { hex: n, count: Math.max(seen?.count ?? 0, defenseOf(u.tier)) });
+    }
+  }
+  return [...power.values()];
 }
 
 function info(world, unit) {
