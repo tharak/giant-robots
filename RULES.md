@@ -86,7 +86,8 @@ A hex is **fenced** when a tower or a rebel base stands on it or beside it.
 Rebels can't move onto a fenced hex, but one may already stand on it.
 
 Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
-no regard. Taking a tile with a rebel base removes the rebel base.
+no regard. A rebel base is a 0/1: it protects its own hex with 1, so only a unit with
+attack 2 or more (or a hero) can take it. Taking a tile with a rebel base removes the rebel base.
 
 ## Units
 

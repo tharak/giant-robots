@@ -5,7 +5,7 @@
 import { compareHex, distance, sameHex, within, key } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS } from './constants.js';
-import { nextTier, priceOf, unitComponents, REBEL } from './tier.js';
+import { nextTier, priceOf, unitComponents, REBEL, REBEL_BASE } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
 
@@ -38,9 +38,11 @@ export function snapshot(world) {
  * Neutral tiles have no defence.
  */
 export function protectionAt(world, h) {
+  // A rebel base defends its own hex, whoever owns the ground: it is a 0/1, so a 1/0 cannot take it.
+  const tile = territory.tileEntity(world, h);
+  let best = tile !== undefined && world.has(tile, 'RebelBase') ? REBEL_BASE.defense : 0;
   const owner = territory.ownerAt(world, h);
-  if (owner === null) return 0;
-  let best = 0;
+  if (owner === null) return best;
   // Every unit defends, the base included: its Defense component says how much and how far.
   for (const u of snapshot(world)) {
     if (u.side === owner && distance(u.hex, h) <= u.defenseRange) best = Math.max(best, u.defense);

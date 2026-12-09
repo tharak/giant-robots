@@ -625,20 +625,27 @@ export const EXAMPLES = [
   {
     id: 'conquest-takes-rebel-base',
     rule: 'Conquest and protection',
-    title: 'Taking a tile removes the rebel base on it',
-    expect: 'The neutral tile (3,3) holds a rebel base with 4 coins. Your villager takes the tile and the base is removed.',
+    title: 'A rebel base defends its hex: a 1/0 cannot take it, a 2/2 can',
+    expect:
+      'The neutral tile (3,3) holds a rebel base with 4 coins. It is a 0/1, so it protects its hex with 1. Your villager (attack 1) is refused as Protected. Your pikeman (attack 2) takes the tile and the rebel base is removed.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
+      own(w, [2, 4], 0);
       rebelBase(w, [3, 3], 4);
       unit(w, 0, [2, 3], 'villager');
+      unit(w, 0, [2, 4], 'pikeman');
     },
     act(w) {
-      return [attempt(w, 'Villager (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) })];
+      return [
+        attempt(w, 'Villager (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) }),
+        attempt(w, 'Pikeman (2,4) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 4]), to: H([3, 3]) }),
+      ];
     },
     check(w) {
-      must(ownerOf(w, [3, 3]) === 0, 'the villager should take the tile');
-      must(rebelBaseAt(w, [3, 3]) === null, 'the base should be removed');
+      must(unitsAt(w, [2, 3]).length === 1, 'the villager should be refused and stay');
+      must(ownerOf(w, [3, 3]) === 0, 'the pikeman should take the tile');
+      must(rebelBaseAt(w, [3, 3]) === null, 'the rebel base should be removed');
     },
   },
   {
