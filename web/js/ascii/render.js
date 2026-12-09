@@ -18,21 +18,34 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   inner.className = 'hexmap';
   inner.style.width = `${map.cols * W + (map.odd ? W / 2 : 0)}px`;
   inner.style.height = `${(map.rows - 1) * rowStep + H}px`;
+  // The stacks and labels go in one layer over every hex: inside a hex they would be clipped to
+  // its outline, and the next row, which overlaps it, would be drawn over them.
+  const marks = document.createElement('div');
+  marks.className = 'hexmap-marks';
   for (const c of map.cells) {
+    const x = c.col * W + (c.odd ? W / 2 : 0);
+    const y = c.row * rowStep;
     const hex = hexElement(c, W);
-    hex.style.left = `${c.col * W + (c.odd ? W / 2 : 0)}px`;
-    hex.style.top = `${c.row * rowStep}px`;
+    hex.style.left = `${x}px`;
+    hex.style.top = `${y}px`;
     if (hooks.onEnter) hex.addEventListener('mouseenter', () => hooks.onEnter(c.h));
     if (hooks.onPress) hex.addEventListener('mousedown', (e) => hooks.onPress(c.h, e.button));
     inner.append(hex);
+    for (const m of hexMarks(c, W)) {
+      m.style.left = `${x + parseFloat(m.style.left)}px`;
+      m.style.top = `${y + parseFloat(m.style.top)}px`;
+      marks.append(m);
+    }
   }
+  inner.append(marks);
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
 }
 
 /**
- * One hex of the emoji view, `W` px across: its emoji in the middle and its stack round it. The
- * hex is positioned at the top left of its parent, which must be `position: relative`.
+ * One hex of the emoji view, `W` px across: its colour and its emoji in the middle. The hex is
+ * positioned at the top left of its parent, which must be `position: relative`. Its stack and
+ * label are drawn over it by hexMarks.
  */
 export function hexElement(c, W) {
   const H = W * 2 / Math.sqrt(3);
@@ -52,7 +65,17 @@ export function hexElement(c, W) {
   if (c.rebel) face.style.background = css(REBEL);
   if (c.mark === 'reach') face.style.background = css(REACH);
   if (c.acted) face.classList.add('acted');
-  hex.append(face, ...statIcons(c, W, H));
+  hex.append(face);
+  return hex;
+}
+
+/**
+ * What is drawn over a hex `W` px across: its stack, and a base's label. Each is placed from the
+ * hex's top left corner.
+ */
+export function hexMarks(c, W) {
+  const H = W * 2 / Math.sqrt(3);
+  const marks = statIcons(c, W, H);
   if (c.label) {
     // A base's coins and the turn's change, at the bottom of the hex.
     const label = document.createElement('span');
@@ -61,9 +84,9 @@ export function hexElement(c, W) {
     label.style.left = `${W / 2}px`;
     label.style.top = `${H / 2 + W * 0.4}px`;
     label.style.fontSize = `${Math.max(9, W * 0.15)}px`;
-    hex.append(label);
+    marks.push(label);
   }
-  return hex;
+  return marks;
 }
 
 /**
