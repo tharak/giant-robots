@@ -7,6 +7,7 @@
 import { snapshot, defenceMap } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
 import { REBELS } from '../sim/constants.js';
+import { REBEL_BASE } from '../sim/tier.js';
 import { selectionMarks } from '../view/selection.js';
 import { baseLabel } from '../game/text.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
@@ -23,8 +24,12 @@ const UNIT = {
   knight: '💂',
   hero: '🧙',
   tower: '🏰',
-  archer: '🥷',
+  archer: '\u{1F9D1}\u{200D}\u{1F3A4}',
 };
+
+/** Every rebel is a ninja, whatever unit it was; a rebel base is a derelict house. */
+const REBEL_UNIT = '🥷';
+const REBEL_BASE_EMOJI = '\u{1F3DA}\u{FE0F}';
 
 /** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */
 export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' };
@@ -38,6 +43,8 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT.hero, label: 'Hero' },
   { emoji: UNIT.tower, label: 'Tower' },
   { emoji: UNIT.archer, label: 'Archer' },
+  { emoji: REBEL_UNIT, label: 'Rebel' },
+  { emoji: REBEL_BASE_EMOJI, label: 'Rebel base' },
   { emoji: TERRAIN[WATER_LEVEL], label: 'Water (level -1)' },
   { emoji: TERRAIN[FOREST_LEVEL], label: 'Mountain (level 1)' },
   { emoji: '', label: 'Land (level 0): no emoji' },
@@ -67,11 +74,13 @@ export function emojiHexes(s, faction = null) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
     put(h, { emoji: TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null });
+    if (world.has(id, 'RebelBase')) put(h, { emoji: REBEL_BASE_EMOJI, attack: REBEL_BASE.attack, defense: REBEL_BASE.defense, label: String(world.get(id, 'RebelBase').coins), rebel: true });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
     const label = u.tier === 'base' ? baseLabel(world, u.entity) : null;
-    put(u.hex, { emoji: UNIT[u.tier] ?? UNKNOWN, attack: u.attack, defense: u.defense, label, rebel: u.side === REBELS, acted: u.acted && u.tier !== 'base' });
+    const emoji = u.side === REBELS ? REBEL_UNIT : UNIT[u.tier] ?? UNKNOWN;
+    put(u.hex, { emoji, attack: u.attack, defense: u.defense, label, rebel: u.side === REBELS, acted: u.acted && u.tier !== 'base' });
   }
   const marks = selectionMarks(s);
   for (const h of marks.reach) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'reach' });
