@@ -8,6 +8,9 @@
 // (villager, pikeman, knight, hero), but every one is shown as a Unit with its numbers.
 //
 // Every attack has a type, and every defence an armor. Units default to slash and unarmored.
+//
+// canMerge says whether two equal units of a tier merge into the next one (`next`). Only the
+// ladder below the hero can; the hero, the tower, the archer and the base cannot.
 
 /** The armor a defence has. A unit with no armor is the default. */
 export const ARMOR = Object.freeze(['unarmored', 'light', 'medium', 'heavy', 'fortified']);
@@ -15,17 +18,17 @@ export const ARMOR = Object.freeze(['unarmored', 'light', 'medium', 'heavy', 'fo
 export const ATTACK_TYPES = Object.freeze(['crush', 'slash', 'puncture', 'siege']);
 
 export const TIERS = {
-  villager: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', fixed: false },
-  pikeman: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', fixed: false },
-  knight: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', fixed: false },
-  hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 80, upkeep: 54, next: null, fixed: false },
-  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, fixed: true },
+  villager: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', canMerge: true, fixed: false },
+  pikeman: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', canMerge: true, fixed: false },
+  knight: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', canMerge: true, fixed: false },
+  hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 80, upkeep: 54, next: null, canMerge: false, fixed: false },
+  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, canMerge: false, fixed: true },
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.
-  archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, fixed: false },
+  archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, canMerge: false, fixed: false },
   // The base: a fixed unit that holds its province's coins (a Base component) and defends the
   // tiles beside it. It is not bought, so it is not in ALL_TIERS.
-  base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, fixed: true },
+  base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fixed: true },
 };
 
 /** Every tier, in the order of the buy keys 1 to 5. */
@@ -43,6 +46,8 @@ export const priceOf = (t) => TIERS[t].price;
 export const upkeepOf = (t) => TIERS[t].upkeep;
 export const nextTier = (t) => TIERS[t].next;
 export const isFixed = (t) => TIERS[t].fixed;
+/** Whether two units of tier `t` merge into the next step: only the ladder below the hero. */
+export const canMergeTier = (t) => TIERS[t].canMerge;
 export const attackTypeOf = (t) => TIERS[t].attackType;
 export const defenseTypeOf = (t) => TIERS[t].defenseType;
 
@@ -53,7 +58,8 @@ export const defenseTypeOf = (t) => TIERS[t].defenseType;
 export function unitComponents(tier) {
   const t = TIERS[tier];
   const parts = {
-    Unit: { tier },
+    // canMerge lives on the unit, not only on its tier: a unit that turns rebel loses it.
+    Unit: { tier, canMerge: t.canMerge },
     Attack: { value: t.attack, range: t.attackRange, type: t.attackType },
     Defense: { value: t.defense, range: t.defenseRange, armor: t.defenseType },
     Upkeep: { coins: t.upkeep },
@@ -62,7 +68,7 @@ export function unitComponents(tier) {
   return parts;
 }
 
-/** Rebels: a unit that turned against its faction. There is one kind: attack 1, no defence, no upkeep. */
-export const REBEL = { attack: 1, defense: 0, upkeep: 0 };
+/** Rebels: a unit that turned against its faction. There is one kind: attack 1, no defence, no upkeep, no merging. */
+export const REBEL = { attack: 1, defense: 0, upkeep: 0, canMerge: false };
 /** A rebel base, a 0/1 unit on its hex that defends for 1 and pays no upkeep. */
 export const REBEL_BASE = { attack: 0, defense: 1, upkeep: 0 };

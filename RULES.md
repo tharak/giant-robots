@@ -115,8 +115,9 @@ attack 2 or more can take it. Taking a tile with a rebel base removes the rebel 
   defence an armor (`unarmored`, `light`, `medium`, `heavy` or `fortified`). Units default
   to slash and unarmored. Towers and bases are fortified. The types are data for now; no rule
   reads them yet.
-- **Heroes, towers and bases** can't merge. Any attack/defence pair is a valid
-  unit; the table lists only the ones the game has now.
+- **canMerge:** every unit says whether it can merge. Only the 1/1, 2/2 and 3/3
+  units can; heroes, towers, archers, bases and rebels can't. Any attack/defence
+  pair is a valid unit; the table lists only the ones the game has now.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.
 

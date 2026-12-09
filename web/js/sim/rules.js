@@ -5,7 +5,7 @@
 import { compareHex, distance, sameHex, within, key } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS } from './constants.js';
-import { nextTier, priceOf, unitComponents, REBEL, REBEL_BASE } from './tier.js';
+import { nextTier, priceOf, unitComponents, canMergeTier, REBEL, REBEL_BASE } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
 
@@ -28,6 +28,7 @@ export function snapshot(world) {
       armor: defense.armor,
       upkeep: world.get(id, 'Upkeep').coins,
       fixed: world.has(id, 'Fixed'),
+      canMerge: world.get(id, 'Unit').canMerge,
     };
   });
 }
@@ -122,8 +123,10 @@ export function checkMove(world, unit, to) {
   }
   const other = snapshot(world).find((o) => sameHex(o.hex, to) && o.entity !== unit);
   if (!other) return { u, kind: 'move' };
-  const merged = nextTier(u.tier);
-  if (other.side === u.side && other.tier === u.tier && merged) return { u, kind: 'merge', other, tier: merged };
+  // Two of your units merge only when they are the same tier and both can merge.
+  if (other.side === u.side && other.tier === u.tier && u.canMerge && other.canMerge) {
+    return { u, kind: 'merge', other, tier: nextTier(u.tier) };
+  }
   throw new CommandError('Blocked');
 }
 
@@ -206,6 +209,7 @@ export function setTier(world, id, tier) {
 /** Gives the unit `id` a rebel's stats: it attacks for 1, defends for nothing and pays no upkeep. */
 /** Gives a rebel the rebel's stats (REBEL): every rebel is the same. */
 export function makeRebelStats(world, id) {
+  world.get(id, 'Unit').canMerge = REBEL.canMerge;
   world.get(id, 'Attack').value = REBEL.attack;
   world.get(id, 'Defense').value = REBEL.defense;
   world.get(id, 'Upkeep').coins = REBEL.upkeep;
@@ -248,8 +252,9 @@ export function checkBuy(world, side, base, tier, at) {
   const occupant = snapshot(world).find((u) => sameHex(u.hex, at));
   if (!occupant) return { province, mergeInto: null };
   // Placed on your own unit of the same tier: the two merge into the next tier.
-  const merged = nextTier(tier);
-  if (occupant.side === side && occupant.tier === tier && merged) return { province, mergeInto: occupant, tier: merged };
+  if (occupant.side === side && occupant.tier === tier && canMergeTier(tier) && occupant.canMerge) {
+    return { province, mergeInto: occupant, tier: nextTier(tier) };
+  }
   throw new CommandError('Occupied');
 }
 

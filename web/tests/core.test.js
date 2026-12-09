@@ -104,6 +104,13 @@ test('a tower is fixed, never merges, cannot attack and defends with 1 in range 
   assert.deepEqual([priceOf('tower'), upkeepOf('tower')], [20, 2]);
 });
 
+test('only the ladder below the hero can merge, and each one has a next step', () => {
+  for (const [t, row] of Object.entries(TIERS)) {
+    assert.equal(row.canMerge, ['villager', 'pikeman', 'knight'].includes(t), t);
+    if (row.canMerge) assert.ok(row.next, `${t} merges, so it needs a next step`);
+  }
+});
+
 test('merging stops at the hero', () => {
   assert.equal(nextTier('villager'), 'pikeman');
   assert.equal(nextTier('knight'), 'hero');
