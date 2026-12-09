@@ -238,7 +238,7 @@ function statIcons(c) {
 /** The side panel of the sample: everything about the hovered hex, or the overview. Redrawn only when it changes. */
 let samplePanelText = '';
 function renderSamplePanel() {
-  const text = sample.hover ? hexDetails(sample.world, sample.hover) : panel(sample);
+  const text = sample.hover ? hexDetails(sample.world, sample.hover) : '';
   if (text === samplePanelText) return;
   samplePanelText = text;
   el('sample-panel').textContent = text;
