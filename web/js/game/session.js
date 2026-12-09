@@ -58,6 +58,23 @@ export function mapSize(world) {
   };
 }
 
+/**
+ * The scale that fits the whole map in a `W` by `H` pixel box, in world units per pixel. Every
+ * map that shows the world uses this to size itself.
+ */
+export function fitScale(world, W, H) {
+  const size = mapSize(world);
+  return Math.max(size.w / W, size.h / H);
+}
+
+/**
+ * The width of one hex in pixels, flat side to flat side, at `scale` world units per pixel. The
+ * canvas hexes and the emoji hexes are both sized with this, so they come out the same size.
+ */
+export function hexPixels(scale) {
+  return Math.sqrt(3) * HEX_SIZE * ZOOM / scale;
+}
+
 /** The centre of the map's pixel bounds, in world units. */
 export function mapCentre(world) {
   let lo = { x: Infinity, y: Infinity };

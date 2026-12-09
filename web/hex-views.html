@@ -52,7 +52,7 @@
   import * as territory from './js/sim/territory.js';
   import * as view from './js/view/index.js';
   import { camera } from './js/game/geometry.js';
-  import { mapSize, mapCentre } from './js/game/session.js';
+  import { mapCentre, fitScale, hexPixels } from './js/game/session.js';
   import * as c from './js/game/colours.js';
   import { css } from './js/game/colours.js';
   import { emojiHexes } from './js/ascii/view.js';
@@ -124,8 +124,7 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = css(c.INK);
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const size = mapSize(world);
-    const scale = Math.max(size.w / W, size.h / H);
+    const scale = fitScale(world, W, H);
     const cam = camera(session.mapCenter, scale, W, H);
     const a = dpr / scale;
     ctx.setTransform(a, 0, 0, -a, dpr * (W / 2 - session.mapCenter.x / scale), dpr * (H / 2 + session.mapCenter.y / scale));
@@ -143,8 +142,10 @@
   $('col-views').append(emojiCard);
   nodes.set('v:emoji', emojiCard);
 
+  // The emoji hexes take their size from the canvas's scale, so both views draw hexes of one size.
   function drawEmoji() {
-    drawEmojiMap(emojiCard.querySelector('.emoji-box'), emojiHexes({ world }, 0), 44);
+    const scale = fitScale(world, canvas.clientWidth, canvas.clientHeight);
+    drawEmojiMap(emojiCard.querySelector('.emoji-box'), emojiHexes({ world }, 0), hexPixels(scale));
   }
 
   drawCanvas();
