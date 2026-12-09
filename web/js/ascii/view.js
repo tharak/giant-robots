@@ -4,6 +4,7 @@
 // goes; the app draws the hexes.
 
 import { snapshot } from '../sim/rules.js';
+import { attackOf, defenseOf } from '../sim/tier.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 
 /** The emoji for the ground at each level. */
@@ -21,33 +22,45 @@ const UNIT = {
   archer: '🥷',
 };
 
+/** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */
+export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' };
+
 /** The emoji for a hex with nothing known about it. */
 const UNKNOWN = '❓';
 
 /**
- * The hex map for `faction` in the session `s`. Each cell is { col, row, odd, emoji }: `col` and
+ * The hex map for `faction` in the session `s`. Each cell is { col, row, odd, emoji, attack, defense }: `col` and
  * `row` count from the top left of the map, and `odd` says the row is shifted half a hex (odd-r).
  * `key` lists the emoji that stand for each kind of hex.
  */
 export function emojiHexes(s, faction) {
   const world = s.world;
   const cells = new Map();
-  const put = (h, emoji) => cells.set(`${h.q},${h.r}`, { h, emoji });
+  const put = (h, emoji, tier = null) => cells.set(`${h.q},${h.r}`, {
+    h,
+    emoji,
+    attack: tier ? attackOf(tier) : 0,
+    defense: tier ? defenseOf(tier) : 0,
+  });
   for (const id of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(id, 'HexPos').hex;
     put(h, TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN);
   }
   for (const id of world.query('HexPos', 'Town', 'Owner')) {
-    if (world.get(id, 'Owner').owner === faction) put(world.get(id, 'HexPos').hex, UNIT.base);
+    if (world.get(id, 'Owner').owner === faction) put(world.get(id, 'HexPos').hex, UNIT.base, 'base');
   }
   for (const u of snapshot(world)) {
-    if (u.side === faction) put(u.hex, UNIT[u.tier] ?? UNKNOWN);
+    if (u.side === faction) put(u.hex, UNIT[u.tier] ?? UNKNOWN, u.tier);
   }
   return layout([...cells.values()]);
 }
 
-/** The emoji of the key, under the map: the base and the units, then the water and the mountains. */
-export const KEY = [Object.values(UNIT).join(' '), [TERRAIN[WATER_LEVEL], TERRAIN[FOREST_LEVEL]].join(' ')];
+/** The emoji of the key, under the map: the base and the units, the water and the mountains, then the stack. */
+export const KEY = [
+  Object.values(UNIT).join(' '),
+  [TERRAIN[WATER_LEVEL], TERRAIN[FOREST_LEVEL]].join(' '),
+  [STAT.attack, STAT.defense].join(' '),
+];
 
 /** Places each cell on the odd-r grid: a row's hexes start at its column, odd rows shifted half a hex. */
 function layout(cells) {
@@ -58,11 +71,13 @@ function layout(cells) {
   const minR = Math.min(...cells.map(({ h }) => h.r));
   const maxR = Math.max(...cells.map(({ h }) => h.r));
   // The canvas has y pointing up, so the highest row is drawn first to match it.
-  const out = cells.map(({ h, emoji }) => ({
+  const out = cells.map(({ h, emoji, attack, defense }) => ({
     col: col({ h }) - minC,
     row: maxR - h.r,
     odd: (h.r & 1) === 1,
     emoji,
+    attack,
+    defense,
   }));
   return { cells: out, cols: maxC - minC + 1, rows: maxR - minR + 1, odd: out.some((c) => c.odd) };
 }

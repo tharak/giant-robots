@@ -75,7 +75,7 @@ body[data-screen="sample"] #sample { display: flex; }
   background: var(--slate);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
-.hex > span {
+.hex > .face {
   position: absolute;
   inset: 3px;
   display: flex;
@@ -83,8 +83,14 @@ body[data-screen="sample"] #sample { display: flex; }
   justify-content: center;
   background: var(--night);
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  font-size: 16px;
+  font-size: 12px;
   line-height: 1;
+}
+.hex > .stat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  white-space: nowrap;
 }
 .ascii-key { margin-top: 12px; font-size: 16px; line-height: 1.4; }
 #panel {

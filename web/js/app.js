@@ -8,7 +8,7 @@ import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/te
 import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
-import { emojiHexes, KEY } from './ascii/view.js';
+import { emojiHexes, KEY, STAT } from './ascii/view.js';
 import { sampleSession } from './game/sample.js';
 import { SAMPLE_FACTION } from './sim/sample.js';
 import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
@@ -126,7 +126,7 @@ function render() {
 /** The emoji view of the sample world: a hex map with an emoji in each hex. Redrawn only when it changes. */
 const sample = sampleSession();
 const sampleCanvas = el('sample-map');
-const HEX_W = 30; // px across a hex, flat side to flat side
+const HEX_W = 40; // px across a hex, flat side to flat side
 const HEX_H = HEX_W * 2 / Math.sqrt(3); // px from peak to peak
 let asciiShape = '';
 function renderAscii() {
@@ -149,14 +149,45 @@ function renderAscii() {
     hex.style.width = `${HEX_W}px`;
     hex.style.height = `${HEX_H}px`;
     const face = document.createElement('span');
+    face.className = 'face';
     face.textContent = c.emoji;
-    hex.append(face);
+    hex.append(face, ...statIcons(c));
     inner.append(hex);
   }
   const key = document.createElement('div');
   key.className = 'ascii-key';
   key.textContent = KEY.join('\n');
   root.append(inner, key);
+}
+
+/**
+ * The stack on a hex, the same as the canvas draws it: the daggers for attack in a row above the
+ * unit, the shields for defence in a row below it. A row with nothing in it is not drawn, and a
+ * row wider than the hex overlaps its icons.
+ */
+function statIcons(c) {
+  const size = 8; // px across each icon
+  const width = HEX_W * 0.8; // widest a row may run
+  const rows = [
+    { emoji: STAT.attack, count: c.attack, y: -9 },
+    { emoji: STAT.defense, count: c.defense, y: 9 },
+  ];
+  const icons = [];
+  for (const r of rows) {
+    if (r.count <= 0) continue;
+    const pitch = r.count === 1 ? 0 : Math.max(0, Math.min(size * 1.1, (width - size) / (r.count - 1)));
+    const start = HEX_W / 2 - (pitch * (r.count - 1)) / 2;
+    for (let i = 0; i < r.count; i++) {
+      const icon = document.createElement('span');
+      icon.className = 'stat';
+      icon.textContent = r.emoji;
+      icon.style.left = `${start + i * pitch}px`;
+      icon.style.top = `${HEX_H / 2 + r.y}px`;
+      icon.style.fontSize = `${size}px`;
+      icons.push(icon);
+    }
+  }
+  return icons;
 }
 
 /** The side panel of the sample: everything about the hovered hex, or the overview. Redrawn only when it changes. */
