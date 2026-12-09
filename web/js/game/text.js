@@ -234,8 +234,8 @@ function eventLine(e) {
       return `Units merge into a ${unitText(e.tier)} at ${e.hex.q},${e.hex.r}`;
     case 'Conquered':
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
-    case 'BaseCaptured':
-      return `A base falls at ${e.hex.q},${e.hex.r}`;
+    case 'BaseDestroyed':
+      return `A base is destroyed at ${e.hex.q},${e.hex.r}`;
     case 'Defeated':
       return `A unit is defeated at ${e.hex.q},${e.hex.r}`;
     case 'Bought':

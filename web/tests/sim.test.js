@@ -449,3 +449,19 @@ test('the reach the player is shown is what the rules allow, out to an archer\'s
   assert.ok(reach.some((h) => sameHex(h, far)), 'an archer reaches past the next hex');
   assert.ok(!reach.some((h) => sameHex(h, home)), 'nothing moves onto its own base');
 });
+
+test('taking a base destroys it, and the attacker moves onto its hex', () => {
+  const world = emptyWorld();
+  const [home, target] = landPair(world);
+  base(world, home, 0, 0);
+  base(world, target, 1, 7);
+  // The pikeman stands on another tile of the home province, beside the base it will take.
+  const from = landNeighbour(world, home, target, target);
+  owned(world, from, 0);
+  const attacker = unit(world, 0, from, 'pikeman');
+  const events = applyCommand(world, { type: 'Move', unit: attacker, to: target });
+  assert.ok(events.some((e) => e.type === 'BaseDestroyed'));
+  assert.equal(territory.baseAt(world, target), undefined, 'the base is gone');
+  assert.ok(sameHex(world.get(attacker, 'HexPos').hex, target), 'the attacker stands where the base was');
+  assert.equal(territory.ownerAt(world, target), 0);
+});

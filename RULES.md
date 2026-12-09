@@ -156,10 +156,10 @@ Moving onto a unit that isn't a valid merge is refused.
 - A unit can conquer only if its attack is **greater than** the protection
   of the hex. Otherwise it is refused as Protected.
 - **Heroes ignore protection** and can take any hex next to their province.
-- On a conquest, every unit on the hex is removed, except the base. Taking a
-  rival's unit costs regard (see Regard).
-- Taking a base captures it: it changes side with its hex, and keeps its coins,
-  which are now yours. The attacker stays where it was, as the base holds its hex.
+- On a conquest, every unit on the hex is removed, and the attacker moves there.
+  Taking a rival's unit costs regard (see Regard).
+- Taking a base destroys it, and its coins with it. Tiles of that province cut off
+  from every other base go neutral.
 - Conquering a neutral hex costs no regard.
 
 ## Regard
@@ -318,10 +318,8 @@ villager on the first free land neighbour that isn't a base.
   a move, a merge or a conquest. The player's lit hexes (`game/targets.js`) ask
   the same `checkMove` and `checkBuy`, so they always match the rules.
 - On a conquest `moveUnit` charges regard (below), removes every unit on the hex
-  but the base, removes any rebel base, and sets the owner. `setOwner` also
-  changes the side of a base on the hex, so taking a base captures it and emits
-  `BaseCaptured`; the attacker then stays put with `acted` set. Otherwise it
-  moves there with `acted` set.
+  (a base emits `BaseDestroyed`, any other unit `Defeated`), removes any rebel
+  base, sets the owner, and moves the unit there with `acted` set.
 
 ### Regard
 

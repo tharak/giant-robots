@@ -144,24 +144,17 @@ export function moveUnit(world, unit, to) {
     relations.penalise(world, fromOwner, attacker, coins);
   }
   const events = [];
-  // A base is not destroyed: it is captured, and changes side with its ground below.
-  for (const other of snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit && o.tier !== 'base')) {
+  // Every unit on the hex is destroyed, the base too: its coins go with it.
+  for (const other of snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit)) {
     // Killing a faction's unit costs its coin price in regard. Rebels hold no regard.
     if (other.side !== REBELS) relations.penalise(world, other.side, attacker, priceOf(other.tier));
     world.despawn(other.entity);
-    events.push({ type: 'Defeated', hex: to });
+    events.push({ type: other.tier === 'base' ? 'BaseDestroyed' : 'Defeated', hex: to });
   }
   // Taking the ground takes its rebel base too.
   const tile = territory.tileEntity(world, to);
   if (tile !== undefined) world.remove(tile, 'RebelBase');
   territory.setOwner(world, to, u.side);
-  if (territory.isBase(world, to)) {
-    events.push({ type: 'BaseCaptured', hex: to });
-    // The attacker stays on the province's edge: the captured base holds its hex.
-    world.get(unit, 'Acted').acted = true;
-    events.push({ type: 'Conquered', hex: to, from: fromOwner });
-    return events;
-  }
   setPosition(world, unit, to);
   events.push({ type: 'Conquered', hex: to, from: fromOwner });
   return events;

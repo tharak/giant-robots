@@ -15,12 +15,10 @@ export function ownerAt(world, h) {
   return tile === undefined ? null : world.get(tile, 'Owner').owner;
 }
 
-/** Sets the owner of the tile at `h`. A base standing there changes side with its ground. */
+/** Sets the owner of the tile at `h`. */
 export function setOwner(world, h, owner) {
   const tile = tileEntity(world, h);
   if (tile !== undefined) world.get(tile, 'Owner').owner = owner;
-  const base = baseAt(world, h);
-  if (base !== undefined) world.get(base, 'Side').side = owner;
 }
 
 /** The base unit standing on `h`, or undefined. */
