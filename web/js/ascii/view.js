@@ -13,7 +13,7 @@ const TERRAIN = { [WATER_LEVEL]: '🌊', [LAND_LEVEL]: '', [FOREST_LEVEL]: '🏔
 /** The emoji for each kind of unit, and for the base. */
 const UNIT = {
   base: '🏠',
-  villager: '🧑',
+  villager: '\u{1F9D1}\u{200D}\u{1F33E}',
   pikeman: '🔱',
   knight: '🤺',
   hero: '🏇',
