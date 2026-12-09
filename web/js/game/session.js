@@ -59,7 +59,7 @@ export function mapSize(world) {
 }
 
 /** The centre of the map's pixel bounds, in world units. */
-function mapCentre(world) {
+export function mapCentre(world) {
   let lo = { x: Infinity, y: Infinity };
   let hi = { x: -Infinity, y: -Infinity };
   for (const id of world.query('HexPos')) {

@@ -15,6 +15,7 @@ import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } 
 import {
   newSession,
   mapSize,
+  mapCentre,
   playerTurn,
   aiStep,
   checkOutcome,
@@ -126,12 +127,31 @@ function render() {
 /** The emoji view of the sample world: a hex map with an emoji in each hex. Redrawn only when it changes. */
 const sample = sampleSession();
 const sampleCanvas = el('sample-map');
-const HEX_W = 40; // px across a hex, flat side to flat side
-const HEX_H = HEX_W * 2 / Math.sqrt(3); // px from peak to peak
+let HEX_W = 40; // px across a hex, flat side to flat side; set by fitHexes
+let HEX_H = HEX_W * 2 / Math.sqrt(3); // px from peak to peak
+
+/** Fits the sample's map to the height of its pane: the canvas map scales so all of it shows. */
+function fitSample() {
+  const H = sampleCanvas.clientHeight;
+  if (H === 0) return;
+  sample.scale = mapSize(sample.world).h / H;
+  sample.mapCenter = mapCentre(sample.world);
+}
+
+/** Sets the emoji hex size so the whole emoji map is as tall as its pane allows. */
+function fitHexes(map) {
+  const avail = el('sample-side').clientHeight - 24 - 84; // less the pane's padding and the key under the map
+  const rowsTall = (map.rows - 1) * 0.75 + 1; // in hex heights
+  const w = avail > 0 && map.rows > 0 ? avail / ((2 / Math.sqrt(3)) * rowsTall) : 40;
+  HEX_W = Math.max(8, Math.floor(w));
+  HEX_H = HEX_W * 2 / Math.sqrt(3);
+}
+
 let asciiShape = '';
 function renderAscii() {
   const map = emojiHexes(sample, SAMPLE_FACTION);
-  const shape = JSON.stringify(map);
+  fitHexes(map);
+  const shape = JSON.stringify([map, HEX_W]);
   if (shape === asciiShape) return;
   asciiShape = shape;
   const root = el('ascii');
@@ -150,6 +170,7 @@ function renderAscii() {
     hex.style.height = `${HEX_H}px`;
     const face = document.createElement('span');
     face.className = 'face';
+    face.style.fontSize = `${HEX_W * 0.34}px`;
     face.textContent = c.emoji;
     hex.append(face, ...statIcons(c));
     hex.addEventListener('mouseenter', () => {
@@ -172,11 +193,11 @@ function renderAscii() {
  * row wider than the hex overlaps its icons.
  */
 function statIcons(c) {
-  const size = 8; // px across each icon
+  const size = HEX_W * 0.2; // px across each icon
   const width = HEX_W * 0.8; // widest a row may run
   const rows = [
-    { emoji: STAT.attack, count: c.attack, y: -9 },
-    { emoji: STAT.defense, count: c.defense, y: 9 },
+    { emoji: STAT.attack, count: c.attack, y: -HEX_W * 0.225 },
+    { emoji: STAT.defense, count: c.defense, y: HEX_W * 0.225 },
   ];
   const icons = [];
   for (const r of rows) {
@@ -235,6 +256,7 @@ function frame(now) {
     if (s.dirty) render();
   }
   if (screen === 'sample') {
+    fitSample();
     drawMap(sampleCanvas, sample);
     renderAscii();
     renderSamplePanel();
