@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dominion Isles: views over one world</title>
+<link rel="stylesheet" href="ascii.css">
 <style>
   body { margin: 0; background: #2e222f; color: #c7dcd0; font: 13px system-ui, sans-serif; }
   header { padding: 10px 16px; background: #323353; }
@@ -25,13 +26,6 @@
   .legend-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
   svg.links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
   svg.links path { fill: none; stroke: #7d8aa0; stroke-width: 1.4; stroke-opacity: .6; }
-  /* The emoji view, as style.css draws it on the sample screen. */
-  .hexmap { position: relative; margin: 0 auto; }
-  .hex { position: absolute; background: #484a77; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-  .hex > .face { position: absolute; inset: 3px; display: flex; align-items: center; justify-content: center; background: #323353; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); line-height: 1; }
-  .hex > .stat { position: absolute; transform: translate(-50%, -50%); line-height: 1; white-space: nowrap; }
-  .ascii-key { margin-top: 8px; font-size: 14px; line-height: 1.4; white-space: pre; }
-  .legend-emoji { flex: none; width: 1.6em; text-align: center; font-size: 14px; }
 </style>
 </head>
 <body>

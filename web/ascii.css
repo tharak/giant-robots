@@ -1,0 +1,25 @@
+/* The emoji view: the hex map and the emoji legend. Both pages load this, so the emoji view is styled in one place. */
+.hexmap { position: relative; margin: 0 auto; }
+.hex {
+  position: absolute;
+  background: var(--slate, #484a77);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.hex > .face {
+  position: absolute;
+  inset: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--night, #323353);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  font-size: 12px;
+  line-height: 1;
+}
+.hex > .stat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  white-space: nowrap;
+}
+.legend-emoji { flex: none; width: 1.6em; text-align: center; font-size: 14px; }
