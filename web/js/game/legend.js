@@ -27,7 +27,7 @@ export const LEGEND = [
       { icon: 'attack', colour: c.PALE, label: 'Sword: attack, one for each point' },
       { icon: 'defense', colour: c.PALE, label: 'Shield: defence, one for each point' },
       { colour: c.INK, label: 'Square: tower' },
-      { colour: c.REBEL, label: 'Rebel: one sword (attack 1)' },
+      { colour: c.REBEL, label: 'Rebel: no attack, no defence (0/0)' },
       { colour: c.REBEL_ACTED, label: 'Rebel that has acted' },
       { colour: c.REBEL, label: 'Rebel base: diamond with one shield' },
       { colour: c.PALE, label: 'Base (dots: upkeep level)' },

@@ -9,7 +9,6 @@
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { REBELS, SPAWN_COST } from './constants.js';
 import { snapshot, spawnUnit, makeRebelStats } from './rules.js';
-import { REBEL, CUT_OFF_REBEL } from './tier.js';
 import * as territory from './territory.js';
 
 /**
@@ -31,8 +30,8 @@ export function beginFaction(world, faction) {
       if (u.tier === 'tower') {
         loseTower(world, u, events, 'CutOff');
       } else {
-        // Cut off from every base: the unit turns rebel with no attack and no defence.
-        makeRebel(world, u.entity, CUT_OFF_REBEL);
+        // Cut off from every base: the unit turns rebel.
+        makeRebel(world, u.entity);
         events.push({ type: 'Rebelled', hex: u.hex, cause: 'CutOff' });
       }
     }
@@ -78,9 +77,9 @@ function loseTower(world, unit, events, cause) {
   if (createRebelBase(world, unit.hex)) events.push({ type: 'RebelBaseCreated', hex: unit.hex, cause });
 }
 
-function makeRebel(world, unit, stats = REBEL) {
+function makeRebel(world, unit) {
   world.get(unit, 'Side').side = REBELS;
-  makeRebelStats(world, unit, stats);
+  makeRebelStats(world, unit);
   world.get(unit, 'Acted').acted = false;
 }
 

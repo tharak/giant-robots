@@ -241,7 +241,7 @@ test('a unit cut off from its base turns rebel but is kept', () => {
   assert.equal(units[0].defense, 0, 'and no defence');
 });
 
-test('a unit in a province that cannot pay turns rebel with the usual rebel stats', () => {
+test('a unit in a province that cannot pay turns the same 0/0 rebel', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
@@ -250,7 +250,8 @@ test('a unit in a province that cannot pay turns rebel with the usual rebel stat
   economy.beginFaction(world, 0);
   const rebel = army(world)[0];
   assert.equal(rebel.side, REBELS);
-  assert.equal(rebel.attack, 1);
+  assert.equal(rebel.attack, 0);
+  assert.equal(rebel.defense, 0);
 });
 
 test('a rebel creates a base when there is none, and the base starts empty', () => {
