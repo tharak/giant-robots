@@ -18,17 +18,9 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   inner.style.width = `${map.cols * W + (map.odd ? W / 2 : 0)}px`;
   inner.style.height = `${(map.rows - 1) * rowStep + H}px`;
   for (const c of map.cells) {
-    const hex = document.createElement('div');
-    hex.className = 'hex';
+    const hex = hexElement(c, W);
     hex.style.left = `${c.col * W + (c.odd ? W / 2 : 0)}px`;
     hex.style.top = `${c.row * rowStep}px`;
-    hex.style.width = `${W}px`;
-    hex.style.height = `${H}px`;
-    const face = document.createElement('span');
-    face.className = 'face';
-    face.style.fontSize = `${W * 0.34}px`;
-    face.textContent = c.emoji;
-    hex.append(face, ...statIcons(c, W, H));
     if (hooks.onEnter) hex.addEventListener('mouseenter', () => hooks.onEnter(c.h));
     inner.append(hex);
   }
@@ -37,6 +29,26 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   key.className = 'ascii-key';
   key.textContent = KEY.join('\n');
   root.append(inner, key);
+}
+
+/**
+ * One hex of the emoji view, `W` px across: its emoji in the middle and its stack round it. The
+ * hex is positioned at the top left of its parent, which must be `position: relative`.
+ */
+export function hexElement(c, W) {
+  const H = W * 2 / Math.sqrt(3);
+  const hex = document.createElement('div');
+  hex.className = 'hex';
+  hex.style.left = '0px';
+  hex.style.top = '0px';
+  hex.style.width = `${W}px`;
+  hex.style.height = `${H}px`;
+  const face = document.createElement('span');
+  face.className = 'face';
+  face.style.fontSize = `${W * 0.34}px`;
+  face.textContent = c.emoji;
+  hex.append(face, ...statIcons(c, W, H));
+  return hex;
 }
 
 /**
