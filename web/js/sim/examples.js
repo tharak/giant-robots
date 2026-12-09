@@ -90,17 +90,22 @@ export const EXAMPLES = [
     id: 'province-needs-base',
     rule: 'Provinces',
     title: 'Land with no base is not a province',
-    expect: 'The three tiles have no base, so they are in no province. They stay yours, but earn nothing at the start of your turn.',
+    expect:
+      'Your base on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 coins. The three tiles on row 1 have no base, so they are in no province. They stay yours, but earn nothing.',
     setup(w) {
+      base(w, [2, 4], 0, 0);
+      for (const p of [[1, 4], [3, 4]]) own(w, p, 0);
       for (const p of [[1, 1], [2, 1], [3, 1]]) own(w, p, 0);
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.'];
+      return ['Your turn begins.', `Base coins now ${coinsOf(w, [2, 4])}`];
     },
     check(w) {
       for (const p of [[1, 1], [2, 1], [3, 1]]) must(ownerOf(w, p) === 0, `${p} should stay yours`);
-      must(territory.provinces(w, 0).length === 0, 'no base, no province');
+      must(territory.provinceOf(w, H([2, 1])) === null, 'no base, no province');
+      must(territory.provinces(w, 0).length === 1, 'only the based tiles are a province');
+      must(coinsOf(w, [2, 4]) === 3, 'the base earns only for its own 3 tiles');
     },
   },
   {

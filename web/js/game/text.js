@@ -8,7 +8,7 @@ import { tierName, attackOf, defenseOf } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 import { reachTargets } from './targets.js';
-import { provinceUpkeep } from '../sim/economy.js';
+import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
 
 const TIER_ORDER = ['villager', 'pikeman', 'knight', 'hero', 'tower'];
 
@@ -86,7 +86,16 @@ export function hexDetails(world, h) {
     lines.push(`Held by the base at ${at.q},${at.r}${cut}`);
   } else if (owner !== null) lines.push('Held by no base (cut off: earns nothing)');
   const base = territory.baseAt(world, h);
-  if (base !== undefined) lines.push(`Base with ${world.get(base, 'Base').coins} coins`);
+  if (base !== undefined) {
+    lines.push(`Base with ${world.get(base, 'Base').coins} coins`);
+    const province = territory.provinceOf(world, h);
+    if (province) {
+      const income = provinceIncome(world, province);
+      const upkeep = provinceUpkeep(world, province);
+      const net = income - upkeep;
+      lines.push(`  income ${income} a turn, upkeep ${upkeep}, net ${net >= 0 ? '+' : ''}${net}`);
+    }
+  }
   if (world.has(tile, 'RebelBase')) lines.push(`Rebel base with ${world.get(tile, 'RebelBase').coins} coins`);
 
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));

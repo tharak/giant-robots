@@ -20,6 +20,12 @@ export function provinceUpkeep(world, province, units = snapshot(world)) {
   return units.filter((u) => u.side === province.owner && inside.has(key(u.hex))).reduce((sum, u) => sum + u.upkeep, 0);
 }
 
+/** The coins a province earns each turn: one for each of its tiles with no rebel on it. */
+export function provinceIncome(world, province, units = snapshot(world)) {
+  const rebelHexes = new Set(units.filter((u) => u.side === REBELS).map((u) => key(u.hex)));
+  return province.tiles.filter((t) => !rebelHexes.has(key(t))).length;
+}
+
 /** Income, upkeep and rebellion for `faction`, and fresh actions for its units. */
 export function beginFaction(world, faction) {
   territory.assignBases(world);
@@ -40,9 +46,7 @@ export function beginFaction(world, faction) {
   for (const province of territory.provinces(world, faction)) {
     const inProvince = (u) => province.tiles.some((t) => sameHex(t, u.hex));
     const units = snapshot(world);
-    // A tile with a rebel on it earns nothing.
-    const rebelHexes = new Set(units.filter((u) => u.side === REBELS).map((u) => key(u.hex)));
-    const income = province.tiles.filter((t) => !rebelHexes.has(key(t))).length;
+    const income = provinceIncome(world, province, units);
     const upkeep = provinceUpkeep(world, province, units);
     const budget = territory.coinsIn(world, province.bases) + income;
     let total;
