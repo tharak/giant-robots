@@ -237,11 +237,11 @@ test('a unit cut off from its base turns rebel but is kept', () => {
   const units = snapshot(world);
   assert.equal(units.length, 1, 'the unit is kept, not deleted');
   assert.equal(units[0].side, REBELS);
-  assert.equal(units[0].attack, 0, 'a cut-off rebel has no attack');
-  assert.equal(units[0].defense, 0, 'and no defence');
+  assert.equal(units[0].attack, 1, 'a rebel attacks for 1');
+  assert.equal(units[0].defense, 0, 'and has no defence');
 });
 
-test('a unit in a province that cannot pay turns the same 0/0 rebel', () => {
+test('a unit in a province that cannot pay turns the same 1/0 rebel', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
@@ -250,7 +250,7 @@ test('a unit in a province that cannot pay turns the same 0/0 rebel', () => {
   economy.beginFaction(world, 0);
   const rebel = army(world)[0];
   assert.equal(rebel.side, REBELS);
-  assert.equal(rebel.attack, 0);
+  assert.equal(rebel.attack, 1);
   assert.equal(rebel.defense, 0);
 });
 
