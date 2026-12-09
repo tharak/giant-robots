@@ -35,7 +35,7 @@
 <body>
 <header>
   <h1>The rules on the map</h1>
-  <p>One small map for each rule in RULES.md, before and after the rule runs, drawn as the game's emoji map. Hexes are (col,row), with row 0 at the bottom as in the game. Hover a hex for its details. <a href="index.html">All pages</a></p>
+  <p>One small map for each rule in RULES.md, before and after the rule runs, drawn as the game's emoji map. Hexes are (col,row), with row 0 at the bottom as in the game. Each example is numbered (#1, #2, ...), and #n links to it as rules.html#example-n. Hover a hex for its details. <a href="index.html">All pages</a></p>
 </header>
 <main id="main"></main>
 <aside id="legend" class="page-legend" aria-label="Legend for the maps"></aside>
@@ -76,7 +76,9 @@
   }
 
   const draws = [];
-  for (const ex of EXAMPLES) {
+  // Each example is numbered in the order it appears, so it can be named: #1, #2, ...
+  EXAMPLES.forEach((ex, i) => {
+    const n = i + 1;
     if (!sections.has(ex.rule)) {
       const sec = document.createElement('section');
       sec.innerHTML = `<h2>${ex.rule}</h2>`;
@@ -95,7 +97,8 @@
     const card = document.createElement('div');
     card.className = `example${ok ? '' : ' failed'}`;
     card.innerHTML = `<h3></h3><p class="expect"></p><div class="maps"></div>`;
-    card.querySelector('h3').textContent = ex.title;
+    card.id = `example-${n}`;
+    card.querySelector('h3').textContent = `#${n}  ${ex.title}`;
     card.querySelector('.expect').textContent = ex.expect;
     const side = document.createElement('div');
     side.className = 'side';
@@ -108,7 +111,7 @@
     card.querySelector('.maps').append(a.box, b.box, side);
     sections.get(ex.rule).append(card);
     draws.push(a.draw, b.draw);
-  }
+  });
   draws.forEach((d) => d());
   renderEmojiLegend(document.getElementById('legend'));
 </script>
