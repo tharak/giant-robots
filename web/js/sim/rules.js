@@ -2,7 +2,7 @@
 // province, merges with an equal unit it lands on, or conquers a tile next to its
 // province. Conquest needs a unit stronger than everything protecting the tile.
 
-import { distance, sameHex, within, key } from '../core/hex.js';
+import { compareHex, distance, sameHex, within, key } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS } from './constants.js';
 import { nextTier, priceOf, unitComponents, REBEL } from './tier.js';
@@ -90,12 +90,15 @@ function ensureActive(world, unit) {
  */
 export function canConquer(world, unit, to) {
   const u = info(world, unit);
-  if (territory.ownerAt(world, to) === u.side) throw new CommandError('NoMove');
   if (!territory.isLand(world, to)) throw new CommandError('Water');
   const province = territory.provinceOf(world, u.hex);
   if (!province) throw new CommandError('NotInProvince');
+  // Your own tiles can be taken back only when they are cut off from every base.
+  if (territory.ownerAt(world, to) === u.side && territory.provinceOf(world, to)) throw new CommandError('NoMove');
+  if (province.tiles.some((t) => sameHex(t, to))) throw new CommandError('NoMove');
   if (!province.tiles.some((t) => distance(t, to) <= u.attackRange)) throw new CommandError('TooFar');
-  if (u.tier === 'hero') return;
+  // Heroes ignore protection, and your own cut-off tiles have none against you.
+  if (u.tier === 'hero' || territory.ownerAt(world, to) === u.side) return;
   if (u.attack <= protectionAt(world, to)) throw new CommandError('Protected');
 }
 
@@ -108,13 +111,14 @@ export function checkMove(world, unit, to) {
   const u = ensureActive(world, unit);
   if (u.fixed) throw new CommandError('Fixed');
   if (sameHex(to, u.hex)) throw new CommandError('NoMove');
-  if (territory.ownerAt(world, to) !== u.side) {
+  const province = territory.provinceOf(world, u.hex);
+  if (!province) throw new CommandError('NotInProvince');
+  // A tile outside the unit's province is conquered, even one of its own side's that was cut off.
+  if (!province.tiles.some((t) => sameHex(t, to))) {
+    if (territory.ownerAt(world, to) === u.side && territory.provinceOf(world, to)) throw new CommandError('OtherProvince');
     canConquer(world, unit, to);
     return { u, kind: 'conquer' };
   }
-  const province = territory.provinceOf(world, u.hex);
-  if (!province) throw new CommandError('NotInProvince');
-  if (!province.tiles.some((t) => sameHex(t, to))) throw new CommandError('OtherProvince');
   const other = snapshot(world).find((o) => sameHex(o.hex, to) && o.entity !== unit);
   if (!other) return { u, kind: 'move' };
   const merged = nextTier(u.tier);
@@ -162,9 +166,15 @@ export function moveUnit(world, unit, to) {
   if (tile !== undefined) world.remove(tile, 'RebelBase');
   territory.setOwner(world, to, u.side);
   setPosition(world, unit, to);
-  // The loot goes into the attacker's province, which now holds the taken hex.
-  const province = territory.provinceOf(world, to);
-  if (loot > 0 && province) world.get(territory.baseAt(world, province.bases[0]), 'Base').coins += loot;
+  // The loot goes to the attacker's base nearest the destroyed one, ties to the first in hex order.
+  if (loot > 0) {
+    const nearest = world
+      .query('HexPos', 'Base', 'Side')
+      .filter((id) => world.get(id, 'Side').side === attacker)
+      .map((id) => ({ id, hex: world.get(id, 'HexPos').hex }))
+      .sort((a, b) => distance(a.hex, to) - distance(b.hex, to) || compareHex(a.hex, b.hex))[0];
+    if (nearest) world.get(nearest.id, 'Base').coins += loot;
+  }
   events.push({ type: 'Conquered', hex: to, from: fromOwner });
   return events;
 }

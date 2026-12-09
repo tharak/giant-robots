@@ -1,5 +1,6 @@
 // Territory: who holds each tile, and provinces. A province is connected tiles of one
-// owner that hold a base. A tile cut off from every base goes neutral. The base is a unit (tier
+// owner that hold a base. A tile cut off from every base keeps its owner, but is in no province,
+// so it earns nothing. The base is a unit (tier
 // 'base') with a Base component that holds the province's coins.
 
 import { compareHex, key, neighbors, toPixel, distance, sameHex } from '../core/hex.js';
@@ -101,17 +102,6 @@ export function basesPerFaction(world) {
     if (f !== null && f < FACTIONS) counts[f] += 1;
   }
   return counts;
-}
-
-/** Tiles that no longer belong to a province go neutral. */
-export function dissolveOrphans(world) {
-  for (let faction = 0; faction < FACTIONS; faction++) {
-    const kept = new Set();
-    for (const p of provinces(world, faction)) for (const t of p.tiles) kept.add(key(t));
-    for (const h of ownedBy(world, faction)) {
-      if (!kept.has(key(h))) setOwner(world, h, null);
-    }
-  }
 }
 
 /** The two most distant land regions to start from, plus a third far from both. */

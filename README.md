@@ -26,7 +26,7 @@ zooms.
 ## Rules in this version
 
 - **Provinces:** connected tiles of one owner that hold a base. Tiles cut off
-  from every base go neutral.
+  from every base stay yours but earn nothing.
 - **Income:** each turn a province earns a coin per tile and pays the upkeep
   of its units. Surplus is kept in its bases. If it can't pay, every unit in it
   rebels.

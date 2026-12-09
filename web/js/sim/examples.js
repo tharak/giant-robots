@@ -121,7 +121,7 @@ export const EXAMPLES = [
     id: 'province-needs-base',
     rule: 'Provinces',
     title: 'Land with no base is not a province',
-    expect: 'The three tiles have no base, so they go neutral at the start of your turn.',
+    expect: 'The three tiles have no base, so they are in no province. They stay yours, but earn nothing at the start of your turn.',
     setup(w) {
       for (const p of [[1, 1], [2, 1], [3, 1]]) own(w, p, 0);
     },
@@ -130,7 +130,8 @@ export const EXAMPLES = [
       return ['Your turn begins.'];
     },
     check(w) {
-      for (const p of [[1, 1], [2, 1], [3, 1]]) must(ownerOf(w, p) === null, `${p} should be neutral`);
+      for (const p of [[1, 1], [2, 1], [3, 1]]) must(ownerOf(w, p) === 0, `${p} should stay yours`);
+      must(territory.provinces(w, 0).length === 0, 'no base, no province');
     },
   },
   {
@@ -138,7 +139,7 @@ export const EXAMPLES = [
     rule: 'Provinces',
     title: 'Taking a bridge tile cuts off the tiles beyond it',
     expect:
-      'The rival knight takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base, so they go neutral. Your base keeps (1,3).',
+      'The rival knight takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base: they stay yours, but are in no province and earn nothing. Your base keeps (1,3).',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3]]) own(w, p, 0);
@@ -152,8 +153,9 @@ export const EXAMPLES = [
     },
     check(w) {
       must(ownerOf(w, [2, 3]) === 1, 'the rival holds the bridge');
-      must(ownerOf(w, [3, 3]) === null, '(3,3) should be cut off and neutral');
-      must(ownerOf(w, [4, 3]) === null, '(4,3) should be cut off and neutral');
+      must(ownerOf(w, [3, 3]) === 0 && ownerOf(w, [4, 3]) === 0, 'the cut-off tiles stay yours');
+      must(territory.provinceOf(w, H([3, 3])) === null, '(3,3) should be in no province');
+      must(territory.provinceOf(w, H([1, 3])).tiles.length === 1, 'your province is only the base tile');
       must(ownerOf(w, [1, 3]) === 0, 'your base keeps its tile');
     },
   },

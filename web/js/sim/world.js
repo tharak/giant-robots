@@ -51,7 +51,6 @@ export function applyCommand(world, cmd) {
       throw new CommandError('NoSuchCommand');
   }
   world.resource('EventLog').push(...events);
-  territory.dissolveOrphans(world);
   return events;
 }
 

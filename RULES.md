@@ -42,8 +42,10 @@ not a faction. They have no bases, no turn, and no regard.
 
 - A **province** is a group of connected tiles held by one faction that
   contains at least one base.
-- A tile that is part of no province goes neutral. This is checked after every
-  command, so taking a tile can cut off and neutralise the tiles beyond it.
+- A tile that is part of no province keeps its owner, but earns nothing: income
+  is paid per province. Taking a tile can cut off the tiles beyond it this way.
+  You can take a cut-off tile of your own back like any other, and it has no
+  protection against you; it rejoins a province once it touches one.
 
 ## Income, upkeep and rebellion
 
@@ -159,8 +161,9 @@ Moving onto a unit that isn't a valid merge is refused.
 - On a conquest, every unit on the hex is removed, and the attacker moves there.
   Taking a rival's unit costs regard (see Regard).
 - Taking a base destroys it. Its coins go to the attacker: they are added to the
-  attacker's province, in its first base. Tiles of the lost province cut off from
-  every other base go neutral.
+  attacker's base nearest the destroyed one (ties to the first in hex order).
+  Tiles of the lost province keep their owner, but are in no province and earn
+  nothing.
 - Conquering a neutral hex costs no regard.
 
 ## Regard
@@ -251,8 +254,6 @@ Resources hold the rest: `Rng` (a seeded Mulberry32), `Turn` (`side`, `round`),
 Every change goes through `applyCommand` in `sim/world.js`, which accepts `Move`,
 `Buy` and `EndTurn`. Each handler checks the rules before it changes anything, and
 throws `CommandError` to refuse. A refused command leaves the world as it was.
-After each command that succeeds, `dissolveOrphans` runs. This is how the
-province rule is enforced.
 
 - `Move` goes to `moveUnit` in `sim/rules.js`, which checks the unit is active
   (its faction's turn, not yet acted), then moves, merges or conquers.
@@ -269,8 +270,8 @@ province rule is enforced.
 
 `sim/territory.js`. `provinces` flood-fills a faction's owned hexes into connected
 groups and keeps the groups that contain a base. `provinceOf` finds the group that
-holds a hex. `dissolveOrphans` sets to neutral any owned hex outside every
-province. Nothing is cached: provinces are recomputed when asked, which is cheap
+holds a hex. An owned hex outside every province keeps its owner and earns
+nothing. Nothing is cached: provinces are recomputed when asked, which is cheap
 at 24 by 16.
 
 ### Income, upkeep and rebellion
@@ -321,7 +322,7 @@ villager on the first free land neighbour that isn't a base.
 - On a conquest `moveUnit` charges regard (below), removes every unit on the hex
   (a base emits `BaseDestroyed`, any other unit `Defeated`), removes any rebel
   base, sets the owner, and moves the unit there with `acted` set. A destroyed
-  base's coins are added to the first base of the attacker's province.
+  base's coins are added to the attacker's nearest base.
 
 ### Regard
 

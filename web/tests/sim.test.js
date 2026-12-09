@@ -466,3 +466,29 @@ test('taking a base destroys it, and the attacker moves onto its hex', () => {
   assert.equal(territory.ownerAt(world, target), 0);
   assert.equal(coins(world, home), 7, "the destroyed base's coins go to the attacker");
 });
+
+test('tiles cut off from every base keep their owner but earn nothing', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  owned(world, home, 0);
+  owned(world, next, 0);
+  economy.beginFaction(world, 0);
+  assert.equal(territory.ownerAt(world, home), 0, 'the tile stays yours');
+  assert.equal(territory.provinceOf(world, home), null, 'but it is in no province');
+});
+
+test("a destroyed base's coins go to the attacker's base nearest it", () => {
+  const world = emptyWorld();
+  const [home, target] = landPair(world);
+  base(world, home, 0, 0);
+  // A second base of the attacker, far away and on its own.
+  const far = within(target, 6).find((h) => distance(h, target) === 6 && isLand(world, h));
+  base(world, far, 0, 0);
+  base(world, target, 1, 9);
+  const from = landNeighbour(world, home, target, target);
+  owned(world, from, 0);
+  const attacker = unit(world, 0, from, 'pikeman');
+  applyCommand(world, { type: 'Move', unit: attacker, to: target });
+  assert.equal(coins(world, home), 9, 'the nearest base gets the loot');
+  assert.equal(coins(world, far), 0, 'the far base gets nothing');
+});

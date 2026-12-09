@@ -6,7 +6,7 @@ Cell legend, 4 characters per hex: owner (0, 1, 2, `.` neutral, `~` level -1, `f
 
 ## Provinces: Land with no base is not a province
 
-The three tiles have no base, so they go neutral at the start of your turn.
+The three tiles have no base, so they are in no province. They stay yours, but earn nothing at the start of your turn.
 
 **Before**
 
@@ -26,7 +26,7 @@ The three tiles have no base, so they go neutral at the start of your turn.
 
 ```
 .    .    .    .    .    .    .    .    .   
-  .    .    .    .    .    .    .    .    .   
+  .    0    0    0    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -36,7 +36,7 @@ The three tiles have no base, so they go neutral at the start of your turn.
 
 ## Provinces: Taking a bridge tile cuts off the tiles beyond it
 
-The rival knight takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base, so they go neutral. Your base keeps (1,3).
+The rival knight takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base: they stay yours, but are in no province and earn nothing. Your base keeps (1,3).
 
 **Before**
 
@@ -58,7 +58,7 @@ The rival knight takes (2,3), the bridge between your base and (3,3)-(4,3). Thos
 .    .    .    .    .    .    .    .    .   
   .    .    1B   .    .    .    .    .    .   
 .    .    1    .    .    .    .    .    .   
-  .    0B   1 1k .    .    .    .    .    .   
+  .    0B   1 1k 0    0    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -208,7 +208,7 @@ The villager on (5,3) has no province to belong to, so it turns rebel at the sta
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0B   0    .    .    . Rv .    .    .   
+  .    0B   0    .    .    0 Rv .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
@@ -238,7 +238,7 @@ The tower on (5,3) is removed and leaves a rebel base on its hex, with 0 coins.
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
-  .    0B   0    .    .    .R   .    .    .   
+  .    0B   0    .    .    0R   .    .    .   
 .    .    .    .    .    .    .    .    .   
   .    .    .    .    .    .    .    .    .   
 .    .    .    .    .    .    .    .    .   
