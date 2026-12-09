@@ -36,6 +36,11 @@ export function fromOffset(col, row) {
   return { q: col - (row - (row & 1)) / 2, r: row };
 }
 
+/** Converts to "odd-r" offset coordinates: the inverse of fromOffset. */
+export function toOffset(h) {
+  return { col: h.q + (h.r - (h.r & 1)) / 2, row: h.r };
+}
+
 /** Pixel centre of a hex with circumradius `size`. */
 export function toPixel(h, size) {
   return { x: SQRT3 * size * (h.q + h.r / 2), y: 1.5 * size * h.r };

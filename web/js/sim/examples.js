@@ -1,12 +1,6 @@
 // Sample maps: one small hand-built battlefield for each rule in RULES.md. Each example
-// sets up a few hexes, runs the rule, and checks the result. The maps are drawn as text
-// so they can be read without the game.
-//
-// Cell legend (4 characters per hex):
-//   1st: tile owner 0, 1, 2, or '.' for neutral land; '~' level -1, 'f' level 1
-//   2nd: 'B' base, 'R' rebel base, or ' '
-//   3rd: unit side 0, 1, 2, or 'R' for rebels, or ' ' for none
-//   4th: unit tier v villager, p pikeman, k knight, h hero, t tower, or ' '
+// sets up a few hexes, runs the rule, and checks the result. rules.html draws each one,
+// before and after, with the game's own map views.
 
 import { fromOffset, neighbors, sameHex } from '../core/hex.js';
 import { openWorld, applyCommand, outcome } from './world.js';
@@ -21,9 +15,6 @@ import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 export const SAMPLE_COLS = 9;
 export const SAMPLE_ROWS = 7;
 
-const TIER_GLYPH = { villager: 'v', pikeman: 'p', knight: 'k', hero: 'h', tower: 't' };
-/** The glyph of a tile that is not flat land: '~' for level -1, 'f' for level 1. */
-const LEVEL_GLYPH = { [WATER_LEVEL]: '~', [FOREST_LEVEL]: 'f' };
 
 /** A world of plain land, with no owners, bases or units. */
 export function blankWorld(seed = 1) {
@@ -86,28 +77,6 @@ function attempt(w, label, cmd) {
     if (e instanceof CommandError) return `${label}: refused (${e.code})`;
     throw e;
   }
-}
-
-/** Draws the map as text: one row per line, odd rows shifted right. */
-export function render(w) {
-  const lines = [];
-  for (let r = 0; r < SAMPLE_ROWS; r++) {
-    const cells = [];
-    for (let c = 0; c < SAMPLE_COLS; c++) {
-      const h = H([c, r]);
-      const tile = territory.tileEntity(w, h);
-      const level = w.get(tile, 'TileTerrain').level;
-      const owner = territory.ownerAt(w, h);
-      const first = level in LEVEL_GLYPH ? LEVEL_GLYPH[level] : owner === null ? '.' : String(owner);
-      const second = territory.isBase(w, h) ? 'B' : w.has(tile, 'RebelBase') ? 'R' : ' ';
-      const u = unitsAt(w, [c, r])[0];
-      const third = u ? (u.side === REBELS ? 'R' : String(u.side)) : ' ';
-      const fourth = u ? TIER_GLYPH[u.tier] : ' ';
-      cells.push(first + second + third + fourth);
-    }
-    lines.push(`${r % 2 ? '  ' : ''}${cells.join(' ')}`);
-  }
-  return lines.join('\n');
 }
 
 /**
@@ -922,13 +891,21 @@ export const EXAMPLES = [
   },
 ];
 
-/** Builds an example's map, runs it, and returns the text for printing or reporting. */
-export function runExample(example) {
+/** An example's map as set up, before its rule runs. */
+export function exampleWorld(example) {
   const w = blankWorld();
   example.setup(w);
   territory.assignBases(w);
-  const before = render(w);
-  const log = example.act ? example.act(w) : [];
-  const after = render(w);
-  return { world: w, before, after, log };
+  return w;
+}
+
+/**
+ * Builds an example's map twice: `before` as set up, and `world` after its rule runs, with the
+ * log lines the run wrote. Setting up is deterministic, so the two start the same.
+ */
+export function runExample(example) {
+  const before = exampleWorld(example);
+  const world = exampleWorld(example);
+  const log = example.act ? example.act(world) : [];
+  return { before, world, log };
 }

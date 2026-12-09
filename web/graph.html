@@ -28,7 +28,7 @@
 <header>
   <h1>Dominion Isles: how the modules, views, components and page elements connect</h1>
   <div class="key"><span class="import">module imports</span><span class="component">reads or writes a component</span><span class="element">looks up a page element</span></div>
-  <div>Generated from the source by web/tools/graph.mjs: 93 nodes, 256 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
+  <div>Generated from the source by web/tools/graph.mjs: 93 nodes, 255 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
 </header>
 <div class="wrap">
 <svg width="1560" height="1054" xmlns="http://www.w3.org/2000/svg">
@@ -80,6 +80,7 @@
 <path class="edge" data-from="m:app.js" data-to="d:restart" d="M220,80 C745,80 745,696 1270,696" stroke="#91db69" fill="none" marker-end="url(#element)"><title>m:app.js → d:restart</title></path>
 <path class="edge" data-from="m:ascii/render.js" data-to="m:ascii/view.js" d="M970,80 C1070,80 670,108 770,108" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:ascii/render.js → m:ascii/view.js</title></path>
 <path class="edge" data-from="m:ascii/view.js" data-to="m:sim/rules.js" d="M970,108 C1070,108 670,472 770,472" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:ascii/view.js → m:sim/rules.js</title></path>
+<path class="edge" data-from="m:ascii/view.js" data-to="m:core/hex.js" d="M970,108 C1070,108 670,136 770,136" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:ascii/view.js → m:core/hex.js</title></path>
 <path class="edge" data-from="m:ascii/view.js" data-to="m:map/mapgen.js" d="M970,108 C1070,108 670,220 770,220" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:ascii/view.js → m:map/mapgen.js</title></path>
 <path class="edge" data-from="m:ascii/view.js" data-to="c:HexPos" d="M970,108 C1030,108 960,248 1020,248" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:ascii/view.js → c:HexPos</title></path>
 <path class="edge" data-from="m:ascii/view.js" data-to="c:TileTerrain" d="M970,108 C1030,108 960,444 1020,444" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:ascii/view.js → c:TileTerrain</title></path>
@@ -162,8 +163,6 @@
 <path class="edge" data-from="m:sim/examples.js" data-to="m:sim/economy.js" d="M970,416 C1070,416 670,360 770,360" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/examples.js → m:sim/economy.js</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="m:sim/constants.js" d="M970,416 C1070,416 670,332 770,332" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/examples.js → m:sim/constants.js</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="m:map/mapgen.js" d="M970,416 C1070,416 670,220 770,220" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:sim/examples.js → m:map/mapgen.js</title></path>
-<path class="edge" data-from="m:sim/examples.js" data-to="c:TileTerrain" d="M970,416 C1030,416 960,444 1020,444" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/examples.js → c:TileTerrain</title></path>
-<path class="edge" data-from="m:sim/examples.js" data-to="c:RebelBase" d="M970,416 C1030,416 960,304 1020,304" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/examples.js → c:RebelBase</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="r:Turn" d="M970,416 C1030,416 960,472 1020,472" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/examples.js → r:Turn</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="r:Turn" d="M970,416 C1030,416 960,472 1020,472" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/examples.js → r:Turn</title></path>
 <path class="edge" data-from="m:sim/examples.js" data-to="r:Turn" d="M970,416 C1030,416 960,472 1020,472" stroke="#f9c22b" fill="none" marker-end="url(#component)"><title>m:sim/examples.js → r:Turn</title></path>
@@ -322,8 +321,8 @@
 <g class="node module" data-id="m:view/tiles.js"><rect x="520" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="308" fill="#c7dcd0">view/tiles.js</text><title>view/tiles.js: 1 in, 6 out</title></g>
 <g class="node module" data-id="m:view/unit.js"><rect x="520" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="528" y="336" fill="#c7dcd0">view/unit.js</text><title>view/unit.js: 1 in, 9 out</title></g>
 <g class="node module" data-id="m:ascii/render.js"><rect x="770" y="70" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="84" fill="#c7dcd0">ascii/render.js</text><title>ascii/render.js: 1 in, 1 out</title></g>
-<g class="node module" data-id="m:ascii/view.js"><rect x="770" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="112" fill="#c7dcd0">ascii/view.js</text><title>ascii/view.js: 2 in, 4 out</title></g>
-<g class="node module" data-id="m:core/hex.js"><rect x="770" y="126" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="140" fill="#c7dcd0">core/hex.js</text><title>core/hex.js: 16 in, 0 out</title></g>
+<g class="node module" data-id="m:ascii/view.js"><rect x="770" y="98" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="112" fill="#c7dcd0">ascii/view.js</text><title>ascii/view.js: 2 in, 5 out</title></g>
+<g class="node module" data-id="m:core/hex.js"><rect x="770" y="126" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="140" fill="#c7dcd0">core/hex.js</text><title>core/hex.js: 17 in, 0 out</title></g>
 <g class="node module" data-id="m:core/rng.js"><rect x="770" y="154" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="168" fill="#c7dcd0">core/rng.js</text><title>core/rng.js: 2 in, 0 out</title></g>
 <g class="node module" data-id="m:ecs/world.js"><rect x="770" y="182" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="196" fill="#c7dcd0">ecs/world.js</text><title>ecs/world.js: 1 in, 0 out</title></g>
 <g class="node module" data-id="m:map/mapgen.js"><rect x="770" y="210" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="224" fill="#c7dcd0">map/mapgen.js</text><title>map/mapgen.js: 7 in, 2 out</title></g>
@@ -333,7 +332,7 @@
 <g class="node module" data-id="m:sim/constants.js"><rect x="770" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="336" fill="#c7dcd0">sim/constants.js</text><title>sim/constants.js: 15 in, 0 out</title></g>
 <g class="node module" data-id="m:sim/economy.js"><rect x="770" y="350" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="364" fill="#c7dcd0">sim/economy.js</text><title>sim/economy.js: 6 in, 10 out</title></g>
 <g class="node module" data-id="m:sim/errors.js"><rect x="770" y="378" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="392" fill="#c7dcd0">sim/errors.js</text><title>sim/errors.js: 5 in, 0 out</title></g>
-<g class="node module" data-id="m:sim/examples.js"><rect x="770" y="406" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="420" fill="#c7dcd0">sim/examples.js</text><title>sim/examples.js: 0 in, 13 out</title></g>
+<g class="node module" data-id="m:sim/examples.js"><rect x="770" y="406" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="420" fill="#c7dcd0">sim/examples.js</text><title>sim/examples.js: 0 in, 11 out</title></g>
 <g class="node module" data-id="m:sim/relations.js"><rect x="770" y="434" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="448" fill="#c7dcd0">sim/relations.js</text><title>sim/relations.js: 3 in, 3 out</title></g>
 <g class="node module" data-id="m:sim/rules.js"><rect x="770" y="462" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="476" fill="#c7dcd0">sim/rules.js</text><title>sim/rules.js: 10 in, 18 out</title></g>
 <g class="node module" data-id="m:sim/sample.js"><rect x="770" y="490" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="504" fill="#c7dcd0">sim/sample.js</text><title>sim/sample.js: 2 in, 7 out</title></g>
@@ -349,12 +348,12 @@
 <g class="node component" data-id="c:Fixed"><rect x="1020" y="210" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="224" fill="#c7dcd0">Fixed</text><title>Fixed: 1 in, 0 out</title></g>
 <g class="node component" data-id="c:HexPos"><rect x="1020" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="252" fill="#c7dcd0">HexPos</text><title>HexPos: 13 in, 0 out</title></g>
 <g class="node component" data-id="c:Owner"><rect x="1020" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="280" fill="#c7dcd0">Owner</text><title>Owner: 4 in, 0 out</title></g>
-<g class="node component" data-id="c:RebelBase"><rect x="1020" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="308" fill="#c7dcd0">RebelBase</text><title>RebelBase: 5 in, 0 out</title></g>
+<g class="node component" data-id="c:RebelBase"><rect x="1020" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="308" fill="#c7dcd0">RebelBase</text><title>RebelBase: 4 in, 0 out</title></g>
 <g class="node resource" data-id="r:Relations"><rect x="1020" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="336" fill="#c7dcd0">Relations (resource)</text><title>Relations (resource): 3 in, 0 out</title></g>
 <g class="node resource" data-id="r:Rng"><rect x="1020" y="350" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="364" fill="#c7dcd0">Rng (resource)</text><title>Rng (resource): 2 in, 0 out</title></g>
 <g class="node component" data-id="c:Side"><rect x="1020" y="378" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="392" fill="#c7dcd0">Side</text><title>Side: 4 in, 0 out</title></g>
 <g class="node resource" data-id="r:TileIndex"><rect x="1020" y="406" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="420" fill="#c7dcd0">TileIndex (resource)</text><title>TileIndex (resource): 2 in, 0 out</title></g>
-<g class="node component" data-id="c:TileTerrain"><rect x="1020" y="434" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="448" fill="#c7dcd0">TileTerrain</text><title>TileTerrain: 7 in, 0 out</title></g>
+<g class="node component" data-id="c:TileTerrain"><rect x="1020" y="434" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="448" fill="#c7dcd0">TileTerrain</text><title>TileTerrain: 6 in, 0 out</title></g>
 <g class="node resource" data-id="r:Turn"><rect x="1020" y="462" width="200" height="20" rx="3" fill="#323353" stroke="#fdcbb0"/><text x="1028" y="476" fill="#c7dcd0">Turn (resource)</text><title>Turn (resource): 16 in, 0 out</title></g>
 <g class="node component" data-id="c:Unit"><rect x="1020" y="490" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="504" fill="#c7dcd0">Unit</text><title>Unit: 1 in, 0 out</title></g>
 <g class="node component" data-id="c:Upkeep"><rect x="1020" y="518" width="200" height="20" rx="3" fill="#323353" stroke="#f9c22b"/><text x="1028" y="532" fill="#c7dcd0">Upkeep</text><title>Upkeep: 1 in, 0 out</title></g>

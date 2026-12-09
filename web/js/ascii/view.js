@@ -4,6 +4,7 @@
 // goes; the app draws the hexes.
 
 import { snapshot, defenceMap } from '../sim/rules.js';
+import { toOffset } from '../core/hex.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 
 /** The emoji for the ground at each level. */
@@ -71,7 +72,7 @@ export function emojiHexes(s, faction) {
 /** Places each cell on the odd-r grid: a row's hexes start at its column, odd rows shifted half a hex. */
 function layout(cells) {
   if (cells.length === 0) return { cells: [], cols: 0, rows: 0, odd: false };
-  const col = ({ h }) => h.q + (h.r - (h.r & 1)) / 2;
+  const col = ({ h }) => toOffset(h).col;
   const minC = Math.min(...cells.map(col));
   const maxC = Math.max(...cells.map(col));
   const minR = Math.min(...cells.map(({ h }) => h.r));
