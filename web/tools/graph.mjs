@@ -4,7 +4,7 @@
 //   - a module node for each file in web/js, with an arrow to each module it imports;
 //   - a component node for each ECS component and resource, with an arrow from each module that
 //     reads or writes it (gold);
-//   - an element node for each id in web/index.html, with an arrow from each module that looks
+//   - an element node for each id in web/game.html, with an arrow from each module that looks
 //     it up by id (blue).
 //
 // Columns run left to right from the entry point to the page: entry, game, views, sim, components,
@@ -79,7 +79,7 @@ for (const name of allComponents) addNode(`c:${name}`, name, COLUMN.component, '
 for (const name of resources) addNode(`r:${name}`, `${name} (resource)`, COLUMN.component, 'resource');
 
 // Elements on the page.
-const html = readFileSync(join(web, 'index.html'), 'utf8');
+const html = readFileSync(join(web, 'game.html'), 'utf8');
 const ids = new Set([...html.matchAll(/\sid="([\w-]+)"/g)].map((m) => m[1]));
 for (const id of ids) addNode(`d:${id}`, `#${id}`, COLUMN.page, 'element');
 

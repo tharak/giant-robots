@@ -15,8 +15,9 @@ node --test web/tests/                 # the rules and the game layer
 npx http-server web                    # or any static server, then open the page
 ```
 
-Opening `web/index.html` straight from disk also works in most browsers, but a
-local server avoids module-loading restrictions.
+`web/index.html` lists every page; the game is `web/game.html`. Opening a page
+straight from disk also works in most browsers, but a local server avoids
+module-loading restrictions.
 
 Controls: click a unit, then a lit hex to move, merge or conquer. Press 1 to 5
 to buy a unit or tower and click a ringed tile to place it. E ends the turn, Esc
@@ -66,7 +67,8 @@ politics, swamps and the campaign are not in this version yet.
 
 ## Layout
 
-- `web/index.html`, `web/style.css`, `web/js/app.js`: the page. Screens, input
+- `web/index.html`: the list of pages, and the main page.
+- `web/game.html`, `web/style.css`, `web/js/app.js`: the game page. Screens, input
   and the frame loop.
 - `web/js/core/`: hex maths (`hex.js`) and the seeded random numbers (`rng.js`).
 - `web/js/ecs/world.js`: the entity component system. Entities are numbers,

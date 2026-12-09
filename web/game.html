@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2e222f">
+  <title>Dominion Isles</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="ascii.css">
+</head>
+<body data-screen="sample">
+  <div id="app">
+    <main id="battle">
+      <div id="stage">
+        <canvas id="map" tabindex="0" aria-label="Dominion Isles battle map"></canvas>
+        <pre id="header" class="hud header"></pre>
+        <div id="buttons" class="hud buttons">
+          <button id="replay" type="button">Replay</button>
+          <button id="restart" type="button">Restart</button>
+        </div>
+        <div id="readouts" class="hud readouts">
+          <span id="coins" class="gold"></span>
+          <span id="upkeep" class="coral"></span>
+          <span id="next" class="leaf"></span>
+          <span id="short" class="red"></span>
+        </div>
+        <div id="buy" class="hud buy"></div>
+        <pre id="log" class="hud log"></pre>
+        <div id="build" class="hud build"></div>
+      </div>
+      <aside id="panel"><pre id="panel-text"></pre><div id="legend" class="legend" aria-label="Map legend"></div></aside>
+    </main>
+
+    <section id="sample" aria-label="Sample map, shown two ways">
+      <div id="sample-maps">
+        <div id="sample-stage"><canvas id="sample-map" class="sample-map" aria-label="Sample map"></canvas></div>
+        <div id="sample-side"><div id="ascii" class="ascii" role="img" aria-label="Emoji hex map of the sample"></div></div>
+      </div>
+      <div id="sample-bottom">
+        <div id="sample-legend" class="legend sample-legend" aria-label="Legend for the sample map"></div>
+        <pre id="sample-panel" class="sample-panel" aria-label="Sample map details"></pre>
+        <div id="ascii-legend" class="legend sample-legend" aria-label="Legend for the emoji map"></div>
+      </div>
+    </section>
+
+    <section id="menu" class="screen">
+      <pre id="menu-text"></pre>
+    </section>
+
+    <section id="over" class="card">
+      <h2 id="over-title"></h2>
+      <pre id="over-text"></pre>
+    </section>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
