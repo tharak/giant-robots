@@ -87,8 +87,7 @@ function ensureActive(world, unit) {
 
 /**
  * Throws unless `unit` may conquer `to`: the tile must be land, next to the unit's
- * province, and not protected by anything the unit can't beat. Heroes are the exception
- * and can take any tile next to their province.
+ * province, and not protected by anything the unit can't beat. There are no exceptions.
  */
 export function canConquer(world, unit, to) {
   const u = info(world, unit);
@@ -99,8 +98,8 @@ export function canConquer(world, unit, to) {
   if (territory.ownerAt(world, to) === u.side && territory.provinceOf(world, to)) throw new CommandError('NoMove');
   if (province.tiles.some((t) => sameHex(t, to))) throw new CommandError('NoMove');
   if (!province.tiles.some((t) => distance(t, to) <= u.attackRange)) throw new CommandError('TooFar');
-  // Heroes ignore protection, and your own cut-off tiles have none against you.
-  if (u.tier === 'hero' || territory.ownerAt(world, to) === u.side) return;
+  // Your own cut-off tiles have no protection against you.
+  if (territory.ownerAt(world, to) === u.side) return;
   if (u.attack <= protectionAt(world, to)) throw new CommandError('Protected');
 }
 

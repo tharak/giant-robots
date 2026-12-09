@@ -87,7 +87,7 @@ Rebels can't move onto a fenced hex, but one may already stand on it.
 
 Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
 no regard. A rebel base is a 0/1: it protects its own hex with 1, so only a unit with
-attack 2 or more (or a hero) can take it. Taking a tile with a rebel base removes the rebel base.
+attack 2 or more can take it. Taking a tile with a rebel base removes the rebel base.
 
 ## Units
 
@@ -95,8 +95,8 @@ attack 2 or more (or a hero) can take it. Taking a tile with a rebel base remove
 |-------|-------:|--------:|------:|-------:|-------------|----:|
 | Unit  |      1 |       1 |    10 |      2 | Unit 2/2    |   1 |
 | Unit  |      2 |       2 |    20 |      6 | Unit 3/3    |   2 |
-| Unit  |      3 |       3 |    40 |     18 | Unit 4/4    |   3 |
-| Unit  |      4 |       4 |    80 |     54 | (none)      |   4 |
+| Unit  |      3 |       3 |    40 |     18 | Unit 4/3    |   3 |
+| Unit  |      4 |       3 |    80 |     54 | (none)      |   4 |
 | Tower |      0 |       1 |    20 |      2 | (none)      |   5 |
 
 - **Attack** decides what a unit can conquer (see Conquest). **Defence** is what
@@ -160,7 +160,8 @@ Moving onto a unit that isn't a valid merge is refused.
   defence of 1. A defending unit standing on the target itself counts. Neutral hexes have no protection.
 - A unit can conquer only if its attack is **greater than** the protection
   of the hex. Otherwise it is refused as Protected.
-- **Heroes ignore protection** and can take any hex next to their province.
+- There are no exceptions: the hero is a 4/3, so its attack of 4 beats any
+  protection up to 3, a hero's included.
 - On a conquest, every unit on the hex is removed, and the attacker moves there.
   Taking a rival's unit costs regard (see Regard).
 - Taking a base destroys it. Its coins go to the attacker: they are added to the
@@ -319,8 +320,8 @@ villager on the first free land neighbour that isn't a base.
   bought unit starts with `acted` false. A merge keeps the occupant's `acted`.
 - `canConquer` checks, in order: the hex is not already yours (`NoMove`), it is
   land (`Water`), the unit is in a province (`NotInProvince`), and the hex is next
-  to a tile of that province (`TooFar`). Heroes return here. Anything else must
-  have attack greater than `protectionAt` (`Protected`).
+  to a tile of that province (`TooFar`). Then the unit must have attack greater
+  than `protectionAt` (`Protected`), unless the hex is its own cut-off tile.
 - `protectionAt` is the largest defence among the hex owner's units (the base
   included) whose defence range covers the hex.
 - `moveUnit` asks `checkMove`, which changes nothing and says whether the move is

@@ -18,7 +18,7 @@ export const TIERS = {
   villager: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', fixed: false },
   pikeman: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', fixed: false },
   knight: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', fixed: false },
-  hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 4, defenseRange: 1, price: 80, upkeep: 54, next: null, fixed: false },
+  hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 80, upkeep: 54, next: null, fixed: false },
   tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, fixed: true },
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.

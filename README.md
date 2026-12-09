@@ -40,7 +40,7 @@ zooms. V shows the sample map.
   once per round.
 - **Towers:** a fixed building (key 5, costs 20, upkeep 2, 0 attack, 1 defence). It
   defends the tile it stands on and the tiles beside it, and never moves or merges.
-- **Units:** every unit has an attack and a defence, 1/1 up to 4/4 (keys 1 to 4). Press a
+- **Units:** every unit has an attack and a defence, 1/1 up to 4/3 (keys 1 to 4). Press a
   number to buy a unit; it is held on the cursor and the tiles it can go on are
   ringed. A click places it, and right click or Esc cancels. A bought unit can
   act in the round it is bought.
@@ -49,7 +49,7 @@ zooms. V shows the sample map.
   next to its province.
 - **Protection:** a unit or base protects the tiles beside it that belong to
   the same owner. A tile can be taken only by a unit stronger than everything
-  protecting it. Heroes can take any tile next to their province.
+  protecting it. The hero is a 4/3, so it can take a tile a hero guards.
 - **Winning:** take every rival base. You lose when you have none. Past 40
   rounds it is a draw.
 - **Undo and replay:** every command by every faction is recorded. Right click takes

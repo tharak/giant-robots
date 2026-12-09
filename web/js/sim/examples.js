@@ -584,10 +584,10 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'hero-ignores-protection',
+    id: 'hero-beats-hero',
     rule: 'Conquest and protection',
-    title: 'A hero ignores protection',
-    expect: 'The rival hero on (3,3) gives protection 4. Your hero still takes the tile, and the rival hero dies.',
+    title: 'A hero (4/3) beats a hero',
+    expect: 'The rival hero on (3,3) is a 4/3, so it gives protection 3. Your hero attacks for 4, which is greater, so it takes the tile and the rival hero dies.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);

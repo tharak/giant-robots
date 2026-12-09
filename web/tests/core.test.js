@@ -82,12 +82,13 @@ test('a map is an island with land inside', () => {
   assert.ok(m.tiles.some((t) => t.level === WATER_LEVEL));
 });
 
-test('each unit step has more attack and defence, and costs more', () => {
+test('each unit step has more attack, no less defence, and costs more', () => {
+  // The hero is a 4/3: its defence stays at the knight's, so a hero can take a hero's tile.
   for (let i = 1; i < LADDER.length; i++) {
     const lo = LADDER[i - 1];
     const hi = LADDER[i];
     assert.ok(attackOf(hi) > attackOf(lo));
-    assert.ok(defenseOf(hi) > defenseOf(lo));
+    assert.ok(defenseOf(hi) >= defenseOf(lo));
     assert.ok(priceOf(hi) > priceOf(lo));
     assert.ok(upkeepOf(hi) > upkeepOf(lo));
   }
@@ -109,7 +110,7 @@ test('merging stops at the hero', () => {
   assert.equal(nextTier('hero'), null);
   assert.deepEqual([TIERS.villager.attack, TIERS.villager.defense], [1, 1]);
   assert.deepEqual([TIERS.pikeman.attack, TIERS.pikeman.defense], [2, 2]);
-  assert.deepEqual([TIERS.hero.attack, TIERS.hero.defense], [4, 4]);
+  assert.deepEqual([TIERS.hero.attack, TIERS.hero.defense], [4, 3]);
 });
 
 test('a world keeps components per entity and queries in creation order', () => {
