@@ -8,7 +8,7 @@ import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/te
 import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
-import { asciiMap } from './ascii/view.js';
+import { emojiHexes, KEY } from './ascii/view.js';
 import { sampleSession } from './game/sample.js';
 import { SAMPLE_FACTION } from './sim/sample.js';
 import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
@@ -123,15 +123,40 @@ function render() {
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
 }
 
-/** The emoji view of the sample world, redrawn only when its text changes. */
+/** The emoji view of the sample world: a hex map with an emoji in each hex. Redrawn only when it changes. */
 const sample = sampleSession();
 const sampleCanvas = el('sample-map');
-let asciiText = '';
+const HEX_W = 30; // px across a hex, flat side to flat side
+const HEX_H = HEX_W * 2 / Math.sqrt(3); // px from peak to peak
+let asciiShape = '';
 function renderAscii() {
-  const text = asciiMap(sample, SAMPLE_FACTION);
-  if (text === asciiText) return;
-  asciiText = text;
-  el('ascii').textContent = text;
+  const map = emojiHexes(sample, SAMPLE_FACTION);
+  const shape = JSON.stringify(map);
+  if (shape === asciiShape) return;
+  asciiShape = shape;
+  const root = el('ascii');
+  root.replaceChildren();
+  const inner = document.createElement('div');
+  inner.className = 'hexmap';
+  const rowStep = HEX_H * 0.75;
+  inner.style.width = `${map.cols * HEX_W + (map.odd ? HEX_W / 2 : 0)}px`;
+  inner.style.height = `${(map.rows - 1) * rowStep + HEX_H}px`;
+  for (const c of map.cells) {
+    const hex = document.createElement('div');
+    hex.className = 'hex';
+    hex.style.left = `${c.col * HEX_W + (c.odd ? HEX_W / 2 : 0)}px`;
+    hex.style.top = `${c.row * rowStep}px`;
+    hex.style.width = `${HEX_W}px`;
+    hex.style.height = `${HEX_H}px`;
+    const face = document.createElement('span');
+    face.textContent = c.emoji;
+    hex.append(face);
+    inner.append(hex);
+  }
+  const key = document.createElement('div');
+  key.className = 'ascii-key';
+  key.textContent = KEY.join('\n');
+  root.append(inner, key);
 }
 
 /** The side panel of the sample: everything about the hovered hex, or the overview. Redrawn only when it changes. */

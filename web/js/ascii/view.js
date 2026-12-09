@@ -1,6 +1,7 @@
-// The emoji view: the model as emoji, one emoji per hex. It reads the world only, so it shows
-// whatever the model holds at the time. It draws one faction: that faction's base, its units by
-// kind, and the terrain under them. Every emoji is two columns wide, so each hex takes two columns.
+// The emoji view: the model as a hex map, one emoji in the middle of each hex. It reads the world
+// only, so it shows whatever the model holds at the time. It draws one faction: that faction's
+// base, its units by kind, and the terrain under them. This module works out where each emoji
+// goes; the app draws the hexes.
 
 import { snapshot } from '../sim/rules.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
@@ -22,11 +23,15 @@ const UNIT = {
 /** The emoji for a hex with nothing known about it. */
 const UNKNOWN = '❓';
 
-/** The emoji text of the map for `faction` in the session `s`, with a key under it. */
-export function asciiMap(s, faction) {
+/**
+ * The hex map for `faction` in the session `s`. Each cell is { col, row, odd, emoji }: `col` and
+ * `row` count from the top left of the map, and `odd` says the row is shifted half a hex (odd-r).
+ * `key` lists the emoji that stand for each kind of hex.
+ */
+export function emojiHexes(s, faction) {
   const world = s.world;
   const cells = new Map();
-  const put = (h, ch) => cells.set(`${h.q},${h.r}`, { h, ch });
+  const put = (h, emoji) => cells.set(`${h.q},${h.r}`, { h, emoji });
   for (const id of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(id, 'HexPos').hex;
     put(h, TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN);
@@ -37,32 +42,26 @@ export function asciiMap(s, faction) {
   for (const u of snapshot(world)) {
     if (u.side === faction) put(u.hex, UNIT[u.tier] ?? UNKNOWN);
   }
-  const key = [Object.values(UNIT).join(' '), Object.values(TERRAIN).join(' ')];
-  return render([...cells.values()]) + '\n\n' + key.join('\n');
+  return layout([...cells.values()]);
 }
 
-/** Lays the cells out as odd-r hex rows: each row starts at its column, odd rows shifted half a hex. */
-function render(cells) {
-  if (cells.length === 0) return '';
+/** The emoji of the key, under the map: the base and the units, then the ground. */
+export const KEY = [Object.values(UNIT).join(' '), Object.values(TERRAIN).join(' ')];
+
+/** Places each cell on the odd-r grid: a row's hexes start at its column, odd rows shifted half a hex. */
+function layout(cells) {
+  if (cells.length === 0) return { cells: [], cols: 0, rows: 0, odd: false };
   const col = ({ h }) => h.q + (h.r - (h.r & 1)) / 2;
   const minC = Math.min(...cells.map(col));
+  const maxC = Math.max(...cells.map(col));
   const minR = Math.min(...cells.map(({ h }) => h.r));
   const maxR = Math.max(...cells.map(({ h }) => h.r));
-  const lines = [];
-  // The canvas has y pointing up, so the highest row is printed first to match it.
-  for (let r = maxR; r >= minR; r--) {
-    const row = cells.filter(({ h }) => h.r === r).sort((a, b) => col(a) - col(b));
-    let line = r & 1 ? ' ' : '';
-    let at = minC;
-    for (const cell of row) {
-      while (at < col(cell)) {
-        line += '  ';
-        at++;
-      }
-      line += cell.ch;
-      at++;
-    }
-    lines.push(line.trimEnd());
-  }
-  return lines.join('\n');
+  // The canvas has y pointing up, so the highest row is drawn first to match it.
+  const out = cells.map(({ h, emoji }) => ({
+    col: col({ h }) - minC,
+    row: maxR - h.r,
+    odd: (h.r & 1) === 1,
+    emoji,
+  }));
+  return { cells: out, cols: maxC - minC + 1, rows: maxR - minR + 1, odd: out.some((c) => c.odd) };
 }
