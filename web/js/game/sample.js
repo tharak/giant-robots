@@ -1,4 +1,4 @@
-// The sample map as the views are fed it. The canvas and the ASCII view both get this one
+// The sample map as the views are fed it. The canvas and the emoji view both get this one
 // session, so they show the same state.
 
 import { sampleWorld } from '../sim/sample.js';

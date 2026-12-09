@@ -1,37 +1,44 @@
-// The ASCII view: the model as text, one character per hex. It reads the world only, so it shows
+// The emoji view: the model as emoji, one emoji per hex. It reads the world only, so it shows
 // whatever the model holds at the time. It draws one faction: that faction's base, its units by
-// key (1 to 4 for the unit tiers, 5 for the tower), and the terrain under them.
+// kind, and the terrain under them. Every emoji is two columns wide, so each hex takes two columns.
 
 import { snapshot } from '../sim/rules.js';
-import { ALL_TIERS } from '../sim/tier.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 
-/** The character for the ground at each level. */
-const TERRAIN = { [WATER_LEVEL]: '~', [LAND_LEVEL]: '.', [FOREST_LEVEL]: '^' };
+/** The emoji for the ground at each level. */
+const TERRAIN = { [WATER_LEVEL]: '🌊', [LAND_LEVEL]: '🟩', [FOREST_LEVEL]: '🌲' };
 
-/** The text of the map for `faction` in the session `s`, with a key line under it. */
+/** The emoji for each kind of unit, and for the base. */
+const UNIT = {
+  base: '🏰',
+  villager: '🧑',
+  pikeman: '🔱',
+  knight: '🐴',
+  hero: '🦸',
+  tower: '🗼',
+  archer: '🏹',
+};
+
+/** The emoji for a hex with nothing known about it. */
+const UNKNOWN = '❓';
+
+/** The emoji text of the map for `faction` in the session `s`, with a key under it. */
 export function asciiMap(s, faction) {
   const world = s.world;
   const cells = new Map();
   const put = (h, ch) => cells.set(`${h.q},${h.r}`, { h, ch });
   for (const id of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(id, 'HexPos').hex;
-    put(h, TERRAIN[world.get(id, 'TileTerrain').level] ?? '?');
+    put(h, TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN);
   }
   for (const id of world.query('HexPos', 'Town', 'Owner')) {
-    if (world.get(id, 'Owner').owner === faction) put(world.get(id, 'HexPos').hex, 'B');
+    if (world.get(id, 'Owner').owner === faction) put(world.get(id, 'HexPos').hex, UNIT.base);
   }
   for (const u of snapshot(world)) {
-    if (u.side === faction) put(u.hex, unitChar(u.tier));
+    if (u.side === faction) put(u.hex, UNIT[u.tier] ?? UNKNOWN);
   }
-  return render([...cells.values()]) + '\n\nB base  1-4 units (key)  ~ water  . land  ^ forest';
-}
-
-/** A unit's character: B for the base, its buy key for a bought unit, else the first letter of its tier. */
-function unitChar(tier) {
-  if (tier === 'base') return 'B';
-  const key = ALL_TIERS.indexOf(tier);
-  return key >= 0 ? String(key + 1) : tier[0].toUpperCase();
+  const key = [Object.values(UNIT).join(' '), Object.values(TERRAIN).join(' ')];
+  return render([...cells.values()]) + '\n\n' + key.join('\n');
 }
 
 /** Lays the cells out as odd-r hex rows: each row starts at its column, odd rows shifted half a hex. */
@@ -52,7 +59,7 @@ function render(cells) {
         line += '  ';
         at++;
       }
-      line += cell.ch + ' ';
+      line += cell.ch;
       at++;
     }
     lines.push(line.trimEnd());

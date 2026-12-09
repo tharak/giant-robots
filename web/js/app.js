@@ -123,7 +123,7 @@ function render() {
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
 }
 
-/** The ASCII view of the sample world, redrawn only when its text changes. */
+/** The emoji view of the sample world, redrawn only when its text changes. */
 const sample = sampleSession();
 const sampleCanvas = el('sample-map');
 let asciiText = '';
