@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dominion Isles: hex view, two ways</title>
+<title>Dominion Isles: hex view, every unit</title>
 <style>
   body { margin: 0; background: #2e222f; color: #c7dcd0; font: 13px system-ui, sans-serif; }
   header { padding: 10px 16px; background: #323353; }
@@ -38,10 +38,11 @@
   .link-view { stroke: #8ff8e2; }
   .link-map { stroke: #91db69; }
   .link-ui { stroke: #f68181; }
-  .hexview-row { display: flex; justify-content: center; }
-  .hexview-children { display: flex; justify-content: center; gap: 160px; margin-top: 120px; }
-  .hexview-children .card { width: 260px; }
-  .hexview-parent { width: 340px; }
+  .blocks { display: flex; flex-wrap: wrap; justify-content: center; gap: 56px 48px; }
+  .block { display: flex; flex-direction: column; align-items: center; width: 460px; }
+  .block .hexview-children { display: flex; justify-content: center; gap: 24px; margin-top: 56px; }
+  .block .hexview-children .card { width: 200px; }
+  .hexview-parent { width: 300px; }
   .box { position: relative; height: 96px; margin: 8px auto; }
   .hexmap { position: relative; }
   .hex { position: absolute; background: #484a77; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
@@ -54,15 +55,11 @@
 </head>
 <body>
 <header>
-  <h1>Dominion Isles: the hex view, two ways</h1>
-  <p>One hex, from one world. The parent is the hex view; the children draw that hex the way the two sample maps do.</p>
+  <h1>Dominion Isles: the hex view, for every unit</h1>
+  <p>Each unit on its own hex. The parent is the hex view; the children draw that hex the way the two sample maps do.</p>
 </header>
 <div class="board" id="board">
-  <div class="hexview-row"><div class="card view hexview-parent" id="parent"><h3>hexView</h3><p class="note">reads HexPos, TileTerrain, Owner, Unit, Side, Acted</p><pre id="parent-text"></pre></div></div>
-  <div class="hexview-children">
-    <div class="card view" id="child-canvas"><h3>child: canvas hex (like map 1)</h3><p class="note">drawn by views tiles.js and unit.js on the canvas</p><canvas id="canvas-hex" class="view" style="height:150px"></canvas></div>
-    <div class="card view" id="child-emoji"><h3>child: emoji hex (like map 2)</h3><p class="note">drawn by js/ascii/render.js, one emoji hex</p><div class="box" id="emoji-hex"></div></div>
-  </div>
+  <div class="blocks" id="blocks"></div>
   <svg id="links"></svg>
 </div>
 <script type="module">
@@ -71,30 +68,30 @@
   import * as territory from './js/sim/territory.js';
   import * as view from './js/view/index.js';
   import { hexDetails } from './js/game/text.js';
-  import { camera } from './js/game/geometry.js';
+  import { camera, worldPos } from './js/game/geometry.js';
   import { mapSize } from './js/game/session.js';
   import * as c from './js/game/colours.js';
   import { css } from './js/game/colours.js';
   import { emojiHexes } from './js/ascii/view.js';
   import { hexElement } from './js/ascii/render.js';
-  import { worldPos } from './js/game/geometry.js';
 
   const $ = (id) => document.getElementById(id);
 
-  // One hex of forest, owned by the player, with a pikeman (2/2) on it: the same ground and stack the sample maps show.
-  const hex = { q: 0, r: 0 };
-  const world = openWorld([{ hex, biome: 'plains', level: 1, region: 0 }], 1);
-  territory.setOwner(world, hex, 0);
-  spawnUnit(world, 0, hex, 'pikeman', false);
+  // Every unit the game has, and the base. Each gets its own hex: forest, owned by the player.
+  const TIERS = ['villager', 'pikeman', 'knight', 'hero', 'archer', 'tower', 'base'];
 
-  // The session the views read, as the sample screen has one.
-  const s = { world, placing: null, selected: null, town: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: worldPos(hex) };
+  /** One hex of forest owned by the player, with one unit of `tier` on it, and the session the views read. */
+  function oneHex(tier) {
+    const hex = { q: 0, r: 0 };
+    const world = openWorld([{ hex, biome: 'plains', level: 1, region: 0 }], 1);
+    territory.setOwner(world, hex, 0);
+    spawnUnit(world, 0, hex, tier, false);
+    const session = { world, placing: null, selected: null, town: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: worldPos(hex) };
+    return { hex, world, session };
+  }
 
-  // The parent: the hex's own data, from the same world.
-  $('parent-text').textContent = hexDetails(world, hex);
-
-  // Child 1: the canvas view of the hex, drawn by the same views as the sample map.
-  function drawCanvasHex(canvas) {
+  /** The canvas view of the hex: the same views as the sample map, drawn on a canvas that fits the hex. */
+  function drawCanvasHex(canvas, { world, session }) {
     const dpr = window.devicePixelRatio || 1;
     const W = canvas.clientWidth;
     const H = canvas.clientHeight;
@@ -106,22 +103,39 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const size = mapSize(world);
     const scale = Math.max(size.w / W, size.h / H);
-    const cam = camera(s.mapCenter, scale, W, H);
+    const cam = camera(session.mapCenter, scale, W, H);
     const a = dpr / scale;
-    ctx.setTransform(a, 0, 0, -a, dpr * (W / 2 - s.mapCenter.x / scale), dpr * (H / 2 + s.mapCenter.y / scale));
+    ctx.setTransform(a, 0, 0, -a, dpr * (W / 2 - session.mapCenter.x / scale), dpr * (H / 2 + session.mapCenter.y / scale));
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    const frame = { ctx, s, world, cam };
+    const frame = { ctx, s: session, world, cam };
     view.drawTiles(frame);
     view.drawUnits(frame);
   }
-  drawCanvasHex($('canvas-hex'));
 
-  // Child 2: the emoji view of the same hex, from the same world.
-  const cell = emojiHexes({ world }, 0).cells[0];
-  $("emoji-hex").append(hexElement(cell, 80));
+  /** One block: the hexView for a unit, with its two children underneath. */
+  function block(tier) {
+    const one = oneHex(tier);
+    const wrap = document.createElement('div');
+    wrap.className = 'block';
+    wrap.innerHTML = `
+      <div class="card view hexview-parent"><h3>hexView: ${tier}</h3><p class="note">reads HexPos, TileTerrain, Owner, Unit, Side, Acted</p><pre></pre></div>
+      <div class="hexview-children">
+        <div class="card view child"><h3>canvas hex (like map 1)</h3><canvas class="view" style="height:150px"></canvas></div>
+        <div class="card view child"><h3>emoji hex (like map 2)</h3><div class="box" style="position:relative;height:96px"></div></div>
+      </div>`;
+    wrap.querySelector('pre').textContent = hexDetails(one.world, one.hex);
+    const cell = emojiHexes({ world: one.world }, 0).cells[0];
+    wrap.querySelector('.box').append(hexElement(cell, 80));
+    $('blocks').append(wrap);
+    return { wrap, one, canvas: wrap.querySelector('canvas') };
+  }
 
-  // Lines from the parent down to each child.
+  const blocks = TIERS.map(block);
+  const drawAll = () => blocks.forEach((b) => drawCanvasHex(b.canvas, b.one));
+  drawAll();
+
+  // Lines from each hexView down to its two children.
   function drawLinks() {
     const board = $('board');
     const svg = $('links');
@@ -129,23 +143,24 @@
     svg.setAttribute('width', board.scrollWidth);
     svg.setAttribute('height', board.scrollHeight);
     svg.replaceChildren();
-    const at = (el, side) => {
+    const at = (el, edge) => {
       const r = el.getBoundingClientRect();
-      const x = (r.left + r.right) / 2 - origin.left;
-      return { x, y: side === 'bottom' ? r.bottom - origin.top : r.top - origin.top };
+      return { x: (r.left + r.right) / 2 - origin.left + board.scrollLeft, y: (edge === 'bottom' ? r.bottom : r.top) - origin.top + board.scrollTop };
     };
-    const p = at($('parent'), 'bottom');
-    for (const child of [$('child-canvas'), $('child-emoji')]) {
-      const q = at(child, 'top');
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      const mid = (p.y + q.y) / 2;
-      path.setAttribute('d', `M${p.x},${p.y} C${p.x},${mid} ${q.x},${mid} ${q.x},${q.y}`);
-      svg.append(path);
+    for (const { wrap } of blocks) {
+      const p = at(wrap.querySelector('.hexview-parent'), 'bottom');
+      for (const child of wrap.querySelectorAll('.child')) {
+        const q = at(child, 'top');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const mid = (p.y + q.y) / 2;
+        path.setAttribute('d', `M${p.x},${p.y} C${p.x},${mid} ${q.x},${mid} ${q.x},${q.y}`);
+        svg.append(path);
+      }
     }
   }
   drawLinks();
   window.addEventListener('resize', () => {
-    drawCanvasHex($('canvas-hex'));
+    drawAll();
     drawLinks();
   });
 </script>
