@@ -48,7 +48,7 @@ const UNKNOWN = '❓';
  * The hex map for `faction` in the session `s`. Each cell is { h, col, row, odd, emoji, attack, defense }: `h` is
  * its hex, and `col` and
  * `row` count from the top left of the map, and `odd` says the row is shifted half a hex (odd-r).
- * `key` lists the emoji that stand for each kind of hex.
+ * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction) {
   const world = s.world;
@@ -71,13 +71,6 @@ export function emojiHexes(s, faction) {
   }
   return layout([...cells.values()]);
 }
-
-/** The emoji of the key, under the map: the base and the units, the water and the mountains, then the stack. */
-export const KEY = [
-  Object.values(UNIT).join(' '),
-  [TERRAIN[WATER_LEVEL], TERRAIN[FOREST_LEVEL]].join(' '),
-  [STAT.attack, STAT.defense].join(' '),
-];
 
 /** Places each cell on the odd-r grid: a row's hexes start at its column, odd rows shifted half a hex. */
 function layout(cells) {

@@ -2,11 +2,10 @@
 // The module works out nothing: it takes the hex map from view.js and draws it at the hex width
 // it is given. A hover hook, if one is given, is called with the hex under the pointer.
 
-import { KEY, STAT, EMOJI_LEGEND } from './view.js';
+import { STAT, EMOJI_LEGEND } from './view.js';
 
 /**
- * Fills `root` with the hex map `map` (from emojiHexes) at `hexWidth` px per hex, with the key
- * under it. `hooks` may give `onEnter(hex)` and `onLeave()` for the pointer.
+ * Fills `root` with the hex map `map` (from emojiHexes) at `hexWidth` px per hex. `hooks` may give `onEnter(hex)` and `onLeave()` for the pointer.
  */
 export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const W = hexWidth;
@@ -25,10 +24,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     inner.append(hex);
   }
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
-  const key = document.createElement('div');
-  key.className = 'ascii-key';
-  key.textContent = KEY.join('\n');
-  root.append(inner, key);
+  root.append(inner);
 }
 
 /**
