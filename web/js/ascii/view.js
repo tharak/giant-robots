@@ -25,6 +25,22 @@ const UNIT = {
 /** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */
 export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' };
 
+/** What each emoji of the emoji map stands for, for its legend: the emoji and a label. */
+export const EMOJI_LEGEND = [
+  { emoji: UNIT.base, label: 'Base' },
+  { emoji: UNIT.villager, label: 'Villager' },
+  { emoji: UNIT.pikeman, label: 'Pikeman' },
+  { emoji: UNIT.knight, label: 'Knight' },
+  { emoji: UNIT.hero, label: 'Hero' },
+  { emoji: UNIT.tower, label: 'Tower' },
+  { emoji: UNIT.archer, label: 'Archer' },
+  { emoji: TERRAIN[WATER_LEVEL], label: 'Water (level -1)' },
+  { emoji: TERRAIN[FOREST_LEVEL], label: 'Mountain (level 1)' },
+  { emoji: '', label: 'Land (level 0): no emoji' },
+  { emoji: STAT.attack, label: 'Attack: one dagger for each point' },
+  { emoji: STAT.defense, label: 'Defence: one shield for each point' },
+];
+
 /** The emoji for a hex with nothing known about it. */
 const UNKNOWN = '❓';
 

@@ -8,7 +8,7 @@ import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/te
 import { renderBuy } from './game/buy.js';
 import { drawMap } from './game/draw.js';
 import { renderLegend } from './game/legend.js';
-import { emojiHexes, KEY, STAT } from './ascii/view.js';
+import { emojiHexes, KEY, STAT, EMOJI_LEGEND } from './ascii/view.js';
 import { sampleSession } from './game/sample.js';
 import { SAMPLE_FACTION } from './sim/sample.js';
 import { hexAtScreen, camera, BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
@@ -34,6 +34,24 @@ import { sameHex } from './core/hex.js';
 const el = (id) => document.getElementById(id);
 const canvas = el('map');
 renderLegend(el('legend'));
+renderLegend(el('sample-legend'));
+
+/** The legend of the emoji map: each emoji and what it stands for. Drawn once. */
+function renderEmojiLegend(root) {
+  root.replaceChildren();
+  for (const { emoji, label } of EMOJI_LEGEND) {
+    const line = document.createElement('div');
+    line.className = 'legend-row';
+    const mark = document.createElement('span');
+    mark.className = 'legend-emoji';
+    mark.textContent = emoji;
+    const text = document.createElement('span');
+    text.textContent = label;
+    line.append(mark, text);
+    root.append(line);
+  }
+}
+renderEmojiLegend(el('ascii-legend'));
 
 /** The seed of the next map to play. */
 let seed = STARTER_SEED;

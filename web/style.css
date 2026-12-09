@@ -51,13 +51,14 @@ body[data-screen="sample"] #sample { display: flex; }
 #sample-stage { position: relative; flex: 1; min-width: 0; }
 #sample-side { flex: 1; min-width: 0; overflow: auto; background: var(--night); }
 .sample-panel {
-  flex: none;
-  height: 30%;
-  min-height: 120px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: auto;
   margin: 0;
   padding: 12px;
   overflow-y: auto;
-  border-top: 1px solid var(--slate);
+  border-left: 1px solid var(--slate);
+  border-right: 1px solid var(--slate);
   color: var(--pale);
   font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   white-space: pre-wrap;
@@ -173,6 +174,9 @@ body[data-screen="sample"] #sample { display: flex; }
 .legend-title:first-child { margin-top: 0; }
 .legend-row { display: flex; align-items: center; gap: 6px; }
 .legend-swatch { flex: none; width: 12px; height: 12px; border: 1px solid var(--ink); }
+.legend-emoji { flex: none; width: 1.6em; text-align: center; font-size: 14px; }
+#sample-bottom { display: flex; flex: none; height: 30%; min-height: 160px; border-top: 1px solid var(--slate); }
+.sample-legend { flex: 1 1 0; min-width: 0; overflow-y: auto; margin: 0; padding: 12px; border-top: none; }
 
 .build {
   bottom: 2px;
