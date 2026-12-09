@@ -19,6 +19,7 @@ export function drawCoins({ ctx, s, cam }) {
   for (let f = 0; f < FACTIONS; f++) {
     for (const province of territory.provinces(s.world, f)) {
       for (const h of province.tiles) {
+        if (territory.isBase(s.world, h)) continue; // the base's own label is there
         const p = worldPos(h);
         const sp = toScreen(cam, { x: p.x, y: p.y - HEX * 0.7 });
         ctx.fillText('+1', sp.x, sp.y);

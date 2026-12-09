@@ -22,4 +22,13 @@
   line-height: 1;
   white-space: nowrap;
 }
+.hex > .label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 1;
+  white-space: nowrap;
+  font-weight: 600;
+  color: #f9c22b;
+  text-shadow: 0 0 2px #2e222f, 0 0 2px #2e222f;
+}
 .legend-emoji { flex: none; width: 1.6em; text-align: center; font-size: 14px; }

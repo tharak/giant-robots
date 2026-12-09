@@ -44,11 +44,8 @@
   import { openWorld } from './js/sim/world.js';
   import { spawnUnit, spawnBase } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
-  import * as view from './js/view/index.js';
-  import { camera } from './js/game/geometry.js';
+  import { drawMap } from './js/game/draw.js';
   import { mapCentre, fitScale, hexPixels } from './js/game/session.js';
-  import * as c from './js/game/colours.js';
-  import { css } from './js/game/colours.js';
   import { emojiHexes } from './js/ascii/view.js';
   import { drawEmojiMap } from './js/ascii/render.js';
 
@@ -65,7 +62,7 @@
     if (tier === 'base') spawnBase(world, 0, hex, 10);
     else spawnUnit(world, 0, hex, tier, false);
   });
-  const session = { world, placing: null, selected: null, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', mapCenter: mapCentre(world) };
+  const session = { world, placing: null, selected: null, base: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', coinLabels: false, scale: 1, mapCenter: mapCentre(world) };
 
   // The components, each with a sample value from the world.
   const COMPONENTS = [
@@ -115,25 +112,9 @@
   const canvas = canvasCard.querySelector('canvas');
 
   function drawCanvas() {
-    const dpr = window.devicePixelRatio || 1;
-    const W = canvas.clientWidth;
-    const H = canvas.clientHeight;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    const ctx = canvas.getContext('2d');
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = css(c.INK);
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const scale = fitScale(world, W, H);
-    const cam = camera(session.mapCenter, scale, W, H);
-    const a = dpr / scale;
-    ctx.setTransform(a, 0, 0, -a, dpr * (W / 2 - session.mapCenter.x / scale), dpr * (H / 2 + session.mapCenter.y / scale));
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const frame = { ctx, s: session, world, cam };
-    view.drawTiles(frame);
-    view.drawBases(frame);
-    view.drawUnits(frame);
+    // The game's own drawMap, fitted to this canvas.
+    session.scale = fitScale(world, canvas.clientWidth, canvas.clientHeight);
+    drawMap(canvas, session);
   }
 
   // View 2: the emoji view, the same hex map as the second sample map, over the whole world.

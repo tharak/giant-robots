@@ -38,4 +38,5 @@ export function drawMap(canvas, s) {
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   view.drawCoins(frame);
+  view.drawBaseLabels(frame);
 }

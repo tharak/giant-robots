@@ -109,6 +109,7 @@
     { name: 'units', fn: view.drawUnits, reads: ['HexPos', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Fixed', 'Owner'] },
     { name: 'borders', fn: view.drawBorders, reads: ['HexPos', 'Owner'] },
     { name: 'coins', fn: view.drawCoins, reads: ['Owner', 'HexPos'], screen: true },
+    { name: 'baseLabels', fn: view.drawBaseLabels, reads: ['HexPos', 'Base', 'Owner', 'Upkeep'], screen: true },
   ];
 
   /** A hexagon of radius 2 (19 hexes), owned by the player, with a hero in the middle and a base on its edge, so the hexes are a province. */

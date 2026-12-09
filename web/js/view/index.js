@@ -12,7 +12,7 @@
 
 export { drawTiles } from './tiles.js';
 export { drawReach, drawRings } from './selection.js';
-export { drawBases } from './base.js';
+export { drawBases, drawBaseLabels } from './base.js';
 export { drawRebelBases } from './rebelBase.js';
 export { drawUnits } from './unit.js';
 export { drawBorders } from './borders.js';

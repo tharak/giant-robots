@@ -44,6 +44,16 @@ export function hexElement(c, W) {
   face.style.fontSize = `${W * 0.34}px`;
   face.textContent = c.emoji;
   hex.append(face, ...statIcons(c, W, H));
+  if (c.label) {
+    // A base's coins and the turn's change, at the bottom of the hex as on the canvas.
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = c.label;
+    label.style.left = `${W / 2}px`;
+    label.style.top = `${H / 2 + W * 0.4}px`;
+    label.style.fontSize = `${Math.max(9, W * 0.15)}px`;
+    hex.append(label);
+  }
   return hex;
 }
 

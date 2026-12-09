@@ -5,6 +5,7 @@
 
 import { snapshot, defenceMap } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
+import { baseLabel } from '../game/text.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 
 /** The emoji for the ground at each level. */
@@ -59,7 +60,9 @@ export function emojiHexes(s, faction) {
     put(h, TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN);
   }
   for (const u of snapshot(world)) {
-    if (u.side === faction) put(u.hex, UNIT[u.tier] ?? UNKNOWN, { attack: u.attack, defense: u.defense });
+    if (u.side !== faction) continue;
+    const label = u.tier === 'base' ? baseLabel(world, u.entity) : null;
+    put(u.hex, UNIT[u.tier] ?? UNKNOWN, { attack: u.attack, defense: u.defense, label });
   }
   // The shields of the defended tiles, as the canvas draws them: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {
@@ -78,7 +81,7 @@ function layout(cells) {
   const minR = Math.min(...cells.map(({ h }) => h.r));
   const maxR = Math.max(...cells.map(({ h }) => h.r));
   // The canvas has y pointing up, so the highest row is drawn first to match it.
-  const out = cells.map(({ h, emoji, attack, defense }) => ({
+  const out = cells.map(({ h, emoji, attack, defense, label = null }) => ({
     h,
     col: col({ h }) - minC,
     row: maxR - h.r,
@@ -86,6 +89,7 @@ function layout(cells) {
     emoji,
     attack,
     defense,
+    label,
   }));
   return { cells: out, cols: maxC - minC + 1, rows: maxR - minR + 1, odd: out.some((c) => c.odd) };
 }

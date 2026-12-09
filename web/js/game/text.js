@@ -70,6 +70,18 @@ function levelName(world, h) {
   return tile === undefined ? 'unknown' : `level ${world.get(tile, 'TileTerrain').level}`;
 }
 
+/**
+ * The label under a base: its coins now, then what the province adds each turn (income less
+ * upkeep), e.g. "10+3" or "4-2". A base cut off from a province shows its coins alone.
+ */
+export function baseLabel(world, id) {
+  const coins = world.get(id, 'Base').coins;
+  const province = territory.provinceOf(world, world.get(id, 'HexPos').hex);
+  if (!province) return String(coins);
+  const net = provinceIncome(world, province) - provinceUpkeep(world, province);
+  return `${coins}${net >= 0 ? '+' : ''}${net}`;
+}
+
 /** Everything about the hex `h`: its terrain, owner, base, rebel base, the units on it and its protection. */
 export function hexDetails(world, h) {
   const tile = territory.tileEntity(world, h);
