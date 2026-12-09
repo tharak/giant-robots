@@ -199,10 +199,11 @@ export function setTier(world, id, tier) {
 }
 
 /** Gives the unit `id` a rebel's stats: it attacks for 1, defends for nothing and pays no upkeep. */
-export function makeRebelStats(world, id) {
-  world.get(id, 'Attack').value = REBEL.attack;
-  world.get(id, 'Defense').value = REBEL.defense;
-  world.get(id, 'Upkeep').coins = REBEL.upkeep;
+/** Sets a rebel's stats: `stats` is REBEL, or CUT_OFF_REBEL for a unit cut off from every base. */
+export function makeRebelStats(world, id, stats = REBEL) {
+  world.get(id, 'Attack').value = stats.attack;
+  world.get(id, 'Defense').value = stats.defense;
+  world.get(id, 'Upkeep').coins = stats.upkeep;
 }
 
 /** Spawns the base of `side` on `h`, holding `coins`: a unit of tier 'base' with a Base component for its treasury. */

@@ -64,5 +64,8 @@ export function unitComponents(tier) {
 
 /** Rebels: a unit that turned against its faction. It attacks for 1, defends for nothing and pays no upkeep. */
 export const REBEL = { attack: 1, defense: 0, upkeep: 0 };
+
+/** A unit cut off from every base turns rebel with nothing left: no attack and no defence. */
+export const CUT_OFF_REBEL = { attack: 0, defense: 0, upkeep: 0 };
 /** A rebel base, a 0/1 unit on its hex that defends for 1 and pays no upkeep. */
 export const REBEL_BASE = { attack: 0, defense: 1, upkeep: 0 };

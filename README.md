@@ -31,7 +31,7 @@ zooms.
   of its units. Surplus is kept in its bases. If it can't pay, every unit in it
   rebels.
 - **Rebels:** a unit cut off from every base, or in a province that can't pay
-  its upkeep, turns rebel. A tower in either case becomes a rebel base instead. A tile with a rebel on it earns no income. Each rebel makes a coin each
+  its upkeep, turns rebel (a cut-off rebel has 0 attack and 0 defence). A tower in either case becomes a rebel base instead. A tile with a rebel on it earns no income. Each rebel makes a coin each
   round: it goes into the nearest rebel base, or, if there is none, pays for one
   where it stands. Then it moves to a random empty hex next to it that isn't
   fenced. A tower or rebel base fences its own hex and the hexes beside it. A

@@ -237,6 +237,20 @@ test('a unit cut off from its base turns rebel but is kept', () => {
   const units = snapshot(world);
   assert.equal(units.length, 1, 'the unit is kept, not deleted');
   assert.equal(units[0].side, REBELS);
+  assert.equal(units[0].attack, 0, 'a cut-off rebel has no attack');
+  assert.equal(units[0].defense, 0, 'and no defence');
+});
+
+test('a unit in a province that cannot pay turns rebel with the usual rebel stats', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  base(world, home, 0, 0);
+  owned(world, next, 0);
+  unit(world, 0, next, 'knight');
+  economy.beginFaction(world, 0);
+  const rebel = army(world)[0];
+  assert.equal(rebel.side, REBELS);
+  assert.equal(rebel.attack, 1);
 });
 
 test('a rebel creates a base when there is none, and the base starts empty', () => {

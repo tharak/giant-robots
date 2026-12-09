@@ -64,7 +64,9 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 ## Rebels
 
 A unit turns rebel when it is cut off from every base, or when its province
-can't pay its upkeep. A rebel keeps its unit type, with one exception: a tower
+can't pay its upkeep. A rebel from an unpaid province attacks for 1 and defends
+for 0; a rebel cut off from every base has nothing left: 0 attack and 0 defence.
+A rebel keeps its unit type, with one exception: a tower
 that is cut off from every base, or whose province can't pay, does not rebel. It
 is removed and leaves a rebel base on its hex, with 0 coins.
 
