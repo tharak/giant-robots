@@ -43,6 +43,10 @@ body[data-screen="over"] #over { display: block; }
 
 #stage { position: relative; flex: 1; min-width: 0; height: 100%; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; user-select: none; cursor: default; }
+/* The battle map is drawn one of two ways: the emoji map (the default) or the canvas. M switches. */
+#emoji-map { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; overflow: auto; user-select: none; }
+body[data-map="emoji"] #emoji-map { display: flex; }
+body[data-map="emoji"] #map { visibility: hidden; }
 
 /* The sample screen: the two maps side by side on top, and the details of the hovered hex along the bottom. */
 #sample { display: none; width: 100%; height: 100%; flex-direction: column; }

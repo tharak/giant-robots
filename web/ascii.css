@@ -22,6 +22,8 @@
   line-height: 1;
   white-space: nowrap;
 }
+.hex.ring { background: #fbff86; }
+.hex > .face.acted { filter: brightness(.6); }
 .hex > .label {
   position: absolute;
   transform: translate(-50%, -50%);

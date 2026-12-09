@@ -1,10 +1,13 @@
 // The emoji view: the model as a hex map, one emoji in the middle of each hex. It reads the world
-// only, so it shows whatever the model holds at the time. It draws one faction: that faction's
-// base, its units by kind, and the terrain under them. This module works out where each emoji
-// goes; the app draws the hexes.
+// and the session's selection, so it shows whatever the model holds at the time: each tile's
+// owner, the bases and units by kind (every side's, or one faction's), the terrain under them,
+// and the same reach and rings as the canvas. This module works out what each hex shows; the
+// app draws the hexes (ascii/render.js).
 
 import { snapshot, defenceMap } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
+import { REBELS } from '../sim/constants.js';
+import { selectionMarks } from '../view/selection.js';
 import { baseLabel } from '../game/text.js';
 import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
 
@@ -46,24 +49,33 @@ export const EMOJI_LEGEND = [
 const UNKNOWN = '❓';
 
 /**
- * The hex map for `faction` in the session `s`. Each cell is { h, col, row, odd, emoji, attack, defense }: `h` is
- * its hex, and `col` and
- * `row` count from the top left of the map, and `odd` says the row is shifted half a hex (odd-r).
+ * The hex map of the session `s`: every side's units, or only `faction`'s when it is given. Each
+ * cell is { h, col, row, odd, emoji, attack, defense, label, owner, rebel, acted, mark }: `h` is
+ * its hex, `col` and `row` count from the top left of the map, and `odd` says the row is shifted
+ * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
+ * on it, and `mark` is 'reach' or 'ring' as the canvas's selection view draws it.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
-export function emojiHexes(s, faction) {
+export function emojiHexes(s, faction = null) {
   const world = s.world;
   const cells = new Map();
-  const put = (h, emoji, stats = { attack: 0, defense: 0 }) => cells.set(`${h.q},${h.r}`, { h, emoji, ...stats });
-  for (const id of world.query('HexPos', 'TileTerrain')) {
+  const put = (h, fields) => {
+    const k = `${h.q},${h.r}`;
+    cells.set(k, { ...cells.get(k), h, ...fields });
+  };
+  for (const id of world.query('HexPos', 'TileTerrain', 'Owner')) {
     const h = world.get(id, 'HexPos').hex;
-    put(h, TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN);
+    const owner = world.get(id, 'Owner').owner;
+    put(h, { emoji: TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null });
   }
   for (const u of snapshot(world)) {
-    if (u.side !== faction) continue;
+    if (faction !== null && u.side !== faction) continue;
     const label = u.tier === 'base' ? baseLabel(world, u.entity) : null;
-    put(u.hex, UNIT[u.tier] ?? UNKNOWN, { attack: u.attack, defense: u.defense, label });
+    put(u.hex, { emoji: UNIT[u.tier] ?? UNKNOWN, attack: u.attack, defense: u.defense, label, rebel: u.side === REBELS, acted: u.acted && u.tier !== 'base' });
   }
+  const marks = selectionMarks(s);
+  for (const h of marks.reach) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'reach' });
+  for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring' });
   // The shields of the defended tiles, as the canvas draws them: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {
     const cell = cells.get(`${hex.q},${hex.r}`);
@@ -81,15 +93,11 @@ function layout(cells) {
   const minR = Math.min(...cells.map(({ h }) => h.r));
   const maxR = Math.max(...cells.map(({ h }) => h.r));
   // The canvas has y pointing up, so the highest row is drawn first to match it.
-  const out = cells.map(({ h, emoji, attack, defense, label = null }) => ({
-    h,
-    col: col({ h }) - minC,
-    row: maxR - h.r,
-    odd: (h.r & 1) === 1,
-    emoji,
-    attack,
-    defense,
-    label,
+  const out = cells.map((c) => ({
+    ...c,
+    col: col(c) - minC,
+    row: maxR - c.h.r,
+    odd: (c.h.r & 1) === 1,
   }));
   return { cells: out, cols: maxC - minC + 1, rows: maxR - minR + 1, odd: out.some((c) => c.odd) };
 }

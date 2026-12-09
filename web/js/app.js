@@ -40,6 +40,10 @@ renderLegend(el('sample-legend'));
 
 renderEmojiLegend(el('ascii-legend'));
 
+/** How the battle map is drawn: 'emoji' (the default) or 'canvas'. M switches. */
+let mapView = 'emoji';
+document.body.dataset.map = mapView;
+
 /** The seed of the next map to play. */
 let seed = STARTER_SEED;
 /** 'menu', 'battle' or 'over'. */
@@ -116,7 +120,8 @@ function clampZoom(scale) {
 function render() {
   fitView();
   s.dirty = false;
-  drawMap(canvas, s);
+  if (mapView === 'emoji') renderBattleEmoji();
+  else drawMap(canvas, s);
   el('header').textContent = header(s);
   const f = finance(s.world);
   el('coins').textContent = `Coins ${f.coins}`;
@@ -127,6 +132,24 @@ function render() {
   el('panel-text').textContent = panel(s);
   el('log').textContent = log(s.world);
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
+}
+
+/**
+ * The battle as the emoji map: every side's units, the owners' colours and the canvas's reach and
+ * rings, at the canvas's zoom. Redrawn only when what it shows changes.
+ */
+let battleEmojiShape = '';
+function renderBattleEmoji() {
+  const map = emojiHexes(s);
+  const W = hexPixels(s.scale);
+  const shape = JSON.stringify([map, W]);
+  if (shape === battleEmojiShape) return;
+  battleEmojiShape = shape;
+  drawEmojiMap(el('emoji-map'), map, W, {
+    onEnter: (h) => hoverHex(h),
+    onLeave: () => hoverHex(null),
+    onPress: (h, button) => pressHex(h, button),
+  });
 }
 
 /** The emoji view of the sample world: a hex map with an emoji in each hex. Redrawn only when it changes. */
@@ -216,26 +239,27 @@ function canvasHex(event) {
   return hexAtScreen(currentCamera(), { x: event.clientX - rect.left, y: event.clientY - rect.top });
 }
 
-canvas.addEventListener('mousemove', (event) => {
+/** The pointer is over `h` (or off the map, when null), on either battle map. */
+function hoverHex(h) {
   if (screen !== 'battle') return;
-  const h = canvasHex(event);
+  if (h === null) {
+    if (s.hover) {
+      s.hover = null;
+      s.dirty = true;
+    }
+    return;
+  }
   if (!s.hover || !sameHex(s.hover, h)) {
     s.hover = h;
     s.heldAt = h;
     s.dirty = true;
   }
-});
+}
 
-canvas.addEventListener('mouseleave', () => {
-  if (s.hover) {
-    s.hover = null;
-    s.dirty = true;
-  }
-});
-
-canvas.addEventListener('mousedown', (event) => {
+/** A mouse button on `h`, on either battle map: left selects, moves or places; right cancels or undoes. */
+function pressHex(h, button) {
   if (screen !== 'battle' || !playerTurn(s)) return;
-  if (event.button === 2) {
+  if (button === 2) {
     // The right button cancels a unit waiting to be placed; otherwise it undoes the last action.
     if (s.placing !== null) {
       s.placing = null;
@@ -246,15 +270,27 @@ canvas.addEventListener('mousedown', (event) => {
     }
     return;
   }
-  if (event.button !== 0) return;
-  const h = canvasHex(event);
+  if (button !== 0) return;
   s.hover = h;
   s.heldAt = h;
   if (s.placing !== null) placeAt(s, h);
   else click(s, h);
-});
+}
 
+canvas.addEventListener('mousemove', (event) => hoverHex(canvasHex(event)));
+canvas.addEventListener('mouseleave', () => hoverHex(null));
+canvas.addEventListener('mousedown', (event) => pressHex(canvasHex(event), event.button));
 canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+el('emoji-map').addEventListener('contextmenu', (event) => event.preventDefault());
+el('emoji-map').addEventListener(
+  'wheel',
+  (event) => {
+    event.preventDefault();
+    s.scale = clampZoom(s.scale * Math.exp(event.deltaY * 0.001));
+    s.dirty = true;
+  },
+  { passive: false },
+);
 
 canvas.addEventListener(
   'wheel',
@@ -270,6 +306,14 @@ window.addEventListener('keydown', (event) => {
   // V shows the sample map, both ways, and goes back to the battle.
   if (event.code === 'KeyV' && (screen === 'battle' || screen === 'sample')) {
     setScreen(screen === 'battle' ? 'sample' : 'battle');
+    return;
+  }
+  // M draws the battle map the other way: the emoji map or the canvas.
+  if (event.code === 'KeyM' && screen === 'battle') {
+    mapView = mapView === 'emoji' ? 'canvas' : 'emoji';
+    document.body.dataset.map = mapView;
+    battleEmojiShape = '';
+    s.dirty = true;
     return;
   }
   if (screen === 'menu') {

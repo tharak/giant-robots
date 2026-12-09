@@ -22,7 +22,8 @@ module-loading restrictions.
 Controls: click a unit, then a lit hex to move, merge or conquer. Press 1 to 5
 to buy a unit or tower and click a ringed tile to place it. E ends the turn, Esc
 clears the selection, right click undoes (or cancels a buy), and scroll or +/-
-zooms.
+zooms. The battle map is drawn in emoji by default; M switches to the canvas and
+back. V shows the sample map, both ways.
 
 ## Rules in this version
 

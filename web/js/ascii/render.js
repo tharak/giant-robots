@@ -1,11 +1,13 @@
-// The emoji view as DOM, shared by every page that shows it: the sample screen and the views page.
-// The module works out nothing: it takes the hex map from view.js and draws it at the hex width
-// it is given. A hover hook, if one is given, is called with the hex under the pointer.
+// The emoji view as DOM, shared by every page that shows it: the battle, the sample screen and the
+// views page. The module works out nothing: it takes the hex map from view.js and draws it at the
+// hex width it is given. Hooks, if given, are called with the hex under the pointer.
 
 import { STAT, EMOJI_LEGEND } from './view.js';
+import { FACTION_COLOURS, REBEL, REACH, css } from '../game/colours.js';
 
 /**
- * Fills `root` with the hex map `map` (from emojiHexes) at `hexWidth` px per hex. `hooks` may give `onEnter(hex)` and `onLeave()` for the pointer.
+ * Fills `root` with the hex map `map` (from emojiHexes) at `hexWidth` px per hex. `hooks` may give
+ * `onEnter(hex)` and `onLeave()` for the pointer, and `onPress(hex, button)` for a mouse button.
  */
 export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const W = hexWidth;
@@ -21,6 +23,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     hex.style.left = `${c.col * W + (c.odd ? W / 2 : 0)}px`;
     hex.style.top = `${c.row * rowStep}px`;
     if (hooks.onEnter) hex.addEventListener('mouseenter', () => hooks.onEnter(c.h));
+    if (hooks.onPress) hex.addEventListener('mousedown', (e) => hooks.onPress(c.h, e.button));
     inner.append(hex);
   }
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
@@ -34,7 +37,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
 export function hexElement(c, W) {
   const H = W * 2 / Math.sqrt(3);
   const hex = document.createElement('div');
-  hex.className = 'hex';
+  hex.className = `hex${c.mark ? ` ${c.mark}` : ''}`;
   hex.style.left = '0px';
   hex.style.top = '0px';
   hex.style.width = `${W}px`;
@@ -43,6 +46,12 @@ export function hexElement(c, W) {
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
   face.textContent = c.emoji;
+  // The tile's owner colours the hex, as on the canvas; a rebel's hex is the rebels' grey, and a
+  // unit that has acted is dimmed. The selection marks are the canvas's reach and rings.
+  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) face.style.background = css(FACTION_COLOURS[c.owner]);
+  if (c.rebel) face.style.background = css(REBEL);
+  if (c.mark === 'reach') face.style.background = css(REACH);
+  if (c.acted) face.classList.add('acted');
   hex.append(face, ...statIcons(c, W, H));
   if (c.label) {
     // A base's coins and the turn's change, at the bottom of the hex as on the canvas.
