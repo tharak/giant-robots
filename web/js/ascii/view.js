@@ -15,10 +15,10 @@ const UNIT = {
   base: '🏠',
   villager: '👨',
   pikeman: '\u{1F9D1}\u{200D}\u{1F33E}',
-  knight: '🥷',
+  knight: '💂',
   hero: '🧙',
   tower: '🏰',
-  archer: '🏹',
+  archer: '🥷',
 };
 
 /** The emoji for a hex with nothing known about it. */
