@@ -36,13 +36,13 @@ export const TIERS = {
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.
   archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, canMerge: false, fences: false, canMove: WALK, rebelsAs: 'rebel' },
-  // The base: a fixed unit that holds its province's coins (a Base component) and defends the
+  // The base: a unit that never moves and holds its province's coins (a Base component) and defends the
   // tiles beside it. It is not bought, so it is not in ALL_TIERS.
   base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, canMove: [], rebelsAs: null },
-  // The rebel base: a fixed rebel unit that holds the rebels' coins (a RebelBase component). It
-  // defends and fences only its own hex (range 0). It is not bought, so it is not in ALL_TIERS.
   // The rebel: what a unit becomes when it rebels. It is never bought.
   rebel: { name: 'Rebel', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, next: null, canMerge: false, fences: false, canMove: WALK, rebelsAs: null },
+  // The rebel base: a rebel unit that never moves and holds the rebels' coins (a RebelBase
+  // component). It defends and fences only its own hex (range 0). It is never bought.
   rebelBase: { name: 'Rebel base', attack: 0, attackRange: 0, defense: 2, defenseRange: 0, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, canMove: [], rebelsAs: null },
 };
 
