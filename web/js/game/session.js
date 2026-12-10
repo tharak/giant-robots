@@ -7,11 +7,9 @@ import { startWorld } from '../sim/scenario.js';
 import { nextCommand } from '../sim/ai.js';
 import { CommandError } from '../sim/errors.js';
 import { priceOf } from '../sim/tier.js';
-import { sameHex, toPixel, compareHex } from '../core/hex.js';
-import { snapshot } from '../sim/rules.js';
-import * as territory from '../sim/territory.js';
+import { sameHex, toPixel } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
-import { placementSpots, placementBase, unitOn, reachTargets, bestTreasury } from './targets.js';
+import { placementSpots, placementBase, unitOn, reachTargets, bestTreasury, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 
 /** Milliseconds between rival actions, so the player can follow them. */
@@ -258,27 +256,18 @@ export function click(s, h) {
 }
 
 /**
- * Your unit with the lowest attack that can take `h`, a neutral or rival hex, this turn, or null. Ties go to
- * the unit whose hex comes first.
- */
-export function weakestTaker(world, h) {
-  if (territory.ownerAt(world, h) === 0) return null;
-  const takers = snapshot(world)
-    .filter((u) => u.side === 0 && !u.acted && u.attack > 0)
-    .filter((u) => reachTargets(world, u.entity).some((t) => sameHex(t, h)))
-    .sort((a, b) => a.attack - b.attack || compareHex(a.hex, b.hex));
-  return takers[0]?.entity ?? null;
-}
-
-/**
- * The pointer is over `h` (null when off the map). Over a neutral or rival hex, your unit with the lowest
- * attack that can take it is selected, so a click sends it there. A unit you clicked yourself stays
- * selected; one picked by hovering is let go when the pointer leaves for a hex it can't use.
+ * The pointer is over `h` (null when off the map). Over any hex, the ready unit of the side playing
+ * with the lowest attack that can go there (move, merge or take it) is selected, so a click sends it
+ * there. A hex holding one of that side's units is skipped: a click there selects that unit. A unit
+ * you clicked yourself stays selected; one picked by hovering is let go when the pointer leaves for
+ * a hex it can't use.
  */
 export function hoverAt(s, h) {
   if (!playerTurn(s) || s.placing !== null) return;
   if (s.selected !== null && !s.autoSelected) return;
-  const taker = h ? weakestTaker(s.world, h) : null;
+  const side = s.world.resource('Turn').side;
+  const own = h && unitOn(s.world, h)?.side === side;
+  const taker = h && !own ? weakestTaker(s.world, h, side) : null;
   if (taker !== null) {
     if (s.selected !== taker) s.dirty = true;
     s.selected = taker;

@@ -4,13 +4,12 @@
 import { sameHex } from '../core/hex.js';
 import { snapshot, protectionAt } from '../sim/rules.js';
 import { FACTIONS, REBELS, ZOMBIES } from '../sim/constants.js';
-import { unitNameOf, attackOf, defenseOf, ALL_TIERS } from '../sim/tier.js';
+import { unitNameOf, attackOf, defenseOf } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
-import { reachTargets } from './targets.js';
+import { weakestTaker } from './targets.js';
 import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
 
-const TIER_ORDER = ALL_TIERS;
 
 export function outcomeLabel(outcome) {
   switch (outcome) {
@@ -167,15 +166,12 @@ export function header(s) {
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 
-/** The weakest of your ready units that can take `h` this turn. */
-function weakestTaker(world, h) {
-  let best = null;
-  for (const u of snapshot(world).filter((x) => x.side === 0 && !x.acted)) {
-    if (!reachTargets(world, u.entity).some((t) => sameHex(t, h))) continue;
-    const key = [u.attack, TIER_ORDER.indexOf(u.tier)];
-    if (!best || key[0] < best.key[0] || (key[0] === best.key[0] && key[1] < best.key[1])) best = { key, tier: u.tier };
-  }
-  return best ? `Weakest unit that can take it: ${unitText(best.tier)}` : "No unit of yours can take it this turn";
+/** The panel's line for the hovered hex: the weakest of your ready units that can go there this turn. */
+function takerLine(world, h) {
+  const id = weakestTaker(world, h, 0);
+  if (id === null) return 'No unit of yours can go there this turn';
+  const u = snapshot(world).find((x) => x.entity === id);
+  return `Weakest unit that can go there: ${unitText(u.tier)}`;
 }
 
 /** A unit's name and numbers, such as "Unit 2/2" or "Tower 0/2" (attack/defence). */
@@ -189,7 +185,7 @@ export function panel(s) {
   const lines = [];
   if (s.hover) {
     lines.push(tileLine(world, s.hover));
-    lines.push(weakestTaker(world, s.hover));
+    lines.push(takerLine(world, s.hover));
     lines.push('');
   }
 

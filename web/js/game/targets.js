@@ -4,7 +4,7 @@
 
 import { compareHex, sameHex, key, within } from '../core/hex.js';
 import { snapshot, checkMove, checkBuy } from '../sim/rules.js';
-import { TIERS } from '../sim/tier.js';
+import { TIERS, ALL_TIERS } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
 
 /** The unit standing on `h`, if any. */
@@ -67,6 +67,20 @@ export function reachTargets(world, unit) {
   const candidates = new Map();
   for (const t of province.tiles) for (const h of within(t, Math.max(1, u.attackRange))) candidates.set(key(h), h);
   return [...candidates.values()].sort(compareHex).filter((h) => allowed(() => checkMove(world, unit, h)));
+}
+
+/**
+ * The ready unit of `side` with the lowest attack that can act on `h` this turn: move there, merge,
+ * or take it, whoever holds it. Ties go to the lower tier, then to the unit whose hex comes first.
+ * Null when none can. `side` is the side whose turn it is, as only it can act.
+ */
+export function weakestTaker(world, h, side = world.resource('Turn').side) {
+  const order = (tier) => (ALL_TIERS.includes(tier) ? ALL_TIERS.indexOf(tier) : ALL_TIERS.length);
+  const takers = snapshot(world)
+    .filter((u) => u.side === side && !u.acted && u.canMove.length > 0)
+    .filter((u) => reachTargets(world, u.entity).some((t) => sameHex(t, h)))
+    .sort((a, b) => a.attack - b.attack || order(a.tier) - order(b.tier) || compareHex(a.hex, b.hex));
+  return takers[0]?.entity ?? null;
 }
 
 function allowed(check) {

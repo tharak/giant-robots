@@ -197,9 +197,12 @@ Each unit acts once per turn. Click a unit, then a lit hex. The unit can:
 
 Moving onto a unit that isn't a valid merge is refused.
 
-A shortcut for taking land: hover a neutral or rival hex, and your unit with the
-lowest attack that can take it this turn is selected, so one click sends it
-there. A unit you clicked yourself stays selected whatever you hover.
+A shortcut: hover any hex, and your ready unit with the lowest attack that can go
+there this turn (move, merge or take it) is selected, so one click sends it there.
+A hex with one of your own units is skipped, so clicking it still selects that
+unit, and a unit you clicked yourself stays selected whatever you hover. The panel
+names that unit for the hovered hex. The same lookup works for whichever side is
+playing.
 
 ## Zombies
 

@@ -185,3 +185,34 @@ test('hovering a rival hex selects your weakest unit that can take it', async ()
   assert.equal(picked.tier, 'pikeman', 'only the pikeman beats defence 1');
   assert.equal(s.autoSelected, true);
 });
+
+test('hovering any hex selects the weakest unit that can go there, but not a hex with your own unit', async () => {
+  const { lessonIsland, LESSONS } = await import('../js/game/tutorial.js');
+  // The attack lesson: your villager and pikeman, your base, red beside you.
+  const s = newSession(1, lessonIsland(LESSONS.findIndex((l) => l.id === 'attack')));
+  const mine = snapshot(s.world).filter((u) => u.side === 0 && u.canMove.length > 0);
+  const busy = snapshot(s.world).map((u) => u.hex);
+  // An empty hex of your own province: both units can move there, the villager is weaker.
+  const home = territory
+    .provinces(s.world, 0)[0]
+    .tiles.find((h) => !busy.some((b) => b.q === h.q && b.r === h.r));
+  hoverAt(s, home);
+  assert.equal(snapshot(s.world).find((u) => u.entity === s.selected).tier, 'villager');
+  // A hex with your own unit: nothing is picked, so a click there selects that unit.
+  hoverAt(s, mine[0].hex);
+  assert.equal(s.selected, null);
+});
+
+test('the weakest unit is found for whichever side is playing', async () => {
+  const { lessonWorld, LESSONS } = await import('../js/game/tutorial.js');
+  const { weakestTaker } = await import('../js/game/targets.js');
+  const { applyCommand } = await import('../js/sim/world.js');
+  const world = lessonWorld(LESSONS.find((l) => l.id === 'tower'));
+  applyCommand(world, { type: 'EndTurn' });
+  // Red's turn: its pikeman can take your border hex beside it.
+  const pikeman = snapshot(world).find((u) => u.side === 1 && u.tier === 'pikeman');
+  const target = reachTargets(world, pikeman.entity).find((h) => territory.ownerAt(world, h) === 0);
+  assert.ok(target);
+  assert.equal(weakestTaker(world, target, 1), pikeman.entity);
+  assert.equal(weakestTaker(world, target), pikeman.entity, 'the side playing is the default');
+});

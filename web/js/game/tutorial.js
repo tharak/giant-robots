@@ -89,7 +89,7 @@ export const LESSONS = [
     title: 'Taking land',
     text: [
       'A unit takes a hex next to its province by moving onto it. Neutral land (the dark hexes) has no defence, so any unit can take it.',
-      'Hover a hex that isn\'t yours: your weakest unit that can take it is picked for you, and a click sends it.',
+      'Hover any hex: your weakest unit that can go there is picked for you, and a click sends it.',
       'When your units have acted, press E (End turn). The rivals play, and your units are ready again.',
     ],
     goal: 'Hold 14 hexes.',
