@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { hex, distance, fromOffset, toPixel, fromPixel, within, findPath, neighbors, sameHex } from '../js/core/hex.js';
 import { ParkMiller, Mulberry32 } from '../js/core/rng.js';
 import { generate, HEX_SIZE, isOpen, WATER_LEVEL } from '../js/map/mapgen.js';
-import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, priceOf, upkeepOf, nextTier, isFixed, ARMOR, ATTACK_TYPES, REBEL } from '../js/sim/tier.js';
+import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, priceOf, upkeepOf, nextTier, canMoveTier, rebelsAsTier, ARMOR, ATTACK_TYPES } from '../js/sim/tier.js';
 import { World } from '../js/ecs/world.js';
 
 test('rings around a hex grow by six per step', () => {
@@ -94,9 +94,26 @@ test('each unit step has more attack, no less defence, and costs more', () => {
   }
 });
 
-test('a tower is fixed, never merges, cannot attack and defends with 2 in range 1', () => {
-  assert.ok(isFixed('tower'));
-  assert.ok(!isFixed('hero'));
+test('units differ only in their parameters: every row has the same keys', () => {
+  const keys = Object.keys(TIERS.villager).sort();
+  for (const [t, row] of Object.entries(TIERS)) assert.deepEqual(Object.keys(row).sort(), keys, t);
+});
+
+test('only the tower, the base and the rebel base cannot move', () => {
+  for (const t of Object.keys(TIERS)) assert.equal(canMoveTier(t), !['tower', 'base', 'rebelBase'].includes(t), t);
+});
+
+test('a unit rebels as a rebel, the tower as a rebel base, and the bases and rebels never rebel', () => {
+  for (const t of Object.keys(TIERS)) {
+    const want = t === 'tower' ? 'rebelBase' : ['base', 'rebelBase', 'rebel'].includes(t) ? null : 'rebel';
+    assert.equal(rebelsAsTier(t), want, t);
+  }
+  assert.deepEqual([TIERS.rebel.attack, TIERS.rebel.defense, TIERS.rebel.upkeep], [1, 0, 0], 'a rebel is a 1/0 with no upkeep');
+});
+
+test('a tower cannot move, never merges, cannot attack and defends with 2 in range 1', () => {
+  assert.ok(!canMoveTier('tower'));
+  assert.ok(canMoveTier('hero'));
   assert.equal(nextTier('tower'), null);
   assert.equal(attackOf('tower'), 0);
   assert.equal(defenseOf('tower'), 2);
@@ -112,10 +129,10 @@ test('only the ladder below the hero can merge, and each one has a next step', (
 });
 
 test('only the tower, the base and the rebel base fence; a rebel does not', () => {
+  assert.equal(TIERS.rebel.fences, false);
   for (const [t, row] of Object.entries(TIERS)) assert.equal(row.fences, ['tower', 'base', 'rebelBase'].includes(t), t);
   assert.deepEqual([TIERS.rebelBase.attack, TIERS.rebelBase.defense, TIERS.rebelBase.defenseRange], [0, 2, 0], 'the rebel base is a 0/2 at range 0');
-  assert.ok(TIERS.rebelBase.fixed);
-  assert.equal(REBEL.fences, false);
+  assert.equal(TIERS.rebelBase.canMove, false);
 });
 
 test('merging stops at the hero', () => {

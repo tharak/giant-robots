@@ -17,7 +17,7 @@ import * as c from '../game/colours.js';
 // Land shows no emoji: the hex is left empty.
 const TERRAIN = { [WATER_LEVEL]: '🌊', [LAND_LEVEL]: '', [FOREST_LEVEL]: '🏔️' };
 
-/** The emoji for each kind of unit, and for the base. */
+/** The emoji for each kind of unit, the bases and the rebel included. Every rebel is a ninja. */
 const UNIT = {
   base: '🏠',
   villager: '👨',
@@ -26,11 +26,9 @@ const UNIT = {
   hero: '🧙',
   tower: '🏰',
   archer: '\u{1F9D1}\u{200D}\u{1F3A4}',
+  rebel: '🥷',
+  rebelBase: '\u{1F3DA}\u{FE0F}',
 };
-
-/** Every rebel is a ninja, whatever unit it was; a rebel base is a derelict house. */
-const REBEL_UNIT = '🥷';
-const REBEL_BASE_EMOJI = '\u{1F3DA}\u{FE0F}';
 
 /** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */
 export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' };
@@ -53,8 +51,8 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT.hero, label: 'Hero' },
   { emoji: UNIT.tower, label: 'Tower' },
   { emoji: UNIT.archer, label: 'Archer' },
-  { emoji: REBEL_UNIT, label: 'Rebel' },
-  { emoji: REBEL_BASE_EMOJI, label: 'Rebel base' },
+  { emoji: UNIT.rebel, label: 'Rebel' },
+  { emoji: UNIT.rebelBase, label: 'Rebel base' },
   { emoji: TERRAIN[WATER_LEVEL], label: 'Water (level -1)' },
   { emoji: TERRAIN[FOREST_LEVEL], label: 'Mountain (level 1)' },
   { emoji: '', label: 'Land (level 0): no emoji' },
@@ -89,7 +87,7 @@ export function emojiHexes(s, faction = null) {
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
     const label = world.has(u.entity, 'Base') ? baseLabel(world, u.entity) : world.has(u.entity, 'RebelBase') ? String(world.get(u.entity, 'RebelBase').coins) : null;
-    const emoji = u.tier === 'rebelBase' ? REBEL_BASE_EMOJI : u.side === REBELS ? REBEL_UNIT : UNIT[u.tier] ?? UNKNOWN;
+    const emoji = UNIT[u.tier] ?? UNKNOWN;
     put(u.hex, { emoji, attack: u.attack, defense: u.defense, label, rebel: u.side === REBELS, acted: u.acted });
   }
   fences(world).forEach(({ hexes }, i) => {

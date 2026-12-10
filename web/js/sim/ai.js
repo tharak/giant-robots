@@ -13,7 +13,7 @@ import { provinceUpkeep } from './economy.js';
 export function nextCommand(world, side) {
   const buy = buyIfAble(world, side);
   if (buy) return buy;
-  const units = snapshot(world).filter((u) => u.side === side && !u.acted && !u.fixed);
+  const units = snapshot(world).filter((u) => u.side === side && !u.acted && u.canMove);
   for (const u of units) {
     const to = bestConquest(world, u);
     if (to) return { type: 'Move', unit: u.entity, to };
@@ -53,7 +53,7 @@ function bestConquest(world, u) {
 function buyIfAble(world, side) {
   const all = snapshot(world);
   // The base is a unit, but not one of the army the cap counts.
-  if (all.filter((u) => u.side === side && u.tier !== 'base').length >= MAX_UNITS) return null;
+  if (all.filter((u) => u.side === side && u.upkeep > 0).length >= MAX_UNITS) return null;
   const bases = world
     .query('HexPos', 'Base', 'Side')
     .filter((id) => world.get(id, 'Side').side === side)

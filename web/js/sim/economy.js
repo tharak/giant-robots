@@ -9,7 +9,7 @@
 
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { REBELS, SPAWN_COST } from './constants.js';
-import { snapshot, spawnUnit, spawnRebelBase, makeRebelStats } from './rules.js';
+import { snapshot, spawnUnit, spawnRebelBase, setTier } from './rules.js';
 import * as territory from './territory.js';
 
 /**
@@ -32,16 +32,9 @@ export function beginFaction(world, faction) {
   territory.assignBases(world);
   const events = [];
 
+  // Cut off from every base: the unit rebels.
   for (const u of snapshot(world).filter((u) => u.side === faction)) {
-    if (territory.provinceOf(world, u.hex) === null) {
-      if (u.tier === 'tower') {
-        loseTower(world, u, events, 'CutOff');
-      } else {
-        // Cut off from every base: the unit turns rebel.
-        makeRebel(world, u.entity);
-        events.push({ type: 'Rebelled', hex: u.hex, cause: 'CutOff' });
-      }
-    }
+    if (territory.provinceOf(world, u.hex) === null) rebel(world, u, events, 'CutOff');
   }
 
   for (const province of territory.provinces(world, faction)) {
@@ -52,16 +45,9 @@ export function beginFaction(world, faction) {
     const budget = territory.coinsIn(world, province.bases) + income;
     let total;
     if (budget < upkeep) {
-      // Can't pay: every unit in the province rebels. A tower becomes a rebel base instead, and
-      // the base, which holds the province's coins (its Base component), stays.
+      // Can't pay: every unit in the province rebels, each as its rebelsAs says.
       for (const u of snapshot(world)) {
-        if (u.side !== faction || !inProvince(u) || world.has(u.entity, 'Base')) continue;
-        if (u.tier === 'tower') {
-          loseTower(world, u, events, 'Unpaid');
-        } else {
-          makeRebel(world, u.entity);
-          events.push({ type: 'Rebelled', hex: u.hex, cause: 'Unpaid' });
-        }
+        if (u.side === faction && inProvince(u)) rebel(world, u, events, 'Unpaid');
       }
       total = budget;
     } else {
@@ -77,16 +63,20 @@ export function beginFaction(world, faction) {
   return events;
 }
 
-/** A tower that loses its province is removed and leaves a rebel base on its hex. */
-function loseTower(world, unit, events, cause) {
-  world.despawn(unit.entity);
-  if (createRebelBase(world, unit.hex)) events.push({ type: 'RebelBaseCreated', hex: unit.hex, cause });
-}
-
-function makeRebel(world, unit) {
-  world.get(unit, 'Side').side = REBELS;
-  makeRebelStats(world, unit);
-  world.get(unit, 'Acted').acted = false;
+/**
+ * The unit `u` rebels, as its rebelsAs says: it becomes a rebel, or is removed and leaves a rebel
+ * base on its hex (the tower). A unit with no rebelsAs (the base) never rebels.
+ */
+function rebel(world, u, events, cause) {
+  if (u.rebelsAs === 'rebelBase') {
+    world.despawn(u.entity);
+    if (createRebelBase(world, u.hex)) events.push({ type: 'RebelBaseCreated', hex: u.hex, cause });
+  } else if (u.rebelsAs !== null) {
+    world.get(u.entity, 'Side').side = REBELS;
+    setTier(world, u.entity, u.rebelsAs);
+    world.get(u.entity, 'Acted').acted = false;
+    events.push({ type: 'Rebelled', hex: u.hex, cause });
+  }
 }
 
 /**
@@ -98,7 +88,7 @@ function makeRebel(world, unit) {
  */
 export function rebelsAct(world) {
   const events = [];
-  const rebels = snapshot(world).filter((u) => u.side === REBELS && !u.fixed);
+  const rebels = snapshot(world).filter((u) => u.side === REBELS && u.canMove);
   territory.markFenced(world);
   for (const r of rebels) {
     if (deposit(world, r.hex)) {
@@ -129,7 +119,7 @@ export function rebelsAct(world) {
     const spot = neighbors(base).find((h) => free(world, h));
     if (spot) {
       world.get(id, 'RebelBase').coins -= SPAWN_COST;
-      spawnUnit(world, REBELS, spot, 'villager', false);
+      spawnUnit(world, REBELS, spot, 'rebel', false);
       events.push({ type: 'RebelSpawned', hex: spot });
     }
   }

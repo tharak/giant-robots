@@ -25,7 +25,7 @@ export function starter() {
   const map = starterMap();
   const world = setUp(map, HOMES);
   const { villager, base } = REBEL_PATCH;
-  spawnUnit(world, REBELS, villager, 'villager', false);
+  spawnUnit(world, REBELS, villager, 'rebel', false);
   spawnRebelBase(world, base, 0);
   return world;
 }

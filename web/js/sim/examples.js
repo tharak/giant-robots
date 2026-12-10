@@ -75,7 +75,7 @@ const rebelBaseAt = (w, p) => {
   return id === undefined ? null : w.get(id, 'RebelBase');
 };
 // The rebels that move: the rebel base is a rebel unit too, but it never moves.
-const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && !u.fixed).length;
+const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && u.canMove).length;
 
 function must(ok, message) {
   if (!ok) throw new Error(message);
@@ -173,7 +173,7 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [2, 3], 0, 10);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
-      unit(w, REBELS, [3, 3], 'villager');
+      unit(w, REBELS, [3, 3], 'rebel');
     },
     act(w) {
       economy.beginFaction(w, 0);
@@ -295,7 +295,7 @@ export const EXAMPLES = [
     setup(w) {
       rebelBase(w, [1, 3], 0);
       rebelBase(w, [6, 3], 0);
-      unit(w, REBELS, [3, 3], 'villager');
+      unit(w, REBELS, [3, 3], 'rebel');
     },
     act(w) {
       economy.rebelsAct(w);
@@ -314,7 +314,7 @@ export const EXAMPLES = [
     setup(w) {
       rebelBase(w, [2, 3], 0);
       rebelBase(w, [6, 3], 0);
-      unit(w, REBELS, [4, 3], 'villager');
+      unit(w, REBELS, [4, 3], 'rebel');
     },
     act(w) {
       economy.rebelsAct(w);
@@ -332,7 +332,7 @@ export const EXAMPLES = [
     expect:
       'There are no rebel bases. The rebel on (4,4) pays for a rebel base. The rebel base is a unit and a hex holds one unit, so it goes on the first free land hex beside the rebel in hex order, (3,4). No coin is made, and the new rebel base has 0 coins. The rebel picks (5,4) and moves there.',
     setup(w) {
-      unit(w, REBELS, [4, 4], 'villager');
+      unit(w, REBELS, [4, 4], 'rebel');
     },
     act(w) {
       rebelPicks(w, [[4, 4], [5, 4]]);
@@ -352,7 +352,7 @@ export const EXAMPLES = [
       'Every neighbour of the rebel on (4,3) is water but (5,3), and your base stands there. The base is a unit, and a hex holds one unit, so the rebel has nowhere to go and stays on (4,3).',
     setup(w) {
       rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'villager');
+      unit(w, REBELS, [4, 3], 'rebel');
       for (const p of [[3, 3], [4, 2], [5, 2], [4, 4], [5, 4]]) water(w, p);
       base(w, [5, 3], 0, 0);
     },
@@ -373,7 +373,7 @@ export const EXAMPLES = [
       'A rebel picks one hex at random from its own and the six beside it. Here the rebel on (4,3) picks (5,3), which is free land, so it moves there. The far rebel base on (0,6) takes the coin.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'villager');
+      unit(w, REBELS, [4, 3], 'rebel');
     },
     act(w) {
       rebelPicks(w, [[4, 3], [5, 3]]);
@@ -396,8 +396,8 @@ export const EXAMPLES = [
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3], [4, 4]]) own(w, p, 0);
       water(w, [5, 4]);
-      unit(w, REBELS, [3, 3], 'villager');
-      unit(w, REBELS, [4, 4], 'villager');
+      unit(w, REBELS, [3, 3], 'rebel');
+      unit(w, REBELS, [4, 4], 'rebel');
     },
     act(w) {
       rebelPicks(w, [[3, 3], [3, 3]], [[4, 4], [5, 4]]);
@@ -417,7 +417,7 @@ export const EXAMPLES = [
     expect: 'The rebel on (4,3) picks (5,3). Your tower on (6,3) defends (5,3), which is yours, so it fences it and the rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'villager');
+      unit(w, REBELS, [4, 3], 'rebel');
       own(w, [5, 3], 0);
       own(w, [6, 3], 0);
       unit(w, 0, [6, 3], 'tower');
@@ -439,7 +439,7 @@ export const EXAMPLES = [
     expect: 'As the tower example, but your base on (6,3) defends (5,3), which is yours, at range 1, so it fences it. The rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'villager');
+      unit(w, REBELS, [4, 3], 'rebel');
       own(w, [5, 3], 0);
       base(w, [6, 3], 0, 10);
     },
@@ -460,7 +460,7 @@ export const EXAMPLES = [
     expect: 'As the tower example, but (5,3) is neutral. The tower defends it, but a fence stands only on hexes its owner holds, so (5,3) is not fenced and the rebel moves there.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'villager');
+      unit(w, REBELS, [4, 3], 'rebel');
       own(w, [6, 3], 0);
       unit(w, 0, [6, 3], 'tower');
     },
@@ -482,8 +482,8 @@ export const EXAMPLES = [
     setup(w) {
       rebelBase(w, [0, 6], 0);
       rebelBase(w, [5, 3], 0);
-      unit(w, REBELS, [4, 3], 'villager');
-      unit(w, REBELS, [2, 3], 'villager');
+      unit(w, REBELS, [4, 3], 'rebel');
+      unit(w, REBELS, [2, 3], 'rebel');
     },
     act(w) {
       rebelPicks(w, [[4, 3], [5, 3]], [[2, 3], [3, 3]]);
@@ -505,7 +505,7 @@ export const EXAMPLES = [
       'The rebel on (5,3) is beside a tower on (6,3), so it stands on a fenced hex. It picks (4,3), which is not fenced, so it moves there.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [5, 3], 'villager');
+      unit(w, REBELS, [5, 3], 'rebel');
       unit(w, 0, [6, 3], 'tower');
     },
     act(w) {
@@ -677,7 +677,7 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
-      unit(w, REBELS, [3, 3], 'villager');
+      unit(w, REBELS, [3, 3], 'rebel');
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
@@ -818,7 +818,7 @@ export const EXAMPLES = [
     rule: 'Units and Acting (merge)',
     title: 'Heroes, towers and bases do not merge',
     expect:
-      'A hero onto a hero is refused as Blocked: the hero is the top step. A tower and the base cannot move at all, so each is refused as Fixed. A villager onto the base is refused as Blocked: the base is a unit, and not a villager.',
+      'A hero onto a hero is refused as Blocked: the hero is the top step. A tower and the base cannot move at all, so each is refused as CantMove. A villager onto the base is refused as Blocked: the base is a unit, and not a villager.',
     setup(w) {
       base(w, [1, 1], 0, 10);
       for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
@@ -846,7 +846,7 @@ export const EXAMPLES = [
     id: 'tower-fixed',
     rule: 'Towers',
     title: 'Towers never move and cannot be merged into',
-    expect: 'The tower on (2,3) cannot move to (3,3), so it is refused as Fixed. A villager moving onto it from (2,2) is refused as Blocked.',
+    expect: 'The tower on (2,3) cannot move to (3,3), so it is refused as CantMove. A villager moving onto it from (2,2) is refused as Blocked.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);

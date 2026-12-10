@@ -5,7 +5,7 @@
 import { compareHex, distance, sameHex, within, key } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS } from './constants.js';
-import { nextTier, priceOf, unitComponents, canMergeTier, isFixed, REBEL } from './tier.js';
+import { nextTier, priceOf, unitComponents, canMergeTier } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
 
@@ -27,8 +27,10 @@ export function snapshot(world) {
       defenseRange: defense.range,
       armor: defense.armor,
       upkeep: world.get(id, 'Upkeep').coins,
-      fixed: world.has(id, 'Fixed'),
       canMerge: world.get(id, 'Unit').canMerge,
+      fences: world.get(id, 'Unit').fences,
+      canMove: world.get(id, 'Unit').canMove,
+      rebelsAs: world.get(id, 'Unit').rebelsAs,
     };
   });
 }
@@ -111,7 +113,7 @@ export function canConquer(world, unit, to) {
  */
 export function checkMove(world, unit, to) {
   const u = ensureActive(world, unit);
-  if (u.fixed) throw new CommandError('Fixed');
+  if (!u.canMove) throw new CommandError('CantMove');
   if (sameHex(to, u.hex)) throw new CommandError('NoMove');
   const province = territory.provinceOf(world, u.hex);
   if (!province) throw new CommandError('NotInProvince');
@@ -192,8 +194,6 @@ export function spawnUnit(world, side, h, tier, acted) {
     throw new Error(`spawnUnit: the hex ${h.q},${h.r} already holds a unit`);
   }
   const id = world.spawn({ Side: { side }, HexPos: { hex: h }, Acted: { acted }, ...unitComponents(tier) });
-  // A rebel unit gets the rebel's stats; a fixed one (the rebel base) keeps its tier's.
-  if (side === REBELS && !isFixed(tier)) makeRebelStats(world, id);
   return id;
 }
 
@@ -201,17 +201,6 @@ export function spawnUnit(world, side, h, tier, acted) {
 export function setTier(world, id, tier) {
   const parts = unitComponents(tier);
   for (const [name, value] of Object.entries(parts)) world.insert(id, name, value);
-  if (!parts.Fixed) world.remove(id, 'Fixed');
-}
-
-/** Gives the unit `id` a rebel's stats: it attacks for 1, defends for nothing and pays no upkeep. */
-/** Gives a rebel the rebel's stats (REBEL): every rebel is the same. */
-export function makeRebelStats(world, id) {
-  world.get(id, 'Unit').canMerge = REBEL.canMerge;
-  world.get(id, 'Unit').fences = REBEL.fences;
-  world.get(id, 'Attack').value = REBEL.attack;
-  world.get(id, 'Defense').value = REBEL.defense;
-  world.get(id, 'Upkeep').coins = REBEL.upkeep;
 }
 
 /** Spawns the base of `side` on `h`, holding `coins`: a unit of tier 'base' with a Base component for its treasury. */

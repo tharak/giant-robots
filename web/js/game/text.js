@@ -57,8 +57,8 @@ export function explain(e) {
       return `needs ${e.need} coins, has ${e.have}`;
     case 'Occupied':
       return 'that spot is taken or outside the province';
-    case 'Fixed':
-      return 'towers stay where they are';
+    case 'CantMove':
+      return "that unit can't move";
     default:
       return e.code;
   }
@@ -119,7 +119,7 @@ export function hexDetails(world, h) {
       `Unit: ${tierName(u.tier)} (${side}${u.acted ? ', acted' : ''})`,
       `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
       `  defence ${u.defense} ${u.armor}, range ${u.defenseRange}`,
-      `  upkeep ${u.upkeep}${u.fixed ? ', fixed' : ''}`,
+      `  upkeep ${u.upkeep}${u.canMove ? '' : ", can't move"}`,
     );
   }
 
@@ -198,7 +198,7 @@ export function panel(s) {
       lines.push(`${unitText(u.tier)} (yours)`);
       lines.push(`Attack ${u.attack}  Defense ${u.defense}  Upkeep ${u.upkeep}/turn`);
       if (world.has(u.entity, 'Base')) lines.push(`Holds ${world.get(u.entity, 'Base').coins} coins: ${baseLabel(world, u.entity)}`);
-      if (u.fixed) lines.push('Fixed: it defends the tiles beside it');
+      if (!u.canMove) lines.push("It can't move: it defends the tiles in its defence range");
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       const p = territory.provinceOf(world, u.hex);
       if (p) {
@@ -209,7 +209,7 @@ export function panel(s) {
       }
     }
   } else {
-    const mine = snapshot(world).filter((u) => u.side === 0 && u.tier !== 'base').length;
+    const mine = snapshot(world).filter((u) => u.side === 0 && u.upkeep > 0).length;
     const bases = territory.basesPerFaction(world)[0];
     lines.push('Your squad');
     lines.push(`${mine} units, ${bases} bases`);
@@ -239,7 +239,7 @@ export function panel(s) {
 
 function provinceLines(world, p, lines) {
   const coins = territory.coinsIn(world, p.bases);
-  const units = snapshot(world).filter((u) => u.side === p.owner && u.tier !== 'base' && p.tiles.some((t) => sameHex(t, u.hex)));
+  const units = snapshot(world).filter((u) => u.side === p.owner && u.upkeep > 0 && p.tiles.some((t) => sameHex(t, u.hex)));
   const upkeep = provinceUpkeep(world, p);
   lines.push(`Province: ${p.tiles.length} tiles, ${p.bases.length} bases, ${units.length} units`);
   lines.push(`Income ${p.tiles.length} / upkeep ${upkeep} per turn`);

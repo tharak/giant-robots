@@ -64,13 +64,12 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 ## Rebels
 
 A unit turns rebel when it is cut off from every base, or when its province
-can't pay its upkeep. There is one kind of rebel: 1 attack, 0 defence and no
-upkeep. The only other rebel thing is the rebel base, a fixed rebel unit (a 0/2 at
-defence range 0) that holds the rebels' coins. Like every unit it takes a whole hex:
-no rebel can step onto it.
-A rebel keeps its unit type, with one exception: a tower
-that is cut off from every base, or whose province can't pay, does not rebel. It
-is removed and leaves a rebel base on its hex, with 0 coins.
+can't pay its upkeep. What it becomes is its `rebelsAs`: every unit that moves
+becomes a rebel, a 1/0 with no upkeep. The only other rebel thing is the rebel base, a
+rebel unit that can't move (a 0/2 at defence range 0) and holds the rebels' coins. Like
+every unit it takes a whole hex: no rebel can step onto it. A tower that is cut off
+from every base, or whose province can't pay, becomes a rebel base: it is removed and
+leaves a rebel base on its hex, with 0 coins. The base never rebels.
 
 Each round, rebels act in this order:
 
@@ -116,14 +115,14 @@ but they are never bought.
 - **Attack** decides what a unit can conquer (see Conquest). **Defence** is what
   it protects the tiles with. Each has a range: the ladder units have an attack
   range of 1 and a defence range of 1, so they reach and protect the tiles beside them.
-  The tower has an attack range of 0 and a defence range of 1. The base is a fixed
-  unit with attack 0 at range 0 and defence 1 at range 1. It holds its province's
+  The tower has an attack range of 0 and a defence range of 1. The base is a
+  unit that can't move, with attack 0 at range 0 and defence 1 at range 1. It holds its province's
   coins and is never bought. Like every unit it takes a whole hex: no other unit
   can stand on it, and nothing can be bought onto it.
   The archer (sample map only, not bought yet) has attack 2 at range 3, defence 1 at
   range 2 and upkeep 20. Both are drawn as icons: a sword for
   attack and a shield for defence, each with its number.
-- **Towers** are fixed buildings. They never move, merge or attack. They defend
+- **Towers** are buildings. They never move, merge or attack. They defend
   with 2 at range 1. Rivals don't move their towers either.
 - **Types:** every attack has a type (`crush`, `slash`, `puncture` or `siege`) and every
   defence an armor (`unarmored`, `light`, `medium`, `heavy` or `fortified`). Units default
@@ -134,6 +133,12 @@ but they are never bought.
   pair is a valid unit; the table lists only the ones the game has now.
 - **fences:** every unit says whether it fences the hexes it defends (see Rebels).
   Towers, bases and rebel bases do; the other units and rebels don't.
+- **canMove:** every unit says whether it can move. Towers, bases and rebel bases
+  can't; a move with one is refused as CantMove.
+- **rebelsAs:** every unit says what it becomes when it rebels: a rebel, a rebel
+  base (the tower), or nothing (the bases and rebels never rebel).
+- Every unit, the bases and the rebel included, is a row of the unit table
+  (`TIERS` in `sim/tier.js`) and differs from the others only in its parameters.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.
 
@@ -262,10 +267,9 @@ commands. Tests are in `web/tests/`.
 with `HexPos`, `TileTerrain` (its `level`), `Owner`: `owner` (0, 1, 2, or `null` for neutral)
 and `base`, the base entity that holds it (or `null`), and `Fenced` (`sides`: the owners whose
 fencing units defend it). A unit is an entity with `Side`,
-`HexPos`, `Unit` (`tier`, `canMerge`, `fences`), `Acted` and its stats as components, attached from the
-tier table by `unitComponents`: `Attack` (`value`, `range`, `type`), `Defense`
-(`value`, `range`, `armor`), `Upkeep` (`coins`) and, for towers, bases and rebel bases,
-`Fixed`. The base is a unit of tier `base` with one more component, `Base`
+`HexPos`, `Unit` (`tier`, `canMerge`, `fences`, `canMove`, `rebelsAs`), `Acted` and its stats as
+components, attached from the tier table by `unitComponents`: `Attack` (`value`, `range`,
+`type`), `Defense` (`value`, `range`, `armor`) and `Upkeep` (`coins`). The base is a unit of tier `base` with one more component, `Base`
 (`coins`): the province's treasury. The rebel base is a rebel unit of tier `rebelBase`
 with `RebelBase` (`coins`): the rebels' coins. `spawnUnit`, `spawnBase` and
 `spawnRebelBase` make them. Side number 3 is the rebels
@@ -288,8 +292,8 @@ throws `CommandError` to refuse. A refused command leaves the world as it was.
   the side wraps to 0, the round. It runs `rebelsAct` at that wrap, then
   `beginFaction` for the new side.
 - `beginFaction` in `sim/economy.js` does the start-of-turn steps: cut-off units
-  turn rebel (a cut-off tower instead becomes a rebel base through `createRebelBase`,
-  and so does a tower in a province that can't pay),
+  rebel as their `rebelsAs` says (`rebel`: a unit turns into a rebel through `setTier`, a
+  tower into a rebel base through `createRebelBase`),
   each province is settled, and acted flags are cleared.
 
 ### Provinces
@@ -313,7 +317,7 @@ at 24 by 16.
 - upkeep is the sum of `upkeepOf` over the units on its tiles,
 - budget is `coinsIn` the bases plus income.
 
-If budget is below upkeep, `makeRebel` runs on every unit in the province, and
+If budget is below upkeep, every unit in the province rebels (`rebel`), and
 the total kept is the budget. Otherwise the total is budget minus upkeep.
 `setTreasury` writes the total into the first base and zeroes the others.
 

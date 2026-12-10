@@ -47,14 +47,14 @@ function base(world, h, owner, coins) {
 const unit = (world, side, h, tier) => spawnUnit(world, side, h, tier, false);
 
 /** The units that make up the army: every unit but the base, which is a unit too. */
-const army = (world) => snapshot(world).filter((u) => u.tier !== 'base');
+const army = (world) => snapshot(world).filter((u) => !world.has(u.entity, 'Base'));
 
 const coins = (world, h) => world.get(territory.baseAt(world, h), 'Base').coins;
 
 /** The rebel base unit on `h`, or undefined. */
 const rebelBaseOn = (world, h) => world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
 /** The rebels that move: every rebel unit but the rebel base. */
-const rebelUnits = (world) => snapshot(world).filter((u) => u.side === REBELS && !u.fixed);
+const rebelUnits = (world) => snapshot(world).filter((u) => u.side === REBELS && u.canMove);
 
 /** A land neighbour of `h` that is not `avoid` or `skip`. */
 const landNeighbour = (world, h, avoid, skip) =>
@@ -275,7 +275,7 @@ test('a rebel creates a base when there is none, and the base starts empty', () 
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
   owned(world, next, 0);
-  unit(world, REBELS, next, 'villager');
+  unit(world, REBELS, next, 'rebel');
   const events = economy.rebelsAct(world);
   const created = events.find((e) => e.type === 'RebelBaseCreated');
   assert.ok(created);
@@ -361,7 +361,7 @@ test('a rebel never steps onto a fenced hex', () => {
   unit(world, 0, far, 'tower');
   const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
   spawnRebelBase(world, rebelBaseHex, 0);
-  const rebel = unit(world, REBELS, next, 'villager');
+  const rebel = unit(world, REBELS, next, 'rebel');
   // The base beside it fences the rebel's own hex: a rebel may already stand on a fenced hex.
   economy.rebelsAct(world);
   const after = snapshot(world).find((u) => u.entity === rebel).hex;
@@ -373,7 +373,7 @@ test('a rebel makes a coin for the nearest rebel base and takes none from bases'
   const [home, next] = landPair(world);
   base(world, home, 0, 5);
   owned(world, next, 0);
-  unit(world, REBELS, next, 'villager');
+  unit(world, REBELS, next, 'rebel');
   const rebelBaseHex = within(next, 3).find((h) => distance(h, next) === 3 && isLand(world, h));
   spawnRebelBase(world, rebelBaseHex, 0);
   const events = economy.rebelsAct(world);
@@ -387,7 +387,7 @@ test('a tile with a rebel on it earns no income', () => {
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
   owned(world, next, 0);
-  unit(world, REBELS, next, 'villager');
+  unit(world, REBELS, next, 'rebel');
   economy.beginFaction(world, 0);
   assert.equal(coins(world, home), 1);
 });
@@ -412,7 +412,7 @@ test('a rebel moves to a random hex beside it, or stays and takes its hex from i
   // A base far away, so the rebel doesn't make one under itself, which would fence its neighbours.
   const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
   spawnRebelBase(world, rebelBaseHex, 0);
-  const far = unit(world, REBELS, next, 'villager');
+  const far = unit(world, REBELS, next, 'rebel');
   economy.rebelsAct(world);
   const after = snapshot(world).find((u) => u.entity === far).hex;
   if (sameHex(after, next)) {
@@ -493,7 +493,7 @@ test('a tower cannot move', () => {
   base(world, home, 0, 0);
   owned(world, next, 0);
   const tower = unit(world, 0, next, 'tower');
-  assert.throws(() => applyCommand(world, { type: 'Move', unit: tower, to: home }), (e) => e.code === 'Fixed');
+  assert.throws(() => applyCommand(world, { type: 'Move', unit: tower, to: home }), (e) => e.code === 'CantMove');
 });
 
 test('a rival unit two steps away does not protect a tile', () => {

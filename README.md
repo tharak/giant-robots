@@ -40,7 +40,7 @@ zooms. V shows the sample map.
   keeps out only other owners, so rebels are never trapped by a rebel base. A
   rebel base with more than 2 coins creates one rebel on a free hex beside it, at most
   once per round.
-- **Towers:** a fixed building (key 5, costs 20, upkeep 2, 0 attack, 2 defence at range 1). It
+- **Towers:** a building that can't move (key 5, costs 20, upkeep 2, 0 attack, 2 defence at range 1). It
   defends the tile it stands on and the tiles beside it, and never moves or merges.
 - **Units:** every unit has an attack and a defence; any pair is valid, the
   ones on sale now are on keys 1 to 4. Press a

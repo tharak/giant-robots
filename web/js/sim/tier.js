@@ -1,16 +1,20 @@
 // Units. Every unit is one kind of thing with an attack and a defence, and each has a range
 // for both: how far from its hex the attack reaches and the defence covers. The ladder is the
 // same unit with bigger numbers, and two of one merge into the next step up. The tower is a
-// fixed building: it never moves, merges or attacks. The base is a fixed unit that holds its
-// province's coins and is not for sale.
+// building: it never moves, merges or attacks. The base is a unit that never moves and holds its
+// province's coins; it is not for sale.
 //
 // Prices and upkeep are placeholders to tune. The ladder keeps its internal names
 // (villager, pikeman, knight, hero), but every one is shown as a Unit with its numbers.
 //
 // Every attack has a type, and every defence an armor. Units default to slash and unarmored.
 //
-// canMerge says whether two equal units of a tier merge into the next one (`next`). Only the
-// ladder below the hero can; the hero, the tower, the archer and the base cannot.
+// Every unit is a row of this table, and units differ only in these parameters:
+//   canMerge  two equal units merge into the next step (`next`): only the ladder below the hero.
+//   fences    the unit fences the hexes it defends (see territory.markFenced).
+//   canMove   the unit can move; the tower, the base and the rebel base cannot.
+//   rebelsAs  what the unit becomes when it rebels (cut off or unpaid): a rebel, a rebel base
+//             (the tower), or null for a unit that never rebels (the bases, and rebels).
 
 /** The armor a defence has. A unit with no armor is the default. */
 export const ARMOR = Object.freeze(['unarmored', 'light', 'medium', 'heavy', 'fortified']);
@@ -18,20 +22,22 @@ export const ARMOR = Object.freeze(['unarmored', 'light', 'medium', 'heavy', 'fo
 export const ATTACK_TYPES = Object.freeze(['crush', 'slash', 'puncture', 'siege']);
 
 export const TIERS = {
-  villager: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', canMerge: true, fences: false, fixed: false },
-  pikeman: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', canMerge: true, fences: false, fixed: false },
-  knight: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', canMerge: true, fences: false, fixed: false },
-  hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 80, upkeep: 54, next: null, canMerge: false, fences: false, fixed: false },
-  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 2, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, canMerge: false, fences: true, fixed: true },
+  villager: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', canMerge: true, fences: false, canMove: true, rebelsAs: 'rebel' },
+  pikeman: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', canMerge: true, fences: false, canMove: true, rebelsAs: 'rebel' },
+  knight: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', canMerge: true, fences: false, canMove: true, rebelsAs: 'rebel' },
+  hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 80, upkeep: 54, next: null, canMerge: false, fences: false, canMove: true, rebelsAs: 'rebel' },
+  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 2, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, canMerge: false, fences: true, canMove: false, rebelsAs: 'rebelBase' },
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.
-  archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, canMerge: false, fences: false, fixed: false },
+  archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, canMerge: false, fences: false, canMove: true, rebelsAs: 'rebel' },
   // The base: a fixed unit that holds its province's coins (a Base component) and defends the
   // tiles beside it. It is not bought, so it is not in ALL_TIERS.
-  base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, fixed: true },
+  base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, canMove: false, rebelsAs: null },
   // The rebel base: a fixed rebel unit that holds the rebels' coins (a RebelBase component). It
   // defends and fences only its own hex (range 0). It is not bought, so it is not in ALL_TIERS.
-  rebelBase: { name: 'Rebel base', attack: 0, attackRange: 0, defense: 2, defenseRange: 0, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, fixed: true },
+  // The rebel: what a unit becomes when it rebels. It is never bought.
+  rebel: { name: 'Rebel', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, next: null, canMerge: false, fences: false, canMove: true, rebelsAs: null },
+  rebelBase: { name: 'Rebel base', attack: 0, attackRange: 0, defense: 2, defenseRange: 0, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, canMove: false, rebelsAs: null },
 };
 
 /** Every tier, in the order of the buy keys 1 to 5. */
@@ -48,7 +54,10 @@ export const defenseRangeOf = (t) => TIERS[t].defenseRange;
 export const priceOf = (t) => TIERS[t].price;
 export const upkeepOf = (t) => TIERS[t].upkeep;
 export const nextTier = (t) => TIERS[t].next;
-export const isFixed = (t) => TIERS[t].fixed;
+/** Whether a unit of tier `t` can move: every unit but the tower, the base and the rebel base. */
+export const canMoveTier = (t) => TIERS[t].canMove;
+/** What a unit of tier `t` becomes when it rebels, or null if it never rebels. */
+export const rebelsAsTier = (t) => TIERS[t].rebelsAs;
 /** Whether two units of tier `t` merge into the next step: only the ladder below the hero. */
 export const canMergeTier = (t) => TIERS[t].canMerge;
 /** Whether a unit of tier `t` fences the hexes it defends: the tower, the base and the rebel base. */
@@ -65,14 +74,12 @@ export function unitComponents(tier) {
   const parts = {
     // canMerge lives on the unit, not only on its tier: a unit that turns rebel loses it.
     // fences says the unit fences every hex it defends (its defence range): rebels can't step there.
-    Unit: { tier, canMerge: t.canMerge, fences: t.fences },
+    // canMove says the unit can move; rebelsAs, what it becomes when it rebels.
+    Unit: { tier, canMerge: t.canMerge, fences: t.fences, canMove: t.canMove, rebelsAs: t.rebelsAs },
     Attack: { value: t.attack, range: t.attackRange, type: t.attackType },
     Defense: { value: t.defense, range: t.defenseRange, armor: t.defenseType },
     Upkeep: { coins: t.upkeep },
   };
-  if (t.fixed) parts.Fixed = {};
   return parts;
 }
 
-/** Rebels: a unit that turned against its faction. There is one kind: attack 1, no defence, no upkeep, no merging. */
-export const REBEL = { attack: 1, defense: 0, upkeep: 0, canMerge: false, fences: false };
