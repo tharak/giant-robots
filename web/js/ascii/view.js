@@ -7,7 +7,6 @@
 import { snapshot, defenceMap } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
 import { REBELS } from '../sim/constants.js';
-import { REBEL_BASE } from '../sim/tier.js';
 import { fences } from '../sim/territory.js';
 import { selectionMarks } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
@@ -86,12 +85,11 @@ export function emojiHexes(s, faction = null) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
     put(h, { emoji: TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [] });
-    if (world.has(id, 'RebelBase')) put(h, { emoji: REBEL_BASE_EMOJI, attack: REBEL_BASE.attack, defense: REBEL_BASE.defense, label: String(world.get(id, 'RebelBase').coins), rebel: true });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
-    const label = world.has(u.entity, 'Base') ? baseLabel(world, u.entity) : null;
-    const emoji = u.side === REBELS ? REBEL_UNIT : UNIT[u.tier] ?? UNKNOWN;
+    const label = world.has(u.entity, 'Base') ? baseLabel(world, u.entity) : world.has(u.entity, 'RebelBase') ? String(world.get(u.entity, 'RebelBase').coins) : null;
+    const emoji = u.tier === 'rebelBase' ? REBEL_BASE_EMOJI : u.side === REBELS ? REBEL_UNIT : UNIT[u.tier] ?? UNKNOWN;
     put(u.hex, { emoji, attack: u.attack, defense: u.defense, label, rebel: u.side === REBELS, acted: u.acted });
   }
   fences(world).forEach(({ hexes }, i) => {

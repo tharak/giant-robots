@@ -9,7 +9,7 @@
 
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { REBELS, SPAWN_COST } from './constants.js';
-import { snapshot, spawnUnit, makeRebelStats } from './rules.js';
+import { snapshot, spawnUnit, spawnRebelBase, makeRebelStats } from './rules.js';
 import * as territory from './territory.js';
 
 /**
@@ -91,22 +91,26 @@ function makeRebel(world, unit) {
 
 /**
  * The round's rebel turn. Each rebel, in creation order, mints one coin. The coin goes
- * into the nearest rebel base. If there is no base at all, the coin pays for one where the
- * rebel stands, if the tile allows it. Then the rebel picks a random hex among its own and the
+ * into the nearest rebel base. If there is no base at all, the coin pays for one on the first free
+ * land hex beside the rebel, in hex order. The rebel base is a rebel unit too, but it never acts. Then the rebel picks a random hex among its own and the
  * six beside it. If it can move there it does; if not (its own hex, or one it can't enter) it
  * stays, and its hex loses its owner. Finally each base with enough coins spawns one rebel beside it.
  */
 export function rebelsAct(world) {
   const events = [];
-  const rebels = snapshot(world).filter((u) => u.side === REBELS);
+  const rebels = snapshot(world).filter((u) => u.side === REBELS && !u.fixed);
   territory.markFenced(world);
   for (const r of rebels) {
     if (deposit(world, r.hex)) {
       events.push({ type: 'Minted', hex: r.hex });
-    } else if (createRebelBase(world, r.hex)) {
-      events.push({ type: 'RebelBaseCreated', hex: r.hex });
-      // The new rebel base fences its own hex (it keeps out every side but the rebels).
-      territory.markFenced(world);
+    } else {
+      // A hex holds one unit, so the rebel base goes beside the rebel.
+      const spot = [...neighbors(r.hex)].sort(compareHex).find((h) => free(world, h));
+      if (spot && createRebelBase(world, spot)) {
+        events.push({ type: 'RebelBaseCreated', hex: spot });
+        // The new rebel base fences its own hex (it keeps out every side but the rebels).
+        territory.markFenced(world);
+      }
     }
     const step = randomStep(world, r.hex);
     if (step) {
@@ -120,14 +124,11 @@ export function rebelsAct(world) {
   if (events.some((e) => e.type === 'RebelUnowned')) territory.assignBases(world);
 
   for (const base of rebelBases(world)) {
-    const tile = territory.tileEntity(world, base);
-    if (tile === undefined || world.get(tile, 'RebelBase').coins < SPAWN_COST) continue;
-    const taken = snapshot(world).map((u) => u.hex);
-    const spot = neighbors(base).find(
-      (h) => territory.isLand(world, h) && !taken.some((t) => sameHex(t, h)),
-    );
+    const id = rebelBaseAt(world, base);
+    if (world.get(id, 'RebelBase').coins < SPAWN_COST) continue;
+    const spot = neighbors(base).find((h) => free(world, h));
     if (spot) {
-      world.get(tile, 'RebelBase').coins -= SPAWN_COST;
+      world.get(id, 'RebelBase').coins -= SPAWN_COST;
       spawnUnit(world, REBELS, spot, 'villager', false);
       events.push({ type: 'RebelSpawned', hex: spot });
     }
@@ -143,12 +144,20 @@ function rebelBases(world) {
     .sort(compareHex);
 }
 
-/** Creates a rebel base on a free land tile. Returns whether one was created. */
+/** The rebel base unit on `h`, or undefined. */
+function rebelBaseAt(world, h) {
+  return world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
+}
+
+/** Whether `h` is land with no unit on it. */
+function free(world, h) {
+  return territory.isLand(world, h) && !snapshot(world).some((u) => sameHex(u.hex, h));
+}
+
+/** Creates a rebel base (a rebel unit with 0 coins) on a free land hex. Returns whether one was created. */
 function createRebelBase(world, h) {
-  if (!territory.isLand(world, h)) return false;
-  const tile = territory.tileEntity(world, h);
-  if (tile === undefined || world.has(tile, 'RebelBase')) return false;
-  world.insert(tile, 'RebelBase', { coins: 0 });
+  if (!free(world, h)) return false;
+  spawnRebelBase(world, h, 0);
   return true;
 }
 
@@ -162,9 +171,7 @@ function deposit(world, h) {
     const dbest = distance(best, h);
     if (db < dbest || (db === dbest && compareHex(b, best) < 0)) best = b;
   }
-  const tile = territory.tileEntity(world, best);
-  if (tile === undefined) return false;
-  world.get(tile, 'RebelBase').coins += 1;
+  world.get(rebelBaseAt(world, best), 'RebelBase').coins += 1;
   return true;
 }
 

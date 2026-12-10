@@ -5,7 +5,7 @@ import { compareHex, distance, within, sameHex } from '../core/hex.js';
 import { generate, LAND_LEVEL } from '../map/mapgen.js';
 import { starterMap, STARTER_SEED, HOMES, REBEL_PATCH } from '../map/starter.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS } from './constants.js';
-import { snapshot, spawnUnit, spawnBase } from './rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase } from './rules.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
 import * as territory from './territory.js';
@@ -26,7 +26,7 @@ export function starter() {
   const world = setUp(map, HOMES);
   const { villager, base } = REBEL_PATCH;
   spawnUnit(world, REBELS, villager, 'villager', false);
-  world.insert(territory.tileEntity(world, base), 'RebelBase', { coins: 0 });
+  spawnRebelBase(world, base, 0);
   return world;
 }
 

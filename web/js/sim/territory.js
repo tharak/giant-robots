@@ -3,11 +3,10 @@
 // so it earns nothing. The base is a unit (tier 'base') with a Base component that holds the
 // province's coins. Each tile's Owner names its faction and the base that holds it: the nearest
 // base of its province (assignBases). A cut-off tile keeps its last base until that base is gone.
-// Each tile's Fenced lists the sides whose fencing units (Unit.fences) or rebel bases defend it
+// Each tile's Fenced lists the sides whose fencing units (Unit.fences) defend it
 // (markFenced). A fence stands only on its side's own hexes, and keeps out every side but its own.
 
 import { compareHex, key, neighbors, toPixel, distance, sameHex, within } from '../core/hex.js';
-import { REBEL_BASE } from './tier.js';
 import { FACTIONS, REBELS } from './constants.js';
 import { HEX_SIZE, isOpen } from '../map/mapgen.js';
 
@@ -71,15 +70,14 @@ export function isFenced(world, h, side = null) {
 /**
  * Sets every tile's Fenced: the sides that fence it. A unit that fences (Unit.fences: the tower
  * and the base) fences every hex it defends, the hexes within its defence range, that its side
- * owns. A rebel base fences its own hex for the rebels: the rebels own no hexes, so the hex under
- * the rebel base counts as theirs.
+ * owns. The rebel base fences its own hex (range 0): the rebels own no hexes, so the hex under it
+ * counts as theirs.
  */
 export function markFenced(world) {
   const sources = [];
   for (const id of world.query('HexPos', 'Unit', 'Defense', 'Side')) {
     if (world.get(id, 'Unit').fences) sources.push({ hex: world.get(id, 'HexPos').hex, range: world.get(id, 'Defense').range, side: world.get(id, 'Side').side });
   }
-  if (REBEL_BASE.fences) for (const id of world.query('HexPos', 'RebelBase')) sources.push({ hex: world.get(id, 'HexPos').hex, range: REBEL_BASE.defenseRange, side: REBELS });
   const sides = new Map();
   for (const s of sources) {
     for (const h of within(s.hex, s.range)) {

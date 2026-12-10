@@ -44,7 +44,7 @@
 </div>
 <script type="module">
   import { openWorld } from './js/sim/world.js';
-  import { spawnUnit, spawnBase, makeRebelStats } from './js/sim/rules.js';
+  import { spawnUnit, spawnBase, spawnRebelBase, makeRebelStats } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
   import { within } from './js/core/hex.js';
   import { REBELS } from './js/sim/constants.js';
@@ -71,7 +71,7 @@
     // The base is a unit too, spawned with its Base component (its coins).
     { label: 'base', place: (w) => spawnBase(w, 0, CENTRE, 10) },
     { label: 'rebel', neutral: true, place: (w) => makeRebelStats(w, spawnUnit(w, REBELS, CENTRE, 'villager', false)) },
-    { label: 'rebel base', neutral: true, place: (w) => w.insert(territory.tileEntity(w, CENTRE), 'RebelBase', { coins: 4 }) },
+    { label: 'rebel base', neutral: true, place: (w) => spawnRebelBase(w, CENTRE, 4) },
   ];
 
   const worlds = UNITS.map((u) => {
@@ -91,12 +91,12 @@
     { name: 'Owner', reads: 'faction 0, 1, 2 or null, and the base that holds it' },
     { name: 'Fenced', reads: 'the owners whose fencing units or rebel bases defend the hex; a fence keeps out other owners only' },
     { name: 'Base', reads: 'coins the base holds' },
-    { name: 'RebelBase', reads: 'coins the rebel base holds, on its tile' },
+    { name: 'RebelBase', reads: 'coins the rebel base holds (a rebel unit)' },
     { name: 'Unit', reads: 'tier' },
     { name: 'Attack', reads: 'attack value, range and type' },
     { name: 'Defense', reads: 'defence value, range and armour' },
     { name: 'Upkeep', reads: 'coins paid each turn' },
-    { name: 'Fixed', reads: 'never moves (tower, base)' },
+    { name: 'Fixed', reads: 'never moves (tower, base, rebel base)' },
     { name: 'Side', reads: 'faction or rebels' },
     { name: 'Acted', reads: 'has the unit acted' },
   ];

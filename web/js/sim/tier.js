@@ -29,6 +29,9 @@ export const TIERS = {
   // The base: a fixed unit that holds its province's coins (a Base component) and defends the
   // tiles beside it. It is not bought, so it is not in ALL_TIERS.
   base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, fixed: true },
+  // The rebel base: a fixed rebel unit that holds the rebels' coins (a RebelBase component). It
+  // defends and fences only its own hex (range 0). It is not bought, so it is not in ALL_TIERS.
+  rebelBase: { name: 'Rebel base', attack: 0, attackRange: 0, defense: 2, defenseRange: 0, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, fixed: true },
 };
 
 /** Every tier, in the order of the buy keys 1 to 5. */
@@ -48,7 +51,7 @@ export const nextTier = (t) => TIERS[t].next;
 export const isFixed = (t) => TIERS[t].fixed;
 /** Whether two units of tier `t` merge into the next step: only the ladder below the hero. */
 export const canMergeTier = (t) => TIERS[t].canMerge;
-/** Whether a unit of tier `t` fences the hexes it defends: the tower and the base. */
+/** Whether a unit of tier `t` fences the hexes it defends: the tower, the base and the rebel base. */
 export const fencesTier = (t) => TIERS[t].fences;
 export const attackTypeOf = (t) => TIERS[t].attackType;
 export const defenseTypeOf = (t) => TIERS[t].defenseType;
@@ -73,5 +76,3 @@ export function unitComponents(tier) {
 
 /** Rebels: a unit that turned against its faction. There is one kind: attack 1, no defence, no upkeep, no merging. */
 export const REBEL = { attack: 1, defense: 0, upkeep: 0, canMerge: false, fences: false };
-/** A rebel base, a 0/2 on its hex: it defends only its own hex (range 0) for 2, fences the hex it defends, and pays no upkeep. */
-export const REBEL_BASE = { attack: 0, defense: 2, defenseRange: 0, upkeep: 0, fences: true };

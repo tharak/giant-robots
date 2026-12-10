@@ -4,7 +4,7 @@
 
 import { fromOffset, neighbors, sameHex } from '../core/hex.js';
 import { openWorld, applyCommand, outcome } from './world.js';
-import { snapshot, spawnUnit, spawnBase } from './rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase } from './rules.js';
 import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as economy from './economy.js';
@@ -42,7 +42,7 @@ function base(w, p, owner, coins) {
   spawnBase(w, owner, H(p), coins);
 }
 function rebelBase(w, p, coins) {
-  w.insert(tileOf(w, p), 'RebelBase', { coins });
+  spawnRebelBase(w, H(p), coins);
 }
 function unit(w, side, p, tier) {
   return spawnUnit(w, side, H(p), tier, false);
@@ -70,8 +70,12 @@ const unitIdAt = (w, p) => {
 };
 const ownerOf = (w, p) => territory.ownerAt(w, H(p));
 const coinsOf = (w, p) => w.get(territory.baseAt(w, H(p)), 'Base').coins;
-const rebelBaseAt = (w, p) => (w.has(tileOf(w, p), 'RebelBase') ? w.get(tileOf(w, p), 'RebelBase') : null);
-const rebelCount = (w) => units(w).filter((u) => u.side === REBELS).length;
+const rebelBaseAt = (w, p) => {
+  const id = w.query('HexPos', 'RebelBase').find((e) => sameHex(w.get(e, 'HexPos').hex, H(p)));
+  return id === undefined ? null : w.get(id, 'RebelBase');
+};
+// The rebels that move: the rebel base is a rebel unit too, but it never moves.
+const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && !u.fixed).length;
 
 function must(ok, message) {
   if (!ok) throw new Error(message);
@@ -255,7 +259,7 @@ export const EXAMPLES = [
       return ['Your turn begins.'];
     },
     check(w) {
-      must(unitsAt(w, [5, 3]).length === 0, 'the tower should be gone');
+      must(unitsAt(w, [5, 3]).every((u) => u.tier === 'rebelBase'), 'the tower should be gone');
       must(rebelBaseAt(w, [5, 3]) !== null && rebelBaseAt(w, [5, 3]).coins === 0, 'a rebel base with 0 coins should stand there');
     },
   },
@@ -277,7 +281,7 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [3, 3])[0].side === REBELS, 'the villager should be a rebel');
-      must(unitsAt(w, [3, 2]).length === 0, 'the tower should be gone');
+      must(unitsAt(w, [3, 2]).every((u) => u.tier === 'rebelBase'), 'the tower should be gone');
       must(rebelBaseAt(w, [3, 2]) !== null, 'a rebel base should stand on (3,2)');
     },
   },
@@ -324,9 +328,9 @@ export const EXAMPLES = [
   {
     id: 'mint-creates-base',
     rule: 'Rebels, 1. Mint',
-    title: 'With no rebel base, the coin pays for one under the rebel',
+    title: 'With no rebel base, the coin pays for one beside the rebel',
     expect:
-      'There are no rebel bases. The rebel on (4,4) pays for a rebel base on its own hex. No coin is made, and the new rebel base has 0 coins. Its defence range is 0, so it fences only its own hex: the rebel picks (5,4) and moves there.',
+      'There are no rebel bases. The rebel on (4,4) pays for a rebel base. The rebel base is a unit and a hex holds one unit, so it goes on the first free land hex beside the rebel in hex order, (3,4). No coin is made, and the new rebel base has 0 coins. The rebel picks (5,4) and moves there.',
     setup(w) {
       unit(w, REBELS, [4, 4], 'villager');
     },
@@ -336,7 +340,7 @@ export const EXAMPLES = [
       return ['Round over.'];
     },
     check(w) {
-      must(rebelBaseAt(w, [4, 4]) !== null && rebelBaseAt(w, [4, 4]).coins === 0, 'a rebel base with 0 coins should stand on (4,4)');
+      must(rebelBaseAt(w, [3, 4]) !== null && rebelBaseAt(w, [3, 4]).coins === 0, 'a rebel base with 0 coins should stand on (3,4)');
       must(unitsAt(w, [5, 4])[0]?.side === REBELS, 'the rebel should move to (5,4)');
     },
   },
@@ -472,9 +476,9 @@ export const EXAMPLES = [
   {
     id: 'fenced-by-rebel-base',
     rule: 'Rebels, 2. Move (fenced)',
-    title: 'A fence keeps out every side but its own: a rebel base never traps rebels',
+    title: 'A rebel base is a unit: rebels can\'t step on it, but its fence never traps them',
     expect:
-      'A rebel base on (5,3) fences only its own hex (range 0), and its fence keeps out every side but the rebels. The rebel on (4,3) picks (5,3) and moves onto it. The rebel on (2,3) picks (3,3) and moves there. The rebel base is nearest, so it takes both coins.',
+      'A rebel base on (5,3) is a rebel unit, so the rebel on (4,3) that picks (5,3) stays put: a hex holds one unit. Its fence covers only its own hex (range 0) and keeps out every side but the rebels, so the rebel on (2,3) picks (3,3) and moves there. The rebel base is nearest, so it takes both coins.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       rebelBase(w, [5, 3], 0);
@@ -487,7 +491,8 @@ export const EXAMPLES = [
       return [`Rebel base (5,3) coins ${rebelBaseAt(w, [5, 3]).coins}`];
     },
     check(w) {
-      must(unitsAt(w, [5, 3])[0]?.side === REBELS, 'the rebel should move onto its rebel base on (5,3)');
+      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
+      must(unitsAt(w, [5, 3]).every((u) => u.tier === 'rebelBase'), 'only the rebel base should stand on (5,3)');
       must(unitsAt(w, [3, 3])[0]?.side === REBELS, 'the other rebel should move to (3,3)');
       must(rebelBaseAt(w, [5, 3]).coins === 2, 'the nearest rebel base should get both coins');
     },

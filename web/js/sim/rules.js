@@ -5,7 +5,7 @@
 import { compareHex, distance, sameHex, within, key } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS } from './constants.js';
-import { nextTier, priceOf, unitComponents, canMergeTier, REBEL, REBEL_BASE } from './tier.js';
+import { nextTier, priceOf, unitComponents, canMergeTier, isFixed, REBEL } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
 
@@ -35,19 +35,18 @@ export function snapshot(world) {
 
 /**
  * Defence of the strongest unit defending `h`: a unit of the tile's owner defends the tiles within
- * its defence range of its own hex. The base is a unit, so it defends the tiles beside it.
- * Neutral tiles have no defence.
+ * its defence range of its own hex. The base is a unit, so it defends the tiles beside it. The
+ * rebels own no tiles, so a rebel unit defends whatever the ground: a rebel base (a 0/2 at range
+ * 0) defends its own hex, so only an attack of 3 or more takes it. Neutral tiles have no other
+ * defence.
  */
 export function protectionAt(world, h) {
-  // A rebel base defends its own hex (defence range 0), whoever owns the ground: it is a 0/2, so
-  // only an attack of 3 or more takes it.
-  const tile = territory.tileEntity(world, h);
-  let best = tile !== undefined && world.has(tile, 'RebelBase') ? REBEL_BASE.defense : 0;
   const owner = territory.ownerAt(world, h);
-  if (owner === null) return best;
+  let best = 0;
   // Every unit defends, the base included: its Defense component says how much and how far.
   for (const u of snapshot(world)) {
-    if (u.side === owner && distance(u.hex, h) <= u.defenseRange) best = Math.max(best, u.defense);
+    const defends = u.side === REBELS || (owner !== null && u.side === owner);
+    if (defends && distance(u.hex, h) <= u.defenseRange) best = Math.max(best, u.defense);
   }
   return best;
 }
@@ -166,9 +165,6 @@ export function moveUnit(world, unit, to) {
     }
     world.despawn(other.entity);
   }
-  // Taking the ground takes its rebel base too.
-  const tile = territory.tileEntity(world, to);
-  if (tile !== undefined) world.remove(tile, 'RebelBase');
   territory.setOwner(world, to, u.side);
   setPosition(world, unit, to);
   // The loot goes to the attacker's base nearest the destroyed one, ties to the first in hex order.
@@ -196,7 +192,8 @@ export function spawnUnit(world, side, h, tier, acted) {
     throw new Error(`spawnUnit: the hex ${h.q},${h.r} already holds a unit`);
   }
   const id = world.spawn({ Side: { side }, HexPos: { hex: h }, Acted: { acted }, ...unitComponents(tier) });
-  if (side === REBELS) makeRebelStats(world, id);
+  // A rebel unit gets the rebel's stats; a fixed one (the rebel base) keeps its tier's.
+  if (side === REBELS && !isFixed(tier)) makeRebelStats(world, id);
   return id;
 }
 
@@ -221,6 +218,13 @@ export function makeRebelStats(world, id) {
 export function spawnBase(world, side, h, coins) {
   const id = spawnUnit(world, side, h, 'base', false);
   world.insert(id, 'Base', { coins });
+  return id;
+}
+
+/** Spawns a rebel base on `h`, holding `coins`: a rebel unit of tier 'rebelBase' with a RebelBase component for the rebels' coins. */
+export function spawnRebelBase(world, h, coins) {
+  const id = spawnUnit(world, REBELS, h, 'rebelBase', false);
+  world.insert(id, 'RebelBase', { coins });
   return id;
 }
 

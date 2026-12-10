@@ -65,7 +65,9 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 
 A unit turns rebel when it is cut off from every base, or when its province
 can't pay its upkeep. There is one kind of rebel: 1 attack, 0 defence and no
-upkeep. The only other rebel thing is the rebel base.
+upkeep. The only other rebel thing is the rebel base, a fixed rebel unit (a 0/2 at
+defence range 0) that holds the rebels' coins. Like every unit it takes a whole hex:
+no rebel can step onto it.
 A rebel keeps its unit type, with one exception: a tower
 that is cut off from every base, or whose province can't pay, does not rebel. It
 is removed and leaves a rebel base on its hex, with 0 coins.
@@ -74,8 +76,8 @@ Each round, rebels act in this order:
 
 1. **Mint.** Each rebel makes 1 coin. The coin goes into the nearest rebel
    rebel base, ties going to the rebel base first in hex order. If there is no rebel base at
-   all, the coin pays for one on the rebel's hex, if that hex is free land that
-   isn't a base. If it isn't, the coin is not made.
+   all, the coin pays for one on the first free land hex beside the rebel, in hex order
+   (the rebel's own hex holds the rebel). If there is none, the coin is not made.
 2. **Move.** Each rebel picks one hex at random from its own and the six beside
    it. If it can move there (land, no unit on it, not fenced), it moves. If not,
    because it picked its own hex or one it can't enter, it stays put, and the hex
@@ -96,7 +98,7 @@ Rebels can't move onto a hex fenced by another owner, but one may already stand 
 
 Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
 no regard. A rebel base is a 0/2 with defence range 0: it protects only its own hex, with 2,
-so only a unit with attack 3 or more can take it. Taking a tile with a rebel base removes the rebel base.
+so only a unit with attack 3 or more can take it. It is a unit, so taking its hex destroys it.
 
 ## Units
 
@@ -107,6 +109,9 @@ so only a unit with attack 3 or more can take it. Taking a tile with a rebel bas
 | Unit  |      3 |       3 |    40 |     18 | Unit 4/3    |   3 |
 | Unit  |      4 |       3 |    80 |     54 | (none)      |   4 |
 | Tower |      0 |       2 |    20 |      2 | (none)      |   5 |
+
+The base (0/1, defence range 1) and the rebel base (0/2, defence range 0) are units too,
+but they are never bought.
 
 - **Attack** decides what a unit can conquer (see Conquest). **Defence** is what
   it protects the tiles with. Each has a range: the ladder units have an attack
@@ -255,14 +260,15 @@ commands. Tests are in `web/tests/`.
 
 `web/js/ecs/world.js` is a small entity-component store. Every hex is an entity
 with `HexPos`, `TileTerrain` (its `level`), `Owner`: `owner` (0, 1, 2, or `null` for neutral)
-and `base`, the base entity that holds it (or `null`), and `Fenced` (`fenced`: `sides`: the owners whose
-fencing units or rebel bases defend it). A hex
-with a rebel base has `RebelBase` (`coins`). A unit is an entity with `Side`,
+and `base`, the base entity that holds it (or `null`), and `Fenced` (`sides`: the owners whose
+fencing units defend it). A unit is an entity with `Side`,
 `HexPos`, `Unit` (`tier`, `canMerge`, `fences`), `Acted` and its stats as components, attached from the
 tier table by `unitComponents`: `Attack` (`value`, `range`, `type`), `Defense`
-(`value`, `range`, `armor`), `Upkeep` (`coins`) and, for towers and bases,
+(`value`, `range`, `armor`), `Upkeep` (`coins`) and, for towers, bases and rebel bases,
 `Fixed`. The base is a unit of tier `base` with one more component, `Base`
-(`coins`): the province's treasury. `spawnUnit` and `spawnBase` make them. Side number 3 is the rebels
+(`coins`): the province's treasury. The rebel base is a rebel unit of tier `rebelBase`
+with `RebelBase` (`coins`): the rebels' coins. `spawnUnit`, `spawnBase` and
+`spawnRebelBase` make them. Side number 3 is the rebels
 (`REBELS` in `sim/constants.js`).
 
 Resources hold the rest: `Rng` (a seeded Mulberry32), `Turn` (`side`, `round`),
@@ -282,7 +288,7 @@ throws `CommandError` to refuse. A refused command leaves the world as it was.
   the side wraps to 0, the round. It runs `rebelsAct` at that wrap, then
   `beginFaction` for the new side.
 - `beginFaction` in `sim/economy.js` does the start-of-turn steps: cut-off units
-  turn rebel (a cut-off tower instead becomes a `RebelBase` through `createBase`,
+  turn rebel (a cut-off tower instead becomes a rebel base through `createRebelBase`,
   and so does a tower in a province that can't pay),
   each province is settled, and acted flags are cleared.
 
@@ -317,8 +323,8 @@ the total kept is the budget. Otherwise the total is budget minus upkeep.
 through the rebels in creation order, and for each one does two things.
 
 1. **Mint.** `deposit` adds the coin to the nearest rebel base, ties going to the lower
-   hex. If there is no rebel base, `createRebelBase` puts a `RebelBase` on the rebel's hex,
-   if it is land that isn't a base. The new rebel base starts with 0 coins. If neither
+   hex. If there is no rebel base, `createRebelBase` spawns a rebel base on the first
+   free land hex beside the rebel, in hex order. The new rebel base starts with 0 coins. If neither
    applies, nothing happens.
 2. **Move.** `randomEmptyStep` picks a neighbouring land hex with no unit on it
    and not `fenced` against the rebels, using `Rng`, and the rebel moves there. `fenced` (exported

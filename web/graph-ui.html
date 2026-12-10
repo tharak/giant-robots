@@ -81,7 +81,7 @@
     { name: 'Attack', sample: () => sampleOf('Attack'), reads: 'attack value, range and type' },
     { name: 'Defense', sample: () => sampleOf('Defense'), reads: 'defence value, range and armour' },
     { name: 'Upkeep', sample: () => sampleOf('Upkeep'), reads: 'coins paid each turn' },
-    { name: 'Fixed', sample: () => sampleOf('Fixed'), reads: 'never moves (tower, base)' },
+    { name: 'Fixed', sample: () => sampleOf('Fixed'), reads: 'never moves (tower, base, rebel base)' },
     { name: 'Side', sample: () => sampleOf('Side'), reads: 'faction or rebels' },
     { name: 'Acted', sample: () => sampleOf('Acted'), reads: 'has the unit acted' },
     { name: 'Turn', resource: true, sample: () => JSON.stringify(world.resource('Turn')), reads: 'round and side' },

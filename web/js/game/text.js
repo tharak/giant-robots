@@ -108,7 +108,8 @@ export function hexDetails(world, h) {
       lines.push(`  income ${income} a turn, upkeep ${upkeep}, net ${net >= 0 ? '+' : ''}${net}`);
     }
   }
-  if (world.has(tile, 'RebelBase')) lines.push(`Rebel base with ${world.get(tile, 'RebelBase').coins} coins`);
+  const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
+  if (rebelBase !== undefined) lines.push(`Rebel base with ${world.get(rebelBase, 'RebelBase').coins} coins`);
 
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
@@ -133,8 +134,8 @@ function tileLine(world, h) {
   const owner = territory.ownerAt(world, h);
   const ownerText = owner === 0 ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
   const baseText = territory.isBase(world, h) ? ', base' : '';
-  const tile = territory.tileEntity(world, h);
-  const base = tile !== undefined && world.has(tile, 'RebelBase') ? `, rebel base with ${world.get(tile, 'RebelBase').coins} coins` : '';
+  const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
+  const base = rebelBase !== undefined ? `, rebel base with ${world.get(rebelBase, 'RebelBase').coins} coins` : '';
   return `Hex ${h.q},${h.r}: ${levelName(world, h)}${baseText}${base}, ${ownerText}`;
 }
 

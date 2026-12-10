@@ -34,7 +34,7 @@ zooms. V shows the sample map.
 - **Rebels:** a unit cut off from every base, or in a province that can't pay
   its upkeep, turns rebel: every rebel has 1 attack and 0 defence. A tower in either case becomes a rebel base instead. A tile with a rebel on it earns no income. Each rebel makes a coin each
   round: it goes into the nearest rebel base, or, if there is none, pays for one
-  where it stands. Then it moves to a random empty hex next to it that isn't
+  on a free hex beside it (the rebel base is a unit, so no rebel can stand on it). Then it moves to a random empty hex next to it that isn't
   fenced. A unit that fences (the tower and the base) fences every hex it defends,
   its defence range, that its owner holds; a rebel base fences only its own hex (range 0). A fence
   keeps out only other owners, so rebels are never trapped by a rebel base. A
