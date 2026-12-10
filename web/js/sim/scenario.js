@@ -40,8 +40,13 @@ export function islandGame(island) {
   return world;
 }
 
-/** A fresh game: on `island` when it is given, else on the map of `seed` (see skirmish). */
+/**
+ * A fresh game: on `island` when it is given (or the world its `build` makes, for a tutorial
+ * lesson), else on the map of `seed` (see skirmish).
+ */
 export function startWorld(seed, island = null) {
+  // A tutorial lesson builds its own world.
+  if (island?.build) return island.build();
   return island ? islandGame(island) : skirmish(seed);
 }
 

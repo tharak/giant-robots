@@ -29,7 +29,15 @@
         <pre id="log" class="hud log"></pre>
         <div id="build" class="hud build"></div>
       </div>
-      <aside id="panel"><pre id="panel-text"></pre><div id="legend" class="legend" aria-label="Map legend"></div></aside>
+      <aside id="panel">
+        <section id="lesson" class="lesson" hidden aria-live="polite">
+          <div id="lesson-step" class="lesson-step"></div>
+          <h2 id="lesson-title"></h2>
+          <div id="lesson-text"></div>
+          <div id="lesson-goal" class="lesson-goal"></div>
+          <button id="lesson-next" type="button"></button>
+        </section>
+        <pre id="panel-text"></pre><div id="legend" class="legend" aria-label="Map legend"></div></aside>
     </main>
 
     <section id="sample" aria-label="Sample map">

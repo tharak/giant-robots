@@ -215,3 +215,13 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .island p { margin: 0; font-size: 12px; color: var(--mist); }
 .menu-keys { color: var(--mist); font-size: 13px; margin-top: 18px; }
 .menu-keys a { color: var(--blue-lit); }
+
+/* The tutorial's lesson box, at the top of the side panel. */
+.lesson { border: 2px solid var(--highlight); padding: 10px 12px; margin-bottom: 12px; background: var(--ink); }
+.lesson-step { font: 11px ui-monospace, monospace; color: var(--mist); text-transform: uppercase; letter-spacing: .06em; }
+.lesson h2 { margin: 2px 0 6px; font: 600 16px ui-monospace, monospace; color: var(--highlight); }
+.lesson p { margin: 0 0 7px; font-size: 13px; line-height: 1.45; color: var(--pale); }
+.lesson-goal { margin: 8px 0; font: 600 13px ui-monospace, monospace; color: var(--cream); }
+.lesson-goal.done { color: var(--leaf); }
+.lesson button { width: auto; padding: 0 12px; }
+.lesson button.ready { background: var(--blue); outline: 2px solid var(--highlight); }

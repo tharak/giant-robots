@@ -8,6 +8,7 @@ import { ISLANDS, islandMap } from './map/islands.js';
 import { generate } from './map/mapgen.js';
 import { COLS, ROWS } from './sim/constants.js';
 import { drawPreview } from './game/preview.js';
+import { LESSONS, lessonIsland, checkLesson } from './game/tutorial.js';
 import { loadCustomMap } from './game/custom-map.js';
 import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/text.js';
 import { renderBuy } from './game/buy.js';
@@ -74,7 +75,12 @@ function menuText() {
  * random island. Each is { name, blurb, island } or { name, blurb, seed }.
  */
 function menuChoices() {
-  const choices = ISLANDS.map((island) => ({ name: island.name, blurb: island.blurb, island }));
+  const tutorial = {
+    name: 'Tutorial',
+    blurb: `Learn the rules by playing: ${LESSONS.length} short lessons, from moving a unit to taking a rival's base.`,
+    tutorial: true,
+  };
+  const choices = [tutorial, ...ISLANDS.map((island) => ({ name: island.name, blurb: island.blurb, island }))];
   const custom = loadCustomMap();
   if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you made in the editor.', island: custom });
   choices.push({ name: 'Random island', blurb: `A new island grown from seed ${seed}. Press R for another.`, seed });
@@ -83,6 +89,7 @@ function menuChoices() {
 
 /** The map a choice plays on, for its picture. */
 function choiceMap(choice) {
+  if (choice.tutorial) return islandMap({ id: 'tutorial', rows: LESSONS[LESSONS.length - 1].land });
   if (choice.island) return islandMap(choice.island);
   const map = generate(choice.seed, COLS, ROWS);
   return { tiles: map.tiles.map((t) => ({ ...t, region: 0 })), extras: [] };
@@ -141,8 +148,46 @@ function showOver() {
 
 function startBattle() {
   const choice = menuChoices()[picked];
+  if (choice.tutorial) {
+    startLesson(0);
+    return;
+  }
   s = choice.island ? newSession(STARTER_SEED, choice.island) : newSession(choice.seed);
   setScreen('battle');
+}
+
+/** Starts lesson `index` of the tutorial; past the last one, back to the menu. */
+function startLesson(index) {
+  if (index >= LESSONS.length) {
+    setScreen('menu');
+    return;
+  }
+  s = newSession(STARTER_SEED, lessonIsland(index));
+  s.tutorial = { index, done: false, failed: false };
+  s.message = 'Read the lesson on the right, then play.';
+  setScreen('battle');
+}
+
+/** The lesson box in the side panel: the lesson's text and goal, shown only in the tutorial. */
+function renderLesson() {
+  const box = el('lesson');
+  box.hidden = !s.tutorial;
+  if (!s.tutorial) return;
+  const lesson = LESSONS[s.tutorial.index];
+  el('lesson-step').textContent = `Lesson ${s.tutorial.index + 1} of ${LESSONS.length}`;
+  el('lesson-title').textContent = lesson.title;
+  el('lesson-text').replaceChildren(
+    ...lesson.text.map((t) => {
+      const p = document.createElement('p');
+      p.textContent = t;
+      return p;
+    }),
+  );
+  el('lesson-goal').textContent = `${s.tutorial.done ? '✓' : 'Goal:'} ${lesson.goal}`;
+  el('lesson-goal').classList.toggle('done', s.tutorial.done);
+  const last = s.tutorial.index + 1 >= LESSONS.length;
+  el('lesson-next').textContent = s.tutorial.done ? (last ? 'Finish (N)' : 'Next lesson (N)') : 'Skip lesson';
+  el('lesson-next').classList.toggle('ready', s.tutorial.done);
 }
 
 /**
@@ -159,9 +204,13 @@ function fitView() {
   s.scale = first ? fit : clampZoom(s.scale);
 }
 
-/** Keeps a zoom between the closest view (1.67x) and the furthest out (0.75x). */
+/**
+ * Keeps a zoom between the closest view (1.67x, or closer when a small map, such as a tutorial
+ * lesson's, fits the screen closer) and the furthest out (0.75x).
+ */
 function clampZoom(scale) {
-  return Math.min(MAX_VIEW_SCALE, Math.max(MIN_VIEW_SCALE, scale));
+  const closest = Math.min(MIN_VIEW_SCALE, s.fit ?? MIN_VIEW_SCALE);
+  return Math.min(MAX_VIEW_SCALE, Math.max(closest, scale));
 }
 
 /** Paints the battle screen when anything has changed. */
@@ -177,6 +226,7 @@ function render() {
   el('short').textContent = f.short > 0 ? `REBELLION: ${f.short} province(s) can't pay` : '';
   renderBuy(el('buy'), s);
   el('panel-text').textContent = panel(s);
+  renderLesson();
   el('log').textContent = log(s.world);
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
 }
@@ -245,6 +295,7 @@ function frame(now) {
       aiStep(s);
     }
     if (screen === 'battle' && checkOutcome(s)) setScreen('over');
+    if (screen === 'battle') checkLesson(s);
     if (s.dirty) render();
   }
   if (screen === 'sample') {
@@ -337,6 +388,11 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Equal') s.scale = clampZoom(s.scale * 0.9);
   if (event.code === 'Minus') s.scale = clampZoom(s.scale / 0.9);
   if (event.code === 'Equal' || event.code === 'Minus') s.dirty = true;
+  // N goes on to the next lesson once this one is done.
+  if (event.code === 'KeyN' && s.tutorial?.done) {
+    startLesson(s.tutorial.index + 1);
+    return;
+  }
   if (!playerTurn(s)) return;
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
@@ -352,6 +408,9 @@ el('restart').addEventListener('click', () => {
 });
 
 el('to-menu').addEventListener('click', () => setScreen('menu'));
+el('lesson-next').addEventListener('click', () => {
+  if (s.tutorial) startLesson(s.tutorial.index + 1);
+});
 
 window.addEventListener('resize', () => {
   if (s) s.dirty = true;
@@ -359,8 +418,8 @@ window.addEventListener('resize', () => {
 
 // The editor's Play button opens the game at #custom, straight onto the map it made.
 if (location.hash === '#custom' && loadCustomMap()) {
-  // The editor's map comes right after the islands.
-  picked = ISLANDS.length;
+  // The editor's map comes right after the tutorial and the islands.
+  picked = 1 + ISLANDS.length;
   startBattle();
 } else {
   setScreen('menu');

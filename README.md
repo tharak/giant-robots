@@ -95,6 +95,11 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `geometry.js` the zoom range, `colours.js` the palette.
+- `web/js/game/tutorial.js`: the tutorial, the first card of the game's menu. Ten short
+  lessons, each a small map played with the game's controls: one rule explained in the side
+  panel, a goal, and the next lesson once the goal is reached (N). Lesson maps are drawn as two
+  layers of text, land and units. `tests/tutorial.test.js` solves every lesson with real
+  commands, so each one can be finished.
 - `web/js/map/islands.js`: the islands the game's menu offers, each drawn as rows of text
   (`~` water, `.` land, `^` forest, `1` `2` `3` home regions, `r` `R` rebels, `z` `l` `h` zombies;
   the top line is the top of the map). `islandMap` reads them, `mapRows` writes any map back as

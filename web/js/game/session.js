@@ -38,6 +38,8 @@ export function newSession(seed, island = null) {
     dirty: true,
     aiClock: 0,
     outcome: 'ongoing',
+    // In the tutorial: { index, done, failed } for the lesson being played (see game/tutorial.js).
+    tutorial: null,
   };
 }
 
@@ -196,7 +198,8 @@ export function aiStep(s) {
 
 /** Records the game's result once it is decided. Returns true when the game has just ended. */
 export function checkOutcome(s) {
-  if (s.outcome !== 'ongoing' || s.replay) return false;
+  // A lesson ends on its own goal (see game/tutorial.js checkLesson), not on the game's outcome.
+  if (s.outcome !== 'ongoing' || s.replay || s.tutorial) return false;
   const result = outcome(s.world);
   if (result === 'ongoing') return false;
   s.outcome = result;
@@ -303,7 +306,11 @@ export function restart(s) {
   s.selected = null;
   s.outcome = 'ongoing';
   s.aiClock = 0;
-  s.message = 'New game.';
+  s.message = s.tutorial ? 'Lesson restarted.' : 'New game.';
+  if (s.tutorial) {
+    s.tutorial.done = false;
+    s.tutorial.failed = false;
+  }
   s.dirty = true;
 }
 
