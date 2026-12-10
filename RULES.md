@@ -88,8 +88,8 @@ A hex is **fenced** when a tower or a rebel base stands on it or beside it.
 Rebels can't move onto a fenced hex, but one may already stand on it.
 
 Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
-no regard. A rebel base is a 0/1: it protects its own hex with 1, so only a unit with
-attack 2 or more can take it. Taking a tile with a rebel base removes the rebel base.
+no regard. A rebel base is a 0/2 with defence range 0: it protects only its own hex, with 2,
+so only a unit with attack 3 or more can take it. Taking a tile with a rebel base removes the rebel base.
 
 ## Units
 
@@ -99,7 +99,7 @@ attack 2 or more can take it. Taking a tile with a rebel base removes the rebel 
 | Unit  |      2 |       2 |    20 |      6 | Unit 3/3    |   2 |
 | Unit  |      3 |       3 |    40 |     18 | Unit 4/3    |   3 |
 | Unit  |      4 |       3 |    80 |     54 | (none)      |   4 |
-| Tower |      0 |       1 |    20 |      2 | (none)      |   5 |
+| Tower |      0 |       2 |    20 |      2 | (none)      |   5 |
 
 - **Attack** decides what a unit can conquer (see Conquest). **Defence** is what
   it protects the tiles with. Each has a range: the ladder units have an attack
@@ -112,7 +112,7 @@ attack 2 or more can take it. Taking a tile with a rebel base removes the rebel 
   range 2 and upkeep 20. Both are drawn as icons: a sword for
   attack and a shield for defence, each with its number.
 - **Towers** are fixed buildings. They never move, merge or attack. They defend
-  with 1 at range 1, like a villager. Rivals don't move their towers either.
+  with 2 at range 1. Rivals don't move their towers either.
 - **Types:** every attack has a type (`crush`, `slash`, `puncture` or `siege`) and every
   defence an armor (`unarmored`, `light`, `medium`, `heavy` or `fortified`). Units default
   to slash and unarmored. Towers and bases are fortified. The types are data for now; no rule

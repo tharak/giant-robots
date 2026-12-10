@@ -22,7 +22,7 @@ export const TIERS = {
   pikeman: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', canMerge: true, fixed: false },
   knight: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', canMerge: true, fixed: false },
   hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 80, upkeep: 54, next: null, canMerge: false, fixed: false },
-  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, canMerge: false, fixed: true },
+  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 2, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, canMerge: false, fixed: true },
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.
   archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, canMerge: false, fixed: false },
@@ -70,5 +70,5 @@ export function unitComponents(tier) {
 
 /** Rebels: a unit that turned against its faction. There is one kind: attack 1, no defence, no upkeep, no merging. */
 export const REBEL = { attack: 1, defense: 0, upkeep: 0, canMerge: false };
-/** A rebel base, a 0/1 unit on its hex that defends for 1 and pays no upkeep. */
-export const REBEL_BASE = { attack: 0, defense: 1, upkeep: 0 };
+/** A rebel base, a 0/2 on its hex: it defends only its own hex (range 0) for 2, and pays no upkeep. */
+export const REBEL_BASE = { attack: 0, defense: 2, defenseRange: 0, upkeep: 0 };

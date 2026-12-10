@@ -39,7 +39,8 @@ export function snapshot(world) {
  * Neutral tiles have no defence.
  */
 export function protectionAt(world, h) {
-  // A rebel base defends its own hex, whoever owns the ground: it is a 0/1, so a 1/0 cannot take it.
+  // A rebel base defends its own hex (defence range 0), whoever owns the ground: it is a 0/2, so
+  // only an attack of 3 or more takes it.
   const tile = territory.tileEntity(world, h);
   let best = tile !== undefined && world.has(tile, 'RebelBase') ? REBEL_BASE.defense : 0;
   const owner = territory.ownerAt(world, h);

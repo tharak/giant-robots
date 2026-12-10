@@ -94,12 +94,12 @@ test('each unit step has more attack, no less defence, and costs more', () => {
   }
 });
 
-test('a tower is fixed, never merges, cannot attack and defends with 1 in range 1', () => {
+test('a tower is fixed, never merges, cannot attack and defends with 2 in range 1', () => {
   assert.ok(isFixed('tower'));
   assert.ok(!isFixed('hero'));
   assert.equal(nextTier('tower'), null);
   assert.equal(attackOf('tower'), 0);
-  assert.equal(defenseOf('tower'), 1);
+  assert.equal(defenseOf('tower'), 2);
   assert.deepEqual([attackRangeOf('tower'), defenseRangeOf('tower')], [0, 1]);
   assert.deepEqual([priceOf('tower'), upkeepOf('tower')], [20, 2]);
 });
