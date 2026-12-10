@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { hex, distance, fromOffset, toPixel, fromPixel, within, findPath, neighbors, sameHex } from '../js/core/hex.js';
 import { ParkMiller, Mulberry32 } from '../js/core/rng.js';
 import { generate, HEX_SIZE, TERRAIN } from '../js/map/mapgen.js';
-import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, priceOf, upkeepOf, mergeIntoOf, canMoveTier, rebelsAsTier, UnitType, ARMOR, ATTACK_TYPES } from '../js/sim/tier.js';
+import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, priceOf, upkeepOf, mergeIntoOf, canMoveTier, rebelsAsTier, UnitType, ARMOR, ATTACK_TYPES, KONKR_UNITS } from '../js/sim/tier.js';
 import { World } from '../js/ecs/world.js';
 
 test('rings around a hex grow by six per step', () => {
@@ -108,12 +108,24 @@ test('units differ only in their parameters: every row has the same keys', () =>
   for (const [t, row] of Object.entries(TIERS)) assert.deepEqual(Object.keys(row).sort(), keys, t);
 });
 
+/** The game's own units: every row of the table but the ones added from Konkr's list. */
+const OWN_TIERS = Object.keys(TIERS).filter((t) => !KONKR_UNITS.includes(t));
+
+test("Konkr's units are rows of the table, none for sale but the present, and only the loyal hero never rebels among its fighters", () => {
+  for (const t of KONKR_UNITS) assert.ok(TIERS[t], t);
+  assert.deepEqual(KONKR_UNITS.filter((t) => TIERS[t].price > 0), [UnitType.PRESENT]);
+  assert.equal(rebelsAsTier(UnitType.UNIQUE_HERO), UnitType.NONE, 'the loyal hero never rebels');
+  assert.equal(rebelsAsTier(UnitType.DREAD_KNIGHT), UnitType.REBEL);
+  assert.deepEqual([attackOf(UnitType.UNIQUE_HERO), defenseOf(UnitType.UNIQUE_HERO)], [4, 3]);
+  assert.equal(defenseOf(UnitType.REFUGE), 99, 'impenetrable');
+});
+
 test('every unit moves on land, but the tower, the base and the rebel base move nowhere', () => {
-  for (const t of Object.keys(TIERS)) assert.deepEqual(canMoveTier(t), ['tower', 'base', 'rebelBase'].includes(t) ? [] : ['land'], t);
+  for (const t of OWN_TIERS) assert.deepEqual(canMoveTier(t), ['tower', 'base', 'rebelBase'].includes(t) ? [] : ['land'], t);
 });
 
 test('a unit rebels as a rebel, the tower as a rebel base, and the bases and rebels never rebel', () => {
-  for (const t of Object.keys(TIERS)) {
+  for (const t of OWN_TIERS) {
     const want = t === 'tower' ? UnitType.REBEL_BASE : ['base', 'rebelBase', 'rebel'].includes(t) ? UnitType.NONE : UnitType.REBEL;
     assert.equal(rebelsAsTier(t), want, t);
   }

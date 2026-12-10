@@ -118,7 +118,7 @@ export const EXAMPLES = [
     rule: 'Provinces',
     title: 'Land with no base is not a province',
     expect:
-      'Your base on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 coins. The three tiles on row 1 have no base, so they are in no province. They stay yours, but earn nothing.',
+      'Your base on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 coins. The three tiles on row 1 are a province with no base: cut off. They stay yours, but have no treasury, so they keep no coins and earn nothing.',
     setup(w) {
       base(w, [2, 4], 0, 0);
       for (const p of [[1, 4], [3, 4]]) own(w, p, 0);
@@ -130,8 +130,8 @@ export const EXAMPLES = [
     },
     check(w) {
       for (const p of [[1, 1], [2, 1], [3, 1]]) must(ownerOf(w, p) === 0, `${p} should stay yours`);
-      must(territory.provinceOf(w, H([2, 1])) === null, 'no base, no province');
-      must(territory.provinces(w, 0).length === 1, 'only the based tiles are a province');
+      must(territory.isCutOff(w, H([2, 1])), 'no base: the province is cut off');
+      must(territory.provinces(w, 0).length === 2, 'two provinces, one of them with no base');
       must(coinsOf(w, [2, 4]) === 3, 'the base earns only for its own 3 tiles');
     },
   },
@@ -140,7 +140,7 @@ export const EXAMPLES = [
     rule: 'Provinces',
     title: 'Taking a bridge tile cuts off the tiles beyond it',
     expect:
-      'A rival 3/3 takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base: they stay yours, but are in no province and earn nothing. Your base keeps (1,3).',
+      'A rival 3/3 takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base: they stay yours, as a province with no base that earns nothing. Your base keeps (1,3).',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3]]) own(w, p, 0);
@@ -155,9 +155,57 @@ export const EXAMPLES = [
     check(w) {
       must(ownerOf(w, [2, 3]) === 1, 'the rival holds the bridge');
       must(ownerOf(w, [3, 3]) === 0 && ownerOf(w, [4, 3]) === 0, 'the cut-off tiles stay yours');
-      must(territory.provinceOf(w, H([3, 3])) === null, '(3,3) should be in no province');
+      must(territory.isCutOff(w, H([3, 3])), '(3,3) should be in a province with no base');
       must(territory.provinceOf(w, H([1, 3])).tiles.length === 1, 'your province is only the base tile');
       must(ownerOf(w, [1, 3]) === 0, 'your base keeps its tile');
+    },
+  },
+
+  // ---------------------------------------------------------------- Retreat
+  {
+    id: 'retreat-inside-fence',
+    rule: 'Conquest and protection',
+    title: 'A unit inside its own fence retreats instead of being destroyed',
+    expect:
+      'A rival 3/3 takes (2,3). Your 1/1 there stands inside your base\'s fence, so it is not destroyed: it retreats to the free hex beside it in its province with the most fence defence, (2,4), which your base also defends.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3], [2, 4]]) own(w, p, 0);
+      unit(w, 0, [2, 3], 'villager');
+      base(w, [2, 1], 1, 10);
+      own(w, [2, 2], 1);
+      unit(w, 1, [2, 2], 'knight');
+      setTurn(w, 1);
+    },
+    act(w) {
+      return [move(w, [2, 2], [2, 3])];
+    },
+    check(w) {
+      must(ownerOf(w, [2, 3]) === 1, 'the rival takes the hex');
+      must(unitsAt(w, [2, 4]).length === 1 && unitsAt(w, [2, 4])[0].side === 0, 'your unit should be on (2,4)');
+      must(units(w).filter((u) => u.side === 0 && u.tier === 'villager').length === 1, 'your unit is kept');
+    },
+  },
+  {
+    id: 'no-retreat-outside-fence',
+    rule: 'Conquest and protection',
+    title: 'A unit outside every fence of its side is destroyed',
+    expect: 'A rival 3/3 takes (3,3). Your 1/1 there is two hexes from your base, outside its fence, so it is destroyed.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3], [3, 4]]) own(w, p, 0);
+      unit(w, 0, [3, 3], 'villager');
+      base(w, [3, 1], 1, 10);
+      own(w, [3, 2], 1);
+      unit(w, 1, [3, 2], 'knight');
+      setTurn(w, 1);
+    },
+    act(w) {
+      return [move(w, [3, 2], [3, 3])];
+    },
+    check(w) {
+      must(ownerOf(w, [3, 3]) === 1, 'the rival takes the hex');
+      must(units(w).every((u) => !(u.side === 0 && u.tier === 'villager')), 'your unit should be destroyed');
     },
   },
 
@@ -242,8 +290,8 @@ export const EXAMPLES = [
   {
     id: 'cut-off-unit-rebels',
     rule: 'Rebels',
-    title: 'A unit cut off from every base turns rebel',
-    expect: 'The 1/1 on (5,3) has no province to belong to, so it turns rebel at the start of your turn.',
+    title: 'A unit in a province with no base turns rebel',
+    expect: 'The 1/1 on (5,3) is in a province with no base: no coins and no income, so it cannot be paid and turns rebel at the start of your turn.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -261,8 +309,8 @@ export const EXAMPLES = [
   {
     id: 'cut-off-tower-base',
     rule: 'Rebels',
-    title: 'A unit that rebels as a rebel base, cut off, becomes one',
-    expect: 'The 0/2 on (5,3) cannot move, and when it rebels it becomes a rebel base. Cut off from every base, it is removed and leaves a rebel base on its hex, with 0 coins.',
+    title: 'A unit that rebels as a rebel base, in a province with no base, becomes one',
+    expect: 'The 0/2 on (5,3) cannot move, and when it rebels it becomes a rebel base. In a province with no base, it cannot be paid: it is removed and leaves a rebel base on its hex, with 0 coins.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1037,9 +1085,9 @@ export function runExample(example) {
 // The rule is one line: a unit takes a hex when its attack is greater than the hex's protection.
 // These maps run it for each pair of kinds, so the page can show which takes which.
 
-/** The kinds that take orders and attack: every unit that can move, but the rebel. */
+/** The kinds that take orders and attack: every unit that can move and has an attack, but the rebel. */
 export const ATTACKERS = Object.values(UnitType).filter(
-  (t) => t !== UnitType.NONE && t !== UnitType.REBEL && TIERS[t].canMove.length > 0,
+  (t) => t !== UnitType.NONE && t !== UnitType.REBEL && TIERS[t].canMove.length > 0 && TIERS[t].attack > 0,
 );
 /** The kinds that can stand on a hex to defend it: every unit. */
 export const DEFENDERS = Object.values(UnitType).filter((t) => t !== UnitType.NONE);

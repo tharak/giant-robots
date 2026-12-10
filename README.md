@@ -26,13 +26,13 @@ zooms. V shows the sample map.
 
 ## Rules in this version
 
-- **Provinces:** connected tiles of one owner that hold a base. Tiles cut off
-  from every base stay yours but earn nothing.
+- **Provinces:** connected tiles of one owner. A province with no base is cut
+  off: it holds 0 coins and earns nothing, so its units can't be paid.
 - **Income:** each turn a province earns a coin per tile and pays the upkeep
   of its units. Surplus is kept in its bases. If it can't pay, every unit in it
   rebels.
-- **Rebels:** a unit cut off from every base, or in a province that can't pay
-  its upkeep, turns rebel: every rebel has 1 attack and 0 defence. A tower in either case becomes a rebel base instead. A tile with a rebel on it earns no income. Each rebel makes a coin each
+- **Rebels:** a unit in a province that can't pay its upkeep (a cut-off one
+  never can) turns rebel: every rebel has 1 attack and 0 defence. A tower in either case becomes a rebel base instead. A tile with a rebel on it earns no income. Each rebel makes a coin each
   round: it goes into the nearest rebel base, or, if there is none, pays for one
   on a free hex beside it (the rebel base is a unit, so no rebel can stand on it). Then it moves to a random empty hex next to it that isn't
   fenced. A unit that fences (the tower and the base) fences every hex it defends,
@@ -50,6 +50,8 @@ zooms. V shows the sample map.
 - **Acting:** each unit acts once per turn: move anywhere inside its province,
   merge with an equal unit (not heroes) to get the next tier, or conquer a tile
   next to its province.
+- **Retreat:** a unit inside its own side's fence that loses its hex retreats
+  to a free hex beside it in its province instead of dying, if there is one.
 - **Protection:** a unit or base protects the tiles beside it that belong to
   the same owner. A tile can be taken only by a unit stronger than everything
   protecting it. There are no exceptions.

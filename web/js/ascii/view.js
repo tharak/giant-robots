@@ -29,6 +29,18 @@ const UNIT = {
   [UnitType.ARCHER]: '\u{1F9D1}\u{200D}\u{1F3A4}',
   [UnitType.REBEL]: '🥷',
   [UnitType.REBEL_BASE]: '\u{1F3DA}\u{FE0F}',
+  [UnitType.UNIQUE_HERO]: '🤴',
+  [UnitType.DREAD_KNIGHT]: '🦹',
+  [UnitType.HAUNTED_BASE]: '🏯',
+  [UnitType.BUNNY]: '🐇',
+  [UnitType.CHEST]: '🧰',
+  [UnitType.PRESENT]: '🎁',
+  [UnitType.ZOMBIE]: '🧟',
+  [UnitType.LADDER_ZOMBIE]: '🪜',
+  [UnitType.GHOST]: '👻',
+  [UnitType.GRAVE]: '🪦',
+  [UnitType.SPAWNER]: '🌀',
+  [UnitType.REFUGE]: '⛰️',
 };
 
 /** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */

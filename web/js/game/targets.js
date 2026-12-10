@@ -19,13 +19,13 @@ export function bestTreasury(world) {
 /** Whether you could buy a unit of `tier` at the base of the province holding `h` and place it there. */
 export function canPlace(world, h, tier) {
   const province = territory.provinceOf(world, h);
-  if (!province || province.owner !== 0) return false;
+  if (!territory.hasBase(province) || province.owner !== 0) return false;
   return allowed(() => checkBuy(world, 0, province.bases[0], tier, h));
 }
 
 /** Every tile in your provinces that a unit of `tier` can be placed on. */
 export function placementSpots(world, tier) {
-  const tiles = territory.provinces(world, 0).flatMap((p) => p.tiles);
+  const tiles = territory.provinces(world, 0).filter(territory.hasBase).flatMap((p) => p.tiles);
   return tiles.filter((h) => canPlace(world, h, tier));
 }
 

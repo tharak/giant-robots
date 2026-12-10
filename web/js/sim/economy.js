@@ -1,6 +1,7 @@
 // The start of a faction's turn. Each province earns a coin per tile and pays the
-// upkeep of its units. If it can't, every unit in it rebels, and so does a unit cut
-// off from its base, and a tower cut off this way is left behind as a rebel base. The
+// upkeep of its units. If it can't, every unit in it rebels, and a tower is left behind as a
+// rebel base. A province with no base (cut off) has no treasury: 0 coins and no income, so
+// it can pay no upkeep and its units rebel the same way. The
 // base itself never rebels: it holds the province's coins. A
 // tile with a rebel on it earns no coin. Each rebel mints a coin each round: it goes
 // into the nearest rebel base, or pays for a first base where it stands. Then the rebel
@@ -22,8 +23,12 @@ export function provinceUpkeep(world, province, units = snapshot(world)) {
   return units.filter((u) => u.side === province.owner && inside.has(key(u.hex))).reduce((sum, u) => sum + u.upkeep, 0);
 }
 
-/** The coins a province earns each turn: one for each of its tiles with no rebel on it. */
+/**
+ * The coins a province earns each turn: one for each of its tiles with no rebel on it. A province
+ * with no base has nowhere to keep them, so it earns nothing.
+ */
 export function provinceIncome(world, province, units = snapshot(world)) {
+  if (!territory.hasBase(province)) return 0;
   const rebelHexes = new Set(units.filter((u) => u.side === REBELS).map((u) => key(u.hex)));
   return province.tiles.filter((t) => !rebelHexes.has(key(t))).length;
 }
@@ -33,9 +38,9 @@ export function beginFaction(world, faction) {
   territory.assignBases(world);
   const events = [];
 
-  // Cut off from every base: the unit rebels.
+  // A unit on a tile its side doesn't hold is in none of its provinces: it rebels, cut off.
   for (const u of snapshot(world).filter((u) => u.side === faction)) {
-    if (territory.provinceOf(world, u.hex) === null) rebel(world, u, events, 'CutOff');
+    if (territory.ownerAt(world, u.hex) !== faction) rebel(world, u, events, 'CutOff');
   }
 
   for (const province of territory.provinces(world, faction)) {
@@ -48,14 +53,14 @@ export function beginFaction(world, faction) {
     if (budget < upkeep) {
       // Can't pay: every unit in the province rebels, each as its rebelsAs says.
       for (const u of snapshot(world)) {
-        if (u.side === faction && inProvince(u)) rebel(world, u, events, 'Unpaid');
+        if (u.side === faction && inProvince(u)) rebel(world, u, events, territory.hasBase(province) ? 'Unpaid' : 'CutOff');
       }
       total = budget;
     } else {
       total = budget - upkeep;
     }
     setTreasury(world, province.bases, Math.max(total, 0));
-    events.push({ type: 'Income', faction, coins: income });
+    if (territory.hasBase(province)) events.push({ type: 'Income', faction, coins: income });
   }
 
   for (const u of snapshot(world).filter((u) => u.side === faction)) {

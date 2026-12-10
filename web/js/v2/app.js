@@ -67,7 +67,7 @@ function reach(unit) {
 
 function placeable(tier) {
   const spots = [];
-  for (const p of territory.provinces(s.world, 0)) {
+  for (const p of territory.provinces(s.world, 0).filter(territory.hasBase)) {
     for (const h of p.tiles) if (allowed(() => checkBuy(s.world, 0, p.bases[0], tier, h))) spots.push(h);
   }
   return spots;
@@ -121,7 +121,7 @@ function onClick(h) {
   if (!myTurn() || !h) return;
   if (s.placing) {
     const province = territory.provinceOf(s.world, h);
-    if (province && province.owner === 0 && placeable(s.placing).some((p) => sameHex(p, h))) {
+    if (territory.hasBase(province) && province.owner === 0 && placeable(s.placing).some((p) => sameHex(p, h))) {
       act({ type: 'Buy', base: province.bases[0], tier: s.placing, at: h });
       s.placing = null;
     } else s.message = 'Place it on a ringed tile.';
@@ -465,6 +465,7 @@ function panel() {
     const inc = provinceIncome(s.world, p, units);
     const up = provinceUpkeep(s.world, p, units);
     const net = inc - up;
+    if (!territory.hasBase(p)) return `#${i + 1}  ${p.tiles.length} tiles  no base: cut off`;
     return `#${i + 1}  ${p.tiles.length} tiles  ${coins}¢  ${net >= 0 ? '+' : ''}${net}/turn${coins + net < 0 ? '  ⚠ can\'t pay' : ''}`;
   });
   const buy = ALL_TIERS.map((t) => `${t}:${placeable(t).length > 0}`).join();

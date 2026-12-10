@@ -1,6 +1,6 @@
 // Territory: who holds each tile, and provinces. A province is connected tiles of one
-// owner that hold a base. A tile cut off from every base keeps its owner, but is in no province,
-// so it earns nothing. The base is a unit (tier 'base') with a Base component that holds the
+// owner. A province with no base is cut off: it has no treasury, so it keeps no coins and earns
+// nothing, and the units in it can't be paid. The base is a unit (tier 'base') with a Base component that holds the
 // province's coins. Each tile's Owner names its faction and the base that holds it: the nearest
 // base of its province (assignBases). A cut-off tile keeps its last base until that base is gone.
 // Each tile's Fenced lists the sides whose fencing units (Unit.fenced) defend it
@@ -36,12 +36,13 @@ export function baseOf(world, h) {
 
 /**
  * Points every tile's Owner at its base: the nearest base of its province, ties to the first in
- * hex order. A tile in no province keeps its last base while that base stands, else it has none.
+ * hex order. A tile in a province with no base keeps its last base while that base stands, else it has none.
  */
 export function assignBases(world) {
   const assigned = new Set();
   for (let faction = 0; faction < FACTIONS; faction++) {
     for (const p of provinces(world, faction)) {
+      if (!hasBase(p)) continue;
       const bases = p.bases.map((h) => ({ hex: h, id: baseAt(world, h) }));
       for (const t of p.tiles) {
         const nearest = bases.reduce((best, b) => (distance(b.hex, t) < distance(best.hex, t) ? b : best));
@@ -165,14 +166,25 @@ export function connectedGroups(hexes) {
   return out;
 }
 
-/** Connected groups of one faction's tiles that hold a base, in a stable order. */
+/** Connected groups of one faction's tiles, with the bases among them (none if cut off), in a stable order. */
 export function provinces(world, faction) {
-  const out = [];
-  for (const tiles of connectedGroups(ownedBy(world, faction))) {
-    const bases = tiles.filter((h) => isBase(world, h));
-    if (bases.length > 0) out.push({ owner: faction, tiles, bases });
-  }
-  return out;
+  return connectedGroups(ownedBy(world, faction)).map((tiles) => ({ owner: faction, tiles, bases: tiles.filter((h) => isBase(world, h)) }));
+}
+
+/** Whether `province` has a base: a treasury to earn into and pay from. False for none. */
+export function hasBase(province) {
+  return province != null && province.bases.length > 0;
+}
+
+/** Whether the tile at `h` is owned but in a province with no base: cut off. */
+export function isCutOff(world, h) {
+  return ownerAt(world, h) !== null && !hasBase(provinceOf(world, h));
+}
+
+/** Whether a fence of `side` itself covers the tile at `h`: a hex within its own walls. */
+export function fencedBy(world, h, side) {
+  const tile = tileEntity(world, h);
+  return tile !== undefined && world.get(tile, 'Fenced').sides.includes(side);
 }
 
 /**
@@ -190,7 +202,7 @@ export function fences(world) {
   return [...bySide.keys()].sort((a, b) => a - b).flatMap((side) => connectedGroups(bySide.get(side)).map((hexes) => ({ side, hexes })));
 }
 
-/** The province that holds `h`, if it is in one. */
+/** The province that holds `h`: null on a neutral tile. */
 export function provinceOf(world, h) {
   const faction = ownerAt(world, h);
   if (faction === null) return null;

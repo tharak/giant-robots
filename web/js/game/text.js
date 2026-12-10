@@ -93,7 +93,7 @@ export function hexDetails(world, h) {
   const holder = territory.baseOf(world, h);
   if (holder !== null) {
     const at = world.get(holder, 'HexPos').hex;
-    const cut = territory.provinceOf(world, h) ? '' : ' (cut off: earns nothing)';
+    const cut = territory.isCutOff(world, h) ? ' (cut off: earns nothing)' : '';
     lines.push(`Held by the base at ${at.q},${at.r}${cut}`);
   } else if (owner !== null) lines.push('Held by no base (cut off: earns nothing)');
   const base = territory.baseAt(world, h);
@@ -124,7 +124,7 @@ export function hexDetails(world, h) {
 
   lines.push(`Protection: ${protectionAt(world, h)}`);
   const p = territory.provinceOf(world, h);
-  lines.push(p ? `In a province of ${p.tiles.length} tiles` : 'Not in a province');
+  lines.push(!p ? 'Not in a province' : `In a province of ${p.tiles.length} tiles${territory.hasBase(p) ? '' : ', with no base: cut off'}`);
   return lines.join('\n');
 }
 
@@ -142,7 +142,7 @@ function tileLine(world, h) {
 export function finance(world) {
   const f = { coins: 0, upkeep: 0, next: 0, short: 0 };
   let income = 0;
-  for (const p of territory.provinces(world, 0)) {
+  for (const p of territory.provinces(world, 0).filter(territory.hasBase)) {
     const held = territory.coinsIn(world, p.bases);
     const units = provinceUpkeep(world, p);
     const earn = p.tiles.length;
@@ -200,11 +200,11 @@ export function panel(s) {
       if (u.canMove.length === 0) lines.push("It can't move: it defends the tiles in its defence range");
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       const p = territory.provinceOf(world, u.hex);
-      if (p) {
+      if (territory.hasBase(p)) {
         lines.push('');
         provinceLines(world, p, lines);
       } else {
-        lines.push('Cut off from its base: it turns rebel at the start of your next turn.');
+        lines.push('Its province has no base: it cannot be paid and turns rebel at the start of your next turn.');
       }
     }
   } else {
@@ -260,6 +260,8 @@ function eventLine(e) {
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'BaseDestroyed':
       return `A base is destroyed at ${e.hex.q},${e.hex.r}, and its ${e.coins} coins are looted`;
+    case 'Retreated':
+      return `A unit retreats from ${e.from.q},${e.from.r} to ${e.hex.q},${e.hex.r} inside its fence`;
     case 'Defeated':
       return `A unit is defeated at ${e.hex.q},${e.hex.r}`;
     case 'Bought':
@@ -267,7 +269,7 @@ function eventLine(e) {
     case 'Minted':
       return `A rebel makes a coin at ${e.hex.q},${e.hex.r}`;
     case 'Rebelled': {
-      const why = e.cause === 'CutOff' ? 'it is cut off from its base' : "its province can't pay its upkeep";
+      const why = e.cause === 'CutOff' ? 'its province has no base, so it cannot be paid' : "its province can't pay its upkeep";
       return `A unit turns rebel at ${e.hex.q},${e.hex.r}: ${why}`;
     }
     case 'RebelBaseCreated':

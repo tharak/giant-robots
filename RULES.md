@@ -33,25 +33,28 @@ not a faction. They have no bases, no turn, and no regard.
 - Rebels act once per round, after rival 2 ends its turn and before your
   economy runs.
 - At the start of each faction's turn, in this order:
-  1. Any of its units that are cut off from every base turn rebel.
+  1. Any of its units standing on a tile it doesn't hold turn rebel.
   2. Each of its provinces is settled (income, upkeep, rebellion, see below).
+     A province with no base is settled like any other, with 0 coins and no
+     income, so its units can't be paid and turn rebel.
   3. All of its units can act again.
 - Press E to end your turn.
 
 ## Provinces
 
-- A **province** is a group of connected tiles held by one faction that
-  contains at least one base.
-- A tile that is part of no province keeps its owner, but earns nothing: income
-  is paid per province. Taking a tile can cut off the tiles beyond it this way.
+- A **province** is a group of connected tiles held by one faction.
+- A province with no base is **cut off**. It has no treasury: it holds 0 coins
+  and earns nothing, so it can't pay the upkeep of any unit in it. Taking a tile
+  can cut off the tiles beyond it this way. Its units can't act or buy.
   You can take a cut-off tile of your own back like any other, and it has no
-  protection against you; it rejoins a province once it touches one.
+  protection against you; it joins your unit's province.
 
 ## Income, upkeep and rebellion
 
 For each province:
 
 - **Income:** 1 coin per tile. A tile with a rebel standing on it earns nothing.
+  A province with no base earns nothing.
 - **Upkeep:** the sum of the upkeep of every unit standing on one of its tiles.
 - **Budget:** the coins held in its bases, plus income.
 - If the budget covers upkeep, the province keeps budget minus upkeep. The
@@ -63,12 +66,12 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 
 ## Rebels
 
-A unit turns rebel when it is cut off from every base, or when its province
-can't pay its upkeep. What it becomes is its `rebelsAs`: every unit that moves
+A unit turns rebel when its province can't pay its upkeep. A cut-off province
+(no base) never can, so its units always rebel. What it becomes is its `rebelsAs`: every unit that moves
 becomes a rebel, a 1/0 with no upkeep. The only other rebel thing is the rebel base, a
 rebel unit that can't move (a 0/1 at defence range 0) and holds the rebels' coins. Like
-every unit it takes a whole hex: no rebel can step onto it. A tower that is cut off
-from every base, or whose province can't pay, becomes a rebel base: it is removed and
+every unit it takes a whole hex: no rebel can step onto it. A tower whose province
+can't pay, cut off or not, becomes a rebel base: it is removed and
 leaves a rebel base on its hex, with 0 coins. The base never rebels.
 
 Each round, rebels act in this order:
@@ -143,6 +146,12 @@ but they are never bought.
   (the tower), or `NONE` (the bases and rebels never rebel).
 - Every unit, the bases and the rebel included, is a row of the unit table
   (`TIERS` in `sim/tier.js`) and differs from the others only in its parameters.
+- **Konkr's units:** Konkr's other pawns are rows of the table too (`KONKR_UNITS`):
+  a unique hero (4/3, never rebels), a dread knight (3/3), a haunted base, a bunny,
+  a chest, a present, a zombie, a ladder zombie, a ghost, a grave, a spawner and a
+  refuge (the last two defend with 99: no unit takes them). Only their numbers and
+  parameters act; their Konkr behaviour (zombies spreading, loot, fleeing) has no
+  rule yet, nothing places them, and none is for sale.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.
 
@@ -192,10 +201,17 @@ Moving onto a unit that isn't a valid merge is refused.
   protection.
 - On a conquest, every unit on the hex is removed, and the attacker moves there.
   Taking a rival's unit costs regard (see Regard).
+- **Retreat:** a unit that can move, standing inside its own side's fence (a hex
+  its tower or base defends), is not removed: it retreats to a hex beside it in
+  its province that it can enter and that holds no unit. It picks the hex with
+  the most fence defence (the strongest tower or base of its side reaching it),
+  then the one with the most neighbours in the province, then the first in hex
+  order. With no such hex it is removed. A retreat costs no regard for the unit,
+  only for the tile.
 - Taking a base destroys it. Its coins go to the attacker: they are added to the
   attacker's base nearest the destroyed one (ties to the first in hex order).
-  Tiles of the lost province keep their owner, but are in no province and earn
-  nothing.
+  Tiles of the lost province keep their owner, but are cut off (a province with
+  no base) and earn nothing.
 - Conquering a neutral hex costs no regard.
 
 ## Regard
@@ -296,17 +312,19 @@ throws `CommandError` to refuse. A refused command leaves the world as it was.
 - `EndTurn` goes to `endTurn` in `sim/world.js`. It advances the side and, when
   the side wraps to 0, the round. It runs `rebelsAct` at that wrap, then
   `beginFaction` for the new side.
-- `beginFaction` in `sim/economy.js` does the start-of-turn steps: cut-off units
-  rebel as their `rebelsAs` says (`rebel`: a unit turns into a rebel through `setTier`, a
+- `beginFaction` in `sim/economy.js` does the start-of-turn steps: units on a
+  tile their side doesn't hold rebel; then each province is settled, a cut-off
+  one with 0 coins and 0 income (`provinceIncome` is 0 with no base), so its units
+  rebel with cause `CutOff`. A unit rebels as their `rebelsAs` says (`rebel`: a unit turns into a rebel through `setTier`, a
   tower into a rebel base through `createRebelBase`),
   each province is settled, and acted flags are cleared.
 
 ### Provinces
 
 `sim/territory.js`. `provinces` flood-fills a faction's owned hexes into connected
-groups and keeps the groups that contain a base. `provinceOf` finds the group that
-holds a hex. An owned hex outside every province keeps its owner and earns
-nothing. `assignBases` points each hex's `Owner.base` at the nearest base of its
+groups, each with its bases; `hasBase` says whether a group has any, and
+`isCutOff` whether a hex is in one that has none. `provinceOf` finds the group that
+holds a hex. `assignBases` points each hex's `Owner.base` at the nearest base of its
 province (ties to the first in hex order); a cut-off hex keeps its last base while
 that base stands, and has none once it is destroyed. It runs after every command,
 at the start of each faction's turn, and after a map is set up. It ends with
@@ -352,7 +370,7 @@ villager on the first free land neighbour that isn't a base.
   province. `spend` takes the price from the province's bases in order. A
   bought unit starts with `acted` false. A merge keeps the occupant's `acted`.
 - `canConquer` checks, in order: the hex's terrain is in the unit's `canMove`
-  (`Terrain`), it is not already yours (`NoMove`), the unit is in a province (`NotInProvince`), and the hex is next
+  (`Terrain`), it is not already yours (`NoMove`), the unit is in a province with a base (`NotInProvince`), and the hex is next
   to a tile of that province (`TooFar`). Then the unit must have attack greater
   than `protectionAt` (`Protected`), unless the hex is its own cut-off tile.
 - `protectionAt` is the largest defence among the hex owner's units (the base
@@ -363,7 +381,9 @@ villager on the first free land neighbour that isn't a base.
 - On a conquest `moveUnit` charges regard (below), removes every unit on the hex
   (a base emits `BaseDestroyed`, any other unit `Defeated`), removes any rebel
   base, sets the owner, and moves the unit there with `acted` set. A destroyed
-  base's coins are added to the attacker's nearest base.
+  base's coins are added to the attacker's nearest base. Before that, each unit
+  on the hex asks `retreatHex`: a unit inside its own fence (`fencedBy`) moves to
+  the hex it returns instead and emits `Retreated`.
 
 ### Regard
 

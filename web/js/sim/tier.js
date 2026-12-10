@@ -32,6 +32,19 @@ export const UnitType = Object.freeze({
   BASE: 'base',
   REBEL: 'rebel',
   REBEL_BASE: 'rebelBase',
+  // Konkr's other pawns (see KONKR_UNITS).
+  UNIQUE_HERO: 'uniqueHero',
+  DREAD_KNIGHT: 'dreadKnight',
+  HAUNTED_BASE: 'hauntedBase',
+  BUNNY: 'bunny',
+  CHEST: 'chest',
+  PRESENT: 'present',
+  ZOMBIE: 'zombie',
+  LADDER_ZOMBIE: 'ladderZombie',
+  GHOST: 'ghost',
+  GRAVE: 'grave',
+  SPAWNER: 'spawner',
+  REFUGE: 'refuge',
 });
 
 /** The terrains a unit that walks can move onto: land. */
@@ -61,7 +74,42 @@ export const TIERS = {
   // The rebel base: a rebel unit that never moves and holds the rebels' coins (a RebelBase
   // component). It defends and fences only its own hex (range 0). It is never bought.
   [T.REBEL_BASE]: { unitName: 'Rebel base', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: true, canMove: [], rebelsAs: T.NONE },
+
+  // Konkr's other pawns, as rows of this table. Konkr gives each one strength ("might"), used for
+  // both attack and defence unless a defence is given; a pawn that guards the tiles beside it
+  // defends at range 1, any other at range 0. Upkeep follows Konkr's might table (1:2, 2:6, 3:18,
+  // 4:54). None is for sale and nothing places them yet. Konkr's special behaviour (the
+  // comment on each row) has no rule here yet: only their numbers and these parameters act.
+  // Konkr's villager, pikeman, knight, hero, town, castle, camp and bandit are the rows above
+  // (villager to hero, base, tower, rebel base, rebel).
+  // Loyal: never rebels, so rebelsAs is NONE. Resists zombies.
+  [T.UNIQUE_HERO]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 0, upkeep: 54, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // Undead, heavy, resists zombies.
+  [T.DREAD_KNIGHT]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 0, upkeep: 18, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.REBEL },
+  // A base taken by the undead: holds coins until claimed, resists zombies. Guards only its own hex.
+  [T.HAUNTED_BASE]: { unitName: 'Haunted base', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
+  // A pest that flees (elusive) and drops 10 coins of loot when caught.
+  [T.BUNNY]: { unitName: 'Bunny', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // Treasure: holds coins, draws bandits.
+  [T.CHEST]: { unitName: 'Chest', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
+  // Treasure a faction can buy (10) and give to a neighbour: 10 coins of loot, draws bandits.
+  [T.PRESENT]: { unitName: 'Present', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 10, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
+  // Undead pest: its tile earns nothing; turns the units it reaches.
+  [T.ZOMBIE]: { unitName: 'Zombie', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // A zombie that climbs: crosses what stops other zombies.
+  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // Pest: its tile earns nothing.
+  [T.GHOST]: { unitName: 'Ghost', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // Pest that stays put: its tile earns nothing, 5 coins of loot.
+  [T.GRAVE]: { unitName: 'Grave', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
+  // Impenetrable (Konkr's might 99): no unit can take its hex, and its tile earns nothing. Spawns pests.
+  [T.SPAWNER]: { unitName: 'Spawner', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 99, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
+  // Impenetrable ground: no unit can take its hex, and its tile earns nothing.
+  [T.REFUGE]: { unitName: 'Refuge', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 99, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
 };
+
+/** The units added from Konkr's list of pawns, in its order. */
+export const KONKR_UNITS = [T.UNIQUE_HERO, T.DREAD_KNIGHT, T.HAUNTED_BASE, T.BUNNY, T.CHEST, T.PRESENT, T.ZOMBIE, T.LADDER_ZOMBIE, T.GHOST, T.GRAVE, T.SPAWNER, T.REFUGE];
 
 /** Every tier, in the order of the buy keys 1 to 5. */
 export const ALL_TIERS = [T.VILLAGER, T.PIKEMAN, T.KNIGHT, T.HERO, T.TOWER];

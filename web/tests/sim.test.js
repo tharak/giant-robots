@@ -76,7 +76,10 @@ test('a province needs a base', () => {
   const [home, next] = landPair(world);
   owned(world, home, 0);
   owned(world, next, 0);
-  assert.equal(territory.provinces(world, 0).length, 0, 'no base, no province');
+  const cut = territory.provinces(world, 0);
+  assert.equal(cut.length, 1, 'land with no base is still a province');
+  assert.equal(cut[0].bases.length, 0, 'with no base: cut off');
+  assert.ok(territory.isCutOff(world, home));
   base(world, home, 0, 0);
   const provinces = territory.provinces(world, 0);
   assert.equal(provinces.length, 1);
@@ -559,7 +562,8 @@ test('tiles cut off from every base keep their owner but earn nothing', () => {
   owned(world, next, 0);
   economy.beginFaction(world, 0);
   assert.equal(territory.ownerAt(world, home), 0, 'the tile stays yours');
-  assert.equal(territory.provinceOf(world, home), null, 'but it is in no province');
+  assert.ok(territory.isCutOff(world, home), 'but its province has no base');
+  assert.equal(economy.provinceIncome(world, territory.provinceOf(world, home)), 0, 'so it earns nothing');
 });
 
 test("a destroyed base's coins go to the attacker's base nearest it", () => {
@@ -595,4 +599,24 @@ test("each tile's owner is the nearest base of its province, and is cleared when
   assert.equal(territory.baseOf(world, target), territory.baseAt(world, home), 'the taken hex joins your nearest base');
   assert.equal(territory.ownerAt(world, rivalTile), 1, 'the cut-off rival tile keeps its faction');
   assert.equal(territory.baseOf(world, rivalTile), null, 'but its base is gone');
+});
+
+test('a unit inside its fence with no free hex beside it in its province is destroyed', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  base(world, home, 0, 0);
+  owned(world, next, 0);
+  unit(world, 0, next, 'villager');
+  const from = landNeighbour(world, next, home, home);
+  owned(world, from, 1);
+  const knight = unit(world, 1, from, 'knight');
+  // The rival's base beside the knight, so the knight is in a province that can act.
+  const rivalBase = neighbors(from).find((n) => isLand(world, n) && territory.ownerAt(world, n) === null && distance(n, next) > 1);
+  base(world, rivalBase, 1, 0);
+  territory.assignBases(world);
+  assert.ok(territory.fencedBy(world, next, 0), 'the unit stands inside its base\'s fence');
+  world.setResource('Turn', { side: 1, round: 1 });
+  const events = applyCommand(world, { type: 'Move', unit: knight, to: next });
+  assert.ok(!events.some((e) => e.type === 'Retreated'), 'its only neighbour in the province holds the base');
+  assert.ok(events.some((e) => e.type === 'Defeated'));
 });
