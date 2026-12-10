@@ -5,7 +5,7 @@
 import { compareHex, distance, sameHex, within, key } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS } from './constants.js';
-import { nextTier, priceOf, unitComponents, canMergeTier } from './tier.js';
+import { priceOf, unitComponents, UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
 
@@ -27,8 +27,9 @@ export function snapshot(world) {
       defenseRange: defense.range,
       armor: defense.armor,
       upkeep: world.get(id, 'Upkeep').coins,
-      canMerge: world.get(id, 'Unit').canMerge,
-      fences: world.get(id, 'Unit').fences,
+      unitName: world.get(id, 'Unit').unitName,
+      mergeInto: world.get(id, 'Unit').mergeInto,
+      fenced: world.get(id, 'Unit').fenced,
       canMove: world.get(id, 'Unit').canMove,
       rebelsAs: world.get(id, 'Unit').rebelsAs,
     };
@@ -38,8 +39,8 @@ export function snapshot(world) {
 /**
  * Defence of the strongest unit defending `h`: a unit of the tile's owner defends the tiles within
  * its defence range of its own hex. The base is a unit, so it defends the tiles beside it. The
- * rebels own no tiles, so a rebel unit defends whatever the ground: a rebel base (a 0/2 at range
- * 0) defends its own hex, so only an attack of 3 or more takes it. Neutral tiles have no other
+ * rebels own no tiles, so a rebel unit defends whatever the ground: a rebel base (a 0/1 at range
+ * 0) defends its own hex, so only an attack of 2 or more takes it. Neutral tiles have no other
  * defence.
  */
 export function protectionAt(world, h) {
@@ -127,9 +128,9 @@ export function checkMove(world, unit, to) {
   }
   const other = snapshot(world).find((o) => sameHex(o.hex, to) && o.entity !== unit);
   if (!other) return { u, kind: 'move' };
-  // Two of your units merge only when they are the same tier and both can merge.
-  if (other.side === u.side && other.tier === u.tier && u.canMerge && other.canMerge) {
-    return { u, kind: 'merge', other, tier: nextTier(u.tier) };
+  // Two of your units of the same tier merge into their mergeInto, unless it is NONE.
+  if (other.side === u.side && other.tier === u.tier && u.mergeInto !== UnitType.NONE && other.mergeInto === u.mergeInto) {
+    return { u, kind: 'merge', other, tier: u.mergeInto };
   }
   throw new CommandError('Blocked');
 }
@@ -207,14 +208,14 @@ export function setTier(world, id, tier) {
 
 /** Spawns the base of `side` on `h`, holding `coins`: a unit of tier 'base' with a Base component for its treasury. */
 export function spawnBase(world, side, h, coins) {
-  const id = spawnUnit(world, side, h, 'base', false);
+  const id = spawnUnit(world, side, h, UnitType.BASE, false);
   world.insert(id, 'Base', { coins });
   return id;
 }
 
 /** Spawns a rebel base on `h`, holding `coins`: a rebel unit of tier 'rebelBase' with a RebelBase component for the rebels' coins. */
 export function spawnRebelBase(world, h, coins) {
-  const id = spawnUnit(world, REBELS, h, 'rebelBase', false);
+  const id = spawnUnit(world, REBELS, h, UnitType.REBEL_BASE, false);
   world.insert(id, 'RebelBase', { coins });
   return id;
 }
@@ -249,8 +250,8 @@ export function checkBuy(world, side, base, tier, at) {
   const occupant = snapshot(world).find((u) => sameHex(u.hex, at));
   if (!occupant) return { province, mergeInto: null };
   // Placed on your own unit of the same tier: the two merge into the next tier.
-  if (occupant.side === side && occupant.tier === tier && canMergeTier(tier) && occupant.canMerge) {
-    return { province, mergeInto: occupant, tier: nextTier(tier) };
+  if (occupant.side === side && occupant.tier === tier && occupant.mergeInto !== UnitType.NONE) {
+    return { province, mergeInto: occupant, tier: occupant.mergeInto };
   }
   throw new CommandError('Occupied');
 }

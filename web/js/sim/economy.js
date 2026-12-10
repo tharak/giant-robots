@@ -10,6 +10,7 @@
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { REBELS, SPAWN_COST } from './constants.js';
 import { snapshot, spawnUnit, spawnRebelBase, setTier } from './rules.js';
+import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 
 /**
@@ -65,13 +66,13 @@ export function beginFaction(world, faction) {
 
 /**
  * The unit `u` rebels, as its rebelsAs says: it becomes a rebel, or is removed and leaves a rebel
- * base on its hex (the tower). A unit with no rebelsAs (the base) never rebels.
+ * base on its hex (the tower). A unit whose rebelsAs is NONE (the base) never rebels.
  */
 function rebel(world, u, events, cause) {
-  if (u.rebelsAs === 'rebelBase') {
+  if (u.rebelsAs === UnitType.REBEL_BASE) {
     world.despawn(u.entity);
     if (createRebelBase(world, u.hex)) events.push({ type: 'RebelBaseCreated', hex: u.hex, cause });
-  } else if (u.rebelsAs !== null) {
+  } else if (u.rebelsAs !== UnitType.NONE) {
     world.get(u.entity, 'Side').side = REBELS;
     setTier(world, u.entity, u.rebelsAs);
     world.get(u.entity, 'Acted').acted = false;
@@ -119,7 +120,7 @@ export function rebelsAct(world) {
     const spot = neighbors(base).find((h) => free(world, h));
     if (spot) {
       world.get(id, 'RebelBase').coins -= SPAWN_COST;
-      spawnUnit(world, REBELS, spot, 'rebel', false);
+      spawnUnit(world, REBELS, spot, UnitType.REBEL, false);
       events.push({ type: 'RebelSpawned', hex: spot });
     }
   }

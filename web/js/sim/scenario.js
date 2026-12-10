@@ -6,6 +6,7 @@ import { generate, TERRAIN } from '../map/mapgen.js';
 import { starterMap, STARTER_SEED, HOMES, REBEL_PATCH } from '../map/starter.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS } from './constants.js';
 import { snapshot, spawnUnit, spawnBase, spawnRebelBase } from './rules.js';
+import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
 import * as territory from './territory.js';
@@ -25,7 +26,7 @@ export function starter() {
   const map = starterMap();
   const world = setUp(map, HOMES);
   const { villager, base } = REBEL_PATCH;
-  spawnUnit(world, REBELS, villager, 'rebel', false);
+  spawnUnit(world, REBELS, villager, UnitType.REBEL, false);
   spawnRebelBase(world, base, 0);
   return world;
 }
@@ -41,7 +42,7 @@ function setUp(map, homes) {
     spawnBase(world, faction, base, START_COINS);
     territory.assignBases(world);
     for (const spot of unitSpots(world, base, faction, START_UNITS)) {
-      spawnUnit(world, faction, spot, 'villager', false);
+      spawnUnit(world, faction, spot, UnitType.VILLAGER, false);
     }
   });
   beginFaction(world, 0);

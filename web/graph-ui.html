@@ -77,7 +77,7 @@
     { name: 'Fenced', sample: () => sampleOf('Fenced'), reads: 'the owners whose fencing units or rebel bases defend the hex; a fence keeps out other owners only' },
     { name: 'Base', sample: () => sampleOf('Base'), reads: 'coins the base holds' },
     { name: 'RebelBase', sample: () => sampleOf('RebelBase'), reads: 'coins it holds' },
-    { name: 'Unit', sample: () => sampleOf('Unit'), reads: 'tier, canMerge, fences, canMove, rebelsAs' },
+    { name: 'Unit', sample: () => sampleOf('Unit'), reads: 'tier, unitName, mergeInto, fenced, canMove, rebelsAs' },
     { name: 'Attack', sample: () => sampleOf('Attack'), reads: 'attack value, range and type' },
     { name: 'Defense', sample: () => sampleOf('Defense'), reads: 'defence value, range and armour' },
     { name: 'Upkeep', sample: () => sampleOf('Upkeep'), reads: 'coins paid each turn' },

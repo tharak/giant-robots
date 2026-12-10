@@ -66,7 +66,7 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 A unit turns rebel when it is cut off from every base, or when its province
 can't pay its upkeep. What it becomes is its `rebelsAs`: every unit that moves
 becomes a rebel, a 1/0 with no upkeep. The only other rebel thing is the rebel base, a
-rebel unit that can't move (a 0/2 at defence range 0) and holds the rebels' coins. Like
+rebel unit that can't move (a 0/1 at defence range 0) and holds the rebels' coins. Like
 every unit it takes a whole hex: no rebel can step onto it. A tower that is cut off
 from every base, or whose province can't pay, becomes a rebel base: it is removed and
 leaves a rebel base on its hex, with 0 coins. The base never rebels.
@@ -85,7 +85,7 @@ Each round, rebels act in this order:
    free land hex beside it that isn't a base. This costs 3 coins, and a rebel base
    spawns at most once per round.
 
-A hex is **fenced** when a unit that fences defends it: every unit has a `fences` flag,
+A hex is **fenced** when a unit that fences defends it: every unit has a `fenced` flag,
 and a unit that fences fences every hex within its defence range that its owner holds. A
 fence stands only on owned hexes: a neutral or rival hex beside a tower is not fenced.
 The tower and the base fence (range 1: their hex and the six beside it, where those are
@@ -96,8 +96,8 @@ rebel base never traps rebels, but a tower or base fences rebels out.
 Rebels can't move onto a hex fenced by another owner, but one may already stand on it.
 
 Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
-no regard. A rebel base is a 0/2 with defence range 0: it protects only its own hex, with 2,
-so only a unit with attack 3 or more can take it. It is a unit, so taking its hex destroys it.
+no regard. A rebel base is a 0/1 with defence range 0: it protects only its own hex, with 1,
+so only a unit with attack 2 or more can take it. It is a unit, so taking its hex destroys it.
 
 ## Units
 
@@ -109,7 +109,7 @@ so only a unit with attack 3 or more can take it. It is a unit, so taking its he
 | Unit  |      4 |       3 |    80 |     54 | (none)      |   4 |
 | Tower |      0 |       2 |    20 |      2 | (none)      |   5 |
 
-The base (0/1, defence range 1) and the rebel base (0/2, defence range 0) are units too,
+The base (0/1, defence range 1) and the rebel base (0/1, defence range 0) are units too,
 but they are never bought.
 
 - **Attack** decides what a unit can conquer (see Conquest). **Defence** is what
@@ -128,17 +128,19 @@ but they are never bought.
   defence an armor (`unarmored`, `light`, `medium`, `heavy` or `fortified`). Units default
   to slash and unarmored. Towers and bases are fortified. The types are data for now; no rule
   reads them yet.
-- **canMerge:** every unit says whether it can merge. Only the 1/1, 2/2 and 3/3
-  units can; heroes, towers, archers, bases and rebels can't. Any attack/defence
-  pair is a valid unit; the table lists only the ones the game has now.
-- **fences:** every unit says whether it fences the hexes it defends (see Rebels).
+- **UnitType:** every kind of unit is a value of the `UnitType` enum (`sim/tier.js`),
+  and `NONE` stands for no unit. **unitName** is the name the player sees.
+- **mergeInto:** the UnitType two equal units merge into, or `NONE`. Only the 1/1, 2/2
+  and 3/3 units merge; heroes, towers, archers, bases and rebels have `NONE`. Any
+  attack/defence pair is a valid unit; the table lists only the ones the game has now.
+- **fenced:** every unit says whether it fences the hexes it defends (see Rebels).
   Towers, bases and rebel bases do; the other units and rebels don't.
 - **canMove:** every unit lists the terrains it can move onto. The default is land;
   towers, bases and rebel bases have an empty list, so they never move, and a move with
   one is refused as CantMove. A move or conquest onto a terrain not in the list is
   refused as Terrain.
-- **rebelsAs:** every unit says what it becomes when it rebels: a rebel, a rebel
-  base (the tower), or nothing (the bases and rebels never rebel).
+- **rebelsAs:** the UnitType a unit becomes when it rebels: a rebel, a rebel base
+  (the tower), or `NONE` (the bases and rebels never rebel).
 - Every unit, the bases and the rebel included, is a row of the unit table
   (`TIERS` in `sim/tier.js`) and differs from the others only in its parameters.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
@@ -270,7 +272,7 @@ commands. Tests are in `web/tests/`.
 with `HexPos`, `TileTerrain` (its `terrain`), `Owner`: `owner` (0, 1, 2, or `null` for neutral)
 and `base`, the base entity that holds it (or `null`), and `Fenced` (`sides`: the owners whose
 fencing units defend it). A unit is an entity with `Side`,
-`HexPos`, `Unit` (`tier`, `canMerge`, `fences`, `canMove`, `rebelsAs`), `Acted` and its stats as
+`HexPos`, `Unit` (`tier`, `unitName`, `mergeInto`, `fenced`, `canMove`, `rebelsAs`), `Acted` and its stats as
 components, attached from the tier table by `unitComponents`: `Attack` (`value`, `range`,
 `type`), `Defense` (`value`, `range`, `armor`) and `Upkeep` (`coins`). The base is a unit of tier `base` with one more component, `Base`
 (`coins`): the province's treasury. The rebel base is a rebel unit of tier `rebelBase`

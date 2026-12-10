@@ -11,6 +11,7 @@ import { fences } from '../sim/territory.js';
 import { selectionMarks } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
+import { UnitType } from '../sim/tier.js';
 import * as c from '../game/colours.js';
 
 /** The emoji for each terrain. */
@@ -19,15 +20,15 @@ const TERRAIN_EMOJI = { [TERRAIN.WATER]: '🌊', [TERRAIN.LAND]: '', [TERRAIN.FO
 
 /** The emoji for each kind of unit, the bases and the rebel included. Every rebel is a ninja. */
 const UNIT = {
-  base: '🏠',
-  villager: '👨',
-  pikeman: '\u{1F9D1}\u{200D}\u{1F33E}',
-  knight: '💂',
-  hero: '🧙',
-  tower: '🏰',
-  archer: '\u{1F9D1}\u{200D}\u{1F3A4}',
-  rebel: '🥷',
-  rebelBase: '\u{1F3DA}\u{FE0F}',
+  [UnitType.BASE]: '🏠',
+  [UnitType.VILLAGER]: '👨',
+  [UnitType.PIKEMAN]: '\u{1F9D1}\u{200D}\u{1F33E}',
+  [UnitType.KNIGHT]: '💂',
+  [UnitType.HERO]: '🧙',
+  [UnitType.TOWER]: '🏰',
+  [UnitType.ARCHER]: '\u{1F9D1}\u{200D}\u{1F3A4}',
+  [UnitType.REBEL]: '🥷',
+  [UnitType.REBEL_BASE]: '\u{1F3DA}\u{FE0F}',
 };
 
 /** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */
@@ -44,15 +45,15 @@ export const EMOJI_LEGEND = [
   { swatch: c.FENCE, label: 'Fence: the line around the hexes a tower, base or rebel base defends. Other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
-  { emoji: UNIT.base, label: 'Base' },
-  { emoji: UNIT.villager, label: 'Villager' },
-  { emoji: UNIT.pikeman, label: 'Pikeman' },
-  { emoji: UNIT.knight, label: 'Knight' },
-  { emoji: UNIT.hero, label: 'Hero' },
-  { emoji: UNIT.tower, label: 'Tower' },
-  { emoji: UNIT.archer, label: 'Archer' },
-  { emoji: UNIT.rebel, label: 'Rebel' },
-  { emoji: UNIT.rebelBase, label: 'Rebel base' },
+  { emoji: UNIT[UnitType.BASE], label: 'Base' },
+  { emoji: UNIT[UnitType.VILLAGER], label: 'Villager' },
+  { emoji: UNIT[UnitType.PIKEMAN], label: 'Pikeman' },
+  { emoji: UNIT[UnitType.KNIGHT], label: 'Knight' },
+  { emoji: UNIT[UnitType.HERO], label: 'Hero' },
+  { emoji: UNIT[UnitType.TOWER], label: 'Tower' },
+  { emoji: UNIT[UnitType.ARCHER], label: 'Archer' },
+  { emoji: UNIT[UnitType.REBEL], label: 'Rebel' },
+  { emoji: UNIT[UnitType.REBEL_BASE], label: 'Rebel base' },
   { emoji: TERRAIN_EMOJI[TERRAIN.WATER], label: 'Water' },
   { emoji: TERRAIN_EMOJI[TERRAIN.FOREST], label: 'Forest' },
   { emoji: '', label: 'Land: no emoji' },

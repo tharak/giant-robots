@@ -4,13 +4,13 @@
 import { sameHex } from '../core/hex.js';
 import { snapshot, protectionAt } from '../sim/rules.js';
 import { FACTIONS, REBELS } from '../sim/constants.js';
-import { tierName, attackOf, defenseOf } from '../sim/tier.js';
+import { unitNameOf, attackOf, defenseOf, ALL_TIERS } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 import { reachTargets } from './targets.js';
 import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
 
-const TIER_ORDER = ['villager', 'pikeman', 'knight', 'hero', 'tower'];
+const TIER_ORDER = ALL_TIERS;
 
 export function outcomeLabel(outcome) {
   switch (outcome) {
@@ -115,7 +115,7 @@ export function hexDetails(world, h) {
   for (const u of units) {
     const side = u.side === REBELS ? 'rebel' : u.side === 0 ? 'yours' : `faction ${u.side}`;
     lines.push(
-      `Unit: ${tierName(u.tier)} (${side}${u.acted ? ', acted' : ''})`,
+      `Unit: ${u.unitName} (${side}${u.acted ? ', acted' : ''})`,
       `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
       `  defence ${u.defense} ${u.armor}, range ${u.defenseRange}`,
       `  upkeep ${u.upkeep}${u.canMove.length > 0 ? '' : ", can't move"}`,
@@ -178,7 +178,7 @@ function weakestTaker(world, h) {
 
 /** A unit's name and numbers, such as "Unit 2/2" or "Tower 0/2" (attack/defence). */
 export function unitText(tier) {
-  return `${tierName(tier)} ${attackOf(tier)}/${defenseOf(tier)}`;
+  return `${unitNameOf(tier)} ${attackOf(tier)}/${defenseOf(tier)}`;
 }
 
 /** Side panel: the hovered tile, then the selected unit, the base, or the overview. */

@@ -5,7 +5,7 @@ import { compareHex, distance, neighbors, sameHex } from '../core/hex.js';
 import { MAX_UNITS } from './constants.js';
 import { snapshot, canConquer } from './rules.js';
 import { CommandError } from './errors.js';
-import { upkeepOf, priceOf } from './tier.js';
+import { upkeepOf, priceOf, UnitType } from './tier.js';
 import * as territory from './territory.js';
 import { provinceUpkeep } from './economy.js';
 
@@ -65,7 +65,7 @@ function buyIfAble(world, side) {
     const income = province.tiles.length;
     const upkeep = provinceUpkeep(world, province, all);
     const treasury = territory.coinsIn(world, province.bases);
-    for (const tier of ['pikeman', 'villager']) {
+    for (const tier of [UnitType.PIKEMAN, UnitType.VILLAGER]) {
       if (treasury < priceOf(tier) || income - upkeep - upkeepOf(tier) < 0) continue;
       const at = freeTile(world, province, all);
       if (at) return { type: 'Buy', base, tier, at };
