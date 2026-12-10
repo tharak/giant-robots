@@ -88,6 +88,8 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `geometry.js` the zoom range, `colours.js` the palette.
+- `web/game2.html`, `web/js/v2/app.js`: a second UI on the same simulation, drawn on a canvas.
+  It imports only `sim/`, `core/` and `map/`, to check that the rules stand apart from the page.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
 - `web/tests/`: `node:test` suites for the core, the simulation and the session.
 - `web/tools/graph.mjs`: writes `web/graph.html`, the graph of modules, views, components and page elements.

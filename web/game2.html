@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dominion Isles: second UI</title>
+  <style>
+    :root { --paper: #f1e9d2; --ink: #2b2a33; --muted: #6d6a75; --line: #cfc3a3; --accent: #b0413e; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font: 14px/1.4 Georgia, 'Times New Roman', serif; }
+    #app { display: flex; height: 100%; }
+    #board { flex: 1; min-width: 0; position: relative; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+    aside { width: 300px; flex: none; padding: 14px 16px; border-left: 2px solid var(--line); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    h1 { font-size: 18px; margin: 0; letter-spacing: .04em; font-variant: small-caps; }
+    h2 { font-size: 13px; margin: 0 0 4px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    button { font: inherit; background: #fffaf0; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 4px; padding: 4px 9px; cursor: pointer; }
+    button:hover:not(:disabled) { background: #fde9b8; }
+    button:disabled { opacity: .4; cursor: default; }
+    button.on { background: var(--ink); color: var(--paper); }
+    .buy button { display: flex; flex-direction: column; align-items: center; min-width: 50px; padding: 3px 6px; }
+    .buy small { font-size: 11px; color: inherit; opacity: .75; }
+    #message { color: var(--accent); min-height: 1.4em; }
+    #info, #log { font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; margin: 0; }
+    #log { color: var(--muted); }
+    .note { font-size: 12px; color: var(--muted); }
+    #over { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); background: #fffaf0; border: 2px solid var(--ink); padding: 18px 28px; font-size: 22px; font-variant: small-caps; display: none; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="board"><canvas id="map" aria-label="Hex map"></canvas><div id="over"></div></div>
+    <aside>
+      <div><h1>Dominion Isles · v2</h1><div class="note">A second UI on the same simulation. It imports only sim/, core/ and map/.</div></div>
+      <div><h2>Turn</h2><div id="turn"></div></div>
+      <div><h2>Your provinces</h2><pre id="provinces" style="margin:0;font:12px ui-monospace,monospace"></pre></div>
+      <div><h2>Buy (keys 1–5)</h2><div id="buy" class="row buy"></div></div>
+      <div class="row">
+        <button id="end" title="E">End turn</button>
+        <button id="undo" title="Right click">Undo</button>
+        <button id="new" title="N">New map</button>
+        <button id="starter">Starter map</button>
+      </div>
+      <div id="message"></div>
+      <div><h2>Hex</h2><pre id="info">Hover a hex.</pre></div>
+      <div><h2>Events</h2><pre id="log"></pre></div>
+      <div class="note">Click a unit, then a lit hex. Right click undoes. Esc clears. <a href="index.html">All pages</a></div>
+    </aside>
+  </div>
+  <script type="module" src="js/v2/app.js"></script>
+</body>
+</html>
