@@ -89,7 +89,7 @@
     { name: 'HexPos', reads: 'a hex, in odd-r offset' },
     { name: 'TileTerrain', reads: 'level -1, 0 or 1' },
     { name: 'Owner', reads: 'faction 0, 1, 2 or null, and the base that holds it' },
-    { name: 'Fenced', reads: 'a fencing unit (tower, base) or a rebel base defends the hex' },
+    { name: 'Fenced', reads: 'the owners whose fencing units or rebel bases defend the hex; a fence keeps out other owners only' },
     { name: 'Base', reads: 'coins the base holds' },
     { name: 'RebelBase', reads: 'coins the rebel base holds, on its tile' },
     { name: 'Unit', reads: 'tier' },

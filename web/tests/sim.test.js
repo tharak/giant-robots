@@ -298,7 +298,7 @@ test('a tower cut off from its province becomes a rebel base', () => {
   assert.equal(snapshot(world).length, 0);
 });
 
-test('every hex has a Fenced flag: set on the hexes a fencing unit or rebel base defends, clear elsewhere', () => {
+test('every hex lists the sides that fence it: a fencing unit or rebel base fences the hexes it defends', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 5);
@@ -308,14 +308,18 @@ test('every hex has a Fenced flag: set on the hexes a fencing unit or rebel base
   for (const tile of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(tile, 'HexPos').hex;
     // The tower and the base both defend at range 1, so each fences its hex and the six beside it.
-    assert.equal(world.get(tile, 'Fenced').fenced, distance(h, next) <= 1 || distance(h, home) <= 1, `hex ${h.q},${h.r}`);
+    const inside = distance(h, next) <= 1 || distance(h, home) <= 1;
+    assert.deepEqual(world.get(tile, 'Fenced').sides, inside ? [0] : [], `hex ${h.q},${h.r}`);
   }
   const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
   world.insert(territory.tileEntity(world, rebelBaseHex), 'RebelBase', { coins: 0 });
   territory.markFenced(world);
-  assert.equal(territory.isFenced(world, rebelBaseHex), true, 'a rebel base fences its hex');
+  assert.equal(territory.isFenced(world, rebelBaseHex, 0), true, 'a rebel base fences its hex against a faction');
+  assert.equal(territory.isFenced(world, rebelBaseHex, REBELS), false, 'but not against the rebels: a fence keeps out other sides only');
+  assert.equal(territory.isFenced(world, next, 0), false, 'a faction is not fenced by its own tower');
+  assert.equal(territory.isFenced(world, next, REBELS), true, 'but the rebels are');
   const outside = neighbors(rebelBaseHex).find((h) => distance(h, next) > 1 && distance(h, home) > 1);
-  assert.equal(territory.isFenced(world, outside), false, 'but not the hexes beside it: its defence range is 0');
+  assert.equal(territory.isFenced(world, outside), false, 'a rebel base fences only its own hex: its defence range is 0');
 });
 
 test('fences are the connected groups of fenced hexes, as provinces are of owned ones', () => {
@@ -329,7 +333,8 @@ test('fences are the connected groups of fenced hexes, as provinces are of owned
   territory.assignBases(world);
   const groups = territory.fences(world);
   assert.equal(groups.length, 2, 'the base and the tower beside it make one fence, the far rebel base another');
-  for (const g of groups) assert.ok(g.every((h) => distance(h, next) <= 1 || distance(h, home) <= 1 || sameHex(h, far)));
+  assert.deepEqual(groups.map((g) => g.side), [0, REBELS], 'each fence belongs to a side');
+  for (const g of groups) assert.ok(g.hexes.every((h) => distance(h, next) <= 1 || distance(h, home) <= 1 || sameHex(h, far)));
   // A second tower beside the first joins its fence: still two.
   const beside = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home));
   owned(world, beside, 0);

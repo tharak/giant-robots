@@ -44,7 +44,7 @@ export const EMOJI_LEGEND = [
   { swatch: c.REBEL, label: 'A rebel or rebel base stands here' },
   { swatch: c.REACH, label: 'Where the selected unit can go' },
   { swatch: c.HIGHLIGHT, label: 'Ring: the selection, or where a bought unit can go' },
-  { swatch: c.FENCE, label: 'Fence: the line around the hexes a tower, base or rebel base defends. Rebels can\'t step in' },
+  { swatch: c.FENCE, label: 'Fence: the line around the hexes a tower, base or rebel base defends. Other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
   { emoji: UNIT.base, label: 'Base' },
@@ -71,8 +71,8 @@ const UNKNOWN = '❓';
  * cell is { h, col, row, odd, emoji, attack, defense, label, owner, rebel, acted, mark }: `h` is
  * its hex, `col` and `row` count from the top left of the map, and `odd` says the row is shifted
  * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
- * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `fence` is the index of
- * the fence (territory.fences) the tile is in, or null.
+ * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `fences` lists the
+ * indexes of the fences (territory.fences) the tile is in: a tile can be in one fence per side.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -85,7 +85,7 @@ export function emojiHexes(s, faction = null) {
   for (const id of world.query('HexPos', 'TileTerrain', 'Owner')) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
-    put(h, { emoji: TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fence: null });
+    put(h, { emoji: TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [] });
     if (world.has(id, 'RebelBase')) put(h, { emoji: REBEL_BASE_EMOJI, attack: REBEL_BASE.attack, defense: REBEL_BASE.defense, label: String(world.get(id, 'RebelBase').coins), rebel: true });
   }
   for (const u of snapshot(world)) {
@@ -94,8 +94,11 @@ export function emojiHexes(s, faction = null) {
     const emoji = u.side === REBELS ? REBEL_UNIT : UNIT[u.tier] ?? UNKNOWN;
     put(u.hex, { emoji, attack: u.attack, defense: u.defense, label, rebel: u.side === REBELS, acted: u.acted });
   }
-  fences(world).forEach((group, i) => {
-    for (const h of group) if (cells.has(`${h.q},${h.r}`)) put(h, { fence: i });
+  fences(world).forEach(({ hexes }, i) => {
+    for (const h of hexes) {
+      const cell = cells.get(`${h.q},${h.r}`);
+      if (cell) cell.fences = [...cell.fences, i];
+    }
   });
   const marks = selectionMarks(s);
   for (const h of marks.reach) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'reach' });

@@ -449,9 +449,9 @@ export const EXAMPLES = [
   {
     id: 'fenced-by-rebel-base',
     rule: 'Rebels, 2. Move (fenced)',
-    title: 'A rebel base fences only its own hex',
+    title: 'A fence keeps out every side but its own: a rebel base never traps rebels',
     expect:
-      'A rebel base on (5,3) defends only its own hex (range 0), so it fences (5,3) and nothing beside it. The rebel on (4,3) picks (5,3) and stays put. The rebel on (2,3) picks (3,3), beside the rebel base, and moves there. The rebel base is nearest, so it takes both coins.',
+      'A rebel base on (5,3) fences only its own hex (range 0), and its fence keeps out every side but the rebels. The rebel on (4,3) picks (5,3) and moves onto it. The rebel on (2,3) picks (3,3) and moves there. The rebel base is nearest, so it takes both coins.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       rebelBase(w, [5, 3], 0);
@@ -464,7 +464,7 @@ export const EXAMPLES = [
       return [`Rebel base (5,3) coins ${rebelBaseAt(w, [5, 3]).coins}`];
     },
     check(w) {
-      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
+      must(unitsAt(w, [5, 3])[0]?.side === REBELS, 'the rebel should move onto its rebel base on (5,3)');
       must(unitsAt(w, [3, 3])[0]?.side === REBELS, 'the other rebel should move to (3,3)');
       must(rebelBaseAt(w, [5, 3]).coins === 2, 'the nearest rebel base should get both coins');
     },

@@ -87,8 +87,10 @@ Each round, rebels act in this order:
 A hex is **fenced** when a unit that fences defends it: every unit has a `fences` flag,
 and a unit that fences fences every hex within its defence range. The tower and the base
 fence (range 1: their hex and the six beside it); a rebel base fences too, but its range
-is 0, so only its own hex.
-Rebels can't move onto a fenced hex, but one may already stand on it.
+is 0, so only its own hex. A fence belongs to its unit's owner and keeps out only
+other owners: allied units, those with the same owner, are never fenced out. So a
+rebel base never traps rebels, but a tower or base fences rebels out.
+Rebels can't move onto a hex fenced by another owner, but one may already stand on it.
 
 Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
 no regard. A rebel base is a 0/2 with defence range 0: it protects only its own hex, with 2,
@@ -251,8 +253,8 @@ commands. Tests are in `web/tests/`.
 
 `web/js/ecs/world.js` is a small entity-component store. Every hex is an entity
 with `HexPos`, `TileTerrain` (its `level`), `Owner`: `owner` (0, 1, 2, or `null` for neutral)
-and `base`, the base entity that holds it (or `null`), and `Fenced` (`fenced`: whether a
-unit that fences, or a rebel base, defends it). A hex
+and `base`, the base entity that holds it (or `null`), and `Fenced` (`fenced`: `sides`: the owners whose
+fencing units or rebel bases defend it). A hex
 with a rebel base has `RebelBase` (`coins`). A unit is an entity with `Side`,
 `HexPos`, `Unit` (`tier`, `canMerge`, `fences`), `Acted` and its stats as components, attached from the
 tier table by `unitComponents`: `Attack` (`value`, `range`, `type`), `Defense`
@@ -317,8 +319,9 @@ through the rebels in creation order, and for each one does two things.
    if it is land that isn't a base. The new rebel base starts with 0 coins. If neither
    applies, nothing happens.
 2. **Move.** `randomEmptyStep` picks a neighbouring land hex with no unit on it
-   and not `fenced`, using `Rng`, and the rebel moves there. `fenced` (exported
-   from `sim/economy.js`) reads the hex's `Fenced` component.
+   and not `fenced` against the rebels, using `Rng`, and the rebel moves there. `fenced` (exported
+   from `sim/economy.js`) reads the hex's `Fenced` component: a hex is fenced against
+   a side when another side fences it.
 
 Then each rebel base in hex order with more than 2 coins (at least `SPAWN_COST`, 3) spawns a
 villager on the first free land neighbour that isn't a base.

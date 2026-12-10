@@ -36,7 +36,8 @@ zooms. V shows the sample map.
   round: it goes into the nearest rebel base, or, if there is none, pays for one
   where it stands. Then it moves to a random empty hex next to it that isn't
   fenced. A unit that fences (the tower and the base) fences every hex it defends,
-  its defence range; a rebel base fences only its own hex (range 0). A
+  its defence range; a rebel base fences only its own hex (range 0). A fence
+  keeps out only other owners, so rebels are never trapped by a rebel base. A
   rebel base with more than 2 coins creates one rebel on a free hex beside it, at most
   once per round.
 - **Towers:** a fixed building (key 5, costs 20, upkeep 2, 0 attack, 2 defence at range 1). It

@@ -3,11 +3,12 @@
 // so it earns nothing. The base is a unit (tier 'base') with a Base component that holds the
 // province's coins. Each tile's Owner names its faction and the base that holds it: the nearest
 // base of its province (assignBases). A cut-off tile keeps its last base until that base is gone.
-// Each tile's Fenced says whether a fencing unit (Unit.fences) or a rebel base defends it (markFenced).
+// Each tile's Fenced lists the sides whose fencing units (Unit.fences) or rebel bases defend it
+// (markFenced). A fence keeps out every side but its own.
 
 import { compareHex, key, neighbors, toPixel, distance, sameHex, within } from '../core/hex.js';
 import { REBEL_BASE } from './tier.js';
-import { FACTIONS } from './constants.js';
+import { FACTIONS, REBELS } from './constants.js';
 import { HEX_SIZE, isOpen } from '../map/mapgen.js';
 
 /** @typedef {{owner: number, tiles: object[], bases: object[]}} Province */
@@ -58,27 +59,35 @@ export function assignBases(world) {
   markFenced(world);
 }
 
-/** Whether the tile at `h` is fenced: a fencing unit or a rebel base defends it. */
-export function isFenced(world, h) {
+/**
+ * Whether the tile at `h` is fenced against `side`: a fence of any other side covers it. A fence
+ * never keeps out its own side. With no side given, whether any fence covers it.
+ */
+export function isFenced(world, h, side = null) {
   const tile = tileEntity(world, h);
-  return tile !== undefined && world.get(tile, 'Fenced').fenced;
+  return tile !== undefined && world.get(tile, 'Fenced').sides.some((s) => s !== side);
 }
 
 /**
- * Sets every tile's Fenced: a unit that fences (Unit.fences: the tower and the base) fences every
- * hex it defends, the hexes within its defence range, and so does a rebel base. Rebels can't move
- * onto a fenced tile.
+ * Sets every tile's Fenced: the sides that fence it. A unit that fences (Unit.fences: the tower
+ * and the base) fences every hex it defends, the hexes within its defence range, for its side; a
+ * rebel base does the same for the rebels.
  */
 export function markFenced(world) {
   const sources = [];
-  for (const id of world.query('HexPos', 'Unit', 'Defense')) {
-    if (world.get(id, 'Unit').fences) sources.push({ hex: world.get(id, 'HexPos').hex, range: world.get(id, 'Defense').range });
+  for (const id of world.query('HexPos', 'Unit', 'Defense', 'Side')) {
+    if (world.get(id, 'Unit').fences) sources.push({ hex: world.get(id, 'HexPos').hex, range: world.get(id, 'Defense').range, side: world.get(id, 'Side').side });
   }
-  if (REBEL_BASE.fences) for (const id of world.query('HexPos', 'RebelBase')) sources.push({ hex: world.get(id, 'HexPos').hex, range: REBEL_BASE.defenseRange });
-  const fenced = new Set();
-  for (const s of sources) for (const h of within(s.hex, s.range)) fenced.add(key(h));
+  if (REBEL_BASE.fences) for (const id of world.query('HexPos', 'RebelBase')) sources.push({ hex: world.get(id, 'HexPos').hex, range: REBEL_BASE.defenseRange, side: REBELS });
+  const sides = new Map();
+  for (const s of sources) {
+    for (const h of within(s.hex, s.range)) {
+      if (!sides.has(key(h))) sides.set(key(h), new Set());
+      sides.get(key(h)).add(s.side);
+    }
+  }
   for (const tile of world.query('HexPos', 'Fenced')) {
-    world.get(tile, 'Fenced').fenced = fenced.has(key(world.get(tile, 'HexPos').hex));
+    world.get(tile, 'Fenced').sides = [...(sides.get(key(world.get(tile, 'HexPos').hex)) ?? [])].sort((a, b) => a - b);
   }
 }
 
@@ -154,10 +163,19 @@ export function provinces(world, faction) {
   return out;
 }
 
-/** The fences: connected groups of fenced tiles, found as provinces are. One fence is drawn around each. */
+/**
+ * The fences: for each side, the connected groups of the tiles it fences, found as provinces are.
+ * Each is { side, hexes }, by side and then in a stable order. One fence is drawn around each.
+ */
 export function fences(world) {
-  const hexes = world.query('HexPos', 'Fenced').filter((t) => world.get(t, 'Fenced').fenced).map((t) => world.get(t, 'HexPos').hex);
-  return connectedGroups(hexes);
+  const bySide = new Map();
+  for (const t of world.query('HexPos', 'Fenced')) {
+    for (const side of world.get(t, 'Fenced').sides) {
+      if (!bySide.has(side)) bySide.set(side, []);
+      bySide.get(side).push(world.get(t, 'HexPos').hex);
+    }
+  }
+  return [...bySide.keys()].sort((a, b) => a - b).flatMap((side) => connectedGroups(bySide.get(side)).map((hexes) => ({ side, hexes })));
 }
 
 /** The province that holds `h`, if it is in one. */

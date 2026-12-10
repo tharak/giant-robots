@@ -105,7 +105,7 @@ export function rebelsAct(world) {
       events.push({ type: 'Minted', hex: r.hex });
     } else if (createRebelBase(world, r.hex)) {
       events.push({ type: 'RebelBaseCreated', hex: r.hex });
-      // The new rebel base fences its own hex.
+      // The new rebel base fences its own hex (it keeps out every side but the rebels).
       territory.markFenced(world);
     }
     const step = randomStep(world, r.hex);
@@ -168,12 +168,12 @@ function deposit(world, h) {
   return true;
 }
 
-/** Whether the hex is fenced (its tile's Fenced): a unit that fences, or a rebel base, defends it. */
+/** Whether the hex is fenced against `side` (its tile's Fenced): a fence of another side covers it. */
 export const fenced = territory.isFenced;
 
 /**
  * The rebel's move: one hex picked at random from its own and the six beside it. Returns the
- * picked hex when the rebel can move there (land, no unit, not fenced), or null when it stays:
+ * picked hex when the rebel can move there (land, no unit, not fenced against rebels), or null when it stays:
  * it picked its own hex, or one it can't enter.
  */
 function randomStep(world, from) {
@@ -181,7 +181,7 @@ function randomStep(world, from) {
   const pick = options[world.resource('Rng').range(0, options.length)];
   if (sameHex(pick, from)) return null;
   const occupied = snapshot(world).some((u) => sameHex(u.hex, pick));
-  return territory.isLand(world, pick) && !occupied && !fenced(world, pick) ? pick : null;
+  return territory.isLand(world, pick) && !occupied && !fenced(world, pick, REBELS) ? pick : null;
 }
 
 /** The province's coins are kept in its bases: the first holds the total, the rest are emptied. */
