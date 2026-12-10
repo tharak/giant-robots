@@ -118,6 +118,7 @@ test("Konkr's units are rows of the table, none for sale but the present, and on
   assert.equal(rebelsAsTier(UnitType.DREAD_KNIGHT), UnitType.REBEL);
   assert.deepEqual([attackOf(UnitType.UNIQUE_HERO), defenseOf(UnitType.UNIQUE_HERO)], [4, 3]);
   assert.equal(defenseOf(UnitType.REFUGE), 99, 'impenetrable');
+  for (const z of [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE]) assert.deepEqual([attackOf(z), defenseOf(z)], [TIERS.rebel.attack, TIERS.rebel.defense], `${z} is a 1/0 like the rebel`);
 });
 
 test('every unit moves on land, but the tower, the base and the rebel base move nowhere', () => {

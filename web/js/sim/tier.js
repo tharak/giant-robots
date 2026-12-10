@@ -94,10 +94,11 @@ export const TIERS = {
   [T.CHEST]: { unitName: 'Chest', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
   // Treasure a faction can buy (10) and give to a neighbour: 10 coins of loot, draws bandits.
   [T.PRESENT]: { unitName: 'Present', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 10, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
-  // Undead pest: its tile earns nothing; turns the units it reaches.
-  [T.ZOMBIE]: { unitName: 'Zombie', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
-  // A zombie that climbs: crosses what stops other zombies.
-  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // Undead pest: its tile earns nothing; turns the units it reaches. Konkr gives it strength 0, as it
+  // does the bandit, but both attack: here both are 1/0, like the rebel.
+  [T.ZOMBIE]: { unitName: 'Zombie', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // A zombie that climbs: crosses what stops other zombies. 1/0, like the zombie.
+  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
   // Pest: its tile earns nothing.
   [T.GHOST]: { unitName: 'Ghost', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
   // Pest that stays put: its tile earns nothing, 5 coins of loot.

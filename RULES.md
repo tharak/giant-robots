@@ -148,7 +148,8 @@ but they are never bought.
   (`TIERS` in `sim/tier.js`) and differs from the others only in its parameters.
 - **Konkr's units:** Konkr's other pawns are rows of the table too (`KONKR_UNITS`):
   a unique hero (4/3, never rebels), a dread knight (3/3), a haunted base, a bunny,
-  a chest, a present, a zombie, a ladder zombie, a ghost, a grave, a spawner and a
+  a chest, a present, a zombie and a ladder zombie (1/0, like the rebel: Konkr gives
+  them strength 0, as it does the bandit, but they attack), a ghost, a grave, a spawner and a
   refuge (the last two defend with 99: no unit takes them). Only their numbers and
   parameters act; their Konkr behaviour (zombies spreading, loot, fleeing) has no
   rule yet, nothing places them, and none is for sale.
