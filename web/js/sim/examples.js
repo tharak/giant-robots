@@ -4,12 +4,13 @@
 
 import { fromOffset, neighbors, sameHex } from '../core/hex.js';
 import { openWorld, applyCommand, outcome } from './world.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase } from './rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, protectionAt } from './rules.js';
 import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as economy from './economy.js';
 import { REBELS } from './constants.js';
 import { TERRAIN } from '../map/mapgen.js';
+import { UnitType, TIERS, attackOf, defenseOf } from './tier.js';
 
 /** Sample maps are small so each one fits on screen. */
 export const SAMPLE_COLS = 9;
@@ -77,6 +78,19 @@ const rebelBaseAt = (w, p) => {
 // The rebels that move: the rebel base is a rebel unit too, but it never moves.
 const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && u.canMove.length > 0).length;
 
+// Units are named by their numbers, attack/defence: a 1/1, a 0/2. The page names no unit kind.
+const statsOf = (u) => `${u.attack}/${u.defense}`;
+const at = ([c, r]) => `(${c},${r})`;
+/** Moves the unit on `from` to `to`, logged by the numbers of the units on both. */
+function move(w, from, to, note = '') {
+  const label = (p) => (unitsAt(w, p)[0] ? `${statsOf(unitsAt(w, p)[0])} ${at(p)}` : at(p));
+  return attempt(w, `${label(from)} -> ${label(to)}${note}`, { type: 'Move', unit: unitIdAt(w, from), to: H(to) });
+}
+/** Buys a unit of `tier` at the base on `basePos`, placed on `to`, logged by its numbers. */
+function buy(w, basePos, tier, to) {
+  return attempt(w, `Buy a ${attackOf(tier)}/${defenseOf(tier)} at ${at(to)}`, { type: 'Buy', base: H(basePos), tier, at: H(to) });
+}
+
 function must(ok, message) {
   if (!ok) throw new Error(message);
 }
@@ -126,7 +140,7 @@ export const EXAMPLES = [
     rule: 'Provinces',
     title: 'Taking a bridge tile cuts off the tiles beyond it',
     expect:
-      'The rival knight takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base: they stay yours, but are in no province and earn nothing. Your base keeps (1,3).',
+      'A rival 3/3 takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base: they stay yours, but are in no province and earn nothing. Your base keeps (1,3).',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3]]) own(w, p, 0);
@@ -136,7 +150,7 @@ export const EXAMPLES = [
       setTurn(w, 1);
     },
     act(w) {
-      return [attempt(w, 'Knight (2,2) -> (2,3)', { type: 'Move', unit: unitIdAt(w, [2, 2]), to: H([2, 3]) })];
+      return [move(w, [2, 2], [2, 3])];
     },
     check(w) {
       must(ownerOf(w, [2, 3]) === 1, 'the rival holds the bridge');
@@ -188,7 +202,7 @@ export const EXAMPLES = [
     id: 'upkeep-paid',
     rule: 'Income, upkeep and rebellion',
     title: 'Upkeep is paid from the budget',
-    expect: 'Budget is 10 + 4 = 14. The pikeman costs 6 upkeep, so the base keeps 8 and the pikeman stays loyal.',
+    expect: 'Budget is 10 + 4 = 14. The 2/2 on (2,2) costs 6 upkeep, so the base keeps 8 and the unit stays loyal.',
     setup(w) {
       base(w, [2, 3], 0, 10);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
@@ -208,7 +222,7 @@ export const EXAMPLES = [
     rule: 'Income, upkeep and rebellion',
     title: 'A province that cannot pay rebels',
     expect:
-      'Budget is 0 + 4 = 4 and the pikeman costs 6, so it cannot pay. The pikeman turns rebel. The base keeps the whole budget, 4 coins.',
+      'Budget is 0 + 4 = 4 and the 2/2 costs 6 upkeep, so it cannot pay. The 2/2 turns rebel. The base keeps the whole budget, 4 coins.',
     setup(w) {
       base(w, [2, 3], 0, 0);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
@@ -229,7 +243,7 @@ export const EXAMPLES = [
     id: 'cut-off-unit-rebels',
     rule: 'Rebels',
     title: 'A unit cut off from every base turns rebel',
-    expect: 'The villager on (5,3) has no province to belong to, so it turns rebel at the start of your turn.',
+    expect: 'The 1/1 on (5,3) has no province to belong to, so it turns rebel at the start of your turn.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -247,8 +261,8 @@ export const EXAMPLES = [
   {
     id: 'cut-off-tower-base',
     rule: 'Rebels',
-    title: 'A tower cut off from every base becomes a rebel base',
-    expect: 'The tower on (5,3) is removed and leaves a rebel base on its hex, with 0 coins.',
+    title: 'A unit that rebels as a rebel base, cut off, becomes one',
+    expect: 'The 0/2 on (5,3) cannot move, and when it rebels it becomes a rebel base. Cut off from every base, it is removed and leaves a rebel base on its hex, with 0 coins.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -267,9 +281,9 @@ export const EXAMPLES = [
   {
     id: 'unpaid-tower-base',
     rule: 'Rebels',
-    title: 'A tower whose province cannot pay becomes a rebel base',
+    title: 'A unit that rebels as a rebel base, unpaid, becomes one',
     expect:
-      'Budget is 0 + 3 = 3. Upkeep is 2 for the villager plus 2 for the tower, 4 in all, so it cannot pay. The villager turns rebel and the tower becomes a rebel base on (3,2).',
+      'Budget is 0 + 3 = 3. Upkeep is 2 for the 1/1 plus 2 for the 0/2, 4 in all, so it cannot pay. The 1/1 turns rebel and the 0/2, which rebels as a rebel base, becomes a rebel base on (3,2).',
     setup(w) {
       base(w, [2, 3], 0, 0);
       for (const p of [[3, 3], [3, 2]]) own(w, p, 0);
@@ -414,8 +428,8 @@ export const EXAMPLES = [
   {
     id: 'fenced-by-tower',
     rule: 'Rebels, 2. Move (fenced)',
-    title: 'A rebel cannot step onto a hex beside a tower',
-    expect: 'The rebel on (4,3) picks (5,3). Your tower on (6,3) defends (5,3), which is yours, so it fences it and the rebel stays put.',
+    title: 'A rebel cannot step onto a hex a unit fences',
+    expect: 'The rebel on (4,3) picks (5,3). Your 0/2 on (6,3) fences the hexes it defends, and its defence range 1 covers (5,3), which is yours, so (5,3) is fenced and the rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'rebel');
@@ -437,7 +451,7 @@ export const EXAMPLES = [
     id: 'fenced-by-base',
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A rebel cannot step onto a hex beside a base',
-    expect: 'As the tower example, but your base on (6,3) defends (5,3), which is yours, at range 1, so it fences it. The rebel stays put.',
+    expect: 'As the example above, but your base on (6,3) defends (5,3), which is yours, at range 1, so it fences it. The rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'rebel');
@@ -458,7 +472,7 @@ export const EXAMPLES = [
     id: 'fence-only-owned',
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A fence stands only on its owner\'s hexes',
-    expect: 'As the tower example, but (5,3) is neutral. The tower defends it, but a fence stands only on hexes its owner holds, so (5,3) is not fenced and the rebel moves there.',
+    expect: 'As the 0/2 example, but (5,3) is neutral. The 0/2 defends it, but a fence stands only on hexes its owner holds, so (5,3) is not fenced and the rebel moves there.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'rebel');
@@ -503,7 +517,7 @@ export const EXAMPLES = [
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A rebel already on a fenced hex may leave it',
     expect:
-      'The rebel on (5,3) is beside a tower on (6,3), so it stands on a fenced hex. It picks (4,3), which is not fenced, so it moves there.',
+      'The rebel on (5,3) is beside a 0/2 on (6,3) that fences, so it stands on a fenced hex. It picks (4,3), which is not fenced, so it moves there.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [5, 3], 'rebel');
@@ -577,7 +591,7 @@ export const EXAMPLES = [
     id: 'strength-beats-protection',
     rule: 'Conquest and protection',
     title: 'A unit conquers when its attack beats the protection',
-    expect: 'The rival pikeman on (3,3) gives protection 2. Your knight has attack 3, so it takes the tile and the pikeman dies.',
+    expect: 'A unit takes a hex when its attack is greater than the hex\'s protection. The rival 2/2 on (3,3) gives protection 2. Your 3/3 attacks for 3, so it takes the tile and the 2/2 dies.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -586,7 +600,7 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'knight');
     },
     act(w) {
-      return [attempt(w, 'Knight (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) })];
+      return [move(w, [2, 3], [3, 3])];
     },
     check(w) {
       must(ownerOf(w, [3, 3]) === 0, 'the knight should take the tile');
@@ -597,7 +611,7 @@ export const EXAMPLES = [
     id: 'equal-protection-refused',
     rule: 'Conquest and protection',
     title: 'Equal attack does not conquer',
-    expect: 'The rival pikeman on (3,3) gives protection 2. Your pikeman also has attack 2, which is not greater, so it is refused as Protected.',
+    expect: 'A unit with attack 2 cannot take a hex with protection 2. The rival 2/2 on (3,3) gives protection 2, and your 2/2 attacks for 2, which is not greater, so it is refused as Protected.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -606,7 +620,7 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'pikeman');
     },
     act(w) {
-      return [attempt(w, 'Pikeman (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) })];
+      return [move(w, [2, 3], [3, 3])];
     },
     check(w) {
       must(ownerOf(w, [3, 3]) === 1, 'the tile should stay with the rival');
@@ -616,7 +630,7 @@ export const EXAMPLES = [
     id: 'base-protects',
     rule: 'Conquest and protection',
     title: 'A base protects the tiles beside it',
-    expect: 'The rival base on (4,3) gives its neighbour (3,3) protection 1. A villager has attack 1, so it is refused.',
+    expect: 'The rival base on (4,3) is a 0/1 with defence range 1, so it gives its neighbour (3,3) protection 1. Your 1/1 attacks for 1, which is not greater, so it is refused.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -625,7 +639,7 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      return [attempt(w, 'Villager (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) })];
+      return [move(w, [2, 3], [3, 3])];
     },
     check(w) {
       must(ownerOf(w, [3, 3]) === 1, 'the tile should stay with the rival');
@@ -634,8 +648,8 @@ export const EXAMPLES = [
   {
     id: 'tower-protects',
     rule: 'Conquest and protection',
-    title: 'A tower protects the tiles beside it',
-    expect: 'The rival tower on (4,3) is a 0/2 with defence range 1, so it protects (3,3) with 2. A villager has attack 1, which is not greater, so it is refused.',
+    title: 'A unit protects the hexes in its defence range',
+    expect: 'The rival 0/2 on (4,3) has defence range 1, so it protects (3,3) with 2. Your 1/1 attacks for 1, which is not greater, so it is refused.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -644,7 +658,7 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      return [attempt(w, 'Villager (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) })];
+      return [move(w, [2, 3], [3, 3])];
     },
     check(w) {
       must(ownerOf(w, [3, 3]) === 1, 'the tile should stay with the rival');
@@ -653,8 +667,8 @@ export const EXAMPLES = [
   {
     id: 'hero-beats-hero',
     rule: 'Conquest and protection',
-    title: 'A hero (4/3) beats a hero',
-    expect: 'The rival hero on (3,3) is a 4/3, so it gives protection 3. Your hero attacks for 4, which is greater, so it takes the tile and the rival hero dies.',
+    title: 'A 4/3 beats a 4/3: attack 4 is greater than defence 3',
+    expect: 'The rival 4/3 on (3,3) gives protection 3. Your 4/3 attacks for 4, which is greater, so it takes the tile and the rival dies.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -663,7 +677,7 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'hero');
     },
     act(w) {
-      return [attempt(w, 'Hero (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) })];
+      return [move(w, [2, 3], [3, 3])];
     },
     check(w) {
       must(ownerOf(w, [3, 3]) === 0, 'the hero should take the tile');
@@ -674,7 +688,7 @@ export const EXAMPLES = [
     id: 'conquest-kills-rebel',
     rule: 'Conquest and protection',
     title: 'Taking a tile kills the rebel on it',
-    expect: 'The tile (3,3) is neutral with a rebel on it. Your villager takes it and the rebel dies.',
+    expect: 'The tile (3,3) is neutral with a rebel (1/0) on it, so its protection is 0. Your 1/1 takes it and the rebel dies.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -682,7 +696,7 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      return [attempt(w, 'Villager (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) })];
+      return [move(w, [2, 3], [3, 3])];
     },
     check(w) {
       must(ownerOf(w, [3, 3]) === 0, 'the villager should take the tile');
@@ -694,7 +708,7 @@ export const EXAMPLES = [
     rule: 'Conquest and protection',
     title: 'A rebel base defends its hex: a 1/1 cannot take it, a 2/2 can',
     expect:
-      'The neutral tile (3,3) holds a rebel base with 4 coins. It is a 0/1 with defence range 0, so it protects only its own hex, with 1. Your villager (attack 1) is refused as Protected. Your pikeman (attack 2) takes the tile and the rebel base is removed.',
+      'The neutral tile (3,3) holds a rebel base with 4 coins. It is a 0/1 with defence range 0, so it protects only its own hex, with 1. Your 1/1 (attack 1) is refused as Protected. Your 2/2 (attack 2) takes the tile and the rebel base is removed.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -705,8 +719,8 @@ export const EXAMPLES = [
     },
     act(w) {
       return [
-        attempt(w, 'Villager (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) }),
-        attempt(w, 'Pikeman (2,4) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 4]), to: H([3, 3]) }),
+        move(w, [2, 3], [3, 3]),
+        move(w, [2, 4], [3, 3]),
       ];
     },
     check(w) {
@@ -719,7 +733,7 @@ export const EXAMPLES = [
     id: 'water-and-forest-block',
     rule: 'Map and setup',
     title: 'Water and forest cannot be entered or taken',
-    expect: 'The villager on (2,3) is refused on water (3,3) and on forest (3,2). Those tiles stay as they are.',
+    expect: 'The 1/1 on (2,3) moves only onto land, so it is refused on water (3,3) and on forest (3,2). Those tiles stay as they are.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -728,10 +742,9 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      const id = unitIdAt(w, [2, 3]);
       return [
-        attempt(w, 'Villager (2,3) -> (3,3) water', { type: 'Move', unit: id, to: H([3, 3]) }),
-        attempt(w, 'Villager (2,3) -> (3,2) forest', { type: 'Move', unit: id, to: H([3, 2]) }),
+        move(w, [2, 3], [3, 3], ' water'),
+        move(w, [2, 3], [3, 2], ' forest'),
       ];
     },
     check(w) {
@@ -744,7 +757,7 @@ export const EXAMPLES = [
     id: 'move-only-in-province',
     rule: 'Acting',
     title: 'A unit moves only inside its own province',
-    expect: 'The villager on (2,3) belongs to the province of base (1,3). The tile (4,3) belongs to the province of base (5,3), so the move is refused.',
+    expect: 'The 1/1 on (2,3) belongs to the province of base (1,3). The tile (4,3) belongs to the province of base (5,3), so the move is refused.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -753,7 +766,7 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      return [attempt(w, 'Villager (2,3) -> (4,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([4, 3]) })];
+      return [move(w, [2, 3], [4, 3])];
     },
     check(w) {
       must(unitsAt(w, [2, 3])[0].side === 0 && unitsAt(w, [4, 3]).length === 0, 'the villager should not have moved');
@@ -763,7 +776,7 @@ export const EXAMPLES = [
     id: 'acts-once',
     rule: 'Acting',
     title: 'A unit acts once per turn',
-    expect: 'The villager moves from (2,3) to (3,3). A second move in the same turn, back to (2,3), is refused as Acted.',
+    expect: 'The 1/1 moves from (2,3) to (3,3). A second move in the same turn, back to (2,3), is refused as Acted.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -771,10 +784,9 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      const id = unitIdAt(w, [2, 3]);
       return [
-        attempt(w, 'Villager (2,3) -> (3,3)', { type: 'Move', unit: id, to: H([3, 3]) }),
-        attempt(w, 'Villager (3,3) -> (2,3)', { type: 'Move', unit: id, to: H([2, 3]) }),
+        move(w, [2, 3], [3, 3]),
+        move(w, [3, 3], [2, 3]),
       ];
     },
     check(w) {
@@ -787,9 +799,9 @@ export const EXAMPLES = [
   {
     id: 'all-merges',
     rule: 'Units and Acting (merge)',
-    title: 'Every merge: villagers make a pikeman, pikemen a knight, knights a hero',
+    title: 'Every merge: 1/1 + 1/1 = 2/2, 2/2 + 2/2 = 3/3, 3/3 + 3/3 = 4/3',
     expect:
-      'Three pairs of equal units, one of each step. Each left one moves onto the right one: two villagers (1/1) make a pikeman (2/2) on (3,2), two pikemen make a knight (3/3) on (3,3), and two knights make a hero (4/3) on (3,4).',
+      'Two units of one kind merge into the kind they merge into. Three pairs, one of each step; each left one moves onto the right one: two 1/1 make a 2/2 on (3,2), two 2/2 make a 3/3 on (3,3), and two 3/3 make a 4/3 on (3,4).',
     setup(w) {
       base(w, [1, 1], 0, 10);
       for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
@@ -802,9 +814,9 @@ export const EXAMPLES = [
     },
     act(w) {
       return [
-        attempt(w, 'Villager (2,2) -> villager (3,2)', { type: 'Move', unit: unitIdAt(w, [2, 2]), to: H([3, 2]) }),
-        attempt(w, 'Pikeman (2,3) -> pikeman (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) }),
-        attempt(w, 'Knight (2,4) -> knight (3,4)', { type: 'Move', unit: unitIdAt(w, [2, 4]), to: H([3, 4]) }),
+        move(w, [2, 2], [3, 2]),
+        move(w, [2, 3], [3, 3]),
+        move(w, [2, 4], [3, 4]),
       ];
     },
     check(w) {
@@ -817,9 +829,9 @@ export const EXAMPLES = [
   {
     id: 'no-merge',
     rule: 'Units and Acting (merge)',
-    title: 'Heroes, towers and bases do not merge',
+    title: 'A unit that merges into nothing, or cannot move, does not merge',
     expect:
-      'A hero onto a hero is refused as Blocked: the hero is the top step. A tower and the base cannot move at all, so each is refused as CantMove. A villager onto the base is refused as Blocked: the base is a unit, and not a villager.',
+      'A 4/3 onto a 4/3 is refused as Blocked: the 4/3 merges into nothing. A 0/2 and the base cannot move at all, so each is refused as CantMove. A 1/1 onto the base is refused as Blocked: the base is a unit of another kind.',
     setup(w) {
       base(w, [1, 1], 0, 10);
       for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
@@ -831,10 +843,10 @@ export const EXAMPLES = [
     },
     act(w) {
       return [
-        attempt(w, 'Hero (2,3) -> hero (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) }),
-        attempt(w, 'Tower (2,4) -> tower (3,4)', { type: 'Move', unit: unitIdAt(w, [2, 4]), to: H([3, 4]) }),
-        attempt(w, 'Base (1,1) -> (1,2)', { type: 'Move', unit: unitIdAt(w, [1, 1]), to: H([1, 2]) }),
-        attempt(w, 'Villager (2,1) -> base (1,1)', { type: 'Move', unit: unitIdAt(w, [2, 1]), to: H([1, 1]) }),
+        move(w, [2, 3], [3, 3]),
+        move(w, [2, 4], [3, 4]),
+        move(w, [1, 1], [1, 2]),
+        move(w, [2, 1], [1, 1]),
       ];
     },
     check(w) {
@@ -845,9 +857,9 @@ export const EXAMPLES = [
   },
   {
     id: 'tower-fixed',
-    rule: 'Towers',
-    title: 'Towers never move and cannot be merged into',
-    expect: 'The tower on (2,3) cannot move to (3,3), so it is refused as CantMove. A villager moving onto it from (2,2) is refused as Blocked.',
+    rule: 'Units and Acting (merge)',
+    title: 'A unit that cannot move never moves, and nothing merges into it',
+    expect: 'The 0/2 on (2,3) cannot move, so its move to (3,3) is refused as CantMove. A 1/1 moving onto it from (2,2) is refused as Blocked.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -858,8 +870,8 @@ export const EXAMPLES = [
     },
     act(w) {
       return [
-        attempt(w, 'Tower (2,3) -> (3,3)', { type: 'Move', unit: unitIdAt(w, [2, 3]), to: H([3, 3]) }),
-        attempt(w, 'Villager (2,2) -> (2,3)', { type: 'Move', unit: unitIdAt(w, [2, 2]), to: H([2, 3]) }),
+        move(w, [2, 3], [3, 3]),
+        move(w, [2, 2], [2, 3]),
       ];
     },
     check(w) {
@@ -873,18 +885,13 @@ export const EXAMPLES = [
     id: 'buy-villager',
     rule: 'Buying',
     title: 'Buy a unit at a base and place it in the province',
-    expect: 'The base (1,3) has 10 coins. A villager costs 10 and is placed on (2,3), which is in the province. The coins go to 0.',
+    expect: 'The base (1,3) has 10 coins. A 1/1 costs 10 and is placed on (2,3), which is in the province. The coins go to 0.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
     },
     act(w) {
-      try {
-        applyCommand(w, { type: 'Buy', base: H([1, 3]), tier: 'villager', at: H([2, 3]) });
-        return ['Bought a villager on (2,3)'];
-      } catch (e) {
-        return [`Buy refused: ${e.code}`];
-      }
+      return [buy(w, [1, 3], UnitType.VILLAGER, [2, 3])];
     },
     check(w) {
       must(unitsAt(w, [2, 3])[0]?.tier === 'villager', 'a villager should appear on (2,3)');
@@ -895,13 +902,13 @@ export const EXAMPLES = [
     id: 'buy-too-expensive',
     rule: 'Buying',
     title: 'A base cannot buy what the province cannot pay for',
-    expect: 'The base has 10 coins and a pikeman costs 20, so the buy is refused as Cannot.',
+    expect: 'The base has 10 coins and a 2/2 costs 20, so the buy is refused as Cannot.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
     },
     act(w) {
-      return [attempt(w, 'Buy pikeman at (2,3)', { type: 'Buy', base: H([1, 3]), tier: 'pikeman', at: H([2, 3]) })];
+      return [buy(w, [1, 3], UnitType.PIKEMAN, [2, 3])];
     },
     check(w) {
       must(unitsAt(w, [2, 3]).length === 0, 'nothing should be bought');
@@ -911,15 +918,15 @@ export const EXAMPLES = [
   {
     id: 'buy-merges',
     rule: 'Buying',
-    title: 'Buying onto your own unit of the same tier merges them',
-    expect: 'Your villager stands on (2,3). Buying a villager there merges them into a pikeman, and you pay the villager price, 10.',
+    title: 'Buying onto your own unit of the same kind merges them',
+    expect: 'Your 1/1 stands on (2,3). Buying a 1/1 there merges them into a 2/2, and you pay the 1/1 price, 10.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      return [attempt(w, 'Buy villager onto (2,3)', { type: 'Buy', base: H([1, 3]), tier: 'villager', at: H([2, 3]) })];
+      return [buy(w, [1, 3], UnitType.VILLAGER, [2, 3])];
     },
     check(w) {
       must(unitsAt(w, [2, 3]).length === 1 && unitsAt(w, [2, 3])[0].tier === 'pikeman', 'a pikeman should stand there');
@@ -936,7 +943,7 @@ export const EXAMPLES = [
       own(w, [2, 3], 0);
     },
     act(w) {
-      return [attempt(w, 'Buy villager at (4,3)', { type: 'Buy', base: H([1, 3]), tier: 'villager', at: H([4, 3]) })];
+      return [buy(w, [1, 3], UnitType.VILLAGER, [4, 3])];
     },
     check(w) {
       must(unitsAt(w, [4, 3]).length === 0, 'nothing should be bought');
@@ -1024,4 +1031,46 @@ export function runExample(example) {
   const world = exampleWorld(example);
   const log = example.act ? example.act(world) : [];
   return { before, world, log };
+}
+
+// ---------------------------------------------------------------- Every unit against every unit
+// The rule is one line: a unit takes a hex when its attack is greater than the hex's protection.
+// These maps run it for each pair of kinds, so the page can show which takes which.
+
+/** The kinds that take orders and attack: every unit that can move, but the rebel. */
+export const ATTACKERS = Object.values(UnitType).filter(
+  (t) => t !== UnitType.NONE && t !== UnitType.REBEL && TIERS[t].canMove.length > 0,
+);
+/** The kinds that can stand on a hex to defend it: every unit. */
+export const DEFENDERS = Object.values(UnitType).filter((t) => t !== UnitType.NONE);
+
+/**
+ * Your `attacker` on (2,3), in your base's province, moves onto (3,3), where a `defender` stands:
+ * a rival's on a rival tile, or the rebels' on a neutral one. Nothing else defends (3,3).
+ * Returns the map before and after, the protection of (3,3), and whether the attacker took it.
+ */
+export function combination(attacker, defender) {
+  const ex = {
+    id: `combination-${attacker}-${defender}`,
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      own(w, [2, 3], 0);
+      unit(w, 0, [2, 3], attacker);
+      if (defender === UnitType.BASE) base(w, [3, 3], 1, 0);
+      else if (defender === UnitType.REBEL_BASE) rebelBase(w, [3, 3], 0);
+      else if (defender === UnitType.REBEL) unit(w, REBELS, [3, 3], defender);
+      else {
+        own(w, [3, 3], 1);
+        unit(w, 1, [3, 3], defender);
+      }
+    },
+    act(w) {
+      return [move(w, [2, 3], [3, 3])];
+    },
+  };
+  const before = exampleWorld(ex);
+  const protection = protectionAt(before, H([3, 3]));
+  const { world, log } = runExample(ex);
+  const took = ownerOf(world, [3, 3]) === 0;
+  return { before, world, log, protection, took };
 }
