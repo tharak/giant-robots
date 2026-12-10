@@ -1143,6 +1143,47 @@ export const EXAMPLES = [
     },
   },
   {
+    id: 'buy-onto-rival',
+    rule: 'Buying',
+    title: 'A bought unit can be placed on a rival hex in its reach, if it beats its defence',
+    expect: 'Faction 1 holds (3,3), defended only by its base at (5,3), two hexes away. A 2/2 bought onto (3,3) beats defence 0, so (3,3) becomes yours.',
+    setup(w) {
+      base(w, [1, 3], 0, 20);
+      own(w, [2, 3], 0);
+      base(w, [5, 3], 1, 0);
+      own(w, [3, 3], 1);
+      own(w, [4, 3], 1);
+    },
+    act(w) {
+      return [buy(w, [1, 3], UnitType.PIKEMAN, [3, 3])];
+    },
+    check(w) {
+      must(unitsAt(w, [3, 3])[0]?.tier === 'pikeman', 'a pikeman should appear on (3,3)');
+      must(ownerOf(w, [3, 3]) === 0, '(3,3) should be yours');
+    },
+  },
+  {
+    id: 'buy-onto-guarded-rival',
+    rule: 'Buying',
+    title: 'A bought unit placed on a rival hex must beat its defence',
+    expect: 'Faction 1 holds (3,3) with a 1/1 on it. A 1/1 bought onto (3,3) does not beat defence 1, so the buy is refused as Protected.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      own(w, [2, 3], 0);
+      base(w, [5, 3], 1, 0);
+      own(w, [3, 3], 1);
+      own(w, [4, 3], 1);
+      unit(w, 1, [3, 3], 'villager');
+    },
+    act(w) {
+      return [buy(w, [1, 3], UnitType.VILLAGER, [3, 3])];
+    },
+    check(w) {
+      must(unitsAt(w, [3, 3])[0]?.side === 1, 'the rival villager should stay');
+      must(coinsOf(w, [1, 3]) === 10, 'the coins should be untouched');
+    },
+  },
+  {
     id: 'buy-outside-province',
     rule: 'Buying',
     title: 'A unit cannot be bought out of its reach of the province',

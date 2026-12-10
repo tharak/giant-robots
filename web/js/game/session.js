@@ -210,24 +210,24 @@ export function buyTier(s, tier) {
   if (bestTreasury(s.world) < price) {
     s.message = `Not enough coins for a ${name} (${price} needed).`;
   } else if (placementSpots(s.world, tier).length === 0) {
-    s.message = `Nowhere to place a ${name}: no free tile or neutral hex in reach of a province that can pay.`;
+    s.message = `Nowhere to place a ${name}: no free tile or hex it can take in reach of a province that can pay.`;
   } else {
     s.selected = null;
       s.placing = tier;
-    s.message = `Click a ringed hex to place the ${name}: in your province, or a neutral hex it takes. Esc cancels.`;
+    s.message = `Click a ringed hex to place the ${name}: in your province, or a hex in reach it takes. Esc cancels.`;
   }
   s.dirty = true;
 }
 
 /**
  * Places the held unit on `h`, bought from the base that may place it there: the province's own,
- * or for a neutral hex in reach, the first province beside it that can pay.
+ * or for a hex in reach outside it, the first province beside it that can pay.
  */
 export function placeAt(s, h) {
   const tier = s.placing;
   const base = tier === null ? null : placementBase(s.world, h, tier);
   if (base === null) {
-    s.message = 'Pick a ringed hex: a free tile of a province that can pay, or a neutral hex in reach.';
+    s.message = 'Pick a ringed hex: a free tile of a province that can pay, or a hex in reach it can take.';
     s.dirty = true;
     return;
   }

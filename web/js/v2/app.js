@@ -66,7 +66,7 @@ function reach(unit) {
   return [...seen.values()].filter((h) => allowed(() => checkMove(s.world, unit, h)));
 }
 
-/** Where a bought `tier` can go, each with the base that pays: province tiles, and neutral hexes in reach. */
+/** Where a bought `tier` can go, each with the base that pays: province tiles, and hexes in reach it can take. */
 function placements(tier) {
   const found = new Map();
   const reachOf = Math.max(1, TIERS[tier].attackRange);

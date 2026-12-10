@@ -27,7 +27,7 @@ function yourProvinces(world) {
 
 /**
  * The base that would pay for a unit of `tier` placed on `h`: the first base of the first of your
- * provinces that may place it there (on its own tiles, or on a neutral hex in the unit's reach), or
+ * provinces that may place it there (on its own tiles, or on any hex it can take in the unit's reach), or
  * null when none may.
  */
 export function placementBase(world, h, tier) {
@@ -43,8 +43,8 @@ export function canPlace(world, h, tier) {
 }
 
 /**
- * Every hex a unit of `tier` can be placed on: tiles of your provinces, and neutral hexes within the
- * unit's reach of them, which it conquers.
+ * Every hex a unit of `tier` can be placed on: tiles of your provinces, and every hex within the
+ * unit's reach of them that it can take, neutral or a rival's.
  */
 export function placementSpots(world, tier) {
   const reach = Math.max(1, TIERS[tier].attackRange);

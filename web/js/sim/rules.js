@@ -326,9 +326,8 @@ export function checkBuy(world, side, base, tier, at) {
   if (have < priceOf(tier)) throw new CommandError('Cannot', { need: priceOf(tier), have });
   const inProvince = province.tiles.some((t) => sameHex(t, at));
   if (!inProvince) {
-    // A unit that can move may be placed on a neutral hex within its reach of the province: it
-    // conquers the hex as a move would, and has used its action.
-    if (territory.ownerAt(world, at) !== null) throw new CommandError('Occupied');
+    // A unit that can move may be placed on any hex within its reach of the province, neutral or a
+    // rival's: it conquers the hex as a move would, and has used its action.
     const stats = TIERS[tier];
     if (stats.canMove.length === 0 || stats.attack === 0) throw new CommandError('Occupied');
     conquestCheck(world, { ...stats, side }, province, at);
@@ -345,8 +344,8 @@ export function checkBuy(world, side, base, tier, at) {
 }
 
 /**
- * Buys a unit of `tier` at the base on `base`, placed on a free tile of its province, or on a
- * neutral hex in its reach, which it conquers.
+ * Buys a unit of `tier` at the base on `base`, placed on a free tile of its province, or on any
+ * hex in its reach outside it, which it conquers.
  */
 export function buy(world, base, tier, at) {
   const side = world.resource('Turn').side;

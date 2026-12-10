@@ -172,10 +172,11 @@ Rules for buying:
   bases in order.
 - Place it on a free land hex in that base's province. You can't place on a
   base or on a rival's unit.
-- Or place a unit (not a tower) on a neutral hex within its attack range of the
-  province. It conquers the hex as a move would: its attack must beat the hex's
-  defence (a rebel or rebel base on or beside it), and the hex becomes yours. It
-  has then used its action for the round. Rivals' hexes can't be bought onto.
+- Or place a unit (not a tower) on any hex within its attack range of the
+  province, neutral or a rival's. It conquers the hex as a move would: its
+  attack must beat the hex's protection (see Conquest), the units there retreat
+  or are destroyed, a base's coins are looted, and taking a rival's hex costs
+  regard. The hex becomes yours, and the unit has used its action for the round.
 - If you place it on your own unit of the same tier, the two merge into the
   next tier, and you pay the price of the bought unit. A villager placed on a
   villager makes a pikeman. Towers and heroes have no next tier, so they can't

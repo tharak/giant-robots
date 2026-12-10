@@ -130,13 +130,12 @@ test('a refused command reports why, and records nothing', () => {
   assert.equal(s.history.length, 0);
 });
 
-test('a bought unit can be placed on a neutral hex next to your province, and takes it', () => {
+test('a bought unit can be placed on any hex it can take next to your province, and takes it', () => {
   const s = newSession(1);
   const province = territory.provinces(s.world, 0)[0];
   const spots = placementSpots(s.world, 'villager');
   const outside = spots.find((h) => territory.ownerAt(s.world, h) === null);
   assert.ok(outside, 'a neutral hex next to the province is ringed');
-  assert.ok(!spots.some((h) => territory.ownerAt(s.world, h) > 0), 'no rival hex is ringed');
   buyTier(s, 'villager');
   placeAt(s, outside);
   assert.equal(s.history.length, 1);
