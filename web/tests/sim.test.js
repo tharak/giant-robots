@@ -316,6 +316,26 @@ test('every hex has a Fenced flag: set on and beside a tower or rebel base, clea
   assert.equal(territory.isFenced(world, neighbors(rebelBaseHex)[0]), true, 'and the hexes beside it');
 });
 
+test('fences are the connected groups of fenced hexes, as provinces are of owned ones', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  base(world, home, 0, 5);
+  owned(world, next, 0);
+  unit(world, 0, next, 'tower');
+  const far = within(next, 6).find((h) => distance(h, next) === 6 && isLand(world, h));
+  world.insert(territory.tileEntity(world, far), 'RebelBase', { coins: 0 });
+  territory.assignBases(world);
+  const groups = territory.fences(world);
+  assert.equal(groups.length, 2, 'a tower and a rebel base six hexes apart make two fences');
+  for (const g of groups) assert.ok(g.every((h) => distance(h, next) <= 1 || distance(h, far) <= 1));
+  // A second tower beside the first joins its fence: still two.
+  const beside = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home));
+  owned(world, beside, 0);
+  unit(world, 0, beside, 'tower');
+  territory.assignBases(world);
+  assert.equal(territory.fences(world).length, 2);
+});
+
 test('a rebel never steps onto a fenced hex', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);

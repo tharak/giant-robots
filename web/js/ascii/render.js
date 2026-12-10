@@ -3,7 +3,7 @@
 // hex width it is given. Hooks, if given, are called with the hex under the pointer.
 
 import { STAT, EMOJI_LEGEND } from './view.js';
-import { FACTION_COLOURS, REBEL, REACH, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL, REACH, FENCE, css } from '../game/colours.js';
 
 /**
  * Fills `root` with the hex map `map` (from emojiHexes) at `hexWidth` px per hex. `hooks` may give
@@ -37,9 +37,50 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       marks.append(m);
     }
   }
-  inner.append(marks);
+  inner.append(fenceLines(map, W, H, rowStep), marks);
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
+}
+
+// The six edges of a hex, each as its two corners (fractions of the hex's width and height) and
+// the neighbour across it, as a step in rows and in half-hex columns.
+const EDGES = [
+  { from: [0.5, 0], to: [1, 0.25], row: -1, half: 1 },
+  { from: [1, 0.25], to: [1, 0.75], row: 0, half: 2 },
+  { from: [1, 0.75], to: [0.5, 1], row: 1, half: 1 },
+  { from: [0.5, 1], to: [0, 0.75], row: 1, half: -1 },
+  { from: [0, 0.75], to: [0, 0.25], row: 0, half: -2 },
+  { from: [0, 0.25], to: [0.5, 0], row: -1, half: -1 },
+];
+
+/**
+ * The fences as one SVG layer: a line along every edge of a fenced hex whose neighbour is not in
+ * the same fence, so each fence is one outline around all its hexes.
+ */
+function fenceLines(map, W, H, rowStep) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'hexmap-fences');
+  const half = (c) => c.col * 2 + (c.odd ? 1 : 0);
+  const fenceAt = new Map(map.cells.map((c) => [`${c.row},${half(c)}`, c.fence ?? null]));
+  let d = '';
+  for (const c of map.cells) {
+    if (c.fence === null || c.fence === undefined) continue;
+    const x = c.col * W + (c.odd ? W / 2 : 0);
+    const y = c.row * rowStep;
+    for (const e of EDGES) {
+      if (fenceAt.get(`${c.row + e.row},${half(c) + e.half}`) === c.fence) continue;
+      d += `M${x + e.from[0] * W},${y + e.from[1] * H}L${x + e.to[0] * W},${y + e.to[1] * H}`;
+    }
+  }
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('stroke', css(FENCE));
+  path.setAttribute('stroke-width', String(Math.max(2, W * 0.06)));
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('fill', 'none');
+  svg.append(path);
+  return svg;
 }
 
 /**

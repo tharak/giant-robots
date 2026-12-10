@@ -17,6 +17,7 @@
   line-height: 1;
 }
 .hexmap-marks { position: absolute; inset: 0; pointer-events: none; }
+.hexmap-fences { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .hexmap-marks > .stat {
   position: absolute;
   transform: translate(-50%, -50%);

@@ -112,36 +112,49 @@ function ownedBy(world, faction) {
   return out.sort(compareHex);
 }
 
-/** Connected groups of one faction's tiles that hold a base, in a stable order. */
-export function provinces(world, faction) {
-  const owned = ownedBy(world, faction);
-  const ownedKeys = new Set(owned.map(key));
+/**
+ * Splits `hexes` into groups of connected hexes (each hex joined to the ones beside it), in a
+ * stable order: groups by their first hex, each group's hexes in hex order.
+ */
+export function connectedGroups(hexes) {
+  const sorted = [...hexes].sort(compareHex);
+  const keys = new Set(sorted.map(key));
   const seen = new Set();
   const out = [];
-  for (const start of owned) {
+  for (const start of sorted) {
     if (seen.has(key(start))) continue;
-    const tiles = [];
-    const bases = [];
+    const group = [];
     const queue = [start];
     seen.add(key(start));
     for (let i = 0; i < queue.length; i++) {
       const h = queue[i];
-      tiles.push(h);
-      if (isBase(world, h)) bases.push(h);
+      group.push(h);
       for (const n of neighbors(h)) {
-        if (ownedKeys.has(key(n)) && !seen.has(key(n))) {
+        if (keys.has(key(n)) && !seen.has(key(n))) {
           seen.add(key(n));
           queue.push(n);
         }
       }
     }
-    if (bases.length > 0) {
-      tiles.sort(compareHex);
-      bases.sort(compareHex);
-      out.push({ owner: faction, tiles, bases });
-    }
+    out.push(group.sort(compareHex));
   }
   return out;
+}
+
+/** Connected groups of one faction's tiles that hold a base, in a stable order. */
+export function provinces(world, faction) {
+  const out = [];
+  for (const tiles of connectedGroups(ownedBy(world, faction))) {
+    const bases = tiles.filter((h) => isBase(world, h));
+    if (bases.length > 0) out.push({ owner: faction, tiles, bases });
+  }
+  return out;
+}
+
+/** The fences: connected groups of fenced tiles, found as provinces are. One fence is drawn around each. */
+export function fences(world) {
+  const hexes = world.query('HexPos', 'Fenced').filter((t) => world.get(t, 'Fenced').fenced).map((t) => world.get(t, 'HexPos').hex);
+  return connectedGroups(hexes);
 }
 
 /** The province that holds `h`, if it is in one. */

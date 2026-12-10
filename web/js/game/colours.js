@@ -29,6 +29,8 @@ export const LEAF = 0x91db69;
 export const CREAM = 0xfdcbb0;
 /** The cursor's selection. */
 export const HIGHLIGHT = 0xfbff86;
+/** The line around a fence: the fenced tiles rebels can't step onto. */
+export const FENCE = 0xf79617;
 /** The tiles a unit can reach. */
 export const REACH = 0x8ff8e2;
 
