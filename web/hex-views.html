@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dominion Isles: views over one world</title>
+<title>Dominion Isles: views over every unit</title>
 <link rel="stylesheet" href="ascii.css">
 <style>
   body { margin: 0; background: #2e222f; color: #c7dcd0; font: 13px system-ui, sans-serif; }
@@ -21,7 +21,10 @@
   .card h3 { margin: 0 0 6px; font: 600 12px ui-monospace, monospace; color: #fbff86; }
   .card .note { color: #9babb2; font-size: 11px; margin: 4px 0 0; }
   .card pre { margin: 0; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; color: #c7dcd0; }
-  .emoji-box { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 220px; }
+  .maps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .maps figure { margin: 0; }
+  .maps figcaption { font: 11px ui-monospace, monospace; color: #fdcbb0; margin-bottom: 2px; }
+  .emoji-box { position: relative; display: flex; flex-direction: column; justify-content: center; height: 190px; }
   .legend-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
   svg.links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
   svg.links path { fill: none; stroke: #7d8aa0; stroke-width: 1.4; stroke-opacity: .6; }
@@ -29,8 +32,8 @@
 </head>
 <body>
 <header>
-  <h1>Dominion Isles: views over one world</h1>
-  <p>One world of hexes. Each unit is an entity made of components. Each view reads the components it needs over every entity.</p>
+  <h1>Dominion Isles: views over every unit</h1>
+  <p>One small world for each unit: a hexmap of radius 3, owned by the player, with the unit in the middle. Each unit is an entity made of components. Each view reads the components it needs over every entity.</p>
 </header>
 <div class="board" id="board">
   <div class="columns">
@@ -41,26 +44,45 @@
 </div>
 <script type="module">
   import { openWorld } from './js/sim/world.js';
-  import { spawnUnit, spawnBase } from './js/sim/rules.js';
+  import { spawnUnit, spawnBase, makeRebelStats } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
+  import { within } from './js/core/hex.js';
+  import { REBELS } from './js/sim/constants.js';
+  import { LAND_LEVEL } from './js/map/mapgen.js';
   import { fitScale, hexPixels } from './js/game/session.js';
   import { emojiHexes } from './js/ascii/view.js';
   import { drawEmojiMap } from './js/ascii/render.js';
 
   const $ = (id) => document.getElementById(id);
 
-  // One world: a row of hexes, owned by the player, each with one unit of a tier. The base is a
-  // unit too, spawned with its Base component (its coins).
-  const TIERS = ['villager', 'pikeman', 'knight', 'hero', 'archer', 'tower', 'base'];
-  const tiles = TIERS.map((_, q) => ({ hex: { q, r: 0 }, biome: 'plains', level: 1, region: 0 }));
-  const world = openWorld(tiles, 1);
-  TIERS.forEach((tier, q) => {
-    const hex = { q, r: 0 };
-    territory.setOwner(world, hex, 0);
-    if (tier === 'base') spawnBase(world, 0, hex, 10);
-    else spawnUnit(world, 0, hex, tier, false);
+  const CENTRE = { q: 0, r: 0 };
+  const RADIUS = 3;
+
+  // Every unit, each on its own world: a hexmap of radius 3 with the unit in the middle. The
+  // player owns the ground under their units, so each map shows how far the unit defends and,
+  // for a tower or rebel base, its fence. Rebels stand on neutral ground.
+  const UNITS = [
+    { label: 'villager', place: (w) => spawnUnit(w, 0, CENTRE, 'villager', false) },
+    { label: 'pikeman', place: (w) => spawnUnit(w, 0, CENTRE, 'pikeman', false) },
+    { label: 'knight', place: (w) => spawnUnit(w, 0, CENTRE, 'knight', false) },
+    { label: 'hero', place: (w) => spawnUnit(w, 0, CENTRE, 'hero', false) },
+    { label: 'archer', place: (w) => spawnUnit(w, 0, CENTRE, 'archer', false) },
+    { label: 'tower', place: (w) => spawnUnit(w, 0, CENTRE, 'tower', false) },
+    // The base is a unit too, spawned with its Base component (its coins).
+    { label: 'base', place: (w) => spawnBase(w, 0, CENTRE, 10) },
+    { label: 'rebel', neutral: true, place: (w) => makeRebelStats(w, spawnUnit(w, REBELS, CENTRE, 'villager', false)) },
+    { label: 'rebel base', neutral: true, place: (w) => w.insert(territory.tileEntity(w, CENTRE), 'RebelBase', { coins: 4 }) },
+  ];
+
+  const worlds = UNITS.map((u) => {
+    const tiles = within(CENTRE, RADIUS).map((hex) => ({ hex, biome: 'plains', level: LAND_LEVEL, region: 0 }));
+    const world = openWorld(tiles, 1);
+    if (!u.neutral) for (const { hex } of tiles) territory.setOwner(world, hex, 0);
+    u.place(world);
+    territory.assignBases(world);
+    const session = { world, placing: null, selected: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', scale: 1 };
+    return { label: u.label, world, session };
   });
-  const session = { world, placing: null, selected: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', scale: 1 };
 
   // The components, each with a sample value from the world.
   const COMPONENTS = [
@@ -69,6 +91,7 @@
     { name: 'Owner', reads: 'faction 0, 1, 2 or null, and the base that holds it' },
     { name: 'Fenced', reads: 'a tower or rebel base is on the hex or beside it' },
     { name: 'Base', reads: 'coins the base holds' },
+    { name: 'RebelBase', reads: 'coins the rebel base holds, on its tile' },
     { name: 'Unit', reads: 'tier' },
     { name: 'Attack', reads: 'attack value, range and type' },
     { name: 'Defense', reads: 'defence value, range and armour' },
@@ -78,15 +101,22 @@
     { name: 'Acted', reads: 'has the unit acted' },
   ];
 
+  // A component's value on the first world that has it, and how many there are over every world.
   function sampleOf(name) {
-    const ids = world.query(name);
-    if (ids.length === 0) return 'none';
-    return `${JSON.stringify(world.get(ids[0], name))}\n(${ids.length} in the world)`;
+    let first = null;
+    let count = 0;
+    for (const { world } of worlds) {
+      const ids = world.query(name);
+      if (ids.length > 0 && first === null) first = world.get(ids[0], name);
+      count += ids.length;
+    }
+    if (first === null) return 'none';
+    return `${JSON.stringify(first)}\n(${count} over ${worlds.length} worlds)`;
   }
 
   // What each view reads, over every entity in the world.
   const VIEW_READS = {
-    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Base', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Upkeep'],
+    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Fenced', 'Base', 'RebelBase', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Upkeep'],
   };
 
   const links = [];
@@ -101,18 +131,25 @@
     nodes.set(`c:${comp.name}`, el);
   }
 
-  // The view: the emoji hex map, the same as the game's, over the whole world.
+  // The view: the emoji hex map, the same as the game's, one map for each unit's world.
   const emojiCard = document.createElement('div');
   emojiCard.className = 'card view';
-  emojiCard.innerHTML = `<h3>view: emoji map (ascii/)</h3><p class="note">reads ${VIEW_READS.emoji.join(', ')}</p><div class="emoji-box"></div>`;
+  emojiCard.innerHTML = `<h3>view: emoji map (ascii/)</h3><p class="note">reads ${VIEW_READS.emoji.join(', ')}</p><div class="maps"></div>`;
   $('col-views').append(emojiCard);
   nodes.set('v:emoji', emojiCard);
+  const boxes = worlds.map(({ label }) => {
+    const fig = document.createElement('figure');
+    fig.innerHTML = `<figcaption>${label}</figcaption><div class="emoji-box"></div>`;
+    emojiCard.querySelector('.maps').append(fig);
+    return fig.querySelector('.emoji-box');
+  });
 
-  // Fitted to its card with the game's own fitScale and hexPixels.
+  // Each map fitted to its box with the game's own fitScale and hexPixels.
   function drawEmoji() {
-    const box = emojiCard.querySelector('.emoji-box');
-    const scale = fitScale(world, box.clientWidth, 220);
-    drawEmojiMap(box, emojiHexes(session), hexPixels(scale));
+    worlds.forEach(({ world, session }, i) => {
+      const box = boxes[i];
+      drawEmojiMap(box, emojiHexes(session), hexPixels(fitScale(world, box.clientWidth * 0.9, box.clientHeight * 0.9)));
+    });
   }
 
   drawEmoji();
