@@ -25,7 +25,7 @@ export function newSession(seed, island = null) {
     island,
     world,
     selected: null,
-    // Whether the selection was made by hovering a neutral hex (see hoverAt), not by a click.
+    // Whether the selection was made by hovering a hex to take (see hoverAt), not by a click.
     autoSelected: false,
     placing: null,
     history: [],
@@ -258,11 +258,11 @@ export function click(s, h) {
 }
 
 /**
- * Your unit with the lowest attack that can take the neutral hex `h` this turn, or null. Ties go to
+ * Your unit with the lowest attack that can take `h`, a neutral or rival hex, this turn, or null. Ties go to
  * the unit whose hex comes first.
  */
 export function weakestTaker(world, h) {
-  if (territory.ownerAt(world, h) !== null) return null;
+  if (territory.ownerAt(world, h) === 0) return null;
   const takers = snapshot(world)
     .filter((u) => u.side === 0 && !u.acted && u.attack > 0)
     .filter((u) => reachTargets(world, u.entity).some((t) => sameHex(t, h)))
@@ -271,7 +271,7 @@ export function weakestTaker(world, h) {
 }
 
 /**
- * The pointer is over `h` (null when off the map). Over a neutral hex, your unit with the lowest
+ * The pointer is over `h` (null when off the map). Over a neutral or rival hex, your unit with the lowest
  * attack that can take it is selected, so a click sends it there. A unit you clicked yourself stays
  * selected; one picked by hovering is let go when the pointer leaves for a hex it can't use.
  */

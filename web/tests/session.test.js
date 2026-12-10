@@ -169,3 +169,19 @@ test('hovering a neutral hex selects your weakest unit that can take it, and lea
   assert.equal(s.selected, takers[0].entity);
   assert.equal(s.autoSelected, false);
 });
+
+test('hovering a rival hex selects your weakest unit that can take it', async () => {
+  const { lessonIsland, LESSONS } = await import('../js/game/tutorial.js');
+  // The attack lesson: your villager (1) and pikeman (2) beside red hexes of defence 1.
+  const s = newSession(1, lessonIsland(LESSONS.findIndex((l) => l.id === 'attack')));
+  const red = s.world
+    .query('HexPos', 'Owner')
+    .filter((id) => s.world.get(id, 'Owner').owner === 1)
+    .map((id) => s.world.get(id, 'HexPos').hex)
+    .find((h) => snapshot(s.world).some((u) => u.side === 0 && reachTargets(s.world, u.entity).some((t) => t.q === h.q && t.r === h.r)));
+  assert.ok(red, 'a red hex in reach');
+  hoverAt(s, red);
+  const picked = snapshot(s.world).find((u) => u.entity === s.selected);
+  assert.equal(picked.tier, 'pikeman', 'only the pikeman beats defence 1');
+  assert.equal(s.autoSelected, true);
+});

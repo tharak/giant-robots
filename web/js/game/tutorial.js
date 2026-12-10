@@ -89,7 +89,7 @@ export const LESSONS = [
     title: 'Taking land',
     text: [
       'A unit takes a hex next to its province by moving onto it. Neutral land (the dark hexes) has no defence, so any unit can take it.',
-      'Hover a neutral hex: your weakest unit that can take it is picked for you, and a click sends it.',
+      'Hover a hex that isn\'t yours: your weakest unit that can take it is picked for you, and a click sends it.',
       'When your units have acted, press E (End turn). The rivals play, and your units are ready again.',
     ],
     goal: 'Hold 14 hexes.',
@@ -129,7 +129,7 @@ export const LESSONS = [
     text: [
       'Red is a rival. Every unit defends the hexes around it that its side holds, and a base defends its neighbours too.',
       'To take a hex, a unit\'s attack must be greater than the hex\'s defence. Red\'s villager gives its hexes defence 1: your villager (attack 1) can\'t take them, your pikeman (attack 2) can.',
-      'The shields on a hex show its defence.',
+      'The shields on a hex show its defence. Hover a red hex: the weakest unit that can take it is picked for you.',
     ],
     goal: 'Take a red hex.',
     land: NEIGHBOURS,

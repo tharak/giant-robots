@@ -197,7 +197,7 @@ Each unit acts once per turn. Click a unit, then a lit hex. The unit can:
 
 Moving onto a unit that isn't a valid merge is refused.
 
-A shortcut for taking neutral land: hover a neutral hex, and your unit with the
+A shortcut for taking land: hover a neutral or rival hex, and your unit with the
 lowest attack that can take it this turn is selected, so one click sends it
 there. A unit you clicked yourself stays selected whatever you hover.
 
