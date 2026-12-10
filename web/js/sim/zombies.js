@@ -4,9 +4,9 @@
 //
 // Where a zombie may step (zombieCanEnter): land, and never onto a unit that resists its attack
 // type, 'zombie' (resistances: the tower, the unique hero, the dread knight, the haunted base, the
-// zombies, the spawner, the refuge). It never crosses a fence: a step crosses one when exactly one of the two
-// hexes is fenced by a faction, or when either is and the two have different owners. A ladder
-// zombie may cross, but only onto an empty hex or a base.
+// zombies, the spawner, the refuge). It never crosses a fence: a step crosses one when exactly one
+// of the two hexes is inside a fence (a faction's, or a rebel base's own hex), or when either is and
+// the two have different owners. A ladder zombie may cross, but only onto an empty hex or a base.
 //
 // Where it steps (bestStep): the hex beside it with the best score. A base scores 30, a faction's
 // fighting unit 20, each less the zombies beside that hex; any other hex scores (10 less the
@@ -60,10 +60,10 @@ export function lootDistances(world) {
 
 const loot = (dist, h) => dist.get(key(h)) ?? Infinity;
 
-/** Whether the hex is inside a faction's fence. */
+/** Whether the hex is inside a fence: a faction's, or a rebel base's own hex. */
 function walled(world, h) {
   const tile = territory.tileEntity(world, h);
-  return tile !== undefined && world.get(tile, 'Fenced').sides.some((s) => s < FACTIONS);
+  return tile !== undefined && world.get(tile, 'Fenced').sides.length > 0;
 }
 
 /** Whether stepping from `from` to the hex beside it, `to`, crosses a fence. */

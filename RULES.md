@@ -202,8 +202,8 @@ ladder zombie and the haunted base are theirs. Once a round, after the rebels:
    one hex beside them.
    - **Where it may step:** land, never onto a unit that resists zombies
      its attack type, `zombie` (`resistances`), and never across a fence. A step crosses a fence when
-     exactly one of the two hexes is inside a faction's fence, or when either is and
-     their owners differ. A ladder zombie may cross, but only onto an empty hex or a
+     exactly one of the two hexes is inside a fence (a faction's, or the rebel base's
+     own hex), or when either is and their owners differ. A ladder zombie may cross, but only onto an empty hex or a
      base.
    - **Where it steps:** the hex with the best score. A base scores 30, a
      faction's fighting unit (one that moves and attacks) 20, each less the zombies

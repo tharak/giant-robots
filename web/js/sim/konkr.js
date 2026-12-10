@@ -9,7 +9,7 @@
 //   - Zombies don't conquer by might (theirs is 0). A zombie moves onto a hex unless the pawn there
 //     resists zombies (the castle, the unique hero, the dread knight, the haunted
 //     town, the zombies) or can't be entered (the spawner, the refuge). It can't cross the palisade
-//     around a town or a castle; a ladder zombie can, but only onto an empty hex or a town, which
+//     around a town, a castle or a camp; a ladder zombie can, but only onto an empty hex or a town, which
 //     turns into a haunted town. A unit a zombie reaches turns into a zombie: it is not destroyed.
 //   - A bunny always flees the hex instead of being destroyed.
 
@@ -54,7 +54,7 @@ const DEFENCE = { hero: 3, 'unique-hero': 3 };
 const ZOMBIE_RESISTANT = new Set(['unique-hero', 'castle', 'dread-knight', 'haunted-town', 'zombie', 'ladder-zombie']);
 const IMPENETRABLE = new Set(['spawner', 'refuge']);
 /** The pawns with a palisade around their hex. */
-const WALLED = new Set(['town', 'castle']);
+const WALLED = new Set(['town', 'castle', 'camp']);
 const ZOMBIES = new Set(['zombie', 'ladder-zombie']);
 
 /** Konkr's defence of a pawn standing alone on a hex. */
