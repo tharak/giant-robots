@@ -9,7 +9,7 @@ import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as economy from './economy.js';
 import { REBELS } from './constants.js';
-import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
+import { TERRAIN } from '../map/mapgen.js';
 
 /** Sample maps are small so each one fits on screen. */
 export const SAMPLE_COLS = 9;
@@ -21,7 +21,7 @@ export function blankWorld(seed = 1) {
   const tiles = [];
   for (let r = 0; r < SAMPLE_ROWS; r++) {
     for (let c = 0; c < SAMPLE_COLS; c++) {
-      tiles.push({ hex: fromOffset(c, r), biome: 'plains', level: LAND_LEVEL, region: 0 });
+      tiles.push({ hex: fromOffset(c, r), biome: 'plains', terrain: TERRAIN.LAND, region: 0 });
     }
   }
   return openWorld(tiles, seed);
@@ -34,8 +34,8 @@ const tileOf = (w, p) => territory.tileEntity(w, H(p));
 function own(w, p, owner) {
   territory.setOwner(w, H(p), owner);
 }
-function water(w, p, level = WATER_LEVEL) {
-  w.get(tileOf(w, p), 'TileTerrain').level = level;
+function water(w, p, terrain = TERRAIN.WATER) {
+  w.get(tileOf(w, p), 'TileTerrain').terrain = terrain;
 }
 function base(w, p, owner, coins) {
   own(w, p, owner);
@@ -75,7 +75,7 @@ const rebelBaseAt = (w, p) => {
   return id === undefined ? null : w.get(id, 'RebelBase');
 };
 // The rebels that move: the rebel base is a rebel unit too, but it never moves.
-const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && u.canMove).length;
+const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && u.canMove.length > 0).length;
 
 function must(ok, message) {
   if (!ok) throw new Error(message);
@@ -722,8 +722,8 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
-      water(w, [3, 3], WATER_LEVEL);
-      water(w, [3, 2], FOREST_LEVEL);
+      water(w, [3, 3], TERRAIN.WATER);
+      water(w, [3, 2], TERRAIN.FOREST);
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {

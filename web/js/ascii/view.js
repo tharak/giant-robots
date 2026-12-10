@@ -10,12 +10,12 @@ import { REBELS } from '../sim/constants.js';
 import { fences } from '../sim/territory.js';
 import { selectionMarks } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
-import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
+import { TERRAIN } from '../map/mapgen.js';
 import * as c from '../game/colours.js';
 
-/** The emoji for the ground at each level. */
+/** The emoji for each terrain. */
 // Land shows no emoji: the hex is left empty.
-const TERRAIN = { [WATER_LEVEL]: '🌊', [LAND_LEVEL]: '', [FOREST_LEVEL]: '🏔️' };
+const TERRAIN_EMOJI = { [TERRAIN.WATER]: '🌊', [TERRAIN.LAND]: '', [TERRAIN.FOREST]: '🏔️' };
 
 /** The emoji for each kind of unit, the bases and the rebel included. Every rebel is a ninja. */
 const UNIT = {
@@ -53,9 +53,9 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT.archer, label: 'Archer' },
   { emoji: UNIT.rebel, label: 'Rebel' },
   { emoji: UNIT.rebelBase, label: 'Rebel base' },
-  { emoji: TERRAIN[WATER_LEVEL], label: 'Water (level -1)' },
-  { emoji: TERRAIN[FOREST_LEVEL], label: 'Mountain (level 1)' },
-  { emoji: '', label: 'Land (level 0): no emoji' },
+  { emoji: TERRAIN_EMOJI[TERRAIN.WATER], label: 'Water' },
+  { emoji: TERRAIN_EMOJI[TERRAIN.FOREST], label: 'Forest' },
+  { emoji: '', label: 'Land: no emoji' },
   { emoji: STAT.attack, label: 'Attack: one dagger for each point' },
   { emoji: STAT.defense, label: 'Defence: one shield for each point' },
 ];
@@ -82,7 +82,7 @@ export function emojiHexes(s, faction = null) {
   for (const id of world.query('HexPos', 'TileTerrain', 'Owner')) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
-    put(h, { emoji: TERRAIN[world.get(id, 'TileTerrain').level] ?? UNKNOWN, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [] });
+    put(h, { emoji: TERRAIN_EMOJI[world.get(id, 'TileTerrain').terrain] ?? UNKNOWN, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [] });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;

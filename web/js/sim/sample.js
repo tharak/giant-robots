@@ -8,7 +8,7 @@ import { openWorld } from './world.js';
 import { spawnUnit, spawnBase } from './rules.js';
 import * as territory from './territory.js';
 import { ALL_TIERS } from './tier.js';
-import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from '../map/mapgen.js';
+import { TERRAIN } from '../map/mapgen.js';
 import { START_COINS } from './constants.js';
 
 /** The faction that owns the sample base and its islands. */
@@ -39,10 +39,10 @@ const BRIDGES = UNIT_ISLANDS.map((i) => ({ q: i.q / 2, r: i.r / 2 }));
 /** The sample world: the base, the islands with one unit each, the water and the border. */
 export function sampleWorld() {
   const centres = [BASE, ...UNIT_ISLANDS];
-  const tiles = within(BASE, MAP_RADIUS).map((hex) => ({ hex, level: levelAt(hex, centres) }));
+  const tiles = within(BASE, MAP_RADIUS).map((hex) => ({ hex, terrain: terrainAt(hex, centres) }));
   const world = openWorld(tiles, 1);
   for (const t of tiles) {
-    if (t.level === LAND_LEVEL) territory.setOwner(world, t.hex, SAMPLE_FACTION);
+    if (t.terrain === TERRAIN.LAND) territory.setOwner(world, t.hex, SAMPLE_FACTION);
   }
   spawnBase(world, SAMPLE_FACTION, BASE, START_COINS);
   territory.assignBases(world);
@@ -50,10 +50,10 @@ export function sampleWorld() {
   return world;
 }
 
-/** The terrain at a hex: land on an island, the +1 border on the outermost ring, water between. */
-function levelAt(hex, centres) {
-  if (distance(hex, BASE) === MAP_RADIUS) return FOREST_LEVEL;
-  if (centres.some((c) => distance(hex, c) <= ISLAND_RADIUS)) return LAND_LEVEL;
-  if (BRIDGES.some((b) => sameHex(b, hex))) return LAND_LEVEL;
-  return WATER_LEVEL;
+/** The terrain at a hex: land on an island, a forest border on the outermost ring, water between. */
+function terrainAt(hex, centres) {
+  if (distance(hex, BASE) === MAP_RADIUS) return TERRAIN.FOREST;
+  if (centres.some((c) => distance(hex, c) <= ISLAND_RADIUS)) return TERRAIN.LAND;
+  if (BRIDGES.some((b) => sameHex(b, hex))) return TERRAIN.LAND;
+  return TERRAIN.WATER;
 }

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { generate, WATER_LEVEL } from '../js/map/mapgen.js';
+import { generate, TERRAIN } from '../js/map/mapgen.js';
 import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { snapshot, spawnUnit, spawnBase, spawnRebelBase, protectionAt, canConquer } from '../js/sim/rules.js';
@@ -54,7 +54,7 @@ const coins = (world, h) => world.get(territory.baseAt(world, h), 'Base').coins;
 /** The rebel base unit on `h`, or undefined. */
 const rebelBaseOn = (world, h) => world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
 /** The rebels that move: every rebel unit but the rebel base. */
-const rebelUnits = (world) => snapshot(world).filter((u) => u.side === REBELS && u.canMove);
+const rebelUnits = (world) => snapshot(world).filter((u) => u.side === REBELS && u.canMove.length > 0);
 
 /** A land neighbour of `h` that is not `avoid` or `skip`. */
 const landNeighbour = (world, h, avoid, skip) =>
@@ -215,11 +215,11 @@ test('rival games finish', () => {
 test('water is never taken', () => {
   const world = emptyWorld();
   const map = generate(3, 24, 16);
-  const water = map.tiles.find((t) => t.level === WATER_LEVEL);
+  const water = map.tiles.find((t) => t.terrain === TERRAIN.WATER);
   const [home, away] = landPair(world);
   baseBeside(world, home, away, 0);
   const u = unit(world, 0, home, 'hero');
-  assert.throws(() => canConquer(world, u, water.hex), (e) => e.code === 'Water');
+  assert.throws(() => canConquer(world, u, water.hex), (e) => e.code === 'Terrain');
 });
 
 test('replaying the record rebuilds the same game', () => {

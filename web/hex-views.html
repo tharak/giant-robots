@@ -48,7 +48,7 @@
   import * as territory from './js/sim/territory.js';
   import { within } from './js/core/hex.js';
   import { REBELS } from './js/sim/constants.js';
-  import { LAND_LEVEL } from './js/map/mapgen.js';
+  import { TERRAIN } from './js/map/mapgen.js';
   import { fitScale, hexPixels } from './js/game/session.js';
   import { emojiHexes } from './js/ascii/view.js';
   import { drawEmojiMap } from './js/ascii/render.js';
@@ -75,7 +75,7 @@
   ];
 
   const worlds = UNITS.map((u) => {
-    const tiles = within(CENTRE, RADIUS).map((hex) => ({ hex, biome: 'plains', level: LAND_LEVEL, region: 0 }));
+    const tiles = within(CENTRE, RADIUS).map((hex) => ({ hex, biome: 'plains', terrain: TERRAIN.LAND, region: 0 }));
     const world = openWorld(tiles, 1);
     if (!u.neutral) for (const { hex } of tiles) territory.setOwner(world, hex, 0);
     u.place(world);
@@ -87,7 +87,7 @@
   // The components, each with a sample value from the world.
   const COMPONENTS = [
     { name: 'HexPos', reads: 'a hex, in odd-r offset' },
-    { name: 'TileTerrain', reads: 'level -1, 0 or 1' },
+    { name: 'TileTerrain', reads: 'terrain: water, land or forest' },
     { name: 'Owner', reads: 'faction 0, 1, 2 or null, and the base that holds it' },
     { name: 'Fenced', reads: 'the owners whose fencing units or rebel bases defend the hex; a fence keeps out other owners only' },
     { name: 'Base', reads: 'coins the base holds' },

@@ -18,8 +18,8 @@ not a faction. They have no bases, no turn, and no regard.
 
 - The map is 24 by 16 hexes and comes from a seed. The same seed gives the same
   map. Press R on the menu for a new seed.
-- Every hex is the same ground with a level from -1 to 1 (see Terrain). Only
-  level 0 is land that units can enter.
+- Every hex has a terrain: water, land or forest (see Terrain). Units walk only
+  on land.
 - Three large land regions, spread across the map, are the home regions.
 - Each faction starts with:
   - every land hex in its home region,
@@ -133,8 +133,10 @@ but they are never bought.
   pair is a valid unit; the table lists only the ones the game has now.
 - **fences:** every unit says whether it fences the hexes it defends (see Rebels).
   Towers, bases and rebel bases do; the other units and rebels don't.
-- **canMove:** every unit says whether it can move. Towers, bases and rebel bases
-  can't; a move with one is refused as CantMove.
+- **canMove:** every unit lists the terrains it can move onto. The default is land;
+  towers, bases and rebel bases have an empty list, so they never move, and a move with
+  one is refused as CantMove. A move or conquest onto a terrain not in the list is
+  refused as Terrain.
 - **rebelsAs:** every unit says what it becomes when it rebels: a rebel, a rebel
   base (the tower), or nothing (the bases and rebels never rebel).
 - Every unit, the bases and the rebel included, is a row of the unit table
@@ -242,11 +244,12 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 
 ## Terrain
 
-- There is one kind of ground, with a **level** of -1, 0 or 1. -1 is a
-  depression (water), 0 is flat land, and 1 is elevation (forest).
-- Only level 0 is land. A tile that is not level 0 can't be owned, moved onto or
-  conquered. A refusal shows as "Water".
-- On the map a depression is shaded dark inside its edge, and elevation pale.
+- Every hex has a **terrain**, one of the `TERRAIN` enum in `map/mapgen.js`: `water`,
+  `land` or `forest`.
+- A unit moves or conquers only onto the terrains in its `canMove`. Every unit that moves
+  has `[land]`, so for now water and forest can't be moved onto or conquered; a refusal
+  shows as "Terrain". Units are bought and spawned only on land, and only land is owned.
+- On the map water shows a wave and forest a mountain; land shows nothing.
 
 ## Notes on the README
 
@@ -264,7 +267,7 @@ commands. Tests are in `web/tests/`.
 ### Data model
 
 `web/js/ecs/world.js` is a small entity-component store. Every hex is an entity
-with `HexPos`, `TileTerrain` (its `level`), `Owner`: `owner` (0, 1, 2, or `null` for neutral)
+with `HexPos`, `TileTerrain` (its `terrain`), `Owner`: `owner` (0, 1, 2, or `null` for neutral)
 and `base`, the base entity that holds it (or `null`), and `Fenced` (`sides`: the owners whose
 fencing units defend it). A unit is an entity with `Side`,
 `HexPos`, `Unit` (`tier`, `canMerge`, `fences`, `canMove`, `rebelsAs`), `Acted` and its stats as
@@ -346,8 +349,8 @@ villager on the first free land neighbour that isn't a base.
   enough coins (`coinsIn`), and the hex is free land or a merge target in that
   province. `spend` takes the price from the province's bases in order. A
   bought unit starts with `acted` false. A merge keeps the occupant's `acted`.
-- `canConquer` checks, in order: the hex is not already yours (`NoMove`), it is
-  land (`Water`), the unit is in a province (`NotInProvince`), and the hex is next
+- `canConquer` checks, in order: the hex's terrain is in the unit's `canMove`
+  (`Terrain`), it is not already yours (`NoMove`), the unit is in a province (`NotInProvince`), and the hex is next
   to a tile of that province (`TooFar`). Then the unit must have attack greater
   than `protectionAt` (`Protected`), unless the hex is its own cut-off tile.
 - `protectionAt` is the largest defence among the hex owner's units (the base
@@ -403,7 +406,7 @@ conquers.
 ### Map and setup
 
 `map/mapgen.js` generates a Voronoi map (`map/voronoi.js`) of 24 regions. Each
-region gets a biome, and `levelOf` gives each hex its level.
+region gets a biome, and `terrainOf` gives each hex its terrain.
 `sim/scenario.js` `skirmish` picks the home regions with `homeRegions`. It takes
 regions with at least 8 land hexes. The leftmost and rightmost by centre become
 two of them, and the third is the one furthest from both centres. The base goes

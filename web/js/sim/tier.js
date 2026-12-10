@@ -12,9 +12,15 @@
 // Every unit is a row of this table, and units differ only in these parameters:
 //   canMerge  two equal units merge into the next step (`next`): only the ladder below the hero.
 //   fences    the unit fences the hexes it defends (see territory.markFenced).
-//   canMove   the unit can move; the tower, the base and the rebel base cannot.
+//   canMove   the terrains the unit can move onto: land by default; the tower, the base and
+//             the rebel base have none, so they never move.
 //   rebelsAs  what the unit becomes when it rebels (cut off or unpaid): a rebel, a rebel base
 //             (the tower), or null for a unit that never rebels (the bases, and rebels).
+
+import { TERRAIN } from '../map/mapgen.js';
+
+/** The terrains a unit that walks can move onto: land. */
+const WALK = Object.freeze([TERRAIN.LAND]);
 
 /** The armor a defence has. A unit with no armor is the default. */
 export const ARMOR = Object.freeze(['unarmored', 'light', 'medium', 'heavy', 'fortified']);
@@ -22,22 +28,22 @@ export const ARMOR = Object.freeze(['unarmored', 'light', 'medium', 'heavy', 'fo
 export const ATTACK_TYPES = Object.freeze(['crush', 'slash', 'puncture', 'siege']);
 
 export const TIERS = {
-  villager: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', canMerge: true, fences: false, canMove: true, rebelsAs: 'rebel' },
-  pikeman: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', canMerge: true, fences: false, canMove: true, rebelsAs: 'rebel' },
-  knight: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', canMerge: true, fences: false, canMove: true, rebelsAs: 'rebel' },
-  hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 80, upkeep: 54, next: null, canMerge: false, fences: false, canMove: true, rebelsAs: 'rebel' },
-  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 2, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, canMerge: false, fences: true, canMove: false, rebelsAs: 'rebelBase' },
+  villager: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 1, defenseRange: 1, price: 10, upkeep: 2, next: 'pikeman', canMerge: true, fences: false, canMove: WALK, rebelsAs: 'rebel' },
+  pikeman: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 1, defense: 2, defenseRange: 1, price: 20, upkeep: 6, next: 'knight', canMerge: true, fences: false, canMove: WALK, rebelsAs: 'rebel' },
+  knight: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 40, upkeep: 18, next: 'hero', canMerge: true, fences: false, canMove: WALK, rebelsAs: 'rebel' },
+  hero: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 80, upkeep: 54, next: null, canMerge: false, fences: false, canMove: WALK, rebelsAs: 'rebel' },
+  tower: { name: 'Tower', attack: 0, attackRange: 0, defense: 2, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 20, upkeep: 2, next: null, canMerge: false, fences: true, canMove: [], rebelsAs: 'rebelBase' },
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.
-  archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, canMerge: false, fences: false, canMove: true, rebelsAs: 'rebel' },
+  archer: { name: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, next: null, canMerge: false, fences: false, canMove: WALK, rebelsAs: 'rebel' },
   // The base: a fixed unit that holds its province's coins (a Base component) and defends the
   // tiles beside it. It is not bought, so it is not in ALL_TIERS.
-  base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, canMove: false, rebelsAs: null },
+  base: { name: 'Base', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, canMove: [], rebelsAs: null },
   // The rebel base: a fixed rebel unit that holds the rebels' coins (a RebelBase component). It
   // defends and fences only its own hex (range 0). It is not bought, so it is not in ALL_TIERS.
   // The rebel: what a unit becomes when it rebels. It is never bought.
-  rebel: { name: 'Rebel', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, next: null, canMerge: false, fences: false, canMove: true, rebelsAs: null },
-  rebelBase: { name: 'Rebel base', attack: 0, attackRange: 0, defense: 2, defenseRange: 0, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, canMove: false, rebelsAs: null },
+  rebel: { name: 'Rebel', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, next: null, canMerge: false, fences: false, canMove: WALK, rebelsAs: null },
+  rebelBase: { name: 'Rebel base', attack: 0, attackRange: 0, defense: 2, defenseRange: 0, attackType: 'siege', defenseType: 'fortified', price: 0, upkeep: 0, next: null, canMerge: false, fences: true, canMove: [], rebelsAs: null },
 };
 
 /** Every tier, in the order of the buy keys 1 to 5. */
@@ -54,7 +60,7 @@ export const defenseRangeOf = (t) => TIERS[t].defenseRange;
 export const priceOf = (t) => TIERS[t].price;
 export const upkeepOf = (t) => TIERS[t].upkeep;
 export const nextTier = (t) => TIERS[t].next;
-/** Whether a unit of tier `t` can move: every unit but the tower, the base and the rebel base. */
+/** The terrains a unit of tier `t` can move onto: land, or none for the tower, the base and the rebel base. */
 export const canMoveTier = (t) => TIERS[t].canMove;
 /** What a unit of tier `t` becomes when it rebels, or null if it never rebels. */
 export const rebelsAsTier = (t) => TIERS[t].rebelsAs;
@@ -74,8 +80,8 @@ export function unitComponents(tier) {
   const parts = {
     // canMerge lives on the unit, not only on its tier: a unit that turns rebel loses it.
     // fences says the unit fences every hex it defends (its defence range): rebels can't step there.
-    // canMove says the unit can move; rebelsAs, what it becomes when it rebels.
-    Unit: { tier, canMerge: t.canMerge, fences: t.fences, canMove: t.canMove, rebelsAs: t.rebelsAs },
+    // canMove lists the terrains the unit can move onto; rebelsAs, what it becomes when it rebels.
+    Unit: { tier, canMerge: t.canMerge, fences: t.fences, canMove: [...t.canMove], rebelsAs: t.rebelsAs },
     Attack: { value: t.attack, range: t.attackRange, type: t.attackType },
     Defense: { value: t.defense, range: t.defenseRange, armor: t.defenseType },
     Upkeep: { coins: t.upkeep },

@@ -89,12 +89,12 @@ function ensureActive(world, unit) {
 }
 
 /**
- * Throws unless `unit` may conquer `to`: the tile must be land, next to the unit's
+ * Throws unless `unit` may conquer `to`: the tile must be a terrain the unit can move onto, next to the unit's
  * province, and not protected by anything the unit can't beat. There are no exceptions.
  */
 export function canConquer(world, unit, to) {
   const u = info(world, unit);
-  if (!territory.isLand(world, to)) throw new CommandError('Water');
+  if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
   const province = territory.provinceOf(world, u.hex);
   if (!province) throw new CommandError('NotInProvince');
   // Your own tiles can be taken back only when they are cut off from every base.
@@ -113,8 +113,10 @@ export function canConquer(world, unit, to) {
  */
 export function checkMove(world, unit, to) {
   const u = ensureActive(world, unit);
-  if (!u.canMove) throw new CommandError('CantMove');
+  if (u.canMove.length === 0) throw new CommandError('CantMove');
   if (sameHex(to, u.hex)) throw new CommandError('NoMove');
+  // A unit moves only onto the terrains in its canMove.
+  if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
   const province = territory.provinceOf(world, u.hex);
   if (!province) throw new CommandError('NotInProvince');
   // A tile outside the unit's province is conquered, even one of its own side's that was cut off.

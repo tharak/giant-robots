@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 import { hex, distance, fromOffset, toPixel, fromPixel, within, findPath, neighbors, sameHex } from '../js/core/hex.js';
 import { ParkMiller, Mulberry32 } from '../js/core/rng.js';
-import { generate, HEX_SIZE, isOpen, WATER_LEVEL } from '../js/map/mapgen.js';
+import { generate, HEX_SIZE, TERRAIN } from '../js/map/mapgen.js';
 import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, priceOf, upkeepOf, nextTier, canMoveTier, rebelsAsTier, ARMOR, ATTACK_TYPES } from '../js/sim/tier.js';
 import { World } from '../js/ecs/world.js';
 
@@ -68,7 +68,7 @@ test('the same seed makes the same map, and different seeds differ', () => {
 test('most seeds give at least a third of the map as open land', () => {
   for (let seed = 1; seed <= 12; seed++) {
     const m = generate(seed, 24, 16);
-    const land = m.tiles.filter((t) => isOpen(t.level)).length;
+    const land = m.tiles.filter((t) => t.terrain === TERRAIN.LAND).length;
     assert.ok(land * 3 > m.tiles.length, `seed ${seed}: open ${land} of ${m.tiles.length}`);
   }
 });
@@ -76,10 +76,10 @@ test('most seeds give at least a third of the map as open land', () => {
 test('a map is an island with land inside', () => {
   const m = generate(99, 24, 16);
   assert.equal(m.tiles.length, 24 * 16);
-  const land = m.tiles.filter((t) => isOpen(t.level)).length;
+  const land = m.tiles.filter((t) => t.terrain === TERRAIN.LAND).length;
   assert.ok(land > m.tiles.length / 3, `too little open land: ${land}`);
   assert.ok(land < m.tiles.length, 'no water at all');
-  assert.ok(m.tiles.some((t) => t.level === WATER_LEVEL));
+  assert.ok(m.tiles.some((t) => t.terrain === TERRAIN.WATER));
 });
 
 test('each unit step has more attack, no less defence, and costs more', () => {
@@ -99,8 +99,8 @@ test('units differ only in their parameters: every row has the same keys', () =>
   for (const [t, row] of Object.entries(TIERS)) assert.deepEqual(Object.keys(row).sort(), keys, t);
 });
 
-test('only the tower, the base and the rebel base cannot move', () => {
-  for (const t of Object.keys(TIERS)) assert.equal(canMoveTier(t), !['tower', 'base', 'rebelBase'].includes(t), t);
+test('every unit moves on land, but the tower, the base and the rebel base move nowhere', () => {
+  for (const t of Object.keys(TIERS)) assert.deepEqual(canMoveTier(t), ['tower', 'base', 'rebelBase'].includes(t) ? [] : ['land'], t);
 });
 
 test('a unit rebels as a rebel, the tower as a rebel base, and the bases and rebels never rebel', () => {
@@ -112,8 +112,8 @@ test('a unit rebels as a rebel, the tower as a rebel base, and the bases and reb
 });
 
 test('a tower cannot move, never merges, cannot attack and defends with 2 in range 1', () => {
-  assert.ok(!canMoveTier('tower'));
-  assert.ok(canMoveTier('hero'));
+  assert.deepEqual(canMoveTier('tower'), []);
+  assert.deepEqual(canMoveTier('hero'), ['land']);
   assert.equal(nextTier('tower'), null);
   assert.equal(attackOf('tower'), 0);
   assert.equal(defenseOf('tower'), 2);
@@ -132,7 +132,7 @@ test('only the tower, the base and the rebel base fence; a rebel does not', () =
   assert.equal(TIERS.rebel.fences, false);
   for (const [t, row] of Object.entries(TIERS)) assert.equal(row.fences, ['tower', 'base', 'rebelBase'].includes(t), t);
   assert.deepEqual([TIERS.rebelBase.attack, TIERS.rebelBase.defense, TIERS.rebelBase.defenseRange], [0, 2, 0], 'the rebel base is a 0/2 at range 0');
-  assert.equal(TIERS.rebelBase.canMove, false);
+  assert.deepEqual(TIERS.rebelBase.canMove, []);
 });
 
 test('merging stops at the hero', () => {

@@ -8,7 +8,7 @@
 
 import { compareHex, key, neighbors, toPixel, distance, sameHex, within } from '../core/hex.js';
 import { FACTIONS, REBELS } from './constants.js';
-import { HEX_SIZE, isOpen } from '../map/mapgen.js';
+import { HEX_SIZE, TERRAIN } from '../map/mapgen.js';
 
 /** @typedef {{owner: number, tiles: object[], bases: object[]}} Province */
 
@@ -97,9 +97,20 @@ export function baseAt(world, h) {
   return world.query('HexPos', 'Base').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
 }
 
-export function isLand(world, h) {
+/** The terrain of the tile at `h`, or null off the map. */
+export function terrainAt(world, h) {
   const tile = tileEntity(world, h);
-  return tile !== undefined && isOpen(world.get(tile, 'TileTerrain').level);
+  return tile === undefined ? null : world.get(tile, 'TileTerrain').terrain;
+}
+
+/** Whether the tile at `h` is land: where units stand, are bought and spawn. */
+export function isLand(world, h) {
+  return terrainAt(world, h) === TERRAIN.LAND;
+}
+
+/** Whether a unit that can move onto the terrains `canMove` may enter the tile at `h`. */
+export function canEnter(world, h, canMove) {
+  return canMove.includes(terrainAt(world, h));
 }
 
 export function isBase(world, h) {
@@ -200,7 +211,7 @@ export function basesPerFaction(world) {
 export function homeRegions(map) {
   const regions = new Map();
   for (const t of map.tiles) {
-    if (!isOpen(t.level)) continue;
+    if (t.terrain !== TERRAIN.LAND) continue;
     if (!regions.has(t.region)) regions.set(t.region, []);
     regions.get(t.region).push(t.hex);
   }
@@ -242,7 +253,7 @@ function distance2(a, b) {
 
 /** The land hex of `region` nearest its centre: where a base goes. */
 export function regionCentreHex(map, region) {
-  const hexes = map.tiles.filter((t) => t.region === region && isOpen(t.level)).map((t) => t.hex);
+  const hexes = map.tiles.filter((t) => t.region === region && t.terrain === TERRAIN.LAND).map((t) => t.hex);
   let x = 0;
   let y = 0;
   for (const h of hexes) {

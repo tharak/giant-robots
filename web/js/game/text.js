@@ -35,8 +35,8 @@ export function explain(e) {
       return 'that unit has already acted this turn';
     case 'NoMove':
       return "it's already there";
-    case 'Water':
-      return 'units can only enter flat land (level 0)';
+    case 'Terrain':
+      return "that unit can't move onto that terrain";
     case 'NotInProvince':
       return "that unit isn't inside a province";
     case 'OtherProvince':
@@ -64,10 +64,9 @@ export function explain(e) {
   }
 }
 
-/** A tile's level, from -1 (a depression) to 1 (elevation). */
-function levelName(world, h) {
-  const tile = territory.tileEntity(world, h);
-  return tile === undefined ? 'unknown' : `level ${world.get(tile, 'TileTerrain').level}`;
+/** A tile's terrain: water, land or forest. */
+function terrainName(world, h) {
+  return territory.terrainAt(world, h) ?? 'unknown';
 }
 
 /**
@@ -88,7 +87,7 @@ export function hexDetails(world, h) {
   const lines = [`Hex ${h.q},${h.r}`];
   if (tile === undefined) return [...lines, 'Off the map'].join('\n');
 
-  lines.push(`Terrain: ${levelName(world, h)}, ${territory.isLand(world, h) ? 'open land' : 'not open'}`);
+  lines.push(`Terrain: ${terrainName(world, h)}`);
   const owner = territory.ownerAt(world, h);
   lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}`}`);
   const holder = territory.baseOf(world, h);
@@ -119,7 +118,7 @@ export function hexDetails(world, h) {
       `Unit: ${tierName(u.tier)} (${side}${u.acted ? ', acted' : ''})`,
       `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
       `  defence ${u.defense} ${u.armor}, range ${u.defenseRange}`,
-      `  upkeep ${u.upkeep}${u.canMove ? '' : ", can't move"}`,
+      `  upkeep ${u.upkeep}${u.canMove.length > 0 ? '' : ", can't move"}`,
     );
   }
 
@@ -136,7 +135,7 @@ function tileLine(world, h) {
   const baseText = territory.isBase(world, h) ? ', base' : '';
   const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
   const base = rebelBase !== undefined ? `, rebel base with ${world.get(rebelBase, 'RebelBase').coins} coins` : '';
-  return `Hex ${h.q},${h.r}: ${levelName(world, h)}${baseText}${base}, ${ownerText}`;
+  return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}${base}, ${ownerText}`;
 }
 
 /** Your money across all provinces. */
@@ -198,7 +197,7 @@ export function panel(s) {
       lines.push(`${unitText(u.tier)} (yours)`);
       lines.push(`Attack ${u.attack}  Defense ${u.defense}  Upkeep ${u.upkeep}/turn`);
       if (world.has(u.entity, 'Base')) lines.push(`Holds ${world.get(u.entity, 'Base').coins} coins: ${baseLabel(world, u.entity)}`);
-      if (!u.canMove) lines.push("It can't move: it defends the tiles in its defence range");
+      if (u.canMove.length === 0) lines.push("It can't move: it defends the tiles in its defence range");
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       const p = territory.provinceOf(world, u.hex);
       if (p) {

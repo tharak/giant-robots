@@ -2,7 +2,7 @@
 // and two villagers. Everything else is neutral.
 
 import { compareHex, distance, within, sameHex } from '../core/hex.js';
-import { generate, LAND_LEVEL } from '../map/mapgen.js';
+import { generate, TERRAIN } from '../map/mapgen.js';
 import { starterMap, STARTER_SEED, HOMES, REBEL_PATCH } from '../map/starter.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS } from './constants.js';
 import { snapshot, spawnUnit, spawnBase, spawnRebelBase } from './rules.js';
@@ -35,7 +35,7 @@ function setUp(map, homes) {
   const world = openWorld(map.tiles, map.seed);
   homes.forEach((region, faction) => {
     for (const t of map.tiles) {
-      if (t.region === region && t.level === LAND_LEVEL) territory.setOwner(world, t.hex, faction);
+      if (t.region === region && t.terrain === TERRAIN.LAND) territory.setOwner(world, t.hex, faction);
     }
     const base = territory.regionCentreHex(map, region);
     spawnBase(world, faction, base, START_COINS);

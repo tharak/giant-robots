@@ -4,10 +4,10 @@
 
 import { fromOffset } from '../core/hex.js';
 import { COLS, ROWS } from '../sim/constants.js';
-import { LAND_LEVEL, WATER_LEVEL, FOREST_LEVEL } from './mapgen.js';
+import { TERRAIN } from './mapgen.js';
 
-/** The level each painted obstacle is. */
-const LEVEL_OF = { water: WATER_LEVEL, forest: FOREST_LEVEL };
+/** The terrain each painted obstacle is. */
+const TERRAIN_OF = { water: TERRAIN.WATER, forest: TERRAIN.FOREST };
 
 /** Region numbers. Region 0 is neutral ground; regions 1 to 3 are the faction home regions. */
 export const NEUTRAL = 0;
@@ -33,18 +33,18 @@ export function starterMap() {
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       let region = NEUTRAL;
-      let level = LAND_LEVEL;
+      let terrain = TERRAIN.LAND;
       for (const [c0, r0, c1, r1, value] of PAINT) {
         if (col < c0 || col > c1 || row < r0 || row > r1) continue;
         if (typeof value === 'number') {
           region = value;
-          level = LAND_LEVEL;
+          terrain = TERRAIN.LAND;
         } else if (region === NEUTRAL) {
-          level = LEVEL_OF[value];
+          terrain = TERRAIN_OF[value];
         }
       }
       const hex = fromOffset(col, row);
-      tiles.push({ hex, biome: 'plains', level, region });
+      tiles.push({ hex, biome: 'plains', terrain, region });
     }
   }
   return { seed: STARTER_SEED, tiles };

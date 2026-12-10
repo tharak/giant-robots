@@ -13,7 +13,7 @@ import { provinceUpkeep } from './economy.js';
 export function nextCommand(world, side) {
   const buy = buyIfAble(world, side);
   if (buy) return buy;
-  const units = snapshot(world).filter((u) => u.side === side && !u.acted && u.canMove);
+  const units = snapshot(world).filter((u) => u.side === side && !u.acted && u.canMove.length > 0);
   for (const u of units) {
     const to = bestConquest(world, u);
     if (to) return { type: 'Move', unit: u.entity, to };

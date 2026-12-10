@@ -72,7 +72,7 @@
   // The components, each with a sample value from the starter game.
   const COMPONENTS = [
     { name: 'HexPos', sample: () => sampleOf('HexPos'), reads: 'a hex, in odd-r offset' },
-    { name: 'TileTerrain', sample: () => sampleOf('TileTerrain'), reads: 'level -1, 0 or 1' },
+    { name: 'TileTerrain', sample: () => sampleOf('TileTerrain'), reads: 'terrain: water, land or forest' },
     { name: 'Owner', sample: () => sampleOf('Owner'), reads: 'faction 0, 1, 2 or null, and the base that holds it' },
     { name: 'Fenced', sample: () => sampleOf('Fenced'), reads: 'the owners whose fencing units or rebel bases defend the hex; a fence keeps out other owners only' },
     { name: 'Base', sample: () => sampleOf('Base'), reads: 'coins the base holds' },
@@ -102,7 +102,7 @@
   /** A hexagon of radius 2 (19 hexes), owned by the player, with a hero in the middle and a base on its edge, so the hexes are a province. */
   function miniWorld() {
     const hexes = within({ q: 0, r: 0 }, 2);
-    const tiles = hexes.map((h) => ({ hex: h, biome: 'plains', level: 0, region: 0 }));
+    const tiles = hexes.map((h) => ({ hex: h, biome: 'plains', terrain: 'land', region: 0 }));
     const w = openWorld(tiles, 1);
     for (const h of hexes) territory.setOwner(w, h, 0);
     spawnUnit(w, 0, { q: 0, r: 0 }, 'hero', false);

@@ -1,5 +1,5 @@
 // Builds a hex battlefield from a Voronoi world. Each hex takes the biome of the
-// Voronoi region under its centre, and the biome sets the level of the ground.
+// Voronoi region under its centre, and the biome sets the terrain of the ground.
 
 import { fromOffset, toPixel, key } from '../core/hex.js';
 import { relaxedSites, voronoiGrid, assignBiomes } from './voronoi.js';
@@ -10,34 +10,30 @@ export const HEX_SIZE = 16;
 export const REGION_COUNT = 24;
 /** Share of the map (from each edge) where edge regions count as sea. */
 const COAST = 0.1;
-/** Share of forest and swamp hexes that are patches of their level; the rest are flat land. */
+/** Share of forest and swamp hexes that are patches of forest or water; the rest are land. */
 const OBSTACLE_PERCENT = 40;
 
 /**
- * Every tile is the same kind of ground with a level of -1, 0 or 1. Only level 0 is open: no
- * unit enters a tile that is not level 0.
+ * The terrain of a tile. A unit enters only the terrains in its canMove (see sim/tier.js); every
+ * unit that moves walks on land, and nothing enters water or forest yet.
  */
-export const WATER_LEVEL = -1;
-export const FOREST_LEVEL = 1;
-export const LAND_LEVEL = 0;
-
-export const isOpen = (level) => level === LAND_LEVEL;
+export const TERRAIN = Object.freeze({ WATER: 'water', LAND: 'land', FOREST: 'forest' });
 
 /**
- * The level of a hex in `biome`. Forest and swamp are scattered through their regions as
+ * The terrain of a hex in `biome`. Forest and swamp are scattered through their regions as
  * patches; a hash decides which hexes, so the same seed always gives the same map.
  */
-export function levelOf(biome, h, seed) {
+export function terrainOf(biome, h, seed) {
   const patch = hash(seed, h) % 100 < OBSTACLE_PERCENT;
   switch (biome) {
     case 'ocean':
-      return WATER_LEVEL;
+      return TERRAIN.WATER;
     case 'plains':
-      return LAND_LEVEL;
+      return TERRAIN.LAND;
     case 'forest':
-      return patch ? FOREST_LEVEL : LAND_LEVEL;
+      return patch ? TERRAIN.FOREST : TERRAIN.LAND;
     case 'swamp':
-      return patch ? WATER_LEVEL : LAND_LEVEL;
+      return patch ? TERRAIN.WATER : TERRAIN.LAND;
     default:
       throw new Error(`unknown biome ${biome}`);
   }
@@ -55,7 +51,7 @@ function hash(seed, h) {
 
 /**
  * Generates a cols x rows battlefield (odd-r offset layout) from `seed`.
- * * Returns { seed, tiles, index } where tiles are { hex, biome, level, region }
+ * * Returns { seed, tiles, index } where tiles are { hex, biome, terrain, region }
  * in row-major order and index maps hex keys to tiles.
  */
 export function generate(seed, cols, rows) {
@@ -92,7 +88,7 @@ export function generate(seed, cols, rows) {
     const y = Math.min(Math.trunc(c.pixel.y + originY), h - 1);
     const region = grid.owner[y * w + x];
     const biome = biomes[region];
-    const tile = { hex: c.hex, biome, level: levelOf(biome, c.hex, seed), region };
+    const tile = { hex: c.hex, biome, terrain: terrainOf(biome, c.hex, seed), region };
     index.set(key(c.hex), tile);
     tiles.push(tile);
   }

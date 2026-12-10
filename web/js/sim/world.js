@@ -24,7 +24,7 @@ export function openWorld(tiles, seed) {
   world.setResource('Relations', newRelations());
   const index = new Map();
   for (const tile of tiles) {
-    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { level: tile.level }, Owner: { owner: null, base: null }, Fenced: { sides: [] } });
+    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { terrain: tile.terrain }, Owner: { owner: null, base: null }, Fenced: { sides: [] } });
     index.set(key(tile.hex), e);
   }
   world.setResource('TileIndex', index);

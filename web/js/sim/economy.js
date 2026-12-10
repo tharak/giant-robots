@@ -88,7 +88,7 @@ function rebel(world, u, events, cause) {
  */
 export function rebelsAct(world) {
   const events = [];
-  const rebels = snapshot(world).filter((u) => u.side === REBELS && u.canMove);
+  const rebels = snapshot(world).filter((u) => u.side === REBELS && u.canMove.length > 0);
   territory.markFenced(world);
   for (const r of rebels) {
     if (deposit(world, r.hex)) {
@@ -102,7 +102,7 @@ export function rebelsAct(world) {
         territory.markFenced(world);
       }
     }
-    const step = randomStep(world, r.hex);
+    const step = randomStep(world, r);
     if (step) {
       world.get(r.entity, 'HexPos').hex = step;
     } else if (territory.ownerAt(world, r.hex) !== null) {
@@ -170,15 +170,17 @@ export const fenced = territory.isFenced;
 
 /**
  * The rebel's move: one hex picked at random from its own and the six beside it. Returns the
- * picked hex when the rebel can move there (land, no unit, not fenced against rebels), or null when it stays:
+ * picked hex when the rebel can move there (a terrain in its canMove, no unit, not fenced against
+ * rebels), or null when it stays:
  * it picked its own hex, or one it can't enter.
  */
-function randomStep(world, from) {
+function randomStep(world, r) {
+  const from = r.hex;
   const options = [from, ...neighbors(from)];
   const pick = options[world.resource('Rng').range(0, options.length)];
   if (sameHex(pick, from)) return null;
   const occupied = snapshot(world).some((u) => sameHex(u.hex, pick));
-  return territory.isLand(world, pick) && !occupied && !fenced(world, pick, REBELS) ? pick : null;
+  return territory.canEnter(world, pick, r.canMove) && !occupied && !fenced(world, pick, REBELS) ? pick : null;
 }
 
 /** The province's coins are kept in its bases: the first holds the total, the rest are emptied. */
