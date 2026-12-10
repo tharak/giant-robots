@@ -169,11 +169,12 @@ export const EXAMPLES = [
     id: 'rebel-tile-no-income',
     rule: 'Income, upkeep and rebellion',
     title: 'A tile with a rebel on it earns nothing',
-    expect: 'The same province as the income example, but a rebel stands on (3,3). Income is 3, so the base goes to 13.',
+    expect:
+      'Your base on (2,3) holds (3,3), (2,2) and (4,3). A rebel stands on (4,3), two hexes from the base: the base fences only the hexes beside it, so a rebel can stand there. The tile with the rebel earns nothing, so income is 3 and the base goes to 13.',
     setup(w) {
       base(w, [2, 3], 0, 10);
-      for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
-      unit(w, REBELS, [3, 3], 'rebel');
+      for (const p of [[3, 3], [2, 2], [4, 3]]) own(w, p, 0);
+      unit(w, REBELS, [4, 3], 'rebel');
     },
     act(w) {
       economy.beginFaction(w, 0);
@@ -1003,6 +1004,13 @@ export function exampleWorld(example) {
     const k = `${u.hex.q},${u.hex.r}`;
     if (seen.has(k)) throw new Error(`${example.id}: two units on one hex (${k})`);
     seen.add(k);
+  }
+  // A rebel can't step into a fence, so a map that starts with one inside a fence shows something
+  // the rebels could not have done.
+  for (const u of units(w)) {
+    if (u.side === REBELS && u.canMove.length > 0 && territory.isFenced(w, u.hex, REBELS)) {
+      throw new Error(`${example.id}: a rebel starts inside a fence (${u.hex.q},${u.hex.r})`);
+    }
   }
   return w;
 }
