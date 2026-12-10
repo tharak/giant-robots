@@ -245,8 +245,9 @@ commands. Tests are in `web/tests/`.
 ### Data model
 
 `web/js/ecs/world.js` is a small entity-component store. Every hex is an entity
-with `HexPos`, `TileTerrain` (its `level`) and `Owner`: `owner` (0, 1, 2, or `null` for neutral)
-and `base`, the base entity that holds it (or `null`). A hex
+with `HexPos`, `TileTerrain` (its `level`), `Owner`: `owner` (0, 1, 2, or `null` for neutral)
+and `base`, the base entity that holds it (or `null`), and `Fenced` (`fenced`: whether a
+tower or rebel base stands on it or beside it). A hex
 with a rebel base has `RebelBase` (`coins`). A unit is an entity with `Side`,
 `HexPos`, `Unit` (`tier`), `Acted` and its stats as components, attached from the
 tier table by `unitComponents`: `Attack` (`value`, `range`, `type`), `Defense`
@@ -284,7 +285,9 @@ holds a hex. An owned hex outside every province keeps its owner and earns
 nothing. `assignBases` points each hex's `Owner.base` at the nearest base of its
 province (ties to the first in hex order); a cut-off hex keeps its last base while
 that base stands, and has none once it is destroyed. It runs after every command,
-at the start of each faction's turn, and after a map is set up. Nothing is cached: provinces are recomputed when asked, which is cheap
+at the start of each faction's turn, and after a map is set up. It ends with
+`markFenced`, which sets every hex's `Fenced`; `rebelsAct` also runs it before the
+rebels move and after each new rebel base. Nothing is cached: provinces are recomputed when asked, which is cheap
 at 24 by 16.
 
 ### Income, upkeep and rebellion
@@ -309,8 +312,8 @@ through the rebels in creation order, and for each one does two things.
    if it is land that isn't a base. The new rebel base starts with 0 coins. If neither
    applies, nothing happens.
 2. **Move.** `randomEmptyStep` picks a neighbouring land hex with no unit on it
-   and not `fenced`, using `Rng`, and the rebel moves there. `fenced` is exported
-   from `sim/economy.js`.
+   and not `fenced`, using `Rng`, and the rebel moves there. `fenced` (exported
+   from `sim/economy.js`) reads the hex's `Fenced` component.
 
 Then each rebel base in hex order with more than 2 coins (at least `SPAWN_COST`, 3) spawns a
 villager on the first free land neighbour that isn't a base.

@@ -99,11 +99,14 @@ function makeRebel(world, unit) {
 export function rebelsAct(world) {
   const events = [];
   const rebels = snapshot(world).filter((u) => u.side === REBELS);
+  territory.markFenced(world);
   for (const r of rebels) {
     if (deposit(world, r.hex)) {
       events.push({ type: 'Minted', hex: r.hex });
     } else if (createRebelBase(world, r.hex)) {
       events.push({ type: 'RebelBaseCreated', hex: r.hex });
+      // The new base fences its hex and the hexes beside it.
+      territory.markFenced(world);
     }
     const step = randomStep(world, r.hex);
     if (step) {
@@ -165,14 +168,8 @@ function deposit(world, h) {
   return true;
 }
 
-/**
- * A hex is fenced when it is a tower or rebel base, or beside one. Rebels can't move onto
- * a fenced hex.
- */
-export function fenced(world, h) {
-  const sources = [...snapshot(world).filter((u) => u.tier === 'tower').map((u) => u.hex), ...rebelBases(world)];
-  return sources.some((s) => sameHex(s, h) || neighbors(s).some((n) => sameHex(n, h)));
-}
+/** Whether the hex is fenced (its tile's Fenced): a tower or rebel base is on it or beside it. */
+export const fenced = territory.isFenced;
 
 /**
  * The rebel's move: one hex picked at random from its own and the six beside it. Returns the

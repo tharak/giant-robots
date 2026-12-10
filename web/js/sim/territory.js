@@ -3,6 +3,7 @@
 // so it earns nothing. The base is a unit (tier 'base') with a Base component that holds the
 // province's coins. Each tile's Owner names its faction and the base that holds it: the nearest
 // base of its province (assignBases). A cut-off tile keeps its last base until that base is gone.
+// Each tile's Fenced says whether a tower or rebel base stands on it or beside it (markFenced).
 
 import { compareHex, key, neighbors, toPixel, distance, sameHex } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
@@ -52,6 +53,29 @@ export function assignBases(world) {
     const o = world.get(tile, 'Owner');
     if (assigned.has(key(world.get(tile, 'HexPos').hex))) continue;
     if (o.owner === null || (o.base != null && !world.has(o.base, 'Base'))) o.base = null;
+  }
+  markFenced(world);
+}
+
+/** Whether the tile at `h` is fenced: a tower or rebel base stands on it or beside it. */
+export function isFenced(world, h) {
+  const tile = tileEntity(world, h);
+  return tile !== undefined && world.get(tile, 'Fenced').fenced;
+}
+
+/**
+ * Sets every tile's Fenced: a tile is fenced when a tower or rebel base stands on it or beside it.
+ * Rebels can't move onto a fenced tile.
+ */
+export function markFenced(world) {
+  const sources = [
+    ...world.query('HexPos', 'Unit').filter((id) => world.get(id, 'Unit').tier === 'tower'),
+    ...world.query('HexPos', 'RebelBase'),
+  ].map((id) => world.get(id, 'HexPos').hex);
+  const fenced = new Set();
+  for (const s of sources) for (const h of [s, ...neighbors(s)]) fenced.add(key(h));
+  for (const tile of world.query('HexPos', 'Fenced')) {
+    world.get(tile, 'Fenced').fenced = fenced.has(key(world.get(tile, 'HexPos').hex));
   }
 }
 

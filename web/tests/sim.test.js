@@ -298,6 +298,24 @@ test('a tower cut off from its province becomes a rebel base', () => {
   assert.equal(snapshot(world).length, 0);
 });
 
+test('every hex has a Fenced flag: set on and beside a tower or rebel base, clear elsewhere', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  base(world, home, 0, 5);
+  owned(world, next, 0);
+  unit(world, 0, next, 'tower');
+  territory.assignBases(world);
+  for (const tile of world.query('HexPos', 'TileTerrain')) {
+    const h = world.get(tile, 'HexPos').hex;
+    assert.equal(world.get(tile, 'Fenced').fenced, distance(h, next) <= 1, `hex ${h.q},${h.r}`);
+  }
+  const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
+  world.insert(territory.tileEntity(world, rebelBaseHex), 'RebelBase', { coins: 0 });
+  territory.markFenced(world);
+  assert.equal(territory.isFenced(world, rebelBaseHex), true, 'a rebel base fences its hex');
+  assert.equal(territory.isFenced(world, neighbors(rebelBaseHex)[0]), true, 'and the hexes beside it');
+});
+
 test('a rebel never steps onto a fenced hex', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
