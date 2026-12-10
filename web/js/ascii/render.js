@@ -102,10 +102,16 @@ export function hexElement(c, W) {
   face.style.fontSize = `${W * 0.34}px`;
   face.textContent = c.emoji;
   // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
-  // acted is dimmed. The selection marks are the reach and the rings.
+  // acted is dimmed. The selection marks are the rings, and the reach: a small hex in the middle
+  // of each hex the selected unit can go to, under the emoji, so the tile keeps its colour.
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) face.style.background = css(FACTION_COLOURS[c.owner]);
   if (c.rebel) face.style.background = css(REBEL);
-  if (c.mark === 'reach') face.style.background = css(REACH);
+  if (c.mark === 'reach') {
+    const dot = document.createElement('span');
+    dot.className = 'reach-mark';
+    dot.style.background = css(REACH);
+    face.append(dot);
+  }
   if (c.acted) face.classList.add('acted');
   hex.append(face);
   return hex;

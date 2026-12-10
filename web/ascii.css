@@ -25,6 +25,15 @@
   white-space: nowrap;
 }
 .hex.ring { background: #fbff86; }
+/* Where the selected unit can go: a small hex in the middle, under the emoji. */
+.hex > .face { isolation: isolate; }
+.hex > .face > .reach-mark {
+  position: absolute;
+  inset: 30% 30%;
+  z-index: -1;
+  opacity: .9;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
 .hex > .face.acted { filter: brightness(.6); }
 .hexmap-marks > .label {
   position: absolute;

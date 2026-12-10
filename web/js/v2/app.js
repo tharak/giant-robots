@@ -286,10 +286,11 @@ function draw() {
 
   // Where the selected unit can go, and where a held unit can be placed.
   if (myTurn() && s.selected !== null) {
+    // A small hex in the middle of each hex it can go to; the tile keeps its colour.
     for (const h of reach(s.selected)) {
-      hexPath(h, 0.86);
+      hexPath(h, 0.4);
       ctx.fillStyle = REACH;
-      ctx.globalAlpha = 0.75;
+      ctx.globalAlpha = 0.9;
       ctx.fill();
       ctx.globalAlpha = 1;
     }
