@@ -38,6 +38,10 @@
   table.combos td.took { color: #8ff8e2; }
   table.combos td.refused { color: #e83b3b; }
   table.combos td.picked { outline: 2px solid #fbff86; }
+  table.combos td small { display: block; color: #9babb2; }
+  table.combos td.differs { background: #6e2727; }
+  table.combos td.differs small { color: #fbff86; }
+  ul.differs { font: 12px ui-monospace, monospace; color: #c7dcd0; margin: 4px 0 12px; }
 </style>
 </head>
 <body>
@@ -49,6 +53,7 @@
 <aside id="legend" class="page-legend" aria-label="Legend for the maps"></aside>
 <script type="module">
   import { EXAMPLES, runExample, ATTACKERS, DEFENDERS, combination } from './js/sim/examples.js';
+  import { konkrTakes, KONKR_PAWN } from './js/sim/konkr.js';
   import { TIERS } from './js/sim/tier.js';
   import { viewSession } from './js/game/sample.js';
   import { fitScale, hexPixels } from './js/game/session.js';
@@ -127,10 +132,11 @@
   combos.id = 'combinations';
   combos.innerHTML = `<h2>Every unit against every unit</h2>
     <p class="expect">A unit takes a hex when its attack is greater than the hex's protection, the best defence that covers it. Each row is your unit, each column the unit on the hex it moves onto, with nothing else defending that hex. A cell shows whether the attack takes the hex. Pick a cell to see its map.</p>
-    <table class="combos"></table><div class="example" id="combo-pick"></div>`;
+    <p class="expect">Under each result is what Konkr does with the same pair (the Konkr pawn each unit stands for is under its name). A red cell is one where the two games differ; they are listed below the table. A dash: Konkr has no such pawn.</p>
+    <table class="combos"></table><ul class="differs"></ul><div class="example" id="combo-pick"></div>`;
   main.prepend(combos);
   const stats = (t) => `${TIERS[t].attack}/${TIERS[t].defense}`;
-  const head = (t, extra) => `<th>${t}<small>${stats(t)}${extra}</small></th>`;
+  const head = (t, extra) => `<th>${t}<small>${stats(t)}${extra}</small><small>${KONKR_PAWN[t] ?? '—'}</small></th>`;
   const table = combos.querySelector('table');
   table.innerHTML = `<tr><th>attacker ↓ defender →</th>${DEFENDERS.map((d) => head(d, ` r${TIERS[d].defenseRange}`)).join('')}</tr>`;
   const pick = combos.querySelector('#combo-pick');
@@ -140,7 +146,9 @@
     const c = combination(a, d);
     pick.innerHTML = `<h3></h3><p class="expect"></p><div class="maps"></div>`;
     pick.querySelector('h3').textContent = `${a} ${stats(a)} against ${d} ${stats(d)}`;
-    pick.querySelector('.expect').textContent = `Attack ${TIERS[a].attack} against protection ${c.protection}: ${c.took ? 'greater, so it takes the hex' : 'not greater, so it is refused'}.`;
+    const k = konkrTakes(a, d);
+    const konkr = k ? ` Konkr: ${k.took ? 'takes' : 'refused'}, ${k.why}.` : ' Konkr has no such pawn.';
+    pick.querySelector('.expect').textContent = `Attack ${TIERS[a].attack} against protection ${c.protection}: ${c.took ? 'greater, so it takes the hex' : 'not greater, so it is refused'}.${konkr}`;
     const side = document.createElement('div');
     side.className = 'side';
     side.innerHTML = `<pre class="log"></pre><pre class="hover"></pre>`;
@@ -153,19 +161,26 @@
     y.draw();
   };
   let first = null;
+  const differs = [];
   for (const a of ATTACKERS) {
     const row = table.insertRow();
     row.innerHTML = head(a, ` r${TIERS[a].attackRange}`);
     for (const d of DEFENDERS) {
       const c = combination(a, d);
       const cell = row.insertCell();
-      cell.className = c.took ? 'took' : 'refused';
-      cell.textContent = c.took ? `takes` : `refused`;
+      const k = konkrTakes(a, d);
+      const same = !k || k.took === c.took;
+      cell.className = `${c.took ? 'took' : 'refused'}${same ? '' : ' differs'}`;
+      cell.innerHTML = `${c.took ? 'takes' : 'refused'}<small>${k ? (k.took ? 'takes' : 'refused') : '—'}</small>`;
+      if (!same) differs.push(`${a} ${stats(a)} against ${d} ${stats(d)}: here ${c.took ? 'takes' : 'refused'}, Konkr ${k.took ? 'takes' : 'refused'} (${k.why})`);
       cell.title = `${a} ${stats(a)} -> ${d} ${stats(d)}: attack ${TIERS[a].attack} vs protection ${c.protection}`;
       cell.addEventListener('click', () => show(a, d, cell));
       first ??= () => show(a, d, cell);
     }
   }
+  const list = combos.querySelector('ul.differs');
+  list.innerHTML = differs.length ? '' : '<li>None: every pair gives the same result as in Konkr.</li>';
+  for (const line of differs) list.insertAdjacentHTML('beforeend', `<li></li>`), (list.lastElementChild.textContent = line);
   draws.forEach((d) => d());
   first();
   renderEmojiLegend(document.getElementById('legend'));
