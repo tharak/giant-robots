@@ -4,7 +4,7 @@
 
 import { compareHex, distance, sameHex, within, key, neighbors } from '../core/hex.js';
 import { CommandError } from './errors.js';
-import { FACTIONS, REBELS } from './constants.js';
+import { FACTIONS, REBELS, ZOMBIES } from './constants.js';
 import { priceOf, unitComponents, UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
@@ -32,6 +32,7 @@ export function snapshot(world) {
       fenced: world.get(id, 'Unit').fenced,
       canMove: world.get(id, 'Unit').canMove,
       rebelsAs: world.get(id, 'Unit').rebelsAs,
+      resistsZombies: world.get(id, 'Unit').resistsZombies,
     };
   });
 }
@@ -48,7 +49,8 @@ export function protectionAt(world, h) {
   let best = 0;
   // Every unit defends, the base included: its Defense component says how much and how far.
   for (const u of snapshot(world)) {
-    const defends = u.side === REBELS || (owner !== null && u.side === owner);
+    // Rebels and zombies own no tiles, so they defend whatever the ground.
+    const defends = u.side >= FACTIONS || (owner !== null && u.side === owner);
     if (defends && distance(u.hex, h) <= u.defenseRange) best = Math.max(best, u.defense);
   }
   return best;
@@ -109,8 +111,8 @@ export function canConquer(world, unit, to) {
 
 /**
  * Throws unless `unit` may move onto `to` now, and changes nothing. Returns what the move would be:
- * `{kind: 'move'}`, `{kind: 'merge', other, tier}` or `{kind: 'conquer'}`. `moveUnit` and the
- * player's reach both ask this, so the rules live in one place.
+ * `{kind: 'move'}`, `{kind: 'merge', other, tier}`, `{kind: 'eradicate', other}` or `{kind: 'conquer'}`.
+ * `moveUnit` and the player's reach both ask this, so the rules live in one place.
  */
 export function checkMove(world, unit, to) {
   const u = ensureActive(world, unit);
@@ -132,6 +134,11 @@ export function checkMove(world, unit, to) {
   if (other.side === u.side && other.tier === u.tier && u.mergeInto !== UnitType.NONE && other.mergeInto === u.mergeInto) {
     return { u, kind: 'merge', other, tier: u.mergeInto };
   }
+  // A pest (a rebel or a zombie) inside the province is killed by a unit whose attack beats its defence.
+  if (other.side >= FACTIONS) {
+    if (u.attack <= other.defense) throw new CommandError('Protected');
+    return { u, kind: 'eradicate', other };
+  }
   throw new CommandError('Blocked');
 }
 
@@ -147,6 +154,12 @@ export function moveUnit(world, unit, to) {
     world.despawn(unit);
     setTier(world, plan.other.entity, plan.tier);
     return [{ type: 'Merged', hex: to, tier: plan.tier }];
+  }
+  if (plan.kind === 'eradicate') {
+    // Killing a pest costs no regard: rebels and zombies hold none.
+    world.despawn(plan.other.entity);
+    setPosition(world, unit, to);
+    return [{ type: 'Defeated', hex: to }];
   }
   const fromOwner = territory.ownerAt(world, to);
   const attacker = u.side;
@@ -167,11 +180,15 @@ export function moveUnit(world, unit, to) {
       events.push({ type: 'Retreated', from: to, hex: refuge });
       continue;
     }
-    // Killing a faction's unit costs its coin price in regard. Rebels hold no regard.
-    if (other.side !== REBELS) relations.penalise(world, other.side, attacker, priceOf(other.tier));
+    // Killing a faction's unit costs its coin price in regard. Rebels and zombies hold no regard.
+    if (other.side < FACTIONS) relations.penalise(world, other.side, attacker, priceOf(other.tier));
     if (world.has(other.entity, 'Base')) {
       loot += world.get(other.entity, 'Base').coins;
       events.push({ type: 'BaseDestroyed', hex: to, coins: world.get(other.entity, 'Base').coins });
+    } else if (world.has(other.entity, 'HauntedBase')) {
+      // A haunted base keeps the coins of the base it was until someone takes it.
+      loot += world.get(other.entity, 'HauntedBase').coins;
+      events.push({ type: 'BaseDestroyed', hex: to, coins: world.get(other.entity, 'HauntedBase').coins });
     } else {
       events.push({ type: 'Defeated', hex: to });
     }
@@ -247,6 +264,13 @@ export function setTier(world, id, tier) {
 export function spawnBase(world, side, h, coins) {
   const id = spawnUnit(world, side, h, UnitType.BASE, false);
   world.insert(id, 'Base', { coins });
+  return id;
+}
+
+/** Spawns a haunted base on `h` for the zombies, holding the `coins` of the base it was. */
+export function spawnHauntedBase(world, h, coins) {
+  const id = spawnUnit(world, ZOMBIES, h, UnitType.HAUNTED_BASE, false);
+  world.insert(id, 'HauntedBase', { coins });
   return id;
 }
 

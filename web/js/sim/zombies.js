@@ -1,0 +1,193 @@
+// The zombies' turn, as Konkr plays it. Zombies are a side of their own (ZOMBIES), not a
+// faction: they hold no tiles. Once a round, after the rebels, every zombie steps onto one hex
+// beside it, and then every haunted base turns one hex beside it.
+//
+// Where a zombie may step (zombieCanEnter): land, and never onto a unit that resists zombies
+// (resistsZombies: the tower, the unique hero, the dread knight, the haunted base, the zombies, the
+// spawner, the refuge). It never crosses a fence: a step crosses one when exactly one of the two
+// hexes is fenced by a faction, or when either is and the two have different owners. A ladder
+// zombie may cross, but only onto an empty hex or a base.
+//
+// Where it steps (bestStep): the hex beside it with the best score. A base scores 30, a faction's
+// fighting unit 20, each less the zombies beside that hex; any other hex scores (10 less the
+// zombies beside it) over its distance to the nearest faction base, at least 1. An empty hex
+// farther from every base than the zombie's own scores 0, so a zombie never walks away from the
+// bases. Ties are broken at random. A hex that scores 0 is never picked.
+//
+// What happens (zombieEnter): a faction's fighting unit turns into a zombie and the zombie stays
+// where it is; a base turns into a haunted base, keeping its coins, and its hex loses its owner; any
+// other unit there (a rebel, a pest) is destroyed and the zombie moves in. A zombie never takes a
+// tile for anyone. A ladder zombie that steps becomes a zombie again.
+//
+// A zombie with nowhere to step, that is blocked by a fence on its way to a base, becomes a
+// ladder zombie. Ladder zombies act first, then zombies, nearest a base first.
+
+import { compareHex, key, neighbors, sameHex } from '../core/hex.js';
+import { FACTIONS, ZOMBIES } from './constants.js';
+import { snapshot, setTier, spawnUnit, spawnHauntedBase } from './rules.js';
+import { UnitType } from './tier.js';
+import { TERRAIN } from '../map/mapgen.js';
+import * as territory from './territory.js';
+
+const ZOMBIE_KINDS = [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE];
+
+/**
+ * Steps from every land hex to the nearest faction base, walking over land: 0 on a base. A hex
+ * that can't reach one is missing (Infinity).
+ */
+export function lootDistances(world) {
+  const dist = new Map();
+  let frontier = world
+    .query('HexPos', 'Base', 'Side')
+    .filter((id) => world.get(id, 'Side').side < FACTIONS)
+    .map((id) => world.get(id, 'HexPos').hex);
+  for (const h of frontier) dist.set(key(h), 0);
+  for (let d = 1; frontier.length > 0; d++) {
+    const next = [];
+    for (const h of frontier) {
+      for (const n of neighbors(h)) {
+        if (dist.has(key(n)) || territory.terrainAt(world, n) !== TERRAIN.LAND) continue;
+        dist.set(key(n), d);
+        next.push(n);
+      }
+    }
+    frontier = next;
+  }
+  return dist;
+}
+
+const loot = (dist, h) => dist.get(key(h)) ?? Infinity;
+
+/** Whether the hex is inside a faction's fence. */
+function walled(world, h) {
+  const tile = territory.tileEntity(world, h);
+  return tile !== undefined && world.get(tile, 'Fenced').sides.some((s) => s < FACTIONS);
+}
+
+/** Whether stepping from `from` to the hex beside it, `to`, crosses a fence. */
+export function crossesFence(world, from, to) {
+  const a = walled(world, from);
+  const b = walled(world, to);
+  return a !== b || ((a || b) && territory.ownerAt(world, from) !== territory.ownerAt(world, to));
+}
+
+const unitAt = (world, h) => snapshot(world).find((u) => sameHex(u.hex, h)) ?? null;
+
+/** A faction's fighting unit: one that moves and attacks. A zombie turns it into a zombie. */
+const isFighter = (u) => u.side < FACTIONS && u.canMove.length > 0 && u.attack > 0;
+
+/** Whether a zombie (a ladder zombie when `ladder`) on `from` may step onto `to`, the hex beside it. */
+export function zombieCanEnter(world, from, to, ladder) {
+  if (territory.terrainAt(world, to) !== TERRAIN.LAND) return false;
+  const occupant = unitAt(world, to);
+  if (occupant?.resistsZombies) return false;
+  if (!crossesFence(world, from, to)) return true;
+  return ladder && (!occupant || occupant.tier === UnitType.BASE);
+}
+
+/** The score of the step from `from` onto `to`; 0 when the zombie can't or won't step there. */
+function stepScore(world, dist, from, to, ladder, mayWalkAway) {
+  if (!zombieCanEnter(world, from, to, ladder)) return 0;
+  const occupant = unitAt(world, to);
+  const crowd = neighbors(to).filter((n) => {
+    const u = unitAt(world, n);
+    return u && ZOMBIE_KINDS.includes(u.tier);
+  }).length;
+  if (!occupant && loot(dist, to) > loot(dist, from) && !mayWalkAway) return 0;
+  if (occupant?.tier === UnitType.BASE) return 30 - crowd;
+  if (occupant && isFighter(occupant)) return 20 - crowd;
+  return Math.max(1, (10 - crowd) / loot(dist, to));
+}
+
+/** The hex beside `from` a zombie steps onto, or null. Ties go to a random one of the best. */
+export function bestStep(world, from, ladder, mayWalkAway = false) {
+  const dist = lootDistances(world);
+  const scored = neighbors(from).map((h) => ({ h, score: stepScore(world, dist, from, h, ladder, mayWalkAway) }));
+  const top = Math.max(0, ...scored.map((s) => s.score));
+  if (top === 0) return null;
+  const best = scored.filter((s) => s.score === top).map((s) => s.h);
+  return best.length === 1 ? best[0] : best[world.resource('Rng').range(0, best.length)];
+}
+
+/**
+ * What happens on `to` when a zombie reaches it from `from`: the zombie with entity `zombie`, or a
+ * new one made by a haunted base when `zombie` is null. Returns the events.
+ */
+export function zombieEnter(world, zombie, from, to) {
+  const occupant = unitAt(world, to);
+  const ladder = zombie !== null && world.get(zombie, 'Unit').tier === UnitType.LADDER_ZOMBIE;
+  const events = [];
+  if (occupant && isFighter(occupant)) {
+    world.get(occupant.entity, 'Side').side = ZOMBIES;
+    setTier(world, occupant.entity, UnitType.ZOMBIE);
+    events.push({ type: 'Zombified', hex: to, from });
+  } else if (occupant?.tier === UnitType.BASE) {
+    const coins = world.get(occupant.entity, 'Base').coins;
+    world.despawn(occupant.entity);
+    if (zombie !== null) world.despawn(zombie);
+    territory.setOwner(world, to, null);
+    spawnHauntedBase(world, to, coins);
+    territory.assignBases(world);
+    events.push({ type: 'Haunted', hex: to, from, coins });
+    return events;
+  } else {
+    if (occupant) {
+      world.despawn(occupant.entity);
+      events.push({ type: 'Overrun', hex: to });
+    }
+    if (zombie === null) {
+      spawnUnit(world, ZOMBIES, to, UnitType.ZOMBIE, false);
+      events.push({ type: 'ZombieSpawned', hex: to, from });
+    } else {
+      world.get(zombie, 'HexPos').hex = to;
+      events.push({ type: 'ZombieMoved', hex: to, from });
+    }
+  }
+  if (ladder) setTier(world, zombie, UnitType.ZOMBIE);
+  return events;
+}
+
+/** One zombie's step. */
+function zombieStep(world, id) {
+  const from = world.get(id, 'HexPos').hex;
+  const ladder = world.get(id, 'Unit').tier === UnitType.LADDER_ZOMBIE;
+  const to = bestStep(world, from, ladder);
+  if (to) return zombieEnter(world, id, from, to);
+  if (ladder) return [];
+  // Blocked: a fence stands between the zombie and a hex nearer a base, so it takes a ladder.
+  const dist = lootDistances(world);
+  if (neighbors(from).some((n) => loot(dist, n) < loot(dist, from) && crossesFence(world, from, n))) {
+    setTier(world, id, UnitType.LADDER_ZOMBIE);
+    return [{ type: 'Ladder', hex: from }];
+  }
+  return [];
+}
+
+/** The zombies' turn: ladder zombies, then zombies nearest a base first, then the haunted bases. */
+export function zombiesAct(world) {
+  const zombies = snapshot(world).filter((u) => u.side === ZOMBIES);
+  if (zombies.length === 0) return [];
+  territory.assignBases(world);
+  const events = [];
+  const dist = lootDistances(world);
+  const ladders = zombies.filter((u) => u.tier === UnitType.LADDER_ZOMBIE).map((u) => u.entity);
+  const walkers = zombies
+    .filter((u) => u.tier === UnitType.ZOMBIE)
+    .sort((a, b) => loot(dist, a.hex) - loot(dist, b.hex) || compareHex(a.hex, b.hex))
+    .map((u) => u.entity);
+  for (const id of [...ladders, ...walkers]) {
+    if (!world.has(id, 'Unit')) continue;
+    events.push(...zombieStep(world, id));
+  }
+  const haunted = world
+    .query('HexPos', 'HauntedBase')
+    .map((id) => world.get(id, 'HexPos').hex)
+    .sort(compareHex);
+  for (const h of haunted) {
+    // A haunted base may turn a hex that leads away from the bases too.
+    const to = bestStep(world, h, false, true);
+    if (to) events.push(...zombieEnter(world, null, h, to));
+  }
+  territory.assignBases(world);
+  return events;
+}

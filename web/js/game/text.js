@@ -3,7 +3,7 @@
 
 import { sameHex } from '../core/hex.js';
 import { snapshot, protectionAt } from '../sim/rules.js';
-import { FACTIONS, REBELS } from '../sim/constants.js';
+import { FACTIONS, REBELS, ZOMBIES } from '../sim/constants.js';
 import { unitNameOf, attackOf, defenseOf, ALL_TIERS } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
@@ -113,7 +113,7 @@ export function hexDetails(world, h) {
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
   for (const u of units) {
-    const side = u.side === REBELS ? 'rebel' : u.side === 0 ? 'yours' : `faction ${u.side}`;
+    const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'zombie' : u.side === 0 ? 'yours' : `faction ${u.side}`;
     lines.push(
       `Unit: ${u.unitName} (${side}${u.acted ? ', acted' : ''})`,
       `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
@@ -260,6 +260,18 @@ function eventLine(e) {
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'BaseDestroyed':
       return `A base is destroyed at ${e.hex.q},${e.hex.r}, and its ${e.coins} coins are looted`;
+    case 'Zombified':
+      return `A zombie from ${e.from.q},${e.from.r} turns the unit at ${e.hex.q},${e.hex.r} into a zombie`;
+    case 'Haunted':
+      return `Zombies take the base at ${e.hex.q},${e.hex.r}: it is a haunted base now, holding its ${e.coins} coins`;
+    case 'Overrun':
+      return `Zombies overrun ${e.hex.q},${e.hex.r}`;
+    case 'ZombieMoved':
+      return `A zombie moves to ${e.hex.q},${e.hex.r}`;
+    case 'ZombieSpawned':
+      return `A haunted base raises a zombie at ${e.hex.q},${e.hex.r}`;
+    case 'Ladder':
+      return `A zombie at ${e.hex.q},${e.hex.r} picks up a ladder`;
     case 'Retreated':
       return `A unit retreats from ${e.from.q},${e.from.r} to ${e.hex.q},${e.hex.r} inside its fence`;
     case 'Defeated':

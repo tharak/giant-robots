@@ -50,6 +50,11 @@ zooms. V shows the sample map.
 - **Acting:** each unit acts once per turn: move anywhere inside its province,
   merge with an equal unit (not heroes) to get the next tier, or conquer a tile
   next to its province.
+- **Zombies:** a side of their own, as in Konkr. Each round every zombie steps
+  toward the nearest base, turning a unit it reaches into a zombie and a base into
+  a haunted base, which raises more. They can't cross fences (a ladder zombie
+  can, once), and never enter a tower, the unique hero, the dread knight or a
+  haunted base. A unit kills a zombie or rebel inside its own province.
 - **Retreat:** a unit inside its own side's fence that loses its hex retreats
   to a free hex beside it in its province instead of dying, if there is one.
 - **Protection:** a unit or base protects the tiles beside it that belong to

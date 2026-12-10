@@ -3,7 +3,8 @@
 
 import { compareHex, distance, neighbors, sameHex } from '../core/hex.js';
 import { MAX_UNITS } from './constants.js';
-import { snapshot, canConquer } from './rules.js';
+import { snapshot, canConquer, checkMove } from './rules.js';
+import { FACTIONS } from './constants.js';
 import { CommandError } from './errors.js';
 import { upkeepOf, priceOf, UnitType } from './tier.js';
 import * as territory from './territory.js';
@@ -21,10 +22,33 @@ export function nextCommand(world, side) {
   return null;
 }
 
-/** The best tile this unit may take: bases first, then rivals, then neutral ground. */
+/** A rebel or zombie inside the unit's own province that it can kill, or null. */
+function pestToKill(world, u) {
+  const province = territory.provinceOf(world, u.hex);
+  if (!province) return null;
+  const pests = snapshot(world)
+    .filter((o) => o.side >= FACTIONS && province.tiles.some((t) => sameHex(t, o.hex)))
+    .map((o) => o.hex)
+    .sort(compareHex);
+  for (const h of pests) {
+    try {
+      checkMove(world, u.entity, h);
+      return h;
+    } catch (e) {
+      if (!(e instanceof CommandError)) throw e;
+    }
+  }
+  return null;
+}
+
+/**
+ * The best tile this unit may take: bases first, then a rebel or zombie inside its own province,
+ * then rivals, then neutral ground.
+ */
 function bestConquest(world, u) {
   const province = territory.provinceOf(world, u.hex);
   if (!province) return null;
+  const pest = pestToKill(world, u);
   const seen = new Map();
   for (const t of province.tiles) {
     for (const h of neighbors(t)) {
@@ -32,8 +56,8 @@ function bestConquest(world, u) {
     }
   }
   const candidates = [...seen.values()].sort(compareHex);
-  let best = null;
-  let bestScore = -Infinity;
+  let best = pest;
+  let bestScore = pest ? 20 : -Infinity;
   for (const h of candidates) {
     try {
       canConquer(world, u.entity, h);

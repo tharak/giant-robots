@@ -148,7 +148,10 @@
     pick.querySelector('h3').textContent = `${a} ${stats(a)} against ${d} ${stats(d)}`;
     const k = konkrTakes(a, d);
     const konkr = k ? ` Konkr: ${k.took ? 'takes' : 'refused'}, ${k.why}.` : ' Konkr has no such pawn.';
-    pick.querySelector('.expect').textContent = `Attack ${TIERS[a].attack} against protection ${c.protection}: ${c.took ? 'greater, so it takes the hex' : 'not greater, so it is refused'}.${konkr}`;
+    const here = c.zombie
+      ? `A zombie ignores attack and defence: the zombie rule ${c.took ? 'lets it in' : 'keeps it out'}.`
+      : `Attack ${TIERS[a].attack} against protection ${c.protection}: ${c.took ? 'greater, so it takes the hex' : 'not greater, so it is refused'}.`;
+    pick.querySelector('.expect').textContent = `${here}${konkr}`;
     const side = document.createElement('div');
     side.className = 'side';
     side.innerHTML = `<pre class="log"></pre><pre class="hover"></pre>`;
@@ -173,7 +176,7 @@
       cell.className = `${c.took ? 'took' : 'refused'}${same ? '' : ' differs'}`;
       cell.innerHTML = `${c.took ? 'takes' : 'refused'}<small>${k ? (k.took ? 'takes' : 'refused') : '—'}</small>`;
       if (!same) differs.push(`${a} ${stats(a)} against ${d} ${stats(d)}: here ${c.took ? 'takes' : 'refused'}, Konkr ${k.took ? 'takes' : 'refused'} (${k.why})`);
-      cell.title = `${a} ${stats(a)} -> ${d} ${stats(d)}: attack ${TIERS[a].attack} vs protection ${c.protection}`;
+      cell.title = `${a} ${stats(a)} -> ${d} ${stats(d)}: ${c.zombie ? 'the zombie rule' : `attack ${TIERS[a].attack} vs protection ${c.protection}`}`;
       cell.addEventListener('click', () => show(a, d, cell));
       first ??= () => show(a, d, cell);
     }

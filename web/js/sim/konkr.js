@@ -7,7 +7,7 @@
 //     ("might") is greater than the hex's defence. A pawn defends with its might, or its defence
 //     might when it has one (the heroes: 3).
 //   - Zombies don't conquer by might (theirs is 0). A zombie moves onto a hex unless the pawn there
-//     resists zombies (the castle, both heroes but the plain hero, the dread knight, the haunted
+//     resists zombies (the castle, the unique hero, the dread knight, the haunted
 //     town, the zombies) or can't be entered (the spawner, the refuge). It can't cross the palisade
 //     around a town or a castle; a ladder zombie can, but only onto an empty hex or a town, which
 //     turns into a haunted town. A unit a zombie reaches turns into a zombie: it is not destroyed.

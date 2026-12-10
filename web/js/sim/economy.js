@@ -9,7 +9,7 @@
 // hex from its owner, and a base with enough coins spawns another rebel.
 
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
-import { REBELS, SPAWN_COST } from './constants.js';
+import { FACTIONS, REBELS, SPAWN_COST } from './constants.js';
 import { snapshot, spawnUnit, spawnRebelBase, setTier } from './rules.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
@@ -24,12 +24,12 @@ export function provinceUpkeep(world, province, units = snapshot(world)) {
 }
 
 /**
- * The coins a province earns each turn: one for each of its tiles with no rebel on it. A province
- * with no base has nowhere to keep them, so it earns nothing.
+ * The coins a province earns each turn: one for each of its tiles with no rebel or zombie on it. A
+ * province with no base has nowhere to keep them, so it earns nothing.
  */
 export function provinceIncome(world, province, units = snapshot(world)) {
   if (!territory.hasBase(province)) return 0;
-  const rebelHexes = new Set(units.filter((u) => u.side === REBELS).map((u) => key(u.hex)));
+  const rebelHexes = new Set(units.filter((u) => u.side >= FACTIONS).map((u) => key(u.hex)));
   return province.tiles.filter((t) => !rebelHexes.has(key(t))).length;
 }
 

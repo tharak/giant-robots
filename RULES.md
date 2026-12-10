@@ -30,8 +30,8 @@ not a faction. They have no bases, no turn, and no regard.
 ## Turns and rounds
 
 - Turn order is you, rival 1, rival 2. Then the round goes up by one.
-- Rebels act once per round, after rival 2 ends its turn and before your
-  economy runs.
+- Rebels, then zombies, act once per round, after rival 2 ends its turn and
+  before your economy runs.
 - At the start of each faction's turn, in this order:
   1. Any of its units standing on a tile it doesn't hold turn rebel.
   2. Each of its provinces is settled (income, upkeep, rebellion, see below).
@@ -144,16 +144,18 @@ but they are never bought.
   refused as Terrain.
 - **rebelsAs:** the UnitType a unit becomes when it rebels: a rebel, a rebel base
   (the tower), or `NONE` (the bases and rebels never rebel).
+- **resistsZombies:** a zombie never enters the unit's hex. True for the tower,
+  the unique hero, the dread knight, the haunted base, both zombies, the spawner
+  and the refuge.
 - Every unit, the bases and the rebel included, is a row of the unit table
   (`TIERS` in `sim/tier.js`) and differs from the others only in its parameters.
 - **Konkr's units:** Konkr's other pawns are rows of the table too (`KONKR_UNITS`):
-  a unique hero (4/4, never rebels; Konkr's is a 4/3, but here its defence of 4 keeps
-  out zombies), a dread knight (3/3), a haunted base, a bunny,
-  a chest, a present, a zombie and a ladder zombie (4/0: they kill every unit but
-  the unique hero), a ghost, a grave, a spawner and a
-  refuge (the last two defend with 99: no unit takes them). Only their numbers and
-  parameters act; their Konkr behaviour (zombies spreading, loot, fleeing) has no
-  rule yet, nothing places them, and none is for sale.
+  a unique hero (4/3, never rebels, resists zombies), a dread knight (3/3), a haunted
+  base, a bunny, a chest, a present, a zombie and a ladder zombie (see Zombies), a
+  ghost, a grave, a spawner and a refuge (the last two defend with 99: no unit takes
+  them). The zombies, the ladder zombie and the haunted base play as in Konkr. The
+  others act only through their numbers and parameters: loot and fleeing have no rule
+  yet. Nothing places them on the game's maps, and none is for sale.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.
 
@@ -190,6 +192,40 @@ Each unit acts once per turn. Click a unit, then a lit hex. The unit can:
 
 Moving onto a unit that isn't a valid merge is refused.
 
+## Zombies
+
+Zombies play as in Konkr (`sim/zombies.js`). They are a side of their own, like
+the rebels: they hold no tiles, have no turn, and hold no regard. The zombie, the
+ladder zombie and the haunted base are theirs. Once a round, after the rebels:
+
+1. **Ladder zombies, then zombies,** nearest a faction base first, each step onto
+   one hex beside them.
+   - **Where it may step:** land, never onto a unit that resists zombies
+     (`resistsZombies`), and never across a fence. A step crosses a fence when
+     exactly one of the two hexes is inside a faction's fence, or when either is and
+     their owners differ. A ladder zombie may cross, but only onto an empty hex or a
+     base.
+   - **Where it steps:** the hex with the best score. A base scores 30, a
+     faction's fighting unit (one that moves and attacks) 20, each less the zombies
+     beside that hex. Any other hex scores 10 less the zombies beside it, over its
+     distance to the nearest faction base (walking over land), and at least 1. An
+     empty hex farther from every base than the zombie scores 0: a zombie never walks
+     away from the bases. Ties go to a random hex; a hex that scores 0 is never picked.
+   - **What happens:** a fighting unit turns into a zombie, and the zombie stays
+     where it is. A base turns into a haunted base that keeps its coins, and its hex
+     loses its owner; the zombie is gone into it. Anything else there (a rebel, a
+     pest) is destroyed and the zombie moves in. A zombie never takes a tile.
+   - A ladder zombie that steps becomes a zombie again. A zombie with nowhere to
+     step that has a fence between it and a hex nearer a base picks up a ladder.
+2. **Each haunted base** turns one hex beside it the same way, as if a zombie
+   stepped there from it, and it may reach away from the bases too. On an empty hex
+   it raises a new zombie.
+
+A zombie's attack and defence are not used by this rule: it turns any unit that
+doesn't resist zombies, whatever its defence. A tile with a zombie on it earns
+nothing. A zombie is a 4/0, so any unit kills it; a haunted base is a 0/1 that
+guards only its own hex, and whoever takes it loots its coins.
+
 ## Conquest and protection
 
 - **Protection** of a hex is the defence of the strongest unit of the hex's
@@ -197,6 +233,10 @@ Moving onto a unit that isn't a valid merge is refused.
   defence range of its own hex, so range 1 is the hex and its six neighbours.
   The base is a unit, so it protects its hex and the hexes beside it with its
   defence of 1. A defending unit standing on the target itself counts. Neutral hexes have no protection.
+- **Pests in your province:** a unit can move onto a rebel or a zombie standing
+  inside its own province, and kills it when its attack beats the pest's defence.
+  This costs no regard. Rebels and zombies defend whatever the ground, as they own
+  no tiles.
 - A unit can conquer only if its attack is **greater than** the protection
   of the hex. Otherwise it is refused as Protected.
 - There are no exceptions: a unit takes a hex only with attack greater than its

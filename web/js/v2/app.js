@@ -14,7 +14,7 @@ import { CommandError } from '../sim/errors.js';
 import { snapshot, checkMove, checkBuy, protectionAt } from '../sim/rules.js';
 import { provinceIncome, provinceUpkeep } from '../sim/economy.js';
 import { ALL_TIERS, UnitType, priceOf, upkeepOf, attackOf, defenseOf } from '../sim/tier.js';
-import { FACTIONS, REBELS, MAX_ROUNDS } from '../sim/constants.js';
+import { FACTIONS, REBELS, ZOMBIES, MAX_ROUNDS } from '../sim/constants.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 
@@ -26,6 +26,7 @@ const SIDE = [
   { name: 'Violet', fill: '#bfa6d8', dark: '#5e3f86' },
 ];
 const REBEL = { fill: '#b9b4a8', dark: '#4a4640' };
+const ZOMBIE = { fill: '#a9c29a', dark: '#3f5a36' };
 const TERRAIN_FILL = { [TERRAIN.WATER]: '#7fa9b8', [TERRAIN.LAND]: '#e4d6ac', [TERRAIN.FOREST]: '#9db57a' };
 const INK = '#2b2a33';
 const FENCE = '#d0782a';
@@ -331,7 +332,7 @@ function drawWaves(c) {
 }
 
 function colourOf(u) {
-  return u.side === REBELS ? REBEL : SIDE[u.side];
+  return u.side === REBELS ? REBEL : u.side === ZOMBIES ? ZOMBIE : SIDE[u.side];
 }
 
 function drawUnit(u) {
@@ -347,7 +348,7 @@ function drawUnit(u) {
   if (u.tier === UnitType.BASE) drawHouse(r, col);
   else if (u.tier === UnitType.TOWER) drawTower(r, col);
   else if (u.tier === UnitType.REBEL_BASE) drawTent(r);
-  else drawPawn(r, col, u.tier === UnitType.REBEL, dim);
+  else drawPawn(r, col, u.side >= FACTIONS, dim);
   ctx.restore();
 
   // Numbers: attack/defence under every unit, coins on bases.
@@ -376,7 +377,7 @@ function coinsOf(base) {
 }
 
 function drawPawn(r, col, rebel, dim) {
-  ctx.fillStyle = dim ? '#cfc8b8' : rebel ? REBEL.dark : col.dark;
+  ctx.fillStyle = dim ? '#cfc8b8' : col.dark;
   ctx.beginPath();
   ctx.moveTo(-r * 0.32, r * 0.28);
   ctx.quadraticCurveTo(-r * 0.3, -r * 0.1, 0, -r * 0.12);
@@ -508,7 +509,7 @@ function hexInfo(h) {
   ];
   const u = unitAt(h);
   if (u) {
-    lines.push(`unit: ${u.tier}${u.side === REBELS ? ' (rebel)' : ''}${u.acted ? ', acted' : ''}`);
+    lines.push(`unit: ${u.tier}${u.side === REBELS ? ' (rebel)' : u.side === ZOMBIES ? ' (zombie)' : ''}${u.acted ? ', acted' : ''}`);
     lines.push(`  attack ${u.attack} r${u.attackRange} · defence ${u.defense} r${u.defenseRange} · upkeep ${u.upkeep}`);
   }
   return lines.join('\n');

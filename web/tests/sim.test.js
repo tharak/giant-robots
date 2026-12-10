@@ -620,3 +620,20 @@ test('a unit inside its fence with no free hex beside it in its province is dest
   assert.ok(!events.some((e) => e.type === 'Retreated'), 'its only neighbour in the province holds the base');
   assert.ok(events.some((e) => e.type === 'Defeated'));
 });
+
+test('a game with zombies on the map is decided, and the same seed plays the same', async () => {
+  const { ZOMBIES } = await import('../js/sim/constants.js');
+  const withZombies = () => {
+    const world = skirmish(9);
+    const busy = new Set(snapshot(world).map((u) => `${u.hex.q},${u.hex.r}`));
+    const spots = [...world.resource('TileIndex').values()]
+      .map((t) => world.get(t, 'HexPos').hex)
+      .filter((h) => isLand(world, h) && territory.ownerAt(world, h) === null && !busy.has(`${h.q},${h.r}`))
+      .sort((a, b) => a.q - b.q || a.r - b.r);
+    for (const h of spots.filter((_, i) => i % 40 === 0)) spawnUnit(world, ZOMBIES, h, 'zombie', false);
+    return world;
+  };
+  const a = playOut(withZombies());
+  assert.notEqual(a.outcome, 'ongoing');
+  assert.deepEqual(playOut(withZombies()), a);
+});

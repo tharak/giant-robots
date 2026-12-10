@@ -2,8 +2,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EXAMPLES, runExample, ATTACKERS, DEFENDERS, combination } from '../js/sim/examples.js';
-import { TIERS } from '../js/sim/tier.js';
+import { EXAMPLES, runExample, ATTACKERS, DEFENDERS, ZOMBIE_ATTACKERS, combination } from '../js/sim/examples.js';
+import { TIERS, UnitType } from '../js/sim/tier.js';
+import { konkrTakes } from '../js/sim/konkr.js';
 
 for (const ex of EXAMPLES) {
   test(`${ex.rule}: ${ex.title}`, () => {
@@ -14,12 +15,29 @@ for (const ex of EXAMPLES) {
 
 // Every unit against every unit: the attacker takes the hex only when its attack beats the
 // defender's defence, the hex's only protection.
+// A zombie ignores attack and defence: it enters any hex but a zombie-resistant unit's, and never
+// crosses a faction's fence (the tower's and the base's own hex), but a ladder zombie climbs onto a base.
+const zombieTakes = (a, d) =>
+  !TIERS[d].resistsZombies && !([UnitType.TOWER, UnitType.BASE].includes(d) && !(a === UnitType.LADDER_ZOMBIE && d === UnitType.BASE));
+
 for (const a of ATTACKERS) {
   for (const d of DEFENDERS) {
     test(`${a} against ${d}`, () => {
       const c = combination(a, d);
       assert.equal(c.protection, TIERS[d].defense);
-      assert.equal(c.took, TIERS[a].attack > TIERS[d].defense);
+      assert.equal(c.took, ZOMBIE_ATTACKERS.includes(a) ? zombieTakes(a, d) : TIERS[a].attack > TIERS[d].defense);
     });
   }
 }
+
+// Every pair Konkr has gives the same result here.
+test('every unit against every unit matches Konkr', () => {
+  const differ = [];
+  for (const a of ATTACKERS) {
+    for (const d of DEFENDERS) {
+      const k = konkrTakes(a, d);
+      if (k && k.took !== combination(a, d).took) differ.push(`${a} against ${d}`);
+    }
+  }
+  assert.deepEqual(differ, []);
+});

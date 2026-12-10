@@ -10,6 +10,12 @@ export const FACTIONS = 3;
  */
 export const REBELS = 3;
 
+/**
+ * Zombies, under this side number: the zombie, the ladder zombie and the haunted base. Like the
+ * rebels they are not a faction: they hold no tiles and act once a round (sim/zombies.js).
+ */
+export const ZOMBIES = 4;
+
 /** Rounds before a game is a draw. */
 export const MAX_ROUNDS = 40;
 

@@ -4,11 +4,12 @@
 
 import { fromOffset, neighbors, sameHex } from '../core/hex.js';
 import { openWorld, applyCommand, outcome } from './world.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, protectionAt } from './rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, protectionAt } from './rules.js';
+import { zombiesAct, zombieCanEnter, zombieEnter } from './zombies.js';
 import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as economy from './economy.js';
-import { REBELS } from './constants.js';
+import { REBELS, ZOMBIES } from './constants.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { UnitType, TIERS, attackOf, defenseOf } from './tier.js';
 
@@ -116,7 +117,7 @@ export const EXAMPLES = [
   {
     id: 'province-needs-base',
     rule: 'Provinces',
-    title: 'Land with no base is not a province',
+    title: 'Land with no base is a province that earns nothing',
     expect:
       'Your base on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 coins. The three tiles on row 1 are a province with no base: cut off. They stay yours, but have no treasury, so they keep no coins and earn nothing.',
     setup(w) {
@@ -206,6 +207,128 @@ export const EXAMPLES = [
     check(w) {
       must(ownerOf(w, [3, 3]) === 1, 'the rival takes the hex');
       must(units(w).every((u) => !(u.side === 0 && u.tier === 'villager')), 'your unit should be destroyed');
+    },
+  },
+
+  // ---------------------------------------------------------------- Zombies
+  {
+    id: 'zombie-turns-unit',
+    rule: 'Zombies',
+    title: 'A zombie turns the unit it reaches into a zombie',
+    expect:
+      'The zombie on (2,3) steps to its best hex: your 1/1 on (3,3), a fighting unit, outside any fence. The 1/1 turns into a zombie and the zombie stays where it was. The tile stays yours, but a tile with a zombie on it earns nothing.',
+    setup(w) {
+      base(w, [6, 3], 0, 10);
+      for (const p of [[3, 3], [4, 3], [5, 3]]) own(w, p, 0);
+      unit(w, 0, [3, 3], 'villager');
+      unit(w, ZOMBIES, [2, 3], 'zombie');
+    },
+    act(w) {
+      zombiesAct(w);
+      return ['The zombies act.'];
+    },
+    check(w) {
+      must(unitsAt(w, [3, 3])[0]?.side === ZOMBIES, 'the 1/1 should be a zombie');
+      must(unitsAt(w, [2, 3])[0]?.tier === 'zombie', 'the zombie should stay on (2,3)');
+      must(ownerOf(w, [3, 3]) === 0, 'the tile stays yours');
+    },
+  },
+  {
+    id: 'zombie-ladder',
+    rule: 'Zombies',
+    title: 'A zombie stopped by a fence on its way to a base picks up a ladder',
+    expect:
+      'Your 0/2 on (3,3) fences the hexes around it, and resists zombies. Every hex the zombie on (2,3) could step to without crossing the fence leads away from your base, so it stays, and picks up a ladder.',
+    setup(w) {
+      base(w, [5, 3], 0, 10);
+      for (const p of [[3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [4, 4]]) own(w, p, 0);
+      unit(w, 0, [3, 3], 'tower');
+      unit(w, ZOMBIES, [2, 3], 'zombie');
+    },
+    act(w) {
+      zombiesAct(w);
+      return ['The zombies act.'];
+    },
+    check(w) {
+      must(unitsAt(w, [2, 3])[0]?.tier === 'ladderZombie', 'the zombie should be a ladder zombie on (2,3)');
+      must(unitsAt(w, [3, 3])[0]?.tier === 'tower', 'the tower resists zombies');
+    },
+  },
+  {
+    id: 'ladder-zombie-base',
+    rule: 'Zombies',
+    title: 'A ladder zombie climbs the fence of a base and haunts it',
+    expect:
+      'The base on (3,3) fences its own hex. The ladder zombie on (2,3) climbs over: the base turns into a haunted base that keeps its 10 coins, its hex loses its owner, and the ladder zombie is gone into it.',
+    setup(w) {
+      base(w, [3, 3], 1, 10);
+      own(w, [4, 3], 1);
+      unit(w, ZOMBIES, [2, 3], 'ladderZombie');
+    },
+    act(w) {
+      zombiesAct(w);
+      return ['The zombies act.'];
+    },
+    check(w) {
+      const u = unitsAt(w, [3, 3])[0];
+      must(u?.tier === 'hauntedBase', 'a haunted base should stand on (3,3)');
+      must(w.get(u.entity, 'HauntedBase').coins === 10, 'it keeps the 10 coins');
+      must(ownerOf(w, [3, 3]) === null, 'its hex has no owner');
+    },
+  },
+  {
+    id: 'haunted-base-spreads',
+    rule: 'Zombies',
+    title: 'A haunted base turns a hex beside it each round',
+    expect: 'The haunted base on (3,3) reaches for your 1/1 on (4,3), its best hex, and turns it into a zombie.',
+    setup(w) {
+      spawnHauntedBase(w, H([3, 3]), 0);
+      base(w, [7, 3], 0, 10);
+      for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 0);
+      unit(w, 0, [4, 3], 'villager');
+    },
+    act(w) {
+      zombiesAct(w);
+      return ['The zombies act.'];
+    },
+    check(w) {
+      must(unitsAt(w, [4, 3])[0]?.side === ZOMBIES, 'the 1/1 should be a zombie');
+    },
+  },
+  {
+    id: 'zombie-no-income',
+    rule: 'Zombies',
+    title: 'A tile with a zombie on it earns nothing',
+    expect: 'Your base holds 3 tiles, one with a zombie on it, so it earns 2.',
+    setup(w) {
+      base(w, [1, 3], 0, 0);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, ZOMBIES, [3, 3], 'zombie');
+    },
+    act(w) {
+      economy.beginFaction(w, 0);
+      return ['Your turn begins.', `Base coins now ${coinsOf(w, [1, 3])}`];
+    },
+    check(w) {
+      must(coinsOf(w, [1, 3]) === 2, 'the base should earn 2');
+    },
+  },
+  {
+    id: 'kill-pest-in-province',
+    rule: 'Zombies',
+    title: 'A unit kills a zombie or rebel inside its own province',
+    expect: 'Your 1/1 on (2,3) moves onto the zombie on (3,3), inside your province: its attack of 1 beats the zombie\'s defence of 0, so the zombie is destroyed. The same goes for a rebel.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [2, 3], 'villager');
+      unit(w, ZOMBIES, [3, 3], 'zombie');
+    },
+    act(w) {
+      return [move(w, [2, 3], [3, 3])];
+    },
+    check(w) {
+      must(unitsAt(w, [3, 3]).length === 1 && unitsAt(w, [3, 3])[0].side === 0, 'your unit should stand on (3,3)');
     },
   },
 
@@ -1092,25 +1215,34 @@ export const ATTACKERS = Object.values(UnitType).filter(
 /** The kinds that can stand on a hex to defend it: every unit. */
 export const DEFENDERS = Object.values(UnitType).filter((t) => t !== UnitType.NONE);
 
+/** The zombies: they don't take orders, they step by the zombie rule (sim/zombies.js). */
+export const ZOMBIE_ATTACKERS = [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE];
+
+/** The defender of `combination` standing on (3,3): a rival's on a rival tile, or the rebels' on a neutral one. */
+function placeDefender(w, defender) {
+  if (defender === UnitType.BASE) base(w, [3, 3], 1, 0);
+  else if (defender === UnitType.REBEL_BASE) rebelBase(w, [3, 3], 0);
+  else if (defender === UnitType.REBEL) unit(w, REBELS, [3, 3], defender);
+  else {
+    own(w, [3, 3], 1);
+    unit(w, 1, [3, 3], defender);
+  }
+}
+
 /**
  * Your `attacker` on (2,3), in your base's province, moves onto (3,3), where a `defender` stands:
  * a rival's on a rival tile, or the rebels' on a neutral one. Nothing else defends (3,3).
  * Returns the map before and after, the protection of (3,3), and whether the attacker took it.
  */
 export function combination(attacker, defender) {
+  if (ZOMBIE_ATTACKERS.includes(attacker)) return zombieCombination(attacker, defender);
   const ex = {
     id: `combination-${attacker}-${defender}`,
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       unit(w, 0, [2, 3], attacker);
-      if (defender === UnitType.BASE) base(w, [3, 3], 1, 0);
-      else if (defender === UnitType.REBEL_BASE) rebelBase(w, [3, 3], 0);
-      else if (defender === UnitType.REBEL) unit(w, REBELS, [3, 3], defender);
-      else {
-        own(w, [3, 3], 1);
-        unit(w, 1, [3, 3], defender);
-      }
+      placeDefender(w, defender);
     },
     act(w) {
       return [move(w, [2, 3], [3, 3])];
@@ -1121,4 +1253,30 @@ export function combination(attacker, defender) {
   const { world, log } = runExample(ex);
   const took = ownerOf(world, [3, 3]) === 0;
   return { before, world, log, protection, took };
+}
+
+/**
+ * A zombie (`attacker`) on the neutral (2,3) steps onto (3,3), where `defender` stands, if the zombie
+ * rule lets it. `took` says whether (3,3) holds a zombie or a haunted base afterwards.
+ */
+function zombieCombination(attacker, defender) {
+  const ex = {
+    id: `combination-${attacker}-${defender}`,
+    setup(w) {
+      unit(w, ZOMBIES, [2, 3], attacker);
+      placeDefender(w, defender);
+    },
+    act(w) {
+      const from = H([2, 3]);
+      const to = H([3, 3]);
+      if (!zombieCanEnter(w, from, to, attacker === UnitType.LADDER_ZOMBIE)) return [`${attacker} (2,3) -> (3,3): refused by the zombie rule`];
+      zombieEnter(w, unitIdAt(w, [2, 3]), from, to);
+      return [`${attacker} (2,3) -> (3,3): ok`];
+    },
+  };
+  const before = exampleWorld(ex);
+  const protection = protectionAt(before, H([3, 3]));
+  const { world, log } = runExample(ex);
+  const took = unitsAt(world, [3, 3]).some((u) => u.side === ZOMBIES);
+  return { before, world, log, protection, took, zombie: true };
 }
