@@ -4,6 +4,11 @@
 import { BUILD } from './build.js';
 import { ALL_TIERS } from './sim/tier.js';
 import { STARTER_SEED } from './map/starter.js';
+import { ISLANDS, islandMap } from './map/islands.js';
+import { generate } from './map/mapgen.js';
+import { COLS, ROWS } from './sim/constants.js';
+import { drawPreview } from './game/preview.js';
+import { loadCustomMap } from './game/custom-map.js';
 import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { emojiHexes } from './ascii/view.js';
@@ -35,12 +40,14 @@ const stage = el('emoji-map');
 renderEmojiLegend(el('legend'));
 renderEmojiLegend(el('ascii-legend'));
 
-/** The seed of the next map to play. */
-let seed = STARTER_SEED;
-/** 'menu', 'battle' or 'over'. */
-let screen = 'sample';
+/** The seed of the random island. */
+let seed = 1 + Math.floor(Math.random() * 1e6);
+/** 'menu', 'battle', 'over' or 'sample'. */
+let screen = 'menu';
+/** The island picked on the menu: an index into menuChoices(). */
+let picked = 0;
 /** The live game, while on the battle screen. */
-let s = newSession(seed);
+let s = newSession(STARTER_SEED, ISLANDS[0]);
 let last = performance.now();
 
 const DIGIT_TIERS = { Digit1: ALL_TIERS[0], Digit2: ALL_TIERS[1], Digit3: ALL_TIERS[2], Digit4: ALL_TIERS[3], Digit5: ALL_TIERS[4] };
@@ -55,17 +62,66 @@ function setScreen(next) {
 
 function menuText() {
   return (
-    'DOMINION ISLES\n\n' +
-    'Take every rival base. You lose if you lose all of yours.\n\n' +
-    'Each turn every province earns a coin per tile and pays its units.\n' +
-    "Units that can't be paid rebel. Each unit has an attack and a defence.\n" +
-    'Two equal units merge into the next step up.\n\n' +
-    `Map seed ${seed}   R new map\n\nPress Enter to start.`
+    'Take every rival base. You lose if you lose all of yours.\n' +
+    'Each turn every province earns a coin per tile and pays its units; units that cannot be paid rebel.\n' +
+    'Each unit has an attack and a defence, and two equal units merge into the next step up.'
   );
+}
+
+/**
+ * What the menu offers: every island, then the map made in the editor if there is one, then a
+ * random island. Each is { name, blurb, island } or { name, blurb, seed }.
+ */
+function menuChoices() {
+  const choices = ISLANDS.map((island) => ({ name: island.name, blurb: island.blurb, island }));
+  const custom = loadCustomMap();
+  if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you made in the editor.', island: custom });
+  choices.push({ name: 'Random island', blurb: `A new island grown from seed ${seed}. Press R for another.`, seed });
+  return choices;
+}
+
+/** The map a choice plays on, for its picture. */
+function choiceMap(choice) {
+  if (choice.island) return islandMap(choice.island);
+  const map = generate(choice.seed, COLS, ROWS);
+  return { tiles: map.tiles.map((t) => ({ ...t, region: 0 })), extras: [] };
 }
 
 function showMenu() {
   el('menu-text').textContent = menuText();
+  const choices = menuChoices();
+  picked = Math.min(picked, choices.length - 1);
+  const list = el('islands');
+  list.replaceChildren(
+    ...choices.map((choice, i) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `island${i === picked ? ' picked' : ''}`;
+      card.setAttribute('role', 'option');
+      card.setAttribute('aria-selected', String(i === picked));
+      const canvas = document.createElement('canvas');
+      const title = document.createElement('h2');
+      title.textContent = choice.name;
+      const blurb = document.createElement('p');
+      blurb.textContent = choice.blurb;
+      card.append(canvas, title, blurb);
+      card.addEventListener('click', () => {
+        picked = i;
+        startBattle();
+      });
+      return card;
+    }),
+  );
+  // The pictures are drawn once the cards have their size.
+  requestAnimationFrame(() => {
+    [...list.children].forEach((card, i) => drawPreview(card.querySelector('canvas'), choiceMap(choices[i])));
+  });
+}
+
+function movePick(step) {
+  const n = menuChoices().length;
+  picked = (picked + step + n) % n;
+  showMenu();
 }
 
 function overText() {
@@ -74,7 +130,7 @@ function overText() {
     lost: 'Defeat: you have lost every base.',
     draw: 'Draw: neither side finished the job.',
   }[s.outcome] ?? 'Draw: neither side finished the job.';
-  return `${headline}\n\nPress Enter for a new map.`;
+  return `${headline}\n\nPress Enter to pick an island.`;
 }
 
 function showOver() {
@@ -83,7 +139,8 @@ function showOver() {
 }
 
 function startBattle() {
-  s = newSession(seed);
+  const choice = menuChoices()[picked];
+  s = choice.island ? newSession(STARTER_SEED, choice.island) : newSession(choice.seed);
   setScreen('battle');
 }
 
@@ -254,18 +311,23 @@ window.addEventListener('keydown', (event) => {
   }
   if (screen === 'menu') {
     if (event.code === 'KeyR') {
-      seed += 1;
+      seed = 1 + Math.floor(Math.random() * 1e6);
+      picked = menuChoices().length - 1;
       showMenu();
+    } else if (event.code === 'ArrowRight' || event.code === 'ArrowDown') {
+      event.preventDefault();
+      movePick(1);
+    } else if (event.code === 'ArrowLeft' || event.code === 'ArrowUp') {
+      event.preventDefault();
+      movePick(-1);
     } else if (event.code === 'Enter') {
+      event.preventDefault();
       startBattle();
     }
     return;
   }
   if (screen === 'over') {
-    if (event.code === 'Enter') {
-      seed += 1;
-      setScreen('menu');
-    }
+    if (event.code === 'Enter') setScreen('menu');
     return;
   }
   // Zoom works at any time.
@@ -286,9 +348,18 @@ el('restart').addEventListener('click', () => {
   if (screen === 'battle') restart(s);
 });
 
+el('to-menu').addEventListener('click', () => setScreen('menu'));
+
 window.addEventListener('resize', () => {
   if (s) s.dirty = true;
 });
 
-setScreen('sample');
+// The editor's Play button opens the game at #custom, straight onto the map it made.
+if (location.hash === '#custom' && loadCustomMap()) {
+  // The editor's map comes right after the islands.
+  picked = ISLANDS.length;
+  startBattle();
+} else {
+  setScreen('menu');
+}
 requestAnimationFrame(frame);

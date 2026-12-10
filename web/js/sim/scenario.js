@@ -4,8 +4,9 @@
 import { compareHex, distance, within, sameHex } from '../core/hex.js';
 import { generate, TERRAIN } from '../map/mapgen.js';
 import { starterMap, STARTER_SEED, HOMES, REBEL_PATCH } from '../map/starter.js';
-import { COLS, ROWS, START_COINS, START_UNITS, REBELS } from './constants.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase } from './rules.js';
+import { islandMap } from '../map/islands.js';
+import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES } from './constants.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase } from './rules.js';
 import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
@@ -19,6 +20,29 @@ export function skirmish(seed) {
   if (seed === STARTER_SEED) return starter();
   const map = generate(seed, COLS, ROWS);
   return setUp(map, territory.homeRegions(map));
+}
+
+/**
+ * A fresh game on `island` (an entry of ISLANDS, or a map made in the editor in the same shape),
+ * with turn 1 of the player begun. Home regions 1 to 3 go to you and the two rivals.
+ */
+export function islandGame(island) {
+  if (island.starter) return starter();
+  const map = islandMap(island);
+  const world = setUp(map, HOMES);
+  for (const { hex, kind } of map.extras) {
+    if (kind === 'rebel') spawnUnit(world, REBELS, hex, UnitType.REBEL, false);
+    else if (kind === 'rebelBase') spawnRebelBase(world, hex, 0);
+    else if (kind === 'hauntedBase') spawnHauntedBase(world, hex, 0);
+    else spawnUnit(world, ZOMBIES, hex, kind, false);
+  }
+  territory.assignBases(world);
+  return world;
+}
+
+/** A fresh game: on `island` when it is given, else on the map of `seed` (see skirmish). */
+export function startWorld(seed, island = null) {
+  return island ? islandGame(island) : skirmish(seed);
 }
 
 /** The fixed starter map, with a small rebel patch on neutral ground. */

@@ -3,7 +3,7 @@
 // functions here. Nothing in this file touches the page.
 
 import { applyCommand, outcome } from '../sim/world.js';
-import { skirmish } from '../sim/scenario.js';
+import { startWorld } from '../sim/scenario.js';
 import { nextCommand } from '../sim/ai.js';
 import { CommandError } from '../sim/errors.js';
 import { priceOf } from '../sim/tier.js';
@@ -16,11 +16,12 @@ import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 /** Milliseconds between rival actions, so the player can follow them. */
 export const AI_STEP_MS = 350;
 
-/** A new game on `seed`. */
-export function newSession(seed) {
-  const world = skirmish(seed);
+/** A new game on `island` when it is given (see sim/scenario.js islandGame), else on the map of `seed`. */
+export function newSession(seed, island = null) {
+  const world = startWorld(seed, island);
   return {
     seed,
+    island,
     world,
     selected: null,
     placing: null,
@@ -119,7 +120,7 @@ export function undoLast(s) {
   }
   const undone = s.history[idx].text;
   s.history.length = idx;
-  s.world = rebuild(s.seed, s.history);
+  s.world = rebuild(s, s.history);
   s.selected = null;
   s.placing = null;
   s.message = `Undone: ${undone}`;
@@ -131,9 +132,9 @@ function lastIndex(list, pred) {
   return -1;
 }
 
-/** The game as it stands after `history`, rebuilt from the seed. */
-function rebuild(seed, history) {
-  const world = skirmish(seed);
+/** The game as it stands after `history`, rebuilt from the session's start. */
+function rebuild(s, history) {
+  const world = startWorld(s.seed, s.island);
   // Every command in the record was legal when it ran, and the rebuild starts from the same world.
   for (const r of history) {
     try {
@@ -159,7 +160,7 @@ export function startReplay(s) {
     s.dirty = true;
     return;
   }
-  const start = rebuild(s.seed, s.history.slice(0, end + 1));
+  const start = rebuild(s, s.history.slice(0, end + 1));
   s.replay = { live: s.world, queue };
   s.world = start;
   s.selected = null;
@@ -259,7 +260,7 @@ export function clearSelection(s) {
 
 /** Starts the same map again from its seed. */
 export function restart(s) {
-  s.world = skirmish(s.seed);
+  s.world = startWorld(s.seed, s.island);
   s.history = [];
   s.replay = null;
   s.placing = null;

@@ -95,6 +95,15 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `geometry.js` the zoom range, `colours.js` the palette.
+- `web/js/map/islands.js`: the islands the game's menu offers, each drawn as rows of text
+  (`~` water, `.` land, `^` forest, `1` `2` `3` home regions, `r` `R` rebels, `z` `l` `h` zombies;
+  the top line is the top of the map). `islandMap` reads them, `mapRows` writes any map back as
+  text, `islandProblems` says why a map can't be played. `sim/scenario.js` `islandGame` starts a
+  game on one.
+- `web/editor.html`, `web/js/editor.js`: the map editor. Paint hexes, start from any island,
+  export the map as a JSON file (`{ name, blurb, rows }`) or import one, and play it. The last
+  playable map is kept in the browser (`js/game/custom-map.js`) and shows on the island menu.
+- `web/js/game/preview.js`: the small map pictures of the menu cards and the editor.
 - `web/game2.html`, `web/js/v2/app.js`: a second UI on the same simulation, drawn on a canvas.
   It imports only `sim/`, `core/` and `map/`, to check that the rules stand apart from the page.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
