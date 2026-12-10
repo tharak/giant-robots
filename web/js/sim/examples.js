@@ -410,10 +410,12 @@ export const EXAMPLES = [
     id: 'fenced-by-tower',
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A rebel cannot step onto a hex beside a tower',
-    expect: 'The rebel on (4,3) picks (5,3). A tower on (6,3) fences (5,3), so the rebel stays put.',
+    expect: 'The rebel on (4,3) picks (5,3). Your tower on (6,3) defends (5,3), which is yours, so it fences it and the rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'villager');
+      own(w, [5, 3], 0);
+      own(w, [6, 3], 0);
       unit(w, 0, [6, 3], 'tower');
     },
     act(w) {
@@ -430,10 +432,11 @@ export const EXAMPLES = [
     id: 'fenced-by-base',
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A rebel cannot step onto a hex beside a base',
-    expect: 'As the tower example, but your base on (6,3) defends (5,3) at range 1, so it fences it. The rebel stays put.',
+    expect: 'As the tower example, but your base on (6,3) defends (5,3), which is yours, at range 1, so it fences it. The rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'villager');
+      own(w, [5, 3], 0);
       base(w, [6, 3], 0, 10);
     },
     act(w) {
@@ -444,6 +447,26 @@ export const EXAMPLES = [
     check(w) {
       must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
       must(unitsAt(w, [5, 3]).length === 0, '(5,3) should stay empty');
+    },
+  },
+  {
+    id: 'fence-only-owned',
+    rule: 'Rebels, 2. Move (fenced)',
+    title: 'A fence stands only on its owner\'s hexes',
+    expect: 'As the tower example, but (5,3) is neutral. The tower defends it, but a fence stands only on hexes its owner holds, so (5,3) is not fenced and the rebel moves there.',
+    setup(w) {
+      rebelBase(w, [0, 6], 0);
+      unit(w, REBELS, [4, 3], 'villager');
+      own(w, [6, 3], 0);
+      unit(w, 0, [6, 3], 'tower');
+    },
+    act(w) {
+      rebelPicks(w, [[4, 3], [5, 3]]);
+      economy.rebelsAct(w);
+      return ['Round over.'];
+    },
+    check(w) {
+      must(unitsAt(w, [5, 3])[0]?.side === REBELS, 'the rebel should move to (5,3)');
     },
   },
   {

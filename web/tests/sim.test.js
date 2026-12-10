@@ -308,7 +308,8 @@ test('every hex lists the sides that fence it: a fencing unit or rebel base fenc
   for (const tile of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(tile, 'HexPos').hex;
     // The tower and the base both defend at range 1, so each fences its hex and the six beside it.
-    const inside = distance(h, next) <= 1 || distance(h, home) <= 1;
+    // Only the hexes the faction owns: a fence stands only on its owner's hexes.
+    const inside = (distance(h, next) <= 1 || distance(h, home) <= 1) && territory.ownerAt(world, h) === 0;
     assert.deepEqual(world.get(tile, 'Fenced').sides, inside ? [0] : [], `hex ${h.q},${h.r}`);
   }
   const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));

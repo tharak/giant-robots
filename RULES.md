@@ -85,9 +85,11 @@ Each round, rebels act in this order:
    spawns at most once per round.
 
 A hex is **fenced** when a unit that fences defends it: every unit has a `fences` flag,
-and a unit that fences fences every hex within its defence range. The tower and the base
-fence (range 1: their hex and the six beside it); a rebel base fences too, but its range
-is 0, so only its own hex. A fence belongs to its unit's owner and keeps out only
+and a unit that fences fences every hex within its defence range that its owner holds. A
+fence stands only on owned hexes: a neutral or rival hex beside a tower is not fenced.
+The tower and the base fence (range 1: their hex and the six beside it, where those are
+theirs); a rebel base fences too, but its range is 0, so only its own hex. The rebels
+own no hexes, so the hex under a rebel base counts as theirs. A fence belongs to its unit's owner and keeps out only
 other owners: allied units, those with the same owner, are never fenced out. So a
 rebel base never traps rebels, but a tower or base fences rebels out.
 Rebels can't move onto a hex fenced by another owner, but one may already stand on it.
