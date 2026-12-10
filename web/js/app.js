@@ -26,6 +26,7 @@ import {
   buyTier,
   placeAt,
   click,
+  hoverAt,
   clearSelection,
   undoLast,
   startReplay,
@@ -262,12 +263,14 @@ function hoverHex(h) {
       s.hover = null;
       s.dirty = true;
     }
+    hoverAt(s, null);
     return;
   }
   if (!s.hover || !sameHex(s.hover, h)) {
     s.hover = h;
     s.heldAt = h;
     s.dirty = true;
+    hoverAt(s, h);
   }
 }
 

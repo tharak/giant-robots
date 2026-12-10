@@ -4,6 +4,7 @@
 
 import { compareHex, sameHex, key, within } from '../core/hex.js';
 import { snapshot, checkMove, checkBuy } from '../sim/rules.js';
+import { TIERS } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
 
 /** The unit standing on `h`, if any. */
@@ -16,17 +17,42 @@ export function bestTreasury(world) {
   return Math.max(0, ...territory.provinces(world, 0).map((p) => territory.coinsIn(world, p.bases)));
 }
 
-/** Whether you could buy a unit of `tier` at the base of the province holding `h` and place it there. */
-export function canPlace(world, h, tier) {
-  const province = territory.provinceOf(world, h);
-  if (!territory.hasBase(province) || province.owner !== 0) return false;
-  return allowed(() => checkBuy(world, 0, province.bases[0], tier, h));
+/** Your provinces that have a base, in the order their first bases come. */
+function yourProvinces(world) {
+  return territory
+    .provinces(world, 0)
+    .filter(territory.hasBase)
+    .sort((a, b) => compareHex(a.bases[0], b.bases[0]));
 }
 
-/** Every tile in your provinces that a unit of `tier` can be placed on. */
+/**
+ * The base that would pay for a unit of `tier` placed on `h`: the first base of the first of your
+ * provinces that may place it there (on its own tiles, or on a neutral hex in the unit's reach), or
+ * null when none may.
+ */
+export function placementBase(world, h, tier) {
+  for (const p of yourProvinces(world)) {
+    if (allowed(() => checkBuy(world, 0, p.bases[0], tier, h))) return p.bases[0];
+  }
+  return null;
+}
+
+/** Whether you could buy a unit of `tier` and place it on `h`. */
+export function canPlace(world, h, tier) {
+  return placementBase(world, h, tier) !== null;
+}
+
+/**
+ * Every hex a unit of `tier` can be placed on: tiles of your provinces, and neutral hexes within the
+ * unit's reach of them, which it conquers.
+ */
 export function placementSpots(world, tier) {
-  const tiles = territory.provinces(world, 0).filter(territory.hasBase).flatMap((p) => p.tiles);
-  return tiles.filter((h) => canPlace(world, h, tier));
+  const reach = Math.max(1, TIERS[tier].attackRange);
+  const candidates = new Map();
+  for (const p of yourProvinces(world)) {
+    for (const t of p.tiles) for (const h of within(t, reach)) candidates.set(key(h), h);
+  }
+  return [...candidates.values()].sort(compareHex).filter((h) => canPlace(world, h, tier));
 }
 
 /**

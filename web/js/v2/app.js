@@ -13,7 +13,7 @@ import { nextCommand } from '../sim/ai.js';
 import { CommandError } from '../sim/errors.js';
 import { snapshot, checkMove, checkBuy, protectionAt } from '../sim/rules.js';
 import { provinceIncome, provinceUpkeep } from '../sim/economy.js';
-import { ALL_TIERS, UnitType, priceOf, upkeepOf, attackOf, defenseOf } from '../sim/tier.js';
+import { ALL_TIERS, TIERS, UnitType, priceOf, upkeepOf, attackOf, defenseOf } from '../sim/tier.js';
 import { FACTIONS, REBELS, ZOMBIES, MAX_ROUNDS } from '../sim/constants.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
@@ -66,12 +66,22 @@ function reach(unit) {
   return [...seen.values()].filter((h) => allowed(() => checkMove(s.world, unit, h)));
 }
 
-function placeable(tier) {
-  const spots = [];
+/** Where a bought `tier` can go, each with the base that pays: province tiles, and neutral hexes in reach. */
+function placements(tier) {
+  const found = new Map();
+  const reachOf = Math.max(1, TIERS[tier].attackRange);
   for (const p of territory.provinces(s.world, 0).filter(territory.hasBase)) {
-    for (const h of p.tiles) if (allowed(() => checkBuy(s.world, 0, p.bases[0], tier, h))) spots.push(h);
+    for (const t of p.tiles) {
+      for (const h of within(t, reachOf)) {
+        if (!found.has(key(h)) && allowed(() => checkBuy(s.world, 0, p.bases[0], tier, h))) found.set(key(h), { hex: h, base: p.bases[0] });
+      }
+    }
   }
-  return spots;
+  return [...found.values()];
+}
+
+function placeable(tier) {
+  return placements(tier).map((p) => p.hex);
 }
 
 // ---- Rewritten from game/session.js: the command record, undo and the AI's turn. ----
@@ -121,9 +131,9 @@ function aiStep() {
 function onClick(h) {
   if (!myTurn() || !h) return;
   if (s.placing) {
-    const province = territory.provinceOf(s.world, h);
-    if (territory.hasBase(province) && province.owner === 0 && placeable(s.placing).some((p) => sameHex(p, h))) {
-      act({ type: 'Buy', base: province.bases[0], tier: s.placing, at: h });
+    const spot = placements(s.placing).find((p) => sameHex(p.hex, h));
+    if (spot) {
+      act({ type: 'Buy', base: spot.base, tier: s.placing, at: h });
       s.placing = null;
     } else s.message = 'Place it on a ringed tile.';
     return;

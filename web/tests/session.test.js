@@ -10,6 +10,7 @@ import {
   placeAt,
   act,
   click,
+  hoverAt,
   endTurn,
   undoLast,
   aiStep,
@@ -127,4 +128,45 @@ test('a refused command reports why, and records nothing', () => {
   assert.equal(ok, false);
   assert.match(s.message, /Can't do that: that unit is gone/);
   assert.equal(s.history.length, 0);
+});
+
+test('a bought unit can be placed on a neutral hex next to your province, and takes it', () => {
+  const s = newSession(1);
+  const province = territory.provinces(s.world, 0)[0];
+  const spots = placementSpots(s.world, 'villager');
+  const outside = spots.find((h) => territory.ownerAt(s.world, h) === null);
+  assert.ok(outside, 'a neutral hex next to the province is ringed');
+  assert.ok(!spots.some((h) => territory.ownerAt(s.world, h) > 0), 'no rival hex is ringed');
+  buyTier(s, 'villager');
+  placeAt(s, outside);
+  assert.equal(s.history.length, 1);
+  assert.equal(territory.ownerAt(s.world, outside), 0, 'the hex is yours');
+  const u = snapshot(s.world).find((x) => x.hex.q === outside.q && x.hex.r === outside.r);
+  assert.equal(u.tier, 'villager');
+  assert.equal(u.acted, true, 'it has used its action');
+  assert.ok(province.tiles.length < territory.provinces(s.world, 0)[0].tiles.length);
+});
+
+test('hovering a neutral hex selects your weakest unit that can take it, and leaving lets it go', () => {
+  const s = newSession(1);
+  const units = snapshot(s.world).filter((u) => u.side === 0 && u.attack > 0);
+  // A neutral hex one of your units can take.
+  const target = units
+    .flatMap((u) => reachTargets(s.world, u.entity))
+    .find((h) => territory.ownerAt(s.world, h) === null);
+  assert.ok(target);
+  hoverAt(s, target);
+  const takers = units.filter((u) => reachTargets(s.world, u.entity).some((t) => t.q === target.q && t.r === target.r));
+  const weakest = Math.min(...takers.map((u) => u.attack));
+  const picked = snapshot(s.world).find((u) => u.entity === s.selected);
+  assert.equal(picked.attack, weakest);
+  assert.equal(s.autoSelected, true);
+  // Off to one of your own tiles: the hover selection is let go.
+  hoverAt(s, territory.provinces(s.world, 0)[0].bases[0]);
+  assert.equal(s.selected, null);
+  // A unit you clicked stays selected whatever you hover.
+  click(s, takers[0].hex);
+  hoverAt(s, target);
+  assert.equal(s.selected, takers[0].entity);
+  assert.equal(s.autoSelected, false);
 });

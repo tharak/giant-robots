@@ -172,11 +172,15 @@ Rules for buying:
   bases in order.
 - Place it on a free land hex in that base's province. You can't place on a
   base or on a rival's unit.
+- Or place a unit (not a tower) on a neutral hex within its attack range of the
+  province. It conquers the hex as a move would: its attack must beat the hex's
+  defence (a rebel or rebel base on or beside it), and the hex becomes yours. It
+  has then used its action for the round. Rivals' hexes can't be bought onto.
 - If you place it on your own unit of the same tier, the two merge into the
   next tier, and you pay the price of the bought unit. A villager placed on a
   villager makes a pikeman. Towers and heroes have no next tier, so they can't
   merge.
-- A bought unit can act in the round it is bought.
+- A bought unit placed in the province can act in the round it is bought.
 
 ## Acting
 
@@ -191,6 +195,10 @@ Each unit acts once per turn. Click a unit, then a lit hex. The unit can:
   province, if protection allows it (see Conquest).
 
 Moving onto a unit that isn't a valid merge is refused.
+
+A shortcut for taking neutral land: hover a neutral hex, and your unit with the
+lowest attack that can take it this turn is selected, so one click sends it
+there. A unit you clicked yourself stays selected whatever you hover.
 
 ## Zombies
 

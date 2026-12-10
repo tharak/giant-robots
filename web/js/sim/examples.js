@@ -1105,10 +1105,48 @@ export const EXAMPLES = [
     },
   },
   {
+    id: 'buy-onto-neutral',
+    rule: 'Buying',
+    title: 'A bought unit can be placed on a neutral hex in its reach, and takes it',
+    expect: 'The province is (1,3) and (2,3). The neutral hex (3,3) is next to it, so a 1/1 bought there conquers it: (3,3) becomes yours, and the 1/1 has used its action.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      own(w, [2, 3], 0);
+    },
+    act(w) {
+      return [buy(w, [1, 3], UnitType.VILLAGER, [3, 3])];
+    },
+    check(w) {
+      const u = unitsAt(w, [3, 3])[0];
+      must(u?.tier === 'villager', 'a villager should appear on (3,3)');
+      must(u?.acted, 'it should have used its action');
+      must(ownerOf(w, [3, 3]) === 0, '(3,3) should be yours');
+      must(coinsOf(w, [1, 3]) === 0, 'the base should pay 10');
+    },
+  },
+  {
+    id: 'buy-onto-guarded-neutral',
+    rule: 'Buying',
+    title: 'A bought unit placed outside must beat the hex\'s defence',
+    expect: 'A 1/1 is placed on the neutral hex (3,3), where a rebel base (defence 1) stands. 1 does not beat 1, so the buy is refused as Protected.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      own(w, [2, 3], 0);
+      rebelBase(w, [3, 3], 0);
+    },
+    act(w) {
+      return [buy(w, [1, 3], UnitType.VILLAGER, [3, 3])];
+    },
+    check(w) {
+      must(unitsAt(w, [3, 3])[0]?.tier === 'rebelBase', 'the rebel base should stay');
+      must(coinsOf(w, [1, 3]) === 10, 'the coins should be untouched');
+    },
+  },
+  {
     id: 'buy-outside-province',
     rule: 'Buying',
-    title: 'A unit cannot be bought outside the base\'s province',
-    expect: 'The hex (4,3) is neutral and outside the base\'s province, so the buy is refused as Occupied.',
+    title: 'A unit cannot be bought out of its reach of the province',
+    expect: 'The neutral hex (4,3) is two hexes from the province and a 1/1 reaches one, so the buy is refused as TooFar.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);

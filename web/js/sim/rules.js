@@ -5,7 +5,7 @@
 import { compareHex, distance, sameHex, within, key, neighbors } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS, ZOMBIES } from './constants.js';
-import { priceOf, unitComponents, UnitType } from './tier.js';
+import { priceOf, unitComponents, UnitType, TIERS } from './tier.js';
 import * as territory from './territory.js';
 import * as relations from './relations.js';
 
@@ -97,8 +97,15 @@ function ensureActive(world, unit) {
  */
 export function canConquer(world, unit, to) {
   const u = info(world, unit);
+  conquestCheck(world, u, territory.provinceOf(world, u.hex), to);
+}
+
+/**
+ * Throws unless a unit with the stats of `u` (side, attack, attackRange, attackType, canMove),
+ * acting from `province`, may conquer `to`. A move and a buy placed outside the province both ask it.
+ */
+function conquestCheck(world, u, province, to) {
   if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
-  const province = territory.provinceOf(world, u.hex);
   if (!territory.hasBase(province)) throw new CommandError('NotInProvince');
   // Your own tiles can be taken back only when they are cut off: in a province with no base.
   if (territory.ownerAt(world, to) === u.side && !territory.isCutOff(world, to)) throw new CommandError('NoMove');
@@ -163,6 +170,15 @@ export function moveUnit(world, unit, to) {
     setPosition(world, unit, to);
     return [{ type: 'Defeated', hex: to }];
   }
+  return takeHex(world, unit, to);
+}
+
+/**
+ * `unit` conquers `to`: the units there retreat or are destroyed, a base's coins are looted, and the
+ * hex becomes its side's. A move and a buy placed outside the province both end here.
+ */
+function takeHex(world, unit, to) {
+  const u = info(world, unit);
   const fromOwner = territory.ownerAt(world, to);
   const attacker = u.side;
   // Taking a faction's tile costs its regard for the attacker: one coin, plus its base's treasury.
@@ -309,7 +325,16 @@ export function checkBuy(world, side, base, tier, at) {
   const have = territory.coinsIn(world, province.bases);
   if (have < priceOf(tier)) throw new CommandError('Cannot', { need: priceOf(tier), have });
   const inProvince = province.tiles.some((t) => sameHex(t, at));
-  if (!inProvince || !territory.isLand(world, at)) throw new CommandError('Occupied');
+  if (!inProvince) {
+    // A unit that can move may be placed on a neutral hex within its reach of the province: it
+    // conquers the hex as a move would, and has used its action.
+    if (territory.ownerAt(world, at) !== null) throw new CommandError('Occupied');
+    const stats = TIERS[tier];
+    if (stats.canMove.length === 0 || stats.attack === 0) throw new CommandError('Occupied');
+    conquestCheck(world, { ...stats, side }, province, at);
+    return { province, mergeInto: null, conquer: true };
+  }
+  if (!territory.isLand(world, at)) throw new CommandError('Occupied');
   const occupant = snapshot(world).find((u) => sameHex(u.hex, at));
   if (!occupant) return { province, mergeInto: null };
   // Placed on your own unit of the same tier: the two merge into the next tier.
@@ -319,11 +344,20 @@ export function checkBuy(world, side, base, tier, at) {
   throw new CommandError('Occupied');
 }
 
-/** Buys a unit of `tier` at the base on `base`, placed on a free tile of its province. */
+/**
+ * Buys a unit of `tier` at the base on `base`, placed on a free tile of its province, or on a
+ * neutral hex in its reach, which it conquers.
+ */
 export function buy(world, base, tier, at) {
   const side = world.resource('Turn').side;
   const plan = checkBuy(world, side, base, tier, at);
   spend(world, plan.province.bases, priceOf(tier));
+  if (plan.conquer) {
+    // The unit lands among the hex's occupants, if any, and takes the hex as a conquering move
+    // does; like a unit that conquered, it has used its action.
+    const id = world.spawn({ Side: { side }, HexPos: { hex: at }, Acted: { acted: true }, ...unitComponents(tier) });
+    return [{ type: 'Bought', hex: at, tier }, ...takeHex(world, id, at)];
+  }
   if (!plan.mergeInto) {
     spawnUnit(world, side, at, tier, false);
     return [{ type: 'Bought', hex: at, tier }];

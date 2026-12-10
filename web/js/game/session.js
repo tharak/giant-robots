@@ -7,10 +7,11 @@ import { startWorld } from '../sim/scenario.js';
 import { nextCommand } from '../sim/ai.js';
 import { CommandError } from '../sim/errors.js';
 import { priceOf } from '../sim/tier.js';
+import { sameHex, toPixel, compareHex } from '../core/hex.js';
+import { snapshot } from '../sim/rules.js';
 import * as territory from '../sim/territory.js';
-import { sameHex, toPixel } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
-import { placementSpots, canPlace, unitOn, reachTargets, bestTreasury } from './targets.js';
+import { placementSpots, placementBase, unitOn, reachTargets, bestTreasury } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 
 /** Milliseconds between rival actions, so the player can follow them. */
@@ -24,6 +25,8 @@ export function newSession(seed, island = null) {
     island,
     world,
     selected: null,
+    // Whether the selection was made by hovering a neutral hex (see hoverAt), not by a click.
+    autoSelected: false,
     placing: null,
     history: [],
     replay: null,
@@ -207,29 +210,28 @@ export function buyTier(s, tier) {
   if (bestTreasury(s.world) < price) {
     s.message = `Not enough coins for a ${name} (${price} needed).`;
   } else if (placementSpots(s.world, tier).length === 0) {
-    s.message = `No free tile in a province that can pay for a ${name}.`;
+    s.message = `Nowhere to place a ${name}: no free tile or neutral hex in reach of a province that can pay.`;
   } else {
     s.selected = null;
       s.placing = tier;
-    s.message = `Click a ringed tile to place the ${name}. Esc cancels.`;
+    s.message = `Click a ringed hex to place the ${name}: in your province, or a neutral hex it takes. Esc cancels.`;
   }
   s.dirty = true;
 }
 
-/** Places the held unit on `h`, bought from the first base of the province it is in. */
+/**
+ * Places the held unit on `h`, bought from the base that may place it there: the province's own,
+ * or for a neutral hex in reach, the first province beside it that can pay.
+ */
 export function placeAt(s, h) {
   const tier = s.placing;
-  if (tier === null || !canPlace(s.world, h, tier)) {
-    s.message = 'Pick a free tile inside one of your provinces that can pay.';
+  const base = tier === null ? null : placementBase(s.world, h, tier);
+  if (base === null) {
+    s.message = 'Pick a ringed hex: a free tile of a province that can pay, or a neutral hex in reach.';
     s.dirty = true;
     return;
   }
-  const province = territory.provinceOf(s.world, h);
-  if (province && province.bases.length > 0) {
-    act(s, { type: 'Buy', base: province.bases[0], tier, at: h });
-  } else {
-    s.message = 'Pick a free tile inside one of your provinces that can pay.';
-  }
+  act(s, { type: 'Buy', base, tier, at: h });
   s.dirty = true;
 }
 
@@ -248,7 +250,41 @@ export function click(s, h) {
     // Any unit of yours, the base included: a fixed one is selected but has nowhere to go.
     s.selected = here.entity;
   }
+  s.autoSelected = false;
   s.dirty = true;
+}
+
+/**
+ * Your unit with the lowest attack that can take the neutral hex `h` this turn, or null. Ties go to
+ * the unit whose hex comes first.
+ */
+export function weakestTaker(world, h) {
+  if (territory.ownerAt(world, h) !== null) return null;
+  const takers = snapshot(world)
+    .filter((u) => u.side === 0 && !u.acted && u.attack > 0)
+    .filter((u) => reachTargets(world, u.entity).some((t) => sameHex(t, h)))
+    .sort((a, b) => a.attack - b.attack || compareHex(a.hex, b.hex));
+  return takers[0]?.entity ?? null;
+}
+
+/**
+ * The pointer is over `h` (null when off the map). Over a neutral hex, your unit with the lowest
+ * attack that can take it is selected, so a click sends it there. A unit you clicked yourself stays
+ * selected; one picked by hovering is let go when the pointer leaves for a hex it can't use.
+ */
+export function hoverAt(s, h) {
+  if (!playerTurn(s) || s.placing !== null) return;
+  if (s.selected !== null && !s.autoSelected) return;
+  const taker = h ? weakestTaker(s.world, h) : null;
+  if (taker !== null) {
+    if (s.selected !== taker) s.dirty = true;
+    s.selected = taker;
+    s.autoSelected = true;
+  } else if (s.autoSelected) {
+    s.selected = null;
+    s.autoSelected = false;
+    s.dirty = true;
+  }
 }
 
 /** Clears the selection and any unit being placed. */
