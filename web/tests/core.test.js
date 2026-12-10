@@ -116,9 +116,16 @@ test("Konkr's units are rows of the table, none for sale but the present, and on
   assert.deepEqual(KONKR_UNITS.filter((t) => TIERS[t].price > 0), [UnitType.PRESENT]);
   assert.equal(rebelsAsTier(UnitType.UNIQUE_HERO), UnitType.NONE, 'the loyal hero never rebels');
   assert.equal(rebelsAsTier(UnitType.DREAD_KNIGHT), UnitType.REBEL);
-  assert.deepEqual([attackOf(UnitType.UNIQUE_HERO), defenseOf(UnitType.UNIQUE_HERO)], [4, 3]);
+  assert.deepEqual([attackOf(UnitType.UNIQUE_HERO), defenseOf(UnitType.UNIQUE_HERO)], [4, 4]);
   assert.equal(defenseOf(UnitType.REFUGE), 99, 'impenetrable');
-  for (const z of [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE]) assert.deepEqual([attackOf(z), defenseOf(z)], [TIERS.rebel.attack, TIERS.rebel.defense], `${z} is a 1/0 like the rebel`);
+  for (const z of [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE]) {
+    assert.deepEqual([attackOf(z), defenseOf(z)], [4, 0], `${z} is a 4/0`);
+    // It kills every unit that moves, but the unique hero.
+    for (const t of Object.keys(TIERS)) {
+      if (TIERS[t].canMove.length === 0) continue;
+      assert.equal(attackOf(z) > defenseOf(t), t !== UnitType.UNIQUE_HERO, `${z} against ${t}`);
+    }
+  }
 });
 
 test('every unit moves on land, but the tower, the base and the rebel base move nowhere', () => {

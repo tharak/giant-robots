@@ -82,8 +82,9 @@ export const TIERS = {
   // comment on each row) has no rule here yet: only their numbers and these parameters act.
   // Konkr's villager, pikeman, knight, hero, town, castle, camp and bandit are the rows above
   // (villager to hero, base, tower, rebel base, rebel).
-  // Loyal: never rebels, so rebelsAs is NONE. Resists zombies.
-  [T.UNIQUE_HERO]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 0, upkeep: 54, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // Loyal: never rebels, so rebelsAs is NONE. Resists zombies: a 4/4 here (Konkr's is a 4/3), so a
+  // zombie's attack of 4 doesn't beat its defence.
+  [T.UNIQUE_HERO]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 4, defenseRange: 1, price: 0, upkeep: 54, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
   // Undead, heavy, resists zombies.
   [T.DREAD_KNIGHT]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 0, upkeep: 18, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.REBEL },
   // A base taken by the undead: holds coins until claimed, resists zombies. Guards only its own hex.
@@ -94,11 +95,11 @@ export const TIERS = {
   [T.CHEST]: { unitName: 'Chest', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
   // Treasure a faction can buy (10) and give to a neighbour: 10 coins of loot, draws bandits.
   [T.PRESENT]: { unitName: 'Present', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 10, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE },
-  // Undead pest: its tile earns nothing; turns the units it reaches. Konkr gives it strength 0, as it
-  // does the bandit, but both attack: here both are 1/0, like the rebel.
-  [T.ZOMBIE]: { unitName: 'Zombie', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
-  // A zombie that climbs: crosses what stops other zombies. 1/0, like the zombie.
-  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // Undead pest: its tile earns nothing; turns the units it reaches. A 4/0: it kills every unit but
+  // the unique hero (defence 4).
+  [T.ZOMBIE]: { unitName: 'Zombie', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
+  // A zombie that climbs: crosses what stops other zombies. A 4/0, like the zombie.
+  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
   // Pest: its tile earns nothing.
   [T.GHOST]: { unitName: 'Ghost', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE },
   // Pest that stays put: its tile earns nothing, 5 coins of loot.
