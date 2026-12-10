@@ -298,7 +298,7 @@ test('a tower cut off from its province becomes a rebel base', () => {
   assert.equal(snapshot(world).length, 0);
 });
 
-test('every hex has a Fenced flag: set on and beside a tower or rebel base, clear elsewhere', () => {
+test('every hex has a Fenced flag: set on the hexes a fencing unit or rebel base defends, clear elsewhere', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 5);
@@ -307,13 +307,15 @@ test('every hex has a Fenced flag: set on and beside a tower or rebel base, clea
   territory.assignBases(world);
   for (const tile of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(tile, 'HexPos').hex;
-    assert.equal(world.get(tile, 'Fenced').fenced, distance(h, next) <= 1, `hex ${h.q},${h.r}`);
+    // The tower and the base both defend at range 1, so each fences its hex and the six beside it.
+    assert.equal(world.get(tile, 'Fenced').fenced, distance(h, next) <= 1 || distance(h, home) <= 1, `hex ${h.q},${h.r}`);
   }
   const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
   world.insert(territory.tileEntity(world, rebelBaseHex), 'RebelBase', { coins: 0 });
   territory.markFenced(world);
   assert.equal(territory.isFenced(world, rebelBaseHex), true, 'a rebel base fences its hex');
-  assert.equal(territory.isFenced(world, neighbors(rebelBaseHex)[0]), true, 'and the hexes beside it');
+  const outside = neighbors(rebelBaseHex).find((h) => distance(h, next) > 1 && distance(h, home) > 1);
+  assert.equal(territory.isFenced(world, outside), false, 'but not the hexes beside it: its defence range is 0');
 });
 
 test('fences are the connected groups of fenced hexes, as provinces are of owned ones', () => {
@@ -326,8 +328,8 @@ test('fences are the connected groups of fenced hexes, as provinces are of owned
   world.insert(territory.tileEntity(world, far), 'RebelBase', { coins: 0 });
   territory.assignBases(world);
   const groups = territory.fences(world);
-  assert.equal(groups.length, 2, 'a tower and a rebel base six hexes apart make two fences');
-  for (const g of groups) assert.ok(g.every((h) => distance(h, next) <= 1 || distance(h, far) <= 1));
+  assert.equal(groups.length, 2, 'the base and the tower beside it make one fence, the far rebel base another');
+  for (const g of groups) assert.ok(g.every((h) => distance(h, next) <= 1 || distance(h, home) <= 1 || sameHex(h, far)));
   // A second tower beside the first joins its fence: still two.
   const beside = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home));
   owned(world, beside, 0);
@@ -347,9 +349,10 @@ test('a rebel never steps onto a fenced hex', () => {
   const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
   world.insert(territory.tileEntity(world, rebelBaseHex), 'RebelBase', { coins: 0 });
   const rebel = unit(world, REBELS, next, 'villager');
+  // The base beside it fences the rebel's own hex: a rebel may already stand on a fenced hex.
   economy.rebelsAct(world);
   const after = snapshot(world).find((u) => u.entity === rebel).hex;
-  assert.equal(economy.fenced(world, after), false, 'the rebel stands on an unfenced hex');
+  assert.ok(sameHex(after, next) || !economy.fenced(world, after), 'the rebel stayed, or moved onto an unfenced hex');
 });
 
 test('a rebel makes a coin for the nearest rebel base and takes none from bases', () => {

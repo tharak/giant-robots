@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { hex, distance, fromOffset, toPixel, fromPixel, within, findPath, neighbors, sameHex } from '../js/core/hex.js';
 import { ParkMiller, Mulberry32 } from '../js/core/rng.js';
 import { generate, HEX_SIZE, isOpen, WATER_LEVEL } from '../js/map/mapgen.js';
-import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, priceOf, upkeepOf, nextTier, isFixed, ARMOR, ATTACK_TYPES } from '../js/sim/tier.js';
+import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, priceOf, upkeepOf, nextTier, isFixed, ARMOR, ATTACK_TYPES, REBEL, REBEL_BASE } from '../js/sim/tier.js';
 import { World } from '../js/ecs/world.js';
 
 test('rings around a hex grow by six per step', () => {
@@ -109,6 +109,13 @@ test('only the ladder below the hero can merge, and each one has a next step', (
     assert.equal(row.canMerge, ['villager', 'pikeman', 'knight'].includes(t), t);
     if (row.canMerge) assert.ok(row.next, `${t} merges, so it needs a next step`);
   }
+});
+
+test('only the tower and the base fence, and so does a rebel base; a rebel does not', () => {
+  for (const [t, row] of Object.entries(TIERS)) assert.equal(row.fences, ['tower', 'base'].includes(t), t);
+  assert.equal(REBEL_BASE.fences, true);
+  assert.equal(REBEL_BASE.defenseRange, 0);
+  assert.equal(REBEL.fences, false);
 });
 
 test('merging stops at the hero', () => {

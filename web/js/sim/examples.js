@@ -326,17 +326,18 @@ export const EXAMPLES = [
     rule: 'Rebels, 1. Mint',
     title: 'With no rebel base, the coin pays for one under the rebel',
     expect:
-      'There are no rebel bases. The rebel on (4,4) pays for a rebel base on its own hex. No coin is made, the new rebel base has 0 coins, and it fences the rebel in, so the rebel stays put.',
+      'There are no rebel bases. The rebel on (4,4) pays for a rebel base on its own hex. No coin is made, and the new rebel base has 0 coins. Its defence range is 0, so it fences only its own hex: the rebel picks (5,4) and moves there.',
     setup(w) {
       unit(w, REBELS, [4, 4], 'villager');
     },
     act(w) {
+      rebelPicks(w, [[4, 4], [5, 4]]);
       economy.rebelsAct(w);
       return ['Round over.'];
     },
     check(w) {
       must(rebelBaseAt(w, [4, 4]) !== null && rebelBaseAt(w, [4, 4]).coins === 0, 'a rebel base with 0 coins should stand on (4,4)');
-      must(unitsAt(w, [4, 4]).length === 1, 'the rebel should still be on (4,4)');
+      must(unitsAt(w, [5, 4])[0]?.side === REBELS, 'the rebel should move to (5,4)');
     },
   },
   {
@@ -428,22 +429,44 @@ export const EXAMPLES = [
   {
     id: 'fenced-by-base',
     rule: 'Rebels, 2. Move (fenced)',
-    title: 'A rebel cannot step onto a hex beside a rebel base',
-    expect:
-      'As the tower example, but a rebel base on (6,3) fences (5,3). The rebel stays put. The rebel base is nearest, so it takes the coin.',
+    title: 'A rebel cannot step onto a hex beside a base',
+    expect: 'As the tower example, but your base on (6,3) defends (5,3) at range 1, so it fences it. The rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
-      rebelBase(w, [6, 3], 0);
       unit(w, REBELS, [4, 3], 'villager');
+      base(w, [6, 3], 0, 10);
     },
     act(w) {
       rebelPicks(w, [[4, 3], [5, 3]]);
       economy.rebelsAct(w);
-      return [`Base (6,3) coins ${rebelBaseAt(w, [6, 3]).coins}`];
+      return ['Round over.'];
     },
     check(w) {
       must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
-      must(rebelBaseAt(w, [6, 3]).coins === 1, 'the nearest rebel base should get the coin');
+      must(unitsAt(w, [5, 3]).length === 0, '(5,3) should stay empty');
+    },
+  },
+  {
+    id: 'fenced-by-rebel-base',
+    rule: 'Rebels, 2. Move (fenced)',
+    title: 'A rebel base fences only its own hex',
+    expect:
+      'A rebel base on (5,3) defends only its own hex (range 0), so it fences (5,3) and nothing beside it. The rebel on (4,3) picks (5,3) and stays put. The rebel on (2,3) picks (3,3), beside the rebel base, and moves there. The rebel base is nearest, so it takes both coins.',
+    setup(w) {
+      rebelBase(w, [0, 6], 0);
+      rebelBase(w, [5, 3], 0);
+      unit(w, REBELS, [4, 3], 'villager');
+      unit(w, REBELS, [2, 3], 'villager');
+    },
+    act(w) {
+      rebelPicks(w, [[4, 3], [5, 3]], [[2, 3], [3, 3]]);
+      economy.rebelsAct(w);
+      return [`Rebel base (5,3) coins ${rebelBaseAt(w, [5, 3]).coins}`];
+    },
+    check(w) {
+      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
+      must(unitsAt(w, [3, 3])[0]?.side === REBELS, 'the other rebel should move to (3,3)');
+      must(rebelBaseAt(w, [5, 3]).coins === 2, 'the nearest rebel base should get both coins');
     },
   },
   {

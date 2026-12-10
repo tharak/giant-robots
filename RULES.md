@@ -84,7 +84,10 @@ Each round, rebels act in this order:
    free land hex beside it that isn't a base. This costs 3 coins, and a rebel base
    spawns at most once per round.
 
-A hex is **fenced** when a tower or a rebel base stands on it or beside it.
+A hex is **fenced** when a unit that fences defends it: every unit has a `fences` flag,
+and a unit that fences fences every hex within its defence range. The tower and the base
+fence (range 1: their hex and the six beside it); a rebel base fences too, but its range
+is 0, so only its own hex.
 Rebels can't move onto a fenced hex, but one may already stand on it.
 
 Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
@@ -120,6 +123,8 @@ so only a unit with attack 3 or more can take it. Taking a tile with a rebel bas
 - **canMerge:** every unit says whether it can merge. Only the 1/1, 2/2 and 3/3
   units can; heroes, towers, archers, bases and rebels can't. Any attack/defence
   pair is a valid unit; the table lists only the ones the game has now.
+- **fences:** every unit says whether it fences the hexes it defends (see Rebels).
+  Towers, bases and rebel bases do; the other units and rebels don't.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.
 
@@ -247,9 +252,9 @@ commands. Tests are in `web/tests/`.
 `web/js/ecs/world.js` is a small entity-component store. Every hex is an entity
 with `HexPos`, `TileTerrain` (its `level`), `Owner`: `owner` (0, 1, 2, or `null` for neutral)
 and `base`, the base entity that holds it (or `null`), and `Fenced` (`fenced`: whether a
-tower or rebel base stands on it or beside it). A hex
+unit that fences, or a rebel base, defends it). A hex
 with a rebel base has `RebelBase` (`coins`). A unit is an entity with `Side`,
-`HexPos`, `Unit` (`tier`), `Acted` and its stats as components, attached from the
+`HexPos`, `Unit` (`tier`, `canMerge`, `fences`), `Acted` and its stats as components, attached from the
 tier table by `unitComponents`: `Attack` (`value`, `range`, `type`), `Defense`
 (`value`, `range`, `armor`), `Upkeep` (`coins`) and, for towers and bases,
 `Fixed`. The base is a unit of tier `base` with one more component, `Base`

@@ -211,6 +211,7 @@ export function setTier(world, id, tier) {
 /** Gives a rebel the rebel's stats (REBEL): every rebel is the same. */
 export function makeRebelStats(world, id) {
   world.get(id, 'Unit').canMerge = REBEL.canMerge;
+  world.get(id, 'Unit').fences = REBEL.fences;
   world.get(id, 'Attack').value = REBEL.attack;
   world.get(id, 'Defense').value = REBEL.defense;
   world.get(id, 'Upkeep').coins = REBEL.upkeep;

@@ -60,7 +60,7 @@
 
   // Every unit, each on its own world: a hexmap of radius 3 with the unit in the middle. The
   // player owns the ground under their units, so each map shows how far the unit defends and,
-  // for a tower or rebel base, its fence. Rebels stand on neutral ground.
+  // for a unit that fences (tower, base, rebel base), its fence. Rebels stand on neutral ground.
   const UNITS = [
     { label: 'villager', place: (w) => spawnUnit(w, 0, CENTRE, 'villager', false) },
     { label: 'pikeman', place: (w) => spawnUnit(w, 0, CENTRE, 'pikeman', false) },
@@ -89,7 +89,7 @@
     { name: 'HexPos', reads: 'a hex, in odd-r offset' },
     { name: 'TileTerrain', reads: 'level -1, 0 or 1' },
     { name: 'Owner', reads: 'faction 0, 1, 2 or null, and the base that holds it' },
-    { name: 'Fenced', reads: 'a tower or rebel base is on the hex or beside it' },
+    { name: 'Fenced', reads: 'a fencing unit (tower, base) or a rebel base defends the hex' },
     { name: 'Base', reads: 'coins the base holds' },
     { name: 'RebelBase', reads: 'coins the rebel base holds, on its tile' },
     { name: 'Unit', reads: 'tier' },

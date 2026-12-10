@@ -3,9 +3,10 @@
 // so it earns nothing. The base is a unit (tier 'base') with a Base component that holds the
 // province's coins. Each tile's Owner names its faction and the base that holds it: the nearest
 // base of its province (assignBases). A cut-off tile keeps its last base until that base is gone.
-// Each tile's Fenced says whether a tower or rebel base stands on it or beside it (markFenced).
+// Each tile's Fenced says whether a fencing unit (Unit.fences) or a rebel base defends it (markFenced).
 
-import { compareHex, key, neighbors, toPixel, distance, sameHex } from '../core/hex.js';
+import { compareHex, key, neighbors, toPixel, distance, sameHex, within } from '../core/hex.js';
+import { REBEL_BASE } from './tier.js';
 import { FACTIONS } from './constants.js';
 import { HEX_SIZE, isOpen } from '../map/mapgen.js';
 
@@ -57,23 +58,25 @@ export function assignBases(world) {
   markFenced(world);
 }
 
-/** Whether the tile at `h` is fenced: a tower or rebel base stands on it or beside it. */
+/** Whether the tile at `h` is fenced: a fencing unit or a rebel base defends it. */
 export function isFenced(world, h) {
   const tile = tileEntity(world, h);
   return tile !== undefined && world.get(tile, 'Fenced').fenced;
 }
 
 /**
- * Sets every tile's Fenced: a tile is fenced when a tower or rebel base stands on it or beside it.
- * Rebels can't move onto a fenced tile.
+ * Sets every tile's Fenced: a unit that fences (Unit.fences: the tower and the base) fences every
+ * hex it defends, the hexes within its defence range, and so does a rebel base. Rebels can't move
+ * onto a fenced tile.
  */
 export function markFenced(world) {
-  const sources = [
-    ...world.query('HexPos', 'Unit').filter((id) => world.get(id, 'Unit').tier === 'tower'),
-    ...world.query('HexPos', 'RebelBase'),
-  ].map((id) => world.get(id, 'HexPos').hex);
+  const sources = [];
+  for (const id of world.query('HexPos', 'Unit', 'Defense')) {
+    if (world.get(id, 'Unit').fences) sources.push({ hex: world.get(id, 'HexPos').hex, range: world.get(id, 'Defense').range });
+  }
+  if (REBEL_BASE.fences) for (const id of world.query('HexPos', 'RebelBase')) sources.push({ hex: world.get(id, 'HexPos').hex, range: REBEL_BASE.defenseRange });
   const fenced = new Set();
-  for (const s of sources) for (const h of [s, ...neighbors(s)]) fenced.add(key(h));
+  for (const s of sources) for (const h of within(s.hex, s.range)) fenced.add(key(h));
   for (const tile of world.query('HexPos', 'Fenced')) {
     world.get(tile, 'Fenced').fenced = fenced.has(key(world.get(tile, 'HexPos').hex));
   }

@@ -105,7 +105,7 @@ export function rebelsAct(world) {
       events.push({ type: 'Minted', hex: r.hex });
     } else if (createRebelBase(world, r.hex)) {
       events.push({ type: 'RebelBaseCreated', hex: r.hex });
-      // The new base fences its hex and the hexes beside it.
+      // The new rebel base fences its own hex.
       territory.markFenced(world);
     }
     const step = randomStep(world, r.hex);
@@ -168,7 +168,7 @@ function deposit(world, h) {
   return true;
 }
 
-/** Whether the hex is fenced (its tile's Fenced): a tower or rebel base is on it or beside it. */
+/** Whether the hex is fenced (its tile's Fenced): a unit that fences, or a rebel base, defends it. */
 export const fenced = territory.isFenced;
 
 /**

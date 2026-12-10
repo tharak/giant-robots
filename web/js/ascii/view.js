@@ -44,7 +44,7 @@ export const EMOJI_LEGEND = [
   { swatch: c.REBEL, label: 'A rebel or rebel base stands here' },
   { swatch: c.REACH, label: 'Where the selected unit can go' },
   { swatch: c.HIGHLIGHT, label: 'Ring: the selection, or where a bought unit can go' },
-  { swatch: c.FENCE, label: 'Fence: the line around the tiles beside a tower or rebel base. Rebels can\'t step in' },
+  { swatch: c.FENCE, label: 'Fence: the line around the hexes a tower, base or rebel base defends. Rebels can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
   { emoji: UNIT.base, label: 'Base' },
