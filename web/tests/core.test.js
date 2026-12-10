@@ -118,7 +118,9 @@ test("Konkr's units are rows of the table, none for sale but the present, and on
   assert.equal(rebelsAsTier(UnitType.DREAD_KNIGHT), UnitType.REBEL);
   assert.deepEqual([attackOf(UnitType.UNIQUE_HERO), defenseOf(UnitType.UNIQUE_HERO)], [4, 3]);
   assert.equal(defenseOf(UnitType.REFUGE), 99, 'impenetrable');
-  const resist = Object.keys(TIERS).filter((t) => TIERS[t].resistsZombies).sort();
+  assert.deepEqual([attackTypeOf(UnitType.ZOMBIE), attackTypeOf(UnitType.LADDER_ZOMBIE)], ['zombie', 'zombie'], 'the zombies attack with the zombie type');
+  for (const t of Object.keys(TIERS)) for (const r of TIERS[t].resistances) assert.ok(ATTACK_TYPES.includes(r), `${t} resists ${r}, an attack type`);
+  const resist = Object.keys(TIERS).filter((t) => TIERS[t].resistances.includes('zombie')).sort();
   assert.deepEqual(resist, ['dreadKnight', 'hauntedBase', 'ladderZombie', 'refuge', 'spawner', 'tower', 'uniqueHero', 'zombie'], 'the units zombies never enter');
 });
 
@@ -185,7 +187,7 @@ test('neighbours are six distinct hexes', () => {
 
 test('attacks have a type and defences an armor; units default to slash and unarmored, the tower and base are fortified', () => {
   assert.deepEqual(ARMOR, ['unarmored', 'light', 'medium', 'heavy', 'fortified']);
-  assert.deepEqual(ATTACK_TYPES, ['crush', 'slash', 'puncture', 'siege']);
+  assert.deepEqual(ATTACK_TYPES, ['crush', 'slash', 'puncture', 'siege', 'zombie']);
   for (const t of ['villager', 'pikeman', 'knight', 'hero', 'archer']) {
     assert.equal(defenseTypeOf(t), 'unarmored');
     assert.equal(attackTypeOf(t), 'slash');

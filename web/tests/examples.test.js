@@ -18,7 +18,7 @@ for (const ex of EXAMPLES) {
 // A zombie ignores attack and defence: it enters any hex but a zombie-resistant unit's, and never
 // crosses a faction's fence (the tower's and the base's own hex), but a ladder zombie climbs onto a base.
 const zombieTakes = (a, d) =>
-  !TIERS[d].resistsZombies && !([UnitType.TOWER, UnitType.BASE].includes(d) && !(a === UnitType.LADDER_ZOMBIE && d === UnitType.BASE));
+ !TIERS[d].resistances.includes(TIERS[a].attackType) && !([UnitType.TOWER, UnitType.BASE].includes(d) && !(a === UnitType.LADDER_ZOMBIE && d === UnitType.BASE));
 
 for (const a of ATTACKERS) {
   for (const d of DEFENDERS) {

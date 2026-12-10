@@ -45,6 +45,8 @@ export function explain(e) {
       return "that tile doesn't touch your province";
     case 'Protected':
       return 'a stronger unit protects that tile';
+    case 'Resists':
+      return 'the unit on that tile resists that attack';
     case 'Blocked':
       return "that tile is held by a unit that can't merge with yours";
     case 'NoBase':

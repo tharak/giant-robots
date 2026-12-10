@@ -127,10 +127,9 @@ but they are never bought.
   attack and a shield for defence, each with its number.
 - **Towers** are buildings. They never move, merge or attack. They defend
   with 2 at range 1. Rivals don't move their towers either.
-- **Types:** every attack has a type (`crush`, `slash`, `puncture` or `siege`) and every
+- **Types:** every attack has a type (`crush`, `slash`, `puncture`, `siege` or `zombie`) and every
   defence an armor (`unarmored`, `light`, `medium`, `heavy` or `fortified`). Units default
-  to slash and unarmored. Towers and bases are fortified. The types are data for now; no rule
-  reads them yet.
+  to slash and unarmored. The zombies attack with `zombie`. Towers and bases are fortified. Only `resistances` reads them.
 - **UnitType:** every kind of unit is a value of the `UnitType` enum (`sim/tier.js`),
   and `NONE` stands for no unit. **unitName** is the name the player sees.
 - **mergeInto:** the UnitType two equal units merge into, or `NONE`. Only the 1/1, 2/2
@@ -144,9 +143,10 @@ but they are never bought.
   refused as Terrain.
 - **rebelsAs:** the UnitType a unit becomes when it rebels: a rebel, a rebel base
   (the tower), or `NONE` (the bases and rebels never rebel).
-- **resistsZombies:** a zombie never enters the unit's hex. True for the tower,
-  the unique hero, the dread knight, the haunted base, both zombies, the spawner
-  and the refuge.
+- **resistances:** the attack types that can never take the unit's hex, whatever
+  the attack (refused as Resists). The zombies attack with the `zombie` type, and
+  the tower, the unique hero, the dread knight, the haunted base, both zombies, the
+  spawner and the refuge resist it. No other unit resists anything.
 - Every unit, the bases and the rebel included, is a row of the unit table
   (`TIERS` in `sim/tier.js`) and differs from the others only in its parameters.
 - **Konkr's units:** Konkr's other pawns are rows of the table too (`KONKR_UNITS`):
@@ -201,7 +201,7 @@ ladder zombie and the haunted base are theirs. Once a round, after the rebels:
 1. **Ladder zombies, then zombies,** nearest a faction base first, each step onto
    one hex beside them.
    - **Where it may step:** land, never onto a unit that resists zombies
-     (`resistsZombies`), and never across a fence. A step crosses a fence when
+     its attack type, `zombie` (`resistances`), and never across a fence. A step crosses a fence when
      exactly one of the two hexes is inside a faction's fence, or when either is and
      their owners differ. A ladder zombie may cross, but only onto an empty hex or a
      base.

@@ -2,9 +2,9 @@
 // faction: they hold no tiles. Once a round, after the rebels, every zombie steps onto one hex
 // beside it, and then every haunted base turns one hex beside it.
 //
-// Where a zombie may step (zombieCanEnter): land, and never onto a unit that resists zombies
-// (resistsZombies: the tower, the unique hero, the dread knight, the haunted base, the zombies, the
-// spawner, the refuge). It never crosses a fence: a step crosses one when exactly one of the two
+// Where a zombie may step (zombieCanEnter): land, and never onto a unit that resists its attack
+// type, 'zombie' (resistances: the tower, the unique hero, the dread knight, the haunted base, the
+// zombies, the spawner, the refuge). It never crosses a fence: a step crosses one when exactly one of the two
 // hexes is fenced by a faction, or when either is and the two have different owners. A ladder
 // zombie may cross, but only onto an empty hex or a base.
 //
@@ -25,11 +25,13 @@
 import { compareHex, key, neighbors, sameHex } from '../core/hex.js';
 import { FACTIONS, ZOMBIES } from './constants.js';
 import { snapshot, setTier, spawnUnit, spawnHauntedBase } from './rules.js';
-import { UnitType } from './tier.js';
+import { UnitType, attackTypeOf } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
 import * as territory from './territory.js';
 
 const ZOMBIE_KINDS = [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE];
+/** The attack type of the zombies, and of a haunted base raising one. */
+const ZOMBIE_ATTACK = attackTypeOf(UnitType.ZOMBIE);
 
 /**
  * Steps from every land hex to the nearest faction base, walking over land: 0 on a base. A hex
@@ -80,7 +82,7 @@ const isFighter = (u) => u.side < FACTIONS && u.canMove.length > 0 && u.attack >
 export function zombieCanEnter(world, from, to, ladder) {
   if (territory.terrainAt(world, to) !== TERRAIN.LAND) return false;
   const occupant = unitAt(world, to);
-  if (occupant?.resistsZombies) return false;
+  if (occupant?.resistances.includes(ZOMBIE_ATTACK)) return false;
   if (!crossesFence(world, from, to)) return true;
   return ladder && (!occupant || occupant.tier === UnitType.BASE);
 }

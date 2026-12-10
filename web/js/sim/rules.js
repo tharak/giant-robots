@@ -32,7 +32,7 @@ export function snapshot(world) {
       fenced: world.get(id, 'Unit').fenced,
       canMove: world.get(id, 'Unit').canMove,
       rebelsAs: world.get(id, 'Unit').rebelsAs,
-      resistsZombies: world.get(id, 'Unit').resistsZombies,
+      resistances: world.get(id, 'Unit').resistances,
     };
   });
 }
@@ -106,6 +106,8 @@ export function canConquer(world, unit, to) {
   if (!province.tiles.some((t) => distance(t, to) <= u.attackRange)) throw new CommandError('TooFar');
   // Your own cut-off tiles have no protection against you.
   if (territory.ownerAt(world, to) === u.side) return;
+  // A unit that resists the attack's type keeps its hex, whatever the attack.
+  if (snapshot(world).some((o) => sameHex(o.hex, to) && o.resistances.includes(u.attackType))) throw new CommandError('Resists');
   if (u.attack <= protectionAt(world, to)) throw new CommandError('Protected');
 }
 
