@@ -27,7 +27,7 @@ const SIDE = [
 ];
 const REBEL = { fill: '#b9b4a8', dark: '#4a4640' };
 const ZOMBIE = { fill: '#a9c29a', dark: '#3f5a36' };
-const TERRAIN_FILL = { [TERRAIN.WATER]: '#7fa9b8', [TERRAIN.LAND]: '#e4d6ac', [TERRAIN.FOREST]: '#9db57a' };
+const TERRAIN_FILL = { [TERRAIN.WATER]: '#7fa9b8', [TERRAIN.LAND]: '#e4d6ac', [TERRAIN.MOUNTAIN]: '#9db57a' };
 const INK = '#2b2a33';
 const FENCE = '#d0782a';
 const REACH = '#fff6c8';
@@ -270,7 +270,7 @@ function draw() {
     ctx.strokeStyle = 'rgba(43,42,51,.18)';
     ctx.lineWidth = 1;
     ctx.stroke();
-    if (t.terrain === TERRAIN.FOREST) drawTrees(centre(t.hex));
+    if (t.terrain === TERRAIN.MOUNTAIN) drawTrees(centre(t.hex));
     if (t.terrain === TERRAIN.WATER) drawWaves(centre(t.hex));
   }
 

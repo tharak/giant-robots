@@ -901,26 +901,26 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'water-and-forest-block',
+    id: 'water-and-mountain-block',
     rule: 'Map and setup',
-    title: 'Water and forest cannot be entered or taken',
-    expect: 'The 1/1 on (2,3) moves only onto land, so it is refused on water (3,3) and on forest (3,2). Those tiles stay as they are.',
+    title: 'Water and mountains cannot be entered or taken',
+    expect: 'The 1/1 on (2,3) moves only onto land, so it is refused on water (3,3) and on mountain (3,2). Those tiles stay as they are.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       water(w, [3, 3], TERRAIN.WATER);
-      water(w, [3, 2], TERRAIN.FOREST);
+      water(w, [3, 2], TERRAIN.MOUNTAIN);
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
       return [
         move(w, [2, 3], [3, 3], ' water'),
-        move(w, [2, 3], [3, 2], ' forest'),
+        move(w, [2, 3], [3, 2], ' mountain'),
       ];
     },
     check(w) {
       must(ownerOf(w, [3, 3]) === null, 'the water tile should stay neutral');
-      must(ownerOf(w, [3, 2]) === null, 'the forest tile should stay neutral');
+      must(ownerOf(w, [3, 2]) === null, 'the mountain tile should stay neutral');
       must(unitsAt(w, [2, 3])[0].side === 0, 'the villager should not have moved');
     },
   },

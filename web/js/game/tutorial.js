@@ -3,7 +3,7 @@
 // next lesson starts. The rules themselves are the game's: nothing here bends them.
 //
 // A lesson's map is two layers of text, one line per row, the top line the top of the map:
-//   land:  ~ water   . neutral land   ^ forest   1 2 3  land of you, rival 1, rival 2
+//   land:  ~ water   . neutral land   ^ mountain   1 2 3  land of you, rival 1, rival 2
 //   units: . nothing   B base   v villager   p pikeman   k knight   t tower   r rebel   z zombie
 // A unit belongs to whoever owns its tile; rebels and zombies to no one.
 

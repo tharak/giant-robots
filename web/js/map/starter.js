@@ -1,5 +1,5 @@
 // The starter map: a fixed 24 by 16 battlefield the game opens on. Three home regions
-// (one per faction), a lake and a forest in the middle, and a small rebel patch
+// (one per faction), a lake and a mountain in the middle, and a small rebel patch
 // so rebels and rebel bases are on the map from the first turn.
 
 import { fromOffset } from '../core/hex.js';
@@ -7,7 +7,7 @@ import { COLS, ROWS } from '../sim/constants.js';
 import { TERRAIN } from './mapgen.js';
 
 /** The terrain each painted obstacle is. */
-const TERRAIN_OF = { water: TERRAIN.WATER, forest: TERRAIN.FOREST };
+const TERRAIN_OF = { water: TERRAIN.WATER, mountain: TERRAIN.MOUNTAIN };
 
 /** Region numbers. Region 0 is neutral ground; regions 1 to 3 are the faction home regions. */
 export const NEUTRAL = 0;
@@ -21,7 +21,7 @@ const PAINT = [
   [8, 10, 15, 14, 3],
   // Obstacles in the neutral middle.
   [9, 2, 13, 4, 'water'],
-  [17, 8, 18, 9, 'forest'],
+  [17, 8, 18, 9, 'mountain'],
 ];
 
 /** The seed that means "the starter map" in the game. */

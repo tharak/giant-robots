@@ -15,7 +15,7 @@ const canvas = $('map');
 const BRUSHES = [
   { ch: '~', name: 'Water', colour: c.WATER },
   { ch: '.', name: 'Land', colour: c.LAND },
-  { ch: '^', name: 'Forest', colour: c.FOREST },
+  { ch: '^', name: 'Mountain', colour: c.MOUNTAIN },
   { ch: '1', name: 'Your home', colour: c.FACTION_COLOURS[0] },
   { ch: '2', name: 'Rival 1 home', colour: c.FACTION_COLOURS[1] },
   { ch: '3', name: 'Rival 2 home', colour: c.FACTION_COLOURS[2] },

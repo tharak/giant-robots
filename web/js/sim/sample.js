@@ -50,9 +50,9 @@ export function sampleWorld() {
   return world;
 }
 
-/** The terrain at a hex: land on an island, a forest border on the outermost ring, water between. */
+/** The terrain at a hex: land on an island, a mountain border on the outermost ring, water between. */
 function terrainAt(hex, centres) {
-  if (distance(hex, BASE) === MAP_RADIUS) return TERRAIN.FOREST;
+  if (distance(hex, BASE) === MAP_RADIUS) return TERRAIN.MOUNTAIN;
   if (centres.some((c) => distance(hex, c) <= ISLAND_RADIUS)) return TERRAIN.LAND;
   if (BRIDGES.some((b) => sameHex(b, hex))) return TERRAIN.LAND;
   return TERRAIN.WATER;

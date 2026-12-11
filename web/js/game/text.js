@@ -65,7 +65,7 @@ export function explain(e) {
   }
 }
 
-/** A tile's terrain: water, land or forest. */
+/** A tile's terrain: water, land or mountain. */
 function terrainName(world, h) {
   return territory.terrainAt(world, h) ?? 'unknown';
 }

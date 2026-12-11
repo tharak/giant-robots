@@ -87,7 +87,7 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/ecs/world.js`: the entity component system. Entities are numbers,
   components are plain objects keyed by name, and resources are singletons.
 - `web/js/map/`: the map. `voronoi.js` makes the land from relaxed Voronoi
-  regions; `mapgen.js` assigns each hex a terrain (water, land or forest) from a seed.
+  regions; `mapgen.js` assigns each hex a terrain (water, land or mountain) from a seed.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
   income and rebellion, `territory.js` provinces, `ai.js` the rival,
@@ -104,7 +104,7 @@ politics, swamps and the campaign are not in this version yet.
   layers of text, land and units. `tests/tutorial.test.js` solves every lesson with real
   commands, so each one can be finished.
 - `web/js/map/islands.js`: the islands the game's menu offers, each drawn as rows of text
-  (`~` water, `.` land, `^` forest, `1` `2` `3` home regions, `r` `R` rebels, `z` `l` `h` zombies;
+  (`~` water, `.` land, `^` mountain, `1` `2` `3` home regions, `r` `R` rebels, `z` `l` `h` zombies;
   the top line is the top of the map). `islandMap` reads them, `mapRows` writes any map back as
   text, `islandProblems` says why a map can't be played. `sim/scenario.js` `islandGame` starts a
   game on one.

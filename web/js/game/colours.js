@@ -36,7 +36,8 @@ export const REACH = 0x8ff8e2;
 
 export const LAND = 0x676633;
 export const WATER = 0x0b5e65;
-export const FOREST = 0x165a4c;
+/** Mountains: an earthy brown, apart from the rebels' grey. */
+export const MOUNTAIN = 0x8b6d4c;
 /** Rebels, a light black. */
 export const REBEL = 0x625565;
 /** Rebels that have acted: the next colour down the palette from REBEL. */

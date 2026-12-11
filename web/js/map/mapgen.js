@@ -10,14 +10,14 @@ export const HEX_SIZE = 16;
 export const REGION_COUNT = 24;
 /** Share of the map (from each edge) where edge regions count as sea. */
 const COAST = 0.1;
-/** Share of forest and swamp hexes that are patches of forest or water; the rest are land. */
+/** Share of forest and swamp hexes that are patches of mountain or water; the rest are land. */
 const OBSTACLE_PERCENT = 40;
 
 /**
  * The terrain of a tile. A unit enters only the terrains in its canMove (see sim/tier.js); every
- * unit that moves walks on land, and nothing enters water or forest yet.
+ * unit that moves walks on land, and nothing enters water or mountain yet.
  */
-export const TERRAIN = Object.freeze({ WATER: 'water', LAND: 'land', FOREST: 'forest' });
+export const TERRAIN = Object.freeze({ WATER: 'water', LAND: 'land', MOUNTAIN: 'mountain' });
 
 /**
  * The terrain of a hex in `biome`. Forest and swamp are scattered through their regions as
@@ -31,7 +31,7 @@ export function terrainOf(biome, h, seed) {
     case 'plains':
       return TERRAIN.LAND;
     case 'forest':
-      return patch ? TERRAIN.FOREST : TERRAIN.LAND;
+      return patch ? TERRAIN.MOUNTAIN : TERRAIN.LAND;
     case 'swamp':
       return patch ? TERRAIN.WATER : TERRAIN.LAND;
     default:

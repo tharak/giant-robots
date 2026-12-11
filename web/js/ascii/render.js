@@ -3,7 +3,11 @@
 // hex width it is given. Hooks, if given, are called with the hex under the pointer.
 
 import { STAT, EMOJI_LEGEND } from './view.js';
-import { FACTION_COLOURS, REBEL, REACH, FENCE, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, css } from '../game/colours.js';
+import { TERRAIN } from '../map/mapgen.js';
+
+/** The colour of each terrain that has one; land keeps the plain hex colour. */
+const TERRAIN_COLOURS = { [TERRAIN.WATER]: WATER, [TERRAIN.MOUNTAIN]: MOUNTAIN };
 
 /**
  * Fills `root` with the hex map `map` (from emojiHexes) at `hexWidth` px per hex. `hooks` may give
@@ -104,6 +108,8 @@ export function hexElement(c, W) {
   // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
   // acted is dimmed. The selection marks are the rings, and the reach: a hex outline at 80% of
   // each hex the player's units can take, under the emoji, so the tile keeps its colour.
+  // Water and mountains have their own colour.
+  if (TERRAIN_COLOURS[c.terrain] !== undefined) face.style.background = css(TERRAIN_COLOURS[c.terrain]);
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) face.style.background = css(FACTION_COLOURS[c.owner]);
   if (c.rebel) face.style.background = css(REBEL);
   if (c.mark === 'reach') {

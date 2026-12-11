@@ -1,7 +1,7 @@
 // The islands the menu offers. Each is drawn as text, one line per row of hexes (odd-r offset),
 // as the game shows it: the first line is the top of the map, the highest row, and row 0 is the
 // last line. islandMap reads it:
-//   ~  water            .  neutral land        ^  forest
+//   ~  water            .  neutral land        ^  mountain
 //   1, 2, 3  land of the home region of you, rival 1 and rival 2: each gets a base at its centre
 //   r  a rebel          R  a rebel base         (on neutral land)
 //   z  a zombie         l  a ladder zombie      h  a haunted base   (on neutral land)
@@ -139,7 +139,7 @@ export function islandMap(island) {
     [...line].forEach((ch, col) => {
       const hex = fromOffset(col, row);
       const region = '123'.includes(ch) ? Number(ch) : 0;
-      const terrain = ch === '~' ? TERRAIN.WATER : ch === '^' ? TERRAIN.FOREST : TERRAIN.LAND;
+      const terrain = ch === '~' ? TERRAIN.WATER : ch === '^' ? TERRAIN.MOUNTAIN : TERRAIN.LAND;
       if (!'~^.123'.includes(ch) && !UNITS_OF[ch]) throw new Error(`${island.id}: unknown map letter ${ch}`);
       if (UNITS_OF[ch]) extras.push({ hex, kind: UNITS_OF[ch] });
       tiles.push({ hex, biome: 'plains', terrain, region });
@@ -185,7 +185,7 @@ export function mapRows(map) {
   const rows = Math.max(...cells.map((c) => c.row)) + 1;
   const grid = Array.from({ length: rows }, () => Array(cols).fill('~'));
   for (const { col, row, t } of cells) {
-    grid[row][col] = t.terrain === TERRAIN.WATER ? '~' : t.terrain === TERRAIN.FOREST ? '^' : t.region >= 1 && t.region <= 3 ? String(t.region) : '.';
+    grid[row][col] = t.terrain === TERRAIN.WATER ? '~' : t.terrain === TERRAIN.MOUNTAIN ? '^' : t.region >= 1 && t.region <= 3 ? String(t.region) : '.';
   }
   for (const e of map.extras ?? []) {
     const { col, row } = toOffset(e.hex);
