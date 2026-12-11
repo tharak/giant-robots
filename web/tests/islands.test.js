@@ -50,7 +50,7 @@ test('Gravemoor starts with zombies and a haunted base', () => {
   assert.deepEqual(zombies.map((u) => u.tier).sort(), ['hauntedBase', 'zombie', 'zombie', 'zombie', 'zombie']);
 });
 
-test('every island turns into rows of text and back unchanged, as the editor does', () => {
+test('every island turns into rows of text and back unchanged, as a map in rows does', () => {
   for (const island of ISLANDS) {
     const rows = mapRows(islandMap(island));
     assert.deepEqual(islandProblems({ name: island.name, rows }), [], island.id);

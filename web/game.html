@@ -54,7 +54,17 @@
       <h1 class="menu-title">Dominion Isles</h1>
       <pre id="menu-text"></pre>
       <div id="islands" class="islands" role="listbox" aria-label="Islands"></div>
-      <p class="menu-keys">Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. <a href="editor.html">Make your own map</a> · <a href="index.html">All pages</a></p>
+      <p class="menu-keys">Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. <button id="konkr-open" class="link" type="button">Import a Konkr map</button> · <a href="index.html">All pages</a></p>
+      <div id="konkr-import" class="konkr-import" hidden>
+        <p>Make a map in Konkr's map editor, copy it (the text starts <code>konkrmap.</code>), and paste it here. It shows on this menu as your map.</p>
+        <textarea id="konkr-text" spellcheck="false" aria-label="Konkr map text"></textarea>
+        <div class="konkr-row">
+          <button id="konkr-import-go" type="button">Import</button>
+          <label><input id="konkr-file" type="file" accept=".txt,.konkr,text/plain" hidden><button id="konkr-file-open" type="button">From a file</button></label>
+          <button id="konkr-close" type="button">Cancel</button>
+        </div>
+        <p id="konkr-status" class="konkr-status"></p>
+      </div>
     </section>
 
     <section id="over" class="card">

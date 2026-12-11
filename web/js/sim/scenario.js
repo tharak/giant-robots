@@ -23,7 +23,7 @@ export function skirmish(seed) {
 }
 
 /**
- * A fresh game on `island` (an entry of ISLANDS, or a map made in the editor in the same shape),
+ * A fresh game on `island` (an entry of ISLANDS, or a map imported from Konkr in the same shape),
  * with turn 1 of the player begun. Home regions 1 to 3 go to you and the two rivals.
  */
 export function islandGame(island) {

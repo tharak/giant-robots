@@ -9,7 +9,9 @@ import { generate } from './map/mapgen.js';
 import { COLS, ROWS } from './sim/constants.js';
 import { drawPreview } from './game/preview.js';
 import { LESSONS, lessonIsland, checkLesson } from './game/tutorial.js';
-import { loadCustomMap } from './game/custom-map.js';
+import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
+import { konkrTextToIsland } from './game/konkr-map.js';
+import { islandProblems } from './map/islands.js';
 import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { emojiHexes } from './ascii/view.js';
@@ -70,7 +72,7 @@ function menuText() {
 }
 
 /**
- * What the menu offers: every island, then the map made in the editor if there is one, then a
+ * What the menu offers: every island, then the map imported from Konkr if there is one, then a
  * random island. Each is { name, blurb, island } or { name, blurb, seed }.
  */
 function menuChoices() {
@@ -81,7 +83,7 @@ function menuChoices() {
   };
   const choices = [tutorial, ...ISLANDS.map((island) => ({ name: island.name, blurb: island.blurb, island }))];
   const custom = loadCustomMap();
-  if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you made in the editor.', island: custom });
+  if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you imported from Konkr.', island: custom });
   choices.push({ name: 'Random island', blurb: `A new island grown from seed ${seed}. Press R for another.`, seed });
   return choices;
 }
@@ -355,6 +357,8 @@ stage.addEventListener(
 );
 
 window.addEventListener('keydown', (event) => {
+  // Typing in a text box (the Konkr import) is not a game key.
+  if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return;
   // V shows the sample map, and goes back to the battle.
   if (event.code === 'KeyV' && (screen === 'battle' || screen === 'sample')) {
     setScreen(screen === 'battle' ? 'sample' : 'battle');
@@ -413,12 +417,44 @@ window.addEventListener('resize', () => {
   if (s) s.dirty = true;
 });
 
-// The editor's Play button opens the game at #custom, straight onto the map it made.
-if (location.hash === '#custom' && loadCustomMap()) {
-  // The editor's map comes right after the tutorial and the islands.
-  picked = 1 + ISLANDS.length;
-  startBattle();
-} else {
-  setScreen('menu');
+// Importing a map made in Konkr's map editor: it becomes the player's map on the menu.
+const konkrStatus = (text) => {
+  el('konkr-status').textContent = text;
+};
+function openKonkrImport(open) {
+  el('konkr-import').hidden = !open;
+  konkrStatus('');
+  if (open) el('konkr-text').focus();
 }
+async function importKonkr(text) {
+  let island;
+  try {
+    island = await konkrTextToIsland(text);
+  } catch (e) {
+    konkrStatus(`Can't import it: ${e.message}.`);
+    return;
+  }
+  const problems = islandProblems(island);
+  if (problems.length) {
+    konkrStatus(`It can't be played here: ${problems.join('; ')}.`);
+    return;
+  }
+  saveCustomMap(island);
+  // The player's map comes right after the tutorial and the islands.
+  picked = 1 + ISLANDS.length;
+  showMenu();
+  el('konkr-text').value = '';
+  konkrStatus(`Imported ${island.name}: it is picked on the menu.${island.notes.length ? `\n${island.notes.join('.\n')}.` : ''}`);
+}
+el('konkr-open').addEventListener('click', () => openKonkrImport(el('konkr-import').hidden));
+el('konkr-close').addEventListener('click', () => openKonkrImport(false));
+el('konkr-import-go').addEventListener('click', () => importKonkr(el('konkr-text').value));
+el('konkr-file-open').addEventListener('click', () => el('konkr-file').click());
+el('konkr-file').addEventListener('change', async (event) => {
+  const file = event.target.files[0];
+  if (file) await importKonkr(await file.text());
+  event.target.value = '';
+});
+
+setScreen('menu');
 requestAnimationFrame(frame);

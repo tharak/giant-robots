@@ -108,15 +108,15 @@ politics, swamps and the campaign are not in this version yet.
   the top line is the top of the map). `islandMap` reads them, `mapRows` writes any map back as
   text, `islandProblems` says why a map can't be played. `sim/scenario.js` `islandGame` starts a
   game on one.
-- `web/editor.html`, `web/js/editor.js`: the map editor. Paint hexes, start from any island,
-  export the map as a JSON file (`{ name, blurb, rows }`) or import one, and play it. The last
-  playable map is kept in the browser (`js/game/custom-map.js`) and shows on the island menu.
+- Making maps: use Konkr's map editor. "Import a Konkr map" on the game's menu takes the map
+  text Konkr copies (or a file holding it); the map is kept in the browser
+  (`js/game/custom-map.js`) and shows on the island menu.
 - `web/js/game/konkr-map.js`: maps in Konkr's save format (`konkrmap.v7.` and the game state as
-  JSON, gzip or LZUTF8). "Copy for Konkr" in the editor copies the map as the game it starts
-  (bases, villagers and coins included) to paste into Konkr's map editor; pasting a Konkr map
-  into the editor's text box and pressing Import brings it here. Mountains are Konkr forests,
-  and Konkr's towns, units and coins are left out on import, as this game places its own.
-- `web/js/game/preview.js`: the small map pictures of the menu cards and the editor.
+  JSON, gzip or LZUTF8), both ways. `konkrTextToIsland` reads a Konkr map into this game's rows;
+  `islandToKonkrText` writes one of ours as the game it starts (bases, villagers and coins
+  included) for Konkr. Konkr forests are mountains here, and Konkr's towns, units and coins
+  are left out on import, as this game places its own.
+- `web/js/game/preview.js`: the small map pictures of the menu cards.
 - `web/game2.html`, `web/js/v2/app.js`: a second UI on the same simulation, drawn on a canvas.
   It imports only `sim/`, `core/` and `map/`, to check that the rules stand apart from the page.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.

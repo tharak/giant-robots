@@ -1,10 +1,11 @@
-// The map made in the editor, kept in the browser between visits so the game's menu can offer it.
+// The player's own map, imported from Konkr's map editor (see konkr-map.js), kept in the browser
+// between visits so the game's menu can offer it.
 
 import { islandProblems } from '../map/islands.js';
 
 const STORE = 'dominion-isles.custom-map';
 
-/** The editor's map, or null when there is none or it can't be played. */
+/** The player's map, or null when there is none or it can't be played. */
 export function loadCustomMap() {
   try {
     const map = JSON.parse(localStorage.getItem(STORE));
@@ -14,7 +15,7 @@ export function loadCustomMap() {
   }
 }
 
-/** Keeps `map` ({ name, blurb, rows }) as the editor's map. */
+/** Keeps `map` ({ name, blurb, rows }) as the player's map. */
 export function saveCustomMap(map) {
   localStorage.setItem(STORE, JSON.stringify({ name: map.name, blurb: map.blurb, rows: map.rows }));
 }

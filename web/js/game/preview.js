@@ -1,7 +1,7 @@
-// A small picture of a map: the island picker's cards and the map editor draw it. It reads a
+// A small picture of a map: the island picker's cards draw it. It reads a
 // map as islandMap returns it ({ tiles, extras }), so it needs no game.
 
-import { toPixel, fromPixel, key } from '../core/hex.js';
+import { toPixel, key } from '../core/hex.js';
 import { TERRAIN } from '../map/mapgen.js';
 import * as c from './colours.js';
 
@@ -27,11 +27,8 @@ function hexPath(ctx, x, y, r) {
   ctx.closePath();
 }
 
-/**
- * Draws `map` to fill `canvas`, sized to its CSS box. `mark`, if given, is a hex key to outline (the
- * editor's cursor).
- */
-export function drawPreview(canvas, map, mark = null) {
+/** Draws `map` to fill `canvas`, sized to its CSS box. */
+export function drawPreview(canvas, map) {
   const dpr = window.devicePixelRatio || 1;
   const W = canvas.clientWidth;
   const H = canvas.clientHeight;
@@ -56,20 +53,10 @@ export function drawPreview(canvas, map, mark = null) {
       ctx.fill();
     }
   }
-  if (mark) {
-    const t = map.tiles.find((x) => key(x.hex) === mark);
-    if (t) {
-      const p = view.at(t.hex);
-      hexPath(ctx, p.x, p.y, view.size * 0.95);
-      ctx.strokeStyle = c.css(c.HIGHLIGHT);
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-  }
 }
 
 /**
- * Where each hex of `map` goes in a W by H box: { size, at(hex) -> {x, y}, hexAt(x, y) }. Row 0 is
+ * Where each hex of `map` goes in a W by H box: { size, at(hex) -> {x, y} }. Row 0 is
  * at the bottom, as the game draws it.
  */
 export function previewView(map, W, H) {
@@ -89,10 +76,6 @@ export function previewView(map, W, H) {
     at(hex) {
       const p = flip(toPixel(hex, size));
       return { x: p.x + ox, y: p.y + oy };
-    },
-    /** The hex under the point (x, y) of the box. */
-    hexAt(x, y) {
-      return fromPixel({ x: x - ox, y: -(y - oy) }, size);
     },
   };
 }

@@ -1,5 +1,5 @@
-// Maps in Konkr's save format, so a map made here opens in Konkr's map editor and a Konkr island
-// opens here. Konkr (release 2.38.7) saves a map as the text `konkrmap.v7.` followed by its game
+// Maps in Konkr's save format, so a map made in Konkr's map editor opens here, and one of ours
+// opens in Konkr. Konkr (release 2.38.7) saves a map as the text `konkrmap.v7.` followed by its game
 // state: `json.` and the JSON, or `gz.` and the gzipped JSON in base64 (an older form, base64 with
 // no tag, is LZUTF8). The state is
 //   { map: { width, height, name, description, levelId, plugins }, version: 7,

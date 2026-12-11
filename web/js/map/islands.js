@@ -152,7 +152,7 @@ export function islandMap(island) {
 export const MAP_LETTERS = '~.^123rRzlh';
 
 /**
- * What is wrong with `island`, a map as the editor exports it ({ name, blurb, rows }): a list of
+ * What is wrong with `island`, a map as rows of text ({ name, blurb, rows }): a list of
  * problems, empty when it can be played.
  */
 export function islandProblems(island) {
@@ -176,8 +176,8 @@ export function islandProblems(island) {
 const LETTER_OF = Object.fromEntries(Object.entries(UNITS_OF).map(([ch, kind]) => [kind, ch]));
 
 /**
- * The rows of text that draw `map` ({ tiles, extras } as islandMap returns it): the editor uses it
- * to start from any island, the starter map included.
+ * The rows of text that draw `map` ({ tiles, extras } as islandMap returns it): any island, the starter map
+ * included, as text, for instance to send it to Konkr (game/konkr-map.js).
  */
 export function mapRows(map) {
   const cells = map.tiles.map((t) => ({ ...toOffset(t.hex), t }));
