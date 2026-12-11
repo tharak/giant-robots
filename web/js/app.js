@@ -71,29 +71,32 @@ function menuText() {
   );
 }
 
-/** The sections of the menu, in order: a heading for each, over its cards. */
+/** The sections of the menu, in order: a heading for each and where its maps come from, over its cards. */
 const SECTIONS = [
-  { id: 'islands', title: 'Islands' },
-  { id: 'konkr', title: 'Konkr test maps' },
+  { id: 'tutorial', title: 'Tutorial', from: 'Lessons written for this game (game/tutorial.js).' },
+  { id: 'islands', title: 'Our islands', from: 'Drawn for this game (map/islands.js and map/starter.js).' },
+  { id: 'custom', title: 'Your map', from: "The map you imported from Konkr's map editor, kept in this browser." },
+  { id: 'random', title: 'Random', from: 'Grown from a seed by the map generator (map/mapgen.js).' },
+  { id: 'konkr', title: 'Konkr test maps', from: "Konkr's own test maps (release 2.38.7, assets/test-maps.json), converted by tools/konkr-islands.mjs." },
 ];
 
 /**
- * What the menu offers, section by section: the tutorial, this game's islands, the map imported
- * from Konkr if there is one and a random island, then Konkr's test maps. Each is
+ * What the menu offers, in the order of SECTIONS: the tutorial, this game's islands, the map
+ * imported from Konkr if there is one, a random island, then Konkr's test maps. Each is
  * { name, blurb, section, island } or { name, blurb, section, seed }.
  */
 function menuChoices() {
   const tutorial = {
     name: 'Tutorial',
     blurb: `Learn the rules by playing: ${LESSONS.length} short lessons, from moving a unit to taking a rival's base.`,
-    section: 'islands',
+    section: 'tutorial',
     tutorial: true,
   };
   const card = (island) => ({ name: island.name, blurb: island.blurb, section: island.source === 'konkr' ? 'konkr' : 'islands', island });
   const choices = [tutorial, ...ISLANDS.filter((i) => i.source !== 'konkr').map(card)];
   const custom = loadCustomMap();
-  if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you imported from Konkr.', section: 'islands', island: custom, custom: true });
-  choices.push({ name: 'Random island', blurb: `A new island grown from seed ${seed}. Press R for another.`, section: 'islands', seed });
+  if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you imported from Konkr.', section: 'custom', island: custom, custom: true });
+  choices.push({ name: 'Random island', blurb: `A new island grown from seed ${seed}. Press R for another.`, section: 'random', seed });
   choices.push(...ISLANDS.filter((i) => i.source === 'konkr').map(card));
   return choices;
 }
@@ -137,10 +140,13 @@ function showMenu() {
       section.setAttribute('aria-label', sec.title);
       const heading = document.createElement('h2');
       heading.textContent = sec.title;
+      const from = document.createElement('p');
+      from.className = 'island-source';
+      from.textContent = sec.from;
       const grid = document.createElement('div');
       grid.className = 'island-grid';
       grid.append(...cards.filter((_, i) => choices[i].section === sec.id));
-      section.append(heading, grid);
+      section.append(heading, from, grid);
       return section;
     }),
   );
