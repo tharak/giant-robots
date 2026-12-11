@@ -206,7 +206,10 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 #menu { overflow-y: auto; padding: 24px 32px; }
 .menu-title { margin: 0 0 8px; font: 600 26px ui-monospace, monospace; color: var(--highlight); letter-spacing: .04em; }
 #menu #menu-text { font-size: 14px; line-height: 1.5; color: var(--mist); margin: 0 0 16px; }
-.islands { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; max-width: 1200px; }
+.islands { max-width: 1200px; }
+.island-section + .island-section { margin-top: 22px; }
+.island-section > h2 { margin: 0 0 10px; font: 600 16px ui-monospace, monospace; color: var(--cream); }
+.island-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .island { display: flex; flex-direction: column; gap: 6px; width: auto; height: auto; background: var(--night); border: 2px solid var(--slate); padding: 10px; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .island:hover { border-color: var(--mist); background: var(--night); }
 .island.picked { border-color: var(--highlight); }

@@ -7,6 +7,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-early-game",
     name: "Early game",
     blurb: "A Konkr test map (early-game).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~~~~~~~",
@@ -32,6 +33,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-expansion",
     name: "Expansion",
     blurb: "A Konkr test map (expansion).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~R..~~~~~~~~~",
@@ -63,6 +65,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-rational-defense-1",
     name: "Green should not leave its town undefended",
     blurb: "A Konkr test map (rational-defense-1).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~Rr.~~~~~~~~~",
@@ -94,6 +97,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-bandits-1",
     name: "Gray should defend in a way that gets rid of bandits",
     blurb: "A Konkr test map (bandits-1).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~Rr.~~~~~~~~~",
@@ -125,6 +129,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-rational-defense-2",
     name: "Red should NOT defend with knight",
     blurb: "A Konkr test map (rational-defense-2).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~~~~~~~~~~~~",
@@ -156,6 +161,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-rational-defense-4",
     name: "Red on the right should defend the front with pikeman",
     blurb: "A Konkr test map (rational-defense-4).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~",
       "~~~~33~~~~~~",
@@ -177,6 +183,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-optimistic-expansion-1",
     name: "Yellow should exapand instead of holding back and expecting an attack",
     blurb: "A Konkr test map (optimistic-expansion-1).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~..~~~~~~~~",
@@ -204,6 +211,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-late-game-allies-1",
     name: "Late game with alliances",
     blurb: "A Konkr test map (late-game-allies-1).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~33~~~~~~~~~~~~",
@@ -231,6 +239,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-late-game-containment-1",
     name: "Red should not be complacent",
     blurb: "A Konkr test map (late-game-containment-1).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~11~~~~~~~~~~~~",
@@ -258,6 +267,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-desperate-defense-2",
     name: "Red in top left should keep defending with their pikeman",
     blurb: "A Konkr test map (desperate-defense-2).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~.~~~~~~~",
@@ -281,6 +291,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-2v2",
     name: "2v2",
     blurb: "A Konkr test map (2v2).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~~~~~~~~~~",
@@ -310,6 +321,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-trust-ally",
     name: "Brown should trust the ally will not backstab and NOT defend his town with a knight",
     blurb: "A Konkr test map (trust-ally).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~33~~~^^~~~~~~~~~~~",
@@ -335,6 +347,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-do-something",
     name: "The smaller factions should not hang back passively",
     blurb: "A Konkr test map (do-something).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~",
       "~~~~^^^~~~~~~~",
@@ -360,6 +373,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-do-something-2",
     name: "It's better to get a knight and get into negative gold, then wait in unfavorable gridlock",
     blurb: "A Konkr test map (do-something-2).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~",
       "~~~~^^^~~~~~~~",
@@ -385,6 +399,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-hold-on",
     name: "Brown should not attack ally, even though it has no other offensive choice",
     blurb: "A Konkr test map (hold-on).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~",
       "~~~~~~^^~~~~~~~~~",
@@ -412,6 +427,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-rational-defense-5",
     name: "Red should not concentrate their units in a way that allows an easy cut",
     blurb: "A Konkr test map (rational-defense-5).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~",
       "~~~~~~33~~~3~~~~",
@@ -433,6 +449,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-agressive-opening",
     name: "red should not be afraid to use gold to expand",
     blurb: "A Konkr test map (agressive-opening).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~~~~~~~~~~~~",
@@ -464,6 +481,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-support-ally",
     name: "tan should not attack ally",
     blurb: "A Konkr test map (support-ally).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
@@ -501,6 +519,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-late-game-battle",
     name: "red should make reasonable attack",
     blurb: "A Konkr test map (late-game-battle).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~1~~~~~~~~~~~",
@@ -532,6 +551,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-do-something-3",
     name: "red on the left should not shy away from expanding",
     blurb: "A Konkr test map (do-something-3).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~~~~3333~~~",
@@ -555,6 +575,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-build-tower",
     name: "red should build tower in this situation",
     blurb: "A Konkr test map (build-tower).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~33~~~^^~~~~~~~~~~~",
@@ -580,6 +601,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-dont-overcommit",
     name: "black should not overcommit with their pikeman",
     blurb: "A Konkr test map (dont-overcommit).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~",
       "~~~~~33~~~",
@@ -599,6 +621,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-desperate-offense",
     name: "rivals should try to do something",
     blurb: "A Konkr test map (desperate-offense).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~^^~~~rR~~~~~~~~~~~~",
@@ -624,6 +647,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-rational-defense-7",
     name: "tan should defend with pikeman, NOT knight",
     blurb: "A Konkr test map (rational-defense-7).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~^^11~~~~~~~~",
@@ -649,6 +673,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-expand-under-threat",
     name: "brown should defend town with knight, but otherwise expand agressively",
     blurb: "A Konkr test map (expand-under-threat).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~111~~~~~~~~~",
@@ -680,6 +705,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-frontline-defense",
     name: "black should not fall too far back while defending",
     blurb: "A Konkr test map (frontline-defense).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~^^~~~rR~~~~~~~~~~~~",
@@ -705,6 +731,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-dont-be-shy",
     name: "red should expand, not just defend",
     blurb: "A Konkr test map (dont-be-shy).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~",
       "~~~~~~..~~~.~~~~",
@@ -726,6 +753,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-desperate-offense-2",
     name: "yellow should do something with his knight",
     blurb: "A Konkr test map (desperate-offense-2).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~111~~~~~~~~~",
@@ -757,6 +785,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-measured-expansion",
     name: "brown should expand while securing their units",
     blurb: "A Konkr test map (measured-expansion).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~...~~~~~~~",
@@ -784,6 +813,7 @@ export const KONKR_ISLANDS = [
     id: "konkr-measured-expansion-2",
     name: "red should not overextend",
     blurb: "A Konkr test map (measured-expansion-2).",
+    source: 'konkr',
     rows: [
       "~~~~~~~~~~~~~~~~~~~~~~",
       "~~~~~~~~~~~~...~~~~~~~",
