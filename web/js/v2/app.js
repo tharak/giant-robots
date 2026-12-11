@@ -286,13 +286,12 @@ function draw() {
 
   // Where the selected unit can go, and where a held unit can be placed.
   if (myTurn() && s.selected !== null) {
-    // A small hex in the middle of each hex it can go to; the tile keeps its colour.
+    // A hex outline at 80% of each hex it can go to; the tile keeps its colour.
     for (const h of reach(s.selected)) {
-      hexPath(h, 0.4);
-      ctx.fillStyle = REACH;
-      ctx.globalAlpha = 0.9;
-      ctx.fill();
-      ctx.globalAlpha = 1;
+      hexPath(h, 0.8);
+      ctx.strokeStyle = REACH;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
     }
   }
   if (s.placing) {

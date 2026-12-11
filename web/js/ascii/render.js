@@ -102,15 +102,21 @@ export function hexElement(c, W) {
   face.style.fontSize = `${W * 0.34}px`;
   face.textContent = c.emoji;
   // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
-  // acted is dimmed. The selection marks are the rings, and the reach: a small hex in the middle
-  // of each hex the selected unit can go to, under the emoji, so the tile keeps its colour.
+  // acted is dimmed. The selection marks are the rings, and the reach: a hex outline at 80% of
+  // each hex the selected unit can go to, under the emoji, so the tile keeps its colour.
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) face.style.background = css(FACTION_COLOURS[c.owner]);
   if (c.rebel) face.style.background = css(REBEL);
   if (c.mark === 'reach') {
-    const dot = document.createElement('span');
-    dot.className = 'reach-mark';
-    dot.style.background = css(REACH);
-    face.append(dot);
+    const NS = 'http://www.w3.org/2000/svg';
+    const mark = document.createElementNS(NS, 'svg');
+    mark.setAttribute('class', 'reach-mark');
+    mark.setAttribute('viewBox', '0 0 100 100');
+    mark.setAttribute('preserveAspectRatio', 'none');
+    const outline = document.createElementNS(NS, 'polygon');
+    outline.setAttribute('points', '50,0 100,25 100,75 50,100 0,75 0,25');
+    outline.setAttribute('stroke', css(REACH));
+    mark.append(outline);
+    face.append(mark);
   }
   if (c.acted) face.classList.add('acted');
   hex.append(face);
