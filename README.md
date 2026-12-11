@@ -125,7 +125,6 @@ politics, swamps and the campaign are not in this version yet.
   and `test-maps.json`. It skips the maps that can't be played here: you need a home, and at
   least one rival needs one.
 - `web/js/game/preview.js`: the small map pictures of the menu cards.
-- `web/game2.html`, `web/js/v2/app.js`: a second UI on the same simulation, drawn on a canvas.
   It imports only `sim/`, `core/` and `map/`, to check that the rules stand apart from the page.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
 - `web/tests/`: `node:test` suites for the core, the simulation and the session.
