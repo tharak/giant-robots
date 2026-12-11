@@ -69,13 +69,15 @@
         <button id="play" class="primary" type="button">Play this map</button>
         <button id="export" type="button">Export file</button>
         <button id="copy" type="button">Copy</button>
+        <button id="copy-konkr" type="button" title="Copy the map as a Konkr map: paste it into Konkr's map editor">Copy for Konkr</button>
       </div>
       <div>
         <h2>Import / export</h2>
-        <textarea id="json" spellcheck="false" aria-label="The map as JSON"></textarea>
+        <textarea id="json" spellcheck="false" aria-label="The map as JSON, or a Konkr map to import"></textarea>
+        <p class="note">Paste a map's JSON, or a Konkr map (text starting <code>konkrmap.</code>), then Import.</p>
         <div class="row" style="margin-top:6px">
           <button id="import" type="button">Import from text</button>
-          <label style="margin:0"><input id="file" type="file" accept=".json,application/json" hidden><button id="open" type="button">Import file</button></label>
+          <label style="margin:0"><input id="file" type="file" accept=".json,.txt,application/json,text/plain" hidden><button id="open" type="button">Import file</button></label>
         </div>
         <div id="status" class="note"></div>
       </div>

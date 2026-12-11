@@ -1,0 +1,271 @@
+// Maps in Konkr's save format, so a map made here opens in Konkr's map editor and a Konkr island
+// opens here. Konkr (release 2.38.7) saves a map as the text `konkrmap.v7.` followed by its game
+// state: `json.` and the JSON, or `gz.` and the gzipped JSON in base64 (an older form, base64 with
+// no tag, is LZUTF8). The state is
+//   { map: { width, height, name, description, levelId, plugins }, version: 7,
+//     regions: [{ id, name, hexes }], factions: [{ id, name, themeIndex, controller, regions }],
+//     pawns: [{ id, type, hex, count? }], ruleSet, currentPhase }
+// A hex is row * 100 + column, row 0 at the top, and odd rows sit half a hex to the left. Land is
+// any hex in a region and water every other hex; a faction owns regions, faction 0 being nature
+// (no one). Forests, towns, units and coins are pawns on hexes.
+//
+// What maps to what:
+//   ~ water         a hex in no region
+//   . land          a hex of nature's region
+//   ^ mountain      a nature hex with a forest pawn (Konkr has no mountains; its forests block too)
+//   1 2 3 homes     the regions of factions 1 to 3, faction 1 the player. On export each home also
+//                   gets the base (town, with its coins) and units this game starts it with.
+//   r R z l h       bandit, camp, zombie, ladder zombie, haunted town
+// Konkr's other pawns (towns, units, castles, coins) are not map letters here: an import drops
+// them, as this game places each home's base and units itself, and says how many it dropped.
+
+import { islandGame } from '../sim/scenario.js';
+import { snapshot } from '../sim/rules.js';
+import { KONKR_PAWN } from '../sim/konkr.js';
+import { FACTIONS } from '../sim/constants.js';
+import { TERRAIN } from '../map/mapgen.js';
+import { toOffset, neighbors, key } from '../core/hex.js';
+
+/** The start of every Konkr map text. */
+export const KONKR_MAP = /^konkrmap\.v(\d+)\./;
+/** The newest map version Konkr writes, and the one this module writes. */
+const VERSION = 7;
+
+/** The Konkr pawn of each extra map letter, and back. */
+const PAWN_OF_LETTER = { r: 'bandit', R: 'camp', z: 'zombie', l: 'ladder-zombie', h: 'haunted-town' };
+const LETTER_OF_PAWN = Object.fromEntries(Object.entries(PAWN_OF_LETTER).map(([ch, pawn]) => [pawn, ch]));
+
+/** Whether `text` is a Konkr map. */
+export function isKonkrMap(text) {
+  return KONKR_MAP.test(text.trim());
+}
+
+/**
+ * The rows of a map have their line 0 at the top, as Konkr's rows do, but this game's odd hex rows
+ * (counted from the bottom line) sit half a hex right, and Konkr's odd rows half a hex left. So a
+ * map with an odd number of lines starts at Konkr row 1: then each line has the same neighbours
+ * in both games. Columns stay as they are.
+ */
+function konkrRowOffset(lines) {
+  return lines % 2;
+}
+
+/** The Konkr text of the map `island` ({ name, blurb, rows }), as it starts in this game. */
+export function islandToKonkrText(island) {
+  return `konkrmap.v${VERSION}.json.${JSON.stringify(islandToKonkr(island))}`;
+}
+
+/**
+ * The Konkr state of the map `island` ({ name, blurb, rows }): the game this map starts, with the
+ * bases, units and coins this game places on it.
+ */
+export function islandToKonkr(island) {
+  const lines = island.rows.length;
+  const offset = konkrRowOffset(lines);
+  const world = islandGame({ id: 'konkr-export', rows: island.rows });
+  // islandMap puts the last line on hex row 0.
+  const hexId = (h) => {
+    const { col, row } = toOffset(h);
+    return (lines - 1 - row + offset) * 100 + col;
+  };
+
+  let nextPawn = 1;
+  const pawns = [];
+  const pawn = (type, h, extra = {}) => pawns.push({ id: nextPawn++, type, hex: hexId(h), ...extra });
+
+  // Land, by owner: a home's tiles are its faction's (1 to 3); everything else is nature's.
+  const land = [];
+  for (const id of world.query('HexPos', 'TileTerrain', 'Owner')) {
+    const h = world.get(id, 'HexPos').hex;
+    const terrain = world.get(id, 'TileTerrain').terrain;
+    if (terrain === TERRAIN.WATER) continue;
+    const owner = world.get(id, 'Owner').owner;
+    const faction = terrain === TERRAIN.LAND && owner !== null && owner < FACTIONS ? owner + 1 : 0;
+    land.push({ h, faction });
+    if (terrain === TERRAIN.MOUNTAIN) pawn('forest', h);
+  }
+
+  // A faction's land is a region for each connected patch of it; nature's is one region, as in Konkr.
+  const regions = [];
+  const factionRegions = Array.from({ length: FACTIONS + 1 }, () => []);
+  const addRegion = (faction, hexes, name) => {
+    const id = regions.length + 1;
+    regions.push({ id, name, hexes: hexes.map(hexId) });
+    factionRegions[faction].push(id);
+  };
+  const nature = land.filter((t) => t.faction === 0).map((t) => t.h);
+  if (nature.length) addRegion(0, nature, 'land');
+  for (let f = 1; f <= FACTIONS; f++) {
+    patches(land.filter((t) => t.faction === f).map((t) => t.h)).forEach((hexes, i) => addRegion(f, hexes, `Home ${f}${i ? ` (${i + 1})` : ''}`));
+  }
+
+  // The units and bases this game starts with, and the coins of each base.
+  for (const u of snapshot(world)) {
+    const type = KONKR_PAWN[u.tier];
+    if (!type) continue;
+    pawn(type, u.hex);
+    const coins = world.has(u.entity, 'Base')
+      ? world.get(u.entity, 'Base').coins
+      : world.has(u.entity, 'RebelBase')
+        ? world.get(u.entity, 'RebelBase').coins
+        : world.has(u.entity, 'HauntedBase')
+          ? world.get(u.entity, 'HauntedBase').coins
+          : 0;
+    if (coins > 0) pawn('coins', u.hex, { count: coins });
+  }
+
+  const factions = [{ id: 0, name: 'nature', themeIndex: 0, controller: 'none', regions: factionRegions[0] }];
+  for (let f = 1; f <= FACTIONS; f++) {
+    factions.push({ id: f, name: `Player ${f}`, themeIndex: f - 1, controller: f === 1 ? 'local-user' : 'ai', regions: factionRegions[f] });
+  }
+
+  return {
+    map: {
+      width: Math.max(...island.rows.map((r) => r.length)),
+      height: lines + offset,
+      name: island.name ?? 'Island',
+      description: island.blurb ?? '',
+      levelId: customLevelId(),
+      plugins: [],
+    },
+    version: VERSION,
+    regions,
+    factions,
+    pawns,
+    ruleSet: 'default',
+    currentPhase: { turnNumber: 1, faction: 1, type: 'faction-turn', tappedUnits: [] },
+  };
+}
+
+/** The connected patches of `hexes`, each a list of hexes. */
+function patches(hexes) {
+  const left = new Map(hexes.map((h) => [key(h), h]));
+  const out = [];
+  for (const start of hexes) {
+    if (!left.has(key(start))) continue;
+    left.delete(key(start));
+    const patch = [start];
+    for (let i = 0; i < patch.length; i++) {
+      for (const n of neighbors(patch[i])) {
+        if (left.has(key(n))) {
+          patch.push(left.get(key(n)));
+          left.delete(key(n));
+        }
+      }
+    }
+    out.push(patch);
+  }
+  return out;
+}
+
+/** A new id for a custom Konkr island: `cl-` and 8 letters or digits, as Konkr makes them. */
+function customLevelId() {
+  const chars = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let id = 'cl-';
+  for (let i = 0; i < 8; i++) id += chars[Math.floor(Math.random() * chars.length)];
+  return id;
+}
+
+/**
+ * The map in the Konkr text `text`, as { name, blurb, rows, notes }: `notes` lists what could not
+ * be brought over. Throws when the text is not a Konkr map this can read.
+ */
+export async function konkrTextToIsland(text) {
+  return konkrToIsland(await readKonkrText(text));
+}
+
+/** The Konkr state in the map text `text`, whichever of Konkr's encodings it uses. */
+export async function readKonkrText(text) {
+  const trimmed = text.trim();
+  const m = trimmed.match(KONKR_MAP);
+  if (!m) throw new Error('not a Konkr map: it should start with konkrmap.v7.');
+  if (Number(m[1]) > VERSION) throw new Error(`a newer Konkr map (version ${m[1]}) than this can read (${VERSION})`);
+  const body = trimmed.slice(m[0].length);
+  try {
+    if (body.startsWith('json.')) return JSON.parse(body.slice(5));
+    if (body.startsWith('gz.')) return JSON.parse(await gunzip(fromBase64(body.slice(3))));
+    return JSON.parse(lzutf8(fromBase64(body)));
+  } catch {
+    throw new Error('the Konkr map text is damaged or cut short');
+  }
+}
+
+/** The map of the Konkr state `state`, as { name, blurb, rows, notes }. */
+export function konkrToIsland(state) {
+  if (!state || !Array.isArray(state.regions) || !Array.isArray(state.factions) || !Array.isArray(state.pawns)) {
+    throw new Error('the Konkr map has no regions, factions or pawns');
+  }
+  const notes = [];
+  const factionOf = new Map();
+  for (const f of state.factions) for (const r of f.regions ?? []) factionOf.set(r, f.id);
+  const cells = new Map();
+  let lostHomes = 0;
+  for (const region of state.regions) {
+    const faction = factionOf.get(region.id) ?? 0;
+    if (faction > FACTIONS) lostHomes += region.hexes.length;
+    const ch = faction >= 1 && faction <= FACTIONS ? String(faction) : '.';
+    for (const id of region.hexes) cells.set(id, ch);
+  }
+  if (lostHomes) notes.push(`${lostHomes} hexes of factions past ${FACTIONS} became neutral land`);
+  const dropped = new Map();
+  for (const p of state.pawns) {
+    const ch = p.type === 'forest' ? '^' : LETTER_OF_PAWN[p.type];
+    if (ch) cells.set(p.hex, ch);
+    else dropped.set(p.type, (dropped.get(p.type) ?? 0) + 1);
+  }
+  if (dropped.size) {
+    notes.push(`left out (this game places each home's base and units itself): ${[...dropped].map(([t, n]) => `${n} ${t}`).join(', ')}`);
+  }
+
+  const ids = [...cells.keys()];
+  const height = Math.max(state.map?.height ?? 0, ...ids.map((id) => Math.floor(id / 100) + 1));
+  const width = Math.max(state.map?.width ?? 0, ...ids.map((id) => (id % 100) + 1));
+  // An odd number of Konkr rows gets a line of sea below, so the rows keep their neighbours.
+  const lines = height + (height % 2);
+  const rows = Array.from({ length: lines }, (_, r) =>
+    Array.from({ length: width }, (_, c) => cells.get(r * 100 + c) ?? '~').join(''),
+  );
+  return { name: state.map?.name || 'Konkr island', blurb: state.map?.description ?? '', rows, notes };
+}
+
+function fromBase64(text) {
+  const bin = atob(text);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function gunzip(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).text();
+}
+
+/**
+ * Decodes LZUTF8, the compression of older Konkr maps: UTF-8 text in which a byte 110LLLLL or
+ * 111LLLLL followed by a byte below 128 is a pointer that repeats L bytes from 1 or 2 bytes of
+ * distance back.
+ */
+function lzutf8(bytes) {
+  const out = [];
+  for (let i = 0; i < bytes.length; ) {
+    const b = bytes[i];
+    let length = 0;
+    let distance = 0;
+    if (b >> 5 === 6 && i + 1 < bytes.length && bytes[i + 1] < 128) {
+      length = b & 31;
+      distance = bytes[i + 1];
+      i += 2;
+    } else if (b >> 5 === 7 && i + 2 < bytes.length && bytes[i + 1] < 128) {
+      length = b & 31;
+      distance = (bytes[i + 1] << 8) | bytes[i + 2];
+      i += 3;
+    } else {
+      out.push(b);
+      i += 1;
+      continue;
+    }
+    const start = out.length - distance;
+    for (let k = 0; k < length; k++) out.push(out[start + k]);
+  }
+  return new TextDecoder().decode(new Uint8Array(out));
+}

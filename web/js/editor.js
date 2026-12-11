@@ -7,6 +7,7 @@ import { ISLANDS, islandMap, islandProblems, mapRows, MAP_LETTERS } from './map/
 import { drawPreview, previewView } from './game/preview.js';
 import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
 import * as c from './game/colours.js';
+import { isKonkrMap, islandToKonkrText, konkrTextToIsland } from './game/konkr-map.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('map');
@@ -67,6 +68,8 @@ function changed() {
     }),
   );
   $('play').disabled = problems.length > 0;
+  // Konkr gets the game this map starts, so the map must be playable.
+  $('copy-konkr').disabled = problems.length > 0;
   $('json').value = JSON.stringify({ name: map.name, blurb: map.blurb, rows: map.rows }, null, 2);
   $('cols').value = Math.max(...map.rows.map((r) => r.length));
   $('rows').value = map.rows.length;
@@ -199,8 +202,20 @@ $('copy').addEventListener('click', async () => {
   }
 });
 
-/** Reads a map from JSON text; reports what is wrong instead when it can't. */
-function importText(text) {
+/** Reads a map from JSON text or a Konkr map; reports what is wrong instead when it can't. */
+async function importText(text) {
+  if (isKonkrMap(text)) {
+    let island;
+    try {
+      island = await konkrTextToIsland(text);
+    } catch (e) {
+      status(`Can't import the Konkr map: ${e.message}.`);
+      return;
+    }
+    setMap(island);
+    status(`Imported ${map.name} from Konkr.${island.notes.length ? ` ${island.notes.join('; ')}.` : ''}`);
+    return;
+  }
   let next;
   try {
     next = JSON.parse(text);
@@ -218,6 +233,19 @@ function importText(text) {
 }
 
 $('import').addEventListener('click', () => importText($('json').value));
+
+// The map as Konkr's map text: paste it into Konkr's map editor to open it there.
+$('copy-konkr').addEventListener('click', async () => {
+  const text = islandToKonkrText(map);
+  try {
+    await navigator.clipboard.writeText(text);
+    status("Copied as a Konkr map: paste it into Konkr's map editor.");
+  } catch {
+    $('json').value = text;
+    $('json').select();
+    status('Select the Konkr map text above and copy it.');
+  }
+});
 $('open').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', async (e) => {
   const file = e.target.files[0];
