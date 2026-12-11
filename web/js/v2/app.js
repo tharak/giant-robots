@@ -286,8 +286,10 @@ function draw() {
 
   // Where the selected unit can go, and where a held unit can be placed.
   if (myTurn() && s.selected !== null) {
-    // A hex outline at 80% of each hex it can go to; the tile keeps its colour.
+    // A hex outline at 80% of each hex it can go to, except the player's own hexes; the tile keeps its colour.
+    const side = s.world.resource('Turn').side;
     for (const h of reach(s.selected)) {
+      if (ownerOf.get(key(h)) === side) continue;
       hexPath(h, 0.8);
       ctx.strokeStyle = REACH;
       ctx.lineWidth = 2.5;

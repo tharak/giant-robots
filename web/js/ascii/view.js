@@ -116,7 +116,12 @@ export function emojiHexes(s, faction = null) {
     }
   });
   const marks = selectionMarks(s);
-  for (const h of marks.reach) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'reach' });
+  // The reach skips the playing side's own hexes: it marks only where the unit would take ground.
+  const side = world.resource('Turn').side;
+  for (const h of marks.reach) {
+    const cell = cells.get(`${h.q},${h.r}`);
+    if (cell && cell.owner !== side) put(h, { mark: 'reach' });
+  }
   for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring' });
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {
