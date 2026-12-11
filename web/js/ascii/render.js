@@ -103,7 +103,7 @@ export function hexElement(c, W) {
   face.textContent = c.emoji;
   // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
   // acted is dimmed. The selection marks are the rings, and the reach: a hex outline at 80% of
-  // each hex the selected unit can go to, under the emoji, so the tile keeps its colour.
+  // each hex the player's units can take, under the emoji, so the tile keeps its colour.
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) face.style.background = css(FACTION_COLOURS[c.owner]);
   if (c.rebel) face.style.background = css(REBEL);
   if (c.mark === 'reach') {
@@ -119,6 +119,9 @@ export function hexElement(c, W) {
     face.append(mark);
   }
   if (c.acted) face.classList.add('acted');
+  // The held unit, drawn under the pointer, and the hex it was picked up from.
+  if (c.held) face.classList.add('held');
+  if (c.lifted) face.classList.add('lifted');
   hex.append(face);
   return hex;
 }

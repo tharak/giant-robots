@@ -8,10 +8,10 @@ import { snapshot, defenceMap } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
 import { FACTIONS } from '../sim/constants.js';
 import { fences } from '../sim/territory.js';
-import { selectionMarks } from '../game/session.js';
+import { selectionMarks, heldPreview } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
-import { UnitType } from '../sim/tier.js';
+import { UnitType, attackOf } from '../sim/tier.js';
 import * as c from '../game/colours.js';
 
 /** The emoji for each terrain. */
@@ -52,8 +52,8 @@ export const EMOJI_LEGEND = [
   { swatch: c.FACTION_COLOURS[1], label: 'Faction 1 tiles' },
   { swatch: c.FACTION_COLOURS[2], label: 'Faction 2 tiles' },
   { swatch: c.REBEL, label: 'A rebel or rebel base stands here' },
-  { swatch: c.REACH, label: 'Where the selected unit can go' },
-  { swatch: c.HIGHLIGHT, label: 'Ring: the selection, or where a bought unit can go' },
+  { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
+  { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
   { swatch: c.FENCE, label: 'Fence: the line around the hexes a tower, base or rebel base defends. Other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
@@ -81,7 +81,8 @@ const UNKNOWN = '❓';
  * cell is { h, col, row, odd, emoji, attack, defense, label, owner, rebel, acted, mark }: `h` is
  * its hex, `col` and `row` count from the top left of the map, and `odd` says the row is shifted
  * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
- * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `fences` lists the
+ * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `held` marks the hex the
+ * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from. `fences` lists the
  * indexes of the fences (territory.fences) the tile is in: a tile can be in one fence per side.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
@@ -123,6 +124,13 @@ export function emojiHexes(s, faction = null) {
     if (cell && cell.owner !== side) put(h, { mark: 'reach' });
   }
   for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring' });
+  // The held unit follows the pointer: it is drawn on the hovered hex it would go to, and faded
+  // on the hex it was picked up from (a bought unit has none).
+  const preview = faction === null ? heldPreview(s) : null;
+  if (preview && cells.has(`${preview.at.q},${preview.at.r}`)) {
+    if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
+    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, attack: attackOf(preview.tier), held: true });
+  }
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {
     const cell = cells.get(`${hex.q},${hex.r}`);

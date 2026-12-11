@@ -3,6 +3,7 @@
 // functions here. Nothing in this file touches the page.
 
 import { applyCommand, outcome } from '../sim/world.js';
+import { snapshot } from '../sim/rules.js';
 import { startWorld } from '../sim/scenario.js';
 import { nextCommand } from '../sim/ai.js';
 import { CommandError } from '../sim/errors.js';
@@ -82,16 +83,51 @@ export function playerTurn(s) {
   return s.replay === null && s.world.resource('Turn').side === 0 && s.outcome === 'ongoing';
 }
 
-/** The hexes the map marks (`reach`: every hex the player's ready units can go to, selected or not) and rings (`rings`: the selection, and where a held unit can be placed). */
+/**
+ * What the player holds, if anything: a unit of theirs they picked up (`unit` is its entity), or
+ * one they are buying (`unit` is null). Both are handled the same way: the held unit follows the
+ * pointer over the hexes it can go to (`targets`), and a click on one of them puts it there.
+ */
+export function held(s) {
+  if (!playerTurn(s)) return null;
+  if (s.placing !== null) return { unit: null, tier: s.placing, from: null };
+  if (s.selected === null) return null;
+  const u = snapshot(s.world).find((x) => x.entity === s.selected);
+  return u ? { unit: u.entity, tier: u.tier, from: u.hex } : null;
+}
+
+/** The hexes the held unit can go to: where a moved unit can go, or where a bought one can be placed. */
+export function heldTargets(s) {
+  const h = held(s);
+  if (!h) return [];
+  return h.unit === null ? placementSpots(s.world, h.tier) : reachTargets(s.world, h.unit);
+}
+
+/** The command that puts the held unit on `h`: a move, or a buy paid by the base that may place it there. */
+function dropCommand(s, hold, h) {
+  if (hold.unit !== null) return { type: 'Move', unit: hold.unit, to: h };
+  return { type: 'Buy', base: placementBase(s.world, h, hold.tier), tier: hold.tier, at: h };
+}
+
+/**
+ * Where the held unit is drawn: on the hovered hex when it can go there, else nowhere (a picked-up
+ * unit stays on its own hex). Null when nothing is held.
+ */
+export function heldPreview(s) {
+  const hold = held(s);
+  if (!hold || !s.hover) return null;
+  if (!heldTargets(s).some((t) => sameHex(t, s.hover))) return null;
+  return { at: s.hover, tier: hold.tier, from: hold.from };
+}
+
+/**
+ * The hexes the map marks (`reach`: every hex the player's ready units can go to, held or not) and
+ * rings (`rings`: where the held unit can go, when the player picked it up or is buying it; a unit
+ * picked by hovering shows only where the pointer is).
+ */
 export function selectionMarks(s) {
-  const world = s.world;
-  const reach = playerTurn(s) ? takeableHexes(world) : [];
-  const rings = [];
-  if (playerTurn(s) && s.selected !== null) {
-    const u = world.get(s.selected, 'HexPos');
-    if (u) rings.push(u.hex);
-  }
-  if (s.placing !== null) rings.push(...placementSpots(world, s.placing));
+  const reach = playerTurn(s) ? takeableHexes(s.world) : [];
+  const rings = held(s) && !s.autoSelected ? heldTargets(s) : [];
   return { reach, rings };
 }
 
@@ -204,7 +240,7 @@ export function checkOutcome(s) {
   return true;
 }
 
-/** Presses a buy key: the unit is held until the player places it on a ringed tile. */
+/** Presses a buy key: the bought unit is held like a picked-up one, until a click places it on a ringed hex. */
 export function buyTier(s, tier) {
   const name = unitText(tier);
   const price = priceOf(tier);
@@ -214,46 +250,36 @@ export function buyTier(s, tier) {
     s.message = `Nowhere to place a ${name}: no free tile or hex it can take in reach of a province that can pay.`;
   } else {
     s.selected = null;
-      s.placing = tier;
+    s.autoSelected = false;
+    s.placing = tier;
     s.message = `Click a ringed hex to place the ${name}: in your province, or a hex in reach it takes. Esc cancels.`;
   }
   s.dirty = true;
 }
 
 /**
- * Places the held unit on `h`, bought from the base that may place it there: the province's own,
- * or for a hex in reach outside it, the first province beside it that can pay.
+ * A click on the map. With a unit held (picked up or being bought), a ringed hex puts it there:
+ * a move, or a buy from the base that may place it there. Otherwise the click picks up the unit of
+ * yours on `h`, if any, and lets go of whatever was held.
  */
-export function placeAt(s, h) {
-  const tier = s.placing;
-  const base = tier === null ? null : placementBase(s.world, h, tier);
-  if (base === null) {
-    s.message = 'Pick a ringed hex: a free tile of a province that can pay, or a hex in reach it can take.';
-    s.dirty = true;
-    return;
-  }
-  act(s, { type: 'Buy', base, tier, at: h });
-  s.dirty = true;
-}
-
-/** A click on the map when nothing is being placed: select a unit of yours, or move the selected one. */
 export function click(s, h) {
-  const here = unitOn(s.world, h);
-  if (s.selected !== null) {
-    if (reachTargets(s.world, s.selected).some((t) => sameHex(t, h))) {
-      act(s, { type: 'Move', unit: s.selected, to: h });
-      // A unit that moved is done for the turn; a refused move keeps it selected.
-      if (s.message === '') s.selected = null;
-    } else {
-      s.selected = null;
-    }
-  } else if (here && here.side === 0) {
-    // Any unit of yours, the base included: a fixed one is selected but has nowhere to go.
-    s.selected = here.entity;
+  const hold = held(s);
+  if (hold && heldTargets(s).some((t) => sameHex(t, h))) {
+    // A refused command keeps the unit held.
+    if (act(s, dropCommand(s, hold, h))) clearSelection(s);
+  } else {
+    const here = unitOn(s.world, h);
+    const pick = here && here.side === 0 && here.entity !== hold?.unit ? here.entity : null;
+    clearSelection(s);
+    // Any unit of yours, the base included: a fixed one is picked up but has nowhere to go.
+    s.selected = pick;
   }
   s.autoSelected = false;
   s.dirty = true;
 }
+
+/** A click while a bought unit is held: the same as any click. */
+export const placeAt = click;
 
 /**
  * The pointer is over `h` (null when off the map). Over any hex, the ready unit of the side playing
@@ -282,6 +308,7 @@ export function hoverAt(s, h) {
 /** Clears the selection and any unit being placed. */
 export function clearSelection(s) {
   s.selected = null;
+  s.autoSelected = false;
   s.placing = null;
   s.dirty = true;
 }

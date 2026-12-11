@@ -17,6 +17,10 @@ import {
   startReplay,
   clearSelection,
   playerTurn,
+  held,
+  heldTargets,
+  heldPreview,
+  selectionMarks,
 } from '../js/game/session.js';
 import { placementSpots, reachTargets } from '../js/game/targets.js';
 import { snapshot } from '../js/sim/rules.js';
@@ -45,15 +49,56 @@ test('pressing a buy key holds the unit until it is placed on a ringed tile', ()
   assert.ok(snapshot(s.world).some((u) => u.side === 0 && u.tier === 'villager' && u.hex.q === spot.q && u.hex.r === spot.r));
 });
 
-test('placing on a tile that cannot take the unit is refused and keeps it held', () => {
+test('clicking a hex a bought unit cannot go to lets it go, like a picked-up unit, and buys nothing', () => {
   const s = newSession(1);
+  const before = coinsOf(s);
   buyTier(s, 'villager');
   const spots = placementSpots(s.world, 'villager');
+  const busy = snapshot(s.world).map((u) => u.hex);
   const lands = s.world.query('HexPos', 'TileTerrain');
-  const water = lands.map((id) => s.world.get(id, 'HexPos').hex).find((h) => !spots.some((x) => x.q === h.q && x.r === h.r));
-  placeAt(s, water);
-  assert.equal(s.placing, 'villager');
+  const water = lands
+    .map((id) => s.world.get(id, 'HexPos').hex)
+    .find((h) => !spots.some((x) => x.q === h.q && x.r === h.r) && !busy.some((b) => b.q === h.q && b.r === h.r));
+  click(s, water);
+  assert.equal(s.placing, null);
+  assert.equal(s.selected, null);
   assert.equal(s.history.length, 0);
+  assert.equal(coinsOf(s), before);
+});
+
+test('a bought unit and a picked-up unit are held the same way: rings on their targets, drawn under the pointer', () => {
+  const s = newSession(1);
+  buyTier(s, 'villager');
+  const h1 = held(s);
+  assert.deepEqual([h1.unit, h1.tier, h1.from], [null, 'villager', null]);
+  assert.deepEqual(heldTargets(s), placementSpots(s.world, 'villager'));
+  assert.deepEqual(selectionMarks(s).rings, placementSpots(s.world, 'villager'));
+  s.hover = heldTargets(s)[0];
+  assert.deepEqual(heldPreview(s), { at: s.hover, tier: 'villager', from: null });
+
+  clearSelection(s);
+  const mine = snapshot(s.world).find((u) => u.side === 0 && u.tier !== 'base');
+  click(s, mine.hex);
+  assert.equal(held(s).unit, mine.entity);
+  assert.deepEqual(heldTargets(s), reachTargets(s.world, mine.entity));
+  s.hover = heldTargets(s)[0];
+  assert.deepEqual(heldPreview(s), { at: s.hover, tier: mine.tier, from: mine.hex });
+  // Off its targets, it is not drawn under the pointer.
+  s.hover = { q: 999, r: 999 };
+  assert.equal(heldPreview(s), null);
+});
+
+test('clicking another of your units while holding one picks that one up instead', () => {
+  const s = newSession(1);
+  buyTier(s, 'villager');
+  // A unit on a hex the bought one can't go to (where it could, the click places it, merging).
+  const spots = heldTargets(s);
+  const mine = snapshot(s.world).find((u) => u.side === 0 && !spots.some((h) => h.q === u.hex.q && h.r === u.hex.r));
+  assert.ok(mine);
+  click(s, mine.hex);
+  assert.equal(s.placing, null);
+  assert.equal(s.history.length, 0);
+  assert.equal(s.selected, mine.entity);
 });
 
 test('a buy the player cannot afford is refused in the message line', () => {

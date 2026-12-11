@@ -19,10 +19,12 @@ npx http-server web                    # or any static server, then open the pag
 straight from disk also works in most browsers, but a local server avoids
 module-loading restrictions.
 
-Controls: click a unit, then a lit hex to move, merge or conquer. Press 1 to 5
-to buy a unit or tower and click a ringed tile to place it. E ends the turn, Esc
-clears the selection, right click undoes (or cancels a buy), and scroll or +/-
-zooms. V shows the sample map.
+Controls: click a unit to pick it up, or press 1 to 5 to buy a unit or tower;
+either way the unit is held the same way: the hexes it can go to are ringed, it
+follows the pointer over them, and a click on one moves, merges, conquers or
+places it. The hexes your units can take are outlined at all times. E ends the
+turn, Esc or right click lets go of the held unit (right click undoes when
+nothing is held), and scroll or +/- zooms. V shows the sample map.
 
 ## Rules in this version
 
@@ -44,8 +46,9 @@ zooms. V shows the sample map.
   defends the tile it stands on and the tiles beside it, and never moves or merges.
 - **Units:** every unit has an attack and a defence; any pair is valid, the
   ones on sale now are on keys 1 to 4. Press a
-  number to buy a unit; it is held on the cursor and the tiles it can go on are
-  ringed. A click places it, and right click or Esc cancels. A bought unit can
+  number to buy a unit; it is held like a unit you clicked: the tiles it can go
+  on are ringed, it follows the pointer over them, a click places it, and right
+  click or Esc cancels. A bought unit can
   act in the round it is bought.
 - **Acting:** each unit acts once per turn: move anywhere inside its province,
   merge with an equal unit (not heroes) to get the next tier, or conquer a tile

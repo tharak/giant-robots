@@ -43,6 +43,9 @@
   vector-effect: non-scaling-stroke;
 }
 .hex > .face.acted { filter: brightness(.6); }
+/* The unit you hold follows the pointer: drawn on the hovered hex, faded on the hex it left. */
+.hex > .face.held { text-shadow: 0 0 6px #fff; }
+.hex > .face.lifted { color: transparent; text-shadow: 0 0 0 rgba(0, 0, 0, .35); }
 .hexmap-marks > .label {
   position: absolute;
   transform: translate(-50%, -50%);

@@ -25,7 +25,6 @@ import {
   aiStep,
   checkOutcome,
   buyTier,
-  placeAt,
   click,
   hoverAt,
   clearSelection,
@@ -325,15 +324,14 @@ function hoverHex(h) {
   }
 }
 
-/** A mouse button on `h`: left selects, moves or places; right cancels or undoes. */
+/** A mouse button on `h`: left picks up a unit or puts the held one down; right lets go or undoes. */
 function pressHex(h, button) {
   if (screen !== 'battle' || !playerTurn(s)) return;
   if (button === 2) {
-    // The right button cancels a unit waiting to be placed; otherwise it undoes the last action.
-    if (s.placing !== null) {
-      s.placing = null;
+    // The right button lets go of a unit you hold (picked up or bought); otherwise it undoes the last action.
+    if (s.placing !== null || (s.selected !== null && !s.autoSelected)) {
+      clearSelection(s);
       s.message = '';
-      s.dirty = true;
     } else {
       undoLast(s);
     }
@@ -342,8 +340,7 @@ function pressHex(h, button) {
   if (button !== 0) return;
   s.hover = h;
   s.heldAt = h;
-  if (s.placing !== null) placeAt(s, h);
-  else click(s, h);
+  click(s, h);
 }
 
 stage.addEventListener('contextmenu', (event) => event.preventDefault());
