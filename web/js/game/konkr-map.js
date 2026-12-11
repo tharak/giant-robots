@@ -14,7 +14,9 @@
 //   . land          a hex of nature's region
 //   ^ mountain      a nature hex with a forest pawn (Konkr has no mountains; its forests block too)
 //   1 2 3 homes     the regions of factions 1 to 3, faction 1 the player. On export each home also
-//                   gets the base (town, with its coins) and units this game starts it with.
+//                   gets the base (town, with its coins) and units this game starts it with. On
+//                   import the player's faction is home 1 and the next two factions with land are
+//                   homes 2 and 3, as a Konkr map may have up to 6 and some may hold nothing.
 //   r R z l h       bandit, camp, zombie, ladder zombie, haunted town
 // Konkr's other pawns (towns, units, castles, coins) are not map letters here: an import drops
 // them, as this game places each home's base and units itself, and says how many it dropped.
@@ -198,15 +200,16 @@ export function konkrToIsland(state) {
   const notes = [];
   const factionOf = new Map();
   for (const f of state.factions) for (const r of f.regions ?? []) factionOf.set(r, f.id);
+  const homeOf = konkrHomes(state);
   const cells = new Map();
   let lostHomes = 0;
   for (const region of state.regions) {
     const faction = factionOf.get(region.id) ?? 0;
-    if (faction > FACTIONS) lostHomes += region.hexes.length;
-    const ch = faction >= 1 && faction <= FACTIONS ? String(faction) : '.';
-    for (const id of region.hexes) cells.set(id, ch);
+    const home = homeOf.get(faction);
+    if (faction !== 0 && home === undefined) lostHomes += region.hexes.length;
+    for (const id of region.hexes) cells.set(id, home === undefined ? '.' : String(home));
   }
-  if (lostHomes) notes.push(`${lostHomes} hexes of factions past ${FACTIONS} became neutral land`);
+  if (lostHomes) notes.push(`${lostHomes} hexes of Konkr factions past the ${FACTIONS} this game has became neutral land`);
   const dropped = new Map();
   for (const p of state.pawns) {
     const ch = p.type === 'forest' ? '^' : LETTER_OF_PAWN[p.type];
@@ -226,6 +229,19 @@ export function konkrToIsland(state) {
     Array.from({ length: width }, (_, c) => cells.get(r * 100 + c) ?? '~').join(''),
   );
   return { name: state.map?.name || 'Konkr island', blurb: state.map?.description ?? '', rows, notes };
+}
+
+/**
+ * Which home (1 to FACTIONS) each Konkr faction becomes: the player's faction (the local user,
+ * else faction 1) is home 1, and the next factions that hold land, in order, the other homes.
+ * Factions past that, and nature, get none.
+ */
+function konkrHomes(state) {
+  const holds = (f) => f.id !== 0 && (f.regions ?? []).some((r) => state.regions.some((g) => g.id === r && g.hexes.length > 0));
+  const players = state.factions.filter(holds);
+  const you = players.find((f) => f.controller === 'local-user') ?? players.find((f) => f.id === 1) ?? players[0];
+  const order = you ? [you, ...players.filter((f) => f !== you)] : players;
+  return new Map(order.slice(0, FACTIONS).map((f, i) => [f.id, i + 1]));
 }
 
 function fromBase64(text) {
