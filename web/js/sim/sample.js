@@ -45,7 +45,6 @@ export function sampleWorld() {
     if (t.terrain === TERRAIN.LAND) territory.setOwner(world, t.hex, SAMPLE_FACTION);
   }
   spawnBase(world, SAMPLE_FACTION, BASE, START_COINS);
-  territory.assignBases(world);
   SAMPLE_UNITS.forEach((tier, i) => spawnUnit(world, SAMPLE_FACTION, UNIT_ISLANDS[i], tier, false));
   return world;
 }

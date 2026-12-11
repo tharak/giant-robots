@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ISLANDS, islandMap, islandById, mapRows, islandProblems } from '../js/map/islands.js';
 import { islandGame } from '../js/sim/scenario.js';
-import { playOut } from '../js/sim/world.js';
+import { playOut, basesPerFaction } from '../js/sim/world.js';
 import { snapshot } from '../js/sim/rules.js';
-import * as territory from '../js/sim/territory.js';
+import { currentMarks, expectedMarks } from '../js/sim/fence.js';
 import { key, neighbors } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
 import { FACTIONS, ZOMBIES } from '../js/sim/constants.js';
@@ -22,7 +22,7 @@ ISLANDS.forEach((island, i) => {
     const world = islandGame(island);
     const homes = homesOf(island);
     const expected = Array.from({ length: FACTIONS }, (_, f) => (homes.includes(f + 1) ? 1 : 0));
-    assert.deepEqual(territory.basesPerFaction(world), expected);
+    assert.deepEqual(basesPerFaction(world), expected);
     for (let f = 0; f < FACTIONS; f++) {
       const villagers = snapshot(world).filter((u) => u.side === f && u.tier === 'villager').length;
       // Our islands give every home room for two; a Konkr home may be too small for both.
@@ -34,9 +34,12 @@ ISLANDS.forEach((island, i) => {
 
   // A whole game on each of our islands, and on every 8th of Konkr's (there are a few hundred).
   if (ours || i % 8 === 0) {
-    test(`${island.name}: a game played by the AI on every side ends`, () => {
-      const result = playOut(islandGame(island));
+    test(`${island.name}: a game played by the AI on every side ends, with every fence marked`, () => {
+      const world = islandGame(island);
+      const result = playOut(world);
       assert.notEqual(result.outcome, 'ongoing');
+      // The units marked their fences as they went: the marks match what they make from scratch.
+      assert.deepEqual(currentMarks(world), expectedMarks(world));
     });
   }
 

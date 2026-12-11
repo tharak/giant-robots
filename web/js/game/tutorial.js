@@ -9,12 +9,13 @@
 
 import { fromOffset } from '../core/hex.js';
 import { islandMap } from '../map/islands.js';
-import { openWorld } from '../sim/world.js';
+import { openWorld, basesPerFaction } from '../sim/world.js';
 import { spawnBase, spawnUnit, snapshot } from '../sim/rules.js';
 import { beginFaction } from '../sim/economy.js';
 import { REBELS, ZOMBIES } from '../sim/constants.js';
 import { UnitType } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
+import { isCutOff } from '../sim/treasury.js';
 
 const UNIT_LETTERS = { v: UnitType.VILLAGER, p: UnitType.PIKEMAN, k: UnitType.KNIGHT, t: UnitType.TOWER, r: UnitType.REBEL, z: UnitType.ZOMBIE };
 
@@ -37,7 +38,6 @@ export function lessonWorld(lesson) {
       else throw new Error(`lesson ${lesson.id}: unknown unit letter ${ch}`);
     });
   });
-  territory.assignBases(world);
   world.resource('EventLog').push(...beginFaction(world, 0));
   return world;
 }
@@ -75,7 +75,7 @@ export const LESSONS = [
     id: 'move',
     title: 'Your units',
     text: [
-      'This is your island. The blue hexes are your province, and the house is its base: it holds the province\'s coins.',
+      'This is your island. The blue hexes are your province, and the house is its base. Every unit holds coins, and the province spends them all together.',
       'The figure is a villager, a unit with attack 1 and defence 1. Click it: the hexes it can reach light up. Click one of them to move there.',
       'Each unit acts once a turn.',
     ],
@@ -101,7 +101,7 @@ export const LESSONS = [
     id: 'buy',
     title: 'Coins and buying',
     text: [
-      'At the start of each turn every province earns one coin per hex, then pays its units\' upkeep. The bottom line shows your coins, the upkeep, and what you will have next turn.',
+      'At the start of each turn every province earns one coin per hex, paid to the unit nearest it, then pays its units\' upkeep. The bottom line shows your coins, the upkeep, and what you will have next turn.',
       'Press 1 to buy a villager for 10 coins: the hexes it can go on are ringed. Place it in your province, or on a hex next to it, which it takes at once.',
       'The table at the bottom left lists what each unit costs (the coin) and its upkeep (the red circle).',
     ],
@@ -167,14 +167,14 @@ export const LESSONS = [
     id: 'cut-off',
     title: 'Cutting off',
     text: [
-      'A province is a group of joined hexes of one side. Only a province with a base earns coins and pays its units.',
-      'Take a hex in the middle of red\'s long province: the far end is cut off from its base. Its hexes earn nothing, and its units can\'t be paid, so they rebel.',
+      'A province is a group of joined hexes of one side. Only a province with a unit of its side in it earns coins and pays its units.',
+      'Take a hex in the middle of red\'s long province: the far end has none of red\'s units, so it is cut off. Its hexes earn nothing, and you can take them back with no fight.',
     ],
     goal: 'Cut off part of red\'s province.',
     land: ['~~~~~~~~~~~', '~.........~', '~222222...~', '~..111....~', '~..111....~', '~.........~', '~~~~~~~~~~~'],
     coins: [0, 0, 0],
-    units: ['...........', '...........', '.v....B....', '...v.......', '....B......', '...........', '...........'],
-    done: (w) => w.query('HexPos', 'Owner').some((id) => w.get(id, 'Owner').owner === 1 && territory.isCutOff(w, w.get(id, 'HexPos').hex)),
+    units: ['...........', '...........', '.....vB....', '...v.......', '....B......', '...........', '...........'],
+    done: (w) => w.query('HexPos', 'Owner').some((id) => w.get(id, 'Owner').owner === 1 && isCutOff(w, w.get(id, 'HexPos').hex)),
   },
   {
     id: 'zombies',
@@ -192,14 +192,14 @@ export const LESSONS = [
     id: 'win',
     title: 'Winning',
     text: [
-      'You win by taking every rival base, and lose if you lose all of yours. Taking a base loots its coins.',
+      'You win when no rival has a unit left, and lose when you have none. Taking a hex loots the coins of the units on it: a base holds the most.',
       'Grow, buy, merge and strike: red plays back this time.',
     ],
     goal: 'Take red\'s base.',
     land: ['~~~~~~~~~~~~~', '~....^^.....~', '~.111...222.~', '~.1111.2222.~', '~.111...222.~', '~...........~', '~~~~~~~~~~~~~'],
     coins: [20, 20, 0],
     units: ['.............', '.............', '....p........', '..vB.....B...', '.........v...', '.............', '.............'],
-    done: (w) => territory.basesPerFaction(w)[1] === 0,
+    done: (w) => basesPerFaction(w)[1] === 0,
   },
 ];
 
@@ -216,7 +216,7 @@ export function lessonIsland(index) {
 export function checkLesson(s) {
   const t = s.tutorial;
   if (!t || t.done || s.replay) return false;
-  if (territory.basesPerFaction(s.world)[0] === 0) {
+  if (basesPerFaction(s.world)[0] === 0) {
     if (!t.failed) {
       t.failed = true;
       s.message = 'You lost your base. Press Restart to try the lesson again.';

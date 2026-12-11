@@ -10,7 +10,7 @@ import { CommandError } from '../sim/errors.js';
 import { priceOf } from '../sim/tier.js';
 import { sameHex, toPixel } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
-import { placementSpots, placementBase, unitOn, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
+import { placementSpots, placementFrom, unitOn, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 
 /** Milliseconds between rival actions, so the player can follow them. */
@@ -103,10 +103,10 @@ export function heldTargets(s) {
   return h.unit === null ? placementSpots(s.world, h.tier) : reachTargets(s.world, h.unit);
 }
 
-/** The command that puts the held unit on `h`: a move, or a buy paid by the base that may place it there. */
+/** The command that puts the held unit on `h`: a move, or a buy paid by a province that may place it there. */
 function dropCommand(s, hold, h) {
   if (hold.unit !== null) return { type: 'Move', unit: hold.unit, to: h };
-  return { type: 'Buy', base: placementBase(s.world, h, hold.tier), tier: hold.tier, at: h };
+  return { type: 'Buy', from: placementFrom(s.world, h, hold.tier), tier: hold.tier, at: h };
 }
 
 /**

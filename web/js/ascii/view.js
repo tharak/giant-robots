@@ -102,11 +102,9 @@ export function emojiHexes(s, faction = null) {
     if (faction !== null && u.side !== faction) continue;
     const label = world.has(u.entity, 'Base')
       ? baseLabel(world, u.entity)
-      : world.has(u.entity, 'RebelBase')
-        ? String(world.get(u.entity, 'RebelBase').coins)
-        : world.has(u.entity, 'HauntedBase')
-          ? String(world.get(u.entity, 'HauntedBase').coins)
-          : null;
+      : world.has(u.entity, 'RebelBase') || world.has(u.entity, 'HauntedBase')
+        ? String(u.coins)
+        : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     put(u.hex, { emoji, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted });
   }

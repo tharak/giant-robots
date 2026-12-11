@@ -6,6 +6,7 @@ import { compareHex, sameHex, key, within } from '../core/hex.js';
 import { snapshot, checkMove, checkBuy } from '../sim/rules.js';
 import { TIERS, ALL_TIERS } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
+import * as treasury from '../sim/treasury.js';
 
 /** The unit standing on `h`, if any. */
 export function unitOn(world, h) {
@@ -14,32 +15,29 @@ export function unitOn(world, h) {
 
 /** The most coins any one of your provinces holds: the most a single unit can cost. */
 export function bestTreasury(world) {
-  return Math.max(0, ...territory.provinces(world, 0).map((p) => territory.coinsIn(world, p.bases)));
+  return Math.max(0, ...territory.provinces(world, 0).map((p) => treasury.treasuryOf(world, p)));
 }
 
-/** Your provinces that have a base, in the order their first bases come. */
+/** Your provinces that have a unit of yours in them: those that hold coins, in hex order. */
 function yourProvinces(world) {
-  return territory
-    .provinces(world, 0)
-    .filter(territory.hasBase)
-    .sort((a, b) => compareHex(a.bases[0], b.bases[0]));
+  return territory.provinces(world, 0).filter((p) => treasury.isAlive(world, p));
 }
 
 /**
- * The base that would pay for a unit of `tier` placed on `h`: the first base of the first of your
- * provinces that may place it there (on its own tiles, or on any hex it can take in the unit's reach), or
- * null when none may.
+ * A hex of the province that would pay for a unit of `tier` placed on `h`: the first of your
+ * provinces that may place it there (on its own tiles, or on any hex it can take in the unit's
+ * reach), or null when none may.
  */
-export function placementBase(world, h, tier) {
+export function placementFrom(world, h, tier) {
   for (const p of yourProvinces(world)) {
-    if (allowed(() => checkBuy(world, 0, p.bases[0], tier, h))) return p.bases[0];
+    if (allowed(() => checkBuy(world, 0, p.tiles[0], tier, h))) return p.tiles[0];
   }
   return null;
 }
 
 /** Whether you could buy a unit of `tier` and place it on `h`. */
 export function canPlace(world, h, tier) {
-  return placementBase(world, h, tier) !== null;
+  return placementFrom(world, h, tier) !== null;
 }
 
 /**

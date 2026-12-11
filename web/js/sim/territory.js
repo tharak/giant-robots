@@ -1,16 +1,14 @@
-// Territory: who holds each tile, and provinces. A province is connected tiles of one
-// owner. A province with no base is cut off: it has no treasury, so it keeps no coins and earns
-// nothing, and the units in it can't be paid. The base is a unit (tier 'base') with a Base component that holds the
-// province's coins. Each tile's Owner names its faction and the base that holds it: the nearest
-// base of its province (assignBases). A cut-off tile keeps its last base until that base is gone.
-// Each tile's Fenced lists the sides whose fencing units (Unit.fenced) defend it
-// (markFenced). A fence stands only on its side's own hexes, and keeps out every side but its own.
+// Territory: who holds each tile, and provinces. A province is connected tiles of one owner.
+// It knows only tiles: each tile's Owner names its faction, and its Fenced lists the fencing
+// units that cover it (marked by the units themselves, see fence.js). A fence stands only on its
+// side's own hexes (the rebels own none, so theirs stands anywhere), and keeps out every side but
+// its own. Coins, and whether a province is alive, are the units' business (treasury.js).
 
-import { compareHex, key, neighbors, toPixel, distance, sameHex, within } from '../core/hex.js';
-import { FACTIONS, REBELS } from './constants.js';
+import { compareHex, key, neighbors, toPixel } from '../core/hex.js';
+import { REBELS } from './constants.js';
 import { HEX_SIZE, TERRAIN } from '../map/mapgen.js';
 
-/** @typedef {{owner: number, tiles: object[], bases: object[]}} Province */
+/** @typedef {{owner: number, tiles: object[]}} Province */
 
 export const tileEntity = (world, h) => world.resource('TileIndex').get(key(h));
 
@@ -19,44 +17,21 @@ export function ownerAt(world, h) {
   return tile === undefined ? null : world.get(tile, 'Owner').owner;
 }
 
-/** Sets the owner of the tile at `h`. A tile that changes faction has no base until assignBases runs. */
+/** Sets the owner of the tile at `h`. */
 export function setOwner(world, h, owner) {
   const tile = tileEntity(world, h);
   if (tile === undefined) return;
-  const o = world.get(tile, 'Owner');
-  if (o.owner !== owner) o.base = null;
-  o.owner = owner;
+  world.get(tile, 'Owner').owner = owner;
 }
 
-/** The base entity that holds the tile at `h`, or null. */
-export function baseOf(world, h) {
+/** The sides whose fence stands on the tile at `h`: marks of the owner's side, or of the rebels. */
+export function fenceSides(world, h) {
   const tile = tileEntity(world, h);
-  return tile === undefined ? null : world.get(tile, 'Owner').base ?? null;
-}
-
-/**
- * Points every tile's Owner at its base: the nearest base of its province, ties to the first in
- * hex order. A tile in a province with no base keeps its last base while that base stands, else it has none.
- */
-export function assignBases(world) {
-  const assigned = new Set();
-  for (let faction = 0; faction < FACTIONS; faction++) {
-    for (const p of provinces(world, faction)) {
-      if (!hasBase(p)) continue;
-      const bases = p.bases.map((h) => ({ hex: h, id: baseAt(world, h) }));
-      for (const t of p.tiles) {
-        const nearest = bases.reduce((best, b) => (distance(b.hex, t) < distance(best.hex, t) ? b : best));
-        world.get(tileEntity(world, t), 'Owner').base = nearest.id;
-        assigned.add(key(t));
-      }
-    }
-  }
-  for (const tile of world.query('HexPos', 'Owner')) {
-    const o = world.get(tile, 'Owner');
-    if (assigned.has(key(world.get(tile, 'HexPos').hex))) continue;
-    if (o.owner === null || (o.base != null && !world.has(o.base, 'Base'))) o.base = null;
-  }
-  markFenced(world);
+  if (tile === undefined) return [];
+  const owner = world.get(tile, 'Owner').owner;
+  const sides = new Set();
+  for (const m of world.get(tile, 'Fenced').by) if (m.side === REBELS || m.side === owner) sides.add(m.side);
+  return [...sides].sort((a, b) => a - b);
 }
 
 /**
@@ -64,38 +39,12 @@ export function assignBases(world) {
  * never keeps out its own side. With no side given, whether any fence covers it.
  */
 export function isFenced(world, h, side = null) {
-  const tile = tileEntity(world, h);
-  return tile !== undefined && world.get(tile, 'Fenced').sides.some((s) => s !== side);
+  return fenceSides(world, h).some((s) => s !== side);
 }
 
-/**
- * Sets every tile's Fenced: the sides that fence it. A unit that fences (Unit.fenced: the tower
- * and the base) fences every hex it defends, the hexes within its defence range, that its side
- * owns. The rebel base fences its own hex (range 0): the rebels own no hexes, so the hex under it
- * counts as theirs.
- */
-export function markFenced(world) {
-  const sources = [];
-  for (const id of world.query('HexPos', 'Unit', 'Defense', 'Side')) {
-    if (world.get(id, 'Unit').fenced) sources.push({ hex: world.get(id, 'HexPos').hex, range: world.get(id, 'Defense').range, side: world.get(id, 'Side').side });
-  }
-  const sides = new Map();
-  for (const s of sources) {
-    for (const h of within(s.hex, s.range)) {
-      // A fence stands only on its side's own hexes.
-      if (s.side !== REBELS && ownerAt(world, h) !== s.side) continue;
-      if (!sides.has(key(h))) sides.set(key(h), new Set());
-      sides.get(key(h)).add(s.side);
-    }
-  }
-  for (const tile of world.query('HexPos', 'Fenced')) {
-    world.get(tile, 'Fenced').sides = [...(sides.get(key(world.get(tile, 'HexPos').hex)) ?? [])].sort((a, b) => a - b);
-  }
-}
-
-/** The base unit standing on `h`, or undefined. */
-export function baseAt(world, h) {
-  return world.query('HexPos', 'Base').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
+/** Whether a fence of `side` itself covers the tile at `h`: a hex within its own walls. */
+export function fencedBy(world, h, side) {
+  return fenceSides(world, h).includes(side);
 }
 
 /** The terrain of the tile at `h`, or null off the map. */
@@ -112,20 +61,6 @@ export function isLand(world, h) {
 /** Whether a unit that can move onto the terrains `canMove` may enter the tile at `h`. */
 export function canEnter(world, h, canMove) {
   return canMove.includes(terrainAt(world, h));
-}
-
-export function isBase(world, h) {
-  return baseAt(world, h) !== undefined;
-}
-
-/** Coins held by the bases on the given hexes. */
-export function coinsIn(world, bases) {
-  let sum = 0;
-  for (const h of bases) {
-    const base = baseAt(world, h);
-    if (base !== undefined) sum += world.get(base, 'Base').coins;
-  }
-  return sum;
 }
 
 /** Hexes held by `faction`, in hex order. */
@@ -166,25 +101,9 @@ export function connectedGroups(hexes) {
   return out;
 }
 
-/** Connected groups of one faction's tiles, with the bases among them (none if cut off), in a stable order. */
+/** Connected groups of one faction's tiles, in a stable order. */
 export function provinces(world, faction) {
-  return connectedGroups(ownedBy(world, faction)).map((tiles) => ({ owner: faction, tiles, bases: tiles.filter((h) => isBase(world, h)) }));
-}
-
-/** Whether `province` has a base: a treasury to earn into and pay from. False for none. */
-export function hasBase(province) {
-  return province != null && province.bases.length > 0;
-}
-
-/** Whether the tile at `h` is owned but in a province with no base: cut off. */
-export function isCutOff(world, h) {
-  return ownerAt(world, h) !== null && !hasBase(provinceOf(world, h));
-}
-
-/** Whether a fence of `side` itself covers the tile at `h`: a hex within its own walls. */
-export function fencedBy(world, h, side) {
-  const tile = tileEntity(world, h);
-  return tile !== undefined && world.get(tile, 'Fenced').sides.includes(side);
+  return connectedGroups(ownedBy(world, faction)).map((tiles) => ({ owner: faction, tiles }));
 }
 
 /**
@@ -194,9 +113,10 @@ export function fencedBy(world, h, side) {
 export function fences(world) {
   const bySide = new Map();
   for (const t of world.query('HexPos', 'Fenced')) {
-    for (const side of world.get(t, 'Fenced').sides) {
+    const h = world.get(t, 'HexPos').hex;
+    for (const side of fenceSides(world, h)) {
       if (!bySide.has(side)) bySide.set(side, []);
-      bySide.get(side).push(world.get(t, 'HexPos').hex);
+      bySide.get(side).push(h);
     }
   }
   return [...bySide.keys()].sort((a, b) => a - b).flatMap((side) => connectedGroups(bySide.get(side)).map((hexes) => ({ side, hexes })));
@@ -207,21 +127,6 @@ export function provinceOf(world, h) {
   const faction = ownerAt(world, h);
   if (faction === null) return null;
   return provinces(world, faction).find((p) => p.tiles.some((t) => t.q === h.q && t.r === h.r)) ?? null;
-}
-
-/** Bases owned by each faction. Neutral bases don't count. */
-/** Whether `faction` is still in the game: it has a base or a unit. */
-export function inGame(world, faction) {
-  return world.query('Side').some((id) => world.get(id, 'Side').side === faction);
-}
-
-export function basesPerFaction(world) {
-  const counts = Array(FACTIONS).fill(0);
-  for (const id of world.query('Base', 'Side')) {
-    const f = world.get(id, 'Side').side;
-    if (f !== null && f < FACTIONS) counts[f] += 1;
-  }
-  return counts;
 }
 
 /** The two most distant land regions to start from, plus a third far from both. */

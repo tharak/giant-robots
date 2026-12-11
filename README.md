@@ -28,13 +28,13 @@ nothing is held), and scroll or +/- zooms. V shows the sample map.
 
 ## Rules in this version
 
-- **Provinces:** connected tiles of one owner. A province with no base is cut
-  off: it holds 0 coins and earns nothing, so its units can't be paid.
-- **Income:** each turn a province earns a coin per tile and pays the upkeep
-  of its units. Surplus is kept in its bases. If it can't pay, every unit in it
-  rebels.
-- **Rebels:** a unit in a province that can't pay its upkeep (a cut-off one
-  never can) turns rebel: every rebel has 1 attack and 0 defence. A tower in either case becomes a rebel base instead. A tile with a rebel on it earns no income. Each rebel makes a coin each
+- **Provinces:** connected tiles of one owner. Every unit holds coins, and a
+  province pools the coins of its side's units in it. A province with none of
+  its side's units is cut off: it earns nothing.
+- **Income:** each turn a province earns a coin per tile, each paid to the unit
+  nearest the tile (ties to the higher defence), and pays the upkeep of its
+  units. If it can't pay, every unit in it rebels.
+- **Rebels:** a unit in a province that can't pay its upkeep turns rebel: every rebel has 1 attack and 0 defence. A tower becomes a rebel base instead. A tile with a rebel on it earns no income. Each rebel makes a coin each
   round: it goes into the nearest rebel base, or, if there is none, pays for one
   on a free hex beside it (the rebel base is a unit, so no rebel can stand on it). Then it moves to a random empty hex next to it that isn't
   fenced. A unit that fences (the tower and the base) fences every hex it defends,
@@ -63,8 +63,8 @@ nothing is held), and scroll or +/- zooms. V shows the sample map.
 - **Protection:** a unit or base protects the tiles beside it that belong to
   the same owner. A tile can be taken only by a unit stronger than everything
   protecting it. There are no exceptions.
-- **Winning:** take every rival base. You lose when you have none. Past 40
-  rounds it is a draw.
+- **Winning:** no rival has a unit left. You lose when you have none. Past 40
+  rounds it is a draw. A unit that destroys another takes its coins.
 - **Undo and replay:** every command by every faction is recorded. Right click takes
   back your last action, ending a turn included, rebuilding the game from the
   seed. Replay plays back the rivals' last turn from the state where you ended
@@ -90,7 +90,8 @@ politics, swamps and the campaign are not in this version yet.
   regions; `mapgen.js` assigns each hex a terrain (water, land or mountain) from a seed.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
-  income and rebellion, `territory.js` provinces, `ai.js` the rival,
+  income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the
+  coins units hold, `fence.js` the fences units mark, `ai.js` the rival,
   `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as

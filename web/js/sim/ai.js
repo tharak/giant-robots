@@ -8,6 +8,7 @@ import { FACTIONS } from './constants.js';
 import { CommandError } from './errors.js';
 import { upkeepOf, priceOf, UnitType } from './tier.js';
 import * as territory from './territory.js';
+import * as treasury from './treasury.js';
 import { provinceUpkeep } from './economy.js';
 
 /** The next useful command for `side`, or null when it has nothing more to do. */
@@ -65,7 +66,7 @@ function bestConquest(world, u) {
       if (e instanceof CommandError) continue;
       throw e;
     }
-    const score = territory.isBase(world, h) ? 30 : territory.ownerAt(world, h) !== null ? 10 : 5;
+    const score = treasury.isBase(world, h) ? 30 : territory.ownerAt(world, h) !== null ? 10 : 5;
     if (score > bestScore) {
       bestScore = score;
       best = h;
@@ -78,30 +79,26 @@ function buyIfAble(world, side) {
   const all = snapshot(world);
   // The base is a unit, but not one of the army the cap counts.
   if (all.filter((u) => u.side === side && u.upkeep > 0).length >= MAX_UNITS) return null;
-  const bases = world
-    .query('HexPos', 'Base', 'Side')
-    .filter((id) => world.get(id, 'Side').side === side)
-    .map((id) => world.get(id, 'HexPos').hex)
-    .sort(compareHex);
-  for (const base of bases) {
-    const province = territory.provinceOf(world, base);
-    if (!province) continue;
+  for (const province of territory.provinces(world, side)) {
+    if (!treasury.isAlive(world, province)) continue;
     const income = province.tiles.length;
     const upkeep = provinceUpkeep(world, province, all);
-    const treasury = territory.coinsIn(world, province.bases);
+    const coins = treasury.treasuryOf(world, province);
     for (const tier of [UnitType.PIKEMAN, UnitType.VILLAGER]) {
-      if (treasury < priceOf(tier) || income - upkeep - upkeepOf(tier) < 0) continue;
+      if (coins < priceOf(tier) || income - upkeep - upkeepOf(tier) < 0) continue;
       const at = freeTile(world, province, all);
-      if (at) return { type: 'Buy', base, tier, at };
+      if (at) return { type: 'Buy', from: province.tiles[0], tier, at };
     }
   }
   return null;
 }
 
-/** A free land tile in the province, nearest the base first. */
+/** A free land tile in the province, nearest its richest unit first. */
 function freeTile(world, province, units) {
-  const base = province.bases[0];
-  const tiles = [...province.tiles].sort((a, b) => distance(a, base) - distance(b, base) || compareHex(a, b));
+  const holders = treasury.holdersIn(world, province);
+  const richest = holders.reduce((best, id) => (treasury.coinsOf(world, id) > treasury.coinsOf(world, best) ? id : best), holders[0]);
+  const from = world.get(richest, 'HexPos').hex;
+  const tiles = [...province.tiles].sort((a, b) => distance(a, from) - distance(b, from) || compareHex(a, b));
   return (
     tiles.find(
       (h) =>

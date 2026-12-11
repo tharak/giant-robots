@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LESSONS, lessonWorld, lessonHex } from '../js/game/tutorial.js';
 import { reachTargets } from '../js/game/targets.js';
-import { applyCommand } from '../js/sim/world.js';
+import { applyCommand, basesPerFaction } from '../js/sim/world.js';
 import { nextCommand } from '../js/sim/ai.js';
 import { snapshot } from '../js/sim/rules.js';
 import { sameHex } from '../js/core/hex.js';
@@ -24,7 +24,7 @@ function unitAt(world, lesson, col, line) {
 const move = (world, lesson, from, to) =>
   applyCommand(world, { type: 'Move', unit: unitAt(world, lesson, ...from), to: lessonHex(lesson, ...to) });
 const buy = (world, lesson, base, tier, at) =>
-  applyCommand(world, { type: 'Buy', base: lessonHex(lesson, ...base), tier, at: lessonHex(lesson, ...at) });
+  applyCommand(world, { type: 'Buy', from: lessonHex(lesson, ...base), tier, at: lessonHex(lesson, ...at) });
 
 /** Ends your turn and lets the AI play every other side until it is your turn again. */
 function endRound(world) {
@@ -79,7 +79,7 @@ for (const lesson of LESSONS) {
   test(`lesson ${lesson.id}: not done at the start, done after its moves`, () => {
     const world = lessonWorld(lesson);
     assert.equal(lesson.done(world), false, 'done before playing');
-    assert.equal(territory.basesPerFaction(world)[0], 1, 'you start with one base');
+    assert.equal(basesPerFaction(world)[0], 1, 'you start with one base');
     // beginFaction would log a rebellion if a lesson's province could not pay its units.
     const log = world.resource('EventLog');
     assert.ok(!log.some((e) => e.type === 'Rebelled' || e.type === 'RebelBaseCreated'), 'no unit rebels at the start');

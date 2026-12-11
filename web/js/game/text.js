@@ -7,6 +7,8 @@ import { FACTIONS, REBELS, ZOMBIES } from '../sim/constants.js';
 import { unitNameOf, attackOf, defenseOf } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
+import * as treasury from '../sim/treasury.js';
+import { basesPerFaction, inGame } from '../sim/world.js';
 import { weakestTaker } from './targets.js';
 import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
 
@@ -71,13 +73,14 @@ function terrainName(world, h) {
 }
 
 /**
- * The label under a base: its coins now, then what the province adds each turn (income less
- * upkeep), e.g. "10+3" or "4-2". A base cut off from a province shows its coins alone.
+ * The label under a base: the coins its province holds now (all its units' coins), then what the
+ * province adds each turn (income less upkeep), e.g. "10+3" or "4-2". A base on no province of
+ * its side shows its own coins alone.
  */
 export function baseLabel(world, id) {
-  const coins = world.get(id, 'Base').coins;
   const province = territory.provinceOf(world, world.get(id, 'HexPos').hex);
-  if (!province) return String(coins);
+  if (!province || province.owner !== world.get(id, 'Side').side) return String(treasury.coinsOf(world, id));
+  const coins = treasury.treasuryOf(world, province);
   const net = provinceIncome(world, province) - provinceUpkeep(world, province);
   return `${coins}${net >= 0 ? '+' : ''}${net}`;
 }
@@ -91,15 +94,14 @@ export function hexDetails(world, h) {
   lines.push(`Terrain: ${terrainName(world, h)}`);
   const owner = territory.ownerAt(world, h);
   lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}`}`);
-  const holder = territory.baseOf(world, h);
+  const holder = treasury.holderOf(world, h);
   if (holder !== null) {
     const at = world.get(holder, 'HexPos').hex;
-    const cut = territory.isCutOff(world, h) ? ' (cut off: earns nothing)' : '';
-    lines.push(`Held by the base at ${at.q},${at.r}${cut}`);
-  } else if (owner !== null) lines.push('Held by no base (cut off: earns nothing)');
-  const base = territory.baseAt(world, h);
+    lines.push(`Its coin goes to the unit at ${at.q},${at.r}`);
+  } else if (owner !== null) lines.push('No unit of its side in its province (cut off: earns nothing)');
+  const base = treasury.baseAt(world, h);
   if (base !== undefined) {
-    lines.push(`Base with ${world.get(base, 'Base').coins} coins`);
+    lines.push(`Base with ${treasury.coinsOf(world, base)} coins`);
     const province = territory.provinceOf(world, h);
     if (province) {
       const income = provinceIncome(world, province);
@@ -109,7 +111,7 @@ export function hexDetails(world, h) {
     }
   }
   const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-  if (rebelBase !== undefined) lines.push(`Rebel base with ${world.get(rebelBase, 'RebelBase').coins} coins`);
+  if (rebelBase !== undefined) lines.push(`Rebel base with ${treasury.coinsOf(world, rebelBase)} coins`);
 
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
@@ -119,13 +121,13 @@ export function hexDetails(world, h) {
       `Unit: ${u.unitName} (${side}${u.acted ? ', acted' : ''})`,
       `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
       `  defence ${u.defense} ${u.armor}, range ${u.defenseRange}`,
-      `  upkeep ${u.upkeep}${u.canMove.length > 0 ? '' : ", can't move"}`,
+      `  upkeep ${u.upkeep}${u.canMove.length > 0 ? '' : ", can't move"}, holds ${u.coins} coins`,
     );
   }
 
   lines.push(`Protection: ${protectionAt(world, h)}`);
   const p = territory.provinceOf(world, h);
-  lines.push(!p ? 'Not in a province' : `In a province of ${p.tiles.length} tiles${territory.hasBase(p) ? '' : ', with no base: cut off'}`);
+  lines.push(!p ? 'Not in a province' : `In a province of ${p.tiles.length} tiles${treasury.isAlive(world, p) ? '' : ', with no unit of its side: cut off'}`);
   return lines.join('\n');
 }
 
@@ -133,9 +135,9 @@ export function hexDetails(world, h) {
 function tileLine(world, h) {
   const owner = territory.ownerAt(world, h);
   const ownerText = owner === 0 ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
-  const baseText = territory.isBase(world, h) ? ', base' : '';
+  const baseText = treasury.isBase(world, h) ? ', base' : '';
   const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-  const base = rebelBase !== undefined ? `, rebel base with ${world.get(rebelBase, 'RebelBase').coins} coins` : '';
+  const base = rebelBase !== undefined ? `, rebel base with ${treasury.coinsOf(world, rebelBase)} coins` : '';
   return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}${base}, ${ownerText}`;
 }
 
@@ -143,8 +145,8 @@ function tileLine(world, h) {
 export function finance(world) {
   const f = { coins: 0, upkeep: 0, next: 0, short: 0 };
   let income = 0;
-  for (const p of territory.provinces(world, 0).filter(territory.hasBase)) {
-    const held = territory.coinsIn(world, p.bases);
+  for (const p of territory.provinces(world, 0).filter((p) => treasury.isAlive(world, p))) {
+    const held = treasury.treasuryOf(world, p);
     const units = provinceUpkeep(world, p);
     const earn = p.tiles.length;
     f.coins += held;
@@ -194,25 +196,21 @@ export function panel(s) {
     if (u) {
       lines.push(`${unitText(u.tier)} (yours)`);
       lines.push(`Attack ${u.attack}  Defense ${u.defense}  Upkeep ${u.upkeep}/turn`);
-      if (world.has(u.entity, 'Base')) lines.push(`Holds ${world.get(u.entity, 'Base').coins} coins: ${baseLabel(world, u.entity)}`);
+      lines.push(`Holds ${u.coins} coins`);
       if (u.canMove.length === 0) lines.push("It can't move: it defends the tiles in its defence range");
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       const p = territory.provinceOf(world, u.hex);
-      if (territory.hasBase(p)) {
-        lines.push('');
-        provinceLines(world, p, lines);
-      } else {
-        lines.push('Its province has no base: it cannot be paid and turns rebel at the start of your next turn.');
-      }
+      lines.push('');
+      provinceLines(world, p, lines);
     }
   } else {
     const mine = snapshot(world).filter((u) => u.side === 0 && u.upkeep > 0).length;
-    const bases = territory.basesPerFaction(world)[0];
+    const bases = basesPerFaction(world)[0];
     lines.push('Your squad');
     lines.push(`${mine} units, ${bases} bases`);
     lines.push('Regard for you (starts at 100):');
     // Only the factions still in the game.
-    for (let f = 1; f < FACTIONS; f++) if (territory.inGame(world, f)) lines.push(`  Faction ${f}: ${regard(world, f, 0)}`);
+    for (let f = 1; f < FACTIONS; f++) if (inGame(world, f)) lines.push(`  Faction ${f}: ${regard(world, f, 0)}`);
     lines.push('');
     lines.push('Click one of your units or bases.');
   }
@@ -236,10 +234,11 @@ export function panel(s) {
 }
 
 function provinceLines(world, p, lines) {
-  const coins = territory.coinsIn(world, p.bases);
+  const coins = treasury.treasuryOf(world, p);
   const units = snapshot(world).filter((u) => u.side === p.owner && u.upkeep > 0 && p.tiles.some((t) => sameHex(t, u.hex)));
   const upkeep = provinceUpkeep(world, p);
-  lines.push(`Province: ${p.tiles.length} tiles, ${p.bases.length} bases, ${units.length} units`);
+  const bases = p.tiles.filter((t) => treasury.isBase(world, t)).length;
+  lines.push(`Province: ${p.tiles.length} tiles, ${bases} bases, ${units.length} units`);
   lines.push(`Income ${p.tiles.length} / upkeep ${upkeep} per turn`);
   lines.push(`Treasury ${coins} coins`);
 }

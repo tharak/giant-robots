@@ -7,6 +7,8 @@ import { CommandError } from './errors.js';
 import { FACTIONS, REBELS, ZOMBIES } from './constants.js';
 import { priceOf, unitComponents, UnitType, TIERS } from './tier.js';
 import * as territory from './territory.js';
+import * as treasury from './treasury.js';
+import { markFence, clearFence } from './fence.js';
 import * as relations from './relations.js';
 
 /** Every unit on the map, in entity order. */
@@ -27,6 +29,7 @@ export function snapshot(world) {
       defenseRange: defense.range,
       armor: defense.armor,
       upkeep: world.get(id, 'Upkeep').coins,
+      coins: treasury.coinsOf(world, id),
       unitName: world.get(id, 'Unit').unitName,
       mergeInto: world.get(id, 'Unit').mergeInto,
       fenced: world.get(id, 'Unit').fenced,
@@ -106,9 +109,9 @@ export function canConquer(world, unit, to) {
  */
 function conquestCheck(world, u, province, to) {
   if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
-  if (!territory.hasBase(province)) throw new CommandError('NotInProvince');
-  // Your own tiles can be taken back only when they are cut off: in a province with no base.
-  if (territory.ownerAt(world, to) === u.side && !territory.isCutOff(world, to)) throw new CommandError('NoMove');
+  if (!treasury.isAlive(world, province)) throw new CommandError('NotInProvince');
+  // Your own tiles can be taken back only when they are cut off: in a province with none of your units.
+  if (territory.ownerAt(world, to) === u.side && !treasury.isCutOff(world, to)) throw new CommandError('NoMove');
   if (province.tiles.some((t) => sameHex(t, to))) throw new CommandError('NoMove');
   if (!province.tiles.some((t) => distance(t, to) <= u.attackRange)) throw new CommandError('TooFar');
   // Your own cut-off tiles have no protection against you.
@@ -130,10 +133,10 @@ export function checkMove(world, unit, to) {
   // A unit moves only onto the terrains in its canMove.
   if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
   const province = territory.provinceOf(world, u.hex);
-  if (!territory.hasBase(province)) throw new CommandError('NotInProvince');
+  if (!treasury.isAlive(world, province)) throw new CommandError('NotInProvince');
   // A tile outside the unit's province is conquered, even one of its own side's that was cut off.
   if (!province.tiles.some((t) => sameHex(t, to))) {
-    if (territory.ownerAt(world, to) === u.side && !territory.isCutOff(world, to)) throw new CommandError('OtherProvince');
+    if (territory.ownerAt(world, to) === u.side && !treasury.isCutOff(world, to)) throw new CommandError('OtherProvince');
     canConquer(world, unit, to);
     return { u, kind: 'conquer' };
   }
@@ -160,13 +163,16 @@ export function moveUnit(world, unit, to) {
     return [{ type: 'Moved', unit, to }];
   }
   if (plan.kind === 'merge') {
-    world.despawn(unit);
+    // The merged unit keeps the coins of both.
+    world.get(plan.other.entity, 'Coins').coins += treasury.coinsOf(world, unit);
+    removeUnit(world, unit);
     setTier(world, plan.other.entity, plan.tier);
     return [{ type: 'Merged', hex: to, tier: plan.tier }];
   }
   if (plan.kind === 'eradicate') {
-    // Killing a pest costs no regard: rebels and zombies hold none.
-    world.despawn(plan.other.entity);
+    // Killing a pest costs no regard: rebels and zombies hold none. Its coins are looted.
+    world.get(unit, 'Coins').coins += treasury.coinsOf(world, plan.other.entity);
+    removeUnit(world, plan.other.entity);
     setPosition(world, unit, to);
     return [{ type: 'Defeated', hex: to }];
   }
@@ -174,55 +180,40 @@ export function moveUnit(world, unit, to) {
 }
 
 /**
- * `unit` conquers `to`: the units there retreat or are destroyed, a base's coins are looted, and the
- * hex becomes its side's. A move and a buy placed outside the province both end here.
+ * `unit` conquers `to`: the units there retreat or are destroyed, their coins are looted by the
+ * conquering unit, and the hex becomes its side's. A move and a buy placed outside the province
+ * both end here.
  */
 function takeHex(world, unit, to) {
   const u = info(world, unit);
   const fromOwner = territory.ownerAt(world, to);
   const attacker = u.side;
-  // Taking a faction's tile costs its regard for the attacker: one coin, plus its base's treasury.
-  if (fromOwner !== null) {
-    let coins = 1;
-    if (territory.isBase(world, to)) coins += territory.coinsIn(world, [to]);
-    relations.penalise(world, fromOwner, attacker, coins);
-  }
   const events = [];
-  // A unit within its own side's fence retreats instead of being destroyed (see retreatHex).
-  // Every other unit on the hex is destroyed, the base too. A base's coins are looted by the attacker.
+  // A unit within its own side's fence retreats instead of being destroyed (see retreatHex), with
+  // its coins. Every other unit on the hex is destroyed, the base too, and its coins are looted.
   let loot = 0;
   for (const other of snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit)) {
     const refuge = retreatHex(world, other);
     if (refuge) {
-      world.get(other.entity, 'HexPos').hex = refuge;
+      placeUnit(world, other.entity, refuge);
       events.push({ type: 'Retreated', from: to, hex: refuge });
       continue;
     }
     // Killing a faction's unit costs its coin price in regard. Rebels and zombies hold no regard.
     if (other.side < FACTIONS) relations.penalise(world, other.side, attacker, priceOf(other.tier));
-    if (world.has(other.entity, 'Base')) {
-      loot += world.get(other.entity, 'Base').coins;
-      events.push({ type: 'BaseDestroyed', hex: to, coins: world.get(other.entity, 'Base').coins });
-    } else if (world.has(other.entity, 'HauntedBase')) {
-      // A haunted base keeps the coins of the base it was until someone takes it.
-      loot += world.get(other.entity, 'HauntedBase').coins;
-      events.push({ type: 'BaseDestroyed', hex: to, coins: world.get(other.entity, 'HauntedBase').coins });
+    loot += other.coins;
+    if (world.has(other.entity, 'Base') || world.has(other.entity, 'HauntedBase')) {
+      events.push({ type: 'BaseDestroyed', hex: to, coins: other.coins });
     } else {
       events.push({ type: 'Defeated', hex: to });
     }
-    world.despawn(other.entity);
+    removeUnit(world, other.entity);
   }
+  // Taking a faction's tile costs its regard for the attacker: one coin, plus the coins looted.
+  if (fromOwner !== null) relations.penalise(world, fromOwner, attacker, 1 + loot);
   territory.setOwner(world, to, u.side);
   setPosition(world, unit, to);
-  // The loot goes to the attacker's base nearest the destroyed one, ties to the first in hex order.
-  if (loot > 0) {
-    const nearest = world
-      .query('HexPos', 'Base', 'Side')
-      .filter((id) => world.get(id, 'Side').side === attacker)
-      .map((id) => ({ id, hex: world.get(id, 'HexPos').hex }))
-      .sort((a, b) => distance(a.hex, to) - distance(b.hex, to) || compareHex(a.hex, b.hex))[0];
-    if (nearest) world.get(nearest.id, 'Base').coins += loot;
-  }
+  world.get(unit, 'Coins').coins += loot;
   events.push({ type: 'Conquered', hex: to, from: fromOwner });
   return events;
 }
@@ -258,71 +249,85 @@ function fenceDefence(world, h, side) {
 }
 
 function setPosition(world, unit, to) {
-  world.get(unit, 'HexPos').hex = to;
+  placeUnit(world, unit, to);
   world.get(unit, 'Acted').acted = true;
 }
 
-/** Spawns a unit of `tier` for `side` on `h`. `acted` says whether it starts already done for the turn. */
-export function spawnUnit(world, side, h, tier, acted) {
+// The only ways to change a unit's place, tier, side or existence: each lets the unit mark its
+// fence again (fence.js).
+
+/** Moves unit `id` to `h`. */
+export function placeUnit(world, id, h) {
+  world.get(id, 'HexPos').hex = h;
+  markFence(world, id);
+}
+
+/** Puts unit `id` on `side`. */
+export function setSide(world, id, side) {
+  world.get(id, 'Side').side = side;
+  markFence(world, id);
+}
+
+/** Removes unit `id`, and its fence. */
+export function removeUnit(world, id) {
+  clearFence(world, id);
+  world.despawn(id);
+}
+
+/** Spawns a unit of `tier` for `side` on `h`, holding `coins`. `acted` says whether it starts already done for the turn. */
+export function spawnUnit(world, side, h, tier, acted, coins = 0) {
   // A hex holds one unit, the base included.
   if (world.query('HexPos', 'Unit').some((id) => sameHex(world.get(id, 'HexPos').hex, h))) {
     throw new Error(`spawnUnit: the hex ${h.q},${h.r} already holds a unit`);
   }
-  const id = world.spawn({ Side: { side }, HexPos: { hex: h }, Acted: { acted }, ...unitComponents(tier) });
+  return addUnit(world, side, h, tier, acted, coins);
+}
+
+/** Spawns a unit with no check for the hex: a bought unit landing among the units it conquers. */
+function addUnit(world, side, h, tier, acted, coins = 0) {
+  const id = world.spawn({ Side: { side }, HexPos: { hex: h }, Acted: { acted }, Coins: { coins }, ...unitComponents(tier) });
+  markFence(world, id);
   return id;
 }
 
-/** Turns the unit `id` into a unit of `tier`: its tier and every stat component change with it. */
+/** Turns the unit `id` into a unit of `tier`: its tier and every stat component change with it. Its coins stay. */
 export function setTier(world, id, tier) {
   const parts = unitComponents(tier);
   for (const [name, value] of Object.entries(parts)) world.insert(id, name, value);
+  markFence(world, id);
 }
 
-/** Spawns the base of `side` on `h`, holding `coins`: a unit of tier 'base' with a Base component for its treasury. */
+/** Spawns the base of `side` on `h`, holding `coins`: a unit of tier 'base', marked with a Base component. */
 export function spawnBase(world, side, h, coins) {
-  const id = spawnUnit(world, side, h, UnitType.BASE, false);
-  world.insert(id, 'Base', { coins });
+  const id = spawnUnit(world, side, h, UnitType.BASE, false, coins);
+  world.insert(id, 'Base', {});
   return id;
 }
 
 /** Spawns a haunted base on `h` for the zombies, holding the `coins` of the base it was. */
 export function spawnHauntedBase(world, h, coins) {
-  const id = spawnUnit(world, ZOMBIES, h, UnitType.HAUNTED_BASE, false);
-  world.insert(id, 'HauntedBase', { coins });
+  const id = spawnUnit(world, ZOMBIES, h, UnitType.HAUNTED_BASE, false, coins);
+  world.insert(id, 'HauntedBase', {});
   return id;
 }
 
-/** Spawns a rebel base on `h`, holding `coins`: a rebel unit of tier 'rebelBase' with a RebelBase component for the rebels' coins. */
+/** Spawns a rebel base on `h`, holding `coins`: a rebel unit of tier 'rebelBase', marked with a RebelBase component. */
 export function spawnRebelBase(world, h, coins) {
-  const id = spawnUnit(world, REBELS, h, UnitType.REBEL_BASE, false);
-  world.insert(id, 'RebelBase', { coins });
+  const id = spawnUnit(world, REBELS, h, UnitType.REBEL_BASE, false, coins);
+  world.insert(id, 'RebelBase', {});
   return id;
-}
-
-/** Takes coins from the bases in order, up to `amount`. */
-export function spend(world, bases, amount) {
-  let left = amount;
-  for (const h of bases) {
-    const id = territory.baseAt(world, h);
-    if (id === undefined) continue;
-    const treasury = world.get(id, 'Base');
-    const take = Math.min(treasury.coins, left);
-    treasury.coins -= take;
-    left -= take;
-  }
 }
 
 /**
- * Throws unless `side` may buy a unit of `tier` at the base on `base` and place it on `at`, and
- * changes nothing. Returns the province and, when the unit lands on its twin, the unit it merges
+ * Throws unless `side` may buy a unit of `tier` with the coins of the province holding `from` and
+ * place it on `at`, and changes nothing. Returns the province and, when the unit lands on its twin, the unit it merges
  * into. `buy` and the player's placement spots both ask this.
  */
-export function checkBuy(world, side, base, tier, at) {
-  if (!territory.isBase(world, base)) throw new CommandError('NoBase');
-  if (territory.ownerAt(world, base) !== side) throw new CommandError('NotOwned');
-  const province = territory.provinceOf(world, base);
-  if (!territory.hasBase(province)) throw new CommandError('NoProvince');
-  const have = territory.coinsIn(world, province.bases);
+export function checkBuy(world, side, from, tier, at) {
+  if (territory.ownerAt(world, from) !== side) throw new CommandError('NotOwned');
+  const province = territory.provinceOf(world, from);
+  if (!treasury.isAlive(world, province)) throw new CommandError('NoProvince');
+  const have = treasury.treasuryOf(world, province);
   if (have < priceOf(tier)) throw new CommandError('Cannot', { need: priceOf(tier), have });
   const inProvince = province.tiles.some((t) => sameHex(t, at));
   if (!inProvince) {
@@ -344,17 +349,18 @@ export function checkBuy(world, side, base, tier, at) {
 }
 
 /**
- * Buys a unit of `tier` at the base on `base`, placed on a free tile of its province, or on any
- * hex in its reach outside it, which it conquers.
+ * Buys a unit of `tier` with the coins of the province holding `from`, spent from its units
+ * nearest `at`, placed on a free tile of the province, or on any hex in its reach outside it,
+ * which it conquers.
  */
-export function buy(world, base, tier, at) {
+export function buy(world, from, tier, at) {
   const side = world.resource('Turn').side;
-  const plan = checkBuy(world, side, base, tier, at);
-  spend(world, plan.province.bases, priceOf(tier));
+  const plan = checkBuy(world, side, from, tier, at);
+  treasury.spend(world, plan.province, priceOf(tier), at);
   if (plan.conquer) {
     // The unit lands among the hex's occupants, if any, and takes the hex as a conquering move
     // does; like a unit that conquered, it has used its action.
-    const id = world.spawn({ Side: { side }, HexPos: { hex: at }, Acted: { acted: true }, ...unitComponents(tier) });
+    const id = addUnit(world, side, at, tier, true);
     return [{ type: 'Bought', hex: at, tier }, ...takeHex(world, id, at)];
   }
   if (!plan.mergeInto) {

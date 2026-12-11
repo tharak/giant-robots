@@ -8,6 +8,7 @@ import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, prote
 import { zombiesAct, zombieCanEnter, zombieEnter } from './zombies.js';
 import { CommandError } from './errors.js';
 import * as territory from './territory.js';
+import * as treasury from './treasury.js';
 import * as economy from './economy.js';
 import { REBELS, ZOMBIES } from './constants.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -49,6 +50,10 @@ function rebelBase(w, p, coins) {
 function unit(w, side, p, tier) {
   return spawnUnit(w, side, H(p), tier, false);
 }
+/** Sets the coins the unit on `p` holds. */
+function setCoins(w, p, coins) {
+  w.get(unitIdAt(w, p), 'Coins').coins = coins;
+}
 function setTurn(w, side) {
   w.setResource('Turn', { side, round: w.resource('Turn').round });
 }
@@ -71,10 +76,11 @@ const unitIdAt = (w, p) => {
   return u.entity;
 };
 const ownerOf = (w, p) => territory.ownerAt(w, H(p));
-const coinsOf = (w, p) => w.get(territory.baseAt(w, H(p)), 'Base').coins;
+// The coins of the province holding the hex: every unit of its side in it holds some.
+const coinsOf = (w, p) => treasury.treasuryOf(w, territory.provinceOf(w, H(p)));
 const rebelBaseAt = (w, p) => {
   const id = w.query('HexPos', 'RebelBase').find((e) => sameHex(w.get(e, 'HexPos').hex, H(p)));
-  return id === undefined ? null : w.get(id, 'RebelBase');
+  return id === undefined ? null : w.get(id, 'Coins');
 };
 // The rebels that move: the rebel base is a rebel unit too, but it never moves.
 const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && u.canMove.length > 0).length;
@@ -89,7 +95,7 @@ function move(w, from, to, note = '') {
 }
 /** Buys a unit of `tier` at the base on `basePos`, placed on `to`, logged by its numbers. */
 function buy(w, basePos, tier, to) {
-  return attempt(w, `Buy a ${attackOf(tier)}/${defenseOf(tier)} at ${at(to)}`, { type: 'Buy', base: H(basePos), tier, at: H(to) });
+  return attempt(w, `Buy a ${attackOf(tier)}/${defenseOf(tier)} at ${at(to)}`, { type: 'Buy', from: H(basePos), tier, at: H(to) });
 }
 
 function must(ok, message) {
@@ -117,9 +123,9 @@ export const EXAMPLES = [
   {
     id: 'province-needs-base',
     rule: 'Provinces',
-    title: 'Land with no base is a province that earns nothing',
+    title: 'Land with none of your units is a province that earns nothing',
     expect:
-      'Your base on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 coins. The three tiles on row 1 are a province with no base: cut off. They stay yours, but have no treasury, so they keep no coins and earn nothing.',
+      'Your base on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 coins. The three tiles on row 1 are a province with none of your units: cut off. They stay yours, but no unit there holds coins, so they earn nothing.',
     setup(w) {
       base(w, [2, 4], 0, 0);
       for (const p of [[1, 4], [3, 4]]) own(w, p, 0);
@@ -131,8 +137,8 @@ export const EXAMPLES = [
     },
     check(w) {
       for (const p of [[1, 1], [2, 1], [3, 1]]) must(ownerOf(w, p) === 0, `${p} should stay yours`);
-      must(territory.isCutOff(w, H([2, 1])), 'no base: the province is cut off');
-      must(territory.provinces(w, 0).length === 2, 'two provinces, one of them with no base');
+      must(treasury.isCutOff(w, H([2, 1])), 'no unit: the province is cut off');
+      must(territory.provinces(w, 0).length === 2, 'two provinces, one of them with no unit');
       must(coinsOf(w, [2, 4]) === 3, 'the base earns only for its own 3 tiles');
     },
   },
@@ -141,7 +147,7 @@ export const EXAMPLES = [
     rule: 'Provinces',
     title: 'Taking a bridge tile cuts off the tiles beyond it',
     expect:
-      'A rival 3/3 takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles are no longer joined to a base: they stay yours, as a province with no base that earns nothing. Your base keeps (1,3).',
+      'A rival 3/3 takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles hold none of your units: they stay yours, as a province that earns nothing. Your base keeps (1,3).',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3]]) own(w, p, 0);
@@ -156,7 +162,7 @@ export const EXAMPLES = [
     check(w) {
       must(ownerOf(w, [2, 3]) === 1, 'the rival holds the bridge');
       must(ownerOf(w, [3, 3]) === 0 && ownerOf(w, [4, 3]) === 0, 'the cut-off tiles stay yours');
-      must(territory.isCutOff(w, H([3, 3])), '(3,3) should be in a province with no base');
+      must(treasury.isCutOff(w, H([3, 3])), '(3,3) should be in a province with no unit');
       must(territory.provinceOf(w, H([1, 3])).tiles.length === 1, 'your province is only the base tile');
       must(ownerOf(w, [1, 3]) === 0, 'your base keeps its tile');
     },
@@ -272,7 +278,7 @@ export const EXAMPLES = [
     check(w) {
       const u = unitsAt(w, [3, 3])[0];
       must(u?.tier === 'hauntedBase', 'a haunted base should stand on (3,3)');
-      must(w.get(u.entity, 'HauntedBase').coins === 10, 'it keeps the 10 coins');
+      must(u.coins === 10, 'it keeps the 10 coins');
       must(ownerOf(w, [3, 3]) === null, 'its hex has no owner');
     },
   },
@@ -393,7 +399,7 @@ export const EXAMPLES = [
     rule: 'Income, upkeep and rebellion',
     title: 'A province that cannot pay rebels',
     expect:
-      'Budget is 0 + 4 = 4 and the 2/2 costs 6 upkeep, so it cannot pay. The 2/2 turns rebel. The base keeps the whole budget, 4 coins.',
+      'Budget is 0 + 4 = 4 and the 2/2 costs 6 upkeep, so it cannot pay. The 2/2 turns rebel, and the coins it held go to the base: the province keeps the whole budget, 4 coins.',
     setup(w) {
       base(w, [2, 3], 0, 0);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
@@ -409,31 +415,121 @@ export const EXAMPLES = [
     },
   },
 
+  // ---------------------------------------------------------------- Coins on units
+  {
+    id: 'coin-to-nearest-unit',
+    rule: 'Income, upkeep and rebellion',
+    title: "Each hex's coin goes to the unit nearest it, ties to the higher defence",
+    expect:
+      'Your province is (1,3)-(5,3), with the base (defence 1) on (1,3) and a 0/2 on (5,3). (1,3) and (2,3) pay the base; (4,3) and (5,3) pay the 0/2; (3,3) is as near to both, and goes to the 0/2, whose defence is higher. The 0/2 then pays its 2 upkeep from its own 3 coins. The base goes from 10 to 12, the 0/2 from 0 to 1.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
+      unit(w, 0, [5, 3], 'tower');
+    },
+    act(w) {
+      economy.beginFaction(w, 0);
+      return ['Your turn begins.', `Base ${unitsAt(w, [1, 3])[0].coins}, 0/2 ${unitsAt(w, [5, 3])[0].coins}`];
+    },
+    check(w) {
+      must(unitsAt(w, [1, 3])[0].coins === 12, `the base should hold 12, got ${unitsAt(w, [1, 3])[0].coins}`);
+      must(unitsAt(w, [5, 3])[0].coins === 1, `the 0/2 should hold 1, got ${unitsAt(w, [5, 3])[0].coins}`);
+      must(coinsOf(w, [1, 3]) === 13, 'the province holds 13 in all');
+    },
+  },
+  {
+    id: 'buy-spends-nearest',
+    rule: 'Buying',
+    title: 'A purchase is paid by the units nearest where it is placed',
+    expect:
+      'Your base on (1,3) holds 10 coins and your 1/1 on (5,3) holds 10. The province pools them: 20. A 1/1 bought onto (6,3) costs 10, taken from the 1/1 beside it; the base keeps its 10.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3]]) own(w, p, 0);
+      unit(w, 0, [5, 3], 'villager');
+      setCoins(w, [5, 3], 10);
+    },
+    act(w) {
+      return [buy(w, [1, 3], 'villager', [6, 3])];
+    },
+    check(w) {
+      must(unitsAt(w, [6, 3])[0]?.side === 0, 'a 1/1 should stand on (6,3)');
+      must(unitsAt(w, [5, 3])[0].coins === 0, 'the 1/1 on (5,3) paid');
+      must(unitsAt(w, [1, 3])[0].coins === 10, 'the base keeps its 10');
+    },
+  },
+  {
+    id: 'loot-to-attacker',
+    rule: 'Conquest and protection',
+    title: 'A unit that destroys another takes its coins',
+    expect: "The rival 1/1 on (3,3) holds 5 coins. Your 2/2 takes its hex: the 1/1 is destroyed and your 2/2 now holds its 5 coins.",
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      own(w, [2, 3], 0);
+      unit(w, 0, [2, 3], 'pikeman');
+      base(w, [6, 3], 1, 0);
+      own(w, [3, 3], 1);
+      unit(w, 1, [3, 3], 'villager');
+      setCoins(w, [3, 3], 5);
+    },
+    act(w) {
+      return [move(w, [2, 3], [3, 3])];
+    },
+    check(w) {
+      const u = unitsAt(w, [3, 3])[0];
+      must(u?.side === 0 && u.tier === 'pikeman', 'your 2/2 should stand on (3,3)');
+      must(u.coins === 5, `it should hold the 5 coins, got ${u.coins}`);
+    },
+  },
+  {
+    id: 'merge-keeps-coins',
+    rule: 'Units and Acting (merge)',
+    title: 'Two units that merge keep the coins of both',
+    expect: 'Your 1/1 on (2,3) holds 3 coins and your 1/1 on (3,3) holds 4. They merge into a 2/2 on (3,3) that holds 7.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [2, 3], 'villager');
+      unit(w, 0, [3, 3], 'villager');
+      setCoins(w, [2, 3], 3);
+      setCoins(w, [3, 3], 4);
+    },
+    act(w) {
+      return [move(w, [2, 3], [3, 3])];
+    },
+    check(w) {
+      const u = unitsAt(w, [3, 3])[0];
+      must(u?.tier === 'pikeman' && u.coins === 7, `a 2/2 holding 7 should stand on (3,3), got ${u?.tier} ${u?.coins}`);
+    },
+  },
+
   // ---------------------------------------------------------------- Rebels: turning
   {
     id: 'cut-off-unit-rebels',
     rule: 'Rebels',
-    title: 'A unit in a province with no base turns rebel',
-    expect: 'The 1/1 on (5,3) is in a province with no base: no coins and no income, so it cannot be paid and turns rebel at the start of your turn.',
+    title: 'A unit in a province with no base lives on its own tiles',
+    expect: 'The 1/1 on (5,3) is in a province of 3 tiles with no base. It holds the province\'s coins: it earns 3, pays its 2 upkeep and keeps 1. It does not rebel.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
-      own(w, [5, 3], 0);
+      for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 0);
       unit(w, 0, [5, 3], 'villager');
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.'];
+      return ['Your turn begins.', `The 1/1 holds ${unitsAt(w, [5, 3])[0].coins} coins`];
     },
     check(w) {
-      must(unitsAt(w, [5, 3])[0].side === REBELS, 'the villager should be a rebel');
+      must(unitsAt(w, [5, 3])[0].side === 0, 'the villager should still be yours');
+      must(unitsAt(w, [5, 3])[0].coins === 1, `it should hold 1 coin, got ${unitsAt(w, [5, 3])[0].coins}`);
+      must(!treasury.isCutOff(w, H([5, 3])), 'its province is not cut off');
     },
   },
   {
     id: 'cut-off-tower-base',
     rule: 'Rebels',
-    title: 'A unit that rebels as a rebel base, in a province with no base, becomes one',
-    expect: 'The 0/2 on (5,3) cannot move, and when it rebels it becomes a rebel base. In a province with no base, it cannot be paid: it is removed and leaves a rebel base on its hex, with 0 coins.',
+    title: 'A unit that rebels as a rebel base, alone on a province too small to pay it, becomes one',
+    expect: 'The 0/2 on (5,3) cannot move, and when it rebels it becomes a rebel base. Its province is its own hex: it earns 1 and costs 2 upkeep, so it cannot be paid. It is removed and leaves a rebel base on its hex, with 0 coins.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -548,7 +644,7 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
-      must(territory.isBase(w, H([5, 3])), 'the base should still stand on (5,3)');
+      must(treasury.isBase(w, H([5, 3])), 'the base should still stand on (5,3)');
     },
   },
   {
@@ -1204,10 +1300,11 @@ export const EXAMPLES = [
   {
     id: 'win',
     rule: 'Goal',
-    title: 'You win when both rivals have no bases',
-    expect: 'Your base is the only base on the map, so the outcome is won.',
+    title: 'You win when no rival has a unit left',
+    expect: 'Your base is the only unit on the map. The rival still holds (5,3) and (6,3), but has no unit there, so the outcome is won.',
     setup(w) {
       base(w, [1, 3], 0, 10);
+      for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
     },
     act(w) {
       return [`Outcome: ${outcome(w)}`];
@@ -1219,16 +1316,34 @@ export const EXAMPLES = [
   {
     id: 'lose',
     rule: 'Goal',
-    title: 'You lose when you have no bases',
-    expect: 'The rival base on (5,3) stands and you have none, so the outcome is lost.',
+    title: 'You lose when you have no units',
+    expect: 'The rival base on (5,3) stands. You still hold (1,3) and (2,3), but have no unit there, so the outcome is lost.',
     setup(w) {
       base(w, [5, 3], 1, 10);
+      for (const p of [[1, 3], [2, 3]]) own(w, p, 0);
     },
     act(w) {
       return [`Outcome: ${outcome(w)}`];
     },
     check(w) {
       must(outcome(w) === 'lost', `expected lost, got ${outcome(w)}`);
+    },
+  },
+  {
+    id: 'no-base-still-playing',
+    rule: 'Goal',
+    title: 'A rival with no base but a unit is still in the game',
+    expect: 'The rival has lost its base, but its 1/1 on (5,3) stands on its own land, so the game goes on.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
+      unit(w, 1, [5, 3], 'villager');
+    },
+    act(w) {
+      return [`Outcome: ${outcome(w)}`];
+    },
+    check(w) {
+      must(outcome(w) === 'ongoing', `expected ongoing, got ${outcome(w)}`);
     },
   },
   {
@@ -1254,7 +1369,6 @@ export const EXAMPLES = [
 export function exampleWorld(example) {
   const w = blankWorld();
   example.setup(w);
-  territory.assignBases(w);
   // A hex holds one unit, the base included: a map that breaks this shows something the game cannot.
   const seen = new Set();
   for (const u of units(w)) {

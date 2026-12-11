@@ -17,6 +17,7 @@ import { ALL_TIERS, TIERS, UnitType, priceOf, upkeepOf, attackOf, defenseOf } fr
 import { FACTIONS, REBELS, ZOMBIES, MAX_ROUNDS } from '../sim/constants.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
+import * as treasury from '../sim/treasury.js';
 
 // ---- Look: this page's own palette, nothing shared with the first UI. ----
 
@@ -69,14 +70,14 @@ function reach(unit) {
   return [...seen.values()].filter((h) => allowed(() => checkMove(s.world, unit, h)));
 }
 
-/** Where a bought `tier` can go, each with the base that pays: province tiles, and hexes in reach it can take. */
+/** Where a bought `tier` can go, each with a hex of the province that pays: province tiles, and hexes in reach it can take. */
 function placements(tier) {
   const found = new Map();
   const reachOf = Math.max(1, TIERS[tier].attackRange);
-  for (const p of territory.provinces(s.world, 0).filter(territory.hasBase)) {
+  for (const p of territory.provinces(s.world, 0).filter((p) => treasury.isAlive(s.world, p))) {
     for (const t of p.tiles) {
       for (const h of within(t, reachOf)) {
-        if (!found.has(key(h)) && allowed(() => checkBuy(s.world, 0, p.bases[0], tier, h))) found.set(key(h), { hex: h, base: p.bases[0] });
+        if (!found.has(key(h)) && allowed(() => checkBuy(s.world, 0, p.tiles[0], tier, h))) found.set(key(h), { hex: h, from: p.tiles[0] });
       }
     }
   }
@@ -136,7 +137,7 @@ function onClick(h) {
   if (s.placing) {
     const spot = placements(s.placing).find((p) => sameHex(p.hex, h));
     if (spot) {
-      act({ type: 'Buy', base: spot.base, tier: s.placing, at: h });
+      act({ type: 'Buy', from: spot.from, tier: s.placing, at: h });
       s.placing = null;
     } else s.message = 'Place it on a ringed tile.';
     return;
@@ -375,7 +376,7 @@ function drawUnit(u) {
   // Numbers: attack/defence under every unit, coins on bases.
   const label = u.tier === UnitType.BASE
     ? `${coinsOf(u)}¢`
-    : u.tier === UnitType.REBEL_BASE ? `${s.world.get(u.entity, 'RebelBase')?.coins ?? 0}¢` : `${u.attack}/${u.defense}`;
+    : u.tier === UnitType.REBEL_BASE ? `${u.coins}¢` : `${u.attack}/${u.defense}`;
   ctx.font = `bold ${Math.max(9, r * 0.42)}px ui-monospace, monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -393,8 +394,10 @@ function drawUnit(u) {
   }
 }
 
+/** The coins of the province under the base: every unit of its side in it holds some. */
 function coinsOf(base) {
-  return s.world.get(base.entity, 'Base')?.coins ?? 0;
+  const p = territory.provinceOf(s.world, base.hex);
+  return p && p.owner === base.side ? treasury.treasuryOf(s.world, p) : base.coins;
 }
 
 function drawPawn(r, col, rebel, dim) {
@@ -483,11 +486,11 @@ function panel() {
   const result = { won: 'You won', lost: 'You lost', draw: `Draw after ${MAX_ROUNDS} rounds` }[s.result];
   const units = snapshot(s.world);
   const provs = territory.provinces(s.world, 0).map((p, i) => {
-    const coins = territory.coinsIn(s.world, p.bases);
+    const coins = treasury.treasuryOf(s.world, p);
     const inc = provinceIncome(s.world, p, units);
     const up = provinceUpkeep(s.world, p, units);
     const net = inc - up;
-    if (!territory.hasBase(p)) return `#${i + 1}  ${p.tiles.length} tiles  no base: cut off`;
+    if (!treasury.isAlive(s.world, p)) return `#${i + 1}  ${p.tiles.length} tiles  no units: cut off`;
     return `#${i + 1}  ${p.tiles.length} tiles  ${coins}¢  ${net >= 0 ? '+' : ''}${net}/turn${coins + net < 0 ? '  ⚠ can\'t pay' : ''}`;
   });
   const buy = ALL_TIERS.map((t) => `${t}:${placeable(t).length > 0}`).join();

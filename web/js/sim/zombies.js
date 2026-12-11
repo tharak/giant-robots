@@ -24,7 +24,7 @@
 
 import { compareHex, key, neighbors, sameHex } from '../core/hex.js';
 import { FACTIONS, ZOMBIES } from './constants.js';
-import { snapshot, setTier, spawnUnit, spawnHauntedBase } from './rules.js';
+import { snapshot, setTier, setSide, placeUnit, removeUnit, spawnUnit, spawnHauntedBase } from './rules.js';
 import { UnitType, attackTypeOf } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
 import * as territory from './territory.js';
@@ -62,8 +62,7 @@ const loot = (dist, h) => dist.get(key(h)) ?? Infinity;
 
 /** Whether the hex is inside a fence: a faction's, or a rebel base's own hex. */
 function walled(world, h) {
-  const tile = territory.tileEntity(world, h);
-  return tile !== undefined && world.get(tile, 'Fenced').sides.length > 0;
+  return territory.isFenced(world, h);
 }
 
 /** Whether stepping from `from` to the hex beside it, `to`, crosses a fence. */
@@ -120,28 +119,28 @@ export function zombieEnter(world, zombie, from, to) {
   const ladder = zombie !== null && world.get(zombie, 'Unit').tier === UnitType.LADDER_ZOMBIE;
   const events = [];
   if (occupant && isFighter(occupant)) {
-    world.get(occupant.entity, 'Side').side = ZOMBIES;
+    world.get(occupant.entity, 'Coins').coins = 0;
+    setSide(world, occupant.entity, ZOMBIES);
     setTier(world, occupant.entity, UnitType.ZOMBIE);
     events.push({ type: 'Zombified', hex: to, from });
   } else if (occupant?.tier === UnitType.BASE) {
-    const coins = world.get(occupant.entity, 'Base').coins;
-    world.despawn(occupant.entity);
-    if (zombie !== null) world.despawn(zombie);
+    const coins = occupant.coins;
+    removeUnit(world, occupant.entity);
+    if (zombie !== null) removeUnit(world, zombie);
     territory.setOwner(world, to, null);
     spawnHauntedBase(world, to, coins);
-    territory.assignBases(world);
     events.push({ type: 'Haunted', hex: to, from, coins });
     return events;
   } else {
     if (occupant) {
-      world.despawn(occupant.entity);
+      removeUnit(world, occupant.entity);
       events.push({ type: 'Overrun', hex: to });
     }
     if (zombie === null) {
       spawnUnit(world, ZOMBIES, to, UnitType.ZOMBIE, false);
       events.push({ type: 'ZombieSpawned', hex: to, from });
     } else {
-      world.get(zombie, 'HexPos').hex = to;
+      placeUnit(world, zombie, to);
       events.push({ type: 'ZombieMoved', hex: to, from });
     }
   }
@@ -169,7 +168,6 @@ function zombieStep(world, id) {
 export function zombiesAct(world) {
   const zombies = snapshot(world).filter((u) => u.side === ZOMBIES);
   if (zombies.length === 0) return [];
-  territory.assignBases(world);
   const events = [];
   const dist = lootDistances(world);
   const ladders = zombies.filter((u) => u.tier === UnitType.LADDER_ZOMBIE).map((u) => u.entity);
@@ -190,6 +188,5 @@ export function zombiesAct(world) {
     const to = bestStep(world, h, false, true);
     if (to) events.push(...zombieEnter(world, null, h, to));
   }
-  territory.assignBases(world);
   return events;
 }

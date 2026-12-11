@@ -25,8 +25,9 @@ import {
 import { placementSpots, reachTargets } from '../js/game/targets.js';
 import { snapshot } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
+import { treasuryOf } from '../js/sim/treasury.js';
 
-const coinsOf = (s) => territory.coinsIn(s.world, territory.provinces(s.world, 0)[0].bases);
+const coinsOf = (s) => treasuryOf(s.world, territory.provinces(s.world, 0)[0]);
 
 test('a new game starts on the player turn with the record empty', () => {
   const s = newSession(1);
@@ -206,7 +207,7 @@ test('hovering a neutral hex selects your weakest unit that can take it, and lea
   assert.equal(picked.attack, weakest);
   assert.equal(s.autoSelected, true);
   // Off to one of your own tiles: the hover selection is let go.
-  hoverAt(s, territory.provinces(s.world, 0)[0].bases[0]);
+  hoverAt(s, s.world.get(s.world.query('Base', 'Side').find((id) => s.world.get(id, 'Side').side === 0), 'HexPos').hex);
   assert.equal(s.selected, null);
   // A unit you clicked stays selected whatever you hover.
   click(s, takers[0].hex);

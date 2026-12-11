@@ -12,7 +12,7 @@
 // Every unit is a row of this table, and units differ only in these parameters:
 //   unitName   the name the player sees.
 //   mergeInto  the UnitType two equal units merge into, or NONE: only the ladder below the hero.
-//   fenced     the unit fences the hexes it defends (see territory.markFenced).
+//   fenced     the unit fences the hexes it defends (see fence.js).
 //   canMove    the terrains the unit can move onto: land by default; the tower, the base and
 //              the rebel base have none, so they never move.
 //   rebelsAs   the UnitType the unit becomes when it rebels (cut off or unpaid): a rebel, a rebel
@@ -69,13 +69,13 @@ export const TIERS = {
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.
   [T.ARCHER]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.REBEL, resistances: [] },
-  // The base: a unit that never moves and holds its province's coins (a Base component). It
-  // defends the tiles beside it. It is never bought.
+  // The base: a unit that never moves and never rebels (marked with a Base component). Like every
+  // unit it holds coins; it starts with the faction's. It defends the tiles beside it. It is never bought.
   [T.BASE]: { unitName: 'Base', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: true, canMove: [], rebelsAs: T.NONE, resistances: [] },
   // The rebel: what a unit becomes when it rebels. It is never bought.
   [T.REBEL]: { unitName: 'Rebel', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE, resistances: [] },
-  // The rebel base: a rebel unit that never moves and holds the rebels' coins (a RebelBase
-  // component). It defends and fences only its own hex (range 0). It is never bought.
+  // The rebel base: a rebel unit that never moves and holds the rebels' coins (marked with a
+  // RebelBase component). It defends and fences only its own hex (range 0). It is never bought.
   [T.REBEL_BASE]: { unitName: 'Rebel base', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: true, canMove: [], rebelsAs: T.NONE, resistances: [] },
 
   // Konkr's other pawns, as rows of this table. Konkr gives each one strength ("might"), used for
@@ -89,7 +89,7 @@ export const TIERS = {
   [T.UNIQUE_HERO]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 3, defenseRange: 1, price: 0, upkeep: 54, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE, resistances: ['zombie'] },
   // Undead, heavy, resists zombies.
   [T.DREAD_KNIGHT]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 1, defense: 3, defenseRange: 1, price: 0, upkeep: 18, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.REBEL, resistances: ['zombie'] },
-  // A base taken by the zombies: it keeps the base's coins (a HauntedBase component) for whoever takes
+  // A base taken by the zombies: it keeps the base's coins (marked with a HauntedBase component) for whoever takes
   // it, turns a hex beside it each round, and resists zombies. Guards only its own hex.
   [T.HAUNTED_BASE]: { unitName: 'Haunted base', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE, resistances: ['zombie'] },
   // A pest that flees (elusive) and drops 10 coins of loot when caught.

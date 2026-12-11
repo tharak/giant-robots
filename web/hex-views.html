@@ -79,7 +79,6 @@
     const world = openWorld(tiles, 1);
     if (!u.neutral) for (const { hex } of tiles) territory.setOwner(world, hex, 0);
     u.place(world);
-    territory.assignBases(world);
     const session = { world, placing: null, selected: null, hover: null, heldAt: null, replay: null, outcome: 'ongoing', scale: 1 };
     return { label: u.label, world, session };
   });
@@ -88,10 +87,11 @@
   const COMPONENTS = [
     { name: 'HexPos', reads: 'a hex, in odd-r offset' },
     { name: 'TileTerrain', reads: 'terrain: water, land or mountain' },
-    { name: 'Owner', reads: 'faction 0, 1, 2 or null, and the base that holds it' },
-    { name: 'Fenced', reads: 'the owners whose fencing units or rebel bases defend the hex; a fence keeps out other owners only' },
-    { name: 'Base', reads: 'coins the base holds' },
-    { name: 'RebelBase', reads: 'coins the rebel base holds (a rebel unit)' },
+    { name: 'Owner', reads: 'faction 0 to 5, or null' },
+    { name: 'Fenced', reads: 'marks of the fencing units whose defence covers the hex; a mark counts on its side\'s own hexes, and keeps out other sides only' },
+    { name: 'Coins', reads: 'coins the unit holds' },
+    { name: 'Base', reads: 'marks a faction\'s base' },
+    { name: 'RebelBase', reads: 'marks a rebel base (a rebel unit)' },
     { name: 'Unit', reads: 'tier, unitName, mergeInto, fenced, canMove, rebelsAs' },
     { name: 'Attack', reads: 'attack value, range and type' },
     { name: 'Defense', reads: 'defence value, range and armour' },
@@ -115,7 +115,7 @@
 
   // What each view reads, over every entity in the world.
   const VIEW_READS = {
-    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Fenced', 'Base', 'RebelBase', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Upkeep'],
+    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Fenced', 'Coins', 'Base', 'RebelBase', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Upkeep'],
   };
 
   const links = [];

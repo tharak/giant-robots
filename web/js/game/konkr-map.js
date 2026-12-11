@@ -101,19 +101,12 @@ export function islandToKonkr(island) {
     patches(land.filter((t) => t.faction === f).map((t) => t.h)).forEach((hexes, i) => addRegion(f, hexes, `Home ${f}${i ? ` (${i + 1})` : ''}`));
   }
 
-  // The units and bases this game starts with, and the coins of each base.
+  // The units and bases this game starts with, and the coins each holds.
   for (const u of snapshot(world)) {
     const type = KONKR_PAWN[u.tier];
     if (!type) continue;
     pawn(type, u.hex);
-    const coins = world.has(u.entity, 'Base')
-      ? world.get(u.entity, 'Base').coins
-      : world.has(u.entity, 'RebelBase')
-        ? world.get(u.entity, 'RebelBase').coins
-        : world.has(u.entity, 'HauntedBase')
-          ? world.get(u.entity, 'HauntedBase').coins
-          : 0;
-    if (coins > 0) pawn('coins', u.hex, { count: coins });
+    if (u.coins > 0) pawn('coins', u.hex, { count: u.coins });
   }
 
   const factions = [{ id: 0, name: 'nature', themeIndex: 0, controller: 'none', regions: factionRegions[0] }];

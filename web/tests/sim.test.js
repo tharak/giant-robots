@@ -8,6 +8,7 @@ import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { snapshot, spawnUnit, spawnBase, spawnRebelBase, protectionAt, canConquer } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
+import * as treasury from '../js/sim/treasury.js';
 import * as economy from '../js/sim/economy.js';
 import * as relations from '../js/sim/relations.js';
 import { nextCommand } from '../js/sim/ai.js';
@@ -49,7 +50,8 @@ const unit = (world, side, h, tier) => spawnUnit(world, side, h, tier, false);
 /** The units that make up the army: every unit but the base, which is a unit too. */
 const army = (world) => snapshot(world).filter((u) => !world.has(u.entity, 'Base'));
 
-const coins = (world, h) => world.get(territory.baseAt(world, h), 'Base').coins;
+/** The coins of the province holding `h`: every unit of its side in it holds some. */
+const coins = (world, h) => treasury.treasuryOf(world, territory.provinceOf(world, h));
 
 /** The rebel base unit on `h`, or undefined. */
 const rebelBaseOn = (world, h) => world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
@@ -71,16 +73,17 @@ function baseBeside(world, home, away, coins) {
   return h;
 }
 
-test('a province needs a base', () => {
+test('a province needs a unit of its side', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   owned(world, home, 0);
   owned(world, next, 0);
   const cut = territory.provinces(world, 0);
-  assert.equal(cut.length, 1, 'land with no base is still a province');
-  assert.equal(cut[0].bases.length, 0, 'with no base: cut off');
-  assert.ok(territory.isCutOff(world, home));
-  base(world, home, 0, 0);
+  assert.equal(cut.length, 1, 'land with no unit is still a province');
+  assert.ok(!treasury.isAlive(world, cut[0]), 'with no unit: cut off');
+  assert.ok(treasury.isCutOff(world, home));
+  unit(world, 0, next, 'villager');
+  assert.ok(!treasury.isCutOff(world, home), 'a villager is enough');
   const provinces = territory.provinces(world, 0);
   assert.equal(provinces.length, 1);
   assert.equal(provinces[0].tiles.length, 2);
@@ -184,7 +187,7 @@ test('a bought unit can act in the round it is created', () => {
   const [home, next] = landPair(world);
   base(world, home, 0, 30);
   owned(world, next, 0);
-  applyCommand(world, { type: 'Buy', base: home, tier: 'pikeman', at: next });
+  applyCommand(world, { type: 'Buy', from: home, tier: 'pikeman', at: next });
   const bought = snapshot(world)[0];
   assert.equal(bought.acted, false, 'a new unit can act on the turn it is bought');
   assert.equal(coins(world, home), 30 - priceOf('pikeman'));
@@ -195,7 +198,7 @@ test('buying needs the coins', () => {
   const [home, next] = landPair(world);
   base(world, home, 0, 5);
   owned(world, next, 0);
-  assert.throws(() => applyCommand(world, { type: 'Buy', base: home, tier: 'villager', at: next }), (e) => e.code === 'Cannot');
+  assert.throws(() => applyCommand(world, { type: 'Buy', from: home, tier: 'villager', at: next }), (e) => e.code === 'Cannot');
 });
 
 test('losing every base loses the game', () => {
@@ -283,7 +286,7 @@ test('a rebel creates a base when there is none, and the base starts empty', () 
   const created = events.find((e) => e.type === 'RebelBaseCreated');
   assert.ok(created);
   assert.ok(neighbors(next).some((n) => sameHex(n, created.hex)), 'a hex holds one unit, so the rebel base goes beside the rebel');
-  assert.equal(world.get(rebelBaseOn(world, created.hex), 'RebelBase').coins, 0);
+  assert.equal(world.get(rebelBaseOn(world, created.hex), 'Coins').coins, 0);
 });
 
 test('a tower becomes a rebel base when its province cannot pay', () => {
@@ -314,17 +317,15 @@ test('every hex lists the sides that fence it: a fencing unit or rebel base fenc
   base(world, home, 0, 5);
   owned(world, next, 0);
   unit(world, 0, next, 'tower');
-  territory.assignBases(world);
   for (const tile of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(tile, 'HexPos').hex;
     // The tower and the base both defend at range 1, so each fences its hex and the six beside it.
     // Only the hexes the faction owns: a fence stands only on its owner's hexes.
     const inside = (distance(h, next) <= 1 || distance(h, home) <= 1) && territory.ownerAt(world, h) === 0;
-    assert.deepEqual(world.get(tile, 'Fenced').sides, inside ? [0] : [], `hex ${h.q},${h.r}`);
+    assert.deepEqual(territory.fenceSides(world, h), inside ? [0] : [], `hex ${h.q},${h.r}`);
   }
   const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
   spawnRebelBase(world, rebelBaseHex, 0);
-  territory.markFenced(world);
   assert.equal(territory.isFenced(world, rebelBaseHex, 0), true, 'a rebel base fences its hex against a faction');
   assert.equal(territory.isFenced(world, rebelBaseHex, REBELS), false, 'but not against the rebels: a fence keeps out other sides only');
   assert.equal(territory.isFenced(world, next, 0), false, 'a faction is not fenced by its own tower');
@@ -341,7 +342,6 @@ test('fences are the connected groups of fenced hexes, as provinces are of owned
   unit(world, 0, next, 'tower');
   const far = within(next, 6).find((h) => distance(h, next) === 6 && isLand(world, h));
   spawnRebelBase(world, far, 0);
-  territory.assignBases(world);
   const groups = territory.fences(world);
   assert.equal(groups.length, 2, 'the base and the tower beside it make one fence, the far rebel base another');
   assert.deepEqual(groups.map((g) => g.side), [0, REBELS], 'each fence belongs to a side');
@@ -350,7 +350,6 @@ test('fences are the connected groups of fenced hexes, as provinces are of owned
   const beside = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home));
   owned(world, beside, 0);
   unit(world, 0, beside, 'tower');
-  territory.assignBases(world);
   assert.equal(territory.fences(world).length, 2);
 });
 
@@ -382,7 +381,7 @@ test('a rebel makes a coin for the nearest rebel base and takes none from bases'
   const events = economy.rebelsAct(world);
   assert.ok(events.some((e) => e.type === 'Minted'));
   assert.equal(coins(world, home), 5);
-  assert.equal(world.get(rebelBaseOn(world, rebelBaseHex), 'RebelBase').coins, 1);
+  assert.equal(world.get(rebelBaseOn(world, rebelBaseHex), 'Coins').coins, 1);
 });
 
 test('a tile with a rebel on it earns no income', () => {
@@ -404,7 +403,7 @@ test('a rebel base with three coins spawns one rebel beside it', () => {
   const rebels = rebelUnits(world);
   assert.equal(rebels.length, 1);
   assert.ok(neighbors(next).some((n) => sameHex(n, rebels[0].hex)), 'the new rebel stands beside its base');
-  assert.equal(world.get(id, 'RebelBase').coins, 0);
+  assert.equal(world.get(id, 'Coins').coins, 0);
 });
 
 test('a rebel moves to a random hex beside it, or stays and takes its hex from its owner', () => {
@@ -485,7 +484,7 @@ test('buying onto your own same-tier unit merges them', () => {
   base(world, home, 0, 30);
   owned(world, next, 0);
   const standing = unit(world, 0, next, 'villager');
-  applyCommand(world, { type: 'Buy', base: home, tier: 'villager', at: next });
+  applyCommand(world, { type: 'Buy', from: home, tier: 'villager', at: next });
   assert.equal(world.get(standing, 'Unit').tier, 'pikeman');
   assert.equal(army(world).length, 1);
 });
@@ -549,40 +548,24 @@ test('taking a base destroys it, and the attacker moves onto its hex', () => {
   const attacker = unit(world, 0, from, 'pikeman');
   const events = applyCommand(world, { type: 'Move', unit: attacker, to: target });
   assert.ok(events.some((e) => e.type === 'BaseDestroyed'));
-  assert.equal(territory.baseAt(world, target), undefined, 'the base is gone');
+  assert.equal(treasury.baseAt(world, target), undefined, 'the base is gone');
   assert.ok(sameHex(world.get(attacker, 'HexPos').hex, target), 'the attacker stands where the base was');
   assert.equal(territory.ownerAt(world, target), 0);
-  assert.equal(coins(world, home), 7, "the destroyed base's coins go to the attacker");
+  assert.equal(world.get(attacker, 'Coins').coins, 7, "the destroyed base's coins go to the attacker");
 });
 
-test('tiles cut off from every base keep their owner but earn nothing', () => {
+test('tiles with none of their side\'s units keep their owner but earn nothing', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   owned(world, home, 0);
   owned(world, next, 0);
   economy.beginFaction(world, 0);
   assert.equal(territory.ownerAt(world, home), 0, 'the tile stays yours');
-  assert.ok(territory.isCutOff(world, home), 'but its province has no base');
+  assert.ok(treasury.isCutOff(world, home), 'but its province has no unit');
   assert.equal(economy.provinceIncome(world, territory.provinceOf(world, home)), 0, 'so it earns nothing');
 });
 
-test("a destroyed base's coins go to the attacker's base nearest it", () => {
-  const world = emptyWorld();
-  const [home, target] = landPair(world);
-  base(world, home, 0, 0);
-  // A second base of the attacker, far away and on its own.
-  const far = within(target, 6).find((h) => distance(h, target) === 6 && isLand(world, h));
-  base(world, far, 0, 0);
-  base(world, target, 1, 9);
-  const from = landNeighbour(world, home, target, target);
-  owned(world, from, 0);
-  const attacker = unit(world, 0, from, 'pikeman');
-  applyCommand(world, { type: 'Move', unit: attacker, to: target });
-  assert.equal(coins(world, home), 9, 'the nearest base gets the loot');
-  assert.equal(coins(world, far), 0, 'the far base gets nothing');
-});
-
-test("each tile's owner is the nearest base of its province, and is cleared when that base is destroyed", () => {
+test("each tile's coin goes to the nearest unit of its province, ties to the higher defence", () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
   base(world, home, 0, 0);
@@ -591,14 +574,14 @@ test("each tile's owner is the nearest base of its province, and is cleared when
   base(world, target, 1, 0);
   const rivalTile = landNeighbour(world, target, home, from);
   owned(world, rivalTile, 1);
-  territory.assignBases(world);
-  assert.equal(territory.baseOf(world, from), territory.baseAt(world, home), 'your tile is held by your base');
-  assert.equal(territory.baseOf(world, rivalTile), territory.baseAt(world, target), "the rival's tile by theirs");
+  assert.equal(treasury.holderOf(world, from), treasury.baseAt(world, home), 'your tile is held by your base');
+  assert.equal(treasury.holderOf(world, rivalTile), treasury.baseAt(world, target), "the rival's tile by theirs");
   const attacker = unit(world, 0, from, 'pikeman');
+  assert.equal(treasury.holderOf(world, home), treasury.baseAt(world, home), 'a unit holds the hex it stands on');
   applyCommand(world, { type: 'Move', unit: attacker, to: target });
-  assert.equal(territory.baseOf(world, target), territory.baseAt(world, home), 'the taken hex joins your nearest base');
+  assert.equal(treasury.holderOf(world, target), attacker, 'the taken hex is held by the unit on it');
   assert.equal(territory.ownerAt(world, rivalTile), 1, 'the cut-off rival tile keeps its faction');
-  assert.equal(territory.baseOf(world, rivalTile), null, 'but its base is gone');
+  assert.equal(treasury.holderOf(world, rivalTile), null, 'but no unit holds it');
 });
 
 test('a unit inside its fence with no free hex beside it in its province is destroyed', () => {
@@ -613,7 +596,6 @@ test('a unit inside its fence with no free hex beside it in its province is dest
   // The rival's base beside the knight, so the knight is in a province that can act.
   const rivalBase = neighbors(from).find((n) => isLand(world, n) && territory.ownerAt(world, n) === null && distance(n, next) > 1);
   base(world, rivalBase, 1, 0);
-  territory.assignBases(world);
   assert.ok(territory.fencedBy(world, next, 0), 'the unit stands inside its base\'s fence');
   world.setResource('Turn', { side: 1, round: 1 });
   const events = applyCommand(world, { type: 'Move', unit: knight, to: next });

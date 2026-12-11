@@ -11,7 +11,6 @@ import { beginFaction, rebelsAct } from './economy.js';
 import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
 import { newRelations } from './relations.js';
-import * as territory from './territory.js';
 
 /**
  * A world holding the map's tiles and the resources every system needs. Callers place
@@ -25,7 +24,7 @@ export function openWorld(tiles, seed) {
   world.setResource('Relations', newRelations());
   const index = new Map();
   for (const tile of tiles) {
-    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { terrain: tile.terrain }, Owner: { owner: null, base: null }, Fenced: { sides: [] } });
+    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { terrain: tile.terrain }, Owner: { owner: null }, Fenced: { by: [] } });
     index.set(key(tile.hex), e);
   }
   world.setResource('TileIndex', index);
@@ -43,7 +42,7 @@ export function applyCommand(world, cmd) {
       events = moveUnit(world, cmd.unit, cmd.to);
       break;
     case 'Buy':
-      events = buy(world, cmd.base, cmd.tier, cmd.at);
+      events = buy(world, cmd.from, cmd.tier, cmd.at);
       break;
     case 'EndTurn':
       events = endTurn(world);
@@ -52,8 +51,6 @@ export function applyCommand(world, cmd) {
       throw new CommandError('NoSuchCommand');
   }
   world.resource('EventLog').push(...events);
-  // Ownership may have changed: each tile is held by the nearest base of its province.
-  territory.assignBases(world);
   return events;
 }
 
@@ -68,7 +65,7 @@ function endTurn(world) {
   // The next faction still in the game: a faction with no base and no units has no turn. The
   // player always gets theirs (with nothing left, they have lost).
   let next = (turn.side + 1) % FACTIONS;
-  while (next !== 0 && !territory.inGame(world, next)) next = (next + 1) % FACTIONS;
+  while (next !== 0 && !inGame(world, next)) next = (next + 1) % FACTIONS;
   const round = next === 0 ? turn.round + 1 : turn.round;
   world.setResource('Turn', { side: next, round });
   if (next === 0) {
@@ -80,12 +77,39 @@ function endTurn(world) {
   return events;
 }
 
-/** The player wins by taking every rival base, and loses by losing all of theirs. Past the round limit it is a draw. */
+/** Units (the base among them) of each faction. Rebels and zombies don't count. */
+export function unitsPerFaction(world) {
+  return perFaction(world, world.query('Unit', 'Side'));
+}
+
+/** Bases of each faction. Neutral bases don't count. */
+export function basesPerFaction(world) {
+  return perFaction(world, world.query('Base', 'Side'));
+}
+
+function perFaction(world, ids) {
+  const counts = Array(FACTIONS).fill(0);
+  for (const id of ids) {
+    const f = world.get(id, 'Side').side;
+    if (f !== null && f < FACTIONS) counts[f] += 1;
+  }
+  return counts;
+}
+
+/** Whether `faction` is still in the game: it has a unit (its base counts). */
+export function inGame(world, faction) {
+  return unitsPerFaction(world)[faction] > 0;
+}
+
+/**
+ * The player wins when no rival faction has a unit left, and loses when they have none. Past the
+ * round limit it is a draw.
+ */
 export function outcome(world) {
-  const bases = territory.basesPerFaction(world);
+  const units = unitsPerFaction(world);
   const round = world.resource('Turn').round;
-  if (bases[0] === 0) return 'lost';
-  if (bases.every((n, f) => f === 0 || n === 0)) return 'won';
+  if (units[0] === 0) return 'lost';
+  if (units.every((n, f) => f === 0 || n === 0)) return 'won';
   if (round > MAX_ROUNDS) return 'draw';
   return 'ongoing';
 }
