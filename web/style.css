@@ -120,6 +120,14 @@ body[data-screen="sample"] #sample { display: flex; }
 .buy th svg { display: block; margin-left: auto; }
 .buy tr.placing td { color: var(--highlight); }
 .buy tr.short td { color: var(--mist); }
+.upgrade { margin: 0 0 10px; font: 13px/1.4 system-ui, sans-serif; color: var(--pale); }
+.upgrade h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.upgrade .resists { color: var(--mist); margin-bottom: 4px; }
+.upgrade table { border-collapse: collapse; }
+.upgrade td { padding: 2px 8px 2px 0; white-space: nowrap; }
+.upgrade button { font: inherit; cursor: pointer; }
+.upgrade button:disabled { cursor: default; }
+.upgrade tr.short td { color: var(--mist); }
 .log {
   bottom: 64px;
   right: 12px;

@@ -35,8 +35,10 @@ import {
   startReplay,
   restart,
   endTurn,
+  upgradeStat,
   AI_STEP_MS,
 } from './game/session.js';
+import { renderUpgrade } from './game/upgrade.js';
 import { sameHex } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
@@ -265,6 +267,7 @@ function render() {
   el('next').textContent = `After upkeep ${f.next}`;
   el('short').textContent = f.short > 0 ? `REBELLION: ${f.short} province(s) can't pay` : '';
   renderBuy(el('buy'), s);
+  renderUpgrade(el('upgrade'), s);
   el('panel-text').textContent = panel(s);
   renderLesson();
   el('log').textContent = log(s.world);
@@ -437,6 +440,12 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
   else if (DIGIT_TIERS[event.code]) buyTier(s, DIGIT_TIERS[event.code]);
+});
+
+// A button in the upgrade panel buys that stat for the unit you clicked.
+el('upgrade').addEventListener('click', (event) => {
+  const b = event.target.closest('button[data-stat]');
+  if (screen === 'battle' && b) upgradeStat(s, b.dataset.stat, b.dataset.resist ?? null);
 });
 
 el('replay').addEventListener('click', () => {

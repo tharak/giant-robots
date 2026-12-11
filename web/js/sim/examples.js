@@ -98,6 +98,12 @@ function buy(w, basePos, tier, to) {
   return attempt(w, `Buy a ${attackOf(tier)}/${defenseOf(tier)} at ${at(to)}`, { type: 'Buy', from: H(basePos), tier, at: H(to) });
 }
 
+/** Buys one point of `stat` (or the immunity `resist`) for the unit on `p`. */
+function upgrade(w, p, stat, resist = null) {
+  const name = stat === 'resist' ? `immunity to ${resist}` : `+1 ${stat}`;
+  return attempt(w, `${statsOf(unitsAt(w, p)[0])} ${at(p)} buys ${name}`, { type: 'Upgrade', unit: unitIdAt(w, p), stat, resist });
+}
+
 function must(ok, message) {
   if (!ok) throw new Error(message);
 }
@@ -500,6 +506,151 @@ export const EXAMPLES = [
     check(w) {
       const u = unitsAt(w, [3, 3])[0];
       must(u?.tier === 'pikeman' && u.coins === 7, `a 2/2 holding 7 should stand on (3,3), got ${u?.tier} ${u?.coins}`);
+    },
+  },
+
+  // ---------------------------------------------------------------- Buying stats
+  {
+    id: 'upgrade-attack',
+    rule: 'Buying stats',
+    title: 'Buying a point of attack costs what it adds to the unit\'s worth',
+    expect:
+      'Your 1/1 on (2,3) is worth 10 with upkeep 2. A 2/1 is worth 20 with upkeep 6, so +1 attack costs 10 coins and raises its upkeep by 4. The base pays: 20 becomes 10.',
+    setup(w) {
+      base(w, [1, 3], 0, 20);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [2, 3], 'villager');
+    },
+    act(w) {
+      return [upgrade(w, [2, 3], 'attack')];
+    },
+    check(w) {
+      const u = unitsAt(w, [2, 3])[0];
+      must(u.attack === 2 && u.defense === 1, `the unit should be a 2/1, got ${statsOf(u)}`);
+      must(u.upkeep === 6, `its upkeep should be 6, got ${u.upkeep}`);
+      must(coinsOf(w, [1, 3]) === 10, `the province should hold 10, got ${coinsOf(w, [1, 3])}`);
+    },
+  },
+  {
+    id: 'upgrade-lesser-stat',
+    rule: 'Buying stats',
+    title: 'Raising the lesser of attack and defence still costs a point\'s floor',
+    expect:
+      'A 2/2 bought +1 attack is a 3/2, worth 40 with upkeep 18. Raising its defence to 3 makes no change to its might, but a point never costs less than 10 coins and 2 upkeep.',
+    setup(w) {
+      base(w, [1, 3], 0, 100);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [2, 3], 'pikeman');
+    },
+    act(w) {
+      return [upgrade(w, [2, 3], 'attack'), upgrade(w, [2, 3], 'defense')];
+    },
+    check(w) {
+      const u = unitsAt(w, [2, 3])[0];
+      must(statsOf(u) === '3/3', `the unit should be a 3/3, got ${statsOf(u)}`);
+      must(u.upkeep === 20, `upkeep should be 6 + 12 + 2 = 20, got ${u.upkeep}`);
+      must(coinsOf(w, [1, 3]) === 100 - 20 - 10, `the province should hold 70, got ${coinsOf(w, [1, 3])}`);
+    },
+  },
+  {
+    id: 'upgrade-immunity',
+    rule: 'Buying stats',
+    title: 'A unit with a bought immunity cannot be taken by that attack',
+    expect:
+      'Your 1/1 on (3,3) buys immunity to slash for 20 coins. The rival 3/3 on (4,3) attacks with slash, so it is refused.',
+    setup(w) {
+      base(w, [1, 3], 0, 20);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [3, 3], 'villager');
+      base(w, [6, 3], 1, 0);
+      for (const p of [[4, 3], [5, 3]]) own(w, p, 1);
+      unit(w, 1, [4, 3], 'knight');
+    },
+    act(w) {
+      const bought = upgrade(w, [3, 3], 'resist', 'slash');
+      setTurn(w, 1);
+      return [bought, move(w, [4, 3], [3, 3])];
+    },
+    check(w) {
+      must(unitsAt(w, [3, 3])[0]?.side === 0, 'your 1/1 should still hold (3,3)');
+      must(unitsAt(w, [3, 3])[0].resistances.includes('slash'), 'it should resist slash');
+      must(coinsOf(w, [1, 3]) === 0, 'the immunity cost 20');
+    },
+  },
+  {
+    id: 'upgrade-capped',
+    rule: 'Buying stats',
+    title: 'A stat at its cap cannot be raised',
+    expect: 'Ranges stop at 3. Your 1/1 buys attack range 2, then 3; a fourth point is refused (Maxed).',
+    setup(w) {
+      base(w, [1, 3], 0, 100);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [2, 3], 'villager');
+    },
+    act(w) {
+      return [upgrade(w, [2, 3], 'attackRange'), upgrade(w, [2, 3], 'attackRange'), upgrade(w, [2, 3], 'attackRange')];
+    },
+    check(w) {
+      must(unitsAt(w, [2, 3])[0].attackRange === 3, 'attack range should be 3');
+      must(coinsOf(w, [1, 3]) === 80, `two points of range cost 20, got ${100 - coinsOf(w, [1, 3])}`);
+    },
+  },
+  {
+    id: 'upgrade-paid-nearest',
+    rule: 'Buying stats',
+    title: 'A bought stat is paid by the coins nearest the unit',
+    expect: 'Your base on (1,3) holds 10 and your 1/1 on (5,3) holds 10. The 1/1 buys +1 defence for 10: it pays from its own coins, and the base keeps its 10.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
+      unit(w, 0, [5, 3], 'villager');
+      setCoins(w, [5, 3], 10);
+    },
+    act(w) {
+      return [upgrade(w, [5, 3], 'defense')];
+    },
+    check(w) {
+      must(unitsAt(w, [5, 3])[0].coins === 0, 'the 1/1 paid');
+      must(unitsAt(w, [1, 3])[0].coins === 10, 'the base keeps its 10');
+    },
+  },
+  {
+    id: 'merge-keeps-upgrades',
+    rule: 'Buying stats',
+    title: 'A merge keeps the stats either unit bought',
+    expect: 'Your 1/1 on (2,3) bought defence range 2. It merges with the 1/1 on (3,3) into a 2/2 that keeps defence range 2, and its upkeep is 6 + 2.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [2, 3], 'villager');
+      unit(w, 0, [3, 3], 'villager');
+    },
+    act(w) {
+      return [upgrade(w, [2, 3], 'defenseRange'), move(w, [2, 3], [3, 3])];
+    },
+    check(w) {
+      const u = unitsAt(w, [3, 3])[0];
+      must(statsOf(u) === '2/2' && u.defenseRange === 2, `a 2/2 with defence range 2 should stand on (3,3), got ${statsOf(u)} range ${u.defenseRange}`);
+      must(u.upkeep === 8, `its upkeep should be 8, got ${u.upkeep}`);
+    },
+  },
+  {
+    id: 'upgrade-tower-range',
+    rule: 'Buying stats',
+    title: 'A tower that buys defence range fences more of your land',
+    expect: 'Your tower on (3,3) fences the hexes beside it. With defence range 2 it fences (5,3) too.',
+    setup(w) {
+      base(w, [1, 3], 0, 20);
+      for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
+      unit(w, 0, [3, 3], 'tower');
+    },
+    act(w) {
+      const before = territory.isFenced(w, H([5, 3]));
+      return [`(5,3) fenced before: ${before}`, upgrade(w, [3, 3], 'defenseRange')];
+    },
+    check(w) {
+      must(territory.isFenced(w, H([5, 3])), '(5,3) should be fenced');
+      must(unitsAt(w, [3, 3])[0].upkeep === 4, `the tower's upkeep should be 2 + 2, got ${unitsAt(w, [3, 3])[0].upkeep}`);
     },
   },
 

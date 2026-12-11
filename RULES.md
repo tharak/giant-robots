@@ -196,6 +196,38 @@ Rules for buying:
   merge.
 - A bought unit placed in the province can act in the round it is bought.
 
+## Buying stats
+
+A unit's price and upkeep come from its stats (`sim/cost.js`):
+
+- Its **might** is the larger of its attack and defence. Might 1 to 4 costs 10, 20,
+  40, 80 coins with upkeep 2, 6, 18, 54: each step doubles the price and triples the
+  upkeep. This gives the table above.
+- Each point of range beyond 1, attack or defence, adds 10 coins and 2 upkeep.
+- Each immunity to an attack type adds 20 coins and 4 upkeep.
+- A unit that can't move pays a third of the upkeep, rounded up, and resists
+  zombies for free. So the tower (defence 2, immune to zombies) costs 20 with upkeep 2.
+
+Click one of your units, and the side panel offers its stats. Each button buys one
+point:
+
+- attack and defence, up to 6
+- attack range and defence range, up to 3
+- an immunity to one attack type: crush, slash, puncture, siege or zombie. The unit
+  can't be taken by a unit with that attack.
+
+A point costs what it adds to the unit's price, and its upkeep grows by what it adds
+to the upkeep. A point never costs less than 10 coins and 2 upkeep, so raising the
+lesser of attack and defence isn't free. The coins come from the unit's province,
+from the units nearest it first. A unit that has acted can still buy stats.
+
+Only units for sale (the ladder and the tower) can buy stats, not bases. A unit that
+can't move can't buy attack or attack range.
+
+When two units merge, the new unit keeps the best of each stat (the new tier's, or
+either unit's) and all their immunities. Its upkeep is the new tier's plus what the
+kept stats add. Killing a unit costs regard by its worth from its stats.
+
 ## Acting
 
 Each unit acts once per turn. Click a unit, then a lit hex. The unit can:
@@ -323,6 +355,7 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 
 - Click a unit, then a lit hex, to move, merge or conquer.
 - Press 1 to 5 to buy a unit or tower, then click a ringed tile to place it.
+- Click one of your units, then a button in the side panel, to buy it a stat.
 - Press E to end your turn.
 - Press Esc to clear the selection and cancel a buy.
 - Right click undoes your last action, or cancels a buy if one is waiting.
@@ -462,13 +495,35 @@ villager on the first free land neighbour that isn't a base.
   on the hex asks `retreatHex`: a unit inside its own fence (`fencedBy`) moves to
   the hex it returns instead and emits `Retreated`.
 
+### Buying stats
+
+`sim/cost.js` holds the worth of a unit: `costOf(stats)` (price and upkeep),
+`statsOf`, `unitCost`, `canRaise` (caps), and `upgradeCost`. `upgradeCost` is the
+difference `costOf` makes, never below `POINT_FLOOR`. The constants `RANGE`,
+`IMMUNITY`, `POINT_FLOOR`, `STAT_MAX` and `RANGE_MAX` tune it. A test checks that it
+agrees with the tier table for every unit for sale.
+
+The command is `{type:'Upgrade', unit, stat, resist}` (`sim/rules.js`). `checkUpgrade`
+changes nothing and refuses with:
+
+- `NotUpgradable`: not your unit, a base, not for sale, or attack on a unit that can't
+  move.
+- `Maxed`: the stat is at its cap, or the unit already has the immunity.
+- `NotOwned` or `NoProvince`: the unit's hex isn't yours, or its province has no unit.
+- `Cannot`: the treasury is short.
+
+`upgrade` spends the price nearest the unit, raises the component (`Attack`,
+`Defense` or `Unit.resistances`), and adds the upkeep to `Upkeep`. A new defence
+range re-marks its fence. A merge calls `keepUpgrades` after `setTier`. The UI is
+`game/upgrade.js`. The AI doesn't buy stats.
+
 ### Regard
 
 `sim/relations.js`. `penalise(victim, attacker, coins)` lowers the victim's regard
 for the attacker by `coins`, to a floor of 0. Every other faction's regard for the
 attacker rises by `ceil(coins / 2)`, to a cap of 100. `moveUnit` calls it with 1
-plus the base's treasury for a tile, and with the unit's price for each non-rebel
-unit killed. The regard is shown in the info text (`game/text.js`). No rule reads
+plus the base's treasury for a tile, and with the unit's worth (`unitCost`, from its
+stats) for each non-rebel unit killed. The regard is shown in the info text (`game/text.js`). No rule reads
 it.
 
 ### Rival AI

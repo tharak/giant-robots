@@ -305,6 +305,12 @@ export function hoverAt(s, h) {
   }
 }
 
+/** Buys one point of `stat` (or the immunity `resist`) for the unit you clicked. It stays selected. */
+export function upgradeStat(s, stat, resist = null) {
+  if (!playerTurn(s) || s.selected === null) return;
+  act(s, { type: 'Upgrade', unit: s.selected, stat, resist });
+}
+
 /** Clears the selection and any unit being placed. */
 export function clearSelection(s) {
   s.selected = null;

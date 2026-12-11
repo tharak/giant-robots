@@ -91,14 +91,15 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the
-  coins units hold, `fence.js` the fences units mark, `ai.js` the rival,
-  `scenario.js` the start, `world.js` commands, undo and replay.
+  coins units hold, `cost.js` a unit's price and upkeep from its stats,
+  `fence.js` the fences units mark, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as
   HTML hexes, with its legend.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
-  can go, `geometry.js` the zoom range, `colours.js` the palette.
+  can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom
+  range, `colours.js` the palette.
 - `web/js/game/tutorial.js`: the tutorial, the first card of the game's menu. Ten short
   lessons, each a small map played with the game's controls: one rule explained in the side
   panel, a goal, and the next lesson once the goal is reached (N). Lesson maps are drawn as two

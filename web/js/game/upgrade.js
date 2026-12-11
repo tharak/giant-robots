@@ -1,0 +1,71 @@
+// The upgrade panel in the side panel: when you have clicked one of your units, one row for each
+// stat it can buy (attack, defence, their ranges) and a button for each immunity it lacks, with
+// what it costs now and the upkeep it adds. A row you cannot afford or a stat at its cap is
+// dimmed. The buttons carry data-stat (and data-resist); app.js sends a click to session.upgradeStat.
+
+import { ATTACK_TYPES } from '../sim/tier.js';
+import { STATS, statsOf, upgradeCost } from '../sim/cost.js';
+import { checkUpgrade } from '../sim/rules.js';
+import { CommandError } from '../sim/errors.js';
+import { playerTurn } from './session.js';
+
+const LABELS = { attack: 'Attack', defense: 'Defence', attackRange: 'Attack range', defenseRange: 'Defence range' };
+
+/** The unit whose stats the panel offers: one you clicked (not one picked by hovering), when you may act. */
+export function upgradeTarget(s) {
+  if (!playerTurn(s) || s.selected === null || s.autoSelected || s.placing !== null) return null;
+  if (!s.world.has(s.selected, 'Unit')) return null;
+  return s.selected;
+}
+
+/** Whether `stat` (or `resist`) may be bought for `id` now, and if not, why: a refusal code. */
+function refusal(s, id, stat, resist) {
+  try {
+    checkUpgrade(s.world, 0, id, stat, resist);
+    return null;
+  } catch (e) {
+    if (!(e instanceof CommandError)) throw e;
+    return e.code;
+  }
+}
+
+/** One button: its label, what it costs, and whether it is dimmed. */
+function button(s, id, stat, resist, label) {
+  const why = refusal(s, id, stat, resist);
+  // A unit that cannot use the stat at all gets no button.
+  if (why === 'NotUpgradable') return '';
+  const cost = upgradeCost(s.world, id, stat, resist);
+  const text = why === 'Maxed' ? 'max' : `+1 for ${cost.price}, upkeep +${cost.upkeep}`;
+  const dim = why ? ' class="short"' : '';
+  const data = `data-stat="${stat}"${resist ? ` data-resist="${resist}"` : ''}`;
+  return `<tr${dim}><td>${label}</td><td><button type="button" ${data}${why ? ' disabled' : ''}>${text}</button></td></tr>`;
+}
+
+/** The panel's HTML for session `s`, empty when no unit of yours is clicked or it can buy nothing. */
+export function upgradeHtml(s) {
+  const id = upgradeTarget(s);
+  if (id === null) return '';
+  const stats = statsOf(s.world, id);
+  const rows = STATS.map((stat) => button(s, id, stat, null, `${LABELS[stat]} ${stats[stat]}`));
+  for (const type of ATTACK_TYPES) {
+    if (stats.resistances.includes(type)) continue;
+    rows.push(button(s, id, 'resist', type, `Immune to ${type}`).replace(/\+1 for/, 'for'));
+  }
+  const body = rows.join('');
+  if (body === '') return '';
+  const resists = stats.resistances.length > 0 ? `<div class="resists">Immune to ${stats.resistances.join(', ')}</div>` : '';
+  return `<h3>Buy stats</h3>${resists}<table>${body}</table>`;
+}
+
+/**
+ * Fills `root` with the panel, and hides it when there is nothing to show. The HTML is replaced
+ * only when it changes, so a click is not lost to a redraw between press and release.
+ */
+export function renderUpgrade(root, s) {
+  const html = upgradeHtml(s);
+  root.hidden = html === '';
+  if (root.dataset.html !== html) {
+    root.innerHTML = html;
+    root.dataset.html = html;
+  }
+}

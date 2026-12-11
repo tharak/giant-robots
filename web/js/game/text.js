@@ -62,6 +62,10 @@ export function explain(e) {
       return 'that spot is taken or outside the province';
     case 'CantMove':
       return "that unit can't move";
+    case 'NotUpgradable':
+      return "that unit can't buy that";
+    case 'Maxed':
+      return 'that stat is already at its most';
     default:
       return e.code;
   }
@@ -123,6 +127,7 @@ export function hexDetails(world, h) {
       `  defence ${u.defense} ${u.armor}, range ${u.defenseRange}`,
       `  upkeep ${u.upkeep}${u.canMove.length > 0 ? '' : ", can't move"}, holds ${u.coins} coins`,
     );
+    if (u.resistances.length > 0) lines.push(`  immune to ${u.resistances.join(', ')}`);
   }
 
   lines.push(`Protection: ${protectionAt(world, h)}`);
@@ -243,6 +248,9 @@ function provinceLines(world, p, lines) {
   lines.push(`Treasury ${coins} coins`);
 }
 
+/** How an Upgraded event names each stat. */
+const STAT_WORDS = { attack: 'attack', defense: 'defence', attackRange: 'attack range', defenseRange: 'defence range' };
+
 /** The events of one command, as one line for the record. */
 export function describe(events) {
   return events.map(eventLine).join('; ');
@@ -276,6 +284,10 @@ function eventLine(e) {
       return `A unit is defeated at ${e.hex.q},${e.hex.r}`;
     case 'Bought':
       return `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
+    case 'Upgraded': {
+      const what = e.stat === 'resist' ? `immunity to ${e.resist}` : `+1 ${STAT_WORDS[e.stat]}`;
+      return `The unit at ${e.hex.q},${e.hex.r} buys ${what} for ${e.price} coins`;
+    }
     case 'Minted':
       return `A rebel makes a coin at ${e.hex.q},${e.hex.r}`;
     case 'Rebelled': {

@@ -5,7 +5,8 @@
 import { compareHex, distance, sameHex, within, key, neighbors } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS, ZOMBIES } from './constants.js';
-import { priceOf, unitComponents, UnitType, TIERS } from './tier.js';
+import { priceOf, unitComponents, UnitType, TIERS, ALL_TIERS, ATTACK_TYPES } from './tier.js';
+import { costOf, statsOf, unitCost, canRaise, upgradeCost, STATS } from './cost.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
@@ -163,10 +164,12 @@ export function moveUnit(world, unit, to) {
     return [{ type: 'Moved', unit, to }];
   }
   if (plan.kind === 'merge') {
-    // The merged unit keeps the coins of both.
+    // The merged unit keeps the coins of both, and the stats either of them bought.
     world.get(plan.other.entity, 'Coins').coins += treasury.coinsOf(world, unit);
+    const bought = [statsOf(world, unit), statsOf(world, plan.other.entity)];
     removeUnit(world, unit);
     setTier(world, plan.other.entity, plan.tier);
+    keepUpgrades(world, plan.other.entity, bought);
     return [{ type: 'Merged', hex: to, tier: plan.tier }];
   }
   if (plan.kind === 'eradicate') {
@@ -200,7 +203,7 @@ function takeHex(world, unit, to) {
       continue;
     }
     // Killing a faction's unit costs its coin price in regard. Rebels and zombies hold no regard.
-    if (other.side < FACTIONS) relations.penalise(world, other.side, attacker, priceOf(other.tier));
+    if (other.side < FACTIONS) relations.penalise(world, other.side, attacker, unitCost(world, other.entity).price);
     loot += other.coins;
     if (world.has(other.entity, 'Base') || world.has(other.entity, 'HauntedBase')) {
       events.push({ type: 'BaseDestroyed', hex: to, coins: other.coins });
@@ -367,6 +370,74 @@ export function buy(world, from, tier, at) {
     spawnUnit(world, side, at, tier, false);
     return [{ type: 'Bought', hex: at, tier }];
   }
+  const bought = [statsOf(world, plan.mergeInto.entity)];
   setTier(world, plan.mergeInto.entity, plan.tier);
+  keepUpgrades(world, plan.mergeInto.entity, bought);
   return [{ type: 'Merged', hex: at, tier: plan.tier }];
+}
+
+/**
+ * After a merge has set unit `id` to its new tier: each stat is the larger of the new tier's and
+ * those in `before` (the merged units' stats), and the immunities are all of theirs. The upkeep
+ * is the new tier's plus what the kept stats add.
+ */
+function keepUpgrades(world, id, before) {
+  const plain = statsOf(world, id);
+  const attack = world.get(id, 'Attack');
+  const defense = world.get(id, 'Defense');
+  const unit = world.get(id, 'Unit');
+  for (const b of before) {
+    attack.value = Math.max(attack.value, b.attack);
+    attack.range = Math.max(attack.range, b.attackRange);
+    defense.value = Math.max(defense.value, b.defense);
+    defense.range = Math.max(defense.range, b.defenseRange);
+    for (const r of b.resistances) if (!unit.resistances.includes(r)) unit.resistances.push(r);
+  }
+  const added = costOf(statsOf(world, id)).upkeep - costOf(plain).upkeep;
+  world.get(id, 'Upkeep').coins += Math.max(0, added);
+  markFence(world, id);
+}
+
+/**
+ * Throws unless `side` may buy one point of `stat` for its unit `unit` (one of cost.js STATS, or
+ * 'resist' with the attack type `resist`), paid by the province it stands in, and changes nothing.
+ * Returns the province and the cost. Only units for sale can be upgraded, not bases; a unit that
+ * cannot move has no use for attack, so it cannot buy attack or attack range. A unit that has
+ * acted may still be upgraded.
+ */
+export function checkUpgrade(world, side, unit, stat, resist = null) {
+  if (!world.has(unit, 'Unit')) throw new CommandError('NoSuchUnit');
+  if (world.get(unit, 'Side').side !== side) throw new CommandError('NotUpgradable');
+  if (world.has(unit, 'Base') || !ALL_TIERS.includes(world.get(unit, 'Unit').tier)) throw new CommandError('NotUpgradable');
+  if (stat !== 'resist' && !STATS.includes(stat)) throw new CommandError('NotUpgradable');
+  if (stat === 'resist' && !ATTACK_TYPES.includes(resist)) throw new CommandError('NotUpgradable');
+  const stats = statsOf(world, unit);
+  if ((stat === 'attack' || stat === 'attackRange') && stats.canMove.length === 0) throw new CommandError('NotUpgradable');
+  if (!canRaise(stats, stat, resist)) throw new CommandError('Maxed');
+  const at = world.get(unit, 'HexPos').hex;
+  if (territory.ownerAt(world, at) !== side) throw new CommandError('NotOwned');
+  const province = territory.provinceOf(world, at);
+  if (!treasury.isAlive(world, province)) throw new CommandError('NoProvince');
+  const cost = upgradeCost(world, unit, stat, resist);
+  const have = treasury.treasuryOf(world, province);
+  if (have < cost.price) throw new CommandError('Cannot', { need: cost.price, have });
+  return { province, at, cost };
+}
+
+/**
+ * Buys one point of `stat` (or the immunity `resist`) for the unit `unit`, paid from the coins
+ * of its province nearest it. Its upkeep grows by what the stat adds (see cost.js upgradeCost).
+ */
+export function upgrade(world, unit, stat, resist = null) {
+  const side = world.resource('Turn').side;
+  const plan = checkUpgrade(world, side, unit, stat, resist);
+  treasury.spend(world, plan.province, plan.cost.price, plan.at);
+  if (stat === 'attack') world.get(unit, 'Attack').value += 1;
+  else if (stat === 'attackRange') world.get(unit, 'Attack').range += 1;
+  else if (stat === 'defense') world.get(unit, 'Defense').value += 1;
+  else if (stat === 'defenseRange') world.get(unit, 'Defense').range += 1;
+  else world.get(unit, 'Unit').resistances.push(resist);
+  world.get(unit, 'Upkeep').coins += plan.cost.upkeep;
+  if (stat === 'defenseRange') markFence(world, unit);
+  return [{ type: 'Upgraded', unit, hex: plan.at, stat, resist, price: plan.cost.price }];
 }

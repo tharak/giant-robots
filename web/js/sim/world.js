@@ -6,7 +6,7 @@ import { key } from '../core/hex.js';
 import { Mulberry32 } from '../core/rng.js';
 import { FACTIONS, MAX_ROUNDS } from './constants.js';
 import { CommandError } from './errors.js';
-import { moveUnit, buy } from './rules.js';
+import { moveUnit, buy, upgrade } from './rules.js';
 import { beginFaction, rebelsAct } from './economy.js';
 import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
@@ -43,6 +43,9 @@ export function applyCommand(world, cmd) {
       break;
     case 'Buy':
       events = buy(world, cmd.from, cmd.tier, cmd.at);
+      break;
+    case 'Upgrade':
+      events = upgrade(world, cmd.unit, cmd.stat, cmd.resist ?? null);
       break;
     case 'EndTurn':
       events = endTurn(world);

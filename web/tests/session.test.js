@@ -262,3 +262,27 @@ test('the weakest unit is found for whichever side is playing', async () => {
   assert.equal(weakestTaker(world, target, 1), pikeman.entity);
   assert.equal(weakestTaker(world, target), pikeman.entity, 'the side playing is the default');
 });
+
+test('the upgrade panel offers stats for a clicked unit, and a button buys one', async () => {
+  const { upgradeHtml } = await import('../js/game/upgrade.js');
+  const { upgradeStat } = await import('../js/game/session.js');
+  const s = newSession(1);
+  const mine = snapshot(s.world).find((u) => u.side === 0 && u.canMove.length > 0);
+  assert.ok(mine, 'the player starts with a unit that can move');
+  assert.equal(upgradeHtml(s), '', 'nothing selected: no panel');
+  s.selected = mine.entity;
+  const html = upgradeHtml(s);
+  assert.match(html, /data-stat="attack"/);
+  assert.match(html, /data-stat="resist" data-resist="zombie"/);
+  const province = territory.provinceOf(s.world, mine.hex);
+  const before = treasuryOf(s.world, province);
+  upgradeStat(s, 'defenseRange');
+  const after = snapshot(s.world).find((u) => u.entity === mine.entity);
+  if (before >= 10) {
+    assert.equal(after.defenseRange, mine.defenseRange + 1, s.message);
+    assert.equal(treasuryOf(s.world, province), before - 10);
+    assert.equal(s.selected, mine.entity, 'the unit stays selected');
+  } else {
+    assert.match(s.message, /needs 10 coins/);
+  }
+});
