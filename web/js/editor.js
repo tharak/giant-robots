@@ -2,7 +2,7 @@
 // map/islands.js are drawn with. Export writes it as JSON; import reads it back. The map is kept
 // in the browser (game/custom-map.js) whenever it can be played, so the game's menu offers it.
 
-import { fromOffset, toOffset, key } from './core/hex.js';
+import { toOffset, key } from './core/hex.js';
 import { ISLANDS, islandMap, islandProblems, mapRows, MAP_LETTERS } from './map/islands.js';
 import { drawPreview, previewView } from './game/preview.js';
 import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
@@ -80,13 +80,19 @@ function setMap(next) {
   changed();
 }
 
-/** The (col, row) under a mouse event, or null off the map. */
+/**
+ * The letter under a mouse event, as { col, row, hex }: `row` is its line of `map.rows` (the top
+ * line first) and `hex` the hex the game puts it on. Null off the map. The game counts hex rows
+ * from the bottom (see islandMap), so the last line is hex row 0.
+ */
 function cellAt(event) {
   const r = canvas.getBoundingClientRect();
   const view = previewView(picture(), canvas.clientWidth, canvas.clientHeight);
-  const { col, row } = toOffset(view.hexAt(event.clientX - r.left, event.clientY - r.top));
+  const hex = view.hexAt(event.clientX - r.left, event.clientY - r.top);
+  const { col, row: hexRow } = toOffset(hex);
+  const row = map.rows.length - 1 - hexRow;
   if (row < 0 || row >= map.rows.length || col < 0 || col >= map.rows[row].length) return null;
-  return { col, row };
+  return { col, row, hex };
 }
 
 canvas.addEventListener('mousedown', (e) => {
@@ -97,7 +103,7 @@ canvas.addEventListener('mousedown', (e) => {
 });
 canvas.addEventListener('mousemove', (e) => {
   const cell = cellAt(e);
-  hover = cell ? key(fromOffset(cell.col, cell.row)) : null;
+  hover = cell ? key(cell.hex) : null;
   if (cell && painting) paint(cell.col, cell.row, painting);
   else draw();
 });
