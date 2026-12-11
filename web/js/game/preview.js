@@ -10,7 +10,7 @@ const EXTRA = { rebel: c.REBEL, rebelBase: c.REBEL_ACTED, zombie: 0x5a8a3c, ladd
 
 /** The fill of a tile: its home faction, or its terrain. */
 function tileColour(t) {
-  if (t.region >= 1 && t.region <= 3) return c.FACTION_COLOURS[t.region - 1];
+  if (t.region >= 1 && t.region <= c.FACTION_COLOURS.length) return c.FACTION_COLOURS[t.region - 1];
   return t.terrain === TERRAIN.WATER ? c.WATER : t.terrain === TERRAIN.MOUNTAIN ? c.MOUNTAIN : c.LAND;
 }
 

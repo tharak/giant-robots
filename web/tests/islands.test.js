@@ -12,19 +12,41 @@ import { key, neighbors } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
 import { FACTIONS, ZOMBIES } from '../js/sim/constants.js';
 
-for (const island of ISLANDS) {
-  test(`${island.name}: three factions start with a base and two units`, () => {
+/** The home regions (1 to 6) the island draws. */
+const homesOf = (island) => [...new Set(islandMap(island).tiles.map((t) => t.region).filter((r) => r > 0))].sort();
+
+ISLANDS.forEach((island, i) => {
+  const ours = island.source === undefined;
+
+  test(`${island.name}: each home starts with a base and up to two units`, () => {
     const world = islandGame(island);
-    assert.deepEqual(territory.basesPerFaction(world), [1, 1, 1]);
+    const homes = homesOf(island);
+    const expected = Array.from({ length: FACTIONS }, (_, f) => (homes.includes(f + 1) ? 1 : 0));
+    assert.deepEqual(territory.basesPerFaction(world), expected);
     for (let f = 0; f < FACTIONS; f++) {
-      assert.equal(snapshot(world).filter((u) => u.side === f && u.tier === 'villager').length, 2, `faction ${f}`);
+      const villagers = snapshot(world).filter((u) => u.side === f && u.tier === 'villager').length;
+      // Our islands give every home room for two; a Konkr home may be too small for both.
+      if (ours) assert.equal(villagers, expected[f] * 2, `faction ${f}`);
+      else assert.ok(villagers <= expected[f] * 2, `faction ${f}`);
     }
+    if (ours) assert.deepEqual(homes, [1, 2, 3], 'our islands have three homes');
   });
+
+  // A whole game on each of our islands, and on every 8th of Konkr's (there are a few hundred).
+  if (ours || i % 8 === 0) {
+    test(`${island.name}: a game played by the AI on every side ends`, () => {
+      const result = playOut(islandGame(island));
+      assert.notEqual(result.outcome, 'ongoing');
+    });
+  }
+
+  // Konkr's levels may put homes on islands of their own.
+  if (!ours) return;
 
   test(`${island.name}: every home can reach the others over land`, () => {
     const map = islandMap(island);
     const land = new Set(map.tiles.filter((t) => t.terrain === TERRAIN.LAND).map((t) => key(t.hex)));
-    const homes = [1, 2, 3].map((r) => map.tiles.find((t) => t.region === r).hex);
+    const homes = homesOf(island).map((r) => map.tiles.find((t) => t.region === r).hex);
     const seen = new Set([key(homes[0])]);
     const queue = [homes[0]];
     while (queue.length) {
@@ -37,12 +59,7 @@ for (const island of ISLANDS) {
     }
     for (const h of homes) assert.ok(seen.has(key(h)), `home at ${key(h)} is cut off by water`);
   });
-
-  test(`${island.name}: a game played by the AI on every side ends`, () => {
-    const result = playOut(islandGame(island));
-    assert.notEqual(result.outcome, 'ongoing');
-  });
-}
+});
 
 test('Gravemoor starts with zombies and a haunted base', () => {
   const world = islandGame(islandById('gravemoor'));
@@ -65,8 +82,7 @@ test('every island turns into rows of text and back unchanged, as a map in rows 
 test('a map with unknown letters or a missing home is refused, with the reasons', () => {
   assert.deepEqual(islandProblems({ name: 'x', rows: ['..1..', '.X2..'] }), [
     'unknown letters: X',
-    'home 1 needs at least 3 hexes (it has 1)',
-    'home 2 needs at least 3 hexes (it has 1)',
-    'home 3 needs at least 3 hexes (it has 0)',
   ]);
+  assert.deepEqual(islandProblems({ name: 'x', rows: ['..2..', '..3..'] }), ['home 1 (yours) needs at least one hex']);
+  assert.deepEqual(islandProblems({ name: 'x', rows: ['..1..', '.....'] }), ['it needs at least one rival home (2 to 6)']);
 });

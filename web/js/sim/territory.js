@@ -210,6 +210,11 @@ export function provinceOf(world, h) {
 }
 
 /** Bases owned by each faction. Neutral bases don't count. */
+/** Whether `faction` is still in the game: it has a base or a unit. */
+export function inGame(world, faction) {
+  return world.query('Side').some((id) => world.get(id, 'Side').side === faction);
+}
+
 export function basesPerFaction(world) {
   const counts = Array(FACTIONS).fill(0);
   for (const id of world.query('Base', 'Side')) {

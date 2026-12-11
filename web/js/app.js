@@ -5,6 +5,7 @@ import { BUILD } from './build.js';
 import { ALL_TIERS } from './sim/tier.js';
 import { STARTER_SEED } from './map/starter.js';
 import { ISLANDS, islandMap } from './map/islands.js';
+import { KONKR_SECTIONS } from './map/konkr-islands.js';
 import { generate } from './map/mapgen.js';
 import { COLS, ROWS } from './sim/constants.js';
 import { drawPreview } from './game/preview.js';
@@ -77,12 +78,13 @@ const SECTIONS = [
   { id: 'islands', title: 'Our islands', from: 'Drawn for this game (map/islands.js and map/starter.js).' },
   { id: 'custom', title: 'Your map', from: "The map you imported from Konkr's map editor, kept in this browser." },
   { id: 'random', title: 'Random', from: 'Grown from a seed by the map generator (map/mapgen.js).' },
-  { id: 'konkr', title: 'Konkr test maps', from: "Konkr's own test maps (release 2.38.7, assets/test-maps.json), converted by tools/konkr-islands.mjs." },
+  // Konkr's expeditions and test maps (map/konkr-islands.js, converted by tools/konkr-islands.mjs).
+  ...KONKR_SECTIONS,
 ];
 
 /**
  * What the menu offers, in the order of SECTIONS: the tutorial, this game's islands, the map
- * imported from Konkr if there is one, a random island, then Konkr's test maps. Each is
+ * imported from Konkr if there is one, a random island, then Konkr's expeditions and test maps. Each is
  * { name, blurb, section, island } or { name, blurb, section, seed }.
  */
 function menuChoices() {
@@ -92,12 +94,13 @@ function menuChoices() {
     section: 'tutorial',
     tutorial: true,
   };
-  const card = (island) => ({ name: island.name, blurb: island.blurb, section: island.source === 'konkr' ? 'konkr' : 'islands', island });
+  const card = (island) => ({ name: island.name, blurb: island.blurb, section: island.section ?? 'islands', island });
   const choices = [tutorial, ...ISLANDS.filter((i) => i.source !== 'konkr').map(card)];
   const custom = loadCustomMap();
   if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you imported from Konkr.', section: 'custom', island: custom, custom: true });
   choices.push({ name: 'Random island', blurb: `A new island grown from seed ${seed}. Press R for another.`, section: 'random', seed });
-  choices.push(...ISLANDS.filter((i) => i.source === 'konkr').map(card));
+  // Konkr's maps, section by section in the order of SECTIONS.
+  for (const sec of KONKR_SECTIONS) choices.push(...ISLANDS.filter((i) => i.section === sec.id).map(card));
   return choices;
 }
 
@@ -157,10 +160,16 @@ function showMenu() {
   cards[picked]?.scrollIntoView({ block: 'nearest' });
 }
 
+/** Moves the pick along the cards, without redrawing them: there are a few hundred. */
 function movePick(step) {
-  const n = menuChoices().length;
+  const cards = [...el('islands').querySelectorAll('.island')];
+  const n = cards.length;
+  cards[picked]?.classList.remove('picked');
+  cards[picked]?.setAttribute('aria-selected', 'false');
   picked = (picked + step + n) % n;
-  showMenu();
+  cards[picked].classList.add('picked');
+  cards[picked].setAttribute('aria-selected', 'true');
+  cards[picked].scrollIntoView({ block: 'nearest' });
 }
 
 function overText() {

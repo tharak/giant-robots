@@ -43,7 +43,7 @@ export const REBEL = 0x625565;
 /** Rebels that have acted: the next colour down the palette from REBEL. */
 export const REBEL_ACTED = 0x3e3546;
 
-/** The colour of each faction: blue, red, green. */
-export const FACTION_COLOURS = [0x4d65b4, 0xb33831, 0x547e64];
+/** The colour of each faction: blue (you), red, green, purple, rust, sand. */
+export const FACTION_COLOURS = [0x4d65b4, 0xb33831, 0x547e64, 0x905ea9, 0xcd683d, 0xfbb954];
 /** The same factions once they have acted: the next colour down the palette. */
-export const FACTION_ACTED = [0x484a77, 0x6e2727, 0x374e4a];
+export const FACTION_ACTED = [0x484a77, 0x6e2727, 0x374e4a, 0x6b3e75, 0x9e4539, 0xe6904e];

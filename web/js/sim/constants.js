@@ -1,20 +1,24 @@
 // Shared numbers for the simulation.
 
-/** Player is faction 0; the two rivals are 1 and 2. */
-export const FACTIONS = 3;
+/**
+ * The most factions a game can have: the player is faction 0, the rivals 1 to 5. A map gives each
+ * home region (1 to 6) a faction; a faction with no home is out of the game from the start, and
+ * the turn passes over it (sim/world.js). Our own islands and the random island use three.
+ */
+export const FACTIONS = 6;
 
 /**
  * Rebels, under this side number. Units turn rebel when they are cut off from their
  * base or their province can't pay. Rebels are not a faction: they have no bases and
  * no turn of their own.
  */
-export const REBELS = 3;
+export const REBELS = FACTIONS;
 
 /**
  * Zombies, under this side number: the zombie, the ladder zombie and the haunted base. Like the
  * rebels they are not a faction: they hold no tiles and act once a round (sim/zombies.js).
  */
-export const ZOMBIES = 4;
+export const ZOMBIES = FACTIONS + 1;
 
 /** Rounds before a game is a draw. */
 export const MAX_ROUNDS = 40;

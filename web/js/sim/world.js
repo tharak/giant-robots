@@ -65,7 +65,10 @@ export function beginTurn(world) {
 function endTurn(world) {
   const turn = world.resource('Turn');
   const events = [{ type: 'TurnEnded', side: turn.side, round: turn.round }];
-  const next = (turn.side + 1) % FACTIONS;
+  // The next faction still in the game: a faction with no base and no units has no turn. The
+  // player always gets theirs (with nothing left, they have lost).
+  let next = (turn.side + 1) % FACTIONS;
+  while (next !== 0 && !territory.inGame(world, next)) next = (next + 1) % FACTIONS;
   const round = next === 0 ? turn.round + 1 : turn.round;
   world.setResource('Turn', { side: next, round });
   if (next === 0) {
@@ -82,7 +85,7 @@ export function outcome(world) {
   const bases = territory.basesPerFaction(world);
   const round = world.resource('Turn').round;
   if (bases[0] === 0) return 'lost';
-  if (bases[1] === 0 && bases[2] === 0) return 'won';
+  if (bases.every((n, f) => f === 0 || n === 0)) return 'won';
   if (round > MAX_ROUNDS) return 'draw';
   return 'ongoing';
 }

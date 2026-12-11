@@ -7,11 +7,13 @@ to tune.
 
 ## Goal
 
-- **Win:** take every rival base. Both rivals must have no bases left.
+- **Win:** take every rival base. No rival may have a base left.
 - **Lose:** you have no bases left.
 - **Draw:** the game passes round 40 with neither of the above.
 
-There are three factions: you, and two rivals. Rebels are a side of their own,
+There are up to six factions: you, and up to five rivals. The random island and
+our own islands have three (you and two rivals); a map imported from Konkr has
+one for each of its factions that holds land. Rebels are a side of their own,
 not a faction. They have no bases, no turn, and no regard.
 
 ## Map and setup
@@ -24,14 +26,17 @@ not a faction. They have no bases, no turn, and no regard.
 - Each faction starts with:
   - every land hex in its home region,
   - a base on the region's centre hex, holding 20 coins,
-  - 2 villagers on free land within 2 hexes of that base.
+  - 2 villagers on free land within 2 hexes of that base (fewer if its home has
+    no room for two, as on some of Konkr's maps).
 - Everything else starts neutral. You are faction 0 and go first.
 
 ## Turns and rounds
 
-- Turn order is you, rival 1, rival 2. Then the round goes up by one.
-- Rebels, then zombies, act once per round, after rival 2 ends its turn and
-  before your economy runs.
+- Turn order is you, then each rival in number order. A rival with no base and
+  no units left is out, and is passed over. After the last rival the round goes
+  up by one.
+- Rebels, then zombies, act once per round, after the last rival ends its turn
+  and before your economy runs.
 - At the start of each faction's turn, in this order:
   1. Any of its units standing on a tile it doesn't hold turn rebel.
   2. Each of its provinces is settled (income, upkeep, rebellion, see below).
@@ -491,7 +496,7 @@ on `regionCentreHex`, the land hex nearest the region's centre.
 ### Winning, losing and draws
 
 `outcome` in `sim/world.js`, checked by `checkOutcome` in `session.js` after each
-command. In order: no bases for you is a loss, no bases for either rival is a win,
+command. In order: no bases for you is a loss, no bases for any rival is a win,
 and a round above 40 is a draw. So the draw comes when round 41 begins, after
 round 40 has ended.
 

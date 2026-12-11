@@ -49,8 +49,7 @@ export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' 
 /** What each emoji and colour of the emoji map stands for, for its legend: an emoji or a colour swatch, and a label. */
 export const EMOJI_LEGEND = [
   { swatch: c.FACTION_COLOURS[0], label: 'Your tiles' },
-  { swatch: c.FACTION_COLOURS[1], label: 'Faction 1 tiles' },
-  { swatch: c.FACTION_COLOURS[2], label: 'Faction 2 tiles' },
+  ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REBEL, label: 'A rebel or rebel base stands here' },
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },

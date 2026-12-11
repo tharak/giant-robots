@@ -2,7 +2,8 @@
 // as the game shows it: the first line is the top of the map, the highest row, and row 0 is the
 // last line. islandMap reads it:
 //   ~  water            .  neutral land        ^  mountain
-//   1, 2, 3  land of the home region of you, rival 1 and rival 2: each gets a base at its centre
+//   1 to 6   land of a home region: 1 is yours, 2 to 6 the rivals'. Each gets a base at its centre.
+//            A map needs home 1 and at least one rival home; our islands use 1, 2 and 3.
 //   r  a rebel          R  a rebel base         (on neutral land)
 //   z  a zombie         l  a ladder zombie      h  a haunted base   (on neutral land)
 // The starter map, the game's first battlefield, is drawn with rectangles in map/starter.js.
@@ -122,12 +123,15 @@ export function islandById(id) {
   return island;
 }
 
+/** The letters of the home regions, 1 to 6. */
+const HOME_LETTERS = '123456';
+
 const UNITS_OF = { r: 'rebel', R: 'rebelBase', z: 'zombie', l: 'ladderZombie', h: 'hauntedBase' };
 
 /**
  * The island's map as { seed, tiles }, the shape `generate` returns, and `extras`: the rebels and
  * zombies on it, as { hex, kind } with kind one of rebel, rebelBase, zombie, ladderZombie and
- * hauntedBase. Region 1 to 3 are the home regions; everything else is region 0.
+ * hauntedBase. Regions 1 to 6 are the home regions; everything else is region 0.
  */
 export function islandMap(island) {
   if (island.starter) {
@@ -141,9 +145,9 @@ export function islandMap(island) {
   [...island.rows].reverse().forEach((line, row) => {
     [...line].forEach((ch, col) => {
       const hex = fromOffset(col, row);
-      const region = '123'.includes(ch) ? Number(ch) : 0;
+      const region = HOME_LETTERS.includes(ch) ? Number(ch) : 0;
       const terrain = ch === '~' ? TERRAIN.WATER : ch === '^' ? TERRAIN.MOUNTAIN : TERRAIN.LAND;
-      if (!'~^.123'.includes(ch) && !UNITS_OF[ch]) throw new Error(`${island.id}: unknown map letter ${ch}`);
+      if (!`~^.${HOME_LETTERS}`.includes(ch) && !UNITS_OF[ch]) throw new Error(`${island.id}: unknown map letter ${ch}`);
       if (UNITS_OF[ch]) extras.push({ hex, kind: UNITS_OF[ch] });
       tiles.push({ hex, biome: 'plains', terrain, region });
     });
@@ -152,7 +156,7 @@ export function islandMap(island) {
 }
 
 /** The letters a map may use. */
-export const MAP_LETTERS = '~.^123rRzlh';
+export const MAP_LETTERS = `~.^${HOME_LETTERS}rRzlh`;
 
 /**
  * What is wrong with `island`, a map as rows of text ({ name, blurb, rows }): a list of
@@ -168,10 +172,10 @@ export function islandProblems(island) {
   if (island.rows.length > 40 || island.rows.some((r) => r.length > 40)) problems.push('a map is at most 40 by 40 hexes');
   const bad = [...new Set(island.rows.join('').split('').filter((ch) => !MAP_LETTERS.includes(ch)))];
   if (bad.length) problems.push(`unknown letters: ${bad.join(' ')}`);
-  for (const home of '123') {
-    const n = island.rows.join('').split(home).length - 1;
-    if (n < 3) problems.push(`home ${home} needs at least 3 hexes (it has ${n})`);
-  }
+  // Your home, and at least one rival's to take.
+  const hexesOf = (home) => island.rows.join('').split(home).length - 1;
+  if (hexesOf('1') === 0) problems.push('home 1 (yours) needs at least one hex');
+  if (![...HOME_LETTERS.slice(1)].some((h) => hexesOf(h) > 0)) problems.push('it needs at least one rival home (2 to 6)');
   return problems;
 }
 
@@ -188,7 +192,7 @@ export function mapRows(map) {
   const rows = Math.max(...cells.map((c) => c.row)) + 1;
   const grid = Array.from({ length: rows }, () => Array(cols).fill('~'));
   for (const { col, row, t } of cells) {
-    grid[row][col] = t.terrain === TERRAIN.WATER ? '~' : t.terrain === TERRAIN.MOUNTAIN ? '^' : t.region >= 1 && t.region <= 3 ? String(t.region) : '.';
+    grid[row][col] = t.terrain === TERRAIN.WATER ? '~' : t.terrain === TERRAIN.MOUNTAIN ? '^' : t.region >= 1 && t.region <= HOME_LETTERS.length ? String(t.region) : '.';
   }
   for (const e of map.extras ?? []) {
     const { col, row } = toOffset(e.hex);

@@ -13,10 +13,10 @@
 //   ~ water         a hex in no region
 //   . land          a hex of nature's region
 //   ^ mountain      a nature hex with a forest pawn (Konkr has no mountains; its forests block too)
-//   1 2 3 homes     the regions of factions 1 to 3, faction 1 the player. On export each home also
+//   1 to 6 homes    the regions of factions 1 to 6, faction 1 the player. On export each home also
 //                   gets the base (town, with its coins) and units this game starts it with. On
-//                   import the player's faction is home 1 and the next two factions with land are
-//                   homes 2 and 3, as a Konkr map may have up to 6 and some may hold nothing.
+//                   import the player's faction is home 1 and the other factions that hold land,
+//                   in order, are homes 2 on: a faction that holds nothing is left out.
 //   r R z l h       bandit, camp, zombie, ladder zombie, haunted town
 // Konkr's other pawns (towns, units, castles, coins) are not map letters here: an import drops
 // them, as this game places each home's base and units itself, and says how many it dropped.
@@ -75,7 +75,7 @@ export function islandToKonkr(island) {
   const pawns = [];
   const pawn = (type, h, extra = {}) => pawns.push({ id: nextPawn++, type, hex: hexId(h), ...extra });
 
-  // Land, by owner: a home's tiles are its faction's (1 to 3); everything else is nature's.
+  // Land, by owner: a home's tiles are its faction's (1 to 6); everything else is nature's.
   const land = [];
   for (const id of world.query('HexPos', 'TileTerrain', 'Owner')) {
     const h = world.get(id, 'HexPos').hex;
@@ -117,7 +117,9 @@ export function islandToKonkr(island) {
   }
 
   const factions = [{ id: 0, name: 'nature', themeIndex: 0, controller: 'none', regions: factionRegions[0] }];
-  for (let f = 1; f <= FACTIONS; f++) {
+  // Factions up to the last one with land: a map with three homes has three players.
+  const last = Math.max(1, ...factionRegions.map((r, f) => (r.length ? f : 0)));
+  for (let f = 1; f <= last; f++) {
     factions.push({ id: f, name: `Player ${f}`, themeIndex: f - 1, controller: f === 1 ? 'local-user' : 'ai', regions: factionRegions[f] });
   }
 
@@ -209,7 +211,7 @@ export function konkrToIsland(state) {
     if (faction !== 0 && home === undefined) lostHomes += region.hexes.length;
     for (const id of region.hexes) cells.set(id, home === undefined ? '.' : String(home));
   }
-  if (lostHomes) notes.push(`${lostHomes} hexes of Konkr factions past the ${FACTIONS} this game has became neutral land`);
+  if (lostHomes) notes.push(`${lostHomes} hexes of Konkr factions past the ${FACTIONS} this game can have became neutral land`);
   const dropped = new Map();
   for (const p of state.pawns) {
     const ch = p.type === 'forest' ? '^' : LETTER_OF_PAWN[p.type];

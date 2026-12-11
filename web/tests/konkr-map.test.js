@@ -61,7 +61,9 @@ test('an odd number of lines stays aligned too', () => {
 });
 
 test('a map goes to Konkr and back unchanged, its bases and units left to this game', async () => {
-  for (const island of ISLANDS.filter((i) => !i.build)) {
+  // Our islands: a Konkr level may scatter a home into patches, and a patch with no base in reach
+  // rebels when the game starts, so it comes back as rebel land.
+  for (const island of ISLANDS.filter((i) => !i.build && i.source === undefined)) {
     const rows = rowsOf(island);
     const text = islandToKonkrText({ name: island.name, blurb: 'b', rows });
     assert.ok(isKonkrMap(text));

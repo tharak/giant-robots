@@ -24,6 +24,9 @@ const SIDE = [
   { name: 'You', fill: '#8fb3d9', dark: '#2f5d8c' },
   { name: 'Red', fill: '#e3a08a', dark: '#9c3b28' },
   { name: 'Violet', fill: '#bfa6d8', dark: '#5e3f86' },
+  { name: 'Teal', fill: '#9fd3c7', dark: '#2f7a6b' },
+  { name: 'Rust', fill: '#e0b08a', dark: '#8a4a24' },
+  { name: 'Sand', fill: '#efe0a0', dark: '#8c7a2a' },
 ];
 const REBEL = { fill: '#b9b4a8', dark: '#4a4640' };
 const ZOMBIE = { fill: '#a9c29a', dark: '#3f5a36' };

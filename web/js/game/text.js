@@ -211,7 +211,8 @@ export function panel(s) {
     lines.push('Your squad');
     lines.push(`${mine} units, ${bases} bases`);
     lines.push('Regard for you (starts at 100):');
-    for (let f = 1; f < FACTIONS; f++) lines.push(`  Faction ${f}: ${regard(world, f, 0)}`);
+    // Only the factions still in the game.
+    for (let f = 1; f < FACTIONS; f++) if (territory.inGame(world, f)) lines.push(`  Faction ${f}: ${regard(world, f, 0)}`);
     lines.push('');
     lines.push('Click one of your units or bases.');
   }
