@@ -9,7 +9,7 @@ import { CommandError } from '../sim/errors.js';
 import { priceOf } from '../sim/tier.js';
 import { sameHex, toPixel } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
-import { placementSpots, placementBase, unitOn, reachTargets, bestTreasury, weakestTaker } from './targets.js';
+import { placementSpots, placementBase, unitOn, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 
 /** Milliseconds between rival actions, so the player can follow them. */
@@ -82,10 +82,10 @@ export function playerTurn(s) {
   return s.replay === null && s.world.resource('Turn').side === 0 && s.outcome === 'ongoing';
 }
 
-/** The hexes the map lights (`reach`: where the selected unit can go) and rings (`rings`: the selection, and where a held unit can be placed). */
+/** The hexes the map marks (`reach`: every hex the player's ready units can go to, selected or not) and rings (`rings`: the selection, and where a held unit can be placed). */
 export function selectionMarks(s) {
   const world = s.world;
-  const reach = playerTurn(s) && s.selected !== null ? reachTargets(world, s.selected) : [];
+  const reach = playerTurn(s) ? takeableHexes(world) : [];
   const rings = [];
   if (playerTurn(s) && s.selected !== null) {
     const u = world.get(s.selected, 'HexPos');

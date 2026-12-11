@@ -284,11 +284,17 @@ function draw() {
     strokeEdges(fence.hexes.map((h) => h), (n) => !set.has(key(n)), FENCE, 2, [5, 4]);
   }
 
-  // Where the selected unit can go, and where a held unit can be placed.
-  if (myTurn() && s.selected !== null) {
-    // A hex outline at 80% of each hex it can go to, except the player's own hexes; the tile keeps its colour.
+  // Where the player's units can go, and where a held unit can be placed.
+  if (myTurn()) {
+    // A hex outline at 80% of every hex the player's ready units can take, selected or not,
+    // except the player's own hexes; the tile keeps its colour.
     const side = s.world.resource('Turn').side;
-    for (const h of reach(s.selected)) {
+    const takeable = new Map();
+    for (const u of snapshot(s.world)) {
+      if (u.side !== side || u.acted) continue;
+      for (const h of reach(u.entity)) takeable.set(key(h), h);
+    }
+    for (const h of takeable.values()) {
       if (ownerOf.get(key(h)) === side) continue;
       hexPath(h, 0.8);
       ctx.strokeStyle = REACH;

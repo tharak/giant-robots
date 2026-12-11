@@ -69,6 +69,16 @@ export function reachTargets(world, unit) {
   return [...candidates.values()].sort(compareHex).filter((h) => allowed(() => checkMove(world, unit, h)));
 }
 
+/** Every hex some ready unit of `side` can go to this turn, each once, in hex order. */
+export function takeableHexes(world, side = world.resource('Turn').side) {
+  const found = new Map();
+  for (const u of snapshot(world)) {
+    if (u.side !== side || u.acted || u.canMove.length === 0) continue;
+    for (const h of reachTargets(world, u.entity)) found.set(key(h), h);
+  }
+  return [...found.values()].sort(compareHex);
+}
+
 /**
  * The ready unit of `side` with the lowest attack that can act on `h` this turn: move there, merge,
  * or take it, whoever holds it. Ties go to the lower tier, then to the unit whose hex comes first.
