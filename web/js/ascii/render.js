@@ -105,10 +105,9 @@ export function hexElement(c, W) {
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
-  // The unit's sprite, else its single image, else its emoji. The sprites are drawn at twice
-  // the single images' resolution: a villager is about 38px tall.
-  const single = () => (c.image ? artImage(c.image, c.emoji, W * 0.42) : document.createTextNode(c.emoji));
-  face.append(c.sprite ? spriteElement(c.sprite, (W * 0.42) / 38, { maxHeight: W * 0.85, fallback: single }) : single());
+  // The unit's sprite, else its emoji. Sprites are scaled so one 38px tall fills 42% of the hex.
+  const emoji = () => document.createTextNode(c.emoji);
+  face.append(c.sprite ? spriteElement(c.sprite, (W * 0.42) / 38, { maxHeight: W * 0.85, fallback: emoji }) : emoji());
   // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
   // acted is dimmed. The selection marks are the rings, and the reach: a hex outline at 80% of
   // each hex the player's units can take, under the emoji, so the tile keeps its colour.
@@ -134,17 +133,6 @@ export function hexElement(c, W) {
   if (c.lifted) face.classList.add('lifted');
   hex.append(face);
   return hex;
-}
-
-/** A single picture of a unit, `height` px tall, scaled up whole so its pixels stay sharp. */
-function artImage(src, alt, height) {
-  const img = document.createElement('img');
-  img.className = 'unit-art';
-  img.src = src;
-  img.alt = alt;
-  img.draggable = false;
-  img.style.height = `${height}px`;
-  return img;
 }
 
 /**
@@ -200,7 +188,7 @@ function statIcons(c, W, H) {
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, image, sprite, swatch, label } of EMOJI_LEGEND) {
+  for (const { emoji, sprite, swatch, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
@@ -209,8 +197,8 @@ export function renderEmojiLegend(root) {
       mark.classList.add('legend-swatch');
       mark.style.background = css(swatch);
     } else {
-      const single = () => (image ? artImage(image, emoji, 18) : document.createTextNode(emoji));
-      mark.append(sprite ? spriteElement(sprite, 18 / 38, { maxHeight: 18, fallback: single }) : single());
+      const plain = () => document.createTextNode(emoji);
+      mark.append(sprite ? spriteElement(sprite, 18 / 38, { maxHeight: 18, fallback: plain }) : plain());
     }
     const text = document.createElement('span');
     text.textContent = label;
