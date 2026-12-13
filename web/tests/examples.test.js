@@ -31,7 +31,9 @@ for (const a of ATTACKERS) {
   }
 }
 
-// Every pair Konkr has gives the same result here.
+// Every pair Konkr has gives the same result here, but the ones we changed on purpose: our zombies
+// don't resist zombies, so a zombie may step onto another.
+const MEANT_TO_DIFFER = ['zombie against zombie', 'zombie against ladderZombie', 'ladderZombie against zombie', 'ladderZombie against ladderZombie'];
 test('every unit against every unit matches Konkr', () => {
   const differ = [];
   for (const a of ATTACKERS) {
@@ -40,5 +42,5 @@ test('every unit against every unit matches Konkr', () => {
       if (k && k.took !== combination(a, d).took) differ.push(`${a} against ${d}`);
     }
   }
-  assert.deepEqual(differ, []);
+  assert.deepEqual(differ, MEANT_TO_DIFFER);
 });

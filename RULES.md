@@ -158,8 +158,9 @@ but they are never bought.
   (the tower), or `NONE` (the bases and rebels never rebel).
 - **resistances:** the attack types that can never take the unit's hex, whatever
   the attack (refused as Resists). The zombies attack with the `zombie` type, and
-  the tower, the unique hero, the dread knight, the haunted base, both zombies, the
-  spawner and the refuge resist it. No other unit resists anything.
+  the tower, the unique hero, the dread knight, the haunted base, the
+  spawner and the refuge resist it. The zombies don't (Konkr's do): a zombie may
+  step onto another. No other unit resists anything.
 - Every unit, the bases and the rebel included, is a row of the unit table
   (`TIERS` in `sim/tier.js`) and differs from the others only in its parameters.
 - **Konkr's units:** Konkr's other pawns are rows of the table too (`KONKR_UNITS`):
@@ -272,7 +273,7 @@ ladder zombie and the haunted base are theirs. Once a round, after the rebels:
    - **What happens:** a fighting unit turns into a zombie, and the zombie stays
      where it is. A base turns into a haunted base that keeps its coins, and its hex
      loses its owner; the zombie is gone into it. Anything else there (a rebel, a
-     pest) is destroyed and the zombie moves in. A zombie never takes a tile.
+     pest, another zombie) is destroyed and the zombie moves in. A zombie never takes a tile.
    - A ladder zombie that steps becomes a zombie again. A zombie with nowhere to
      step that has a fence between it and a hex nearer a base picks up a ladder.
 2. **Each haunted base** turns one hex beside it the same way, as if a zombie

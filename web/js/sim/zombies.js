@@ -4,7 +4,7 @@
 //
 // Where a zombie may step (zombieCanEnter): land, and never onto a unit that resists its attack
 // type, 'zombie' (resistances: the tower, the unique hero, the dread knight, the haunted base, the
-// zombies, the spawner, the refuge). It never crosses a fence: a step crosses one when exactly one
+// spawner, the refuge). Unlike Konkr, a zombie may step onto another zombie. It never crosses a fence: a step crosses one when exactly one
 // of the two hexes is inside a fence (a faction's, or a rebel base's own hex), or when either is and
 // the two have different owners. A ladder zombie may cross, but only onto an empty hex or a base.
 //
@@ -16,7 +16,7 @@
 //
 // What happens (zombieEnter): a faction's fighting unit turns into a zombie and the zombie stays
 // where it is; a base turns into a haunted base, keeping its coins, and its hex loses its owner; any
-// other unit there (a rebel, a pest) is destroyed and the zombie moves in. A zombie never takes a
+// other unit there (a rebel, a pest, another zombie) is destroyed and the zombie moves in. A zombie never takes a
 // tile for anyone. A ladder zombie that steps becomes a zombie again.
 //
 // A zombie with nowhere to step, that is blocked by a fence on its way to a base, becomes a

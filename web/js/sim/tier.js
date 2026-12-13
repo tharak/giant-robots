@@ -19,7 +19,8 @@
 //              base (the tower), or NONE for a unit that never rebels (the bases, and rebels).
 //   resistances  the attack types that can never take the unit's hex, whatever the attack. Only
 //              'zombie' is used: the zombies' attack (see sim/zombies.js), resisted by the tower, the
-//              unique hero, the dread knight, the haunted base, the zombies, the spawner and the refuge.
+//              unique hero, the dread knight, the haunted base, the spawner and the refuge. The
+//              zombies don't resist it: a zombie may step onto another and destroy it.
 
 import { TERRAIN } from '../map/mapgen.js';
 
@@ -101,9 +102,9 @@ export const TIERS = {
   // Undead, on the zombies' side: its tile earns nothing, and it acts each round (sim/zombies.js),
   // turning the units it reaches into zombies whatever their defence. Its attack is not used: a
   // zombie enters any hex but those of the units that resist zombies.
-  [T.ZOMBIE]: { unitName: 'Zombie', attackType: 'zombie', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE, resistances: ['zombie'] },
+  [T.ZOMBIE]: { unitName: 'Zombie', attackType: 'zombie', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE, resistances: [] },
   // A zombie that climbs: it crosses one fence, then is a zombie again.
-  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', attackType: 'zombie', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE, resistances: ['zombie'] },
+  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', attackType: 'zombie', defenseType: 'unarmored', attack: 4, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE, resistances: [] },
   // Pest: its tile earns nothing.
   [T.GHOST]: { unitName: 'Ghost', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE, resistances: [] },
   // Pest that stays put: its tile earns nothing, 5 coins of loot.
