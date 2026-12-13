@@ -231,7 +231,7 @@ export function konkrToIsland(state) {
  * else faction 1) is home 1, and the next factions that hold land, in order, the other homes.
  * Factions past that, and nature, get none.
  */
-function konkrHomes(state) {
+export function konkrHomes(state) {
   const holds = (f) => f.id !== 0 && (f.regions ?? []).some((r) => state.regions.some((g) => g.id === r && g.hexes.length > 0));
   const players = state.factions.filter(holds);
   const you = players.find((f) => f.controller === 'local-user') ?? players.find((f) => f.id === 1) ?? players[0];

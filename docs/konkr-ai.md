@@ -105,18 +105,53 @@ for our AI: play each one and check that our rival does what the name says.
 | measured-expansion-2 | Red should not overextend |
 | transitions-retreat | Tests several retreats in a row |
 
-## Ours, today
+## Ours
 
-`web/js/sim/ai.js` (see "Rival AI" in RULES.md) is greedy and plays one step at a time:
+`web/js/sim/ai.js` (see "Rival AI" in RULES.md) is our own version of these ideas.
+Every action open to the rival gets one score (gain + defence + income - cost), and
+the best is played. `web/js/sim/ai-greedy.js` keeps the first, greedy AI to compare
+with.
 
-| | Konkr | Ours |
+| | Konkr | Greedy (first) | Ours now |
+|---|---|---|---|
+| Personality | Seven traits, presets, characters | None | `daring`, `thrifty`, `ambitious`; presets `competitive`, `cautious`, `maniac` |
+| Planning | Passes from cautious to bold, by kind of move | Buy, then take the best hex next to the province | One scored list of every move and buy, best first, looked at afresh after each action |
+| Defence | Basic, frontline, blocking the town | None | Exposure: hexes and bases another faction could take next turn, with a unit, a merge or a buy |
+| Moves inside its own land | Yes | Never; no merges | Repositions, kills pests, merges, buys onto a twin |
+| Score of a move | Gain, joins, follow-up moves, threats, economy, risk, strength spent | Base 30, pest 20, rival 10, neutral 5 | Hex, base and coins, units, hex coins, cut-off units, joined provinces; exposure; collecting range; price and upkeep |
+| Idle gold and units | Penalised | Not considered | Not penalised directly; a unit with nothing better stays put |
+| Choice of target | Diplomacy: hostility, rivalry, honour | Nearest hex that scores best | Best score; there is no diplomacy, every faction is a rival |
+| Difficulty | normal, hard | One level | One level |
+| Our coin rule (collect by range) | Not applicable: every tile pays | Buying counted tiles | Buys and merges only when collected income pays the upkeep |
+
+### On the test maps
+
+Run with `node web/tools/ai-test-maps.mjs current` (or `greedy`). Each map is loaded as a
+position (`web/js/game/konkr-position.js`), and the AI plays the turn of the faction whose
+turn the save is in. A position is not identical to Konkr's game: prices, upkeep, income
+and the coin rule are ours, and every unit starts ready to act. Konkr's saves mark most
+units as having acted, yet ask what they should do. Totals over the 38 maps after one turn
+(as of 2026-12-13):
+
+| | Greedy | Ours |
 |---|---|---|
-| Personality | Seven traits, presets, characters | None |
-| Planning | Passes from cautious to bold, by kind of move | Buy, then take the best hex next to the province |
-| Defence | Basic, frontline, blocking the town | None |
-| Moves inside its own land | Yes | Never; no merges |
-| Score of a move | Gain, joins, follow-up moves, threats, economy, risk, strength spent | Base 30, pest 20, rival 10, neutral 5 |
-| Idle gold and units | Penalised | Not considered |
-| Choice of target | Diplomacy: hostility, rivalry, honour | Nearest hex that scores best |
-| Difficulty | normal, hard | One level |
-| Our coin rule (collect by range) | Not applicable: every tile pays | Not considered yet; buying still counts tiles, not collected income |
+| Maps where it did nothing | 1 | 0 |
+| Own hexes a rival can take next turn | 238 | 166 |
+| Units left idle | 26 | 19 |
+| AI-only games on seeds 1, 2, 3, 9, 11, 17 | 6 draws | 4 decided, 2 draws at the round limit |
+
+Per map, what the names ask for:
+- Better:
+  - dont-overcommit: the base is no longer left open.
+  - keep-up, do-something, measured-expansion(-2): more expansion with fewer
+    exposed hexes.
+  - desperate-offense: it buys a knight and attacks.
+- Still missing:
+  - build-tower: it never buys a tower, because the expected threat beats a
+    tower's defence of 2 almost everywhere.
+  - support-ally, hold-on, trust-ally: it attacks the ally, as there is no
+    diplomacy.
+  - agressive-opening, do-something-3: a base is still open.
+  - desperate-defense-1: it can't afford a knight at our prices.
+- Rebellions: AI-only games still have many, from provinces cut off or losing
+  hexes in a war.

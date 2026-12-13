@@ -343,17 +343,34 @@ effect on play yet.
 
 ## Rival AI
 
-On its turn, each rival does the following.
+On its turn, a rival looks at every action open to it, and scores each one.
+The actions are:
+- a conquest with a unit that hasn't acted,
+- a move inside its province, killing a rebel or zombie, or merging two units,
+- a purchase, placed inside its province (merging onto a twin if it lands on
+  one) or on a hex it conquers.
 
-1. **Buy.** It buys a pikeman, or failing that a villager, at one of its bases
-   when:
-   - its treasury covers the price,
-   - its income still covers its upkeep after the purchase,
-   - and it has a free tile.
-   It stops buying at 8 units.
-2. **Conquer.** Each of its units that hasn't acted, other than towers, moves to
-   the best hex it can take. Bases score 30, rival hexes 10, neutral hexes 5.
-   Ties go to the first hex in hex order.
+It plays the best action, then looks again. It ends its turn when no action
+scores above zero. Each score adds up:
+
+- **Gain.** What the action takes:
+  - a hex (a rival's is worth more than a neutral one),
+  - a base and its coins (worth far more), and the units on the hex,
+  - the coins lying on it, or a rebel or zombie it kills,
+  - a rival's units cut off from their base,
+  - two of its own provinces joined.
+- **Defence.** A hex of the rival's is exposed when another faction could take
+  it next turn: with a unit it has, with two of them merged, or with a unit it
+  can afford to buy. An exposed base counts far more than other hexes. Moving a
+  unit away can expose hexes, and that counts against the move.
+- **Income.** The hexes brought into, or taken out of, a unit's collecting
+  range.
+- **Cost.** The price and upkeep of what it buys, or the upkeep a merge adds.
+
+It never buys or merges when the province couldn't then pay its upkeep next
+turn, or the turn after if it is losing coins. Ties go to the first action in a
+fixed order, so the same position always gets the same reply. Each rival has a
+personality that weighs these scores. All rivals use `competitive` for now.
 
 A rival takes one action every 350 milliseconds, so you can follow it.
 
@@ -542,21 +559,34 @@ it.
 
 ### Rival AI
 
-`sim/ai.js`. `nextCommand` returns one command at a time.
+`sim/ai.js`. `nextCommand(world, side, personality)` returns one command at a
+time, or null to end the turn.
 
-1. `buyIfAble` runs first. It scans the side's bases in hex order and tries a
-   pikeman, then a villager. It buys when the treasury covers the price, when
-   income minus upkeep minus the new unit's upkeep is not negative, and when
-   `freeTile` finds a tile in the province (nearest the first base). It stops at
-   `MAX_UNITS` (8) units.
-2. Otherwise it takes the first unit that hasn't acted and isn't a tower, and
-   `bestConquest` picks its target. Candidates are the land hexes next to the
-   province that the side doesn't own and `canConquer` allows. Each scores 30 for
-   a base, 10 for a rival hex and 5 for neutral. The first best score wins.
+- `context` works out these once per call:
+  - every hex's protection,
+  - the side's live provinces,
+  - `threat`: the strongest attack any other faction can bring onto each hex
+    next turn. That is its best unit, a merge of two of its units, or a unit it
+    can buy with its coins plus about one turn's income.
+- `moveCandidates` lists the conquests on the province border and the moves
+  inside it (repositioning, pest kills, merges). `buyCandidates` lists each
+  buyable tier on each free hex, twin or border hex.
+- Each candidate is scored as gain + defence + income − cost:
+  - `takeGain` gives the gain, with `cutGain` for rival units cut off from their
+    base.
+  - `effect` measures the change in `exposure` and `covered` (collecting) over
+    the hexes the action touches. The unit moves are simulated in a `placed`
+    map.
+  - `affordable` rejects buys and merges the province couldn't pay for.
+- Candidates sort by score, best first. The first legal one (checked with
+  `checkMove`/`checkBuy`) above `THRESHOLD` is played. `PERSONALITIES` sets the
+  weights: `daring` lowers defence, `thrifty` raises cost, `ambitious` raises
+  the gain of a hex.
+- `scoredCandidates` returns the scored list, for tools.
 
-When nothing is left, it returns `null`, and `aiStep` in `session.js` sends
-`EndTurn`. The AI never moves a unit inside its province or merges it. It only
-conquers.
+`sim/ai-greedy.js` is the first AI, kept to compare against.
+`tools/ai-test-maps.mjs` plays one turn of either AI on each of Konkr's AI test
+maps (loaded by `game/konkr-position.js`), then whole AI-only games.
 
 ### Undo, replay and restart
 
