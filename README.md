@@ -103,7 +103,9 @@ politics, swamps and the campaign are not in this version yet.
   tile, back rows first, anchored by their foot. The units are 3D renders in
   `web/assets/sprites/3d/`, made by `tools/render_units_3d.py` (numpy ray marching of simple
   shapes, lit from the board's angle). All share one frame (1.4 hexes wide, the foot 64 px up
-  from the bottom of 320), so they keep their sizes; `3d/icons/` holds the legend's crops.
+  from the bottom of 320), so they keep their sizes; `3d/icons/` holds the legend's crops. Water and mountains run together like provinces, outlined
+  where the terrain changes: mountains hold 3D asteroids and broken ships, and some water hexes a
+  dark hole (`3d/terrain/`), picked by the hex so they stay put.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom

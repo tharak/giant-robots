@@ -12,7 +12,10 @@ units keep their sizes against each other. One hex is 1 world unit wide.
 
 Each unit's icon for the legend, cropped to the unit, goes in web/assets/sprites/3d/icons/.
 
-Run: python3 tools/render_units_3d.py [name ...]   (no names: every unit)
+The terrain's pieces (asteroids and broken ships on mountains, dark holes on water) go in
+web/assets/sprites/3d/terrain/, named like terrain/asteroid-1.
+
+Run: python3 tools/render_units_3d.py [name ...]   (no names: every unit and terrain piece)
 """
 
 import math
@@ -159,6 +162,28 @@ def fin(angle, inner, outer, y0, y1, top_out, thick=0.012):
         return np.maximum(d, cut)
 
     return f
+
+
+def turned(f, c, tilt_x=0.0, tilt_z=0.0, turn=0.0):
+    """The shape `f` (made round the origin) rotated about the upright by `turn`, then tilted
+    `tilt_z` about z and `tilt_x` about x, and moved to c."""
+    c = np.array(c, float)
+
+    def rot(axis, a):
+        ca, sa = math.cos(a), math.sin(a)
+        if axis == 'x':
+            return np.array([[1, 0, 0], [0, ca, -sa], [0, sa, ca]])
+        if axis == 'y':
+            return np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]])
+        return np.array([[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]])
+
+    m = rot('x', tilt_x) @ rot('z', tilt_z) @ rot('y', turn)
+    inv = m.T
+
+    def g(p):
+        return f((p - c) @ inv.T)
+
+    return g
 
 
 def bumpy(f, amount, freq):
@@ -408,6 +433,98 @@ def m_present():
     return crate(mat('#1fa38a', 0.5), mat('#f6f07a', 0.6))
 
 
+# ---------------------------------------------------------------- Terrain pieces
+# What stands on the map's impassable hexes: asteroids and broken ships on mountains, dark holes
+# in the open dark (water). Saved under terrain/.
+
+ROCK = mat('#7d6e62', 0.15)
+ROCK_DARK = mat('#5a4f48', 0.1)
+
+
+def asteroid_field(seed, n):
+    rnd = np.random.default_rng(seed)
+    parts = []
+    for i in range(n):
+        r = 0.16 if i == 0 else rnd.uniform(0.05, 0.1)
+        ang = rnd.uniform(0, 2 * math.pi)
+        dist = 0 if i == 0 else rnd.uniform(0.2, 0.32)
+        x, z = math.cos(ang) * dist, math.sin(ang) * dist * 0.8
+        radii = (r * rnd.uniform(0.9, 1.3), r * rnd.uniform(0.7, 1.0), r * rnd.uniform(0.85, 1.2))
+        shape = bumpy(ellipsoid((0, 0, 0), radii), r * 0.12, 9 / r ** 0.5)
+        y = radii[1] * 0.75
+        parts.append((turned(shape, (x, y, z), rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4), rnd.uniform(0, 3)),
+                      ROCK if i % 2 == 0 else ROCK_DARK))
+        # A crater on the big one.
+        if i == 0:
+            parts.append((sphere((x - r * 0.3, y + r * 0.35, z + r * 0.75), r * 0.22), mat('#4a413b', 0.05)))
+    return parts
+
+
+def m_asteroid_1():
+    return asteroid_field(7, 4)
+
+
+def m_asteroid_2():
+    return asteroid_field(21, 3)
+
+
+def m_asteroid_3():
+    return asteroid_field(42, 5)
+
+
+def m_wreck():
+    """A broken rocket lying on its side, snapped in two, its nose and a fin apart."""
+    hull = mat('#8a8f96', 0.4)
+    burnt = mat('#3b3434', 0.2)
+    r = 0.09
+    body = cylinder((0, 0, 0), r, 0.16)
+    nose = cone((0, 0, 0), r * 1.1, r, 0.004)
+    tail = cylinder((0, 0, 0), r, 0.09)
+    return [
+        (turned(body, (0.02, r * 0.9, 0), tilt_z=math.pi / 2 - 0.15, turn=0.5), hull),
+        (turned(cylinder((0, 0, 0), r * 1.01, 0.03), (0.02, r * 0.9, 0), tilt_z=math.pi / 2 - 0.15, turn=0.5), burnt),
+        (turned(nose, (-0.27, r * 0.8, 0.14), tilt_z=math.pi / 2 + 0.3, turn=-0.4), hull),
+        (turned(tail, (0.26, r * 0.95, -0.14), tilt_z=math.pi / 2 + 0.4, turn=0.9), burnt),
+        (turned(box((0, 0, 0), (0.01, 0.07, 0.05)), (0.12, 0.04, 0.2), tilt_x=0.9, turn=0.6), mat('#b3302b', 0.3)),
+        (sphere((0.16, 0.06, 0.02), 0.025), GLOW_O),
+        (sphere((-0.05, 0.02, 0.2), 0.035), ROCK_DARK),
+    ]
+
+
+def m_wreck_2():
+    """A broken station dish, half sunk, with its mast bent."""
+    plate = mat('#6f7780', 0.4)
+    return [
+        (turned(cone((0, 0, 0), 0.03, 0.22, 0.08), (0, 0.1, 0), tilt_x=-0.5, tilt_z=0.9), plate),
+        (turned(capsule((0, 0, 0), (0, 0.22, 0), 0.012), (0.03, 0.08, 0.04), tilt_z=-0.7), mat('#5d6773', 0.5)),
+        (sphere((0.18, 0.2, 0.04), 0.02), GLASS_R),
+        (bumpy(ellipsoid((-0.16, 0.03, 0.12), (0.09, 0.05, 0.07)), 0.01, 30), ROCK_DARK),
+        (box((0.12, 0.02, 0.18), (0.06, 0.012, 0.03), 0.004, turn=0.5), plate),
+    ]
+
+
+def m_dark_hole():
+    """A dark hole: a black sphere in a tilted glowing disc, with a faint outer ring."""
+    disc_hot = mat('#ffb347', 0.2, 1.0)
+    disc_cool = mat('#b04ad6', 0.2, 1.0)
+    tilt = -0.2  # tipped a little away from the camera: the disc lies nearly flat
+    return [
+        (sphere((0, 0.24, 0), 0.11), mat('#05030a', 0.0)),
+        (turned(torus((0, 0, 0), 0.17, 0.022), (0, 0.24, 0), tilt_x=tilt), disc_hot),
+        (turned(torus((0, 0, 0), 0.24, 0.016), (0, 0.24, 0), tilt_x=tilt), disc_cool),
+        (turned(torus((0, 0, 0), 0.3, 0.007), (0, 0.24, 0), tilt_x=tilt), mat('#5d3a8a', 0.2, 1.0)),
+    ]
+
+
+TERRAIN_MODELS = {
+    'asteroid-1': m_asteroid_1,
+    'asteroid-2': m_asteroid_2,
+    'asteroid-3': m_asteroid_3,
+    'wreck-1': m_wreck,
+    'wreck-2': m_wreck_2,
+    'dark-hole': m_dark_hole,
+}
+
 MODELS = {
     'town-1': m_town,
     'villager': m_villager,
@@ -561,13 +678,17 @@ def footprint(img):
 
 def main(names):
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in names or MODELS:
-        img = render(MODELS[name]())
-        img = over(img, contact_shadow(footprint(img)))
+    every = {**MODELS, **{f'terrain/{k}': v for k, v in TERRAIN_MODELS.items()}}
+    for name in names or every:
+        (OUT / name).parent.mkdir(parents=True, exist_ok=True)
+        img = render(every[name]())
+        # A dark hole floats: no shadow under it.
+        if not name.endswith('dark-hole'):
+            img = over(img, contact_shadow(footprint(img)))
         out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
         out.save(OUT / f'{name}.png', optimize=True)
         # The legend's icon: the same image cropped to the unit and its shadow.
-        (OUT / 'icons').mkdir(exist_ok=True)
+        (OUT / 'icons' / name).parent.mkdir(parents=True, exist_ok=True)
         out.crop(out.getbbox()).save(OUT / 'icons' / f'{name}.png', optimize=True)
         print('wrote', OUT / f'{name}.png')
 

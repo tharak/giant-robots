@@ -40,8 +40,8 @@
   white-space: nowrap;
 }
 .hex.ring { background: #fbff86; }
-/* An owned hex runs into its province's other hexes: drawn 2% larger, it covers the anti-aliased seam. */
-.hex.owned { transform: scale(1.02); }
+/* A hex of a region (a province, water, mountains) runs into the region's other hexes: drawn 2% larger, it covers the anti-aliased seam. */
+.hex.joined { transform: scale(1.02); }
 /* Where the selected unit can go: a hex outline at 80% of the hex, under the emoji. */
 .hex > .face { isolation: isolate; }
 .hex > .face > .reach-mark {

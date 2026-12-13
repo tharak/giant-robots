@@ -40,8 +40,39 @@ function shade(colour, k) {
   return css((ch(16) << 16) | (ch(8) << 8) | ch(0));
 }
 
-/** Whether the cell's emoji or sprite stands on the tile as a piece (units and mountains); water's lies flat. */
-const standsUp = (c) => c.terrain !== TERRAIN.WATER || c.sprite !== null || c.attack > 0 || c.label !== null;
+/** Whether a unit (or a base, or the held unit) stands on the cell. */
+const hasUnit = (c) => Boolean(c.sprite) || c.attack > 0 || c.label !== null;
+
+/** A number from the hex `h` alone, the same at every draw, to pick a terrain piece. */
+function hexHash(h) {
+  let x = Math.imul(h.q, 73856093) ^ Math.imul(h.r, 19349663);
+  x = Math.imul(x ^ (x >>> 13), 1274126177);
+  return (x ^ (x >>> 16)) >>> 0;
+}
+
+/**
+ * The 3D piece standing on a hex with no unit, by its terrain: on a mountain an asteroid (one of
+ * three) or, on one hex in six, a broken ship; on water (the dark between islands) a dark hole on
+ * one hex in three, else nothing. Picked by the hex, so it stays put.
+ */
+function terrainSprite(c) {
+  if (hasUnit(c) || !c.h) return null;
+  const n = hexHash(c.h);
+  if (c.terrain === TERRAIN.MOUNTAIN) return n % 6 === 0 ? `3d/terrain/wreck-${1 + ((n >>> 3) % 2)}` : `3d/terrain/asteroid-${1 + ((n >>> 3) % 3)}`;
+  if (c.terrain === TERRAIN.WATER) return n % 3 === 0 ? '3d/terrain/dark-hole' : null;
+  return null;
+}
+
+/**
+ * The region a hex is drawn as part of, or null for a hex drawn alone (neutral land): its owner's
+ * province, or its terrain for water and mountains. Hexes of one region run together, outlined
+ * only where the region changes.
+ */
+function regionOf(c) {
+  if (c.owner !== null && c.owner !== undefined) return `owner ${c.owner}`;
+  if (c.terrain === TERRAIN.WATER || c.terrain === TERRAIN.MOUNTAIN) return `terrain ${c.terrain}`;
+  return null;
+}
 
 /**
  * Fills `root` with the hex map `map` (from emojiHexes) at `hexWidth` px per hex. `hooks` may give
@@ -127,22 +158,23 @@ const EDGES = [
 const half = (c) => c.col * 2 + (c.odd ? 1 : 0);
 
 /**
- * The provinces' outlines as one SVG layer. An owned hex's rim has its owner's colour, so the
- * hexes of a province join up; this draws the dark line only along the edges where the owner
- * changes, so each province is one shape.
+ * The regions' outlines as one SVG layer: provinces, and the stretches of water and of mountains
+ * (regionOf). A region's hexes have rims of their own colour, so they join up; this draws the
+ * dark line only along the edges where the region changes, so each region is one shape.
  */
 function provinceLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'hexmap-fences');
-  const ownerAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, c.owner ?? null]));
+  const regionAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, regionOf(c)]));
   let d = '';
   for (const c of cells) {
-    if (c.owner === null || c.owner === undefined) continue;
+    const region = regionOf(c);
+    if (region === null) continue;
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = top + c.row * rowStep;
     for (const e of EDGES) {
-      if (ownerAt.get(`${c.row + e.row},${half(c) + e.half}`) === c.owner) continue;
+      if (regionAt.get(`${c.row + e.row},${half(c) + e.half}`) === region) continue;
       d += `M${x + e.from[0] * W},${y + e.from[1] * Ht}L${x + e.to[0] * W},${y + e.to[1] * Ht}`;
     }
   }
@@ -203,20 +235,23 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
-  // Water's waves lie flat on the tile; whatever stands up is a piece (pieceElement).
-  if (!standsUp(c)) face.append(document.createTextNode(c.emoji));
   // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
   // acted is dimmed. The selection marks are the rings, and the reach: a hex outline at 80% of
   // each hex the player's units can take, under the emoji, so the tile keeps its colour.
   // Water and mountains have their own colour.
-  if (TERRAIN_COLOURS[c.terrain] !== undefined) face.style.background = css(TERRAIN_COLOURS[c.terrain]);
+  if (TERRAIN_COLOURS[c.terrain] !== undefined) {
+    face.style.background = css(TERRAIN_COLOURS[c.terrain]);
+    // Water and mountains run together like a province (regionOf).
+    if (c.mark !== 'ring') hex.style.background = css(TERRAIN_COLOURS[c.terrain]);
+    hex.classList.add('joined');
+  }
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) {
     face.style.background = css(FACTION_COLOURS[c.owner]);
     // The rim too, so a province's hexes run together (provinceLines draws its outline); a
     // selection ring keeps its own colour.
     if (c.mark !== 'ring') hex.style.background = css(FACTION_COLOURS[c.owner]);
     // A little larger, so neighbouring hexes overlap and no hairline of the map shows between them.
-    hex.classList.add('owned');
+    hex.classList.add('joined');
   }
   if (c.rebel) face.style.background = css(REBEL);
   if (c.mark === 'reach') {
@@ -238,11 +273,14 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
 
 /**
  * What stands on a tile `W` px across, upright: the unit's sprite, else its emoji, or the
- * terrain's (a mountain). Null for a tile with nothing standing on it. Its foot is at its
- * left/top, which the caller sets. Sprites are scaled so one 38px tall is 55% of the hex wide.
+ * terrain's piece (terrainSprite), its emoji if the image is missing. Null for a tile with
+ * nothing standing on it. Its foot is at its left/top, which the caller sets. Sprites are scaled
+ * so one 38px tall is 55% of the hex wide.
  */
 export function pieceElement(c, W) {
-  if (!standsUp(c) || (!c.sprite && !c.emoji)) return null;
+  const scenery = terrainSprite(c);
+  if (scenery) c = { ...c, sprite: scenery };
+  else if (!hasUnit(c) || !c.emoji) return null;
   const piece = document.createElement('span');
   piece.className = 'piece';
   piece.style.fontSize = `${W * 0.42}px`;
