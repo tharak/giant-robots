@@ -39,10 +39,11 @@ not a faction. They have no bases, no turn, and no regard.
   and before your economy runs.
 - At the start of each faction's turn, in this order:
   1. Any of its units standing on a tile it doesn't hold turn rebel.
-  2. Each of its provinces is settled (income, upkeep, rebellion, see below).
+  2. Each hex it owns makes a coin (see below), replacing any left on it.
+  3. Each of its provinces is settled (collecting, upkeep, rebellion, see below).
      A province with none of the faction's units in it is skipped: it holds no
-     coins and earns nothing.
-  3. All of its units can act again.
+     coins and no one collects its hexes' coins.
+  4. All of its units can act again.
 - Press E to end your turn.
 
 ## Provinces
@@ -52,8 +53,8 @@ not a faction. They have no bases, no turn, and no regard.
   province's **treasury** is the coins of its faction's units standing in it,
   pooled.
 - A province with no base lives on as long as one of its faction's units stands
-  in it. A province with none is **cut off**: no unit holds coins there, so it
-  earns nothing and can't buy. Taking a tile can cut off the tiles beyond it
+  in it. A province with none is **cut off**: no unit holds coins there, so no
+  one collects its coins and it can't buy. Taking a tile can cut off the tiles beyond it
   this way. You can take a cut-off tile of your own back like any other, and it
   has no protection against you; it joins your unit's province.
 
@@ -61,10 +62,19 @@ not a faction. They have no bases, no turn, and no regard.
 
 For each province:
 
-- **Income:** 1 coin per tile. A tile with a rebel standing on it earns nothing.
-  A cut-off province earns nothing. Each tile's coin goes to the unit nearest
-  it in the province; on a tie, to the unit with the higher defence, then the
-  first in hex order. A unit holds the hex it stands on.
+- **Coins on hexes:** at the start of a faction's turn each hex it owns makes 1
+  coin, which lies on the hex. A hex with a zombie on it makes none. Coins still
+  lying there from the faction's last turn are gone first.
+- **Income:** the province's units collect the coins. A hex's coins go to its
+  **holder**: the nearest unit of the province whose defence range reaches the
+  hex (the base, the tower and every unit that moves: range 1, its own hex and the
+  six beside it); on a tie, to the unit with the higher defence, then the first in
+  hex order. No one collects a hex no unit defends, or one with a rebel or zombie
+  standing on it: its coins lie there until the faction's next turn. A cut-off
+  province collects nothing.
+- **Uncollected coins:** a unit that takes a hex loots the coins lying on it,
+  and a rebel steals them (see Rebels). A hex that changes owner any other way
+  loses them.
 - **Upkeep:** the sum of the upkeep of every unit standing on one of its tiles.
 - **Budget:** the treasury (with this turn's income in it).
 - If the budget covers upkeep, each unit's upkeep is paid from the coins of the
@@ -87,10 +97,12 @@ leaves a rebel base on its hex, with 0 coins. The base never rebels.
 
 Each round, rebels act in this order:
 
-1. **Mint.** Each rebel makes 1 coin. The coin goes into the nearest rebel
-   rebel base, ties going to the rebel base first in hex order. If there is no rebel base at
-   all, the coin pays for one on the first free land hex beside the rebel, in hex order
-   (the rebel's own hex holds the rebel). If there is none, the coin is not made.
+1. **Steal.** Each rebel takes the coins lying on its hex (coins its owner
+   made and could not collect). They go into the nearest rebel base, ties going
+   to the rebel base first in hex order. If there is no rebel base at all, one coin
+   pays for one on the first free land hex beside the rebel, in hex order (the
+   rebel's own hex holds the rebel), and the rest go into it. If there is no such
+   hex, the coins stay on the hex. A rebel on a hex with no coins takes nothing.
 2. **Move.** Each rebel picks one hex at random from its own and the six beside
    it. If it can move there (land, no unit on it, not fenced), it moves. If not,
    because it picked its own hex or one it can't enter, it stays put, and the hex

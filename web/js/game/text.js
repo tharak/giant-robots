@@ -101,8 +101,11 @@ export function hexDetails(world, h) {
   const holder = treasury.holderOf(world, h);
   if (holder !== null) {
     const at = world.get(holder, 'HexPos').hex;
-    lines.push(`Its coin goes to the unit at ${at.q},${at.r}`);
-  } else if (owner !== null) lines.push('No unit of its side in its province (cut off: earns nothing)');
+    lines.push(`Its coin is collected by the unit at ${at.q},${at.r}`);
+  } else if (owner !== null && treasury.isCutOff(world, h)) lines.push('No unit of its side in its province (cut off: no one collects its coin)');
+  else if (owner !== null) lines.push('No unit of its side defends it, or another side stands on it: no one collects its coin');
+  const lying = treasury.hexCoinsAt(world, h);
+  if (lying > 0) lines.push(`Coins lying on it: ${lying}`);
   const base = treasury.baseAt(world, h);
   if (base !== undefined) {
     lines.push(`Base with ${treasury.coinsOf(world, base)} coins`);
@@ -288,8 +291,8 @@ function eventLine(e) {
       const what = e.stat === 'resist' ? `immunity to ${e.resist}` : `+1 ${STAT_WORDS[e.stat]}`;
       return `The unit at ${e.hex.q},${e.hex.r} buys ${what} for ${e.price} coins`;
     }
-    case 'Minted':
-      return `A rebel makes a coin at ${e.hex.q},${e.hex.r}`;
+    case 'Stole':
+      return `A rebel steals ${e.coins} coin${e.coins === 1 ? '' : 's'} at ${e.hex.q},${e.hex.r}`;
     case 'Rebelled': {
       const why = e.cause === 'CutOff' ? 'its province has no base, so it cannot be paid' : "its province can't pay its upkeep";
       return `A unit turns rebel at ${e.hex.q},${e.hex.r}: ${why}`;
@@ -301,7 +304,7 @@ function eventLine(e) {
     case 'RebelSpawned':
       return `A rebel base spawns a rebel at ${e.hex.q},${e.hex.r}`;
     case 'Income':
-      return `Faction ${e.faction} earns ${e.coins} coins`;
+      return `Faction ${e.faction} collects ${e.coins} coins`;
     case 'TurnEnded':
       return `-- side ${e.side === 0 ? 'you' : e.side} ends turn ${e.round} --`;
     default:

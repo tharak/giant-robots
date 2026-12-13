@@ -1,8 +1,11 @@
-// Coins. Every unit holds coins (its Coins component). A province's treasury is the coins of
-// its owner's units standing in it, pooled: a province is alive while it has one of them, and cut
-// off when it has none, so it earns nothing. Each turn each tile's coin goes to its holder: the
-// nearest of those units, ties to the one with the higher defence, then hex order. Spending takes
-// from the units nearest where the coins are spent first, with the same ties.
+// Coins. Every unit holds coins (its Coins component), and so does every hex (its HexCoins). A
+// province's treasury is the coins of its owner's units standing in it, pooled: a province is
+// alive while it has one of them, and cut off when it has none. At the start of a faction's turn
+// each of its hexes makes a coin (economy.js), and its units collect them: a hex's coins go to its
+// holder, the nearest unit of its province that defends it (within its defence range), ties to
+// the one with the higher defence, then hex order. A hex no unit defends, or with a rebel or
+// zombie on it, keeps its coins until its owner's next turn, for a conqueror to loot or a rebel
+// to steal. Spending takes from the units nearest where the coins are spent first.
 
 import { compareHex, distance, key, sameHex } from '../core/hex.js';
 import * as territory from './territory.js';
@@ -10,6 +13,27 @@ import * as territory from './territory.js';
 /** The coins unit `id` holds: 0 for none. */
 export function coinsOf(world, id) {
   return world.get(id, 'Coins')?.coins ?? 0;
+}
+
+/** The coins lying on the hex at `h`: 0 for none. */
+export function hexCoinsAt(world, h) {
+  const tile = territory.tileEntity(world, h);
+  return tile === undefined ? 0 : (world.get(tile, 'HexCoins')?.coins ?? 0);
+}
+
+/** Puts `coins` on the hex at `h`, replacing what lay there. */
+export function setHexCoins(world, h, coins) {
+  const tile = territory.tileEntity(world, h);
+  if (tile === undefined) return;
+  if (world.has(tile, 'HexCoins')) world.get(tile, 'HexCoins').coins = coins;
+  else world.insert(tile, 'HexCoins', { coins });
+}
+
+/** Takes the coins off the hex at `h` and returns them. */
+export function takeHexCoins(world, h) {
+  const coins = hexCoinsAt(world, h);
+  if (coins > 0) setHexCoins(world, h, 0);
+  return coins;
 }
 
 /** The units of the province's owner standing in it, in entity order: its coin holders. */
@@ -43,17 +67,38 @@ function nearest(world, ids, h) {
   return [...ids].sort((a, b) => distance(at(a), h) - distance(at(b), h) || defence(b) - defence(a) || compareHex(at(a), at(b)));
 }
 
-/** The unit that holds the tile at `h`: the one its coin goes to. Null on a neutral or cut-off tile. */
-export function holderOf(world, h) {
-  return nearest(world, holdersIn(world, territory.provinceOf(world, h)), h)[0] ?? null;
+/** Whether a unit of another side (a rebel, a zombie) stands on `h`: then no one can collect its coins. */
+function occupiedByOther(world, h, side) {
+  return world.query('HexPos', 'Side', 'Unit').some((id) => sameHex(world.get(id, 'HexPos').hex, h) && world.get(id, 'Side').side !== side);
 }
 
-/** Gives one coin from each of `tiles` (tiles of `province`) to its holder. Returns the coins paid. */
-export function payIncome(world, province, tiles) {
-  const holders = holdersIn(world, province);
-  if (holders.length === 0) return 0;
-  for (const t of tiles) world.get(nearest(world, holders, t)[0], 'Coins').coins += 1;
-  return tiles.length;
+/**
+ * The unit that holds the tile at `h`: the one that collects its coins. That is the nearest unit
+ * of its province whose defence range reaches it. Null on a neutral or cut-off tile, one no unit
+ * defends, or one with another side's unit on it.
+ */
+export function holderOf(world, h) {
+  const province = territory.provinceOf(world, h);
+  if (!province || occupiedByOther(world, h, province.owner)) return null;
+  const reach = holdersIn(world, province).filter((id) => distance(world.get(id, 'HexPos').hex, h) <= world.get(id, 'Defense').range);
+  return nearest(world, reach, h)[0] ?? null;
+}
+
+/** The tiles of `province` whose coins a unit collects: those that have a holder. */
+export function collectedTiles(world, province) {
+  return province.tiles.filter((t) => holderOf(world, t) !== null);
+}
+
+/** Each of the province's units collects the coins on the hexes it holds. Returns the coins collected. */
+export function collect(world, province) {
+  let total = 0;
+  for (const t of collectedTiles(world, province)) {
+    const coins = hexCoinsAt(world, t);
+    if (coins === 0) continue;
+    world.get(holderOf(world, t), 'Coins').coins += takeHexCoins(world, t);
+    total += coins;
+  }
+  return total;
 }
 
 /** Gives `coins` to the province's holder nearest `at`. Returns false when it has none to take them. */

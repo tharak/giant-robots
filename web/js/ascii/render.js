@@ -142,6 +142,16 @@ export function hexElement(c, W) {
 export function hexMarks(c, W) {
   const H = W * 2 / Math.sqrt(3);
   const marks = statIcons(c, W, H);
+  if (c.hexCoins > 0) {
+    // Coins lying on the hex, not collected, at its top.
+    const coins = document.createElement('span');
+    coins.className = 'hex-coins';
+    coins.textContent = `¢${c.hexCoins}`;
+    coins.style.left = `${W / 2}px`;
+    coins.style.top = `${H / 2 - W * 0.4}px`;
+    coins.style.fontSize = `${Math.max(8, W * 0.13)}px`;
+    marks.push(coins);
+  }
   if (c.label) {
     // A base's coins and the turn's change, at the bottom of the hex.
     const label = document.createElement('span');

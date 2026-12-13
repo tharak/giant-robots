@@ -155,7 +155,7 @@ export const LESSONS = [
     title: 'Rebels',
     text: [
       'A province that can\'t pay its units\' upkeep loses them: they turn into rebels. The bottom line warns you in red when a province is short.',
-      'Rebels belong to no one. A hex with a rebel on it earns nothing, and rebels wander at the end of every round.',
+      'Rebels belong to no one. Your units can\'t collect the coin of a hex with a rebel on it: the rebel steals it, and rebels wander at the end of every round.',
       'A unit inside your province kills a rebel by moving onto it, when its attack beats the rebel\'s defence (0).',
     ],
     goal: 'Get rid of the rebel.',

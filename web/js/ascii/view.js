@@ -8,6 +8,7 @@ import { snapshot, defenceMap } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
 import { FACTIONS } from '../sim/constants.js';
 import { fences } from '../sim/territory.js';
+import { hexCoinsAt } from '../sim/treasury.js';
 import { selectionMarks, heldPreview } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -79,6 +80,7 @@ export const EMOJI_LEGEND = [
   { swatch: c.FENCE, label: 'Fence: the line around the hexes a tower, base or rebel base defends. Other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
+  { emoji: '¢1', label: 'At the top of a hex: coins lying on it that no unit collected (a conqueror loots them, a rebel steals them)' },
   { emoji: UNIT[UnitType.BASE], sprite: UNIT_SPRITE[UnitType.BASE], label: 'Base' },
   { emoji: UNIT[UnitType.VILLAGER], sprite: UNIT_SPRITE[UnitType.VILLAGER], label: 'Villager' },
   { emoji: UNIT[UnitType.PIKEMAN], sprite: UNIT_SPRITE[UnitType.PIKEMAN], label: 'Pikeman' },
@@ -100,13 +102,14 @@ const UNKNOWN = '❓';
 
 /**
  * The hex map of the session `s`: every side's units, or only `faction`'s when it is given. Each
- * cell is { h, col, row, odd, emoji, sprite, attack, defense, label, owner, rebel, acted, mark }: `h` is
+ * cell is { h, col, row, odd, emoji, sprite, hexCoins, attack, defense, label, owner, rebel, acted, mark }: `h` is
  * its hex, `col` and `row` count from the top left of the map, and `odd` says the row is shifted
  * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
  * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `held` marks the hex the
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from. `fences` lists the
  * indexes of the fences (territory.fences) the tile is in: a tile can be in one fence per side.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there.
+ * `hexCoins` counts the coins lying on the hex, made by its owner and not collected.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -120,7 +123,7 @@ export function emojiHexes(s, faction = null) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
     const terrain = world.get(id, 'TileTerrain').terrain;
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [] });
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, hexCoins: hexCoinsAt(world, h), terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [] });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;

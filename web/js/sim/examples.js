@@ -50,6 +50,10 @@ function rebelBase(w, p, coins) {
 function unit(w, side, p, tier) {
   return spawnUnit(w, side, H(p), tier, false);
 }
+/** Puts `coins` on the hex `p`, as if its owner's turn had made them and no unit collected them. */
+function hexCoins(w, p, coins) {
+  treasury.setHexCoins(w, H(p), coins);
+}
 /** Sets the coins the unit on `p` holds. */
 function setCoins(w, p, coins) {
   w.get(unitIdAt(w, p), 'Coins').coins = coins;
@@ -425,22 +429,64 @@ export const EXAMPLES = [
   {
     id: 'coin-to-nearest-unit',
     rule: 'Income, upkeep and rebellion',
-    title: "Each hex's coin goes to the unit nearest it, ties to the higher defence",
+    title: "Each hex makes a coin, collected by the nearest unit that defends it; a hex no unit defends keeps it",
     expect:
-      'Your province is (1,3)-(5,3), with the base (defence 1) on (1,3) and a 0/2 on (5,3). (1,3) and (2,3) pay the base; (4,3) and (5,3) pay the 0/2; (3,3) is as near to both, and goes to the 0/2, whose defence is higher. The 0/2 then pays its 2 upkeep from its own 3 coins. The base goes from 10 to 12, the 0/2 from 0 to 1.',
+      'Your province is (1,3)-(5,3), with the base (defence 1, range 1) on (1,3) and a 0/2 (range 1) on (3,3). Each hex makes a coin. The base collects (1,3). (2,3) is 1 from both, and goes to the 0/2, whose defence is higher; the 0/2 also collects (3,3) and (4,3), and pays its 2 upkeep from those 3. (5,3) is out of every unit\'s range, so its coin stays on the hex. The base goes from 10 to 11, the 0/2 from 0 to 1.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
-      unit(w, 0, [5, 3], 'tower');
+      unit(w, 0, [3, 3], 'tower');
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `Base ${unitsAt(w, [1, 3])[0].coins}, 0/2 ${unitsAt(w, [5, 3])[0].coins}`];
+      return ['Your turn begins.', `Base ${unitsAt(w, [1, 3])[0].coins}, 0/2 ${unitsAt(w, [3, 3])[0].coins}, coins left on (5,3): ${treasury.hexCoinsAt(w, H([5, 3]))}`];
     },
     check(w) {
-      must(unitsAt(w, [1, 3])[0].coins === 12, `the base should hold 12, got ${unitsAt(w, [1, 3])[0].coins}`);
-      must(unitsAt(w, [5, 3])[0].coins === 1, `the 0/2 should hold 1, got ${unitsAt(w, [5, 3])[0].coins}`);
-      must(coinsOf(w, [1, 3]) === 13, 'the province holds 13 in all');
+      must(unitsAt(w, [1, 3])[0].coins === 11, `the base should hold 11, got ${unitsAt(w, [1, 3])[0].coins}`);
+      must(unitsAt(w, [3, 3])[0].coins === 1, `the 0/2 should hold 1, got ${unitsAt(w, [3, 3])[0].coins}`);
+      must(treasury.hexCoinsAt(w, H([5, 3])) === 1, 'the coin of (5,3) should stay on the hex');
+      must(treasury.hexCoinsAt(w, H([2, 3])) === 0, 'the collected hexes should be empty');
+    },
+  },
+  {
+    id: 'hex-coins-replaced',
+    rule: 'Income, upkeep and rebellion',
+    title: 'Coins left on a hex are gone when its owner\'s next turn begins',
+    expect:
+      '(4,3) holds 3 coins no unit collected. Your next turn begins: they are gone, and (4,3) makes 1 new coin. It is out of the base\'s range, so that coin stays on the hex.',
+    setup(w) {
+      base(w, [1, 3], 0, 0);
+      for (const p of [[2, 3], [3, 3], [4, 3]]) own(w, p, 0);
+      hexCoins(w, [4, 3], 3);
+    },
+    act(w) {
+      economy.beginFaction(w, 0);
+      return ['Your turn begins.', `Coins on (4,3): ${treasury.hexCoinsAt(w, H([4, 3]))}`];
+    },
+    check(w) {
+      must(treasury.hexCoinsAt(w, H([4, 3])) === 1, `(4,3) should hold 1 coin, got ${treasury.hexCoinsAt(w, H([4, 3]))}`);
+    },
+  },
+  {
+    id: 'conquest-loots-hex-coins',
+    rule: 'Income, upkeep and rebellion',
+    title: 'Taking a hex loots the coins lying on it',
+    expect:
+      'A rival\'s hex (3,3) holds 2 coins none of its units collected. Your 2/2 on (2,3) takes it, and carries the 2 coins off.',
+    setup(w) {
+      base(w, [1, 3], 0, 0);
+      own(w, [2, 3], 0);
+      unit(w, 0, [2, 3], 'pikeman');
+      base(w, [6, 3], 1, 0);
+      for (const p of [[3, 3], [4, 3], [5, 3]]) own(w, p, 1);
+      hexCoins(w, [3, 3], 2);
+    },
+    act(w) {
+      return [move(w, [2, 3], [3, 3])];
+    },
+    check(w) {
+      must(unitsAt(w, [3, 3])[0]?.coins === 2, `the 2/2 should carry 2 coins, got ${unitsAt(w, [3, 3])[0]?.coins}`);
+      must(treasury.hexCoinsAt(w, H([3, 3])) === 0, 'the hex should be empty');
     },
   },
   {
@@ -719,16 +765,17 @@ export const EXAMPLES = [
     },
   },
 
-  // ---------------------------------------------------------------- Rebels: minting
+  // ---------------------------------------------------------------- Rebels: stealing
   {
     id: 'mint-nearest-base',
-    rule: 'Rebels, 1. Mint',
-    title: 'A rebel mints into the nearest rebel base',
-    expect: 'The rebel on (3,3) is 2 hexes from the rebel base on (1,3) and 3 from (6,3). The coin goes to (1,3).',
+    rule: 'Rebels, 1. Steal',
+    title: 'A rebel steals the coin on its hex for the nearest rebel base',
+    expect: 'The rebel on (3,3) stands on a coin no unit collected. It is 2 hexes from the rebel base on (1,3) and 3 from (6,3). The coin goes to (1,3).',
     setup(w) {
       rebelBase(w, [1, 3], 0);
       rebelBase(w, [6, 3], 0);
       unit(w, REBELS, [3, 3], 'rebel');
+      hexCoins(w, [3, 3], 1);
     },
     act(w) {
       economy.rebelsAct(w);
@@ -741,13 +788,14 @@ export const EXAMPLES = [
   },
   {
     id: 'mint-tie',
-    rule: 'Rebels, 1. Mint',
+    rule: 'Rebels, 1. Steal',
     title: 'A tie goes to the rebel base first in hex order',
-    expect: 'The rebel on (4,3) is 2 hexes from both (2,3) and (6,3). (2,3) comes first in hex order, so it gets the coin.',
+    expect: 'The rebel on (4,3) steals the coin on its hex. It is 2 hexes from both (2,3) and (6,3). (2,3) comes first in hex order, so it gets the coin.',
     setup(w) {
       rebelBase(w, [2, 3], 0);
       rebelBase(w, [6, 3], 0);
       unit(w, REBELS, [4, 3], 'rebel');
+      hexCoins(w, [4, 3], 1);
     },
     act(w) {
       economy.rebelsAct(w);
@@ -760,12 +808,13 @@ export const EXAMPLES = [
   },
   {
     id: 'mint-creates-base',
-    rule: 'Rebels, 1. Mint',
-    title: 'With no rebel base, the coin pays for one beside the rebel',
+    rule: 'Rebels, 1. Steal',
+    title: 'With no rebel base, the stolen coin pays for one beside the rebel',
     expect:
-      'There are no rebel bases. The rebel on (4,4) pays for a rebel base. The rebel base is a unit and a hex holds one unit, so it goes on the first free land hex beside the rebel in hex order, (3,4). No coin is made, and the new rebel base has 0 coins. The rebel picks (5,4) and moves there.',
+      'There are no rebel bases. The rebel on (4,4) steals the coin on its hex and pays for a rebel base with it. The rebel base is a unit and a hex holds one unit, so it goes on the first free land hex beside the rebel in hex order, (3,4). The new rebel base has 0 coins. The rebel picks (5,4) and moves there.',
     setup(w) {
       unit(w, REBELS, [4, 4], 'rebel');
+      hexCoins(w, [4, 4], 1);
     },
     act(w) {
       rebelPicks(w, [[4, 4], [5, 4]]);
@@ -775,6 +824,23 @@ export const EXAMPLES = [
     check(w) {
       must(rebelBaseAt(w, [3, 4]) !== null && rebelBaseAt(w, [3, 4]).coins === 0, 'a rebel base with 0 coins should stand on (3,4)');
       must(unitsAt(w, [5, 4])[0]?.side === REBELS, 'the rebel should move to (5,4)');
+    },
+  },
+  {
+    id: 'rebel-steals-nothing',
+    rule: 'Rebels, 1. Steal',
+    title: 'A rebel on a hex with no coins takes nothing',
+    expect: 'The rebel on (3,3) stands on a hex with no coins: it makes none, so the rebel base on (1,3) stays at 0, and no new rebel base is made.',
+    setup(w) {
+      rebelBase(w, [1, 3], 0);
+      unit(w, REBELS, [3, 3], 'rebel');
+    },
+    act(w) {
+      economy.rebelsAct(w);
+      return [`Rebel base (1,3) coins ${rebelBaseAt(w, [1, 3]).coins}`];
+    },
+    check(w) {
+      must(rebelBaseAt(w, [1, 3]).coins === 0, 'the rebel base should still hold 0');
     },
   },
   {
@@ -911,7 +977,7 @@ export const EXAMPLES = [
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A rebel base is a unit: rebels can\'t step on it, but its fence never traps them',
     expect:
-      'A rebel base on (5,3) is a rebel unit, so the rebel on (4,3) that picks (5,3) stays put: a hex holds one unit. Its fence covers only its own hex (range 0) and keeps out every side but the rebels, so the rebel on (2,3) picks (3,3) and moves there. The rebel base is nearest, so it takes both coins.',
+      'A rebel base on (5,3) is a rebel unit, so the rebel on (4,3) that picks (5,3) stays put: a hex holds one unit. Its fence covers only its own hex (range 0) and keeps out every side but the rebels, so the rebel on (2,3) picks (3,3) and moves there.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       rebelBase(w, [5, 3], 0);
@@ -927,7 +993,6 @@ export const EXAMPLES = [
       must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
       must(unitsAt(w, [5, 3]).every((u) => u.tier === 'rebelBase'), 'only the rebel base should stand on (5,3)');
       must(unitsAt(w, [3, 3])[0]?.side === REBELS, 'the other rebel should move to (3,3)');
-      must(rebelBaseAt(w, [5, 3]).coins === 2, 'the nearest rebel base should get both coins');
     },
   },
   {
