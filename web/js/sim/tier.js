@@ -20,7 +20,8 @@
 //   resistances  the attack types that can never take the unit's hex, whatever the attack. Only
 //              'zombie' is used: the zombies' attack (see sim/zombies.js), resisted by the tower, the
 //              unique hero, the dread knight, the haunted base, the spawner and the refuge. The
-//              zombies don't resist it: a zombie may step onto another and destroy it.
+//              zombies don't resist it: a zombie may step onto another side's zombie and destroy
+//              it, but never onto its own side's (sim/zombies.js).
 
 import { TERRAIN } from '../map/mapgen.js';
 

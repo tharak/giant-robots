@@ -619,3 +619,20 @@ test('a game with zombies on the map is decided, and the same seed plays the sam
   assert.notEqual(a.outcome, 'ongoing');
   assert.deepEqual(playOut(withZombies()), a);
 });
+
+test("a zombie never steps onto its own side's zombie, but may onto another side's", async () => {
+  const { ZOMBIES } = await import('../js/sim/constants.js');
+  const { zombieCanEnter } = await import('../js/sim/zombies.js');
+  const world = skirmish(9);
+  const busy = new Set(snapshot(world).map((u) => `${u.hex.q},${u.hex.r}`));
+  const free = (h) => isLand(world, h) && territory.ownerAt(world, h) === null && !busy.has(`${h.q},${h.r}`);
+  const from = [...world.resource('TileIndex').values()]
+    .map((t) => world.get(t, 'HexPos').hex)
+    .find((h) => free(h) && neighbors(h).filter(free).length >= 2);
+  const [ours, theirs] = neighbors(from).filter(free);
+  spawnUnit(world, ZOMBIES, from, 'zombie', false);
+  spawnUnit(world, ZOMBIES, ours, 'zombie', false);
+  spawnUnit(world, 1, theirs, 'zombie', false);
+  assert.equal(zombieCanEnter(world, from, ours, false), false, 'same side');
+  assert.equal(zombieCanEnter(world, from, theirs, false), true, 'another side');
+});

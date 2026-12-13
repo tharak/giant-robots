@@ -32,7 +32,7 @@ for (const a of ATTACKERS) {
 }
 
 // Every pair Konkr has gives the same result here, but the ones we changed on purpose: our zombies
-// don't resist zombies, so a zombie may step onto another.
+// don't resist zombies, so a zombie may step onto another side's (the table's defender is a rival's).
 const MEANT_TO_DIFFER = ['zombie against zombie', 'zombie against ladderZombie', 'ladderZombie against zombie', 'ladderZombie against ladderZombie'];
 test('every unit against every unit matches Konkr', () => {
   const differ = [];
