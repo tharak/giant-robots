@@ -3,6 +3,7 @@
 // hex width it is given. Hooks, if given, are called with the hex under the pointer.
 
 import { STAT, EMOJI_LEGEND } from './view.js';
+import { SPRITES, spriteElement } from './atlas.js';
 import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
@@ -104,7 +105,11 @@ export function hexElement(c, W) {
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
-  if (c.image) {
+  // The atlas sprites are drawn at twice the single images' resolution: a villager is about 38px tall.
+  const sprite = c.sprite ? spriteElement(c.sprite, (W * 0.42) / 38) : null;
+  if (sprite) {
+    face.append(sprite);
+  } else if (c.image) {
     // The unit's pixel art, scaled up whole so its pixels stay sharp.
     const img = document.createElement('img');
     img.className = 'unit-art';
@@ -196,7 +201,7 @@ function statIcons(c, W, H) {
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, image, swatch, label } of EMOJI_LEGEND) {
+  for (const { emoji, image, sprite, swatch, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
@@ -204,6 +209,8 @@ export function renderEmojiLegend(root) {
     if (swatch !== undefined) {
       mark.classList.add('legend-swatch');
       mark.style.background = css(swatch);
+    } else if (sprite && SPRITES.has(sprite)) {
+      mark.append(spriteElement(sprite, 18 / SPRITES.get(sprite).h));
     } else if (image) {
       const img = document.createElement('img');
       img.className = 'unit-art';

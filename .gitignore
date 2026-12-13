@@ -1,2 +1,5 @@
 target/
 dist/
+# The sprite atlas is kept locally, not committed or deployed.
+web/assets/atlas.json
+web/assets/atlas.webp
