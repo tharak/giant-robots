@@ -1,12 +1,13 @@
-// Plays one turn of a rival AI on each of Konkr's test maps for its AI, and reports what it did
-// and how it left its position, so our AI can be measured against what each map's name asks for.
-// Each map is a saved position (web/js/game/konkr-position.js): the AI plays the faction whose
-// turn it is. It also plays whole AI-only games on a few seeds.
-// Run: node web/tools/ai-test-maps.mjs [current|greedy] [path to a Konkr release's assets folder]
+// Plays one turn of our rival AIs on each of Konkr's test maps for its AI, and reports what each
+// did and how it left its position, so they can be measured against what each map's name asks
+// for. Each map is a saved position (web/js/game/konkr-position.js). The faction tested is the one
+// the map's name points to by its colour; a map naming none tests every AI faction. Each faction
+// plays from the saved position afresh. Then whole AI-only games on a few seeds.
+// Run: node web/tools/ai-test-maps.mjs [path to a Konkr release's assets folder]
 
 import { readFileSync } from 'node:fs';
 import { readKonkrText } from '../js/game/konkr-map.js';
-import { konkrPosition } from '../js/game/konkr-position.js';
+import { konkrPosition, sideOfKonkr } from '../js/game/konkr-position.js';
 import { applyCommand, outcome } from '../js/sim/world.js';
 import { snapshot, canConquer } from '../js/sim/rules.js';
 import { skirmish } from '../js/sim/scenario.js';
@@ -18,15 +19,22 @@ import { provinceIncome, provinceUpkeep } from '../js/sim/economy.js';
 import * as current from '../js/sim/ai.js';
 import * as greedy from '../js/sim/ai-greedy.js';
 
-const which = process.argv[2] ?? 'current';
-const ai = which === 'greedy' ? greedy : current;
-const assets = process.argv[3] ?? '/home/tharak/Documents/git/hexmapGame/_site/releases/2.38.7/assets';
+const AIS = { greedy, current };
+const assets = process.argv[2] ?? '/home/tharak/Documents/git/hexmapGame/_site/releases/2.38.7/assets';
+
+// Konkr faction ids by the colour the maps' names use. The saves hold no colours (their old
+// themeIndex field is dropped by Konkr), so these were worked out from the maps: which factions
+// hold land where a colour is named (red 4, tan 3, black 6), and which one has the knight a name
+// mentions (yellow 2, brown 5). Green and gray are left with id 1, the human player's faction, for
+// want of a better guess, so those two maps are marked as unsure.
+const KONKR_ID = { yellow: 2, tan: 3, red: 4, brown: 5, black: 6, green: 1, gray: 1 };
+const UNSURE = new Set(['green', 'gray']);
 const levels = JSON.parse(readFileSync(`${assets}/test-maps.json`, 'utf8')).levels;
 
 const hexText = (h) => `${h.q},${h.r}`;
 
-/** Plays `side`'s turn with the AI, up to 64 commands. Returns what it did, as text. */
-function playTurn(world, side) {
+/** Plays `side`'s turn with `ai`, up to 64 commands. Returns what it did, as text. */
+function playTurn(ai, world, side) {
   const done = [];
   for (let i = 0; i < 64; i++) {
     const cmd = ai.nextCommand(world, side);
@@ -95,21 +103,48 @@ function position(world, side) {
 
 const show = (p) => `hex ${p.hexes} army ${p.army} tow ${p.towers} coins ${p.coins} inc ${p.income} upk ${p.upkeep} open ${p.open}${p.baseOpen ? ' BASE-OPEN' : ''}`;
 
-console.log(`AI: ${which}\n`);
-for (const level of levels) {
-  const { world, side, notes } = konkrPosition(await readKonkrText(level.data));
-  const before = position(world, side);
-  const did = playTurn(world, side);
-  const after = position(world, side);
-  console.log(`${level.id} — ${level.name}`);
-  console.log(`  before ${show(before)}`);
-  console.log(`  after  ${show(after)} idle ${after.idle}`);
-  console.log(`  did    ${did.length ? did.join('; ') : 'nothing'}`);
-  if (notes.length) console.log(`  notes  ${notes.join('; ')}`);
+/** The Konkr factions a map tests: the one its name's colour points to, or every AI faction with land. */
+function tested(level, state) {
+  const colour = level.name.toLowerCase().match(/\b(red|green|gray|yellow|tan|brown|black)\b/)?.[1];
+  if (colour) return [{ id: KONKR_ID[colour], label: `${colour}${UNSURE.has(colour) ? ' (unsure)' : ''}` }];
+  return state.factions
+    .filter((f) => f.id !== 0 && f.controller !== 'local-user' && sideOfKonkr(state, f.id) !== null)
+    .map((f) => ({ id: f.id, label: `faction ${f.id}` }));
 }
 
+const totals = { greedy: { nothing: 0, open: 0, idle: 0, baseOpen: 0 }, current: { nothing: 0, open: 0, idle: 0, baseOpen: 0 } };
+for (const level of levels) {
+  const state = await readKonkrText(level.data);
+  console.log(`${level.id} — ${level.name}`);
+  for (const { id, label } of tested(level, state)) {
+    let first = true;
+    for (const [name, ai] of Object.entries(AIS)) {
+      const { world, side, notes } = konkrPosition(state, id);
+      const before = position(world, side);
+      const did = playTurn(ai, world, side);
+      const after = position(world, side);
+      if (first) {
+        console.log(`  ${label} (Konkr ${id}, our ${side})`);
+        console.log(`    before  ${show(before)}`);
+        if (notes.length) console.log(`    notes   ${notes.join('; ')}`);
+        first = false;
+      }
+      console.log(`    ${name.padEnd(7)} ${show(after)} idle ${after.idle}`);
+      console.log(`      did   ${did.length ? did.join('; ') : 'nothing'}`);
+      const t = totals[name];
+      if (!did.length) t.nothing++;
+      t.open += after.open;
+      t.idle += after.idle;
+      if (after.baseOpen) t.baseOpen++;
+    }
+  }
+}
+console.log('\nTotals (turns that did nothing, own hexes open to a rival, idle units, turns ending with a base open):');
+for (const [name, t] of Object.entries(totals)) console.log(`  ${name.padEnd(7)} nothing ${t.nothing}, open ${t.open}, idle ${t.idle}, base open ${t.baseOpen}`);
+
 // Whole games with the AI on every faction.
-console.log('\nAI-only games:');
+console.log('\nAI-only games (current AI):');
+const ai = current;
 for (const seed of [1, 2, 3, 9, 11, 17]) {
   const world = skirmish(seed);
   let result = outcome(world);

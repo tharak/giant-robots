@@ -212,8 +212,6 @@ function takeHex(world, unit, to) {
     }
     removeUnit(world, other.entity);
   }
-  // The coins lying on the hex, not yet collected, are looted too.
-  loot += treasury.takeHexCoins(world, to);
   // Taking a faction's tile costs its regard for the attacker: one coin, plus the coins looted.
   if (fromOwner !== null) relations.penalise(world, fromOwner, attacker, 1 + loot);
   territory.setOwner(world, to, u.side);

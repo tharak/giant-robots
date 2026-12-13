@@ -282,8 +282,7 @@ test('a rebel creates a base when there is none, and the base starts empty', () 
   base(world, home, 0, 0);
   owned(world, next, 0);
   unit(world, REBELS, next, 'rebel');
-  treasury.setHexCoins(world, next, 1);
-  const events = economy.rebelsAct(world);
+  const events = economy.beginFaction(world, 0);
   const created = events.find((e) => e.type === 'RebelBaseCreated');
   assert.ok(created);
   assert.ok(neighbors(next).some((n) => sameHex(n, created.hex)), 'a hex holds one unit, so the rebel base goes beside the rebel');
@@ -371,35 +370,33 @@ test('a rebel never steps onto a fenced hex', () => {
   assert.ok(sameHex(after, next) || !economy.fenced(world, after), 'the rebel stayed, or moved onto an unfenced hex');
 });
 
-test('a rebel steals the coins on its hex for the nearest rebel base and takes none from bases', () => {
+test('after the upkeep a rebel steals its hex\'s coin for the nearest rebel base, and takes none from bases', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 5);
   owned(world, next, 0);
   unit(world, REBELS, next, 'rebel');
-  treasury.setHexCoins(world, next, 2);
   const rebelBaseHex = within(next, 3).find((h) => distance(h, next) === 3 && isLand(world, h));
   spawnRebelBase(world, rebelBaseHex, 0);
-  const events = economy.rebelsAct(world);
-  assert.ok(events.some((e) => e.type === 'Stole' && e.coins === 2));
-  assert.equal(coins(world, home), 5);
-  assert.equal(world.get(rebelBaseOn(world, rebelBaseHex), 'Coins').coins, 2);
+  const events = economy.beginFaction(world, 0);
+  assert.ok(events.some((e) => e.type === 'Stole' && e.coins === 1));
+  assert.equal(coins(world, home), 6, 'the base collects only its own hex');
+  assert.equal(world.get(rebelBaseOn(world, rebelBaseHex), 'Coins').coins, 1);
   assert.equal(treasury.hexCoinsAt(world, next), 0, 'the hex is empty');
 });
 
-test('a hex with a rebel on it keeps its coin from its owner, and a hex with a zombie makes none', async () => {
+test('no hex holds coins after the upkeep, and a hex with a zombie makes none', async () => {
   const { ZOMBIES } = await import('../js/sim/constants.js');
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
   owned(world, next, 0);
-  unit(world, REBELS, next, 'rebel');
+  const far = within(next, 4).find((h) => distance(h, home) >= 3 && isLand(world, h));
+  owned(world, far, 0);
+  unit(world, ZOMBIES, next, 'zombie');
   economy.beginFaction(world, 0);
-  assert.equal(treasury.hexCoinsAt(world, next), 1, 'the base defends the hex but cannot collect under the rebel');
-  removeUnit(world, snapshot(world).find((u) => u.side === REBELS && sameHex(u.hex, next)).entity);
-  spawnUnit(world, ZOMBIES, next, 'zombie', false);
-  economy.beginFaction(world, 0);
-  assert.equal(treasury.hexCoinsAt(world, next), 0, 'a zombie hex makes no coin');
+  assert.equal(coins(world, home), 1, 'the base collects only its own hex: the zombie hex made none');
+  for (const h of [home, next, far]) assert.equal(treasury.hexCoinsAt(world, h), 0, `${h.q},${h.r} is empty`);
 });
 
 test('a tile with a rebel on it earns no income', () => {

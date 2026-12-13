@@ -28,11 +28,18 @@ const UNIT_OF_PAWN = {
   castle: UnitType.TOWER,
 };
 
+/** Our faction for Konkr faction id `konkrId` in `state`, or null for one with no home (no land). */
+export function sideOfKonkr(state, konkrId) {
+  const home = konkrHomes(state).get(konkrId);
+  return home === undefined ? null : home - 1;
+}
+
 /**
  * The position in the Konkr state `state`, as { world, side, notes }: `side` is our faction whose
- * turn it is, and `notes` lists what could not be brought over.
+ * turn it is, and `notes` lists what could not be brought over. The turn is Konkr faction
+ * `konkrFaction`'s, by default the one the save is in.
  */
-export function konkrPosition(state) {
+export function konkrPosition(state, konkrFaction = state.currentPhase?.faction ?? 1) {
   const island = konkrToIsland(state);
   const map = islandMap({ ...island, id: 'konkr-position' });
   const world = openWorld(map.tiles, map.seed);
@@ -66,7 +73,7 @@ export function konkrPosition(state) {
   // The pawns the island already placed as map letters (bandits, camps, zombies) came in above.
   if (skipped.size) notes.push(`left out: ${[...skipped].map(([t, n]) => `${n} ${t}`).join(', ')}`);
 
-  const side = ours(state.currentPhase?.faction ?? 1) ?? 0;
+  const side = ours(konkrFaction) ?? 0;
   world.setResource('Turn', { side, round: state.currentPhase?.turnNumber ?? 1 });
   return { world, side, notes };
 }

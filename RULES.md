@@ -63,18 +63,13 @@ not a faction. They have no bases, no turn, and no regard.
 For each province:
 
 - **Coins on hexes:** at the start of a faction's turn each hex it owns makes 1
-  coin, which lies on the hex. A hex with a zombie on it makes none. Coins still
-  lying there from the faction's last turn are gone first.
+  coin, which lies on the hex. A hex with a zombie on it makes none.
 - **Income:** the province's units collect the coins. A hex's coins go to its
   **holder**: the nearest unit of the province whose defence range reaches the
   hex (the base, the tower and every unit that moves: range 1, its own hex and the
   six beside it); on a tie, to the unit with the higher defence, then the first in
   hex order. No one collects a hex no unit defends, or one with a rebel or zombie
-  standing on it: its coins lie there until the faction's next turn. A cut-off
-  province collects nothing.
-- **Uncollected coins:** a unit that takes a hex loots the coins lying on it,
-  and a rebel steals them (see Rebels). A hex that changes owner any other way
-  loses them.
+  standing on it. A cut-off province collects nothing.
 - **Upkeep:** the sum of the upkeep of every unit standing on one of its tiles.
 - **Budget:** the treasury (with this turn's income in it).
 - If the budget covers upkeep, each unit's upkeep is paid from the coins of the
@@ -82,6 +77,9 @@ For each province:
 - If the budget does not cover upkeep, every unit in the province turns rebel,
   and pays nothing. The coins of the units that rebel go to the nearest unit
   that stays (the base, which never rebels); with none, they are lost.
+- **Uncollected coins:** after the upkeep, a rebel steals the coin on the hex
+  it stands on (see Rebels), and every other coin no unit collected is gone. No
+  hex holds coins while units move.
 
 Upkeep per unit is in the unit table below. Towers pay upkeep too.
 
@@ -95,14 +93,18 @@ every unit it takes a whole hex: no rebel can step onto it. A tower whose provin
 can't pay becomes a rebel base: it is removed and
 leaves a rebel base on its hex, with 0 coins. The base never rebels.
 
-Each round, rebels act in this order:
+Rebels steal during each faction's turn, and move and spawn once a round:
 
-1. **Steal.** Each rebel takes the coins lying on its hex (coins its owner
-   made and could not collect). They go into the nearest rebel base, ties going
+1. **Steal.** After a faction's upkeep, each rebel standing on one of its hexes
+   takes the coin the hex made there, which the faction couldn't collect. It goes
+   into the nearest rebel base, ties going
    to the rebel base first in hex order. If there is no rebel base at all, one coin
    pays for one on the first free land hex beside the rebel, in hex order (the
    rebel's own hex holds the rebel), and the rest go into it. If there is no such
-   hex, the coins stay on the hex. A rebel on a hex with no coins takes nothing.
+   hex, the coin is gone. A rebel on a hex nobody owns takes nothing.
+
+Then, each round after the last rival's turn:
+
 2. **Move.** Each rebel picks one hex at random from its own and the six beside
    it. If it can move there (land, no unit on it, not fenced), it moves. If not,
    because it picked its own hex or one it can't enter, it stays put, and the hex
@@ -356,7 +358,7 @@ scores above zero. Each score adds up:
 - **Gain.** What the action takes:
   - a hex (a rival's is worth more than a neutral one),
   - a base and its coins (worth far more), and the units on the hex,
-  - the coins lying on it, or a rebel or zombie it kills,
+  - a rebel or zombie it kills,
   - a rival's units cut off from their base,
   - two of its own provinces joined.
 - **Defence.** A hex of the rival's is exposed when another faction could take

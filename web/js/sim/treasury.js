@@ -3,9 +3,9 @@
 // alive while it has one of them, and cut off when it has none. At the start of a faction's turn
 // each of its hexes makes a coin (economy.js), and its units collect them: a hex's coins go to its
 // holder, the nearest unit of its province that defends it (within its defence range), ties to
-// the one with the higher defence, then hex order. A hex no unit defends, or with a rebel or
-// zombie on it, keeps its coins until its owner's next turn, for a conqueror to loot or a rebel
-// to steal. Spending takes from the units nearest where the coins are spent first.
+// the one with the higher defence, then hex order. The coins of a hex no unit defends, or with a
+// rebel or zombie on it, are gone after the upkeep (a rebel steals the one under it), so the hexes
+// are empty while units move. Spending takes from the units nearest where the coins are spent first.
 
 import { compareHex, distance, key, sameHex } from '../core/hex.js';
 import * as territory from './territory.js';

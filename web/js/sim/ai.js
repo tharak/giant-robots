@@ -4,7 +4,7 @@
 //
 // Every candidate gets one score:
 //   gain      what it takes: a hex (more for a rival's), a base and its coins, the units destroyed,
-//             the coins lying on the hex, a pest killed, a rival province cut off from its base,
+//             a pest killed, a rival province cut off from its base,
 //             two of our provinces joined;
 //   defence   how much it lowers our exposure: a hex of ours is exposed when a rival can bring an
 //             attack greater than its protection next turn (with its units, a merge of two of
@@ -245,7 +245,6 @@ function takeGain(ctx, h, from) {
   const owner = ctx.ownerOf.get(k);
   const { ambitious } = ctx.personality;
   let gain = owner === null ? 1 + ambitious * 0.5 : 1.6 + ambitious * 0.5;
-  gain += treasury.hexCoinsAt(ctx.world, h) * 0.3;
   const u = ctx.unitAt.get(k);
   if (u) {
     if (u.tier === UnitType.BASE) gain += 25 + u.coins * 0.4;

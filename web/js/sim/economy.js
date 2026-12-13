@@ -40,7 +40,7 @@ function zombieOn(world, h) {
   return snapshot(world).some((u) => u.side === ZOMBIES && sameHex(u.hex, h));
 }
 
-/** Each hex `faction` owns makes a coin, replacing what lay on it; a hex with a zombie on it makes none. */
+/** Each hex `faction` owns makes a coin; a hex with a zombie on it makes none. */
 function makeCoins(world, faction) {
   for (const id of world.resource('TileIndex').values()) {
     if (world.get(id, 'Owner').owner !== faction) continue;
@@ -78,10 +78,41 @@ export function beginFaction(world, faction) {
     }
   }
 
+  // The coins no unit collected: a rebel steals the one under it, and the rest are gone, so the
+  // hexes are empty while the units move.
+  steal(world, faction, events);
+  for (const id of world.resource('TileIndex').values()) {
+    if (world.get(id, 'Owner').owner === faction) treasury.setHexCoins(world, world.get(id, 'HexPos').hex, 0);
+  }
+
   for (const u of snapshot(world).filter((u) => u.side === faction)) {
     world.get(u.entity, 'Acted').acted = false;
   }
   return events;
+}
+
+/**
+ * Each rebel, in creation order, standing on a hex of `faction` steals the coin its owner made
+ * there and couldn't collect. It goes into the nearest rebel base. If there is no base at all, it
+ * pays for one on the first free land hex beside the rebel, in hex order.
+ */
+function steal(world, faction, events) {
+  for (const r of snapshot(world).filter((u) => u.side === REBELS && u.canMove.length > 0)) {
+    if (territory.ownerAt(world, r.hex) !== faction) continue;
+    const stolen = treasury.hexCoinsAt(world, r.hex);
+    if (stolen > 0 && deposit(world, r.hex, stolen)) {
+      treasury.takeHexCoins(world, r.hex);
+      events.push({ type: 'Stole', hex: r.hex, coins: stolen });
+    } else if (stolen > 0) {
+      // A hex holds one unit, so the rebel base goes beside the rebel.
+      const spot = [...neighbors(r.hex)].sort(compareHex).find((h) => free(world, h));
+      // The new rebel base fences its own hex (it keeps out every side but the rebels).
+      if (spot && createRebelBase(world, spot, stolen - 1)) {
+        treasury.takeHexCoins(world, r.hex);
+        events.push({ type: 'Stole', hex: r.hex, coins: stolen }, { type: 'RebelBaseCreated', hex: spot });
+      }
+    }
+  }
 }
 
 /**
@@ -102,10 +133,8 @@ function rebel(world, u, events, cause) {
 }
 
 /**
- * The round's rebel turn. Each rebel, in creation order, steals the coins lying on its hex. They
- * go into the nearest rebel base. If there is no base at all, one of them pays for one on the first
- * free land hex beside the rebel, in hex order, and the rest go into it. A rebel on a hex with no
- * coins takes nothing. The rebel base is a rebel unit too, but it never acts. Then the rebel picks a random hex among its own and the
+ * The round's rebel turn. (Rebels steal during each faction's upkeep: see steal.) The rebel base
+ * is a rebel unit too, but it never acts. Each rebel, in creation order, picks a random hex among its own and the
  * six beside it. If it can move there it does; if not (its own hex, or one it can't enter) it
  * stays, and its hex loses its owner. Finally each base with enough coins spawns one rebel beside it.
  */
@@ -113,19 +142,6 @@ export function rebelsAct(world) {
   const events = [];
   const rebels = snapshot(world).filter((u) => u.side === REBELS && u.canMove.length > 0);
   for (const r of rebels) {
-    const stolen = treasury.hexCoinsAt(world, r.hex);
-    if (stolen > 0 && deposit(world, r.hex, stolen)) {
-      treasury.takeHexCoins(world, r.hex);
-      events.push({ type: 'Stole', hex: r.hex, coins: stolen });
-    } else if (stolen > 0) {
-      // A hex holds one unit, so the rebel base goes beside the rebel.
-      const spot = [...neighbors(r.hex)].sort(compareHex).find((h) => free(world, h));
-      // The new rebel base fences its own hex (it keeps out every side but the rebels).
-      if (spot && createRebelBase(world, spot, stolen - 1)) {
-        treasury.takeHexCoins(world, r.hex);
-        events.push({ type: 'Stole', hex: r.hex, coins: stolen }, { type: 'RebelBaseCreated', hex: spot });
-      }
-    }
     const step = randomStep(world, r);
     if (step) {
       placeUnit(world, r.entity, step);

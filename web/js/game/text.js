@@ -104,8 +104,6 @@ export function hexDetails(world, h) {
     lines.push(`Its coin is collected by the unit at ${at.q},${at.r}`);
   } else if (owner !== null && treasury.isCutOff(world, h)) lines.push('No unit of its side in its province (cut off: no one collects its coin)');
   else if (owner !== null) lines.push('No unit of its side defends it, or another side stands on it: no one collects its coin');
-  const lying = treasury.hexCoinsAt(world, h);
-  if (lying > 0) lines.push(`Coins lying on it: ${lying}`);
   const base = treasury.baseAt(world, h);
   if (base !== undefined) {
     lines.push(`Base with ${treasury.coinsOf(world, base)} coins`);

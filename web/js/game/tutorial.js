@@ -156,11 +156,11 @@ export const LESSONS = [
     text: [
       'A province that can\'t pay its units\' upkeep loses them: they turn into rebels. The bottom line warns you in red when a province is short.',
       'Rebels belong to no one. Your units can\'t collect the coin of a hex with a rebel on it: the rebel steals it, and rebels wander at the end of every round.',
-      'A unit inside your province kills a rebel by moving onto it, when its attack beats the rebel\'s defence (0).',
+      'A unit kills a rebel by moving onto it, inside your province or on a hex beside it, when its attack beats the rebel\'s defence (0).',
     ],
     goal: 'Get rid of the rebel.',
     land: HOME,
-    units: ['.........', '.........', '.....r...', '...B.....', '...v.....', '.........', '.........'],
+    units: ['.........', '.........', '......r..', '...B.....', '...v.....', '.........', '.........'],
     done: (w) => !sideLeft(w, REBELS),
   },
   {

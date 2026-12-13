@@ -17,11 +17,10 @@ export function ownerAt(world, h) {
   return tile === undefined ? null : world.get(tile, 'Owner').owner;
 }
 
-/** Sets the owner of the tile at `h`. A tile that changes hands loses the coins lying on it. */
+/** Sets the owner of the tile at `h`. */
 export function setOwner(world, h, owner) {
   const tile = tileEntity(world, h);
   if (tile === undefined) return;
-  if (world.get(tile, 'Owner').owner !== owner && world.has(tile, 'HexCoins')) world.get(tile, 'HexCoins').coins = 0;
   world.get(tile, 'Owner').owner = owner;
 }
 

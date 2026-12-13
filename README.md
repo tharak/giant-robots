@@ -33,13 +33,13 @@ nothing is held), and scroll or +/- zooms. V shows the sample map.
   its side's units is cut off: no one collects its coins.
 - **Income:** at the start of a faction's turn each of its hexes makes a coin.
   Each unit collects the coins on the hexes it defends (its defence range: its
-  hex and the six beside it), the nearest unit first. Coins no unit collects lie
-  on the hex until that faction's next turn: a conqueror loots them, a rebel
-  steals them. Then the province pays the upkeep of its units. If it can't pay,
-  every unit in it rebels.
-- **Rebels:** a unit in a province that can't pay its upkeep turns rebel: every rebel has 1 attack and 0 defence. A tower becomes a rebel base instead. No one collects the coin of a tile with a rebel on it. Each round each
-  rebel steals the coins on its hex: they go into the nearest rebel base, or, if there is none, pay for one
-  on a free hex beside it (the rebel base is a unit, so no rebel can stand on it). Then it moves to a random empty hex next to it that isn't
+  hex and the six beside it), the nearest unit first. Then the province pays the
+  upkeep of its units. If it can't pay, every unit in it rebels. Coins no unit
+  collected are gone after the upkeep (a rebel steals the one under it), so no
+  hex holds coins while units move.
+- **Rebels:** a unit in a province that can't pay its upkeep turns rebel: every rebel has 1 attack and 0 defence. A tower becomes a rebel base instead. No one collects the coin of a tile with a rebel on it: after the owner's upkeep
+  the rebel steals it, into the nearest rebel base, or, if there is none, pay for one
+  on a free hex beside it (the rebel base is a unit, so no rebel can stand on it). Each round each rebel moves to a random empty hex next to it that isn't
   fenced. A unit that fences (the tower and the base) fences every hex it defends,
   its defence range, that its owner holds; a rebel base fences only its own hex (range 0). A fence
   keeps out only other owners, so rebels are never trapped by a rebel base. A

@@ -126,32 +126,41 @@ with.
 
 ### On the test maps
 
-Run with `node web/tools/ai-test-maps.mjs current` (or `greedy`). Each map is loaded as a
-position (`web/js/game/konkr-position.js`), and the AI plays the turn of the faction whose
-turn the save is in. A position is not identical to Konkr's game: prices, upkeep, income
-and the coin rule are ours, and every unit starts ready to act. Konkr's saves mark most
-units as having acted, yet ask what they should do. Totals over the 38 maps after one turn
-(as of 2026-12-13):
+Run with `node web/tools/ai-test-maps.mjs`. Each map is loaded as a position
+(`web/js/game/konkr-position.js`). Both AIs play one turn of the faction each map's name points
+to by its colour, each from the saved position afresh. A map that names no colour tests every AI
+faction. The saves hold no colours, so they were worked out from the maps:
+
+| Colour | Konkr faction id | How it was found |
+|---|---|---|
+| red | 4 | The only rival with land in rational-defense-3 ("Red should defend with knight"); the 75 gold in agressive-opening |
+| tan | 3 | Alive in both tan maps, and not yellow or brown |
+| black | 6 | Alive in both black maps, and not yellow or brown |
+| yellow | 2 | Holds the knight in desperate-offense-2 ("yellow should do something with his knight") |
+| brown | 5 | Holds the knight in expand-under-threat ("brown should defend town with knight") |
+| green, gray | 1? | No id is left but the human player's: unsure |
+
+The faction whose turn the save is in (Konkr id 1, the human player, on every map but
+early-game) is not the one the maps test. A first version of the harness played it, and its
+results were wrong.
+
+A position is not identical to Konkr's game: prices, upkeep, income and the coin rule are ours, and
+every unit starts ready to act. Totals after one turn (as of 2026-12-13):
 
 | | Greedy | Ours |
 |---|---|---|
-| Maps where it did nothing | 1 | 0 |
-| Own hexes a rival can take next turn | 238 | 166 |
-| Units left idle | 26 | 19 |
-| AI-only games on seeds 1, 2, 3, 9, 11, 17 | 6 draws | 4 decided, 2 draws at the round limit |
+| Turns that did nothing | 3 | 2 |
+| Own hexes a rival can take next turn | 181 | 150 |
+| Units left idle | 33 | 19 |
+| Turns ending with a base open | 2 | 1 |
 
-Per map, what the names ask for:
-- Better:
-  - dont-overcommit: the base is no longer left open.
-  - keep-up, do-something, measured-expansion(-2): more expansion with fewer
-    exposed hexes.
-  - desperate-offense: it buys a knight and attacks.
-- Still missing:
-  - build-tower: it never buys a tower, because the expected threat beats a
-    tower's defence of 2 almost everywhere.
-  - support-ally, hold-on, trust-ally: it attacks the ally, as there is no
-    diplomacy.
-  - agressive-opening, do-something-3: a base is still open.
-  - desperate-defense-1: it can't afford a knight at our prices.
-- Rebellions: AI-only games still have many, from provinces cut off or losing
-  hexes in a war.
+Things that show in the per-map output:
+- agressive-opening: red has 75 gold. Ours buys two pikemen and expands; the greedy AI buys
+  nothing, as its old tile count says income can't pay more upkeep.
+- support-ally, hold-on, trust-ally: our game has no alliances, so every faction is an enemy
+  and the "ally" is attacked like anyone else.
+- build-tower, desperate-defense-1: red has 8 and 7 coins, and at our prices a tower costs 20
+  and a knight 40, so the defence the map asks for can't be bought. In desperate-defense-1 its
+  base is open before and after the turn.
+- Ours only counts a defence that stops the strongest attack a rival could bring (its best unit,
+  a merge of two, or a buy). A defence that only makes an attack harder gets no credit.
