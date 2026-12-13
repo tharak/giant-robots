@@ -19,6 +19,11 @@ const TERRAIN_COLOURS = { [TERRAIN.WATER]: WATER, [TERRAIN.MOUNTAIN]: MOUNTAIN }
 export const TILT = 0.6;
 /** How thick a land tile's side is, and how far water lies below land, as a share of the hex width. */
 const DEPTH = 0.09;
+/**
+ * The frame of the units' 3D renders (tools/render_units_3d.py): FRAME_3D hex widths wide, with
+ * the unit's foot on the row FOOT_3D of the image's height up from its bottom (64 of 320 px).
+ */
+const FRAME_3D = 1.4;
 /** Room above the top row for its pieces to stand in, as a share of the hex width. */
 const HEADROOM = 0.7;
 
@@ -242,7 +247,13 @@ export function pieceElement(c, W) {
   piece.className = 'piece';
   piece.style.fontSize = `${W * 0.42}px`;
   const emoji = () => document.createTextNode(c.emoji);
-  piece.append(c.sprite ? spriteElement(c.sprite, (W * 0.55) / 38, { maxHeight: W * 1.1, fallback: emoji }) : emoji());
+  if (c.sprite?.startsWith('3d/')) {
+    // A 3D render: FRAME_3D hex widths wide, its foot FOOT_3D of the way up from the bottom.
+    piece.classList.add('piece-3d');
+    piece.append(spriteElement(c.sprite, 1, { width: W * FRAME_3D, fallback: emoji }));
+  } else {
+    piece.append(c.sprite ? spriteElement(c.sprite, (W * 0.55) / 38, { maxHeight: W * 1.1, fallback: emoji }) : emoji());
+  }
   if (c.acted) piece.classList.add('acted');
   // The held unit, drawn under the pointer, and the hex it was picked up from.
   if (c.held) piece.classList.add('held');
@@ -314,7 +325,9 @@ export function renderEmojiLegend(root) {
       mark.style.background = css(swatch);
     } else {
       const plain = () => document.createTextNode(emoji);
-      mark.append(sprite ? spriteElement(sprite, 18 / 38, { maxHeight: 18, fallback: plain }) : plain());
+      // A 3D render shows as its icon, cropped to the unit.
+      const name = sprite?.startsWith('3d/') ? sprite.replace('3d/', '3d/icons/') : sprite;
+      mark.append(name ? spriteElement(name, 18 / 38, { maxHeight: 18, fallback: plain }) : plain());
     }
     const text = document.createElement('span');
     text.textContent = label;

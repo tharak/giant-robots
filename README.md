@@ -100,8 +100,10 @@ politics, swamps and the campaign are not in this version yet.
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as
   HTML hexes, with its legend. The view is isometric: the board is tilted (`TILT`), land
   tiles are raised with a darker side, and units, bases and mountains stand upright on their
-  tile, back rows first, anchored by their foot. A unit's image can be a 3D render: replace its
-  PNG under `web/assets/sprites/` with the figure standing at the bottom of the image.
+  tile, back rows first, anchored by their foot. The units are 3D renders in
+  `web/assets/sprites/3d/`, made by `tools/render_units_3d.py` (numpy ray marching of simple
+  shapes, lit from the board's angle). All share one frame (1.4 hexes wide, the foot 64 px up
+  from the bottom of 320), so they keep their sizes; `3d/icons/` holds the legend's crops.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom

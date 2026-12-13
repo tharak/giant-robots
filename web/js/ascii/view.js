@@ -44,26 +44,27 @@ const UNIT = {
 };
 
 /** The sprite of each kind of unit that has one (web/assets/sprites); a unit without one shows its emoji. */
+// The units' 3D renders (tools/render_units_3d.py), one frame and scale for all: see render.js.
 export const UNIT_SPRITE = {
-  [UnitType.BASE]: 'pawns/town-1',
-  [UnitType.VILLAGER]: 'pawns/villager',
-  [UnitType.PIKEMAN]: 'pawns/pikeman',
-  [UnitType.KNIGHT]: 'pawns/knight',
-  [UnitType.HERO]: 'pawns/hero',
-  [UnitType.TOWER]: 'pawns/castle',
-  [UnitType.REBEL]: 'pawns/bandit',
-  [UnitType.REBEL_BASE]: 'pawns/camp',
-  [UnitType.UNIQUE_HERO]: 'pawns/unique-hero',
-  [UnitType.DREAD_KNIGHT]: 'pawns/dread-knight',
-  [UnitType.HAUNTED_BASE]: 'pawns/haunted-town',
-  [UnitType.BUNNY]: 'pawns/rabbit',
-  [UnitType.CHEST]: 'pawns/chest',
-  [UnitType.PRESENT]: 'pawns/present',
-  [UnitType.ZOMBIE]: 'pawns/zombie',
-  [UnitType.LADDER_ZOMBIE]: 'pawns/ladder-zombie',
-  [UnitType.GHOST]: 'pawns/ghost',
-  [UnitType.GRAVE]: 'pawns/grave',
-  [UnitType.SPAWNER]: 'pawns/spawner',
+  [UnitType.BASE]: '3d/town-1',
+  [UnitType.VILLAGER]: '3d/villager',
+  [UnitType.PIKEMAN]: '3d/pikeman',
+  [UnitType.KNIGHT]: '3d/knight',
+  [UnitType.HERO]: '3d/hero',
+  [UnitType.TOWER]: '3d/castle',
+  [UnitType.REBEL]: '3d/bandit',
+  [UnitType.REBEL_BASE]: '3d/camp',
+  [UnitType.UNIQUE_HERO]: '3d/unique-hero',
+  [UnitType.DREAD_KNIGHT]: '3d/dread-knight',
+  [UnitType.HAUNTED_BASE]: '3d/haunted-town',
+  [UnitType.BUNNY]: '3d/rabbit',
+  [UnitType.CHEST]: '3d/chest',
+  [UnitType.PRESENT]: '3d/present',
+  [UnitType.ZOMBIE]: '3d/zombie',
+  [UnitType.LADDER_ZOMBIE]: '3d/ladder-zombie',
+  [UnitType.GHOST]: '3d/ghost',
+  [UnitType.GRAVE]: '3d/grave',
+  [UnitType.SPAWNER]: '3d/spawner',
 };
 
 /** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */

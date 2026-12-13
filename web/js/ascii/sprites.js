@@ -11,16 +11,18 @@ export function spriteUrl(name) {
 
 /**
  * An image of the sprite `name`, drawn `k` times its size in pixels once it loads (or capped to
- * `maxHeight` px, when given). If the file is missing, the node `fallback()` returns takes its place.
+ * `maxHeight` px, when given), or `width` px wide when that is given. If the file is missing, the
+ * node `fallback()` returns takes its place.
  */
-export function spriteElement(name, k, { maxHeight = Infinity, fallback = () => null } = {}) {
+export function spriteElement(name, k, { maxHeight = Infinity, width = null, fallback = () => null } = {}) {
   const img = document.createElement('img');
   img.className = 'unit-art sprite';
   img.alt = name;
   img.draggable = false;
   img.style.visibility = 'hidden';
+  if (width !== null) img.style.width = `${width}px`;
   img.addEventListener('load', () => {
-    img.style.height = `${Math.min(img.naturalHeight * k, maxHeight)}px`;
+    if (width === null) img.style.height = `${Math.min(img.naturalHeight * k, maxHeight)}px`;
     img.style.visibility = '';
   });
   img.addEventListener('error', () => {

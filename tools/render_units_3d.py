@@ -1,0 +1,576 @@
+#!/usr/bin/env python3
+"""Renders the units as 3D images for the isometric map: web/assets/sprites/3d/<name>.png.
+
+Each unit is a small 3D model made of signed distance shapes (cylinders, cones, spheres, boxes,
+tori), ray marched with numpy and lit (sun, sky, rim light, soft shadows, ambient occlusion). The
+camera looks at the ground at the map's tilt: the board is drawn at TILT of its height
+(web/js/ascii/render.js), which is the view from asin(TILT) above the horizon.
+
+Every image has the same frame and scale: FRAME hex widths wide, the unit's foot (the world's
+origin) on the middle of the row FOOT_PX above the bottom, so the game places them all alike and
+units keep their sizes against each other. One hex is 1 world unit wide.
+
+Each unit's icon for the legend, cropped to the unit, goes in web/assets/sprites/3d/icons/.
+
+Run: python3 tools/render_units_3d.py [name ...]   (no names: every unit)
+"""
+
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+OUT = Path(__file__).resolve().parent.parent / 'web' / 'assets' / 'sprites' / '3d'
+
+TILT = 0.6
+ELEV = math.asin(TILT)
+W_PX, H_PX = 256, 320
+FRAME = 1.4  # hex widths across the image
+FOOT_PX = 64  # the foot's row, from the bottom: room for what comes toward the camera
+SS = 2  # supersampling per axis
+
+# ---------------------------------------------------------------- Shapes
+# Each takes points p (N, 3) and returns distances (N,).
+
+
+def length(v):
+    return np.sqrt(np.sum(v * v, axis=-1))
+
+
+def sphere(c, r):
+    c = np.array(c, float)
+    return lambda p: length(p - c) - r
+
+
+def ellipsoid(c, radii):
+    c = np.array(c, float)
+    r = np.array(radii, float)
+
+    def f(p):
+        q = (p - c) / r
+        k0 = length(q)
+        k1 = length(q / r)
+        return k0 * (k0 - 1.0) / np.maximum(k1, 1e-6)
+
+    return f
+
+
+def cylinder(c, r, h):
+    """Upright, centred on c, radius r, half height h."""
+    c = np.array(c, float)
+
+    def f(p):
+        q = p - c
+        dx = np.sqrt(q[:, 0] ** 2 + q[:, 2] ** 2) - r
+        dy = np.abs(q[:, 1]) - h
+        out = np.sqrt(np.maximum(dx, 0) ** 2 + np.maximum(dy, 0) ** 2)
+        return out + np.minimum(np.maximum(dx, dy), 0)
+
+    return f
+
+
+def cone(c, h, r1, r2):
+    """Upright frustum centred on c, half height h, radius r1 at the bottom and r2 at the top."""
+    c = np.array(c, float)
+    k1 = np.array([r2, h])
+    k2 = np.array([r2 - r1, 2 * h])
+
+    def f(p):
+        q = p - c
+        qx = np.sqrt(q[:, 0] ** 2 + q[:, 2] ** 2)
+        qy = q[:, 1]
+        cax = qx - np.minimum(qx, np.where(qy < 0, r1, r2))
+        cay = np.abs(qy) - h
+        t = np.clip(((k1[0] - qx) * k2[0] + (k1[1] - qy) * k2[1]) / (k2 @ k2), 0, 1)
+        cbx = qx - k1[0] + k2[0] * t
+        cby = qy - k1[1] + k2[1] * t
+        s = np.where((cbx < 0) & (cay < 0), -1.0, 1.0)
+        return s * np.sqrt(np.minimum(cax * cax + cay * cay, cbx * cbx + cby * cby))
+
+    return f
+
+
+def box(c, half, round_=0.0, turn=0.0):
+    """A box centred on c, half sizes `half`, rounded, turned `turn` radians about the upright."""
+    c = np.array(c, float)
+    b = np.array(half, float) - round_
+    cs, sn = math.cos(turn), math.sin(turn)
+
+    def f(p):
+        q = p - c
+        x = cs * q[:, 0] + sn * q[:, 2]
+        z = -sn * q[:, 0] + cs * q[:, 2]
+        q = np.stack([x, q[:, 1], z], axis=1)
+        d = np.abs(q) - b
+        out = length(np.maximum(d, 0))
+        return out + np.minimum(np.max(d, axis=1), 0) - round_
+
+    return f
+
+
+def torus(c, R, r, upright=False):
+    """A ring round the upright (lying flat), or standing facing the camera when `upright`."""
+    c = np.array(c, float)
+
+    def f(p):
+        q = p - c
+        if upright:
+            a, b, h = q[:, 0], q[:, 1], q[:, 2]
+        else:
+            a, b, h = q[:, 0], q[:, 2], q[:, 1]
+        return np.sqrt((np.sqrt(a * a + b * b) - R) ** 2 + h * h) - r
+
+    return f
+
+
+def capsule(a, b, r):
+    a = np.array(a, float)
+    b = np.array(b, float)
+    ba = b - a
+
+    def f(p):
+        pa = p - a
+        t = np.clip(pa @ ba / (ba @ ba), 0, 1)
+        return length(pa - t[:, None] * ba) - r
+
+    return f
+
+
+def fin(angle, inner, outer, y0, y1, top_out, thick=0.012):
+    """A rocket fin at `angle` round the body: from radius `inner` to `outer`, from y0 up to y1 at
+    the body, its outer edge rising only to `top_out`."""
+    mid_r = (inner + outer) / 2
+    plate = box((0, (y0 + y1) / 2, 0), (thick, (y1 - y0) / 2, (outer - inner) / 2))
+    # The slanted top edge: a plane through (inner, y1) and (outer, top_out).
+    nx, ny = (y1 - top_out), (outer - inner)
+    nl = math.hypot(nx, ny)
+    nx, ny = nx / nl, ny / nl
+    ca, sa = math.cos(angle), math.sin(angle)
+
+    def f(p):
+        # Into the fin's frame: its length along local z from the axis.
+        x = ca * p[:, 0] - sa * p[:, 2]
+        z = sa * p[:, 0] + ca * p[:, 2]
+        local = np.stack([x, p[:, 1], z - mid_r], axis=1)
+        d = plate(local)
+        cut = (z - inner) * nx + (p[:, 1] - y1) * ny
+        return np.maximum(d, cut)
+
+    return f
+
+
+def bumpy(f, amount, freq):
+    """A shape with a rocky surface."""
+
+    def g(p):
+        n = np.sin(p[:, 0] * freq) * np.sin(p[:, 1] * freq * 1.3) * np.sin(p[:, 2] * freq * 0.9)
+        return f(p) + n * amount
+
+    return g
+
+
+# ---------------------------------------------------------------- Materials
+# (colour, shininess, emission): emission 0 is lit, 1 glows its colour.
+
+
+def mat(hex_, shine=0.3, glow=0.0):
+    v = int(hex_.lstrip('#'), 16)
+    return (np.array([(v >> 16) & 255, (v >> 8) & 255, v & 255], float) / 255.0, shine, glow)
+
+
+HULL = mat('#c9d3d6', 0.6)
+HULL_DARK = mat('#8d99a3', 0.5)
+STEEL = mat('#5d6773', 0.5)
+GLASS = mat('#7ff3e6', 0.9, 0.55)
+GLASS_Y = mat('#ffe45c', 0.9, 0.55)
+GLASS_R = mat('#ff4a4a', 0.9, 0.55)
+GLOW_O = mat('#ffb347', 0.2, 1.0)
+GLOW_C = mat('#8ff8e2', 0.2, 1.0)
+GLOW_G = mat('#9bff6a', 0.2, 1.0)
+
+
+# ---------------------------------------------------------------- Models
+# Each returns a list of (shape, material).
+
+
+def rocket(r, h, body=HULL, nose=None, window=GLASS, fins=None, fin_n=3, fin_size=1.0, engines=1,
+           antenna=False, stripe=None, side_boosters=None):
+    """An upright rocket standing on its fins: body radius r, body height h."""
+    nose = nose or body
+    y0 = 0.07 * fin_size + 0.02
+    parts = [
+        (cylinder((0, y0 + h / 2, 0), r, h / 2), body),
+        (cone((0, y0 + h + r * 1.1, 0), r * 1.1, r, 0.004), nose),
+        (cone((0, y0 - 0.03, 0), 0.03, r * 0.55, r * 0.8), STEEL),
+        (sphere((0, y0 + h * 0.72, r * 0.78), r * 0.36), window),
+    ]
+    if stripe:
+        parts.append((cylinder((0, y0 + h * 0.35, 0), r * 1.02, h * 0.05), stripe))
+    if fins:
+        for i in range(fin_n):
+            # Turned so no fin points straight at the camera, where it would show edge on.
+            # (A fin at angle a points along (sin a, cos a) in x, z: a = 0 is at the camera.)
+            a = (math.pi / 3 if fin_n % 2 else math.pi / 4) + i * 2 * math.pi / fin_n
+            parts.append((fin(a, r * 0.7, r + 0.12 * fin_size, 0.0, y0 + h * 0.4 * fin_size, 0.0 + 0.02), fins))
+    for i in range(engines):
+        x = (i - (engines - 1) / 2) * r * 0.7
+        parts.append((sphere((x, y0 - 0.05, 0.02), r * 0.22), GLOW_O))
+    if antenna:
+        top = y0 + h + r * 2.2
+        parts.append((capsule((0, top - 0.05, 0), (0, top + 0.12, 0), 0.006), STEEL))
+        parts.append((sphere((0, top + 0.12, 0), 0.016), GLASS_R))
+    if side_boosters:
+        for s in (-1, 1):
+            bx = s * (r + side_boosters[0])
+            parts.append((cylinder((bx, y0 + side_boosters[1] / 2, 0), side_boosters[0], side_boosters[1] / 2), body))
+            parts.append((cone((bx, y0 + side_boosters[1] + side_boosters[0], 0), side_boosters[0], side_boosters[0], 0.003), fins or nose))
+    return parts
+
+
+def m_villager():
+    return rocket(0.085, 0.30, body=mat('#dfe6e2', 0.5), window=GLASS, fins=mat('#9aa6a2'), fin_n=3, fin_size=0.8)
+
+
+def m_pikeman():
+    return rocket(0.09, 0.36, body=HULL, window=GLASS, fins=mat('#f28c28', 0.4), fin_n=3, fin_size=0.9, antenna=True)
+
+
+def m_knight():
+    return rocket(0.1, 0.42, body=HULL_DARK, window=GLASS, fins=mat('#4d8fe6', 0.5), fin_n=3, fin_size=1.2,
+                  engines=2, stripe=mat('#4d8fe6', 0.5))
+
+
+def m_hero():
+    return rocket(0.115, 0.5, body=mat('#dde3e8', 0.7), window=GLASS_Y, fins=mat('#3f6fd1', 0.5), fin_n=4,
+                  fin_size=1.4, engines=3, stripe=mat('#ffd54a', 0.6), side_boosters=(0.045, 0.24))
+
+
+def m_unique_hero():
+    return rocket(0.115, 0.5, body=mat('#f2b72b', 0.8), window=GLASS, fins=mat('#c0392b', 0.5), fin_n=4,
+                  fin_size=1.4, engines=3, stripe=mat('#c0392b'), side_boosters=(0.045, 0.26))
+
+
+def m_dread_knight():
+    return rocket(0.13, 0.56, body=mat('#5b3a78', 0.6), nose=mat('#3e2656'), window=GLASS_R,
+                  fins=mat('#2e1d40', 0.4), fin_n=4, fin_size=1.5, engines=2, stripe=mat('#d64545'),
+                  side_boosters=(0.05, 0.3))
+
+
+def m_bandit():
+    return rocket(0.085, 0.32, body=mat('#4a4550', 0.4), window=GLASS_R, fins=mat('#b3302b', 0.4), fin_n=3,
+                  fin_size=1.0)
+
+
+def m_town():
+    """The base: a landing pad with a glass dome and two lit towers."""
+    return [
+        (cylinder((0, 0.025, 0), 0.36, 0.025), mat('#3d4466', 0.4)),
+        (torus((0, 0.05, 0), 0.33, 0.012), GLOW_C),
+        (sphere((0, 0.03, 0), 0.2), GLASS),
+        (cylinder((-0.24, 0.17, -0.12), 0.04, 0.14), HULL_DARK),
+        (cylinder((0.23, 0.12, -0.15), 0.035, 0.09), HULL_DARK),
+        (sphere((-0.24, 0.33, -0.12), 0.022), GLASS_R),
+        (sphere((0.23, 0.23, -0.15), 0.02), GLOW_C),
+    ]
+
+
+def m_haunted_town():
+    return [
+        (cylinder((0, 0.025, 0), 0.36, 0.025), mat('#4b5e4b', 0.3)),
+        (sphere((0, 0.03, 0), 0.19), mat('#8be36b', 0.6, 0.6)),
+        (cylinder((-0.2, 0.25, -0.12), 0.05, 0.22), mat('#4f8a4f', 0.4)),
+        (cone((-0.2, 0.5, -0.12), 0.03, 0.05, 0.005), mat('#4f8a4f', 0.4)),
+        (cylinder((0.18, 0.18, -0.16), 0.045, 0.15), mat('#4f8a4f', 0.4)),
+        (sphere((-0.2, 0.36, -0.07), 0.015), GLOW_G),
+        (sphere((0.18, 0.24, -0.115), 0.015), GLOW_G),
+    ]
+
+
+def m_castle():
+    """The tower: a tall station with a saucer top and lit windows."""
+    parts = [
+        (cylinder((0, 0.03, 0), 0.24, 0.03), mat('#3d4466', 0.4)),
+        (cone((0, 0.42, 0), 0.38, 0.15, 0.1), HULL_DARK),
+        (cone((0, 0.86, 0), 0.04, 0.1, 0.24), HULL),
+        (cone((0, 0.93, 0), 0.03, 0.24, 0.08), HULL),
+        (capsule((0, 0.95, 0), (0, 1.12, 0), 0.01), STEEL),
+        (sphere((0, 1.12, 0), 0.02), GLASS_R),
+    ]
+    for i, y in enumerate((0.2, 0.32, 0.44, 0.56, 0.68)):
+        rr = 0.15 - (y - 0.04) / 0.76 * 0.05
+        parts.append((sphere((0, y, rr), 0.018), GLOW_C))
+    return parts
+
+
+def m_camp():
+    """The rebel base: a rock with a red hut and a flag."""
+    return [
+        (bumpy(ellipsoid((0, 0.08, 0), (0.3, 0.13, 0.24)), 0.015, 22), mat('#6e6175', 0.2)),
+        (box((-0.04, 0.24, 0), (0.1, 0.07, 0.08), 0.01), mat('#b3302b', 0.3)),
+        (cone((-0.04, 0.35, 0), 0.05, 0.14, 0.02), mat('#7a1f1c', 0.3)),
+        (box((-0.04, 0.21, 0.08), (0.025, 0.04, 0.005)), GLASS_R),
+        (capsule((0.14, 0.18, 0), (0.14, 0.44, 0), 0.007), STEEL),
+        (box((0.19, 0.41, 0), (0.05, 0.03, 0.004)), mat('#e83b3b', 0.2)),
+    ]
+
+
+def alien_eye(c, r, body):
+    return [
+        (sphere(c, r), body),
+        (sphere((c[0], c[1], c[2] + r * 0.72), r * 0.45), mat('#f4ffe8', 0.6)),
+        (sphere((c[0], c[1], c[2] + r * 1.08), r * 0.17), mat('#7a1010', 0.6)),
+    ]
+
+
+def m_zombie():
+    body = mat('#7fd65a', 0.5)
+    parts = alien_eye((0, 0.42, 0), 0.13, body)
+    for a in (math.pi / 2, math.pi / 2 + 2.1, math.pi / 2 - 2.1):
+        x, z = math.cos(a) * 0.18, math.sin(a) * 0.18
+        parts.append((capsule((0, 0.36, 0), (x, 0.0, z), 0.012), mat('#b9c4c0', 0.4)))
+    return parts
+
+
+def m_ladder_zombie():
+    body = mat('#7fd65a', 0.5)
+    parts = alien_eye((0, 0.55, 0.0), 0.15, body)
+    rail = mat('#a9b4bc', 0.5)
+    for x in (-0.17, 0.17):
+        parts.append((box((x, 0.38, -0.05), (0.012, 0.38, 0.012)), rail))
+    for y in np.arange(0.06, 0.76, 0.12):
+        parts.append((box((0, y, -0.05), (0.17, 0.008, 0.008)), rail))
+    return parts
+
+
+def m_ghost():
+    teal = mat('#5fb3a6', 0.6)
+    parts = [
+        (cone((0, 0.35, 0), 0.3, 0.13, 0.01), teal),
+        (cone((0, 0.12, 0), 0.08, 0.2, 0.1), mat('#3f8a80', 0.5)),
+        (sphere((0, 0.5, 0.05), 0.04), GLASS),
+    ]
+    for y in (0.2, 0.3, 0.4):
+        parts.append((torus((0, y, 0), 0.13 - (y - 0.05) * 0.3, 0.012), mat('#8fded2', 0.6)))
+    return parts
+
+
+def m_grave():
+    return [
+        (cylinder((0, 0.02, 0), 0.22, 0.02), mat('#4a4458', 0.3)),
+        (cone((0, 0.2, 0), 0.18, 0.12, 0.02), mat('#7e8694', 0.4)),
+        (sphere((0, 0.3, 0.06), 0.03), GLOW_C),
+    ]
+
+
+def m_spawner():
+    """A standing ring portal."""
+    green = mat('#2f8f5f', 0.5)
+    return [
+        (cylinder((0, 0.02, 0), 0.28, 0.02), mat('#2c3a33', 0.3)),
+        (torus((0, 0.48, 0), 0.4, 0.06, upright=True), green),
+        (torus((0, 0.48, 0), 0.29, 0.045, upright=True), mat('#62c98f', 0.5)),
+        (torus((0, 0.48, 0), 0.19, 0.035, upright=True), green),
+        (ellipsoid((0, 0.48, -0.01), (0.15, 0.15, 0.02)), mat('#1a0f24', 0.1, 0.2)),
+    ]
+
+
+def m_rabbit():
+    body = mat('#8e5bb5', 0.5)
+    return [
+        (sphere((0, 0.2, 0), 0.19), body),
+        (sphere((-0.065, 0.25, 0.16), 0.045), mat('#ffffff', 0.6)),
+        (sphere((0.065, 0.25, 0.16), 0.045), mat('#ffffff', 0.6)),
+        (sphere((-0.065, 0.25, 0.2), 0.02), mat('#1a1a1a', 0.6)),
+        (sphere((0.065, 0.25, 0.2), 0.02), mat('#1a1a1a', 0.6)),
+        (capsule((-0.08, 0.36, 0), (-0.14, 0.52, 0), 0.008), STEEL),
+        (capsule((0.08, 0.36, 0), (0.14, 0.52, 0), 0.008), STEEL),
+        (sphere((-0.14, 0.52, 0), 0.02), GLASS_R),
+        (sphere((0.14, 0.52, 0), 0.02), GLASS_R),
+    ]
+
+
+def crate(body, band):
+    return [
+        (box((0, 0.14, 0), (0.2, 0.14, 0.16), 0.015), body),
+        (box((0, 0.14, 0), (0.035, 0.145, 0.165)), band),
+        (box((0, 0.14, 0), (0.205, 0.145, 0.035)), band),
+        (box((0.12, 0.2, 0.162), (0.035, 0.025, 0.004)), GLASS),
+    ]
+
+
+def m_chest():
+    return crate(mat('#8d99a8', 0.5), mat('#f2b72b', 0.7))
+
+
+def m_present():
+    return crate(mat('#1fa38a', 0.5), mat('#f6f07a', 0.6))
+
+
+MODELS = {
+    'town-1': m_town,
+    'villager': m_villager,
+    'pikeman': m_pikeman,
+    'knight': m_knight,
+    'hero': m_hero,
+    'castle': m_castle,
+    'bandit': m_bandit,
+    'camp': m_camp,
+    'unique-hero': m_unique_hero,
+    'dread-knight': m_dread_knight,
+    'haunted-town': m_haunted_town,
+    'rabbit': m_rabbit,
+    'chest': m_chest,
+    'present': m_present,
+    'zombie': m_zombie,
+    'ladder-zombie': m_ladder_zombie,
+    'ghost': m_ghost,
+    'grave': m_grave,
+    'spawner': m_spawner,
+}
+
+# ---------------------------------------------------------------- Rendering
+
+FWD = np.array([0.0, -math.sin(ELEV), -math.cos(ELEV)])
+RIGHT = np.array([1.0, 0.0, 0.0])
+UP = np.array([0.0, math.cos(ELEV), -math.sin(ELEV)])
+SUN = np.array([-0.55, 0.85, 0.6])
+SUN /= np.linalg.norm(SUN)
+
+
+def scene(parts):
+    shapes = [s for s, _ in parts]
+
+    def dist(p):
+        return np.min(np.stack([s(p) for s in shapes]), axis=0)
+
+    def which(p):
+        return np.argmin(np.stack([s(p) for s in shapes]), axis=0)
+
+    return dist, which
+
+
+def render(parts):
+    dist, which = scene(parts)
+    w, h = W_PX * SS, H_PX * SS
+    px = FRAME / w  # world units per (supersampled) pixel
+    xs = (np.arange(w) - w / 2 + 0.5) * px
+    ys = (np.arange(h)[::-1] - FOOT_PX * SS + 0.5) * px
+    u, v = np.meshgrid(xs, ys)
+    u, v = u.ravel(), v.ravel()
+    origin = u[:, None] * RIGHT + v[:, None] * UP - FWD * 3.0
+    n = origin.shape[0]
+    t = np.zeros(n)
+    hit = np.zeros(n, bool)
+    alive = np.ones(n, bool)
+    for _ in range(160):
+        idx = np.nonzero(alive)[0]
+        if idx.size == 0:
+            break
+        p = origin[idx] + t[idx, None] * FWD
+        d = dist(p)
+        t[idx] += d * 0.9
+        done = d < 4e-4
+        hit[idx[done]] = True
+        gone = t[idx] > 7.0
+        alive[idx[done | gone]] = False
+
+    rgb = np.zeros((n, 3))
+    alpha = np.zeros(n)
+    idx = np.nonzero(hit)[0]
+    p = origin[idx] + t[idx, None] * FWD
+    e = 1e-3
+    nrm = np.stack([
+        dist(p + [e, 0, 0]) - dist(p - [e, 0, 0]),
+        dist(p + [0, e, 0]) - dist(p - [0, e, 0]),
+        dist(p + [0, 0, e]) - dist(p - [0, 0, e]),
+    ], axis=1)
+    nrm /= np.maximum(length(nrm)[:, None], 1e-9)
+    mats = which(p)
+    base = np.array([parts[i][1][0] for i in range(len(parts))])[mats]
+    shine = np.array([parts[i][1][1] for i in range(len(parts))])[mats]
+    glow = np.array([parts[i][1][2] for i in range(len(parts))])[mats]
+
+    # Soft shadows towards the sun.
+    shadow = np.ones(idx.size)
+    st = np.full(idx.size, 0.01)
+    for _ in range(40):
+        q = p + nrm * 2e-3 + st[:, None] * SUN
+        d = dist(q)
+        shadow = np.minimum(shadow, np.clip(10 * d / st, 0, 1))
+        st += np.clip(d, 0.005, 0.08)
+    shadow = np.clip(shadow, 0, 1)
+    # Ambient occlusion along the normal.
+    ao = np.ones(idx.size)
+    for k in range(1, 6):
+        hk = 0.012 * k
+        ao -= (hk - dist(p + nrm * hk)) * (0.5 ** k) * 8
+    ao = np.clip(ao, 0.35, 1)
+
+    view = -FWD
+    lam = np.clip(nrm @ SUN, 0, 1) * shadow
+    sky = 0.5 + 0.5 * nrm[:, 1]
+    half = SUN + view
+    half /= np.linalg.norm(half)
+    spec = np.clip(nrm @ half, 0, 1) ** (8 + 60 * shine) * shine * shadow
+    rim = (1 - np.clip(nrm @ view, 0, 1)) ** 3 * 0.35
+    lit = base * (0.9 * lam[:, None] + (0.45 * sky * ao)[:, None] + 0.08) + spec[:, None] * 0.9 + rim[:, None] * np.array([0.55, 0.75, 1.0])
+    colour = lit * (1 - glow[:, None]) + (base * (0.75 + 0.35 * lam[:, None]) + 0.15) * glow[:, None]
+    rgb[idx] = np.clip(colour, 0, 1)
+    alpha[idx] = 1
+
+    img = np.concatenate([rgb, alpha[:, None]], axis=1).reshape(h, w, 4)
+    # Down to the output size: average the supersamples, colour weighted by coverage.
+    img = img.reshape(H_PX, SS, W_PX, SS, 4).mean(axis=(1, 3))
+    a = img[..., 3:4]
+    img[..., :3] = np.where(a > 0, img[..., :3] / np.maximum(a, 1e-6), 0)
+    return img
+
+
+def contact_shadow(width_world):
+    """A soft dark ellipse on the ground under the foot, as RGBA."""
+    ys, xs = np.mgrid[0:H_PX, 0:W_PX]
+    px = FRAME / W_PX
+    gx = (xs - W_PX / 2 + 0.5) * px
+    gy = (H_PX - FOOT_PX - ys - 0.5) * px / TILT  # the ground is tilted: undo the squash
+    rr = (gx / width_world) ** 2 + (gy / (width_world * 0.8)) ** 2
+    a = np.clip(1 - rr, 0, 1) ** 1.5 * 0.45
+    out = np.zeros((H_PX, W_PX, 4))
+    out[..., :3] = [0.05, 0.04, 0.1]
+    out[..., 3] = a
+    return out
+
+
+def over(top, bottom):
+    a = top[..., 3:4] + bottom[..., 3:4] * (1 - top[..., 3:4])
+    c = (top[..., :3] * top[..., 3:4] + bottom[..., :3] * bottom[..., 3:4] * (1 - top[..., 3:4])) / np.maximum(a, 1e-6)
+    return np.concatenate([c, a], axis=-1)
+
+
+def footprint(img):
+    """How wide the model is at its lowest rows, in world units, for its shadow."""
+    a = img[..., 3]
+    rows = np.nonzero(a.max(axis=1) > 0.5)[0]
+    if rows.size == 0:
+        return 0.2
+    low = a[max(rows[-1] - 30, 0): rows[-1] + 1]
+    cols = np.nonzero(low.max(axis=0) > 0.5)[0]
+    return max(0.12, (cols[-1] - cols[0]) * FRAME / W_PX / 2 * 1.15)
+
+
+def main(names):
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name in names or MODELS:
+        img = render(MODELS[name]())
+        img = over(img, contact_shadow(footprint(img)))
+        out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
+        out.save(OUT / f'{name}.png', optimize=True)
+        # The legend's icon: the same image cropped to the unit and its shadow.
+        (OUT / 'icons').mkdir(exist_ok=True)
+        out.crop(out.getbbox()).save(OUT / 'icons' / f'{name}.png', optimize=True)
+        print('wrote', OUT / f'{name}.png')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])
