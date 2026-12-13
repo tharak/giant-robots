@@ -1,7 +1,6 @@
 target/
 dist/
-# The sprite atlas and the sprites cut from it are kept locally, not committed or deployed.
-# Add a sprite you have redrawn with `git add -f`.
+# The original sprite atlas is kept locally, not committed or deployed: sprites.html compares
+# our sprites (web/assets/sprites, drawn by tools/draw_sprites.py) with it.
 web/assets/atlas.json
 web/assets/atlas.webp
-web/assets/sprites/
