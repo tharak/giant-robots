@@ -4,7 +4,7 @@
 
 import { STAT, EMOJI_LEGEND } from './view.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, SLATE, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** The colour of each terrain that has one; land keeps the plain hex colour. */
@@ -42,7 +42,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       marks.append(m);
     }
   }
-  inner.append(fenceLines(map, W, H, rowStep), marks);
+  inner.append(provinceLines(map, W, H, rowStep), fenceLines(map, W, H, rowStep), marks);
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
 }
@@ -58,6 +58,40 @@ const EDGES = [
   { from: [0, 0.25], to: [0.5, 0], row: -1, half: -1 },
 ];
 
+/** The key of a cell's place, in rows and half-hex columns, as EDGES steps through them. */
+const half = (c) => c.col * 2 + (c.odd ? 1 : 0);
+
+/**
+ * The provinces' outlines as one SVG layer. An owned hex's rim has its owner's colour, so the
+ * hexes of a province join up; this draws the dark line only along the edges where the owner
+ * changes, so each province is one shape.
+ */
+function provinceLines(map, W, H, rowStep) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'hexmap-fences');
+  const ownerAt = new Map(map.cells.map((c) => [`${c.row},${half(c)}`, c.owner ?? null]));
+  let d = '';
+  for (const c of map.cells) {
+    if (c.owner === null || c.owner === undefined) continue;
+    const x = c.col * W + (c.odd ? W / 2 : 0);
+    const y = c.row * rowStep;
+    for (const e of EDGES) {
+      if (ownerAt.get(`${c.row + e.row},${half(c) + e.half}`) === c.owner) continue;
+      d += `M${x + e.from[0] * W},${y + e.from[1] * H}L${x + e.to[0] * W},${y + e.to[1] * H}`;
+    }
+  }
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('stroke', css(SLATE));
+  // As wide as the rims of two hexes side by side (3px each), centred on the edge.
+  path.setAttribute('stroke-width', '4');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('fill', 'none');
+  svg.append(path);
+  return svg;
+}
+
 /**
  * The fences as one SVG layer: for each fence a hex is in, a line along every edge whose neighbour
  * is not in that fence, so each fence is one outline around all its hexes.
@@ -66,7 +100,6 @@ function fenceLines(map, W, H, rowStep) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'hexmap-fences');
-  const half = (c) => c.col * 2 + (c.odd ? 1 : 0);
   const fencesAt = new Map(map.cells.map((c) => [`${c.row},${half(c)}`, c.fences ?? []]));
   let d = '';
   for (const c of map.cells) {
@@ -113,7 +146,14 @@ export function hexElement(c, W) {
   // each hex the player's units can take, under the emoji, so the tile keeps its colour.
   // Water and mountains have their own colour.
   if (TERRAIN_COLOURS[c.terrain] !== undefined) face.style.background = css(TERRAIN_COLOURS[c.terrain]);
-  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) face.style.background = css(FACTION_COLOURS[c.owner]);
+  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) {
+    face.style.background = css(FACTION_COLOURS[c.owner]);
+    // The rim too, so a province's hexes run together (provinceLines draws its outline); a
+    // selection ring keeps its own colour.
+    if (c.mark !== 'ring') hex.style.background = css(FACTION_COLOURS[c.owner]);
+    // A little larger, so neighbouring hexes overlap and no hairline of the map shows between them.
+    hex.classList.add('owned');
+  }
   if (c.rebel) face.style.background = css(REBEL);
   if (c.mark === 'reach') {
     const NS = 'http://www.w3.org/2000/svg';
