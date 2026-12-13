@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dominion Isles: sprites</title>
+<style>
+  body { margin: 0; background: #2e222f; color: #c7dcd0; font: 13px system-ui, sans-serif; }
+  header { padding: 10px 16px; background: #323353; position: sticky; top: 0; z-index: 1; }
+  header h1 { margin: 0 0 4px; font-size: 16px; font-weight: 500; }
+  header p { margin: 0 0 8px; color: #9babb2; }
+  header a { color: #8ff8e2; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+  .controls label { display: flex; gap: 6px; align-items: center; color: #9babb2; }
+  .controls select, .controls input { background: #2e222f; color: #c7dcd0; border: 1px solid #484a77; padding: 3px 6px; font: inherit; }
+  .counts { font: 12px ui-monospace, monospace; color: #fdcbb0; }
+  main { padding: 12px 16px 40px; }
+  .message { color: #f9c22b; }
+  section > h2 { margin: 18px 0 8px; font: 600 12px ui-monospace, monospace; color: #fdcbb0; letter-spacing: .06em; text-transform: uppercase; }
+  .grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .card { background: #323353; border: 2px solid #484a77; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+  .card.changed { border-color: #8ff8e2; }
+  .card.missing { border-color: #e83b3b; }
+  .card.used h3::after { content: ' ★'; color: #f9c22b; }
+  .card h3 { margin: 0; font: 600 11px ui-monospace, monospace; color: #fbff86; word-break: break-all; max-width: 420px; }
+  .pair { display: flex; gap: 10px; align-items: flex-end; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 3px; }
+  figcaption { font: 10px ui-monospace, monospace; color: #9babb2; }
+  .stage { display: flex; align-items: center; justify-content: center; }
+  .stage canvas, .stage img { display: block; image-rendering: pixelated; }
+  .stage .none { font: 11px ui-monospace, monospace; color: #e83b3b; padding: 6px; }
+  .status { font: 10px ui-monospace, monospace; color: #9babb2; }
+  .changed .status { color: #8ff8e2; }
+  .missing .status { color: #e83b3b; }
+  body.bg-dark .stage { background: #2e222f; }
+  body.bg-light .stage { background: #c7dcd0; }
+  body.bg-check .stage { background: repeating-conic-gradient(#585a87 0 25%, #484a77 0 50%) 0 0 / 12px 12px; }
+</style>
+</head>
+<body class="bg-check">
+<header>
+  <h1>Sprites: the originals and ours</h1>
+  <p>Each sprite of the atlas (web/assets/atlas.json) on the left, cut from atlas.webp, and our file in
+    web/assets/sprites on the right. A sprite whose pixels differ is marked changed; one with no file is
+    missing. ★ marks the sprites the map draws. <a href="index.html">All pages</a></p>
+  <div class="controls">
+    <label>Show <select id="filter">
+      <option value="all">every sprite</option>
+      <option value="used">used by the map</option>
+      <option value="changed">changed</option>
+      <option value="same">not changed yet</option>
+      <option value="missing">missing</option>
+    </select></label>
+    <label>Name <input id="search" type="search" placeholder="pawns/" size="16"></label>
+    <label>Zoom <select id="zoom">
+      <option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option>
+    </select></label>
+    <label>Background <select id="bg">
+      <option value="check" selected>checks</option><option value="dark">dark</option><option value="light">light</option>
+    </select></label>
+    <span class="counts" id="counts"></span>
+  </div>
+</header>
+<main id="main"></main>
+<script type="module">
+import { UNIT_SPRITE } from './js/ascii/view.js';
+import { spriteUrl } from './js/ascii/sprites.js';
+
+const ATLAS = new URL('assets/atlas.json', location.href);
+const used = new Set(Object.values(UNIT_SPRITE));
+const main = document.getElementById('main');
+const $ = (id) => document.getElementById(id);
+
+/** Loads an image, or resolves null when it is missing. */
+function loadImage(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+/** The pixels of `img` (or the part `r` of it) as RGBA bytes. */
+function pixels(img, r = { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight }) {
+  const c = document.createElement('canvas');
+  c.width = r.w;
+  c.height = r.h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  return { canvas: c, data: ctx.getImageData(0, 0, r.w, r.h).data };
+}
+
+/**
+ * Whether two RGBA buffers show the same picture. The browser decodes the atlas's WebP and our PNGs
+ * a little differently, so a channel may be off by a few steps, and a fully clear pixel's colour
+ * does not count.
+ */
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  const TOLERANCE = 4;
+  for (let i = 0; i < a.length; i += 4) {
+    if (Math.abs(a[i + 3] - b[i + 3]) > TOLERANCE) return false;
+    // Colour weighted by alpha: the fainter a pixel, the less its colour shows (and the more it is rounded).
+    for (let j = 0; j < 3; j++) if (Math.abs(a[i + j] * a[i + 3] - b[i + j] * b[i + 3]) / 255 > TOLERANCE) return false;
+  }
+  return true;
+}
+
+async function load() {
+  let atlas;
+  try {
+    const res = await fetch(ATLAS);
+    if (!res.ok) throw new Error(res.statusText);
+    atlas = await res.json();
+  } catch {
+    main.innerHTML = '<p class="message">No atlas at web/assets/atlas.json. The atlas is kept locally and not deployed, so this page works only on your machine.</p>';
+    return [];
+  }
+  const sprites = [];
+  for (const t of atlas.textures) {
+    const sheet = await loadImage(new URL(t.image, ATLAS).href);
+    if (!sheet) continue;
+    for (const f of t.frames) {
+      const original = pixels(sheet, f.frame);
+      const ours = await loadImage(spriteUrl(f.filename));
+      let status = 'missing';
+      let oursCanvas = null;
+      if (ours) {
+        const p = pixels(ours);
+        oursCanvas = p.canvas;
+        const sizeSame = ours.naturalWidth === f.frame.w && ours.naturalHeight === f.frame.h;
+        status = sizeSame && same(original.data, p.data) ? 'same' : 'changed';
+      }
+      sprites.push({ name: f.filename, w: f.frame.w, h: f.frame.h, original: original.canvas, ours: oursCanvas, oursSize: ours ? [ours.naturalWidth, ours.naturalHeight] : null, status, used: used.has(f.filename) });
+    }
+  }
+  return sprites;
+}
+
+function figure(caption, canvas, zoom, w, h) {
+  const fig = document.createElement('figure');
+  const stage = document.createElement('div');
+  stage.className = 'stage';
+  if (canvas) {
+    const c = document.createElement('canvas');
+    c.width = canvas.width;
+    c.height = canvas.height;
+    c.getContext('2d').drawImage(canvas, 0, 0);
+    c.style.width = `${canvas.width * zoom}px`;
+    c.style.height = `${canvas.height * zoom}px`;
+    stage.append(c);
+  } else {
+    stage.style.width = `${w * zoom}px`;
+    stage.style.height = `${h * zoom}px`;
+    stage.innerHTML = '<span class="none">none</span>';
+  }
+  const cap = document.createElement('figcaption');
+  cap.textContent = caption;
+  fig.append(cap, stage);
+  return fig;
+}
+
+function render(sprites) {
+  const filter = $('filter').value;
+  const search = $('search').value.trim().toLowerCase();
+  const zoom = Number($('zoom').value);
+  const shown = sprites.filter((s) =>
+    (filter === 'all' || (filter === 'used' ? s.used : s.status === filter)) && s.name.toLowerCase().includes(search));
+  const count = (st) => sprites.filter((s) => s.status === st).length;
+  $('counts').textContent = `${sprites.length} sprites: ${count('changed')} changed, ${count('same')} not yet, ${count('missing')} missing. Showing ${shown.length}.`;
+  const groups = new Map();
+  for (const s of shown) {
+    const group = s.name.includes('/') ? s.name.slice(0, s.name.lastIndexOf('/')) : '(top level)';
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(s);
+  }
+  main.replaceChildren();
+  for (const [group, list] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+    const section = document.createElement('section');
+    const h = document.createElement('h2');
+    h.textContent = `${group} (${list.length})`;
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (const s of list) {
+      const card = document.createElement('div');
+      card.className = `card ${s.status}${s.used ? ' used' : ''}`;
+      const title = document.createElement('h3');
+      title.textContent = s.name;
+      const pair = document.createElement('div');
+      pair.className = 'pair';
+      pair.append(figure('original', s.original, zoom, s.w, s.h), figure('ours', s.ours, zoom, s.w, s.h));
+      const status = document.createElement('div');
+      status.className = 'status';
+      const size = s.oursSize && (s.oursSize[0] !== s.w || s.oursSize[1] !== s.h) ? `, ${s.oursSize[0]}×${s.oursSize[1]} (was ${s.w}×${s.h})` : `, ${s.w}×${s.h}`;
+      status.textContent = { same: 'not changed yet', changed: 'changed', missing: 'missing: no file' }[s.status] + (s.status === 'missing' ? '' : size);
+      card.append(title, pair, status);
+      grid.append(card);
+    }
+    section.append(h, grid);
+    main.append(section);
+  }
+}
+
+const sprites = await load();
+if (sprites.length) {
+  for (const id of ['filter', 'search', 'zoom']) $(id).addEventListener('input', () => render(sprites));
+  render(sprites);
+}
+$('bg').addEventListener('input', () => { document.body.className = `bg-${$('bg').value}`; });
+</script>
+</body>
+</html>
