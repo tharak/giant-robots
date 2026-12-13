@@ -98,7 +98,10 @@ politics, swamps and the campaign are not in this version yet.
   `fence.js` the fences units mark, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as
-  HTML hexes, with its legend.
+  HTML hexes, with its legend. The view is isometric: the board is tilted (`TILT`), land
+  tiles are raised with a darker side, and units, bases and mountains stand upright on their
+  tile, back rows first, anchored by their foot. A unit's image can be a 3D render: replace its
+  PNG under `web/assets/sprites/` with the figure standing at the bottom of the image.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom

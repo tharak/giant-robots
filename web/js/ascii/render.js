@@ -1,14 +1,42 @@
 // The emoji view as DOM, shared by every page that shows it: the battle, the sample screen and the
 // views page. The module works out nothing: it takes the hex map from view.js and draws it at the
 // hex width it is given. Hooks, if given, are called with the hex under the pointer.
+//
+// The map is isometric: the board is tilted (squashed to TILT of its height), land tiles are raised
+// slabs with a darker side, water lies a little lower, and what stands on a tile (a unit, a base,
+// a mountain) is a piece drawn upright on the tile's middle, back rows first, so a piece in front
+// overlaps the ones behind. A piece's image can be a 3D render: it is only anchored by its foot.
 
 import { STAT, EMOJI_LEGEND } from './view.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, SLATE, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, SLATE, NIGHT, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** The colour of each terrain that has one; land keeps the plain hex colour. */
 const TERRAIN_COLOURS = { [TERRAIN.WATER]: WATER, [TERRAIN.MOUNTAIN]: MOUNTAIN };
+
+/** How tall the tilted board is drawn, as a share of its flat height. */
+export const TILT = 0.6;
+/** How thick a land tile's side is, and how far water lies below land, as a share of the hex width. */
+const DEPTH = 0.09;
+/** Room above the top row for its pieces to stand in, as a share of the hex width. */
+const HEADROOM = 0.7;
+
+/** The colour a tile's top is drawn in: its owner's, a rebel's grey, its terrain's, or plain land. */
+function tileColour(c) {
+  if (c.rebel) return REBEL;
+  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) return FACTION_COLOURS[c.owner];
+  return TERRAIN_COLOURS[c.terrain] ?? NIGHT;
+}
+
+/** `colour` darkened to `k` of its brightness, as CSS: a tile's side. */
+function shade(colour, k) {
+  const ch = (shift) => Math.round(((colour >> shift) & 0xff) * k);
+  return css((ch(16) << 16) | (ch(8) << 8) | ch(0));
+}
+
+/** Whether the cell's emoji or sprite stands on the tile as a piece (units and mountains); water's lies flat. */
+const standsUp = (c) => c.terrain !== TERRAIN.WATER || c.sprite !== null || c.attack > 0 || c.label !== null;
 
 /**
  * Fills `root` with the hex map `map` (from emojiHexes) at `hexWidth` px per hex. `hooks` may give
@@ -16,33 +44,65 @@ const TERRAIN_COLOURS = { [TERRAIN.WATER]: WATER, [TERRAIN.MOUNTAIN]: MOUNTAIN }
  */
 export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const W = hexWidth;
-  const H = W * 2 / Math.sqrt(3); // px from peak to peak
-  const rowStep = H * 0.75;
+  const H = (W * 2) / Math.sqrt(3); // px from peak to peak, flat
+  const Ht = H * TILT; // the same, tilted
+  const rowStep = Ht * 0.75;
+  const depth = W * DEPTH;
+  const top = W * HEADROOM;
   root.replaceChildren();
   const inner = document.createElement('div');
   inner.className = 'hexmap';
   inner.style.width = `${map.cols * W + (map.odd ? W / 2 : 0)}px`;
-  inner.style.height = `${(map.rows - 1) * rowStep + H}px`;
-  // The stacks and labels go in one layer over every hex: inside a hex they would be clipped to
-  // its outline, and the next row, which overlaps it, would be drawn over them.
+  inner.style.height = `${top + (map.rows - 1) * rowStep + Ht + depth}px`;
+  const geo = { W, Ht, rowStep, top, depth };
+  // Pieces and stacks go in layers over every tile: inside a tile they would be clipped to its
+  // outline. Back rows first, so what is in front is drawn over what is behind.
+  const ground = document.createElement('div');
+  ground.className = 'hexmap-ground';
+  const pieces = document.createElement('div');
+  pieces.className = 'hexmap-pieces';
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
-  for (const c of map.cells) {
+  const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
+  for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
-    const y = c.row * rowStep;
-    const hex = hexElement(c, W);
+    const water = c.terrain === TERRAIN.WATER;
+    const y = top + c.row * rowStep + (water ? depth : 0);
+    const listen = (node) => {
+      if (hooks.onEnter) node.addEventListener('mouseenter', () => hooks.onEnter(c.h));
+      if (hooks.onPress) node.addEventListener('mousedown', (e) => hooks.onPress(c.h, e.button));
+    };
+    // A land tile's side: the same hexagon a little lower, darker, showing under the tile's top.
+    if (!water) {
+      const side = document.createElement('div');
+      side.className = 'hex-side';
+      side.style.left = `${x}px`;
+      side.style.top = `${y + depth}px`;
+      side.style.width = `${W}px`;
+      side.style.height = `${Ht}px`;
+      side.style.background = shade(tileColour(c), 0.55);
+      ground.append(side);
+    }
+    const hex = hexElement(c, W, Ht);
     hex.style.left = `${x}px`;
     hex.style.top = `${y}px`;
-    if (hooks.onEnter) hex.addEventListener('mouseenter', () => hooks.onEnter(c.h));
-    if (hooks.onPress) hex.addEventListener('mousedown', (e) => hooks.onPress(c.h, e.button));
-    inner.append(hex);
-    for (const m of hexMarks(c, W)) {
+    listen(hex);
+    ground.append(hex);
+    const piece = pieceElement(c, W);
+    if (piece) {
+      // It stands with its foot a little below the tile's middle.
+      piece.style.left = `${x + W / 2}px`;
+      piece.style.top = `${y + Ht * 0.62}px`;
+      listen(piece);
+      pieces.append(piece);
+    }
+    for (const m of hexMarks(c, geo)) {
       m.style.left = `${x + parseFloat(m.style.left)}px`;
       m.style.top = `${y + parseFloat(m.style.top)}px`;
       marks.append(m);
     }
   }
-  inner.append(provinceLines(map, W, H, rowStep), fenceLines(map, W, H, rowStep), marks);
+  inner.append(ground, provinceLines(cells, geo), fenceLines(cells, geo), pieces, marks);
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
 }
@@ -66,19 +126,19 @@ const half = (c) => c.col * 2 + (c.odd ? 1 : 0);
  * hexes of a province join up; this draws the dark line only along the edges where the owner
  * changes, so each province is one shape.
  */
-function provinceLines(map, W, H, rowStep) {
+function provinceLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'hexmap-fences');
-  const ownerAt = new Map(map.cells.map((c) => [`${c.row},${half(c)}`, c.owner ?? null]));
+  const ownerAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, c.owner ?? null]));
   let d = '';
-  for (const c of map.cells) {
+  for (const c of cells) {
     if (c.owner === null || c.owner === undefined) continue;
     const x = c.col * W + (c.odd ? W / 2 : 0);
-    const y = c.row * rowStep;
+    const y = top + c.row * rowStep;
     for (const e of EDGES) {
       if (ownerAt.get(`${c.row + e.row},${half(c) + e.half}`) === c.owner) continue;
-      d += `M${x + e.from[0] * W},${y + e.from[1] * H}L${x + e.to[0] * W},${y + e.to[1] * H}`;
+      d += `M${x + e.from[0] * W},${y + e.from[1] * Ht}L${x + e.to[0] * W},${y + e.to[1] * Ht}`;
     }
   }
   const path = document.createElementNS(ns, 'path');
@@ -96,19 +156,19 @@ function provinceLines(map, W, H, rowStep) {
  * The fences as one SVG layer: for each fence a hex is in, a line along every edge whose neighbour
  * is not in that fence, so each fence is one outline around all its hexes.
  */
-function fenceLines(map, W, H, rowStep) {
+function fenceLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'hexmap-fences');
-  const fencesAt = new Map(map.cells.map((c) => [`${c.row},${half(c)}`, c.fences ?? []]));
+  const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, c.fences ?? []]));
   let d = '';
-  for (const c of map.cells) {
+  for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
-    const y = c.row * rowStep;
+    const y = top + c.row * rowStep;
     for (const f of c.fences ?? []) {
       for (const e of EDGES) {
         if ((fencesAt.get(`${c.row + e.row},${half(c) + e.half}`) ?? []).includes(f)) continue;
-        d += `M${x + e.from[0] * W},${y + e.from[1] * H}L${x + e.to[0] * W},${y + e.to[1] * H}`;
+        d += `M${x + e.from[0] * W},${y + e.from[1] * Ht}L${x + e.to[0] * W},${y + e.to[1] * Ht}`;
       }
     }
   }
@@ -123,12 +183,12 @@ function fenceLines(map, W, H, rowStep) {
 }
 
 /**
- * One hex of the emoji view, `W` px across: its colour and its emoji in the middle. The hex is
- * positioned at the top left of its parent, which must be `position: relative`. Its stack and
- * label are drawn over it by hexMarks.
+ * The top of one tile of the emoji view, `W` px across and `Ht` px tall (tilted): its colour, and
+ * water's waves. The tile is positioned at the top left of its parent, which must be
+ * `position: relative`. What stands on it is drawn by pieceElement, its stack and label by hexMarks.
  */
-export function hexElement(c, W) {
-  const H = W * 2 / Math.sqrt(3);
+export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
+  const H = Ht;
   const hex = document.createElement('div');
   hex.className = `hex${c.mark ? ` ${c.mark}` : ''}`;
   hex.style.left = '0px';
@@ -138,9 +198,8 @@ export function hexElement(c, W) {
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
-  // The unit's sprite, else its emoji. Sprites are scaled so one 38px tall fills 42% of the hex.
-  const emoji = () => document.createTextNode(c.emoji);
-  face.append(c.sprite ? spriteElement(c.sprite, (W * 0.42) / 38, { maxHeight: W * 0.85, fallback: emoji }) : emoji());
+  // Water's waves lie flat on the tile; whatever stands up is a piece (pieceElement).
+  if (!standsUp(c)) face.append(document.createTextNode(c.emoji));
   // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
   // acted is dimmed. The selection marks are the rings, and the reach: a hex outline at 80% of
   // each hex the player's units can take, under the emoji, so the tile keeps its colour.
@@ -168,19 +227,35 @@ export function hexElement(c, W) {
     face.append(mark);
   }
   if (c.acted) face.classList.add('acted');
-  // The held unit, drawn under the pointer, and the hex it was picked up from.
-  if (c.held) face.classList.add('held');
-  if (c.lifted) face.classList.add('lifted');
   hex.append(face);
   return hex;
 }
 
 /**
- * What is drawn over a hex `W` px across: its stack, and a base's label. Each is placed from the
- * hex's top left corner.
+ * What stands on a tile `W` px across, upright: the unit's sprite, else its emoji, or the
+ * terrain's (a mountain). Null for a tile with nothing standing on it. Its foot is at its
+ * left/top, which the caller sets. Sprites are scaled so one 38px tall is 55% of the hex wide.
  */
-export function hexMarks(c, W) {
-  const H = W * 2 / Math.sqrt(3);
+export function pieceElement(c, W) {
+  if (!standsUp(c) || (!c.sprite && !c.emoji)) return null;
+  const piece = document.createElement('span');
+  piece.className = 'piece';
+  piece.style.fontSize = `${W * 0.42}px`;
+  const emoji = () => document.createTextNode(c.emoji);
+  piece.append(c.sprite ? spriteElement(c.sprite, (W * 0.55) / 38, { maxHeight: W * 1.1, fallback: emoji }) : emoji());
+  if (c.acted) piece.classList.add('acted');
+  // The held unit, drawn under the pointer, and the hex it was picked up from.
+  if (c.held) piece.classList.add('held');
+  if (c.lifted) piece.classList.add('lifted');
+  return piece;
+}
+
+/**
+ * What is drawn over a tile (`geo` gives its width W and tilted height Ht): its stack, and a base's
+ * label. Each is placed from the tile's top left corner.
+ */
+export function hexMarks(c, { W, Ht }) {
+  const H = Ht;
   const marks = statIcons(c, W, H);
   if (c.label) {
     // A base's coins and the turn's change, at the bottom of the hex.
@@ -188,7 +263,7 @@ export function hexMarks(c, W) {
     label.className = 'label';
     label.textContent = c.label;
     label.style.left = `${W / 2}px`;
-    label.style.top = `${H / 2 + W * 0.4}px`;
+    label.style.top = `${H * 0.62 + W * 0.36}px`;
     label.style.fontSize = `${Math.max(9, W * 0.15)}px`;
     marks.push(label);
   }
@@ -203,9 +278,10 @@ export function hexMarks(c, W) {
 function statIcons(c, W, H) {
   const size = W * 0.2; // px across each icon
   const width = W * 0.8; // widest a row may run
+  // The daggers above the standing piece, the shields on the tile in front of its foot.
   const rows = [
-    { emoji: STAT.attack, count: c.attack, y: -W * 0.225 },
-    { emoji: STAT.defense, count: c.defense, y: W * 0.225 },
+    { emoji: STAT.attack, count: c.attack, y: -W * 0.62 },
+    { emoji: STAT.defense, count: c.defense, y: W * 0.13 },
   ];
   const icons = [];
   for (const r of rows) {
@@ -217,7 +293,7 @@ function statIcons(c, W, H) {
       icon.className = 'stat';
       icon.textContent = r.emoji;
       icon.style.left = `${start + i * pitch}px`;
-      icon.style.top = `${H / 2 + r.y}px`;
+      icon.style.top = `${H * 0.62 + r.y}px`;
       icon.style.fontSize = `${size}px`;
       icons.push(icon);
     }
