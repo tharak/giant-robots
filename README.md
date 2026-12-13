@@ -129,8 +129,9 @@ politics, swamps and the campaign are not in this version yet.
   and `test-maps.json`. It skips the maps that can't be played here: you need a home, and at
   least one rival needs one.
 - `web/js/game/preview.js`: the small map pictures of the menu's islands.
-- `web/js/game/world-map.js`: the menu as a world map. Each section is a continent on the sea,
-  with its maps as islands on it. The coasts are grown from the section's id.
+- `web/js/game/world-map.js`: the menu as a world map. Each section is a continent on the sea:
+  a hex map whose hexes are its islands, joined, with a coast of land hexes. Its shape is grown
+  from the section's id.
   It imports only `sim/`, `core/` and `map/`, to check that the rules stand apart from the page.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
 - `web/tests/`: `node:test` suites for the core, the simulation and the session.
