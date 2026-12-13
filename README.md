@@ -103,7 +103,7 @@ politics, swamps and the campaign are not in this version yet.
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom
   range, `colours.js` the palette.
-- `web/js/game/tutorial.js`: the tutorial, the first card of the game's menu. Ten short
+- `web/js/game/tutorial.js`: the tutorial (no longer offered on the game's menu). Ten short
   lessons, each a small map played with the game's controls: one rule explained in the side
   panel, a goal, and the next lesson once the goal is reached (N). Lesson maps are drawn as two
   layers of text, land and units. `tests/tutorial.test.js` solves every lesson with real
@@ -128,7 +128,9 @@ politics, swamps and the campaign are not in this version yet.
   by `node web/tools/konkr-islands.mjs [a Konkr release's assets folder]` from `content.json`
   and `test-maps.json`. It skips the maps that can't be played here: you need a home, and at
   least one rival needs one.
-- `web/js/game/preview.js`: the small map pictures of the menu cards.
+- `web/js/game/preview.js`: the small map pictures of the menu's islands.
+- `web/js/game/world-map.js`: the menu as a world map. Each section is a continent on the sea,
+  with its maps as islands on it. The coasts are grown from the section's id.
   It imports only `sim/`, `core/` and `map/`, to check that the rules stand apart from the page.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
 - `web/tests/`: `node:test` suites for the core, the simulation and the session.

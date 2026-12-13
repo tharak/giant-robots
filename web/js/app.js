@@ -9,6 +9,7 @@ import { KONKR_SECTIONS } from './map/konkr-islands.js';
 import { generate } from './map/mapgen.js';
 import { COLS, ROWS } from './sim/constants.js';
 import { drawPreview } from './game/preview.js';
+import { continent, islandButton } from './game/world-map.js';
 import { LESSONS, lessonIsland, checkLesson } from './game/tutorial.js';
 import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
 import { konkrTextToIsland } from './game/konkr-map.js';
@@ -76,8 +77,6 @@ function menuText() {
 
 /** The sections of the menu, in order: a heading for each and where its maps come from, over its cards. */
 const SECTIONS = [
-  { id: 'tutorial', title: 'Tutorial', from: 'Lessons written for this game (game/tutorial.js).' },
-  { id: 'islands', title: 'Our islands', from: 'Drawn for this game (map/islands.js and map/starter.js).' },
   { id: 'custom', title: 'Your map', from: "The map you imported from Konkr's map editor, kept in this browser." },
   { id: 'random', title: 'Random', from: 'Grown from a seed by the map generator (map/mapgen.js).' },
   // Konkr's expeditions and test maps (map/konkr-islands.js, converted by tools/konkr-islands.mjs).
@@ -85,22 +84,16 @@ const SECTIONS = [
 ];
 
 /**
- * What the menu offers, in the order of SECTIONS: the tutorial, this game's islands, the map
- * imported from Konkr if there is one, a random island, then Konkr's expeditions and test maps. Each is
- * { name, blurb, section, island } or { name, blurb, section, seed }.
+ * What the menu offers, in the order of SECTIONS: the map imported from Konkr if there is one, a
+ * random island, then Konkr's expeditions and test maps. Each is { name, blurb, section, island }
+ * or { name, blurb, section, seed }.
  */
 function menuChoices() {
-  const tutorial = {
-    name: 'Tutorial',
-    blurb: `Learn the rules by playing: ${LESSONS.length} short lessons, from moving a unit to taking a rival's base.`,
-    section: 'tutorial',
-    tutorial: true,
-  };
-  const card = (island) => ({ name: island.name, blurb: island.blurb, section: island.section ?? 'islands', island });
-  const choices = [tutorial, ...ISLANDS.filter((i) => i.source !== 'konkr').map(card)];
+  const card = (island) => ({ name: island.name, blurb: island.blurb, section: island.section, island });
+  const choices = [];
   const custom = loadCustomMap();
   if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you imported from Konkr.', section: 'custom', island: custom, custom: true });
-  choices.push({ name: 'Random island', blurb: `A new island grown from seed ${seed}. Press R for another.`, section: 'random', seed });
+  choices.push({ name: `Seed ${seed}`, blurb: `A random island grown from seed ${seed}. Roll a new seed (or press R) for another.`, section: 'random', seed });
   // Konkr's maps, section by section in the order of SECTIONS.
   for (const sec of KONKR_SECTIONS) choices.push(...ISLANDS.filter((i) => i.section === sec.id).map(card));
   return choices;
@@ -108,7 +101,6 @@ function menuChoices() {
 
 /** The map a choice plays on, for its picture. */
 function choiceMap(choice) {
-  if (choice.tutorial) return islandMap({ id: 'tutorial', rows: LESSONS[LESSONS.length - 1].land });
   if (choice.island) return islandMap(choice.island);
   const map = generate(choice.seed, COLS, ROWS);
   return { tiles: map.tiles.map((t) => ({ ...t, region: 0 })), extras: [] };
@@ -118,48 +110,56 @@ function showMenu() {
   el('menu-text').textContent = menuText();
   const choices = menuChoices();
   picked = Math.min(picked, choices.length - 1);
-  const cards = choices.map((choice, i) => {
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = `island${i === picked ? ' picked' : ''}`;
-    card.setAttribute('role', 'option');
-    card.setAttribute('aria-selected', String(i === picked));
-    const canvas = document.createElement('canvas');
-    const title = document.createElement('h2');
-    title.textContent = choice.name;
-    const blurb = document.createElement('p');
-    blurb.textContent = choice.blurb;
-    card.append(canvas, title, blurb);
-    card.addEventListener('click', () => {
+  const islands = choices.map((choice, i) => {
+    const island = islandButton(choice.name, choice.blurb);
+    island.classList.toggle('picked', i === picked);
+    island.setAttribute('aria-selected', String(i === picked));
+    island.addEventListener('click', () => {
       picked = i;
       startBattle();
     });
-    return card;
+    island.addEventListener('mouseenter', () => showIslandInfo(choice));
+    island.addEventListener('focus', () => showIslandInfo(choice));
+    return island;
   });
-  // Each section: its heading, then a grid of its cards.
+  // The world: one continent per section that has maps, its islands on it.
   el('islands').replaceChildren(
-    ...SECTIONS.filter((sec) => choices.some((c) => c.section === sec.id)).map((sec) => {
-      const section = document.createElement('section');
-      section.className = 'island-section';
-      section.setAttribute('role', 'group');
-      section.setAttribute('aria-label', sec.title);
-      const heading = document.createElement('h2');
-      heading.textContent = sec.title;
-      const from = document.createElement('p');
-      from.className = 'island-source';
-      from.textContent = sec.from;
-      const grid = document.createElement('div');
-      grid.className = 'island-grid';
-      grid.append(...cards.filter((_, i) => choices[i].section === sec.id));
-      section.append(heading, from, grid);
-      return section;
+    ...SECTIONS.filter((sec) => choices.some((c) => c.section === sec.id)).map((sec, index) => {
+      const extras = sec.id === 'random' ? [rollButton()] : [];
+      return continent(sec, islands.filter((_, i) => choices[i].section === sec.id), index, extras);
     }),
   );
-  // The pictures are drawn once the cards have their size.
+  showIslandInfo(choices[picked]);
+  // The pictures are drawn once the islands have their size.
   requestAnimationFrame(() => {
-    cards.forEach((card, i) => drawPreview(card.querySelector('canvas'), choiceMap(choices[i])));
+    islands.forEach((island, i) => drawPreview(island.querySelector('canvas'), choiceMap(choices[i])));
   });
-  cards[picked]?.scrollIntoView({ block: 'nearest' });
+  islands[picked]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/** The bar under the world map: the name and blurb of the island pointed at or picked. */
+function showIslandInfo(choice) {
+  if (!choice) return;
+  el('island-info').textContent = `${choice.name} — ${choice.blurb}`;
+}
+
+/** A new seed for the random island. */
+function rollSeed() {
+  seed = 1 + Math.floor(Math.random() * 1e6);
+}
+
+/** The random continent's button: rolls a new seed and picks its island. */
+function rollButton() {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'roll-seed';
+  button.textContent = '🎲 Roll new seed';
+  button.addEventListener('click', () => {
+    rollSeed();
+    picked = menuChoices().findIndex((c) => c.seed !== undefined);
+    showMenu();
+  });
+  return button;
 }
 
 /** Moves the pick along the cards, without redrawing them: there are a few hundred. */
@@ -171,7 +171,8 @@ function movePick(step) {
   picked = (picked + step + n) % n;
   cards[picked].classList.add('picked');
   cards[picked].setAttribute('aria-selected', 'true');
-  cards[picked].scrollIntoView({ block: 'nearest' });
+  cards[picked].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  showIslandInfo(menuChoices()[picked]);
 }
 
 function overText() {
@@ -190,12 +191,14 @@ function showOver() {
 
 function startBattle() {
   const choice = menuChoices()[picked];
-  if (choice.tutorial) {
-    startLesson(0);
-    return;
-  }
   s = choice.island ? newSession(STARTER_SEED, choice.island) : newSession(choice.seed);
+  showRollInBattle();
   setScreen('battle');
+}
+
+/** The battle's "New seed" button shows only on a random island. */
+function showRollInBattle() {
+  el('new-seed').hidden = !s || s.island !== null || Boolean(s.tutorial);
 }
 
 /** Starts lesson `index` of the tutorial; past the last one, back to the menu. */
@@ -408,7 +411,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (screen === 'menu') {
     if (event.code === 'KeyR') {
-      seed = 1 + Math.floor(Math.random() * 1e6);
+      rollSeed();
       picked = menuChoices().findIndex((c) => c.seed !== undefined);
       showMenu();
     } else if (event.code === 'ArrowRight' || event.code === 'ArrowDown') {
@@ -457,6 +460,14 @@ el('restart').addEventListener('click', () => {
 });
 
 el('to-menu').addEventListener('click', () => setScreen('menu'));
+// On a random island: a new island from a new seed, without going back to the menu.
+el('new-seed').addEventListener('click', () => {
+  if (screen !== 'battle' || s.island !== null) return;
+  rollSeed();
+  picked = menuChoices().findIndex((c) => c.seed !== undefined);
+  s = newSession(seed);
+  setScreen('battle');
+});
 el('lesson-next').addEventListener('click', () => {
   if (s.tutorial) startLesson(s.tutorial.index + 1);
 });

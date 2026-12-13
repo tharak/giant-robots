@@ -17,6 +17,7 @@
         <div id="buttons" class="hud buttons">
           <button id="replay" type="button">Replay</button>
           <button id="restart" type="button">Restart</button>
+          <button id="new-seed" type="button" hidden>New seed</button>
           <button id="to-menu" type="button">Islands</button>
         </div>
         <div id="readouts" class="hud readouts">
@@ -54,7 +55,8 @@
     <section id="menu" class="screen">
       <h1 class="menu-title">Dominion Isles</h1>
       <pre id="menu-text"></pre>
-      <div id="islands" class="islands" role="listbox" aria-label="Islands"></div>
+      <div id="islands" class="world" role="listbox" aria-label="World map of the islands"></div>
+      <p id="island-info" class="island-info" aria-live="polite"></p>
       <p class="menu-keys">Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. <button id="konkr-open" class="link" type="button">Import a Konkr map</button> · <a href="index.html">All pages</a></p>
       <div id="konkr-import" class="konkr-import" hidden>
         <p>Make a map in Konkr's map editor, copy it (the text starts <code>konkrmap.</code>), and paste it here. It shows on this menu as your map.</p>
