@@ -1,0 +1,122 @@
+# Konkr's AI, for comparing with ours
+
+Notes on how Konkr's rival AI is built, written in our own words so we can measure
+`web/js/sim/ai.js` against it. None of Konkr's code is in this repo. To read the
+original, open the local release this repo already imports maps from:
+
+- Release: Konkr 2.38.7 (built 2026-12-08), at
+  `/home/tharak/Documents/git/hexmapGame/_site/releases/2.38.7/`
+- Code: `index-CLUJ_fmL.js`, one minified bundle. Search it for the names below.
+  The byte offsets are where each part starts in that file.
+
+| What | Search for | Byte |
+|---|---|---|
+| Personality presets | `var wo={` | 140775 |
+| Difficulty (normal vs hard) | `function lte(e,t)` | 141140 |
+| Diplomacy, how much it values a hex | `aiPersonality.honorable` | 167766 |
+| The planning passes | `async explore(` | 173761 |
+| The score of a move | `function zs(e)` | 178314 |
+| Penalties for idle gold and units | `unusedGoldPenalty` | 180532 |
+| The kinds of moves (tactics) | `jc={BasicDefense` | 218580 |
+
+The names (traits, tactics, score terms) are Konkr's own. The bundle is minified, so
+how they combine is read from the code and may be slightly off.
+
+## How it plays a turn
+
+1. **Personality.** Each rival has traits from 0 to 1: `combative`, `daring`,
+   `honorable`, `thrifty`, `ambitious`, `attackSkill` and `defenseSkill`. There are
+   presets. `competitive` is the default: everything at 0.5, combative 0.4, both
+   skills 1. `roleplaying` is weaker at attack and defence (0.3) and not ambitious.
+   `maniac` is fully daring and ambitious, with combative at 0.75. `neutral` is
+   neither ambitious nor honorable. Some characters set their own traits; the
+   "Goose" rulers, for example, have almost no skill.
+2. **Passes.** A turn is a few passes. Each pass sets a level of daring and allows
+   only some kinds of move, then keeps running its best plan until none is worth
+   it. The kinds of move:
+   - `ObviousMoves`;
+   - `BasicDefense`, also in a version that protects the town;
+   - `FrontlineDefense`;
+   - `BlockTownAccess`, also in a version that uses pikemen at most;
+   - `Conquest`, also in a version limited to 5 moves (`LimitedConquest`).
+
+   A cautious pass (low daring) defends first and conquers only a little. A bolder
+   pass then conquers more. Planning also tracks how far the region has grown
+   against an expansion target.
+3. **The score of a move.** Roughly: what it conquers, plus bonuses for joining its
+   regions, for the moves it opens up, for reducing threats and for killing pests.
+   That sum is multiplied by the economy's health, by a penalty for vulnerability
+   and by how well the move fits the pass's focus. It is divided by the strength
+   the move spends, and a penalty for diplomacy is added. Gold and units left idle
+   at the end of the turn count against it, weighted by `thrifty`.
+4. **Diplomacy.** It keeps track of hostility, rivalry, dominance and "credit"
+   between factions, and of what happened on each hex. An `honorable` rival avoids
+   attacking factions that are not hostile to it, so it picks its target rather
+   than attacking whoever is nearest.
+5. **Difficulty.** There are two levels, `normal` and `hard`. On `normal` its rivalry
+   with the human player is halved and the player's dominance is capped, so the AI
+   is less focused on you.
+
+## Konkr's test maps
+
+Konkr ships 38 maps for testing its AI (`assets/test-maps.json`). Each map's name
+says what the AI should do. We already import them: they are the "Konkr test maps"
+section of the game's menu (`web/js/map/konkr-islands.js`). They are the benchmark
+for our AI: play each one and check that our rival does what the name says.
+
+| Map | What the AI should do |
+|---|---|
+| early-game | Early game |
+| expansion | Expansion |
+| rational-defense-1 | Green should not leave its town undefended |
+| bandits-1 | Gray should defend in a way that gets rid of bandits |
+| rational-defense-2 | Red should NOT defend with knight |
+| rational-defense-3 | Red should defend with knight and take out bandits |
+| rational-defense-4 | Red on the right should defend the front with pikeman |
+| desperate-defense-1 | Red should build a knight to defend against the obvious attack, then keep defending |
+| optimistic-expansion-1 | Yellow should expand instead of holding back and expecting an attack |
+| late-game-allies-1 | Late game with alliances |
+| late-game-containment-1 | Red should not be complacent |
+| desperate-defense-2 | Red in top left should keep defending with their pikeman |
+| 2v2 | 2v2 |
+| 1v1-ally | Rival should put up a fight in a 1v1 endgame even though they are friendly |
+| trust-ally | Brown should trust the ally and NOT defend his town with a knight |
+| do-something | The smaller factions should not hang back passively |
+| do-something-2 | Better to get a knight and go into negative gold than wait in a gridlock |
+| hold-on | Brown should not attack an ally, even with no other offensive choice |
+| rational-defense-5 | Red should not bunch its units in a way that allows an easy cut |
+| take-bandit-camp | Red should take the bandit camp on the left |
+| agressive-opening | Red should not be afraid to use gold to expand |
+| support-ally | Tan should not attack an ally |
+| rational-defense-6 | Red should not leave itself open to a cut |
+| late-game-battle | Red should make a reasonable attack |
+| go-for-the-kill | Red should find the killing move, even if it is bad economically |
+| do-something-3 | Red on the left should not shy away from expanding |
+| build-tower | Red should build a tower here |
+| dont-overcommit | Black should not overcommit with their pikeman |
+| desperate-offense | Rivals should try to do something |
+| rational-defense-7 | Tan should defend with a pikeman, NOT a knight |
+| expand-under-threat | Brown should defend the town with a knight, but otherwise expand aggressively |
+| frontline-defense | Black should not fall too far back while defending |
+| dont-be-shy | Red should expand, not just defend |
+| desperate-offense-2 | Yellow should do something with his knight |
+| keep-up | Red must not play too defensively |
+| measured-expansion | Brown should expand while securing their units |
+| measured-expansion-2 | Red should not overextend |
+| transitions-retreat | Tests several retreats in a row |
+
+## Ours, today
+
+`web/js/sim/ai.js` (see "Rival AI" in RULES.md) is greedy and plays one step at a time:
+
+| | Konkr | Ours |
+|---|---|---|
+| Personality | Seven traits, presets, characters | None |
+| Planning | Passes from cautious to bold, by kind of move | Buy, then take the best hex next to the province |
+| Defence | Basic, frontline, blocking the town | None |
+| Moves inside its own land | Yes | Never; no merges |
+| Score of a move | Gain, joins, follow-up moves, threats, economy, risk, strength spent | Base 30, pest 20, rival 10, neutral 5 |
+| Idle gold and units | Penalised | Not considered |
+| Choice of target | Diplomacy: hostility, rivalry, honour | Nearest hex that scores best |
+| Difficulty | normal, hard | One level |
+| Our coin rule (collect by range) | Not applicable: every tile pays | Not considered yet; buying still counts tiles, not collected income |
