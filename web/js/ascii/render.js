@@ -3,7 +3,7 @@
 // hex width it is given. Hooks, if given, are called with the hex under the pointer.
 
 import { STAT, EMOJI_LEGEND } from './view.js';
-import { SPRITES, spriteElement } from './atlas.js';
+import { spriteElement } from './sprites.js';
 import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
@@ -105,22 +105,10 @@ export function hexElement(c, W) {
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
-  // The atlas sprites are drawn at twice the single images' resolution: a villager is about 38px tall.
-  const sprite = c.sprite ? spriteElement(c.sprite, (W * 0.42) / 38) : null;
-  if (sprite) {
-    face.append(sprite);
-  } else if (c.image) {
-    // The unit's pixel art, scaled up whole so its pixels stay sharp.
-    const img = document.createElement('img');
-    img.className = 'unit-art';
-    img.src = c.image;
-    img.alt = c.emoji;
-    img.draggable = false;
-    img.style.height = `${W * 0.42}px`;
-    face.append(img);
-  } else {
-    face.textContent = c.emoji;
-  }
+  // The unit's sprite, else its single image, else its emoji. The sprites are drawn at twice
+  // the single images' resolution: a villager is about 38px tall.
+  const single = () => (c.image ? artImage(c.image, c.emoji, W * 0.42) : document.createTextNode(c.emoji));
+  face.append(c.sprite ? spriteElement(c.sprite, (W * 0.42) / 38, { maxHeight: W * 0.85, fallback: single }) : single());
   // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
   // acted is dimmed. The selection marks are the rings, and the reach: a hex outline at 80% of
   // each hex the player's units can take, under the emoji, so the tile keeps its colour.
@@ -146,6 +134,17 @@ export function hexElement(c, W) {
   if (c.lifted) face.classList.add('lifted');
   hex.append(face);
   return hex;
+}
+
+/** A single picture of a unit, `height` px tall, scaled up whole so its pixels stay sharp. */
+function artImage(src, alt, height) {
+  const img = document.createElement('img');
+  img.className = 'unit-art';
+  img.src = src;
+  img.alt = alt;
+  img.draggable = false;
+  img.style.height = `${height}px`;
+  return img;
 }
 
 /**
@@ -209,17 +208,9 @@ export function renderEmojiLegend(root) {
     if (swatch !== undefined) {
       mark.classList.add('legend-swatch');
       mark.style.background = css(swatch);
-    } else if (sprite && SPRITES.has(sprite)) {
-      mark.append(spriteElement(sprite, 18 / SPRITES.get(sprite).h));
-    } else if (image) {
-      const img = document.createElement('img');
-      img.className = 'unit-art';
-      img.src = image;
-      img.alt = emoji;
-      img.style.height = '18px';
-      mark.append(img);
     } else {
-      mark.textContent = emoji;
+      const single = () => (image ? artImage(image, emoji, 18) : document.createTextNode(emoji));
+      mark.append(sprite ? spriteElement(sprite, 18 / 38, { maxHeight: 18, fallback: single }) : single());
     }
     const text = document.createElement('span');
     text.textContent = label;

@@ -48,7 +48,6 @@
 .hex > .face.lifted { color: transparent; text-shadow: 0 0 0 rgba(0, 0, 0, .35); }
 /* A unit's pixel art: scaled without smoothing, and given the same held and lifted looks as an emoji. */
 .unit-art { display: block; width: auto; image-rendering: pixelated; pointer-events: none; user-select: none; }
-.unit-art.sprite { background-repeat: no-repeat; }
 .legend-emoji > .unit-art { margin: 0 auto; }
 .hex > .face.held > .unit-art { filter: drop-shadow(0 0 4px #fff); }
 .hex > .face.lifted > .unit-art { filter: brightness(0); opacity: .35; }
