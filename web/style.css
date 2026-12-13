@@ -221,8 +221,6 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
     repeating-radial-gradient(circle at 50% 50%, transparent 0 22px, rgba(255, 255, 255, .025) 22px 24px),
     #1c3557;
 }
-.menu-title { margin: 0 0 8px; font: 600 26px ui-monospace, monospace; color: var(--highlight); letter-spacing: .04em; text-shadow: 0 2px 0 var(--ink); }
-#menu #menu-text { font-size: 14px; line-height: 1.5; color: var(--pale); margin: 0 0 16px; }
 .world { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 36px 48px; padding: 12px 0; }
 .continent { position: relative; flex: none; --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .continent-head { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; align-items: center; gap: 10px; }

@@ -67,14 +67,6 @@ function setScreen(next) {
   if (s) s.dirty = true;
 }
 
-function menuText() {
-  return (
-    'Take every rival base. You lose if you lose all of yours.\n' +
-    'Each turn every province earns a coin per tile and pays its units; units that cannot be paid rebel.\n' +
-    'Each unit has an attack and a defence, and two equal units merge into the next step up.'
-  );
-}
-
 /** The sections of the menu, in order: a heading for each and where its maps come from, over its cards. */
 const SECTIONS = [
   { id: 'custom', title: 'Your map', from: "The map you imported from Konkr's map editor, kept in this browser." },
@@ -107,7 +99,6 @@ function choiceMap(choice) {
 }
 
 function showMenu() {
-  el('menu-text').textContent = menuText();
   const choices = menuChoices();
   picked = Math.min(picked, choices.length - 1);
   const islands = choices.map((choice, i) => {
