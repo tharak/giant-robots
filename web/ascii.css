@@ -24,7 +24,9 @@
 .piece { position: absolute; transform: translate(-50%, -100%); line-height: 1; pointer-events: auto; display: block; }
 .piece > .unit-art { pointer-events: none; }
 /* A 3D render: its foot is 20% up from the bottom of the image (tools/render_units_3d.py), and it is smoothed, not pixelated. */
-.piece.piece-3d { transform: translate(-50%, -80%); }
+.piece.piece-3d { transform: translate(-50%, -80%); pointer-events: none; }
+/* What takes the pointer on a 3D piece: the unit's body, about a hex wide and from its foot up. */
+.piece-3d > .piece-hit { position: absolute; left: 22%; width: 56%; bottom: 20%; height: 40%; pointer-events: auto; }
 .piece-3d > .unit-art, .legend-emoji > .unit-art[alt^="3d/"] { image-rendering: auto; }
 .piece.acted { filter: brightness(.6); }
 .piece.held { text-shadow: 0 0 6px #fff; }

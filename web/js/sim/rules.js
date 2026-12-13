@@ -2,7 +2,7 @@
 // province, merges with an equal unit it lands on, or conquers a tile next to its
 // province. Conquest needs a unit stronger than everything protecting the tile.
 
-import { compareHex, distance, sameHex, within, key, neighbors } from '../core/hex.js';
+import { compareHex, distance, sameHex, within, key, neighbors, toPixel } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS, ZOMBIES } from './constants.js';
 import { priceOf, unitComponents, UnitType, TIERS, ALL_TIERS, ATTACK_TYPES } from './tier.js';
@@ -259,8 +259,16 @@ function setPosition(world, unit, to) {
 // The only ways to change a unit's place, tier, side or existence: each lets the unit mark its
 // fence again (fence.js).
 
-/** Moves unit `id` to `h`. */
+/**
+ * Moves unit `id` to `h`. It turns to face the way it went: its Heading is the move's direction in
+ * degrees from east towards north, on the board as drawn (only the view uses it).
+ */
 export function placeUnit(world, id, h) {
+  const from = toPixel(world.get(id, 'HexPos').hex, 1);
+  const to = toPixel(h, 1);
+  if (from.x !== to.x || from.y !== to.y) {
+    world.insert(id, 'Heading', { degrees: (Math.atan2(from.y - to.y, to.x - from.x) * 180) / Math.PI });
+  }
   world.get(id, 'HexPos').hex = h;
   markFence(world, id);
 }

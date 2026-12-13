@@ -10,6 +10,9 @@ Every image has the same frame and scale: FRAME hex widths wide, the unit's foot
 origin) on the middle of the row FOOT_PX above the bottom, so the game places them all alike and
 units keep their sizes against each other. One hex is 1 world unit wide.
 
+The rocket units (SHIPS) fly level instead, one image per heading: ships/<name>-<k>.png faces
+k * 30 degrees from east towards north, k from 0 to 11.
+
 Each unit's icon for the legend, cropped to the unit, goes in web/assets/sprites/3d/icons/.
 
 The terrain's pieces (asteroids and broken ships on mountains, dark holes on water) go in
@@ -433,6 +436,49 @@ def m_present():
     return crate(mat('#1fa38a', 0.5), mat('#f6f07a', 0.6))
 
 
+# ---------------------------------------------------------------- Ships in flight
+# The rockets fly level, hovering over their tile, nose forward. Each is rendered facing
+# HEADINGS directions round the upright, 30 degrees apart, counted from east (screen right)
+# towards north (into the screen): ships/<name>-<k>.png faces k * 30 degrees. The game shows the
+# one nearest the way the unit last moved.
+
+HEADINGS = 12
+HOVER = 0.2  # how high a ship flies over its tile
+
+
+def rot_y(a):
+    ca, sa = math.cos(a), math.sin(a)
+    return np.array([[ca, 0, sa], [0, 1, 0], [-sa, 0, ca]])
+
+
+def rot_z(a):
+    ca, sa = math.cos(a), math.sin(a)
+    return np.array([[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]])
+
+
+def flying(parts, heading):
+    """The upright rocket `parts` laid level, its window on top, nose towards `heading` (radians
+    from east towards north), its middle hovering HOVER over the foot."""
+    # Its length: from the engines to the tip of the nose, as the model is built.
+    pts = np.array([[0, y, 0] for y in np.linspace(-0.2, 1.4, 400)])
+    inside = np.min(np.stack([f(pts) for f, _ in parts]), axis=0) < 0.004
+    ys = pts[inside, 1]
+    mid = (ys.min() + ys.max()) / 2 if ys.size else 0.3
+    # The window (at +z) turned to -x, which laying the rocket down (+y to +x) sends to the top;
+    # then the nose turned to the heading. North is -z.
+    m = rot_y(heading) @ rot_z(-math.pi / 2) @ rot_y(-math.pi / 2)
+    inv = m.T
+    c = np.array([0, HOVER + 0.12, 0])
+
+    def pose(f):
+        return lambda p: f((p - c) @ inv.T + [0, mid, 0])
+
+    return [(pose(f), material) for f, material in parts]
+
+
+SHIPS = ['villager', 'pikeman', 'knight', 'hero', 'bandit', 'unique-hero', 'dread-knight']
+
+
 # ---------------------------------------------------------------- Terrain pieces
 # What stands on the map's impassable hexes: asteroids and broken ships on mountains, dark holes
 # in the open dark (water). Saved under terrain/.
@@ -676,21 +722,34 @@ def footprint(img):
     return max(0.12, (cols[-1] - cols[0]) * FRAME / W_PX / 2 * 1.15)
 
 
+def save(img, name, icon=None):
+    out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
+    (OUT / name).parent.mkdir(parents=True, exist_ok=True)
+    out.save(OUT / f'{name}.png', optimize=True)
+    if icon:
+        # The legend's icon: the same image cropped to the unit and its shadow.
+        (OUT / 'icons' / icon).parent.mkdir(parents=True, exist_ok=True)
+        out.crop(out.getbbox()).save(OUT / 'icons' / f'{icon}.png', optimize=True)
+    print('wrote', OUT / f'{name}.png')
+
+
 def main(names):
     OUT.mkdir(parents=True, exist_ok=True)
     every = {**MODELS, **{f'terrain/{k}': v for k, v in TERRAIN_MODELS.items()}}
     for name in names or every:
-        (OUT / name).parent.mkdir(parents=True, exist_ok=True)
+        if name in SHIPS:
+            # A ship: one image per heading, its shadow on the ground under it.
+            for k in range(HEADINGS):
+                img = render(flying(every[name](), k * 2 * math.pi / HEADINGS))
+                img = over(img, contact_shadow(0.2))
+                # The legend shows it heading towards the bottom right.
+                save(img, f'ships/{name}-{k}', icon=name if k == HEADINGS - 1 else None)
+            continue
         img = render(every[name]())
         # A dark hole floats: no shadow under it.
         if not name.endswith('dark-hole'):
             img = over(img, contact_shadow(footprint(img)))
-        out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
-        out.save(OUT / f'{name}.png', optimize=True)
-        # The legend's icon: the same image cropped to the unit and its shadow.
-        (OUT / 'icons' / name).parent.mkdir(parents=True, exist_ok=True)
-        out.crop(out.getbbox()).save(OUT / 'icons' / f'{name}.png', optimize=True)
-        print('wrote', OUT / f'{name}.png')
+        save(img, name, icon=name)
 
 
 if __name__ == '__main__':

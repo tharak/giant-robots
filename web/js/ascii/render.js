@@ -287,8 +287,15 @@ export function pieceElement(c, W) {
   const emoji = () => document.createTextNode(c.emoji);
   if (c.sprite?.startsWith('3d/')) {
     // A 3D render: FRAME_3D hex widths wide, its foot FOOT_3D of the way up from the bottom.
+    // Its frame is wider than a hex and mostly clear, so only a box over the unit's body takes the
+    // pointer; scenery takes none, so a click on it goes to the hex under it.
     piece.classList.add('piece-3d');
     piece.append(spriteElement(c.sprite, 1, { width: W * FRAME_3D, fallback: emoji }));
+    if (!scenery) {
+      const hit = document.createElement('span');
+      hit.className = 'piece-hit';
+      piece.append(hit);
+    }
   } else {
     piece.append(c.sprite ? spriteElement(c.sprite, (W * 0.55) / 38, { maxHeight: W * 1.1, fallback: emoji }) : emoji());
   }

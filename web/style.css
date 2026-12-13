@@ -229,7 +229,8 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .roll-seed:hover { background: var(--slate); }
 /* Every hex of a continent: 92 by 106 px, pointy top. The coast is plain land. */
 .coast, .island { position: absolute; width: 92px; height: 106px; clip-path: var(--hex); }
-.coast { background: var(--land); filter: brightness(.85); }
+/* The coast is scenery: it never takes a click from the islands it overlaps at their corners. */
+.coast { background: var(--land); filter: brightness(.85); pointer-events: none; }
 /* An island: its rim (the land colour, lit when picked), its picture inside, its name over the bottom. */
 .island { padding: 0; border: 0; background: color-mix(in srgb, var(--land) 70%, #e8d6a0); cursor: pointer; color: inherit; font: inherit; }
 .island canvas { position: absolute; left: 4px; top: 4px; width: 84px; height: 98px; display: block; clip-path: var(--hex); }

@@ -5,7 +5,7 @@
 // app draws the hexes (ascii/render.js).
 
 import { snapshot, defenceMap } from '../sim/rules.js';
-import { toOffset } from '../core/hex.js';
+import { toOffset, toPixel } from '../core/hex.js';
 import { FACTIONS } from '../sim/constants.js';
 import { fences } from '../sim/territory.js';
 import { selectionMarks, heldPreview } from '../game/session.js';
@@ -44,6 +44,24 @@ const UNIT = {
 };
 
 /** The sprite of each kind of unit that has one (web/assets/sprites); a unit without one shows its emoji. */
+/**
+ * The units that are ships: they fly level, rendered facing SHIP_HEADINGS ways, 360/SHIP_HEADINGS
+ * degrees apart from east towards north (3d/ships/<name>-<k>).
+ */
+const SHIPS = new Set(['villager', 'pikeman', 'knight', 'hero', 'bandit', 'unique-hero', 'dread-knight']);
+const SHIP_HEADINGS = 12;
+/** A ship that has not moved yet faces the bottom right, as in the legend. */
+const SHIP_START = SHIP_HEADINGS - 1;
+
+/** The sprite of the unit drawn as `sprite`, turned to `heading` degrees when it is a ship. */
+export function shipSprite(sprite, heading) {
+  const name = sprite?.startsWith('3d/') ? sprite.slice(3) : null;
+  if (!SHIPS.has(name)) return sprite ?? null;
+  const step = 360 / SHIP_HEADINGS;
+  const k = heading === null ? SHIP_START : (((Math.round(heading / step)) % SHIP_HEADINGS) + SHIP_HEADINGS) % SHIP_HEADINGS;
+  return `3d/ships/${name}-${k}`;
+}
+
 // The units' 3D renders (tools/render_units_3d.py), one frame and scale for all: see render.js.
 export const UNIT_SPRITE = {
   [UnitType.BASE]: '3d/town-1',
@@ -133,7 +151,8 @@ export function emojiHexes(s, faction = null) {
         ? String(u.coins)
         : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
-    put(u.hex, { emoji, sprite: UNIT_SPRITE[u.tier] ?? null, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted });
+    const heading = world.has(u.entity, 'Heading') ? world.get(u.entity, 'Heading').degrees : null;
+    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted });
   }
   fences(world).forEach(({ hexes }, i) => {
     for (const h of hexes) {
@@ -154,7 +173,11 @@ export function emojiHexes(s, faction = null) {
   const preview = faction === null ? heldPreview(s) : null;
   if (preview && cells.has(`${preview.at.q},${preview.at.r}`)) {
     if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
-    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: UNIT_SPRITE[preview.tier] ?? null, attack: attackOf(preview.tier), held: true });
+    // It faces from where it was picked up towards the hovered hex.
+    const a = preview.from ? toPixel(preview.from, 1) : null;
+    const b = toPixel(preview.at, 1);
+    const heading = a && (a.x !== b.x || a.y !== b.y) ? (Math.atan2(a.y - b.y, b.x - a.x) * 180) / Math.PI : null;
+    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading), attack: attackOf(preview.tier), held: true });
   }
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {
