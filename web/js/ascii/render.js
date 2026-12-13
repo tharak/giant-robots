@@ -104,7 +104,18 @@ export function hexElement(c, W) {
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
-  face.textContent = c.emoji;
+  if (c.image) {
+    // The unit's pixel art, scaled up whole so its pixels stay sharp.
+    const img = document.createElement('img');
+    img.className = 'unit-art';
+    img.src = c.image;
+    img.alt = c.emoji;
+    img.draggable = false;
+    img.style.height = `${W * 0.42}px`;
+    face.append(img);
+  } else {
+    face.textContent = c.emoji;
+  }
   // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
   // acted is dimmed. The selection marks are the rings, and the reach: a hex outline at 80% of
   // each hex the player's units can take, under the emoji, so the tile keeps its colour.
@@ -185,7 +196,7 @@ function statIcons(c, W, H) {
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, swatch, label } of EMOJI_LEGEND) {
+  for (const { emoji, image, swatch, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
@@ -193,6 +204,13 @@ export function renderEmojiLegend(root) {
     if (swatch !== undefined) {
       mark.classList.add('legend-swatch');
       mark.style.background = css(swatch);
+    } else if (image) {
+      const img = document.createElement('img');
+      img.className = 'unit-art';
+      img.src = image;
+      img.alt = emoji;
+      img.style.height = '18px';
+      mark.append(img);
     } else {
       mark.textContent = emoji;
     }

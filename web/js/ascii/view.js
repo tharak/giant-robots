@@ -43,6 +43,20 @@ const UNIT = {
   [UnitType.REFUGE]: '⛰️',
 };
 
+/** The picture of each kind of unit that has one, drawn in place of its emoji. */
+const ART = (name) => new URL(`../../assets/units/${name}.png`, import.meta.url).href;
+export const UNIT_IMAGE = {
+  [UnitType.BASE]: ART('town'),
+  [UnitType.VILLAGER]: ART('villager'),
+  [UnitType.PIKEMAN]: ART('pikeman'),
+  [UnitType.KNIGHT]: ART('knight'),
+  [UnitType.HERO]: ART('hero'),
+  [UnitType.TOWER]: ART('castle'),
+  [UnitType.REBEL]: ART('bandit'),
+  [UnitType.REBEL_BASE]: ART('bandit-camp'),
+  [UnitType.UNIQUE_HERO]: ART('unique-hero'),
+};
+
 /** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */
 export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' };
 
@@ -56,15 +70,15 @@ export const EMOJI_LEGEND = [
   { swatch: c.FENCE, label: 'Fence: the line around the hexes a tower, base or rebel base defends. Other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
-  { emoji: UNIT[UnitType.BASE], label: 'Base' },
-  { emoji: UNIT[UnitType.VILLAGER], label: 'Villager' },
-  { emoji: UNIT[UnitType.PIKEMAN], label: 'Pikeman' },
-  { emoji: UNIT[UnitType.KNIGHT], label: 'Knight' },
-  { emoji: UNIT[UnitType.HERO], label: 'Hero' },
-  { emoji: UNIT[UnitType.TOWER], label: 'Tower' },
-  { emoji: UNIT[UnitType.ARCHER], label: 'Archer' },
-  { emoji: UNIT[UnitType.REBEL], label: 'Rebel' },
-  { emoji: UNIT[UnitType.REBEL_BASE], label: 'Rebel base' },
+  { emoji: UNIT[UnitType.BASE], image: UNIT_IMAGE[UnitType.BASE], label: 'Base' },
+  { emoji: UNIT[UnitType.VILLAGER], image: UNIT_IMAGE[UnitType.VILLAGER], label: 'Villager' },
+  { emoji: UNIT[UnitType.PIKEMAN], image: UNIT_IMAGE[UnitType.PIKEMAN], label: 'Pikeman' },
+  { emoji: UNIT[UnitType.KNIGHT], image: UNIT_IMAGE[UnitType.KNIGHT], label: 'Knight' },
+  { emoji: UNIT[UnitType.HERO], image: UNIT_IMAGE[UnitType.HERO], label: 'Hero' },
+  { emoji: UNIT[UnitType.TOWER], image: UNIT_IMAGE[UnitType.TOWER], label: 'Tower' },
+  { emoji: UNIT[UnitType.ARCHER], image: UNIT_IMAGE[UnitType.ARCHER], label: 'Archer' },
+  { emoji: UNIT[UnitType.REBEL], image: UNIT_IMAGE[UnitType.REBEL], label: 'Rebel' },
+  { emoji: UNIT[UnitType.REBEL_BASE], image: UNIT_IMAGE[UnitType.REBEL_BASE], label: 'Rebel base' },
   { swatch: c.WATER, label: 'Water: 🌊 on blue' },
   { swatch: c.MOUNTAIN, label: 'Mountain: 🏔️ on brown' },
   { emoji: '', label: 'Land: no emoji' },
@@ -77,12 +91,13 @@ const UNKNOWN = '❓';
 
 /**
  * The hex map of the session `s`: every side's units, or only `faction`'s when it is given. Each
- * cell is { h, col, row, odd, emoji, attack, defense, label, owner, rebel, acted, mark }: `h` is
+ * cell is { h, col, row, odd, emoji, image, attack, defense, label, owner, rebel, acted, mark }: `h` is
  * its hex, `col` and `row` count from the top left of the map, and `odd` says the row is shifted
  * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
  * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `held` marks the hex the
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from. `fences` lists the
  * indexes of the fences (territory.fences) the tile is in: a tile can be in one fence per side.
+ * `image` is the URL of the unit's picture, drawn in place of the emoji, or null.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -96,7 +111,7 @@ export function emojiHexes(s, faction = null) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
     const terrain = world.get(id, 'TileTerrain').terrain;
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [] });
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, image: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [] });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
@@ -106,7 +121,7 @@ export function emojiHexes(s, faction = null) {
         ? String(u.coins)
         : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
-    put(u.hex, { emoji, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted });
+    put(u.hex, { emoji, image: UNIT_IMAGE[u.tier] ?? null, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted });
   }
   fences(world).forEach(({ hexes }, i) => {
     for (const h of hexes) {
@@ -127,7 +142,7 @@ export function emojiHexes(s, faction = null) {
   const preview = faction === null ? heldPreview(s) : null;
   if (preview && cells.has(`${preview.at.q},${preview.at.r}`)) {
     if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
-    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, attack: attackOf(preview.tier), held: true });
+    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, image: UNIT_IMAGE[preview.tier] ?? null, attack: attackOf(preview.tier), held: true });
   }
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {
