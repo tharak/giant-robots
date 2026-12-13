@@ -247,7 +247,7 @@ function fitView() {
 }
 
 /**
- * Keeps a zoom between the closest view (1.67x, or closer when a small map, such as a tutorial
+ * Keeps a zoom between the closest view (5x, or closer when a small map, such as a tutorial
  * lesson's, fits the screen closer) and the furthest out (0.75x).
  */
 function clampZoom(scale) {

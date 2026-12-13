@@ -13,6 +13,7 @@ export const START_ZOOM = 1.5;
 export const BASE_VIEW_SCALE = 1.0;
 /** Scale at the start: the base scale at the starting zoom. */
 export const DEFAULT_VIEW_SCALE = BASE_VIEW_SCALE / START_ZOOM;
-export const MIN_VIEW_SCALE = 0.6;
+/** The closest the view goes: 5x. */
+export const MIN_VIEW_SCALE = BASE_VIEW_SCALE / 5;
 /** The furthest out the view goes: 0.75x. */
 export const MAX_VIEW_SCALE = BASE_VIEW_SCALE / 0.75;
