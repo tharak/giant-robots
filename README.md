@@ -105,10 +105,11 @@ politics, swamps and the campaign are not in this version yet.
   shapes, lit from the board's angle). All share one frame (1.4 hexes wide, the foot 64 px up
   from the bottom of 320), so they keep their sizes; `3d/icons/` holds the legend's crops. The rocket units are ships flying level, rendered in 12
   headings (`3d/ships/<name>-<k>`, k × 30° from east towards north); each faces the way it last
-  moved: its `Heading`, the vector from the hex it started on to the hex it ended on
+  moved, its hull painted its faction's colour (a mask, `<ship>-paint.png`, multiplied in): its `Heading`, the vector from the hex it started on to the hex it ended on
   (`headingBetween`, set by `placeUnit` and by a merge). The board is open neon outlines over a
   starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a radar sweep (`radarElement` in `render.js`). Each stretch of
-  water or mountains is scenery as a whole (`sceneryPieces`): from its deepest hex out, pieces as
+  water or mountains is scenery as a whole, drawn flat on its hexes from above
+  (`3d/terrain2d/`, `sceneryPieces`): from its deepest hex out, pieces as
   big as fit, so open space holds quasars and big asteroids or a broken mothership, and narrow
   straits small dark holes and asteroids. Every page shares the look through `web/theme.css`. Water and mountains run together like provinces, outlined
   where the terrain changes: mountains hold 3D asteroids and broken ships, and some water hexes a

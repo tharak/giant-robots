@@ -55,7 +55,10 @@ const SHIP_HEADINGS = 12;
 const SHIP_START = SHIP_HEADINGS - 1;
 
 // Every ship's every heading, loaded at the start: a held ship turns as the pointer moves.
-preloadSprites([...SHIPS].flatMap((name) => Array.from({ length: SHIP_HEADINGS }, (_, k) => `3d/ships/${name}-${k}`)));
+preloadSprites([...SHIPS].flatMap((name) => Array.from({ length: SHIP_HEADINGS }, (_, k) => [`3d/ships/${name}-${k}`, ...(name === 'bandit' ? [] : [`3d/ships/${name}-${k}-paint`])]).flat()));
+
+/** Whether `sprite` is a ship a faction flies, painted its colour through `<sprite>-paint` (the rebels' is not). */
+export const isPaintedShip = (sprite) => Boolean(sprite?.startsWith('3d/ships/')) && !sprite.startsWith('3d/ships/bandit-');
 
 /** The sprite of the unit drawn as `sprite`, turned to `heading` degrees when it is a ship. */
 export function shipSprite(sprite, heading) {
@@ -112,9 +115,9 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT[UnitType.REBEL], sprite: UNIT_SPRITE[UnitType.REBEL], label: 'Rebel' },
   { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
   { swatch: c.SPACE, open: true, label: 'Water: open space between islands, no outline; no unit enters' },
-  { emoji: TERRAIN_EMOJI[TERRAIN.WATER], sprite: '3d/terrain/dark-hole', label: 'A dark hole, on some water hexes' },
+  { emoji: TERRAIN_EMOJI[TERRAIN.WATER], sprite: '3d/terrain2d/quasar', label: 'Open space: dark holes, and quasars where it is wide' },
   { swatch: c.MOUNTAIN_LINE, label: 'Mountain: an asteroid field, outlined in silver; no unit enters' },
-  { emoji: TERRAIN_EMOJI[TERRAIN.MOUNTAIN], sprite: '3d/terrain/asteroid-1', label: 'An asteroid, or a broken ship, on each mountain hex' },
+  { emoji: TERRAIN_EMOJI[TERRAIN.MOUNTAIN], sprite: '3d/terrain2d/asteroid-big', label: 'Asteroids and wrecks, bigger where the field is wide' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
   { emoji: STAT.attack, label: 'Attack: one dagger for each point' },
   { emoji: STAT.defense, label: 'Defence: one shield for each point' },
@@ -156,7 +159,7 @@ export function emojiHexes(s, faction = null) {
         : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const heading = world.has(u.entity, 'Heading') ? world.get(u.entity, 'Heading').degrees : null;
-    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted });
+    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted });
   }
   fences(world).forEach(({ hexes }, i) => {
     for (const h of hexes) {
@@ -179,7 +182,7 @@ export function emojiHexes(s, faction = null) {
     if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
     // It faces from where it was picked up towards the hovered hex.
     const heading = preview.from ? headingBetween(preview.from, preview.at) : null;
-    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading), attack: attackOf(preview.tier), held: true });
+    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading), side: s.world.resource('Turn').side, attack: attackOf(preview.tier), held: true });
   }
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {

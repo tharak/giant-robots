@@ -18,6 +18,9 @@ Each unit's icon for the legend, cropped to the unit, goes in web/assets/sprites
 The terrain's pieces (asteroids and broken ships on mountains, dark holes on water) go in
 web/assets/sprites/3d/terrain/, named like terrain/asteroid-1.
 
+The same terrain seen from straight above, flat for the board to lay on its hexes, goes in
+web/assets/sprites/3d/terrain2d/ (names like terrain2d/quasar).
+
 Run: python3 tools/render_units_3d.py [name ...]   (no names: every unit and terrain piece)
 """
 
@@ -208,6 +211,15 @@ def mat(hex_, shine=0.3, glow=0.0):
     return (np.array([(v >> 16) & 255, (v >> 8) & 255, v & 255], float) / 255.0, shine, glow)
 
 
+def painted(m):
+    """The material `m`, marked as paint: on a faction's ship it is drawn light grey and its
+    coverage saved as a mask, so the game can lay the faction's colour over it."""
+    return (*m[:3], True)
+
+
+# The light grey paint is drawn in, for the faction's colour to multiply.
+PAINT_BASE = np.array([0.93, 0.93, 0.95])
+
 HULL = mat('#c9d3d6', 0.6)
 HULL_DARK = mat('#8d99a3', 0.5)
 STEEL = mat('#5d6773', 0.5)
@@ -225,8 +237,10 @@ GLOW_G = mat('#9bff6a', 0.2, 1.0)
 
 def rocket(r, h, body=HULL, nose=None, window=GLASS, fins=None, fin_n=3, fin_size=1.0, engines=1,
            antenna=False, stripe=None, side_boosters=None):
-    """An upright rocket standing on its fins: body radius r, body height h."""
+    """An upright rocket standing on its fins: body radius r, body height h. Its hull and side
+    boosters are paint (painted()): a faction's ship shows its colour there."""
     nose = nose or body
+    body = painted(body)
     y0 = 0.07 * fin_size + 0.02
     parts = [
         (cylinder((0, y0 + h / 2, 0), r, h / 2), body),
@@ -477,6 +491,8 @@ def flying(parts, heading):
 
 
 SHIPS = ['villager', 'pikeman', 'knight', 'hero', 'bandit', 'unique-hero', 'dread-knight']
+# The ships a faction flies, painted its colour; the rebels' (bandit) keep their own.
+PAINTED = [n for n in SHIPS if n != 'bandit']
 
 
 # ---------------------------------------------------------------- Terrain pieces
@@ -686,7 +702,11 @@ def scene(parts):
     return dist, which
 
 
-def render(parts):
+def render(parts, paint=False):
+    """The image of `parts`, RGBA. With `paint`, the paint materials are drawn light grey, and it
+    returns (image, mask): the mask is how much of each pixel is paint, 0 to 1."""
+    if paint:
+        parts = [(f, (PAINT_BASE, m[1], m[2], True) if len(m) > 3 and m[3] else m) for f, m in parts]
     dist, which = scene(parts)
     w, h = W_PX * SS, H_PX * SS
     px = FRAME / w  # world units per (supersampled) pixel
@@ -754,12 +774,18 @@ def render(parts):
     colour = lit * (1 - glow[:, None]) + (base * (0.75 + 0.35 * lam[:, None]) + 0.15) * glow[:, None]
     rgb[idx] = np.clip(colour, 0, 1)
     alpha[idx] = 1
+    is_paint = np.array([len(parts[i][1]) > 3 and bool(parts[i][1][3]) for i in range(len(parts))])[mats]
+    paint_px = np.zeros(n)
+    paint_px[idx] = is_paint
 
     img = np.concatenate([rgb, alpha[:, None]], axis=1).reshape(h, w, 4)
     # Down to the output size: average the supersamples, colour weighted by coverage.
     img = img.reshape(H_PX, SS, W_PX, SS, 4).mean(axis=(1, 3))
     a = img[..., 3:4]
     img[..., :3] = np.where(a > 0, img[..., :3] / np.maximum(a, 1e-6), 0)
+    if paint:
+        mask = paint_px.reshape(h, w).reshape(H_PX, SS, W_PX, SS).mean(axis=(1, 3))
+        return img, mask
     return img
 
 
@@ -807,6 +833,23 @@ def framed(k, draw):
         FRAME, W_PX, H_PX, FOOT_PX = keep
 
 
+def from_above(k, draw):
+    """Runs draw() with the camera looking straight down (north up the image), in a square frame
+    FRAME * k hex widths across, the foot in the middle: the flat terrain the board lays on its
+    hexes (render.js squashes it to the board's tilt)."""
+    global FRAME, W_PX, H_PX, FOOT_PX, FWD, UP
+    keep = FRAME, W_PX, H_PX, FOOT_PX, FWD, UP
+    px = min(2.5, max(1.0, k * 0.6))
+    size = round(W_PX * px / 2) * 2
+    FRAME, W_PX, H_PX, FOOT_PX = FRAME * k, size, size, size // 2
+    FWD = np.array([0.0, -1.0, 0.0])
+    UP = np.array([0.0, 0.0, -1.0])
+    try:
+        return draw()
+    finally:
+        FRAME, W_PX, H_PX, FOOT_PX, FWD, UP = keep
+
+
 def save(img, name, icon=None):
     out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
     (OUT / name).parent.mkdir(parents=True, exist_ok=True)
@@ -820,12 +863,27 @@ def save(img, name, icon=None):
 
 def main(names):
     OUT.mkdir(parents=True, exist_ok=True)
-    every = {**MODELS, **{f'terrain/{k}': v for k, v in TERRAIN_MODELS.items()}}
+    every = {**MODELS, **{f'terrain/{k}': v for k, v in TERRAIN_MODELS.items()}, **{f'terrain2d/{k}': v for k, v in TERRAIN_MODELS.items()}}
     for name in names or every:
+        if name.startswith('terrain2d/'):
+            # Flat terrain: the terrain piece seen from straight above, no shadow.
+            model = name.removeprefix('terrain2d/')
+            save(from_above(BIG.get(model, 1.0), lambda: render(TERRAIN_MODELS[model]())), name)
+            continue
         if name in SHIPS:
             # A ship: one image per heading. Units cast no shadow on the board.
+            # A faction's ship is painted its colour (rebels are no faction): its hull is drawn
+            # light grey, and ships/<name>-<k>-paint.png is the mask the colour goes through.
             for k in range(HEADINGS):
-                img = render(flying(every[name](), k * 2 * math.pi / HEADINGS))
+                parts = flying(every[name](), k * 2 * math.pi / HEADINGS)
+                if name in PAINTED:
+                    img, mask = render(parts, paint=True)
+                    m = np.zeros(mask.shape + (4,))
+                    m[..., :3] = 1
+                    m[..., 3] = mask
+                    save(m, f'ships/{name}-{k}-paint')
+                else:
+                    img = render(parts)
                 # The legend shows it heading towards the bottom right.
                 save(img, f'ships/{name}-{k}', icon=name if k == HEADINGS - 1 else None)
             continue

@@ -7,8 +7,8 @@
 // a mountain) is a piece drawn upright on the tile's middle, back rows first, so a piece in front
 // overlaps the ones behind. A piece's image can be a 3D render: it is only anchored by its foot.
 
-import { STAT, EMOJI_LEGEND } from './view.js';
-import { spriteElement } from './sprites.js';
+import { STAT, EMOJI_LEGEND, isPaintedShip } from './view.js';
+import { spriteElement, spriteUrl } from './sprites.js';
 import { FACTION_COLOURS, REBEL, REACH, FENCE, MOUNTAIN_LINE, GRID, HIGHLIGHT, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
@@ -122,7 +122,7 @@ function sceneryPieces(cells) {
     else if (r === 2) piece = { sprite: n % 2 ? 'mothership' : 'asteroid-huge', scale: 4 };
     else if (r === 1) piece = { sprite: 'asteroid-big', scale: 2.6 };
     else piece = { sprite: n % 6 === 0 ? `wreck-${1 + ((n >>> 3) % 2)}` : `asteroid-${1 + ((n >>> 3) % 3)}`, scale: 1 };
-    pieces.set(axialKey(c.h.q, c.h.r), { sprite: `3d/terrain/${piece.sprite}`, scale: piece.scale });
+    pieces.set(axialKey(c.h.q, c.h.r), { sprite: `3d/terrain2d/${piece.sprite}`, scale: piece.scale });
     // Water keeps a hex of open space round each piece.
     cover(c, water ? r + 1 : r);
   }
@@ -167,6 +167,8 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   marks.className = 'hexmap-marks';
   const radar = radarElement(W);
   const scenery = sceneryPieces([...map.cells]);
+  const floor = document.createElement('div');
+  floor.className = 'hexmap-marks hexmap-floor';
   // The stacks lie on the tiles: over the lines and the radar, under the pieces.
   const stats = document.createElement('div');
   stats.className = 'hexmap-marks hexmap-stats';
@@ -186,7 +188,18 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     ground.append(hex);
     // A redraw keeps the radar on the hex the pointer is over.
     if (radarHex && c.h && c.h.q === radarHex.q && c.h.r === radarHex.r) showRadar(radar, c, x, y, geo);
-    const piece = pieceElement(c, W, c.h ? scenery.get(axialKey(c.h.q, c.h.r)) ?? null : null);
+    // The scenery lies flat on the hexes, as seen from above, squashed to the board's tilt.
+    const patch = c.h ? scenery.get(axialKey(c.h.q, c.h.r)) : null;
+    if (patch) {
+      const width = W * FRAME_3D * patch.scale;
+      const img = spriteElement(patch.sprite, 1, { width });
+      img.classList.add('floor-art');
+      img.style.height = `${width * TILT}px`;
+      img.style.left = `${x + W / 2}px`;
+      img.style.top = `${y + Ht / 2}px`;
+      floor.append(img);
+    }
+    const piece = pieceElement(c, W);
     if (piece) {
       // It stands with its foot a little below the tile's middle.
       piece.style.left = `${x + W / 2}px`;
@@ -205,7 +218,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       marks.append(m);
     }
   }
-  inner.append(ground, neonLines(cells, geo), fenceLines(cells, geo), radar, stats, pieces, marks);
+  inner.append(ground, floor, neonLines(cells, geo), fenceLines(cells, geo), radar, stats, pieces, marks);
   inner.addEventListener('mouseleave', () => {
     radarHex = null;
     radar.hidden = true;
@@ -421,13 +434,12 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
 
 /**
  * What stands on a tile `W` px across, upright: the unit's sprite, else its emoji, or the
- * scenery's piece `scenery` ({ sprite, scale }, from sceneryPieces), its emoji if the image is missing. Null for a tile with
+ * its emoji if the image is missing. Null for a tile with
  * nothing standing on it. Its foot is at its left/top, which the caller sets. Sprites are scaled
  * so one 38px tall is 55% of the hex wide.
  */
-export function pieceElement(c, W, scenery = null) {
-  if (scenery) c = { ...c, sprite: scenery.sprite };
-  else if (!hasUnit(c) || !c.emoji) return null;
+export function pieceElement(c, W) {
+  if (!hasUnit(c) || !c.emoji) return null;
   const piece = document.createElement('span');
   piece.className = 'piece';
   piece.style.fontSize = `${W * 0.42}px`;
@@ -435,14 +447,23 @@ export function pieceElement(c, W, scenery = null) {
   if (c.sprite?.startsWith('3d/')) {
     // A 3D render: FRAME_3D hex widths wide, its foot FOOT_3D of the way up from the bottom.
     // Its frame is wider than a hex and mostly clear, so only a box over the unit's body takes the
-    // pointer; scenery takes none, so a click on it goes to the hex under it.
+    // pointer.
     piece.classList.add('piece-3d');
-    piece.append(spriteElement(c.sprite, 1, { width: W * FRAME_3D * (scenery?.scale ?? 1), fallback: emoji }));
-    if (!scenery) {
-      const hit = document.createElement('span');
-      hit.className = 'piece-hit';
-      piece.append(hit);
+    piece.append(spriteElement(c.sprite, 1, { width: W * FRAME_3D, fallback: emoji }));
+    // A faction's ship: its colour laid over the hull through the ship's paint mask, multiplied
+    // into the light grey it is rendered in, so the shading stays.
+    if (isPaintedShip(c.sprite) && FACTION_COLOURS[c.side] !== undefined) {
+      const paint = document.createElement('span');
+      paint.className = 'ship-paint';
+      paint.style.background = css(FACTION_COLOURS[c.side]);
+      const mask = `url("${spriteUrl(`${c.sprite}-paint`)}")`;
+      paint.style.maskImage = mask;
+      paint.style.webkitMaskImage = mask;
+      piece.append(paint);
     }
+    const hit = document.createElement('span');
+    hit.className = 'piece-hit';
+    piece.append(hit);
   } else {
     piece.append(c.sprite ? spriteElement(c.sprite, (W * 0.55) / 38, { maxHeight: W * 1.1, fallback: emoji }) : emoji());
   }
@@ -514,7 +535,7 @@ export function renderEmojiLegend(root) {
     } else {
       const plain = () => document.createTextNode(emoji);
       // A 3D render shows as its icon, cropped to the unit.
-      const name = sprite?.startsWith('3d/') ? sprite.replace('3d/', '3d/icons/') : sprite;
+      const name = sprite?.startsWith('3d/') && !sprite.startsWith('3d/terrain2d/') ? sprite.replace('3d/', '3d/icons/') : sprite;
       mark.append(name ? spriteElement(name, 18 / 38, { maxHeight: 18, fallback: plain }) : plain());
     }
     const text = document.createElement('span');
