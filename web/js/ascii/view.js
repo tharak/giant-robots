@@ -101,7 +101,8 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: an energy belt, three rows of small hexagons in its side\'s colour, inside the border round the hexes a tower, base or rebel base defends. Other owners\' units can\'t step in' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield belt: a wall of small hexagons round a unit, one row for each point of its defence, in its side\'s colour' },
+  { swatch: c.FACTION_ACTED[0], belt: true, label: 'Fence: a darker belt round the hexes a tower, base or rebel base defends, as high as the strongest defence in it. Other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
   { emoji: UNIT[UnitType.BASE], sprite: UNIT_SPRITE[UnitType.BASE], label: 'Base' },
@@ -113,11 +114,11 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT[UnitType.ARCHER], sprite: UNIT_SPRITE[UnitType.ARCHER], label: 'Archer' },
   { emoji: UNIT[UnitType.REBEL], sprite: UNIT_SPRITE[UnitType.REBEL], label: 'Rebel' },
   { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
-  { swatch: c.BELOW_LINE, ground: 'below', label: 'Below land: a black void with a faint grid, round the islands; no unit enters' },
-  { swatch: c.MOUNTAIN_LINE, ground: 'above', label: 'Above land: a striped wall outlined in silver; no unit enters' },
+  { swatch: c.SPACE, open: true, label: 'Below land: open space, nothing drawn; no unit enters' },
+  { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Above land: asteroids, outlined in silver; no unit enters' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
   { emoji: STAT.attack, label: 'Attack: one dagger for each point' },
-  { emoji: STAT.defense, label: 'Defence: one shield for each point' },
+  { emoji: STAT.defense, label: 'Defence of an empty hex: one shield for each point' },
 ];
 
 /** The emoji for a hex with nothing known about it. */
@@ -130,7 +131,8 @@ const UNKNOWN = '❓';
  * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
  * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `held` marks the hex the
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from. `fences` lists the
- * fences (territory.fences) the tile is in, each { id, side }: a tile can be in one fence per side.
+ * fences (territory.fences) the tile is in, each { id, side, rows }, rows the strongest defence on
+ * the fence's hexes: a tile can be in one fence per side.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
@@ -185,6 +187,14 @@ export function emojiHexes(s, faction = null) {
   for (const { hex, count } of defenceMap(world)) {
     const cell = cells.get(`${hex.q},${hex.r}`);
     if (cell) cell.defense = count;
+  }
+  // A fence's belt stands as many rows high as the strongest defence on its hexes.
+  const fenceRows = new Map();
+  for (const cell of cells.values()) {
+    for (const f of cell.fences ?? []) fenceRows.set(f.id, Math.max(fenceRows.get(f.id) ?? 1, cell.defense ?? 0));
+  }
+  for (const cell of cells.values()) {
+    if (cell.fences?.length) cell.fences = cell.fences.map((f) => ({ ...f, rows: fenceRows.get(f.id) }));
   }
   return layout([...cells.values()]);
 }

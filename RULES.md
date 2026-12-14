@@ -402,8 +402,8 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 - A unit moves or conquers only onto the terrains in its `canMove`. Every unit that moves
   has `[LAND]`, so for now below and above land can't be moved onto or conquered; a refusal
   shows as "Terrain". Units are bought and spawned only on land, and only land is owned.
-- On the map nothing stands on below or above land: below land is a black void under a
-  faint grid, above land a striped slate wall outlined in silver, so both read as closed.
+- On the map nothing is drawn below land, so the space behind shows; above land is outlined
+  in silver and holds a small cluster of asteroids on each hex.
 
 ## Notes on the README
 

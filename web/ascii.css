@@ -6,9 +6,7 @@
   background: transparent;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
-.legend-emoji.legend-swatch.below::after { background: repeating-linear-gradient(60deg, rgba(58, 68, 112, .6) 0 1px, transparent 1px 4px), #000; }
 .legend-emoji.legend-swatch.belt::after { background: radial-gradient(circle, color-mix(in srgb, var(--swatch) 40%, #05040f) 1.5px, transparent 2px) 0 0 / 4px 4px, #05040f; }
-.legend-emoji.legend-swatch.above::after { background: repeating-linear-gradient(-45deg, #4b5172 0 2px, #23263b 2px 4px); }
 .hex > .face {
   position: absolute;
   inset: 3px;
@@ -99,39 +97,14 @@
 .legend-emoji.legend-swatch.open::after { background: #05040f; }
 .legend-row:has(.legend-swatch) .legend-swatch { filter: drop-shadow(0 0 3px var(--swatch)); }
 
-/* The radar on the hovered hex (render.js radarElement): a scope lying flat on the board, its
-   sweep turning once every 2.4 s. It never takes the pointer. */
-.radar {
-  position: absolute;
-  transform: translate(-50%, -50%) scaleY(var(--tilt, .6));
-  pointer-events: none;
-  border-radius: 50%;
-  overflow: hidden;
-  filter: drop-shadow(0 0 4px #39ff6a);
-}
-.radar[hidden] { display: none; }
-.radar-scope { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.radar-face { fill: #021a0c; fill-opacity: .82; }
-.radar-ring { fill: none; stroke: #2bd660; stroke-width: .8; stroke-opacity: .7; }
-.radar-rim { fill: none; stroke: #5dff8a; stroke-width: 1.6; }
-.radar-cross { stroke: #2bd660; stroke-width: .7; stroke-opacity: .8; }
-.radar-bearing { stroke: #2bd660; stroke-width: .5; stroke-opacity: .4; stroke-dasharray: 2 2; }
-.radar-tick { stroke: #5dff8a; stroke-width: .6; stroke-opacity: .8; }
-.radar-blip { fill: #b6ffc8; animation: radar-blip 2.4s linear infinite; animation-delay: var(--sweep-delay, 0s); }
-.radar-blip:nth-of-type(2n) { animation-delay: calc(var(--sweep-delay, 0s) - .9s); }
-.radar-blip:nth-of-type(3n) { animation-delay: calc(var(--sweep-delay, 0s) - 1.7s); }
-/* The sweep: a bright leading edge with a trail fading behind it. */
-.radar-sweep {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(57, 255, 106, 0) 0deg, rgba(57, 255, 106, 0) 270deg, rgba(57, 255, 106, .15) 320deg, rgba(57, 255, 106, .55) 357deg, #b6ffc8 360deg);
-  animation: radar-sweep 2.4s linear infinite;
-  animation-delay: var(--sweep-delay, 0s);
-  mix-blend-mode: screen;
-}
-@keyframes radar-sweep { to { transform: rotate(360deg); } }
-@keyframes radar-blip { 0%, 100% { opacity: .15; } 8% { opacity: 1; } 60% { opacity: .35; } }
+/* The beacon on the hovered hex (render.js beaconElement): a ring on the hex and a beam standing
+   up from it, in the player's colour, its ring pulsing. It never takes the pointer. */
+.beacon { position: absolute; overflow: visible; pointer-events: none; filter: drop-shadow(0 0 4px var(--beacon)); }
+.beacon[hidden] { display: none; }
+.beacon-ring { animation: beacon-pulse 1.6s ease-in-out infinite; transform-origin: 0 0; }
+@keyframes beacon-pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .45; } }
+/* The asteroids above land are scenery: they never take the pointer. */
+.piece.rocks { pointer-events: none; }
 
 /* The scenery, flat on the hexes (render.js sceneryPieces): seen from above, squashed to the tilt. */
 /* A faction's ship: its colour multiplied into the hull through the ship's paint mask. */

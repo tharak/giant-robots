@@ -523,6 +523,31 @@ def asteroid_field(seed, n):
     return parts
 
 
+def asteroid_cluster(seed, n=9):
+    """A cluster of small asteroids floating over a hex of ground above land: `n` lumpy rocks
+    of a few sizes, spread over the hex and at different heights, a few of them pebbles."""
+    rnd = np.random.default_rng(seed)
+    parts = []
+    placed = []
+    tries = 0
+    while len(parts) < n and tries < 400:
+        tries += 1
+        r = rnd.uniform(0.035, 0.075) if len(parts) < n - 3 else rnd.uniform(0.018, 0.03)
+        ang = rnd.uniform(0, 2 * math.pi)
+        dist = math.sqrt(rnd.uniform(0, 1)) * 0.3
+        x, z = math.cos(ang) * dist, math.sin(ang) * dist * 0.85
+        y = r + rnd.uniform(0.04, 0.3)
+        # Apart from the others, so each rock shows.
+        if any(math.dist((x, y, z), p) < (r + q) * 1.15 for p, q in placed):
+            continue
+        placed.append(((x, y, z), r))
+        radii = (r * rnd.uniform(0.9, 1.35), r * rnd.uniform(0.65, 0.95), r * rnd.uniform(0.85, 1.2))
+        shape = bumpy(ellipsoid((0, 0, 0), radii), r * 0.14, 9 / r ** 0.5)
+        parts.append((turned(shape, (x, y, z), rnd.uniform(-0.8, 0.8), rnd.uniform(-0.8, 0.8), rnd.uniform(0, 3)),
+                      ROCK if len(parts) % 3 else ROCK_DARK))
+    return parts
+
+
 def m_asteroid_1():
     return asteroid_field(7, 4)
 
@@ -744,6 +769,11 @@ TERRAIN_MODELS = {
     'wreck-1': m_wreck,
     'wreck-2': m_wreck_2,
     'dark-hole': m_dark_hole,
+    # Above land: one of these clusters floats over every hex.
+    'cluster-1': lambda: asteroid_cluster(3),
+    'cluster-2': lambda: asteroid_cluster(17, 10),
+    'cluster-3': lambda: asteroid_cluster(29, 8),
+    'cluster-4': lambda: asteroid_cluster(41, 11),
 }
 
 MODELS = {
@@ -983,7 +1013,7 @@ def main(names):
         def draw():
             img = render(every[name]())
             # Only the terrain's pieces sit on a shadow; units have none, and what floats has none.
-            if name.startswith('terrain/') and 'hole' not in name and 'quasar' not in name:
+            if name.startswith('terrain/') and 'hole' not in name and 'quasar' not in name and 'cluster' not in name:
                 img = over(img, contact_shadow(footprint(img)))
             return img
 

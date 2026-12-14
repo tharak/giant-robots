@@ -107,13 +107,14 @@ politics, swamps and the campaign are not in this version yet.
   headings (`3d/ships/<name>-<k>`, k × 30° from east towards north); each faces the way it last
   moved, its hull painted its faction's colour (a mask, `<ship>-paint.png`, multiplied in): its `Heading`, the vector from the hex it started on to the hex it ended on
   (`headingBetween`, set by `placeUnit` and by a merge). The board is open neon outlines over a
-  starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a radar sweep (`radarElement` in `render.js`). Each stretch of
-  stretch of below or above land holds nothing: it is shaded as closed ground (`closedGround`),
-  a black void under a faint grid below land, a striped slate wall above it, each pattern
-  running on across its hexes. Every page shares the look through `web/theme.css`. Below and above land run together like provinces, outlined
-  where the terrain changes. A province's hexes are tinted the colour of their own neon rim
-  (`lineColour`), and a fence is an energy belt just inside that rim (`fenceLines`): three
-  rows of small hexagons in its side's colour.
+  starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a beacon in the player's colour, a ring on the hex and a
+  beam standing up from it (`beaconElement` in `render.js`). Nothing is drawn below land, so
+  the space behind shows; above land, outlined in silver, holds a small cluster of asteroids on
+  each hex (`3d/terrain/cluster-1` to `4`). Every page shares the look through `web/theme.css`. A province's hexes are tinted the colour of their own neon rim
+  (`lineColour`). Defence shows as shield belts (`beltLayers`): walls of small hexagons standing
+  up from the board, one row for each point of defence, the back walls under the pieces and the
+  front ones over them. Each unit stands in a belt round its own hex in its side's colour; a
+  fence is a darker belt round all its hexes, as high as the strongest defence in it.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom

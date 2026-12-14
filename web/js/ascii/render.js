@@ -9,7 +9,7 @@
 
 import { STAT, EMOJI_LEGEND, isPaintedShip } from './view.js';
 import { spriteElement, spriteUrl } from './sprites.js';
-import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, BELOW_LINE, GRID, HIGHLIGHT, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 
@@ -27,6 +27,13 @@ const HEADROOM = 0.7;
 
 /** Whether a unit (or a base, or the held unit) stands on the cell. */
 const hasUnit = (c) => Boolean(c.sprite) || c.attack > 0 || c.label !== null;
+
+/** A number from the hex `h` alone, the same at every draw, to pick an asteroid cluster. */
+function hexHash(h) {
+  let x = Math.imul(h.q, 73856093) ^ Math.imul(h.r, 19349663);
+  x = Math.imul(x ^ (x >>> 13), 1274126177);
+  return (x ^ (x >>> 16)) >>> 0;
+}
 
 
 
@@ -66,8 +73,8 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   pieces.className = 'hexmap-pieces';
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
-  const radar = radarElement(W);
-  // The stacks lie on the tiles: over the lines and the radar, under the pieces.
+  const beacon = beaconElement(W);
+  // The stacks lie on the tiles: over the lines and the beacon, under the pieces.
   const stats = document.createElement('div');
   stats.className = 'hexmap-marks hexmap-stats';
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
@@ -75,7 +82,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = top + c.row * rowStep;
     const listen = (node) => {
-      node.addEventListener('mouseenter', () => showRadar(radar, c, x, y, geo));
+      node.addEventListener('mouseenter', () => showBeacon(beacon, c, x, y, geo));
       if (hooks.onEnter) node.addEventListener('mouseenter', () => hooks.onEnter(c.h));
       if (!hooks.onPress) return;
       // The right button acts as it goes down; the left as it comes up on the hex it went down
@@ -95,8 +102,17 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     hex.style.top = `${y}px`;
     listen(hex);
     ground.append(hex);
-    // A redraw keeps the radar on the hex the pointer is over.
-    if (radarHex && c.h && c.h.q === radarHex.q && c.h.r === radarHex.r) showRadar(radar, c, x, y, geo);
+    // A redraw keeps the beacon on the hex the pointer is over.
+    if (beaconHex && c.h && c.h.q === beaconHex.q && c.h.r === beaconHex.r) showBeacon(beacon, c, x, y, geo);
+    // Above land, a cluster of small asteroids floats over the hex.
+    if (c.terrain === TERRAIN.ABOVE_LAND && c.h) {
+      const rocks = document.createElement('span');
+      rocks.className = 'piece piece-3d rocks';
+      rocks.append(spriteElement(`3d/terrain/cluster-${1 + (hexHash(c.h) % 4)}`, 1, { width: W * FRAME_3D }));
+      rocks.style.left = `${x + W / 2}px`;
+      rocks.style.top = `${y + Ht * 0.62}px`;
+      pieces.append(rocks);
+    }
     const piece = pieceElement(c, W);
     if (piece) {
       // It stands with its foot a little below the tile's middle.
@@ -116,10 +132,13 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       marks.append(m);
     }
   }
-  inner.append(ground, closedGround(cells, geo), neonLines(cells, geo), fenceLines(cells, geo), radar, stats, pieces, marks);
+  // The shield belts stand up from the board: the walls at the back of a belt go under the
+  // pieces, those at the front over them, so a unit stands inside its belt.
+  const belts = beltLayers(cells, geo);
+  inner.append(ground, neonLines(cells, geo), belts.back, beacon, stats, pieces, belts.front, marks);
   inner.addEventListener('mouseleave', () => {
-    radarHex = null;
-    radar.hidden = true;
+    beaconHex = null;
+    beacon.setAttribute('hidden', '');
   });
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
@@ -128,63 +147,47 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
 /** The hex the left button went down on, till it comes up. */
 let pressedHex = null;
 
-/** The hex the radar is on: the one under the pointer, kept across redraws. */
-let radarHex = null;
-/** One turn of the radar's sweep, in ms (as in ascii.css). */
-const SWEEP_MS = 2400;
+/** The hex the beacon is on: the one under the pointer, kept across redraws. */
+let beaconHex = null;
 
 /**
- * The radar shown on the hovered hex: a round scope lying flat on the board (squashed by TILT),
- * with range rings, a crosshair and bearing lines, a few blips, and a green sweep turning round
- * its middle with a fading trail. Hidden until the pointer is over a hex.
+ * The beacon shown on the hovered hex, in the player's colour: a ring lying flat on the hex
+ * (squashed by TILT) and a beam of light standing up from its middle. Hidden until the pointer is
+ * over a hex; it never takes the pointer.
  */
-function radarElement(W) {
-  const D = W * 0.86;
-  const radar = document.createElement('div');
-  radar.className = 'radar';
-  radar.hidden = true;
-  radar.style.width = `${D}px`;
-  radar.style.height = `${D}px`;
-  radar.style.setProperty('--tilt', String(TILT));
+function beaconElement(W) {
+  const colour = css(FACTION_COLOURS[0]);
+  const rx = W * 0.34;
+  const ry = rx * TILT;
+  const beam = W * 0.95;
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '-50 -50 100 100');
-  svg.setAttribute('class', 'radar-scope');
-  const add = (tag, attrs) => {
-    const node = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-    svg.append(node);
-    return node;
-  };
-  add('circle', { r: 49, class: 'radar-face' });
-  for (const r of [12, 24, 36]) add('circle', { r, class: 'radar-ring' });
-  add('circle', { r: 48, class: 'radar-rim' });
-  // The crosshair, and fainter bearing lines every 45 degrees.
-  for (let a = 0; a < 180; a += 45) {
-    const t = (a * Math.PI) / 180;
-    add('line', { x1: -48 * Math.cos(t), y1: -48 * Math.sin(t), x2: 48 * Math.cos(t), y2: 48 * Math.sin(t), class: a % 90 ? 'radar-bearing' : 'radar-cross' });
-  }
-  // Ticks round the rim, every 10 degrees.
-  for (let a = 0; a < 360; a += 10) {
-    const t = (a * Math.PI) / 180;
-    const r0 = a % 30 ? 45 : 42;
-    add('line', { x1: r0 * Math.cos(t), y1: r0 * Math.sin(t), x2: 48 * Math.cos(t), y2: 48 * Math.sin(t), class: 'radar-tick' });
-  }
-  for (const [x, y] of [[17, -21], [-27, 9], [8, 30]]) add('circle', { cx: x, cy: y, r: 2.4, class: 'radar-blip' });
-  const sweep = document.createElement('div');
-  sweep.className = 'radar-sweep';
-  radar.append(svg, sweep);
-  return radar;
+  svg.setAttribute('class', 'beacon');
+  svg.setAttribute('width', String(2 * rx + 8));
+  svg.setAttribute('height', String(beam + ry + 8));
+  svg.setAttribute('viewBox', `${-rx - 4} ${-beam - 4} ${2 * rx + 8} ${beam + ry + 8}`);
+  svg.style.setProperty('--beacon', colour);
+  svg.style.marginLeft = `${-rx - 4}px`;
+  svg.style.marginTop = `${-beam - 4}px`;
+  const id = `beacon-${++beaconIds}`;
+  svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="${colour}" stop-opacity="1"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <ellipse class="beacon-glow" rx="${rx}" ry="${ry}" fill="${colour}" fill-opacity=".14"/>
+    <ellipse class="beacon-ring" rx="${rx}" ry="${ry}" fill="none" stroke="${colour}" stroke-width="2"/>
+    <ellipse rx="${rx * 0.18}" ry="${ry * 0.18}" fill="${colour}"/>
+    <rect x="-1.5" y="${-beam}" width="3" height="${beam}" fill="url(#${id})"/>`;
+  svg.setAttribute('hidden', '');
+  return svg;
 }
+let beaconIds = 0;
 
-/** Puts the radar on cell `c`'s tile, whose top left is at (x, y), its sweep carrying on in step. */
-function showRadar(radar, c, x, y, { W, Ht }) {
-  radarHex = c.h ?? null;
-  radar.hidden = false;
-  radar.style.left = `${x + W / 2}px`;
-  radar.style.top = `${y + Ht / 2}px`;
-  // Every radar sweeps from the same moment, so a redraw or a move does not restart it.
-  radar.style.setProperty('--sweep-delay', `${-(performance.now() % SWEEP_MS)}ms`);
+/** Puts the beacon on cell `c`'s tile, whose top left is at (x, y). */
+function showBeacon(beacon, c, x, y, { W, Ht }) {
+  beaconHex = c.h ?? null;
+  beacon.removeAttribute('hidden');
+  beacon.style.left = `${x + W / 2}px`;
+  beacon.style.top = `${y + Ht / 2}px`;
 }
 
 // The six edges of a hex, each as its two corners (fractions of the hex's width and height) and
@@ -205,7 +208,7 @@ const half = (c) => c.col * 2 + (c.odd ? 1 : 0);
 function lineColour(c) {
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) return FACTION_COLOURS[c.owner];
   if (c.terrain === TERRAIN.ABOVE_LAND) return MOUNTAIN_LINE;
-  if (c.terrain === TERRAIN.BELOW_LAND) return BELOW_LINE;
+  if (c.terrain === TERRAIN.BELOW_LAND) return null;
   return GRID;
 }
 
@@ -232,11 +235,8 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
     const region = regionOf(c);
     if (colour !== null) {
       for (const e of EDGES) {
-        // Inside a region, the edges between its own hexes are left out, and the void below land
-        // has no line where the map ends: it only edges the ground it meets.
-        const across = regionAt.get(`${c.row + e.row},${half(c) + e.half}`);
-        if (region !== null && across === region) continue;
-        if (c.terrain === TERRAIN.BELOW_LAND && across === undefined) continue;
+        // Inside a region, the edges between its own hexes are left out.
+        if (region !== null && regionAt.get(`${c.row + e.row},${half(c) + e.half}`) === region) continue;
         add(colour, edge(x, y, e, inset));
       }
     }
@@ -251,51 +251,6 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
     path.setAttribute('fill', 'none');
     // The glow of a neon tube.
     path.style.filter = `drop-shadow(0 0 ${colour === GRID ? 2 : 4}px ${css(colour)})`;
-    svg.append(path);
-  }
-  return svg;
-}
-
-/**
- * Ground no unit can enter, as one SVG layer under the neon lines. It holds nothing; its shading
- * alone says it is closed. Below land is a black void under a faint steel grid, darker than the
- * stars round it; above land a slate wall with diagonal warning stripes. The patterns are in the
- * board's own space, so each runs on across a stretch of hexes as one surface.
- */
-let groundIds = 0;
-function closedGround(cells, { W, Ht, rowStep, top }) {
-  // Each map has its own patterns: a page can show several maps, at different sizes.
-  const id = `ground-${++groundIds}`;
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'hexmap-fences');
-  const grid = Math.max(6, W * 0.12);
-  const stripe = Math.max(3, W * 0.07);
-  svg.innerHTML = `<defs>
-    <pattern id="${id}-below" patternUnits="userSpaceOnUse" width="${grid}" height="${grid}" patternTransform="rotate(30)">
-      <rect width="${grid}" height="${grid}" fill="#010104"/>
-      <path d="M0,0H${grid}M0,0V${grid}" stroke="${css(BELOW_LINE)}" stroke-opacity=".45" stroke-width="1"/>
-    </pattern>
-    <pattern id="${id}-above" patternUnits="userSpaceOnUse" width="${stripe * 2}" height="${stripe * 2}" patternTransform="rotate(-45)">
-      <rect width="${stripe * 2}" height="${stripe * 2}" fill="#23263b"/>
-      <rect width="${stripe}" height="${stripe * 2}" fill="#4b5172"/>
-    </pattern>
-  </defs>`;
-  for (const [terrain, fill] of [[TERRAIN.BELOW_LAND, `url(#${id}-below)`], [TERRAIN.ABOVE_LAND, `url(#${id}-above)`]]) {
-    let d = '';
-    for (const c of cells) {
-      if (c.terrain !== terrain) continue;
-      const x = c.col * W + (c.odd ? W / 2 : 0);
-      const y = top + c.row * rowStep;
-      d += `M${x + W / 2},${y}L${x + W},${y + Ht * 0.25}L${x + W},${y + Ht * 0.75}L${x + W / 2},${y + Ht}L${x},${y + Ht * 0.75}L${x},${y + Ht * 0.25}Z`;
-    }
-    if (!d) continue;
-    const path = document.createElementNS(ns, 'path');
-    path.setAttribute('d', d);
-    path.setAttribute('fill', fill);
-    // A hair of the same fill round each hex, so no seam shows between them.
-    path.setAttribute('stroke', fill);
-    path.setAttribute('stroke-width', '1');
     svg.append(path);
   }
   return svg;
@@ -321,113 +276,156 @@ function insetEdge(W, Ht) {
   };
 }
 
-/** How many rows of small hexagons an energy belt has. */
-const BELT_ROWS = 3;
-/** How bright each row of a belt is, from the border inwards. */
-const BELT_GLOW = [1, 0.65, 0.4];
-
-/** The colour of the energy belt of `side`: its faction's colour, or a pale grey for the rebels. */
-const beltColour = (side) => FACTION_COLOURS[side] ?? REBEL_BELT;
-
 /**
- * The fences as one SVG layer: each fence is an energy belt in its side's colour, BELT_ROWS rows of
- * small hexagons running just inside the neon rim along every edge whose neighbour is not in the
- * same fence, so the belt goes round all the fence's hexes and the rim keeps the province's colour.
- *
- * The belt is laid out on the board as if seen from above, then squashed to the board's tilt. The
- * small hexagons stand on a vertex across the edge, touching their neighbours in a row, the rows
- * offset by half a hexagon as in a honeycomb. Each row is cut at the corners on the bisector: at a
- * corner that turns into the fence (a hex corner, 120 degrees) a row ends short, at one that turns
- * out of it (240 degrees, where two of the fence's hexes meet) it runs on, so the rows of two edges
- * meet.
+ * The shield belts, as two SVG layers: `back`, the walls on the far side of each belt, drawn under
+ * the pieces, and `front`, the near walls, drawn over them. A belt is a wall of energy standing up
+ * from the board, built of small hexagons like a honeycomb, one row of hexagons for each point of
+ * defence, in its side's colour:
+ * - each unit stands in a belt round its own hex, as many rows as its defence;
+ * - each fence is a belt round all its hexes, just inside the province's neon rim, as many rows as
+ *   the strongest defence in it, in a darker shade of the side's colour than a unit's belt.
+ * Every wall holds a whole number of hexagons, and the odd rows end in half hexagons that the next
+ * wall completes, so a belt runs on round its corners without a seam.
  */
-function fenceLines(cells, { W, Ht, rowStep, top }) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'hexmap-fences hexmap-belts');
-  const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, (c.fences ?? []).map((f) => f.id)]));
+function beltLayers(cells, { W, Ht, rowStep, top }) {
   const tilt = Ht / ((W * 2) / Math.sqrt(3));
-  const H = Ht / tilt;
-  const r = Math.max(2, W * 0.038); // a small hexagon's radius
-  const step = Math.sqrt(3) * r; // from one to the next in a row
-  const rowGap = 1.5 * r; // from one row to the next
-  const first = rimInset(W) * 2 + r; // the outer row's middle, in from the edge
-  const cut = Math.tan(Math.PI / 6); // how far a row ends short (or runs on) per px of depth
-  const small = r * 0.8; // drawn a little smaller, so the honeycomb shows its seams
-  // The path of each side's belt, row by row.
-  const paths = new Map();
-  const add = (side, k, d) => {
-    if (!paths.has(side)) paths.set(side, Array.from({ length: BELT_ROWS }, () => ''));
-    paths.get(side)[k] += d;
-  };
+  const H = Ht / tilt; // a hex's height seen from above
+  const walls = [];
+  const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, (c.fences ?? []).map((f) => f.id)]));
   const inFence = (c, e, id) => (fencesAt.get(`${c.row + e.row},${half(c) + e.half}`) ?? []).includes(id);
+  const inset = rimInset(W) * 1.6;
+  const cut = Math.tan(Math.PI / 6); // how far a wall ends short (or runs on) per px it is set in
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = (top + c.row * rowStep) / tilt; // seen from above
-    for (const { id, side } of c.fences ?? []) {
+    const mid = [x + W / 2, y + H / 2];
+    const corner = (p) => [x + p[0] * W, y + p[1] * H];
+    // The fence: a wall along each edge whose neighbour is not in the same fence.
+    for (const { id, side, rows } of c.fences ?? []) {
       EDGES.forEach((e, i) => {
         if (inFence(c, e, id)) return;
-        const ax = x + e.from[0] * W;
-        const ay = y + e.from[1] * H;
-        const bx = x + e.to[0] * W;
-        const by = y + e.to[1] * H;
-        const L = Math.hypot(bx - ax, by - ay);
-        const ux = (bx - ax) / L;
-        const uy = (by - ay) / L;
-        // Inwards: towards the hex's middle.
-        let nx = -uy;
-        let ny = ux;
-        if ((x + W / 2 - ax) * nx + (y + H / 2 - ay) * ny < 0) {
-          nx = -nx;
-          ny = -ny;
-        }
-        // A corner turns out of the fence where the hex across the next edge round it is in the fence.
+        // A corner turns out of the fence where the hex across the next edge round it is in it.
         const startOut = inFence(c, EDGES[(i + 5) % 6], id);
         const endOut = inFence(c, EDGES[(i + 1) % 6], id);
-        for (let k = 0; k < BELT_ROWS; k++) {
-          const depth = first + k * rowGap;
-          const from = (startOut ? -1 : 1) * depth * cut + step * 0.3;
-          const to = L - (endOut ? -1 : 1) * depth * cut - step * 0.3;
-          // Every row is phased from the edge's middle, so the rows interlock.
-          const phase = L / 2 + (k % 2) * (step / 2);
-          for (let j = Math.ceil((from - phase) / step); phase + j * step <= to; j++) {
-            const t = phase + j * step;
-            const cx = ax + ux * t + nx * depth;
-            const cy = ay + uy * t + ny * depth;
-            let d = '';
-            for (let v = 0; v < 6; v++) {
-              // A vertex across the edge: along the inward normal, then round in 60 degree steps.
-              const angle = (v * Math.PI) / 3;
-              const px = cx + small * (Math.cos(angle) * nx - Math.sin(angle) * ux);
-              const py = cy + small * (Math.cos(angle) * ny - Math.sin(angle) * uy);
-              d += `${v ? 'L' : 'M'}${px.toFixed(1)},${(py * tilt).toFixed(1)}`;
-            }
-            add(side, k, `${d}Z`);
-          }
-        }
+        walls.push(insetWall(corner(e.from), corner(e.to), mid, inset, (startOut ? -1 : 1) * inset * cut, (endOut ? -1 : 1) * inset * cut, {
+          rows: Math.max(1, rows ?? 1),
+          colour: shade(beltColour(side), 0.5),
+        }));
       });
     }
+    // A unit's own belt, round its hex, set in from the edge.
+    if (c.side !== undefined && !c.held && c.defense > 0) {
+      const ring = (p) => [mid[0] + (x + p[0] * W - mid[0]) * 0.8, mid[1] + (y + p[1] * H - mid[1]) * 0.8];
+      for (const e of EDGES) walls.push(insetWall(ring(e.from), ring(e.to), mid, 0, 0, 0, { rows: c.defense, colour: css(beltColour(c.side)) }));
+    }
   }
-  for (const [side, rows] of paths) {
-    const colour = css(beltColour(side));
-    const g = document.createElementNS(ns, 'g');
-    // The glow of the field.
-    g.style.filter = `drop-shadow(0 0 ${Math.max(2, W * 0.03)}px ${colour})`;
-    rows.forEach((d, k) => {
-      if (!d) return;
-      const path = document.createElementNS(ns, 'path');
-      path.setAttribute('d', d);
-      path.setAttribute('fill', colour);
-      path.setAttribute('fill-opacity', String(0.28 * BELT_GLOW[k]));
-      path.setAttribute('stroke', colour);
-      path.setAttribute('stroke-opacity', String(BELT_GLOW[k]));
-      path.setAttribute('stroke-width', String(Math.max(0.8, W * 0.008)));
-      path.setAttribute('stroke-linejoin', 'round');
-      g.append(path);
+  return drawWalls(walls, W, tilt);
+}
+
+/**
+ * A wall along the edge a to b (seen from above), moved `inset` towards `mid` and shortened by
+ * `trimA` and `trimB` at its ends (a negative trim runs it on).
+ */
+function insetWall(a, b, mid, inset, trimA, trimB, style) {
+  const L0 = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const u = [(b[0] - a[0]) / L0, (b[1] - a[1]) / L0];
+  let n = [-u[1], u[0]];
+  if ((mid[0] - a[0]) * n[0] + (mid[1] - a[1]) * n[1] < 0) n = [-n[0], -n[1]];
+  const from = [a[0] + n[0] * inset + u[0] * trimA, a[1] + n[1] * inset + u[1] * trimA];
+  const to = [b[0] + n[0] * inset - u[0] * trimB, b[1] + n[1] * inset - u[1] * trimB];
+  // A wall whose inside is up the screen stands at the near side of its belt: it is in front.
+  return { from, to, front: n[1] < -0.01, ...style };
+}
+
+/** The walls `walls` drawn as SVG: { back, front }, each a layer of the hex map. */
+function drawWalls(walls, W, tilt) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const r = Math.max(2.5, W * 0.05); // a hexagon's radius, up the wall
+  const rowGap = 1.5 * r;
+  const shrink = 0.84; // each hexagon a little smaller than its place, so the honeycomb shows
+  // Path data by layer and colour: the wall's sheet, its hexagons, and its glowing top.
+  const paths = new Map();
+  const add = (front, colour, kind, d) => {
+    const k = `${front ? 'front' : 'back'}|${colour}`;
+    if (!paths.has(k)) paths.set(k, { sheet: '', cells: '', top: '' });
+    paths.get(k)[kind] += d;
+  };
+  for (const w of walls) {
+    const L = Math.hypot(w.to[0] - w.from[0], w.to[1] - w.from[1]);
+    if (L < r) continue;
+    const u = [(w.to[0] - w.from[0]) / L, (w.to[1] - w.from[1]) / L];
+    // A point of the wall: `s` px along it, `h` px up from the board.
+    const at = (s, h) => [w.from[0] + u[0] * s, (w.from[1] + u[1] * s) * tilt - h];
+    const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
+    const height = r * 2 + rowGap * (w.rows - 1);
+    add(w.front, w.colour, 'sheet', `M${pt(at(0, 0))}L${pt(at(L, 0))}L${pt(at(L, height))}L${pt(at(0, height))}Z`);
+    add(w.front, w.colour, 'top', `M${pt(at(0, height))}L${pt(at(L, height))}`);
+    // A whole number of hexagons along the wall, so walls meet hexagon to hexagon.
+    const n = Math.max(1, Math.round(L / (Math.sqrt(3) * r)));
+    const step = L / n;
+    for (let k = 0; k < w.rows; k++) {
+      const h = r + k * rowGap;
+      const odd = k % 2 === 1;
+      for (let j = 0; j <= n; j++) {
+        const s = odd ? j * step : (j + 0.5) * step;
+        if (!odd && j === n) continue;
+        // The hexagon, pointing up the wall, cut where the wall ends.
+        const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
+          .map(([ds, dh]) => [s + ds * shrink, h + dh * shrink]);
+        const clipped = clipSpan(shape, 0, L);
+        if (clipped.length < 3) continue;
+        add(w.front, w.colour, 'cells', `M${clipped.map(([cs, ch]) => pt(at(cs, ch))).join('L')}Z`);
+      }
+    }
+  }
+  const layer = (front) => {
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', `hexmap-fences hexmap-belts ${front ? 'front' : 'back'}`);
+    for (const [k, d] of paths) {
+      const [where, colour] = k.split('|');
+      if ((where === 'front') !== front) continue;
+      const g = document.createElementNS(ns, 'g');
+      g.style.filter = `drop-shadow(0 0 ${Math.max(2, W * 0.025)}px ${colour})`;
+      const path = (data, attrs) => {
+        const p = document.createElementNS(ns, 'path');
+        p.setAttribute('d', data);
+        for (const [a, v] of Object.entries(attrs)) p.setAttribute(a, String(v));
+        g.append(p);
+      };
+      path(d.sheet, { fill: colour, 'fill-opacity': 0.1, stroke: 'none' });
+      path(d.cells, { fill: colour, 'fill-opacity': 0.3, stroke: colour, 'stroke-opacity': 0.95, 'stroke-width': Math.max(0.7, W * 0.007), 'stroke-linejoin': 'round' });
+      path(d.top, { fill: 'none', stroke: colour, 'stroke-width': Math.max(1, W * 0.012), 'stroke-linecap': 'round' });
+      svg.append(g);
+    }
+    return svg;
+  };
+  return { back: layer(false), front: layer(true) };
+}
+
+/** The polygon `poly` of [s, h] points cut to lo <= s <= hi. */
+function clipSpan(poly, lo, hi) {
+  const clip = (pts, inside, cross) => {
+    const out = [];
+    pts.forEach((p, i) => {
+      const q = pts[(i + 1) % pts.length];
+      if (inside(p)) out.push(p);
+      if (inside(p) !== inside(q)) out.push(cross(p, q));
     });
-    svg.append(g);
-  }
-  return svg;
+    return out;
+  };
+  const at = (edge) => (p, q) => {
+    const f = (edge - p[0]) / (q[0] - p[0]);
+    return [edge, p[1] + (q[1] - p[1]) * f];
+  };
+  return clip(clip(poly, (p) => p[0] >= lo - 1e-6, at(lo)), (p) => p[0] <= hi + 1e-6, at(hi));
+}
+
+/** The colour of a side's belts: its faction's colour, or a pale grey for the rebels. */
+const beltColour = (side) => FACTION_COLOURS[side] ?? REBEL_BELT;
+
+/** The colour `v` darkened to `f` of its brightness, as CSS. */
+function shade(v, f) {
+  return css(((((v >> 16) & 255) * f) << 16) | ((((v >> 8) & 255) * f) << 8) | ((v & 255) * f));
 }
 
 /**
@@ -438,7 +436,7 @@ function fenceLines(cells, { W, Ht, rowStep, top }) {
 export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   const H = Ht;
   const hex = document.createElement('div');
-  // Below and above land are closed ground, shaded by closedGround: a void, a wall.
+  // Below land is left empty, so the space behind shows; above land holds asteroids (drawEmojiMap).
   const closed = c.terrain === TERRAIN.BELOW_LAND ? ' below' : c.terrain === TERRAIN.ABOVE_LAND ? ' above' : '';
   hex.className = `hex${closed}${c.mark ? ` ${c.mark}` : ''}`;
   hex.style.left = '0px';
@@ -542,7 +540,9 @@ export function hexMarks(c, { W, Ht }) {
 export function statIcons(c, { W, Ht }) {
   const size = W * 0.2; // px across each icon
   const width = W * 0.78; // widest the row may run
-  const emoji = [...Array(Math.max(0, c.attack)).fill(STAT.attack), ...Array(Math.max(0, c.defense)).fill(STAT.defense)];
+  // A unit's defence is its shield belt (beltLayers); only an empty hex shows shields.
+  const shields = c.side === undefined ? Math.max(0, c.defense) : 0;
+  const emoji = [...Array(Math.max(0, c.attack)).fill(STAT.attack), ...Array(shields).fill(STAT.defense)];
   const n = emoji.length;
   const pitch = n <= 1 ? 0 : Math.max(0, Math.min(size * 1.05, (width - size) / (n - 1)));
   const start = W / 2 - (pitch * (n - 1)) / 2;
