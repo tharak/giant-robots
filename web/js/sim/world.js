@@ -6,7 +6,7 @@ import { key } from '../core/hex.js';
 import { Mulberry32 } from '../core/rng.js';
 import { FACTIONS, MAX_ROUNDS } from './constants.js';
 import { CommandError } from './errors.js';
-import { moveUnit, buy, upgrade } from './rules.js';
+import { moveUnit, buy, upgrade, spawnersAct } from './rules.js';
 import { beginFaction, rebelsAct } from './economy.js';
 import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
@@ -25,6 +25,8 @@ export function openWorld(tiles, seed) {
   const index = new Map();
   for (const tile of tiles) {
     const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { terrain: tile.terrain }, Owner: { owner: null }, Fenced: { by: [] }, HexCoins: { coins: 0 } });
+    // A nebula, a gold mine or a derelict on the tile (territory.featureAt).
+    if (tile.feature) world.insert(e, 'Feature', { kind: tile.feature.kind, coins: tile.feature.coins ?? 0 });
     index.set(key(tile.hex), e);
   }
   world.setResource('TileIndex', index);
@@ -72,9 +74,10 @@ function endTurn(world) {
   const round = next === 0 ? turn.round + 1 : turn.round;
   world.setResource('Turn', { side: next, round });
   if (next === 0) {
-    // Rebels, then zombies, act once per round, before the player's economy runs.
+    // Rebels, then zombies, then the spawners, act once per round, before the player's economy runs.
     events.push(...rebelsAct(world));
     events.push(...zombiesAct(world));
+    events.push(...spawnersAct(world));
   }
   events.push(...beginTurn(world));
   return events;

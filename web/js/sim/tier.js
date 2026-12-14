@@ -116,6 +116,12 @@ export const TIERS = {
   [T.REFUGE]: { unitName: 'Refuge', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 99, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE, resistances: ['zombie'] },
 };
 
+/**
+ * Whether a unit of tier `t` is heavy, as Konkr's knights are: it can't enter a nebula (Konkr's
+ * swamp), nor be bought or merged into one there.
+ */
+export const isHeavy = (t) => t === T.KNIGHT || t === T.DREAD_KNIGHT;
+
 /** The units added from Konkr's list of pawns, in its order. */
 export const KONKR_UNITS = [T.UNIQUE_HERO, T.DREAD_KNIGHT, T.HAUNTED_BASE, T.BUNNY, T.CHEST, T.PRESENT, T.ZOMBIE, T.LADDER_ZOMBIE, T.GHOST, T.GRAVE, T.SPAWNER, T.REFUGE];
 

@@ -134,6 +134,15 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       rocks.style.top = `${y + Ht * 0.62}px`;
       pieces.append(rocks);
     }
+    // A gold mine or a derelict lies on the hex, behind whatever stands there.
+    if ((c.feature === 'mine' || c.feature === 'derelict') && c.h) {
+      const lying = document.createElement('span');
+      lying.className = 'piece piece-3d rocks';
+      lying.append(spriteElement(`3d/terrain/${c.feature === 'mine' ? 'gold-mine' : 'derelict'}`, 1, { width: W * FRAME_3D }));
+      lying.style.left = `${x + W / 2}px`;
+      lying.style.top = `${y + Ht * 0.5}px`;
+      pieces.append(lying);
+    }
     const piece = pieceElement(c, W);
     if (piece) {
       // It stands with its foot a little below the tile's middle.
@@ -640,7 +649,8 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   const hex = document.createElement('div');
   // Below land is left empty, so the space behind shows; above land holds asteroids (drawEmojiMap).
   const closed = c.terrain === TERRAIN.BELOW_LAND ? ' below' : c.terrain === TERRAIN.ABOVE_LAND ? ' above' : '';
-  hex.className = `hex${closed}${c.mark ? ` ${c.mark}` : ''}`;
+  // A nebula (Konkr's swamp) is a haze over the hex (ascii.css).
+  hex.className = `hex${closed}${c.feature === 'nebula' ? ' nebula' : ''}${c.mark ? ` ${c.mark}` : ''}`;
   hex.style.left = '0px';
   hex.style.top = '0px';
   hex.style.width = `${W}px`;
@@ -762,7 +772,7 @@ export function statIcons(c, { W, Ht }) {
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, sprite, swatch, open, ground, belt, label } of EMOJI_LEGEND) {
+  for (const { emoji, sprite, swatch, open, ground, belt, nebula, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
@@ -775,6 +785,7 @@ export function renderEmojiLegend(root) {
       // Ground no unit can enter shows its own shading, as on the board.
       if (ground) mark.classList.add(ground);
       if (belt) mark.classList.add('belt');
+      if (nebula) mark.classList.add('nebula');
     } else {
       const plain = () => document.createTextNode(emoji);
       // A 3D render shows as its icon, cropped to the unit.

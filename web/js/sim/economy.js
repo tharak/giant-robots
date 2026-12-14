@@ -12,7 +12,7 @@
 
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { FACTIONS, REBELS, ZOMBIES, SPAWN_COST } from './constants.js';
-import { snapshot, spawnUnit, spawnRebelBase, setTier, setSide, placeUnit, removeUnit } from './rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, setTier, setSide, placeUnit, removeUnit } from './rules.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
@@ -27,12 +27,13 @@ export function provinceUpkeep(world, province, units = snapshot(world)) {
 }
 
 /**
- * The coins a province earns each turn: one for each of its tiles a unit collects, those its units
- * defend with no rebel or zombie on them. A province with none of its owner's units collects nothing.
+ * The coins a province earns each turn: what each of its tiles a unit collects makes (one, none in
+ * a nebula, MINE_INCOME on a gold mine: territory.tileIncome), with no zombie on them. A province
+ * with none of its owner's units collects nothing.
  */
 export function provinceIncome(world, province) {
   if (!treasury.isAlive(world, province)) return 0;
-  return treasury.collectedTiles(world, province).filter((t) => !zombieOn(world, t)).length;
+  return treasury.collectedTiles(world, province).filter((t) => !zombieOn(world, t)).reduce((sum, t) => sum + territory.tileIncome(world, t), 0);
 }
 
 /** Whether a zombie stands on `h`: its hex makes no coin. */
@@ -40,12 +41,29 @@ function zombieOn(world, h) {
   return snapshot(world).some((u) => u.side === ZOMBIES && sameHex(u.hex, h));
 }
 
-/** Each hex `faction` owns makes a coin; a hex with a zombie on it makes none. */
+/** Each hex `faction` owns makes its coins (territory.tileIncome); a hex with a zombie on it makes none. */
 function makeCoins(world, faction) {
   for (const id of world.resource('TileIndex').values()) {
     if (world.get(id, 'Owner').owner !== faction) continue;
     const h = world.get(id, 'HexPos').hex;
-    treasury.setHexCoins(world, h, zombieOn(world, h) ? 0 : 1);
+    treasury.setHexCoins(world, h, zombieOn(world, h) ? 0 : territory.tileIncome(world, h));
+  }
+}
+
+/**
+ * Each derelict on a hex `faction` holds with nothing standing on it is restored: it becomes the
+ * faction's mothership, holding the derelict's coins.
+ */
+function restoreDerelicts(world, faction, events) {
+  const busy = new Set(snapshot(world).map((u) => key(u.hex)));
+  for (const id of world.query('HexPos', 'Feature', 'Owner')) {
+    if (world.get(id, 'Feature').kind !== 'derelict' || world.get(id, 'Owner').owner !== faction) continue;
+    const h = world.get(id, 'HexPos').hex;
+    if (busy.has(key(h))) continue;
+    const coins = territory.featureCoins(world, h);
+    territory.setFeature(world, h, null);
+    spawnBase(world, faction, h, coins);
+    events.push({ type: 'Restored', hex: h, faction, coins });
   }
 }
 
@@ -58,6 +76,7 @@ export function beginFaction(world, faction) {
     if (territory.ownerAt(world, u.hex) !== faction) rebel(world, u, events, 'CutOff');
   }
 
+  restoreDerelicts(world, faction, events);
   makeCoins(world, faction);
   for (const province of territory.provinces(world, faction)) {
     if (!treasury.isAlive(world, province)) continue;

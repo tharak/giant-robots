@@ -5,8 +5,8 @@ import { compareHex, distance, within, sameHex } from '../core/hex.js';
 import { generate, TERRAIN } from '../map/mapgen.js';
 import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES, REBEL_PATCH } from '../map/starter.js';
 import { islandMap } from '../map/islands.js';
-import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES } from './constants.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase } from './rules.js';
+import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES, NATURE } from './constants.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESENT_COINS } from './rules.js';
 import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
@@ -33,7 +33,7 @@ export function islandGame(island) {
   for (const { hex, kind } of map.extras) {
     if (kind === 'rebel') spawnUnit(world, REBELS, hex, UnitType.REBEL, false);
     else if (kind === 'rebelBase') spawnRebelBase(world, hex, coinsAt(map, hex));
-    else if (kind === 'hauntedBase') spawnHauntedBase(world, hex, 0);
+    else if (kind === 'hauntedBase') spawnHauntedBase(world, hex, coinsAt(map, hex));
     else spawnUnit(world, ZOMBIES, hex, kind, false);
   }
   return world;
@@ -92,6 +92,13 @@ function setUp(map, homes) {
     if (owner === null || !territory.isLand(world, hex) || snapshot(world).some((u) => sameHex(u.hex, hex))) continue;
     spawnUnit(world, owner, hex, UNIT_OF_PAWN[pawn], false);
   }
+  // And what belongs to no one: chests, presents, bunnies, spawners and refuges, with their coins
+  // (a bunny and a present hold the coins they are worth to whoever takes them).
+  for (const { hex, pawn, coins } of map.things ?? []) {
+    if (!territory.isLand(world, hex) || snapshot(world).some((u) => sameHex(u.hex, hex))) continue;
+    const worth = pawn === 'bunny' || pawn === 'present' ? Math.max(coins, PRESENT_COINS) : coins;
+    spawnUnit(world, NATURE, hex, THING_OF_PAWN[pawn], false, worth);
+  }
   // A Konkr island is a save at the start of your first turn, its towns' coins already counted:
   // it starts there, with no income or upkeep run first (else units Konkr gives you more upkeep
   // for than your towns hold would rebel before you could move).
@@ -100,7 +107,18 @@ function setUp(map, homes) {
 }
 
 /** The Konkr pawns an island's `units` hold, as this game's units. */
-const UNIT_OF_PAWN = { villager: UnitType.VILLAGER, pikeman: UnitType.PIKEMAN, knight: UnitType.KNIGHT, hero: UnitType.HERO, castle: UnitType.TOWER };
+const UNIT_OF_PAWN = {
+  villager: UnitType.VILLAGER,
+  pikeman: UnitType.PIKEMAN,
+  knight: UnitType.KNIGHT,
+  hero: UnitType.HERO,
+  castle: UnitType.TOWER,
+  'unique-hero': UnitType.UNIQUE_HERO,
+  'dread-knight': UnitType.DREAD_KNIGHT,
+};
+
+/** The Konkr pawns an island's `things` hold, as nature's units. */
+const THING_OF_PAWN = { chest: UnitType.CHEST, present: UnitType.PRESENT, bunny: UnitType.BUNNY, spawner: UnitType.SPAWNER, refuge: UnitType.REFUGE };
 
 /** The coins an island's map puts on `h`: 0 if none. */
 function coinsAt(map, h) {

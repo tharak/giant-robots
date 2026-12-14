@@ -786,6 +786,53 @@ def m_mothership(s=1.0):
     return parts
 
 
+def m_gold_mine():
+    """A gold mine: an asteroid of ore with gold crystals breaking out of it, and a small drill rig
+    on top with a lit cab."""
+    gold = mat('#f2c230', 0.9, 0.25)
+    parts = [(bumpy(ellipsoid((0, 0.1, 0), (0.24, 0.12, 0.2)), 0.02, 18), ROCK_DARK)]
+    rnd = np.random.default_rng(21)
+    for _ in range(11):
+        # On the rock's upper surface, mostly on the side facing the camera.
+        a = rnd.uniform(-0.2, math.pi + 0.2)
+        d = rnd.uniform(0.35, 0.85)
+        x, z = math.cos(a) * 0.24 * d, math.sin(a) * 0.2 * d
+        y = 0.1 + 0.12 * math.sqrt(max(0.0, 1 - d * d)) + 0.01
+        parts.append((sphere((x, y, z), rnd.uniform(0.025, 0.042)), gold))
+    parts += [
+        (box((0.04, 0.24, -0.02), (0.05, 0.03, 0.04), 0.008), mat('#b3302b', 0.4)),
+        (box((0.085, 0.245, -0.02), (0.004, 0.012, 0.03), 0.003), GLASS),
+        (capsule((-0.06, 0.2, 0.0), (-0.06, 0.42, 0.0), 0.012), STEEL),
+        (cone((-0.06, 0.2, 0.0), 0.08, 0.004, 0.03), STEEL),
+        (sphere((-0.06, 0.43, 0.0), 0.014), GLOW_Y),
+    ]
+    return parts
+
+
+def m_derelict():
+    """A derelict mothership: a carrier like the mothership, dark and cold, broken in two, its
+    halves apart and askew, with a fire still glowing in the break."""
+    cold = mat('#6f747c', 0.3)
+    L = 0.7
+    parts = warship(L, 0.08, 0.05, hull=cold, trim=mat('#3b3d44', 0.2), eye=mat('#2a2e36', 0.2), glow=mat('#3a3a3a', 0.1),
+                    turrets=1, nozzles=2, fins=1, sponsons=True, carrier=True, paint=False)
+    out = []
+    for f, m in parts:
+        # The stern half drifts back and down, the bow half tilts up: cut at x = 0.4 L.
+        stern = lambda p, f=f: np.maximum(f(p), p[:, 0] - L * 0.4)
+        bow = lambda p, f=f: np.maximum(f(p), L * 0.4 - p[:, 0])
+        out.append((turned(stern, (-0.05, 0, 0.02), tilt_z=-0.08), m))
+        out.append((turned(bow, (0.05, 0.02, -0.02), tilt_z=0.12, turn=0.15), m))
+    out.append((sphere((L * 0.4, 0.0, 0.0), 0.03), GLOW_O))
+    turn = rot_y(-0.55)
+    c = np.array([L / 2, -0.12, 0])
+
+    def pose(f):
+        return lambda p: f(p @ turn + c)
+
+    return [(pose(f), m) for f, m in out]
+
+
 # Comets: what drifts through open space. Seen from straight above, each is an icy nucleus in a
 # glowing coma, with two tails streaming away from it: a narrow straight blue one (ion) and a
 # wider curved pale gold one (dust). The nucleus is ray marched like the rest; the glow is painted
@@ -888,6 +935,9 @@ TERRAIN_MODELS = {
     'wreck-1': m_wreck,
     'wreck-2': m_wreck_2,
     'dark-hole': m_dark_hole,
+    # On land: a gold mine, and a derelict mothership.
+    'gold-mine': m_gold_mine,
+    'derelict': m_derelict,
     # Above land: one of these clusters floats over every hex.
     'cluster-1': lambda: asteroid_cluster(3),
     'cluster-2': lambda: asteroid_cluster(17, 10),

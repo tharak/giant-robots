@@ -7,8 +7,8 @@
 import { snapshot, defenceMap, headingBetween } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
 import { preloadSprites } from './sprites.js';
-import { FACTIONS } from '../sim/constants.js';
-import { fences } from '../sim/territory.js';
+import { FACTIONS, NATURE } from '../sim/constants.js';
+import { fences, featureAt } from '../sim/territory.js';
 import { selectionMarks, heldPreview } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -91,6 +91,8 @@ export const UNIT_SPRITE = {
   [UnitType.GHOST]: '3d/ghost',
   [UnitType.GRAVE]: '3d/grave',
   [UnitType.SPAWNER]: '3d/spawner',
+  // A refuge (Konkr's): a knot of rock no unit gets through.
+  [UnitType.REFUGE]: '3d/terrain/cluster-3',
 };
 
 /** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */
@@ -116,6 +118,16 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT[UnitType.ARCHER], sprite: UNIT_SPRITE[UnitType.ARCHER], label: 'Archer' },
   { emoji: UNIT[UnitType.REBEL], sprite: UNIT_SPRITE[UnitType.REBEL], label: 'Rebel' },
   { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
+  { emoji: UNIT[UnitType.UNIQUE_HERO], sprite: UNIT_SPRITE[UnitType.UNIQUE_HERO], label: 'Unique hero: a gold hero that never rebels and resists zombies' },
+  { emoji: UNIT[UnitType.DREAD_KNIGHT], sprite: UNIT_SPRITE[UnitType.DREAD_KNIGHT], label: 'Dread knight: an undead knight that resists zombies' },
+  { emoji: UNIT[UnitType.CHEST], sprite: UNIT_SPRITE[UnitType.CHEST], label: 'Chest: its coins go to the unit that takes its hex' },
+  { emoji: UNIT[UnitType.PRESENT], sprite: UNIT_SPRITE[UnitType.PRESENT], label: 'Present: 10 coins for the unit that takes its hex' },
+  { emoji: UNIT[UnitType.BUNNY], sprite: UNIT_SPRITE[UnitType.BUNNY], label: 'Bunny: flees when a unit comes; caught when cornered, for its 10 coins' },
+  { emoji: UNIT[UnitType.SPAWNER], sprite: UNIT_SPRITE[UnitType.SPAWNER], label: 'Spawner: no unit can take it; it leaves a present beside it each round' },
+  { emoji: UNIT[UnitType.REFUGE], sprite: UNIT_SPRITE[UnitType.REFUGE], label: 'Refuge: rock no unit can take; its hex makes no coins' },
+  { emoji: '⛏️', sprite: '3d/terrain/gold-mine', label: 'Gold mine: its hex makes 8 coins a turn, not 1. Nothing can be built on it' },
+  { emoji: '🛰️', sprite: '3d/terrain/derelict', label: 'Derelict mothership: take its hex and leave it empty, and it is restored as your mothership with its coins' },
+  { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no coins, knights can\'t enter, and no fence or mothership protects it' },
   { swatch: c.SPACE, open: true, label: 'Below land: open space, nothing drawn; no unit enters' },
   { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Above land: asteroids, outlined in silver; no unit enters' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
@@ -150,18 +162,19 @@ export function emojiHexes(s, faction = null) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
     const terrain = world.get(id, 'TileTerrain').terrain;
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [] });
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [], feature: featureAt(world, h) });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
     const label = world.has(u.entity, 'Base')
       ? baseLabel(world, u.entity)
-      : world.has(u.entity, 'RebelBase') || world.has(u.entity, 'HauntedBase')
+      : world.has(u.entity, 'RebelBase') || world.has(u.entity, 'HauntedBase') || (u.side === NATURE && u.coins > 0)
         ? String(u.coins)
         : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const heading = world.has(u.entity, 'Heading') ? world.get(u.entity, 'Heading').degrees : null;
-    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted, fixed: u.canMove.length === 0, fenced: u.fenced });
+    // Nature's things (a chest, a spawner) show no shield: they don't fight.
+    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted, fixed: u.canMove.length === 0, fenced: u.fenced });
   }
   fences(world).forEach(({ side, hexes }, i) => {
     for (const h of hexes) {

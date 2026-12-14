@@ -4,7 +4,7 @@
 import { sameHex } from '../core/hex.js';
 import { TERRAIN_NAMES } from '../map/mapgen.js';
 import { snapshot, protectionAt } from '../sim/rules.js';
-import { FACTIONS, REBELS, ZOMBIES } from '../sim/constants.js';
+import { FACTIONS, REBELS, ZOMBIES, NATURE } from '../sim/constants.js';
 import { unitNameOf, attackOf, defenseOf } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
@@ -90,6 +90,13 @@ export function baseLabel(world, id) {
   return `${coins}${net >= 0 ? '+' : ''}${net}`;
 }
 
+/** What the hex panel says of each feature (territory.featureAt), given the coins it holds. */
+const FEATURE_TEXT = {
+  nebula: () => 'Nebula: makes no coins; knights can\'t enter; motherships and towers don\'t protect it',
+  mine: () => `Gold mine: makes ${territory.MINE_INCOME} coins a turn for its owner`,
+  derelict: (coins) => `Derelict mothership${coins ? ` holding ${coins} coins` : ''}: its owner restores it at the start of their turn, if nothing stands on it`,
+};
+
 /** Everything about the hex `h`: its terrain, owner, base, rebel base, the units on it and its protection. */
 export function hexDetails(world, h) {
   const tile = territory.tileEntity(world, h);
@@ -97,6 +104,8 @@ export function hexDetails(world, h) {
   if (tile === undefined) return [...lines, 'Off the map'].join('\n');
 
   lines.push(`Terrain: ${terrainName(world, h)}`);
+  const feature = territory.featureAt(world, h);
+  if (feature) lines.push(FEATURE_TEXT[feature](territory.featureCoins(world, h)));
   const owner = territory.ownerAt(world, h);
   lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}`}`);
   const holder = treasury.holderOf(world, h);
@@ -122,7 +131,7 @@ export function hexDetails(world, h) {
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
   for (const u of units) {
-    const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'zombie' : u.side === 0 ? 'yours' : `faction ${u.side}`;
+    const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'zombie' : u.side === NATURE ? 'nature' : u.side === 0 ? 'yours' : `faction ${u.side}`;
     lines.push(
       `Unit: ${u.unitName} (${side}${u.acted ? ', acted' : ''})`,
       `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
@@ -155,7 +164,7 @@ export function finance(world) {
   for (const p of territory.provinces(world, 0).filter((p) => treasury.isAlive(world, p))) {
     const held = treasury.treasuryOf(world, p);
     const units = provinceUpkeep(world, p);
-    const earn = p.tiles.length;
+    const earn = p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0);
     f.coins += held;
     income += earn;
     f.upkeep += units;
@@ -246,7 +255,7 @@ function provinceLines(world, p, lines) {
   const upkeep = provinceUpkeep(world, p);
   const bases = p.tiles.filter((t) => treasury.isBase(world, t)).length;
   lines.push(`Province: ${p.tiles.length} tiles, ${bases} motherships, ${units.length} units`);
-  lines.push(`Income ${p.tiles.length} / upkeep ${upkeep} per turn`);
+  lines.push(`Income ${p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0)} / upkeep ${upkeep} per turn`);
   lines.push(`Treasury ${coins} coins`);
 }
 
@@ -284,6 +293,14 @@ function eventLine(e) {
       return `A unit retreats from ${e.from.q},${e.from.r} to ${e.hex.q},${e.hex.r} inside its fence`;
     case 'Defeated':
       return `A unit is defeated at ${e.hex.q},${e.hex.r}`;
+    case 'Fled':
+      return `A bunny flees from ${e.from.q},${e.from.r} to ${e.hex.q},${e.hex.r}`;
+    case 'Claimed':
+      return `Treasure taken at ${e.hex.q},${e.hex.r}${e.coins ? `: ${e.coins} coins` : ''}`;
+    case 'PresentDelivered':
+      return `A spawner delivers a present at ${e.hex.q},${e.hex.r}`;
+    case 'Restored':
+      return `A derelict mothership is restored at ${e.hex.q},${e.hex.r}${e.coins ? `, holding ${e.coins} coins` : ''}`;
     case 'Bought':
       return `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
     case 'Upgraded': {

@@ -150,7 +150,10 @@ politics, swamps and the campaign are not in this version yet.
   faction becomes one of its bases, on the same hex (the island's `bases`, as [row, column] of
   its rows), and the island starts as Konkr's does: each home's villagers, pikemen, knights,
   heroes and castles (towers) where Konkr has them (`units`), and each mothership and rebel base
-  holding the coins on its town or camp (`coins`). The first turn starts as the save does, with
+  holding the coins on its town, camp or haunted town (`coins`). Chests, presents, bunnies,
+  spawners and refuges come in as nature's things (`things`), and swamps, gold mines, town
+  ruins and towns of no one as hex features (`features`: nebula, mine, derelict); see RULES.md.
+  Only Konkr's mana, and coins on bare ground or a mine, are left out. The first turn starts as the save does, with
   no income or upkeep run first. Islands of our own start each home with two villagers and 20
   coins.
 - `web/js/map/konkr-islands.js`: Konkr's maps as islands of this game: its built-in levels, one

@@ -24,10 +24,49 @@ export function setOwner(world, h, owner) {
   world.get(tile, 'Owner').owner = owner;
 }
 
+/**
+ * What lies on the tile at `h`, from Konkr's maps, or null:
+ * - 'nebula' (Konkr's swamp): it makes no coins, knights can't enter it, and no fence stands on it;
+ * - 'mine' (Konkr's gold mine): it makes MINE_INCOME coins a turn, not one;
+ * - 'derelict' (Konkr's town ruins, and its towns of no one): an abandoned mothership, restored as
+ *   its owner's mothership at the start of the owner's turn when nothing stands on it, with the
+ *   coins it holds.
+ * Nothing can be built on any of them.
+ */
+export function featureAt(world, h) {
+  const tile = tileEntity(world, h);
+  return tile === undefined ? null : (world.get(tile, 'Feature')?.kind ?? null);
+}
+
+/** The coins the feature on `h` holds (a derelict's), 0 if none. */
+export function featureCoins(world, h) {
+  const tile = tileEntity(world, h);
+  return tile === undefined ? 0 : (world.get(tile, 'Feature')?.coins ?? 0);
+}
+
+/** Puts the feature `kind` on the tile at `h`, holding `coins`; null takes it away. */
+export function setFeature(world, h, kind, coins = 0) {
+  const tile = tileEntity(world, h);
+  if (tile === undefined) return;
+  if (kind === null) world.remove(tile, 'Feature');
+  else world.insert(tile, 'Feature', { kind, coins });
+}
+
+/** The coins a gold mine makes each turn. */
+export const MINE_INCOME = 8;
+
+/** The coins the tile at `h` makes each turn for its owner: none in a nebula, MINE_INCOME on a mine, else one. */
+export function tileIncome(world, h) {
+  const feature = featureAt(world, h);
+  return feature === 'nebula' ? 0 : feature === 'mine' ? MINE_INCOME : 1;
+}
+
 /** The sides whose fence stands on the tile at `h`: marks of the owner's side, or of the rebels. */
 export function fenceSides(world, h) {
   const tile = tileEntity(world, h);
   if (tile === undefined) return [];
+  // No fence stands in a nebula.
+  if (world.get(tile, 'Feature')?.kind === 'nebula') return [];
   const owner = world.get(tile, 'Owner').owner;
   const sides = new Set();
   for (const m of world.get(tile, 'Fenced').by) if (m.side === REBELS || m.side === owner) sides.add(m.side);

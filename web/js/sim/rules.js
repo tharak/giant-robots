@@ -4,8 +4,8 @@
 
 import { compareHex, distance, sameHex, within, key, neighbors, toPixel } from '../core/hex.js';
 import { CommandError } from './errors.js';
-import { FACTIONS, REBELS, ZOMBIES } from './constants.js';
-import { priceOf, unitComponents, UnitType, TIERS, ALL_TIERS, ATTACK_TYPES } from './tier.js';
+import { FACTIONS, REBELS, ZOMBIES, NATURE } from './constants.js';
+import { priceOf, unitComponents, UnitType, TIERS, ALL_TIERS, ATTACK_TYPES, isHeavy } from './tier.js';
 import { costOf, statsOf, unitCost, canRaise, upgradeCost, STATS } from './cost.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
@@ -51,9 +51,12 @@ export function snapshot(world) {
  */
 export function protectionAt(world, h) {
   const owner = territory.ownerAt(world, h);
+  // In a nebula the motherships, towers and rebel bases (the units that fence) protect nothing.
+  const nebula = territory.featureAt(world, h) === 'nebula';
   let best = 0;
   // Every unit defends, the base included: its Defense component says how much and how far.
   for (const u of snapshot(world)) {
+    if (nebula && u.fenced) continue;
     // Rebels and zombies own no tiles, so they defend whatever the ground.
     const defends = u.side >= FACTIONS || (owner !== null && u.side === owner);
     if (defends && distance(u.hex, h) <= u.defenseRange) best = Math.max(best, u.defense);
@@ -74,6 +77,7 @@ export function defenceMap(world) {
     if (u.side >= FACTIONS) continue;
     for (const n of within(u.hex, u.defenseRange)) {
       if (busy.has(key(n)) || territory.ownerAt(world, n) !== u.side) continue;
+      if (u.fenced && territory.featureAt(world, n) === 'nebula') continue;
       const k = key(n);
       const seen = power.get(k);
       power.set(k, { hex: n, count: Math.max(seen?.count ?? 0, u.defense) });
@@ -111,6 +115,7 @@ export function canConquer(world, unit, to) {
  */
 function conquestCheck(world, u, province, to) {
   if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
+  if (isHeavy(u.tier) && territory.featureAt(world, to) === 'nebula') throw new CommandError('Terrain');
   if (!treasury.isAlive(world, province)) throw new CommandError('NotInProvince');
   // Your own tiles can be taken back only when they are cut off: in a province with none of your units.
   if (territory.ownerAt(world, to) === u.side && !treasury.isCutOff(world, to)) throw new CommandError('NoMove');
@@ -132,8 +137,10 @@ export function checkMove(world, unit, to) {
   const u = ensureActive(world, unit);
   if (u.canMove.length === 0) throw new CommandError('CantMove');
   if (sameHex(to, u.hex)) throw new CommandError('NoMove');
-  // A unit moves only onto the terrains in its canMove.
+  // A unit moves only onto the terrains in its canMove, and a heavy one never into a nebula.
   if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
+  const nebula = territory.featureAt(world, to) === 'nebula';
+  if (isHeavy(u.tier) && nebula) throw new CommandError('Terrain');
   const province = territory.provinceOf(world, u.hex);
   if (!treasury.isAlive(world, province)) throw new CommandError('NotInProvince');
   // A tile outside the unit's province is conquered, even one of its own side's that was cut off.
@@ -146,6 +153,7 @@ export function checkMove(world, unit, to) {
   if (!other) return { u, kind: 'move' };
   // Two of your units of the same tier merge into their mergeInto, unless it is NONE.
   if (other.side === u.side && other.tier === u.tier && u.mergeInto !== UnitType.NONE && other.mergeInto === u.mergeInto) {
+    if (isHeavy(u.mergeInto) && nebula) throw new CommandError('Terrain');
     return { u, kind: 'merge', other, tier: u.mergeInto };
   }
   // A pest (a rebel or a zombie) inside the province is killed by a unit whose attack beats its defence.
@@ -181,11 +189,20 @@ export function moveUnit(world, unit, to) {
     return [{ type: 'Merged', hex: to, tier: plan.tier }];
   }
   if (plan.kind === 'eradicate') {
-    // Killing a pest costs no regard: rebels and zombies hold none. Its coins are looted.
-    world.get(unit, 'Coins').coins += treasury.coinsOf(world, plan.other.entity);
-    removeUnit(world, plan.other.entity);
+    // Killing a pest costs no regard: rebels and zombies hold none. Its coins are looted, or what
+    // nature holds is taken (a chest's coins); a bunny flees if it can.
+    const events = [];
+    const away = fleeHex(world, plan.other);
+    if (away) {
+      placeUnit(world, plan.other.entity, away);
+      events.push({ type: 'Fled', from: to, hex: away });
+    } else {
+      world.get(unit, 'Coins').coins += treasury.coinsOf(world, plan.other.entity);
+      removeUnit(world, plan.other.entity);
+      events.push({ type: plan.other.side === NATURE ? 'Claimed' : 'Defeated', hex: to, coins: plan.other.coins });
+    }
     setPosition(world, unit, to);
-    return [{ type: 'Defeated', hex: to }];
+    return events;
   }
   return takeHex(world, unit, to);
 }
@@ -208,6 +225,12 @@ function takeHex(world, unit, to) {
     if (refuge) {
       placeUnit(world, other.entity, refuge);
       events.push({ type: 'Retreated', from: to, hex: refuge });
+      continue;
+    }
+    const away = fleeHex(world, other);
+    if (away) {
+      placeUnit(world, other.entity, away);
+      events.push({ type: 'Fled', from: to, hex: away });
       continue;
     }
     // Killing a faction's unit costs its coin price in regard. Rebels and zombies hold no regard.
@@ -245,9 +268,41 @@ export function retreatHex(world, u) {
   const busy = new Set(snapshot(world).map((o) => key(o.hex)));
   const options = neighbors(u.hex)
     .filter((h) => inside.has(key(h)) && !busy.has(key(h)) && territory.canEnter(world, h, u.canMove))
+    .filter((h) => !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula'))
     .map((h) => ({ h, score: fenceDefence(world, h, u.side) * 100 + neighbors(h).filter((n) => inside.has(key(n))).length }))
     .sort((a, b) => b.score - a.score || compareHex(a.h, b.h));
   return options[0]?.h ?? null;
+}
+
+/**
+ * Where a bunny on `u.hex` runs to when a unit comes for it: a free land hex beside it, picked at
+ * random; null when it is cornered (then it is caught) or `u` is no bunny.
+ */
+function fleeHex(world, u) {
+  if (u.tier !== UnitType.BUNNY) return null;
+  const busy = new Set(snapshot(world).map((o) => key(o.hex)));
+  const options = neighbors(u.hex).filter((h) => territory.isLand(world, h) && !busy.has(key(h))).sort(compareHex);
+  return options.length ? options[world.resource('Rng').range(0, options.length)] : null;
+}
+
+/** The coins a present holds: what a unit gets for taking it. */
+export const PRESENT_COINS = 10;
+
+/**
+ * Each spawner (Konkr's) delivers a present, once a round, to a free land hex beside it picked at
+ * random. Returns the events.
+ */
+export function spawnersAct(world) {
+  const events = [];
+  for (const s of snapshot(world).filter((u) => u.tier === UnitType.SPAWNER).sort((a, b) => compareHex(a.hex, b.hex))) {
+    const busy = new Set(snapshot(world).map((o) => key(o.hex)));
+    const free = neighbors(s.hex).filter((h) => territory.isLand(world, h) && !busy.has(key(h))).sort(compareHex);
+    if (!free.length) continue;
+    const h = free[world.resource('Rng').range(0, free.length)];
+    spawnUnit(world, NATURE, h, UnitType.PRESENT, false, PRESENT_COINS);
+    events.push({ type: 'PresentDelivered', hex: h, from: s.hex });
+  }
+  return events;
 }
 
 /** The defence the fencing units of `side` (its towers and bases) give the hex `h`: 0 if none reaches it. */
@@ -365,14 +420,19 @@ export function checkBuy(world, side, from, tier, at) {
     // rival's: it conquers the hex as a move would, and has used its action.
     const stats = TIERS[tier];
     if (stats.canMove.length === 0 || stats.attack === 0) throw new CommandError('Occupied');
-    conquestCheck(world, { ...stats, side }, province, at);
+    conquestCheck(world, { ...stats, side, tier }, province, at);
     return { province, mergeInto: null, conquer: true };
   }
   if (!territory.isLand(world, at)) throw new CommandError('Occupied');
+  // Nothing is built on a nebula, a gold mine or a derelict, and no heavy unit goes into a nebula.
+  const feature = territory.featureAt(world, at);
+  if (feature !== null && TIERS[tier].canMove.length === 0) throw new CommandError('Terrain');
+  if (feature === 'nebula' && isHeavy(tier)) throw new CommandError('Terrain');
   const occupant = snapshot(world).find((u) => sameHex(u.hex, at));
   if (!occupant) return { province, mergeInto: null };
   // Placed on your own unit of the same tier: the two merge into the next tier.
   if (occupant.side === side && occupant.tier === tier && occupant.mergeInto !== UnitType.NONE) {
+    if (feature === 'nebula' && isHeavy(occupant.mergeInto)) throw new CommandError('Terrain');
     return { province, mergeInto: occupant, tier: occupant.mergeInto };
   }
   throw new CommandError('Occupied');

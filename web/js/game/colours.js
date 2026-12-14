@@ -44,6 +44,8 @@ export const MOUNTAIN = 0x3a2763;
 export const GRID = 0x7b4dff;
 /** The dark of space behind the board, the menu and the previews. */
 export const SPACE = 0x05040f;
+/** A nebula (Konkr's swamp): the haze over its hex. */
+export const NEBULA = 0x9b5cff;
 /** The outline of ground above land: a cold silver neon round its wall. */
 export const MOUNTAIN_LINE = 0xa9b4e8;
 /** The outline of ground below land: a dim steel blue round the edge of the void. */

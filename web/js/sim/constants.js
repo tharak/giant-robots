@@ -20,6 +20,13 @@ export const REBELS = FACTIONS;
  */
 export const ZOMBIES = FACTIONS + 1;
 
+/**
+ * Nature, under this side number: what stands on the map and belongs to no one, from Konkr's maps:
+ * chests, presents, bunnies, spawners and refuges. It never acts and holds no tiles; a unit takes
+ * what it holds by taking its hex.
+ */
+export const NATURE = FACTIONS + 2;
+
 /** Rounds before a game is a draw. */
 export const MAX_ROUNDS = 40;
 

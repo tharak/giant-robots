@@ -411,6 +411,31 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 - On the map nothing is drawn below land, so the space behind shows; above land is outlined
   in silver and holds a small cluster of asteroids on each hex.
 
+## Features and nature (from Konkr's maps)
+
+A land hex can hold a **feature** (`territory.featureAt`), imported from Konkr's pawns:
+
+- **Nebula** (Konkr's swamp): the hex makes no coins; knights and dread knights can't
+  move, be bought or be merged into it; motherships, towers and rebel bases neither
+  protect nor fence it (a ship's own defence still counts).
+- **Gold mine**: the hex makes 8 coins a turn for its owner instead of 1.
+- **Derelict mothership** (Konkr's town ruins, and a town that belongs to no one): at the
+  start of a faction's turn, each derelict on a hex it holds with nothing standing on it
+  is restored as that faction's mothership, holding the derelict's coins.
+- Nothing can be built (no tower) on any of them.
+
+What belongs to no one stands on the **nature** side (`NATURE`), which never acts and
+holds no tiles. A unit takes it as it kills a pest, by moving onto its hex inside the
+province or by conquering the hex, and gets the coins it holds:
+
+- **Chest**: holds the coins Konkr puts on it. **Present**: 10 coins.
+- **Bunny**: when a unit comes for it, it flees to a free land hex beside it, picked at
+  random; cornered, it is caught, with its 10 coins.
+- **Spawner** and **refuge**: defence 99, so nothing takes them. Once a round, after the
+  zombies, each spawner leaves a present on a free land hex beside it.
+
+A hex with a nature thing on it makes no coin for its owner while it is there.
+
 ## Notes on the README
 
 The README's rules section says towers and swamps are not in this version, and

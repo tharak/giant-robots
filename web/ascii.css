@@ -94,6 +94,9 @@
   background: color-mix(in srgb, var(--swatch) 22%, #05040f);
 }
 .legend-emoji.legend-swatch.open { background: #2a2a44; }
+/* A nebula (Konkr's swamp): a violet haze over the hex, on the board and in the legend. */
+.hex.nebula { background-image: radial-gradient(ellipse 42% 36% at 38% 42%, rgb(155 92 255 / .45), transparent 70%), radial-gradient(ellipse 40% 34% at 64% 60%, rgb(92 200 255 / .32), transparent 70%), radial-gradient(ellipse 60% 55% at 50% 50%, rgb(155 92 255 / .22), transparent 80%); }
+.legend-emoji.legend-swatch.nebula::after { background: radial-gradient(ellipse 45% 40% at 40% 45%, rgb(155 92 255 / .7), transparent 75%), radial-gradient(ellipse 40% 35% at 62% 60%, rgb(92 200 255 / .5), transparent 75%), #05040f; }
 .legend-emoji.legend-swatch.open::after { background: #05040f; }
 .legend-row:has(.legend-swatch) .legend-swatch { filter: drop-shadow(0 0 3px var(--swatch)); }
 

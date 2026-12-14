@@ -17,5 +17,5 @@ export function loadCustomMap() {
 
 /** Keeps `map` ({ name, blurb, rows, bases?, units?, coins? }) as the player's map: the last three are its Konkr towns, units and coins. */
 export function saveCustomMap(map) {
-  localStorage.setItem(STORE, JSON.stringify({ name: map.name, blurb: map.blurb, rows: map.rows, ...(map.bases ? { bases: map.bases } : {}), ...(map.units ? { units: map.units, coins: map.coins ?? [] } : {}) }));
+  localStorage.setItem(STORE, JSON.stringify({ name: map.name, blurb: map.blurb, rows: map.rows, ...(map.bases ? { bases: map.bases } : {}), ...(map.units ? { units: map.units, coins: map.coins ?? [] } : {}), ...(map.things ? { things: map.things } : {}), ...(map.features ? { features: map.features } : {}) }));
 }

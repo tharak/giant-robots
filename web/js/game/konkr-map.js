@@ -21,9 +21,14 @@
 // A home's towns, units and coins are kept apart from the letters, so the island starts as Konkr's
 // does: `bases` ([row, column] of its rows) are the homes' towns, where their motherships start;
 // `units` ([row, column, pawn]) the homes' villagers, pikemen, knights, heroes and castles (towers);
-// `coins` ([row, column, count]) the coins on a home's town or on a camp, which that mothership or
-// rebel base holds. Konkr's other pawns (towns of no home, chests, swamps and the rest) are
-// dropped, and the import says how many.
+// `coins` ([row, column, count]) the coins on a home's town, a camp or a haunted town, which the
+// mothership, rebel base or haunted base there holds. Then
+//   `things` ([row, column, pawn, coins]): what belongs to no one (sim NATURE): chests, presents,
+//            bunnies, spawners and refuges, with the coins on them;
+//   `features` ([row, column, kind, coins]): what lies on a hex (territory.featureAt): a swamp is a
+//            nebula, a gold mine a mine, town ruins and a town of no one a derelict (with its coins).
+// Only Konkr's mana (a necromancer's count) and coins on bare ground or a mine are dropped, and the
+// import says how many.
 
 import { islandGame } from '../sim/scenario.js';
 import { snapshot } from '../sim/rules.js';
@@ -41,7 +46,12 @@ const VERSION = 7;
 const PAWN_OF_LETTER = { r: 'bandit', R: 'camp', z: 'zombie', l: 'ladder-zombie', h: 'haunted-town' };
 const LETTER_OF_PAWN = Object.fromEntries(Object.entries(PAWN_OF_LETTER).map(([ch, pawn]) => [pawn, ch]));
 /** The Konkr pawns a home starts with that this game has as units: kept as the island's `units`. */
-const UNIT_PAWNS = new Set(['villager', 'pikeman', 'knight', 'hero', 'castle']);
+const UNIT_PAWNS = new Set(['villager', 'pikeman', 'knight', 'hero', 'castle', 'unique-hero', 'dread-knight']);
+/** The Konkr pawns of no one that this game has as nature's (NATURE): kept as the island's `things`. */
+const THING_PAWNS = new Set(['chest', 'present', 'bunny', 'spawner', 'refuge']);
+/** The Konkr pawns that lie on a hex (territory.featureAt): kept as the island's `features`. */
+const FEATURE_OF_PAWN = { swamp: 'nebula', 'gold-mine': 'mine', 'town-ruins': 'derelict' };
+const PAWN_OF_FEATURE = Object.fromEntries(Object.entries(FEATURE_OF_PAWN).map(([pawn, kind]) => [kind, pawn]));
 
 /** Whether `text` is a Konkr map. */
 export function isKonkrMap(text) {
@@ -70,7 +80,7 @@ export function islandToKonkrText(island) {
 export function islandToKonkr(island) {
   const lines = island.rows.length;
   const offset = konkrRowOffset(lines);
-  const world = islandGame({ id: 'konkr-export', rows: island.rows });
+  const world = islandGame({ ...island, id: 'konkr-export' });
   // islandMap puts the last line on hex row 0.
   const hexId = (h) => {
     const { col, row } = toOffset(h);
@@ -105,6 +115,15 @@ export function islandToKonkr(island) {
   if (nature.length) addRegion(0, nature, 'land');
   for (let f = 1; f <= FACTIONS; f++) {
     patches(land.filter((t) => t.faction === f).map((t) => t.h)).forEach((hexes, i) => addRegion(f, hexes, `Home ${f}${i ? ` (${i + 1})` : ''}`));
+  }
+
+  // What lies on the hexes: nebulas, gold mines and derelicts (with a derelict's coins).
+  for (const id of world.query('HexPos', 'Feature')) {
+    const h = world.get(id, 'HexPos').hex;
+    const { kind, coins } = world.get(id, 'Feature');
+    // A derelict holding coins is a town of no one in Konkr; one with none, its town ruins.
+    pawn(kind === 'derelict' && coins > 0 ? 'town' : PAWN_OF_FEATURE[kind], h);
+    if (coins > 0) pawn('coins', h, { count: coins });
   }
 
   // The units and bases this game starts with, and the coins each holds.
@@ -220,18 +239,36 @@ export function konkrToIsland(state) {
   const bases = [];
   const units = [];
   const coins = [];
+  const things = [];
+  const features = [];
   const at = (p) => [Math.floor(p.hex / 100), p.hex % 100];
   const inHome = (p) => homeOf.has(factionOf.get(regionOfHex.get(p.hex)) ?? 0);
   // What stands on each hex, for the coins: a town's go to its base, a camp's to its rebel base.
-  const holder = new Map(state.pawns.filter((p) => p.type !== 'coins').map((p) => [p.hex, p.type]));
+  // A hex's coins, and what holds them: the pawn that occupies the hex (not its swamp or mine).
+  const coinsOn = new Map(state.pawns.filter((p) => p.type === 'coins' && (p.count ?? 0) > 0).map((p) => [p.hex, p.count]));
+  const holder = new Map(state.pawns.filter((p) => p.type !== 'coins' && !FEATURE_OF_PAWN[p.type] && p.type !== 'forest').map((p) => [p.hex, p.type]));
+  const held = new Set();
+  const keep = (p) => {
+    if (coinsOn.has(p.hex)) held.add(p.hex);
+    return coinsOn.get(p.hex) ?? 0;
+  };
   for (const p of state.pawns) {
     const ch = p.type === 'forest' ? '^' : LETTER_OF_PAWN[p.type];
-    if (ch) cells.set(p.hex, ch);
-    else if (p.type === 'town' && inHome(p)) bases.push(at(p));
+    if (ch) {
+      cells.set(p.hex, ch);
+      // A camp's or a haunted town's coins go to the rebel base or haunted base on it.
+      if (coinsOn.has(p.hex) && (p.type === 'camp' || p.type === 'haunted-town')) coins.push([...at(p), keep(p)]);
+    } else if (p.type === 'town' && inHome(p)) {
+      bases.push(at(p));
+      if (coinsOn.has(p.hex)) coins.push([...at(p), keep(p)]);
+    } else if (p.type === 'town') features.push([...at(p), 'derelict', keep(p)]); // a town of no one
     else if (UNIT_PAWNS.has(p.type) && inHome(p)) units.push([...at(p), p.type]);
-    else if (p.type === 'coins' && (p.count ?? 0) > 0 && ((holder.get(p.hex) === 'town' && inHome(p)) || holder.get(p.hex) === 'camp')) coins.push([...at(p), p.count]);
-    else dropped.set(p.type, (dropped.get(p.type) ?? 0) + 1);
+    else if (THING_PAWNS.has(p.type)) things.push([...at(p), p.type, keep(p)]);
+    else if (FEATURE_OF_PAWN[p.type]) features.push([...at(p), FEATURE_OF_PAWN[p.type], 0]);
+    else if (p.type !== 'coins') dropped.set(p.type, (dropped.get(p.type) ?? 0) + 1);
   }
+  // Coins nothing here holds (on a mine, or on bare ground).
+  for (const [hex, n] of coinsOn) if (!held.has(hex)) dropped.set(`coins (${n})`, (dropped.get(`coins (${n})`) ?? 0) + 1);
   if (dropped.size) {
     notes.push(`left out: ${[...dropped].map(([t, n]) => `${n} ${t}`).join(', ')}`);
   }
@@ -248,8 +285,12 @@ export function konkrToIsland(state) {
   bases.sort(byHex);
   units.sort(byHex);
   coins.sort(byHex);
+  things.sort(byHex);
+  features.sort(byHex);
   // A map with towns starts as Konkr has it: its units and coins, even none.
   const start = bases.length ? { bases, units, coins } : {};
+  if (things.length) start.things = things;
+  if (features.length) start.features = features;
   return { name: state.map?.name || 'Konkr island', blurb: state.map?.description ?? '', rows, ...start, notes };
 }
 
