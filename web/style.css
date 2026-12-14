@@ -43,7 +43,8 @@ body[data-screen="over"] #over { display: block; }
 
 #stage { position: relative; flex: 1; min-width: 0; height: 100%; }
 /* The battle map: the emoji hex map, filling the stage under the HUD. */
-#emoji-map { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: auto; user-select: none; }
+#emoji-map { position: absolute; inset: 0; display: flex; align-items: safe center; justify-content: safe center; overflow: auto; user-select: none; cursor: grab; }
+#emoji-map.dragging, #emoji-map.dragging * { cursor: grabbing; }
 /* Clear, so the space behind the board (#stage) shows. */
 #emoji-map.ascii { background: transparent; }
 
@@ -215,10 +216,7 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 
 /* The island picker: a world map. The menu is the sea, each section a continent, each map an
    island on it (web/js/game/world-map.js). */
-#menu {
-  overflow: auto;
-  padding: 24px 32px 90px;
-}
+#menu { overflow: hidden; padding: 0; --menu-bar: 68px; }
 /* Space behind the board and the menu: two faint nebulae, and stars tiled at sizes that do not
    line up, so the pattern does not show. */
 #menu, #stage {
@@ -238,7 +236,14 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
   background-size: 223px 271px, 223px 271px, 223px 271px, 223px 271px, 223px 271px, 409px 347px, 409px 347px, 409px 347px, 100% 100%, 100% 100%, 100% 100%, auto;
   background-attachment: local;
 }
-.world { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 36px 48px; padding: 12px 0; }
+/* The world fills the menu over the bar at the bottom; the plane of continents is moved and
+   zoomed in it (web/js/game/world-view.js). */
+.world { position: absolute; inset: 0 0 var(--menu-bar) 0; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.world.dragging, .world.dragging .island { cursor: grabbing; }
+.world-plane { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 36px 48px; }
+.world-zoom { position: absolute; top: 16px; right: 16px; display: flex; flex-direction: column; gap: 6px; z-index: 2; }
+.world-zoom button { width: 34px; height: 34px; padding: 0; font: 600 18px ui-monospace, monospace; }
+.menu-bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; min-height: var(--menu-bar); background: rgba(46, 34, 47, .92); border-top: 2px solid var(--slate); padding: 10px 32px; }
 .continent { position: relative; flex: none; --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .continent-head { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; align-items: center; gap: 10px; }
 .continent-name { margin: 0; font: 600 15px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--land) 45%, #ffffff); text-shadow: 0 1px 0 #2e222f, 0 0 6px rgba(0, 0, 0, .6); white-space: nowrap; }
@@ -258,12 +263,12 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .island.picked { background: var(--highlight); }
 .island-name { position: absolute; left: 10px; right: 10px; bottom: 24px; font-size: 9px; line-height: 1.1; color: #fdf3d0; text-align: center; text-shadow: 0 1px 0 #2e222f, 0 0 3px #2e222f, 0 0 3px #2e222f; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; pointer-events: none; }
 .island.picked .island-name { color: var(--highlight); }
-.island-info { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 10px 32px; background: rgba(46, 34, 47, .92); border-top: 2px solid var(--slate); color: var(--pale); font-size: 13px; min-height: 1.5em; z-index: 2; }
-.menu-keys { color: var(--mist); font-size: 13px; margin-top: 18px; }
+.menu-bottom .island-info { background: none; border: 0; margin: 0; color: var(--pale); font-size: 13px; min-height: 1.5em; }
+.menu-keys { color: var(--mist); font-size: 12px; margin: 4px 0 0; }
 .menu-keys a { color: var(--blue-lit); }
-.menu-keys button.link { background: none; border: 0; padding: 0; font: inherit; color: var(--blue-lit); cursor: pointer; text-decoration: underline; }
+.menu-keys button.link { width: auto; height: auto; box-shadow: none; background: none; border: 0; padding: 0; font: inherit; color: var(--blue-lit); cursor: pointer; text-decoration: underline; }
 /* Importing a map made in Konkr's map editor. */
-.konkr-import { max-width: 640px; margin-top: 12px; padding: 10px; background: var(--night); border: 2px solid var(--slate); color: var(--mist); font-size: 13px; }
+.konkr-import { position: absolute; left: 32px; bottom: calc(var(--menu-bar) + 8px); z-index: 3; width: min(640px, calc(100% - 64px)); box-shadow: 0 6px 24px rgba(0, 0, 0, .6); padding: 10px; background: var(--night); border: 2px solid var(--slate); color: var(--mist); font-size: 13px; }
 .konkr-import p { margin: 0 0 8px; }
 .konkr-import textarea { width: 100%; height: 90px; box-sizing: border-box; font: 12px ui-monospace, monospace; }
 .konkr-row { display: flex; gap: 8px; margin-top: 6px; }

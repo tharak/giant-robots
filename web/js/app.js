@@ -10,6 +10,8 @@ import { generate } from './map/mapgen.js';
 import { COLS, ROWS } from './sim/constants.js';
 import { drawPreview } from './game/preview.js';
 import { continent, islandButton } from './game/world-map.js';
+import { dragToScroll } from './game/pan.js';
+import { worldView } from './game/world-view.js';
 import { LESSONS, lessonIsland, checkLesson } from './game/tutorial.js';
 import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
 import { konkrTextToIsland } from './game/konkr-map.js';
@@ -46,6 +48,11 @@ const el = (id) => document.getElementById(id);
 const stage = el('emoji-map');
 renderEmojiLegend(el('legend'));
 renderEmojiLegend(el('ascii-legend'));
+/** The world map of the islands: moved with a drag, zoomed with the wheel. */
+const world = worldView(el('world'), el('islands'));
+el('world-in').addEventListener('click', () => world.zoomBy(1.25));
+el('world-out').addEventListener('click', () => world.zoomBy(0.8));
+el('world-fit').addEventListener('click', () => world.fit());
 
 /** The seed of the random island. */
 let seed = 1 + Math.floor(Math.random() * 1e6);
@@ -121,11 +128,12 @@ function showMenu() {
     }),
   );
   showIslandInfo(choices[picked]);
-  // The pictures are drawn once the islands have their size.
+  // The menu is on screen now (setScreen showed it first), so the continents have their size.
+  world.layout();
+  // The pictures are drawn once the islands have their size, sharp enough to zoom in on.
   requestAnimationFrame(() => {
-    islands.forEach((island, i) => drawPreview(island.querySelector('canvas'), choiceMap(choices[i])));
+    islands.forEach((island, i) => drawPreview(island.querySelector('canvas'), choiceMap(choices[i]), 2));
   });
-  islands[picked]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 /** The bar under the world map: the name and blurb of the island pointed at or picked. */
@@ -162,7 +170,7 @@ function movePick(step) {
   picked = (picked + step + n) % n;
   cards[picked].classList.add('picked');
   cards[picked].setAttribute('aria-selected', 'true');
-  cards[picked].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  world.show(cards[picked]);
   showIslandInfo(menuChoices()[picked]);
 }
 
@@ -254,6 +262,7 @@ function render() {
   fitView();
   s.dirty = false;
   renderBattleEmoji();
+  keepZoomAnchor();
   el('header').textContent = header(s);
   const f = finance(s.world);
   el('coins').textContent = `Coins ${f.coins}`;
@@ -266,6 +275,20 @@ function render() {
   renderLesson();
   el('log').textContent = log(s.world);
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
+}
+
+/**
+ * After a zoom with the wheel, scrolls the map so the point that was under the pointer still is.
+ * `s.zoomAnchor` holds where the pointer was and which fraction of the map was under it.
+ */
+function keepZoomAnchor() {
+  const a = s.zoomAnchor;
+  s.zoomAnchor = null;
+  const inner = stage.firstElementChild;
+  if (!a || !inner) return;
+  const box = inner.getBoundingClientRect();
+  stage.scrollLeft += box.left + a.fx * box.width - a.x;
+  stage.scrollTop += box.top + a.fy * box.height - a.y;
 }
 
 /**
@@ -386,11 +409,18 @@ stage.addEventListener(
   'wheel',
   (event) => {
     event.preventDefault();
+    const inner = stage.firstElementChild;
+    if (inner) {
+      const box = inner.getBoundingClientRect();
+      s.zoomAnchor = { x: event.clientX, y: event.clientY, fx: (event.clientX - box.left) / box.width, fy: (event.clientY - box.top) / box.height };
+    }
     s.scale = clampZoom(s.scale * Math.exp(event.deltaY * 0.001));
     s.dirty = true;
   },
   { passive: false },
 );
+// Drag the map with the left or middle button to move round it.
+dragToScroll(stage);
 
 window.addEventListener('keydown', (event) => {
   // Typing in a text box (the Konkr import) is not a game key.
@@ -414,6 +444,12 @@ window.addEventListener('keydown', (event) => {
     } else if (event.code === 'Enter') {
       event.preventDefault();
       startBattle();
+    } else if (event.code === 'Equal' || event.code === 'NumpadAdd') {
+      world.zoomBy(1.25);
+    } else if (event.code === 'Minus' || event.code === 'NumpadSubtract') {
+      world.zoomBy(0.8);
+    } else if (event.code === 'Digit0' || event.code === 'Numpad0') {
+      world.fit();
     }
     return;
   }

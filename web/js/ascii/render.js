@@ -179,7 +179,18 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     const listen = (node) => {
       node.addEventListener('mouseenter', () => showRadar(radar, c, x, y, geo));
       if (hooks.onEnter) node.addEventListener('mouseenter', () => hooks.onEnter(c.h));
-      if (hooks.onPress) node.addEventListener('mousedown', (e) => hooks.onPress(c.h, e.button));
+      if (!hooks.onPress) return;
+      // The right button acts as it goes down; the left as it comes up on the hex it went down
+      // on, so a drag of the map (game/pan.js) is not a click.
+      node.addEventListener('mousedown', (e) => {
+        if (e.button === 0) pressedHex = c.h;
+        else hooks.onPress(c.h, e.button);
+      });
+      node.addEventListener('mouseup', (e) => {
+        const down = pressedHex;
+        pressedHex = null;
+        if (e.button === 0 && down && c.h && down.q === c.h.q && down.r === c.h.r) hooks.onPress(c.h, 0);
+      });
     };
     const hex = hexElement(c, W, Ht);
     hex.style.left = `${x}px`;
@@ -226,6 +237,9 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
 }
+
+/** The hex the left button went down on, till it comes up. */
+let pressedHex = null;
 
 /** The hex the radar is on: the one under the pointer, kept across redraws. */
 let radarHex = null;

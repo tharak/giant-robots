@@ -54,9 +54,18 @@
     </section>
 
     <section id="menu" class="screen">
-      <div id="islands" class="world" role="listbox" aria-label="World map of the islands"></div>
-      <p id="island-info" class="island-info" aria-live="polite"></p>
-      <p class="menu-keys">Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. <button id="konkr-open" class="link" type="button">Import a Konkr map</button> · <a href="index.html">All pages</a></p>
+      <div id="world" class="world">
+        <div id="islands" class="world-plane" role="listbox" aria-label="World map of the islands"></div>
+      </div>
+      <div class="world-zoom" aria-label="Zoom the world map">
+        <button id="world-in" type="button" title="Zoom in (+)">+</button>
+        <button id="world-out" type="button" title="Zoom out (-)">−</button>
+        <button id="world-fit" type="button" title="Show the whole world (0)">⤢</button>
+      </div>
+      <div class="menu-bottom">
+        <p id="island-info" class="island-info" aria-live="polite"></p>
+        <p class="menu-keys">Drag to move round the world, scroll or + and − to zoom, 0 to see it all. Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. <button id="konkr-open" class="link" type="button">Import a Konkr map</button> · <a href="index.html">All pages</a></p>
+      </div>
       <div id="konkr-import" class="konkr-import" hidden>
         <p>Make a map in Konkr's map editor, copy it (the text starts <code>konkrmap.</code>), and paste it here. It shows on this menu as your map.</p>
         <textarea id="konkr-text" spellcheck="false" aria-label="Konkr map text"></textarea>

@@ -45,8 +45,9 @@ function hexPath(ctx, x, y, r) {
 }
 
 /** Draws `map` to fill `canvas`, sized to its CSS box. */
-export function drawPreview(canvas, map) {
-  const dpr = window.devicePixelRatio || 1;
+export function drawPreview(canvas, map, sharpness = 1) {
+  // At least `sharpness` canvas pixels to a CSS pixel, so it stays sharp zoomed in that far.
+  const dpr = Math.max(window.devicePixelRatio || 1, sharpness);
   const W = canvas.clientWidth;
   const H = canvas.clientHeight;
   canvas.width = Math.round(W * dpr);
