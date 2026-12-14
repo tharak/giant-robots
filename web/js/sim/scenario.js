@@ -61,8 +61,10 @@ export function starter() {
 
 /**
  * Lays the factions onto `map`: each home region becomes a faction, the first the player's, with a
- * base and two villagers (fewer when the home has no room for two). A home with no land is left
- * out, and its faction with it.
+ * base and two villagers (fewer when the home has no room for two). The bases start on the
+ * map's `bases` in the home (a Konkr map's towns), every one of them, the villagers by the first;
+ * a home with none gets one base on its middle hex. A home with no land is left out, and its
+ * faction with it.
  */
 function setUp(map, homes) {
   const world = openWorld(map.tiles, map.seed);
@@ -71,8 +73,11 @@ function setUp(map, homes) {
     for (const t of map.tiles) {
       if (t.region === region && t.terrain === TERRAIN.LAND) territory.setOwner(world, t.hex, faction);
     }
-    const base = territory.regionCentreHex(map, region);
-    spawnBase(world, faction, base, START_COINS);
+    const regionAt = (h) => map.tiles.find((t) => sameHex(t.hex, h))?.region;
+    const given = (map.bases ?? []).filter((h) => regionAt(h) === region && territory.isLand(world, h));
+    const bases = given.length ? given : [territory.regionCentreHex(map, region)];
+    for (const h of bases) spawnBase(world, faction, h, START_COINS);
+    const base = bases[0];
     for (const spot of unitSpots(world, base, faction, START_UNITS)) {
       spawnUnit(world, faction, spot, UnitType.VILLAGER, false);
     }

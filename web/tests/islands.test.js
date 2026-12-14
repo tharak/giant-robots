@@ -18,10 +18,13 @@ const homesOf = (island) => [...new Set(islandMap(island).tiles.map((t) => t.reg
 ISLANDS.forEach((island, i) => {
   const ours = island.source === undefined;
 
-  test(`${island.name}: each home starts with a base and up to two units`, () => {
+  test(`${island.name}: each home starts with a base on each of its towns (one when it has none) and up to two units`, () => {
     const world = islandGame(island);
     const homes = homesOf(island);
-    const expected = Array.from({ length: FACTIONS }, (_, f) => (homes.includes(f + 1) ? 1 : 0));
+    const map = islandMap(island);
+    const regionAt = (h) => map.tiles.find((t) => t.hex.q === h.q && t.hex.r === h.r)?.region;
+    const towns = (home) => (map.bases ?? []).filter((h) => regionAt(h) === home).length;
+    const expected = Array.from({ length: FACTIONS }, (_, f) => (homes.includes(f + 1) ? Math.max(1, towns(f + 1)) : 0));
     assert.deepEqual(basesPerFaction(world), expected);
     for (let f = 0; f < FACTIONS; f++) {
       const villagers = snapshot(world).filter((u) => u.side === f && u.tier === 'villager').length;
