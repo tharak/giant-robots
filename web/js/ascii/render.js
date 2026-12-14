@@ -291,6 +291,7 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   const tilt = Ht / ((W * 2) / Math.sqrt(3));
   const H = Ht / tilt; // a hex's height seen from above
   const walls = [];
+  const domes = [];
   const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, (c.fences ?? []).map((f) => f.id)]));
   const inFence = (c, e, id) => (fencesAt.get(`${c.row + e.row},${half(c) + e.half}`) ?? []).includes(id);
   const inset = rimInset(W) * 1.6;
@@ -313,13 +314,19 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
         }));
       });
     }
-    // A unit's own belt, round its hex, set in from the edge.
-    if (c.side !== undefined && !c.held && c.defense > 0) {
-      const ring = (p) => [mid[0] + (x + p[0] * W - mid[0]) * 0.8, mid[1] + (y + p[1] * H - mid[1]) * 0.8];
-      for (const e of EDGES) walls.push(insetWall(ring(e.from), ring(e.to), mid, 0, 0, 0, { rows: c.defense, colour: css(beltColour(c.side)) }));
+    if (c.held || !(c.defense > 0)) continue;
+    // A ship projects a dome round itself.
+    if (c.side !== undefined && !c.fixed) {
+      domes.push({ mid, radius: W * 0.36, rows: c.defense, colour: css(beltColour(c.side)) });
+      continue;
     }
+    // A base, a tower or a hex they defend: a wall on the hex, just inside its edge. A defended
+    // hex's is a shade darker than a unit's.
+    const colour = c.side !== undefined ? css(beltColour(c.side)) : shade(beltColour(c.owner), 0.75);
+    const ring = (p) => [mid[0] + (x + p[0] * W - mid[0]) * 0.9, mid[1] + (y + p[1] * H - mid[1]) * 0.9];
+    for (const e of EDGES) walls.push(insetWall(ring(e.from), ring(e.to), mid, 0, 0, 0, { rows: c.defense, colour }));
   }
-  return drawWalls(walls, W, tilt);
+  return drawWalls(walls, domes, W, tilt);
 }
 
 /**
@@ -337,8 +344,13 @@ function insetWall(a, b, mid, inset, trimA, trimB, style) {
   return { from, to, front: n[1] < -0.01, ...style };
 }
 
-/** The walls `walls` drawn as SVG: { back, front }, each a layer of the hex map. */
-function drawWalls(walls, W, tilt) {
+/**
+ * The walls `walls` and the domes `domes` drawn as SVG: { back, front }, each a layer of the hex
+ * map. A dome ({ mid, radius, rows, colour }) is rows of hexagons round a ship, each row higher and
+ * narrower than the one under it, as on a sphere round the ship's foot; its far half goes at the
+ * back, its near half in front.
+ */
+function drawWalls(walls, domes, W, tilt) {
   const ns = 'http://www.w3.org/2000/svg';
   const r = Math.max(2.5, W * 0.05); // a hexagon's radius, up the wall
   const rowGap = 1.5 * r;
@@ -375,6 +387,40 @@ function drawWalls(walls, W, tilt) {
         const clipped = clipSpan(shape, 0, L);
         if (clipped.length < 3) continue;
         add(w.front, w.colour, 'cells', `M${clipped.map(([cs, ch]) => pt(at(cs, ch))).join('L')}Z`);
+      }
+    }
+  }
+  for (const d of domes) {
+    const R = d.radius;
+    // A point of the dome: at `phi` round it (0 east, down the screen positive), `theta` up.
+    const at = (phi, theta) => [d.mid[0] + R * Math.cos(theta) * Math.cos(phi), (d.mid[1] + R * Math.cos(theta) * Math.sin(phi)) * tilt - R * Math.sin(theta)];
+    const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
+    const thetaTop = Math.min(Math.PI / 2, (2 * r + rowGap * (d.rows - 1)) / R);
+    // The dome's sheet and top rim, each half on its own layer: the far half (phi from pi to
+    // 2 pi, up the screen) at the back.
+    for (const front of [false, true]) {
+      const a0 = front ? 0 : Math.PI;
+      const arc = (theta, from, to) => Array.from({ length: 25 }, (_, i) => at(from + ((to - from) * i) / 24, theta));
+      const base = arc(0, a0, a0 + Math.PI);
+      const rim = arc(thetaTop, a0 + Math.PI, a0);
+      add(front, d.colour, 'sheet', `M${[...base, ...rim].map(pt).join('L')}Z`);
+      add(front, d.colour, 'top', `M${arc(thetaTop, a0, a0 + Math.PI).map(pt).join('L')}`);
+    }
+    for (let k = 0; k < d.rows; k++) {
+      const theta = (r + k * rowGap) / R;
+      if (theta > Math.PI / 2) break;
+      const around = 2 * Math.PI * R * Math.cos(theta);
+      const n = Math.max(6, Math.round(around / (Math.sqrt(3) * r)));
+      const step = around / n;
+      for (let j = 0; j < n; j++) {
+        const phi = ((j + (k % 2) * 0.5) * 2 * Math.PI) / n;
+        // The hexagon in the dome's surface: `s` px round it, `h` px up it.
+        const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
+          .map(([s, h]) => {
+            const th = theta + (h * shrink) / R;
+            return at(phi + (s * shrink) / (R * Math.cos(theta)), Math.max(0, th));
+          });
+        add(Math.sin(phi) > 0, d.colour, 'cells', `M${shape.map(pt).join('L')}Z`);
       }
     }
   }
@@ -533,16 +579,15 @@ export function hexMarks(c, { W, Ht }) {
 
 /**
  * The stack on a hex, lying on the tile under whatever stands there: one row across the hex's
- * middle, a dagger for each point of attack, then a shield for each point of defence. A row wider
+ * middle, a dagger for each point of attack (defence is the shield of hexagons, beltLayers). A row wider
  * than the hex overlaps its icons. The unit is drawn over it (statIcons go in a layer under the
  * pieces).
  */
 export function statIcons(c, { W, Ht }) {
   const size = W * 0.2; // px across each icon
   const width = W * 0.78; // widest the row may run
-  // A unit's defence is its shield belt (beltLayers); only an empty hex shows shields.
-  const shields = c.side === undefined ? Math.max(0, c.defense) : 0;
-  const emoji = [...Array(Math.max(0, c.attack)).fill(STAT.attack), ...Array(shields).fill(STAT.defense)];
+  // Defence is drawn as shields of hexagons (beltLayers); only attack shows as icons.
+  const emoji = Array(Math.max(0, c.attack)).fill(STAT.attack);
   const n = emoji.length;
   const pitch = n <= 1 ? 0 : Math.max(0, Math.min(size * 1.05, (width - size) / (n - 1)));
   const start = W / 2 - (pitch * (n - 1)) / 2;
