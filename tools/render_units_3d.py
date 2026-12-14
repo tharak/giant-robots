@@ -19,7 +19,8 @@ The terrain's pieces (asteroids and broken ships on mountains, dark holes on wat
 web/assets/sprites/3d/terrain/, named like terrain/asteroid-1.
 
 The same terrain seen from straight above, flat for the board to lay on its hexes, goes in
-web/assets/sprites/3d/terrain2d/ (names like terrain2d/quasar).
+web/assets/sprites/3d/terrain2d/ (names like terrain2d/quasar). The comets of open space are
+drawn only from above: terrain2d/comet-1, comet-2, comet-big and comet-giant.
 
 Run: python3 tools/render_units_3d.py [name ...]   (no names: every unit and terrain piece)
 """
@@ -641,6 +642,92 @@ def m_mothership(s=1.0):
     return parts
 
 
+# Comets: what drifts through open space. Seen from straight above, each is an icy nucleus in a
+# glowing coma, with two tails streaming away from it: a narrow straight blue one (ion) and a
+# wider curved pale gold one (dust). The nucleus is ray marched like the rest; the glow is painted
+# over the frame, as light, since a tail is no surface. Each is (frame, tail angle in degrees
+# anticlockwise from east, tail length and nucleus radius in hex widths, curve of the dust tail).
+COMETS = {
+    'comet-1': (1.0, 205, 0.95, 0.06, 0.35),
+    'comet-2': (1.0, 330, 0.9, 0.055, -0.35),
+    'comet-big': (2.6, 160, 2.7, 0.14, 0.3),
+    'comet-giant': (4.0, 20, 4.2, 0.21, -0.3),
+}
+
+ICE = mat('#d8f4ff', 0.8, 0.35)
+
+
+def comet_glow(angle, length, head, curve):
+    """The coma and tails of a comet as RGBA light, in the current (from_above) frame, its
+    nucleus at the returned (u, v) in hex widths from the frame's middle."""
+    px = FRAME / W_PX
+    ys, xs = np.mgrid[0:H_PX, 0:W_PX]
+    u = (xs - W_PX / 2 + 0.5) * px
+    v = (H_PX - FOOT_PX - ys - 0.5) * px
+    a = math.radians(angle)
+    d = np.array([math.cos(a), math.sin(a)])
+    n = np.array([-d[1], d[0]])
+    # The comet as a whole sits in the middle of the frame: its nucleus back along the tail.
+    hu, hv = -d * length * 0.42
+    ru, rv = u - hu, v - hv
+    t = ru * d[0] + rv * d[1]
+    s = ru * n[0] + rv * n[1]
+    tt = np.clip(t / length, 0, 1)
+    ahead = np.clip((t + head) / (2 * head), 0, 1)  # the tails start behind the nucleus
+    layers = []
+    # The dust tail: wide, curving away, pale gold.
+    s2 = s - curve * length * tt ** 2
+    w = head * 1.2 + 0.2 * length * tt
+    layers.append((np.exp(-(s2 / w) ** 2) * (1 - tt) ** 1.8 * ahead * 0.75, (1.0, 0.86, 0.6)))
+    # The ion tail: narrow, straight, electric blue, with a bright core.
+    w = head * 0.55 + 0.05 * length * tt
+    layers.append((np.exp(-(s / w) ** 2) * (1 - tt) ** 1.2 * ahead * 0.85, (0.35, 0.75, 1.0)))
+    layers.append((np.exp(-(s / (w * 0.35)) ** 2) * (1 - tt) ** 2.5 * ahead * 0.6, (0.85, 0.97, 1.0)))
+    # The coma: a soft cyan haze round the nucleus, white at its heart.
+    r = np.sqrt(ru ** 2 + rv ** 2)
+    layers.append((np.exp(-(r / (head * 2.6)) ** 2) * 0.8, (0.55, 0.9, 1.0)))
+    layers.append((np.exp(-(r / (head * 1.6)) ** 2), (1.0, 1.0, 1.0)))
+    # Specks of dust left along the dust tail.
+    rnd = np.random.default_rng(int(angle))
+    for _ in range(14):
+        k = rnd.uniform(0.15, 0.9)
+        off = rnd.normal(0, 0.5) * (head * 1.2 + 0.2 * length * k) + curve * length * k ** 2
+        cu, cv = hu + d[0] * k * length + n[0] * off, hv + d[1] * k * length + n[1] * off
+        rr = px * rnd.uniform(0.9, 1.8)
+        layers.append((np.exp(-(((u - cu) ** 2 + (v - cv) ** 2) / rr ** 2)) * (1 - k) * 0.9, (1.0, 0.95, 0.8)))
+    rgb = np.zeros((H_PX, W_PX, 3))
+    keep = np.ones((H_PX, W_PX))
+    for alpha, colour in layers:
+        alpha = np.clip(alpha, 0, 1)
+        rgb = rgb * (1 - alpha[..., None]) + np.array(colour) * alpha[..., None]
+        keep *= 1 - alpha
+    out = np.zeros((H_PX, W_PX, 4))
+    # Faded out before the frame's edge, so no glow is cut off square.
+    half = FRAME / 2
+    edge = np.clip((half - np.maximum(np.abs(u), np.abs(v))) / (half * 0.25), 0, 1)
+    out[..., 3] = (1 - keep) * edge ** 2
+    out[..., :3] = rgb / np.maximum(out[..., 3:4], 1e-6)
+    return out, (hu, hv)
+
+
+def comet(name):
+    """The comet `name` seen from straight above, in its from_above frame."""
+    k, angle, length, head, curve = COMETS[name]
+
+    def draw():
+        glow, (hu, hv) = comet_glow(angle, length, head, curve)
+        # Seen from above, the image's up is the world's -z.
+        rnd = np.random.default_rng(len(name))
+        nucleus = [(bumpy(sphere((hu, head, -hv), head), head * 0.1, 6 / head), ICE)]
+        for i in range(3):
+            a = rnd.uniform(0, 2 * math.pi)
+            rr = head * rnd.uniform(0.25, 0.4)
+            nucleus.append((sphere((hu + math.cos(a) * head * 0.8, head * 1.2, -hv + math.sin(a) * head * 0.8), rr), ICE))
+        return over(render(nucleus), glow)
+
+    return from_above(k, draw)
+
+
 # How many times a unit's frame each big piece is drawn: a 3-hex patch, or a 5-hex one.
 BIG = {'quasar': 2.6, 'quasar-giant': 4.0, 'asteroid-big': 2.6, 'asteroid-huge': 4.0, 'mothership': 4.0}
 
@@ -864,7 +951,11 @@ def save(img, name, icon=None):
 def main(names):
     OUT.mkdir(parents=True, exist_ok=True)
     every = {**MODELS, **{f'terrain/{k}': v for k, v in TERRAIN_MODELS.items()}, **{f'terrain2d/{k}': v for k, v in TERRAIN_MODELS.items()}}
+    every.update({f'terrain2d/{k}': None for k in COMETS})
     for name in names or every:
+        if name.removeprefix('terrain2d/') in COMETS:
+            save(comet(name.removeprefix('terrain2d/')), name)
+            continue
         if name.startswith('terrain2d/'):
             # Flat terrain: the terrain piece seen from straight above, no shadow.
             model = name.removeprefix('terrain2d/')

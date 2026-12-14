@@ -36,7 +36,7 @@ export const FENCE = 0xf79617;
 export const REACH = 0x8ff8e2;
 
 export const LAND = 0x676633;
-/** Water: the deep dark between islands, where the dark holes are. */
+/** Water: the deep dark between islands, where the comets drift. */
 export const WATER = 0x0a0f2c;
 /** Mountains: the dusk violet of an asteroid field, apart from the rebels' grey. */
 export const MOUNTAIN = 0x3a2763;

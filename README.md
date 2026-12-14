@@ -110,10 +110,10 @@ politics, swamps and the campaign are not in this version yet.
   starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a radar sweep (`radarElement` in `render.js`). Each stretch of
   water or mountains is scenery as a whole, drawn flat on its hexes from above
   (`3d/terrain2d/`, `sceneryPieces`): from its deepest hex out, pieces as
-  big as fit, so open space holds quasars and big asteroids or a broken mothership, and narrow
-  straits small dark holes and asteroids. Every page shares the look through `web/theme.css`. Water and mountains run together like provinces, outlined
-  where the terrain changes: mountains hold 3D asteroids and broken ships, and some water hexes a
-  dark hole (`3d/terrain/`), picked by the hex so they stay put.
+  big as fit, so open space holds comets, bigger where it is wide, and mountains big asteroids or a broken
+  mothership where wide and small asteroids where narrow. Every page shares the look through `web/theme.css`. Water and mountains run together like provinces, outlined
+  where the terrain changes, picked by the hex so the pieces stay put. A province's hexes are
+  tinted the colour of their own neon rim (`lineColour`), and a fence runs dashed just inside that rim.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom

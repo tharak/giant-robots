@@ -9,7 +9,7 @@
 
 import { STAT, EMOJI_LEGEND, isPaintedShip } from './view.js';
 import { spriteElement, spriteUrl } from './sprites.js';
-import { FACTION_COLOURS, REBEL, REACH, FENCE, MOUNTAIN_LINE, GRID, HIGHLIGHT, css } from '../game/colours.js';
+import { FACTION_COLOURS, REACH, FENCE, MOUNTAIN_LINE, GRID, HIGHLIGHT, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** The colour of each terrain that has one; land keeps the plain hex colour. */
@@ -49,7 +49,8 @@ const hexSteps = (dq, dr) => (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) /
  * from any other ground), each piece takes as big a patch as fits, a lone hex (radius 0), 3 hexes
  * across (1) or 5 (2), and the next goes on the deepest hex left. So open space holds a few large
  * pieces and a narrow strait small ones. By size:
- *   water      a dark hole, a quasar, a giant quasar; pieces keep a hex of space between them
+ *   water      a comet (one of two), a big comet, a giant comet; pieces keep a hex of space
+ *              between them
  *   mountains  an asteroid (or, one in six, a small wreck), a big asteroid, a huge asteroid or a
  *              broken mothership; every mountain hex is part of a piece
  * The pieces follow from the terrain alone, so they stay put as the game goes on.
@@ -118,7 +119,7 @@ function sceneryPieces(cells) {
     const n = hexHash(c.h);
     const water = kindOf(c) === 'water';
     let piece;
-    if (water) piece = [{ sprite: 'dark-hole', scale: 1 }, { sprite: 'quasar', scale: 2.6 }, { sprite: 'quasar-giant', scale: 4 }][r];
+    if (water) piece = [{ sprite: `comet-${1 + (n % 2)}`, scale: 1 }, { sprite: 'comet-big', scale: 2.6 }, { sprite: 'comet-giant', scale: 4 }][r];
     else if (r === 2) piece = { sprite: n % 2 ? 'mothership' : 'asteroid-huge', scale: 4 };
     else if (r === 1) piece = { sprite: 'asteroid-big', scale: 2.6 };
     else piece = { sprite: n % 6 === 0 ? `wreck-${1 + ((n >>> 3) % 2)}` : `asteroid-${1 + ((n >>> 3) % 3)}`, scale: 1 };
@@ -336,20 +337,8 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
   const regionAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, regionOf(c)]));
   const paths = new Map(); // colour -> path data
   const add = (colour, d) => paths.set(colour, (paths.get(colour) ?? '') + d);
-  // An edge pulled `inset` px towards the middle of its hex, along the edge's inward normal.
-  const edge = (x, y, e, inset) => {
-    const ax = x + e.from[0] * W;
-    const ay = y + e.from[1] * Ht;
-    const bx = x + e.to[0] * W;
-    const by = y + e.to[1] * Ht;
-    const cx = x + W / 2 - (ax + bx) / 2;
-    const cy = y + Ht / 2 - (ay + by) / 2;
-    const n = Math.hypot(cx, cy) || 1;
-    const dx = (cx / n) * inset;
-    const dy = (cy / n) * inset;
-    return `M${ax + dx},${ay + dy}L${bx + dx},${by + dy}`;
-  };
-  const inset = Math.max(1.5, W * 0.025);
+  const edge = insetEdge(W, Ht);
+  const inset = rimInset(W);
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = top + c.row * rowStep;
@@ -362,7 +351,7 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
         add(colour, edge(x, y, e, inset));
       }
     }
-    if (c.mark === 'ring') for (const e of EDGES) add(HIGHLIGHT, edge(x, y, e, inset * 3));
+    if (c.mark === 'ring') for (const e of EDGES) add(HIGHLIGHT, edge(x, y, e, inset * 4.5));
   }
   for (const [colour, d] of paths) {
     const path = document.createElementNS(ns, 'path');
@@ -378,15 +367,38 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
   return svg;
 }
 
+/** How far in from its hex's edge a region's neon rim runs, in px, for hexes `W` px across. */
+const rimInset = (W) => Math.max(1.5, W * 0.025);
+
+/**
+ * A function drawing edge `e` (of EDGES) of the hex whose box's top left is (x, y), pulled `inset`
+ * px towards the middle of the hex along the edge's inward normal, as SVG path data.
+ */
+function insetEdge(W, Ht) {
+  return (x, y, e, inset) => {
+    const ax = x + e.from[0] * W;
+    const ay = y + e.from[1] * Ht;
+    const bx = x + e.to[0] * W;
+    const by = y + e.to[1] * Ht;
+    const cx = x + W / 2 - (ax + bx) / 2;
+    const cy = y + Ht / 2 - (ay + by) / 2;
+    const n = Math.hypot(cx, cy) || 1;
+    return `M${ax + (cx / n) * inset},${ay + (cy / n) * inset}L${bx + (cx / n) * inset},${by + (cy / n) * inset}`;
+  };
+}
+
 /**
  * The fences as one SVG layer: for each fence a hex is in, a line along every edge whose neighbour
- * is not in that fence, so each fence is one outline around all its hexes.
+ * is not in that fence, so each fence is one outline around all its hexes. It runs dashed just
+ * inside the province's neon rim, never on it, so the rim keeps the province's colour.
  */
 function fenceLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'hexmap-fences');
   const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, c.fences ?? []]));
+  const edge = insetEdge(W, Ht);
+  const inset = rimInset(W) * 2.6;
   let d = '';
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
@@ -394,14 +406,15 @@ function fenceLines(cells, { W, Ht, rowStep, top }) {
     for (const f of c.fences ?? []) {
       for (const e of EDGES) {
         if ((fencesAt.get(`${c.row + e.row},${half(c) + e.half}`) ?? []).includes(f)) continue;
-        d += `M${x + e.from[0] * W},${y + e.from[1] * Ht}L${x + e.to[0] * W},${y + e.to[1] * Ht}`;
+        d += edge(x, y, e, inset);
       }
     }
   }
   const path = document.createElementNS(ns, 'path');
   path.setAttribute('d', d);
   path.setAttribute('stroke', css(FENCE));
-  path.setAttribute('stroke-width', String(Math.max(2, W * 0.06)));
+  path.setAttribute('stroke-width', String(Math.max(1.5, W * 0.022)));
+  path.setAttribute('stroke-dasharray', `${Math.max(3, W * 0.05)} ${Math.max(3, W * 0.04)}`);
   path.setAttribute('stroke-linecap', 'round');
   path.setAttribute('fill', 'none');
   svg.append(path);
@@ -424,11 +437,13 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
-  // The hex is open, its outline drawn by neonLines: a held hex has a faint tint of its owner's
-  // colour (a rebel's, of the rebels' grey), and a unit that has acted is dimmed. The reach mark
-  // is a hex outline at 80% of each hex the player's units can take.
-  const tint = c.rebel ? REBEL : c.owner !== null && c.owner !== undefined ? FACTION_COLOURS[c.owner] : c.terrain === TERRAIN.MOUNTAIN ? MOUNTAIN_LINE : undefined;
-  if (tint !== undefined) face.style.background = `${css(tint)}${c.rebel ? '55' : '26'}`;
+  // The hex is open, its outline drawn by neonLines. A held hex or a mountain is tinted the very
+  // colour of its outline (lineColour), edge to edge, so a province is one patch of its colour
+  // inside a rim of the same colour, with no seams between its hexes; a rebel on a hex shows by
+  // its grey ship, not by the hex. A unit that has acted is dimmed. The reach mark is a hex
+  // outline at 80% of each hex the player's units can take.
+  const tint = lineColour(c);
+  if (tint !== null && tint !== GRID) hex.style.background = `${css(tint)}${tint === MOUNTAIN_LINE ? '1c' : '38'}`;
   if (c.mark === 'reach') {
     const NS = 'http://www.w3.org/2000/svg';
     const mark = document.createElementNS(NS, 'svg');
