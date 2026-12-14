@@ -273,38 +273,137 @@ def rocket(r, h, body=HULL, nose=None, window=GLASS, fins=None, fin_n=3, fin_siz
     return parts
 
 
+# Ships: space warships, every one built by warship() in one design language: a long armoured
+# hull with a wedge prow, a stepped bridge tower, twin-barrelled deck turrets, an engine block with
+# glowing nozzles at the stern, fin plates, and on the bigger ones hangar sponsons along the sides,
+# their catapult mouths lit. Each tier is larger and better armed than the one before.
+
+
+def cut(f, point, normal):
+    """The shape `f` cut by a plane through `point`: what lies beyond it along `normal` is gone."""
+    point = np.array(point, float)
+    n = np.array(normal, float)
+    n /= np.linalg.norm(n)
+    return lambda p: np.maximum(f(p), (p - point) @ n)
+
+
+def along(c, r, half):
+    """A cylinder of radius r lying along the forward axis (x), centred on c, `half` long each way."""
+    return turned(cylinder((0, 0, 0), r, half), c, tilt_z=math.pi / 2)
+
+
+def warship(L, W, Hh, hull=HULL, trim=HULL_DARK, eye=GLASS, glow=GLOW_O, turrets=1, nozzles=2,
+            sponsons=False, fins=1, accent=None, carrier=False, paint=True):
+    """A warship, its stern at x = 0 and its bow at x = L, up y, its side z: its hull W wide and
+    Hh tall each way from its middle line. With `carrier` it has a flight deck down its spine."""
+    skin = painted(hull) if paint else hull
+    prow = L * 0.66
+    body = box((L * 0.5, 0, 0), (L * 0.5, Hh, W), 0.004)
+    for side in (1, -1):
+        body = cut(body, (prow, 0, side * W), (W, 0, side * (L - prow)))
+    body = cut(body, (L * 0.55, -Hh, 0), (1.3 * Hh, -0.45 * L, 0))
+    body = cut(body, (L * 0.78, Hh, 0), (0.8 * Hh, 0.22 * L, 0))
+    armour = hull
+    parts = [
+        (body, armour),
+        # The painted plate along the top of the hull, the side's colour on a light grey ship.
+        (cut(box((L * 0.42, Hh + 0.003, 0), (L * 0.28, 0.004, W * 0.75), 0.002), (L * 0.68, Hh, 0), (1, 0, 0)), skin),
+        # The keel under the hull, and the armour belt along its sides.
+        (cut(box((L * 0.4, -Hh - 0.012, 0), (L * 0.36, 0.014, W * 0.6), 0.004), (L * 0.7, -Hh, 0), (0.5, -1, 0)), trim),
+        (box((L * 0.38, -Hh * 0.2, 0), (L * 0.3, Hh * 0.35, W + 0.006), 0.003), trim),
+    ]
+    if accent:
+        parts.append((box((L * 0.4, Hh * 0.45, 0), (L * 0.28, 0.005, W + 0.008)), accent))
+    # The bridge: two steps of tower over the after deck, its windows lit along the front.
+    bx = L * 0.3
+    parts += [
+        (box((bx, Hh + 0.025, 0), (L * 0.08, 0.025, W * 0.55), 0.005), skin),
+        (box((bx + L * 0.015, Hh + 0.06, 0), (L * 0.045, 0.016, W * 0.4), 0.004), skin),
+        (box((bx + L * 0.06, Hh + 0.062, 0), (0.004, 0.006, W * 0.36), 0.002), eye),
+        (capsule((bx - L * 0.01, Hh + 0.07, 0), (bx - L * 0.01, Hh + 0.12, 0), 0.004), STEEL),
+        (sphere((bx - L * 0.01, Hh + 0.12, 0), 0.008), GLASS_R),
+    ]
+    # Turrets on the fore deck: a round mount and two barrels pointing at the bow.
+    for i in range(turrets):
+        tx = L * (0.5 + 0.12 * i) if not carrier else L * (0.12 + 0.1 * i)
+        ty = Hh - (0.004 if not carrier else 0)
+        parts.append((cylinder((tx, ty + 0.012, 0), 0.022, 0.01), trim))
+        parts.append((box((tx + 0.006, ty + 0.026, 0), (0.016, 0.008, 0.014), 0.004), trim))
+        for z in (-0.006, 0.006):
+            parts.append((capsule((tx + 0.02, ty + 0.026, z), (tx + 0.07, ty + 0.026, z), 0.0035), STEEL))
+    if carrier:
+        # The flight deck down the spine, from the bridge to the bow, with its runway lit.
+        parts.append((cut(box((L * 0.66, Hh + 0.006, 0), (L * 0.3, 0.006, W * 0.5), 0.002), (L * 0.9, Hh, 0), (1, 0.6, 0)), mat('#3a4150', 0.35)))
+        parts.append((box((L * 0.64, Hh + 0.0125, 0), (L * 0.26, 0.002, 0.003)), GLOW_C))
+    # The engine block at the stern, and its nozzles.
+    parts.append((box((0.01, 0, 0), (0.03, Hh * 1.15, W * 1.05), 0.006), trim))
+    rows = [(0, 0)] if nozzles == 1 else [(0, z) for z in np.linspace(-W * 0.55, W * 0.55, nozzles)] if nozzles <= 3 else \
+        [(y, z) for y in (-Hh * 0.45, Hh * 0.45) for z in (-W * 0.45, W * 0.45)]
+    nr = min(0.024, W * 0.42, Hh * 0.55) * (1 if nozzles < 4 else 0.85)
+    for y, z in rows:
+        parts.append((along((-0.03, y, z), nr, 0.014), STEEL))
+        parts.append((sphere((-0.045, y, z), nr * 0.9), glow))
+    # Fin plates at the stern: one up, and with 2 or more one down too; with 3, two out to the sides.
+    fin_m = skin
+    parts.append((cut(box((L * 0.1, Hh + 0.045, 0), (L * 0.08, 0.045, 0.004)), (L * 0.18, Hh, 0), (1, 0.8, 0)), fin_m))
+    if fins >= 2:
+        parts.append((cut(box((L * 0.1, -Hh - 0.04, 0), (L * 0.07, 0.035, 0.004)), (L * 0.17, -Hh, 0), (1, -0.8, 0)), fin_m))
+    if fins >= 3:
+        for side in (1, -1):
+            parts.append((cut(box((L * 0.12, 0, side * (W + 0.05)), (L * 0.08, 0.004, 0.05)), (L * 0.2, 0, side * W), (1, 0, side * 0.8)), fin_m))
+    if sponsons:
+        # Hangar sponsons along both sides, each with its catapult rail and a lit hangar mouth.
+        sw = 0.03 if not carrier else 0.042
+        x0, x1 = L * 0.12, L * (0.62 if carrier else 0.66)
+        sh = Hh * 0.62
+        for side in (1, -1):
+            z = side * (W + sw - 0.004)
+            sp = box(((x0 + x1) / 2, -Hh * 0.2, z), ((x1 - x0) / 2, sh, sw), 0.004)
+            sp = cut(sp, (x1 - 0.02, -Hh * 0.2 + sh, z), (1, 1.4, 0))
+            parts.append((sp, armour))
+            # Its painted deck, its catapult rail, and the lit hangar mouth at its front.
+            parts.append((cut(box(((x0 + x1) / 2 - 0.01, -Hh * 0.2 + sh + 0.003, z), ((x1 - x0) / 2 - 0.01, 0.004, sw * 0.9), 0.002), (x1 - 0.03, -Hh * 0.2 + sh, z), (1, 1.4, 0)), skin))
+            parts.append((box(((x0 + x1) / 2, -Hh * 0.2 + sh + 0.008, z), ((x1 - x0) / 2 - 0.03, 0.0018, 0.0028)), GLOW_C))
+            parts.append((box((x1 - 0.002, -Hh * 0.45, z), (0.004, sh * 0.45, sw * 0.6)), GLOW_C))
+    return parts
+
+
+def as_ship(parts):
+    """`parts` built along x (bow), y (up), z (side), as the upright rocket flying() lays down:
+    bow up +y, top towards +z, side along x."""
+    return [((lambda f: lambda p: f(p[:, [1, 2, 0]]))(f), m) for f, m in parts]
+
+
 def m_villager():
-    return rocket(0.085, 0.30, body=mat('#dfe6e2', 0.5), window=GLASS, fins=mat('#9aa6a2'), fin_n=3, fin_size=0.8)
+    return as_ship(warship(0.42, 0.058, 0.036, turrets=1, nozzles=2, fins=1))
 
 
 def m_pikeman():
-    return rocket(0.09, 0.36, body=HULL, window=GLASS, fins=mat('#f28c28', 0.4), fin_n=3, fin_size=0.9, antenna=True)
+    return as_ship(warship(0.5, 0.064, 0.04, turrets=2, nozzles=2, fins=2, accent=mat('#f28c28', 0.4)))
 
 
 def m_knight():
-    return rocket(0.1, 0.42, body=HULL_DARK, window=GLASS, fins=mat('#4d8fe6', 0.5), fin_n=3, fin_size=1.2,
-                  engines=2, stripe=mat('#4d8fe6', 0.5))
+    return as_ship(warship(0.58, 0.07, 0.044, turrets=2, nozzles=3, fins=2, sponsons=True, accent=mat('#4d8fe6', 0.5)))
 
 
 def m_hero():
-    return rocket(0.115, 0.5, body=mat('#dde3e8', 0.7), window=GLASS_Y, fins=mat('#3f6fd1', 0.5), fin_n=4,
-                  fin_size=1.4, engines=3, stripe=mat('#ffd54a', 0.6), side_boosters=(0.045, 0.24))
+    return as_ship(warship(0.66, 0.075, 0.048, turrets=3, nozzles=4, fins=3, sponsons=True, eye=GLASS_Y,
+                           accent=mat('#ffd54a', 0.6)))
 
 
 def m_unique_hero():
-    return rocket(0.115, 0.5, body=mat('#f2b72b', 0.8), window=GLASS, fins=mat('#c0392b', 0.5), fin_n=4,
-                  fin_size=1.4, engines=3, stripe=mat('#c0392b'), side_boosters=(0.045, 0.26))
+    return as_ship(warship(0.66, 0.075, 0.048, hull=mat('#f2b72b', 0.8), trim=mat('#7a2a22', 0.5), turrets=3,
+                           nozzles=4, fins=3, sponsons=True, accent=mat('#c0392b', 0.5)))
 
 
 def m_dread_knight():
-    return rocket(0.13, 0.56, body=mat('#5b3a78', 0.6), nose=mat('#3e2656'), window=GLASS_R,
-                  fins=mat('#2e1d40', 0.4), fin_n=4, fin_size=1.5, engines=2, stripe=mat('#d64545'),
-                  side_boosters=(0.05, 0.3))
+    return as_ship(warship(0.66, 0.078, 0.05, hull=mat('#5b3a78', 0.6), trim=mat('#2e1d40', 0.4), eye=GLASS_R,
+                           glow=GLOW_G, turrets=2, nozzles=2, fins=3, sponsons=True, accent=mat('#d64545')))
 
 
 def m_bandit():
-    return rocket(0.085, 0.32, body=mat('#4a4550', 0.4), window=GLASS_R, fins=mat('#b3302b', 0.4), fin_n=3,
-                  fin_size=1.0)
+    return as_ship(warship(0.44, 0.058, 0.038, hull=mat('#4a4550', 0.4), trim=mat('#6b3a2a', 0.3), eye=GLASS_R,
+                           turrets=1, nozzles=1, fins=2, accent=mat('#b3302b', 0.4), paint=False))
 
 
 def m_town():
@@ -321,54 +420,18 @@ def m_town():
 
 
 def m_mothership_unit():
-    """The mothership: a faction's aircraft carrier hovering over its hex. A long painted hull
-    with a sharp bow, a flat flight deck wider than the hull with an angled landing strip, glowing
-    runway lines, small craft parked on the deck, the island (the bridge tower) on the far edge,
-    engines glowing at the stern and a hover ring underneath."""
-    hull = painted(HULL)
-    deck_m = mat('#3a4150', 0.35)
-    y = 0.2  # the hull's middle
-    top = y + 0.062  # the flight deck's surface
-    parts = [
-        # The hull, and its bow: a box turned on edge, so it ends in a point.
-        (box((-0.04, y - 0.01, 0), (0.3, 0.065, 0.1), 0.025), hull),
-        (turned(box((0, 0, 0), (0.1, 0.06, 0.1), 0.02), (0.27, y - 0.005, 0), turn=math.pi / 4), hull),
-        # A painted band round the deck's edge.
-        (box((0.0, top - 0.02, 0.0), (0.405, 0.008, 0.125), 0.004), hull),
-        (box((-0.04, y - 0.075, 0), (0.24, 0.02, 0.07), 0.015), STEEL),
-        # The flight deck, the angled strip off its side, and the runway lines.
-        (box((0.0, top - 0.008, 0.0), (0.4, 0.008, 0.12), 0.004), deck_m),
-        (turned(box((0, 0, 0), (0.22, 0.008, 0.05), 0.004), (-0.1, top - 0.008, 0.11), turn=-0.18), deck_m),
-        (box((0.02, top + 0.001, 0.035), (0.36, 0.0025, 0.004)), GLOW_C),
-        (turned(box((0, 0, 0), (0.2, 0.0025, 0.004)), (-0.1, top + 0.001, 0.12), turn=-0.18), GLOW_Y),
-        # The island: the bridge tower on the far edge of the deck, with its mast and radar.
-        (box((0.04, top + 0.06, -0.09), (0.075, 0.06, 0.028), 0.01), hull),
-        (box((0.09, top + 0.085, -0.09), (0.035, 0.03, 0.032), 0.008), hull),
-        (box((0.126, top + 0.09, -0.09), (0.004, 0.012, 0.026), 0.003), GLASS),
-        (capsule((0.05, top + 0.12, -0.09), (0.05, top + 0.22, -0.09), 0.006), STEEL),
-        (turned(torus((0, 0, 0), 0.03, 0.005), (0.05, top + 0.18, -0.09), tilt_x=1.2), STEEL),
-        (sphere((0.05, top + 0.225, -0.09), 0.012), GLASS_R),
-        # The hover ring underneath.
-        (torus((-0.02, y - 0.105, 0), 0.07, 0.01), GLOW_C),
-    ]
-    # Small craft parked on the deck, nose to the bow.
-    for x, z in ((-0.22, -0.06), (-0.3, -0.06), (-0.26, 0.0), (0.22, -0.05)):
-        parts.append((ellipsoid((x, top + 0.012, z), (0.03, 0.01, 0.014)), HULL_DARK))
-        parts.append((ellipsoid((x - 0.005, top + 0.01, z), (0.012, 0.004, 0.03)), HULL_DARK))
-    # The deck's edge lights.
-    for i in range(9):
-        x = -0.36 + i * 0.09
-        parts.append((sphere((x, top, -0.12), 0.007), GLOW_C))
-    # The engines at the stern.
-    for z in (-0.055, 0.0, 0.055):
-        parts.append((ellipsoid((-0.35, y, z), (0.05, 0.03, 0.03)), STEEL))
-        parts.append((sphere((-0.4, y, z), 0.026), GLOW_O))
-    # Bigger than a ship, and turned three quarters on, its bow towards the bottom right.
+    """The mothership: a faction's carrier hovering over its hex, a warship like the others
+    (warship()) but bigger, with a flight deck down its spine, hangar sponsons along its sides and
+    four engines."""
+    L = 0.82
+    parts = warship(L, 0.09, 0.055, turrets=2, nozzles=4, fins=2, sponsons=True, carrier=True)
+    # Its middle over the foot, hovering; turned three quarters on, its bow towards the bottom right.
     turn = rot_y(-0.55)
-    k = 1.25
+    c = np.array([L / 2 - 0.02, -0.2, 0])
+    k = 1.2  # bigger than any other ship
 
     def pose(f):
-        return lambda p: f((p @ turn) / k) * k
+        return lambda p: f((p @ turn) / k + c) * k
 
     return [(pose(f), m) for f, m in parts]
 
