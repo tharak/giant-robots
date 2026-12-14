@@ -5,11 +5,11 @@
 // app draws the hexes (ascii/render.js).
 
 import { snapshot, defenceMap, headingBetween, MANA_TO_SUMMON } from '../sim/rules.js';
-import { toOffset } from '../core/hex.js';
+import { toOffset, sameHex } from '../core/hex.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { fences, featureAt, lootAt } from '../sim/territory.js';
-import { selectionMarks, heldPreview } from '../game/session.js';
+import { selectionMarks, heldPreview, floating } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { UnitType, attackOf } from '../sim/tier.js';
@@ -104,8 +104,7 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a dome of small hexagons a ship projects round itself, one row for each point of its defence, in its side\'s colour' },
-    { swatch: c.FACTION_COLOURS[0], belt: true, label: 'A hex a ship defends outside a fence: a wall of small hexagons on the hex, one row for each point of defence' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a dome of small hexagons a ship projects over the hexes it defends, out to the middle of the farthest, one row for each point of its defence, in its side\'s colour. It blinks when it stops a move' },
   { swatch: c.FACTION_ACTED[0], belt: true, label: 'Fence: a darker belt with rounded corners round the hexes a tower, mothership or rebel base defends, as high as the strongest defence in it. It is the shield of everything inside; other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its coins, and the turn's change" },
@@ -130,10 +129,10 @@ export const EMOJI_LEGEND = [
   { emoji: '⛏️', sprite: '3d/terrain/gold-mine', label: 'Gold mine: its hex makes 8 coins a turn, not 1. Nothing can be built on it' },
   { emoji: '🛰️', sprite: '3d/terrain/derelict', label: 'Derelict mothership: take its hex and leave it empty, and it is restored as your mothership with its coins' },
   { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no coins, knights can\'t enter, and no fence or mothership protects it' },
-  { swatch: c.SPACE, open: true, label: 'Below land: open space, nothing drawn; no unit enters' },
+  { swatch: c.BELOW_LAND, label: 'Below land: deep blue space; no unit enters' },
   { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Above land: asteroids, outlined in silver; no unit enters' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
-  { emoji: STAT.attack, label: 'Attack: one dagger for each point' },
+  { gun: true, label: 'Gun: each unit that attacks carries one, the bigger the stronger its attack' },
 ];
 
 /** The emoji for a hex with nothing known about it. */
@@ -179,12 +178,16 @@ export function emojiHexes(s, faction = null) {
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const heading = world.has(u.entity, 'Heading') ? world.get(u.entity, 'Heading').degrees : null;
     // Nature's things (a chest, a spawner) show no shield: they don't fight.
-    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted, fixed: u.canMove.length === 0, fenced: u.fenced });
+    // A shield that guards a hex a refused move went for blinks (session act): when it began.
+    const blink = s.blink?.units.includes(u.entity) ? s.blink.start : null;
+    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, range: u.defenseRange, label, rebel: u.side >= FACTIONS, acted: u.acted, fixed: u.canMove.length === 0, fenced: u.fenced, blink });
   }
   fences(world).forEach(({ side, hexes }, i) => {
+    // A fence blinks when a fenced unit in it is one of the blinking guards.
+    const blink = hexes.map((h) => cells.get(`${h.q},${h.r}`)).find((c) => c?.fenced && c.side === side && c.blink)?.blink ?? null;
     for (const h of hexes) {
       const cell = cells.get(`${h.q},${h.r}`);
-      if (cell) cell.fences = [...cell.fences, { id: i, side }];
+      if (cell) cell.fences = [...cell.fences, { id: i, side, blink }];
     }
   });
   const marks = selectionMarks(s);
@@ -195,8 +198,17 @@ export function emojiHexes(s, faction = null) {
     if (cell && cell.owner !== side) put(h, { mark: 'reach' });
   }
   for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring' });
-  // The held unit follows the pointer: it is drawn on the hovered hex it would go to, and faded
-  // on the hex it was picked up from (a bought unit has none).
+  // A unit picked up (clicked or dragged) or being bought floats under the pointer (drawEmojiMap
+  // places it), facing from where it was picked up towards the hovered hex; its own hex is faded.
+  const afloat = faction === null ? floating(s) : null;
+  let floater = null;
+  if (afloat) {
+    if (afloat.from && cells.has(`${afloat.from.q},${afloat.from.r}`)) put(afloat.from, { lifted: true });
+    const own = afloat.unit !== null ? (world.get(afloat.unit, 'Heading')?.degrees ?? null) : null;
+    const heading = afloat.from && s.hover && !sameHex(afloat.from, s.hover) ? headingBetween(afloat.from, s.hover) : own;
+    floater = { emoji: UNIT[afloat.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[afloat.tier], heading), side, attack: attackOf(afloat.tier), held: true };
+  }
+  // A unit picked by hovering is drawn on the hovered hex it would go to, and faded on its own.
   const preview = faction === null ? heldPreview(s) : null;
   if (preview && cells.has(`${preview.at.q},${preview.at.r}`)) {
     if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
@@ -217,7 +229,7 @@ export function emojiHexes(s, faction = null) {
   for (const cell of cells.values()) {
     if (cell.fences?.length) cell.fences = cell.fences.map((f) => ({ ...f, rows: fenceRows.get(f.id) }));
   }
-  return layout([...cells.values()]);
+  return { ...layout([...cells.values()]), floating: floater };
 }
 
 /** Places each cell on the odd-r grid: a row's hexes start at its column, odd rows shifted half a hex. */

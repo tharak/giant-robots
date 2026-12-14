@@ -7,9 +7,9 @@
 // front overlaps the ones behind. A piece's image can be a 3D render: it is only anchored by its
 // foot. Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
 
-import { STAT, EMOJI_LEGEND, isPaintedShip } from './view.js';
+import { EMOJI_LEGEND, isPaintedShip } from './view.js';
 import { spriteElement, spriteUrl } from './sprites.js';
-import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, BELOW_LAND, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 
@@ -74,7 +74,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
   const beacon = beaconElement(W);
-  // The stacks lie on the tiles: over the lines and the beacon, under the pieces.
+  // The guns: in front of the units, so a unit's gun shows over its ship.
   const stats = document.createElement('div');
   stats.className = 'hexmap-marks hexmap-stats';
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
@@ -165,13 +165,56 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   // The shield belts stand up from the board: the walls at the back of a belt go under the
   // pieces, those at the front over them, so a unit stands inside its belt.
   const belts = beltLayers(cells, geo);
-  inner.append(ground, neonLines(cells, geo), belts.back, beacon, stats, pieces, belts.front, marks);
+  inner.append(ground, neonLines(cells, geo), belts.back, beacon, pieces, stats, belts.front, marks);
+  // The unit you hold floats under the pointer, over everything, with its shadow on the board.
+  const floater = map.floating ? floaterElement(map.floating, W) : null;
+  if (floater) inner.append(floater);
+  const place = () => {
+    if (!floater) return;
+    floater.hidden = !pointerAt;
+    if (!pointerAt) return;
+    floater.style.left = `${pointerAt.x}px`;
+    floater.style.top = `${pointerAt.y}px`;
+  };
+  place();
+  inner.addEventListener('pointermove', (e) => {
+    // The pointer in the map's own px: the map may be zoomed by a transform (game/pan.js).
+    const rect = inner.getBoundingClientRect();
+    const scale = inner.offsetWidth ? rect.width / inner.offsetWidth : 1;
+    pointerAt = { x: (e.clientX - rect.left) / scale, y: (e.clientY - rect.top) / scale };
+    place();
+  });
   inner.addEventListener('mouseleave', () => {
     beaconHex = null;
     beacon.setAttribute('hidden', '');
+    pointerAt = null;
+    place();
   });
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
+}
+
+/** Where the pointer is over the map, in the map's px, kept across redraws: null when off it. */
+let pointerAt = null;
+
+/**
+ * The held unit `c` floating: lifted over the pointer and bobbing, its shadow on the board under
+ * the pointer. It never takes the pointer, so the hex under it gets the clicks.
+ */
+function floaterElement(c, W) {
+  const wrap = document.createElement('div');
+  wrap.className = 'floater';
+  const shadow = document.createElement('span');
+  shadow.className = 'floater-shadow';
+  shadow.style.width = `${W * 0.5}px`;
+  shadow.style.height = `${W * 0.5 * TILT}px`;
+  const bob = document.createElement('div');
+  bob.className = 'floater-bob';
+  bob.style.top = `${-W * 0.3}px`;
+  const piece = pieceElement(c, W);
+  if (piece) bob.append(piece);
+  wrap.append(shadow, bob);
+  return wrap;
 }
 
 /** The hex the left button went down on, till it comes up. */
@@ -345,23 +388,24 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
     const mid = [x + W / 2, y + H / 2];
     const corner = (p) => [x + p[0] * W, y + p[1] * H];
     // The fence: each edge whose neighbour is not in the same fence.
-    for (const { id, side, rows } of c.fences ?? []) {
-      if (!outlines.has(id)) outlines.set(id, { style: { rows: Math.max(1, rows ?? 1), colour: shade(beltColour(side), 0.5) }, edges: [] });
+    for (const { id, side, rows, blink } of c.fences ?? []) {
+      if (!outlines.has(id)) outlines.set(id, { style: { rows: Math.max(1, rows ?? 1), colour: shade(beltColour(side), 0.5), blink }, edges: [] });
       for (const e of EDGES) if (!inFence(c, e, id)) outlines.get(id).edges.push([corner(e.from), corner(e.to)]);
     }
-    if (c.held || !(c.defense > 0)) continue;
-    // A unit that fences, and a hex inside a fence: the fence is their shield.
-    if (c.fenced || (c.side === undefined && c.fences?.length)) continue;
-    // A ship projects a dome round itself.
-    if (c.side !== undefined && !c.fixed) {
-      domes.push({ mid, radius: W * 0.36, rows: c.defense, colour: css(beltColour(c.side)) });
+    // A hex a unit defends shows nothing of its own: the unit's dome or fence reaches over it.
+    if (c.held || !(c.defense > 0) || c.side === undefined) continue;
+    // A unit that fences: the fence is its shield.
+    if (c.fenced) continue;
+    // A ship projects a dome round itself, out to half a hex short of the edge of its defence
+    // range: over the middle of the farthest hexes it guards.
+    if (!c.fixed) {
+      domes.push({ mid, radius: W * Math.max(0.36, c.range ?? 1), rows: c.defense, colour: css(beltColour(c.side)), blink: c.blink });
       continue;
     }
-    // Any other fixed unit, or a hex a ship defends: a wall on the hex, just inside its edge. A
-    // defended hex's is a shade darker than a unit's.
-    const colour = c.side !== undefined ? css(beltColour(c.side)) : shade(beltColour(c.owner), 0.75);
+    // Any other fixed unit: a wall on its hex, just inside its edge.
+    const colour = css(beltColour(c.side));
     const ring = (p) => [mid[0] + (x + p[0] * W - mid[0]) * 0.9, mid[1] + (y + p[1] * H - mid[1]) * 0.9];
-    for (const e of EDGES) walls.push(insetWall(ring(e.from), ring(e.to), mid, 0, 0, 0, { rows: c.defense, colour }));
+    for (const e of EDGES) walls.push(insetWall(ring(e.from), ring(e.to), mid, 0, 0, 0, { rows: c.defense, colour, blink: c.blink }));
   }
   const inset = rimInset(W) * 1.6;
   for (const { style, edges } of outlines.values()) {
@@ -474,6 +518,9 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
   const shrink = 0.84; // each hexagon a little smaller than its place, so the honeycomb shows
   // Path data by layer and colour: the wall's sheet, its hexagons, and its glowing top.
   const paths = new Map();
+  // A blinking shield (one guarding a hex a refused move went for) is a group of its own: its
+  // colour and when its blinking began.
+  const tag = (o) => (o.blink ? `${o.colour}|${o.blink}` : o.colour);
   const add = (front, colour, kind, d) => {
     const k = `${front ? 'front' : 'back'}|${colour}`;
     if (!paths.has(k)) paths.set(k, { sheet: '', cells: '', top: '' });
@@ -487,8 +534,8 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
     const at = (s, h) => [w.from[0] + u[0] * s, (w.from[1] + u[1] * s) * tilt - h];
     const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
     const height = r * 2 + rowGap * (w.rows - 1);
-    add(w.front, w.colour, 'sheet', `M${pt(at(0, 0))}L${pt(at(L, 0))}L${pt(at(L, height))}L${pt(at(0, height))}Z`);
-    add(w.front, w.colour, 'top', `M${pt(at(0, height))}L${pt(at(L, height))}`);
+    add(w.front, tag(w), 'sheet', `M${pt(at(0, 0))}L${pt(at(L, 0))}L${pt(at(L, height))}L${pt(at(0, height))}Z`);
+    add(w.front, tag(w), 'top', `M${pt(at(0, height))}L${pt(at(L, height))}`);
     // A whole number of hexagons along the wall, so walls meet hexagon to hexagon.
     const n = Math.max(1, Math.round(L / (Math.sqrt(3) * r)));
     const step = L / n;
@@ -503,7 +550,7 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
           .map(([ds, dh]) => [s + ds * shrink, h + dh * shrink]);
         const clipped = clipSpan(shape, 0, L);
         if (clipped.length < 3) continue;
-        add(w.front, w.colour, 'cells', `M${clipped.map(([cs, ch]) => pt(at(cs, ch))).join('L')}Z`);
+        add(w.front, tag(w), 'cells', `M${clipped.map(([cs, ch]) => pt(at(cs, ch))).join('L')}Z`);
       }
     }
   }
@@ -539,8 +586,8 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
     const height = r * 2 + rowGap * (loop.rows - 1);
     for (const st of steps) {
       const end = st.s0 + st.L;
-      add(st.front, loop.colour, 'sheet', `M${pt(at(st.s0, 0))}L${pt(at(end - 1e-6, 0))}L${pt(at(end - 1e-6, height))}L${pt(at(st.s0, height))}Z`);
-      add(st.front, loop.colour, 'top', `M${pt(at(st.s0, height))}L${pt(at(end - 1e-6, height))}`);
+      add(st.front, tag(loop), 'sheet', `M${pt(at(st.s0, 0))}L${pt(at(end - 1e-6, 0))}L${pt(at(end - 1e-6, height))}L${pt(at(st.s0, height))}Z`);
+      add(st.front, tag(loop), 'top', `M${pt(at(st.s0, height))}L${pt(at(end - 1e-6, height))}`);
     }
     // A whole number of hexagons round the loop, so it closes without a seam.
     const count = Math.max(3, Math.round(total / (Math.sqrt(3) * r)));
@@ -551,7 +598,7 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
         const s = (j + (k % 2) * 0.5) * step;
         const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
           .map(([ds, dh]) => at(s + ds * shrink, h + dh * shrink));
-        add(stepAt(s).st.front, loop.colour, 'cells', `M${shape.map(pt).join('L')}Z`);
+        add(stepAt(s).st.front, tag(loop), 'cells', `M${shape.map(pt).join('L')}Z`);
       }
     }
   }
@@ -568,8 +615,8 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
       const arc = (theta, from, to) => Array.from({ length: 25 }, (_, i) => at(from + ((to - from) * i) / 24, theta));
       const base = arc(0, a0, a0 + Math.PI);
       const rim = arc(thetaTop, a0 + Math.PI, a0);
-      add(front, d.colour, 'sheet', `M${[...base, ...rim].map(pt).join('L')}Z`);
-      add(front, d.colour, 'top', `M${arc(thetaTop, a0, a0 + Math.PI).map(pt).join('L')}`);
+      add(front, tag(d), 'sheet', `M${[...base, ...rim].map(pt).join('L')}Z`);
+      add(front, tag(d), 'top', `M${arc(thetaTop, a0, a0 + Math.PI).map(pt).join('L')}`);
     }
     for (let k = 0; k < d.rows; k++) {
       const theta = (r + k * rowGap) / R;
@@ -585,7 +632,7 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
             const th = theta + (h * shrink) / R;
             return at(phi + (s * shrink) / (R * Math.cos(theta)), Math.max(0, th));
           });
-        add(Math.sin(phi) > 0, d.colour, 'cells', `M${shape.map(pt).join('L')}Z`);
+        add(Math.sin(phi) > 0, tag(d), 'cells', `M${shape.map(pt).join('L')}Z`);
       }
     }
   }
@@ -593,9 +640,14 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('class', `hexmap-fences hexmap-belts ${front ? 'front' : 'back'}`);
     for (const [k, d] of paths) {
-      const [where, colour] = k.split('|');
+      const [where, colour, blink] = k.split('|');
       if ((where === 'front') !== front) continue;
       const g = document.createElementNS(ns, 'g');
+      if (blink) {
+        // It carries on across redraws: started as long ago as the blinking began.
+        g.classList.add('blink');
+        g.style.animationDelay = `${Number(blink) - Date.now()}ms`;
+      }
       g.style.filter = `drop-shadow(0 0 ${Math.max(2, W * 0.025)}px ${colour})`;
       const path = (data, attrs) => {
         const p = document.createElementNS(ns, 'path');
@@ -664,6 +716,8 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   // by the hex. A unit that has acted is dimmed. The reach mark is a hex outline at 80% of each
   // hex the player's units can take.
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
+  // Below land has a deep blue of its own.
+  else if (c.terrain === TERRAIN.BELOW_LAND) hex.style.backgroundColor = `${css(BELOW_LAND)}b0`;
   if (c.mark === 'reach') {
     const NS = 'http://www.w3.org/2000/svg';
     const mark = document.createElementNS(NS, 'svg');
@@ -753,35 +807,54 @@ export function hexMarks(c, { W, Ht }) {
 }
 
 /**
- * The stack on a hex, lying on the tile under whatever stands there: one row across the hex's
- * middle, a dagger for each point of attack (defence is the shield of hexagons, beltLayers). A row wider
- * than the hex overlaps its icons. The unit is drawn over it (statIcons go in a layer under the
- * pieces).
+ * One gun for a unit that attacks, the bigger the stronger its attack, at the front of its hex
+ * (defence is the shield of hexagons, beltLayers). statIcons go in a layer over the pieces.
  */
 export function statIcons(c, { W, Ht }) {
-  const size = W * 0.2; // px across each icon
-  const width = W * 0.78; // widest the row may run
-  // Defence is drawn as shields of hexagons (beltLayers); only attack shows as icons.
-  const emoji = Array(Math.max(0, c.attack)).fill(STAT.attack);
-  const n = emoji.length;
-  const pitch = n <= 1 ? 0 : Math.max(0, Math.min(size * 1.05, (width - size) / (n - 1)));
-  const start = W / 2 - (pitch * (n - 1)) / 2;
-  return emoji.map((e, i) => {
-    const icon = document.createElement('span');
-    icon.className = 'stat';
-    icon.textContent = e;
-    icon.style.left = `${start + i * pitch}px`;
-    // A little in front of the middle, where the unit standing there overlaps it from above.
-    icon.style.top = `${Ht * 0.74}px`;
-    icon.style.fontSize = `${size}px`;
-    return icon;
-  });
+  if (!(c.attack > 0)) return [];
+  const icon = gunElement(gunWidth(W, c.attack), FACTION_COLOURS[c.side] ?? REBEL_BELT);
+  icon.classList.add('stat');
+  // At the front right of the hex, in front of the unit standing there.
+  icon.style.left = `${W * 0.68}px`;
+  icon.style.top = `${Ht * 0.82}px`;
+  return [icon];
 }
+
+/** How wide a gun is drawn on a hex `W` px across for a unit of `attack`: it grows with the attack. */
+export const gunWidth = (W, attack) => W * (0.2 + 0.1 * attack);
+
+/**
+ * A gun, `width` px long, pointing right: a steel cannon with a long barrel, a cooling ring and a
+ * glowing muzzle and core in `colour` (the unit's side).
+ */
+export function gunElement(width, colour) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'gun');
+  svg.setAttribute('viewBox', '0 0 48 22');
+  svg.setAttribute('width', String(width));
+  svg.setAttribute('height', String((width * 22) / 48));
+  const glow = css(colour);
+  const id = `gun-${++gunIds}`;
+  svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8ecf6"/><stop offset=".55" stop-color="#8a93ad"/><stop offset="1" stop-color="#3b4157"/>
+    </linearGradient></defs>
+    <path d="M6 13 L10 21 L16 21 L15 13 Z" fill="#3b4157" stroke="#1b1e2b" stroke-width=".8"/>
+    <path d="M2 7 L22 5 L24 6 L24 15 L4 15 Q1 15 1 12 Z" fill="url(#${id})" stroke="#1b1e2b" stroke-width=".8"/>
+    <rect x="23" y="7.5" width="21" height="4.5" rx="1" fill="url(#${id})" stroke="#1b1e2b" stroke-width=".8"/>
+    <rect x="29" y="6.5" width="3" height="6.5" rx=".8" fill="#5d657e" stroke="#1b1e2b" stroke-width=".6"/>
+    <rect x="44" y="8" width="3" height="3.5" rx="1" fill="${glow}"/>
+    <circle cx="13" cy="10" r="2.6" fill="${glow}"/>
+    <circle cx="13" cy="10" r="1.1" fill="#fff" fill-opacity=".85"/>`;
+  svg.style.filter = `drop-shadow(0 0 2px ${glow})`;
+  return svg;
+}
+let gunIds = 0;
 
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, sprite, swatch, open, ground, belt, nebula, label } of EMOJI_LEGEND) {
+  for (const { emoji, sprite, swatch, open, ground, belt, nebula, gun, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
@@ -795,6 +868,8 @@ export function renderEmojiLegend(root) {
       if (ground) mark.classList.add(ground);
       if (belt) mark.classList.add('belt');
       if (nebula) mark.classList.add('nebula');
+    } else if (gun) {
+      mark.append(gunElement(22, FACTION_COLOURS[0]));
     } else {
       const plain = () => document.createTextNode(emoji);
       // A 3D render shows as its icon, cropped to the unit.

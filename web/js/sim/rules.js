@@ -64,6 +64,19 @@ export function protectionAt(world, h) {
   return best;
 }
 
+/** The units whose defence is the protection of `h` (protectionAt): the strongest that cover it. */
+export function defendersOf(world, h) {
+  const owner = territory.ownerAt(world, h);
+  const nebula = territory.featureAt(world, h) === 'nebula';
+  const best = protectionAt(world, h);
+  if (best === 0) return [];
+  return snapshot(world).filter((u) => {
+    if (nebula && u.fenced) return false;
+    const defends = u.side >= FACTIONS || (owner !== null && u.side === owner);
+    return defends && distance(u.hex, h) <= u.defenseRange && u.defense === best;
+  });
+}
+
 /**
  * The defence each empty tile shows: a unit defends the neighbouring tiles its owner holds within
  * its defence range, and a tile shows the strongest such defence. Tiles with a unit (or the base) on

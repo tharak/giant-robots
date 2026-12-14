@@ -91,7 +91,7 @@ body[data-screen="sample"] #sample { display: flex; }
 .header {
   top: 10px;
   left: 12px;
-  right: 210px;
+  right: 540px;
   color: var(--pale);
   background: var(--night);
   padding: 6px 8px;
@@ -118,7 +118,18 @@ body[data-screen="sample"] #sample { display: flex; }
   font: 13px/1.4 system-ui, sans-serif;
   pointer-events: none;
 }
+.buy { pointer-events: auto; }
+.buy tbody tr { cursor: pointer; }
+.buy tbody tr:hover td { background: rgb(47 208 255 / .15); }
+.buy tr.short { cursor: not-allowed; }
 .buy table { border-collapse: collapse; }
+/* The action bar: everything the keys do, for the mouse. */
+.actions { bottom: 64px; left: 232px; display: flex; gap: 8px; }
+.actions button { font: 14px system-ui, sans-serif; padding: 6px 12px; cursor: pointer; }
+.actions button:disabled { opacity: .4; cursor: default; }
+.sample-back { margin: 10px 12px; font: 14px system-ui, sans-serif; padding: 6px 12px; cursor: pointer; }
+.over-buttons { display: flex; gap: 10px; margin-top: 14px; }
+.over-buttons button { font: 15px system-ui, sans-serif; padding: 6px 14px; cursor: pointer; }
 .buy th, .buy td { padding: 2px 10px; text-align: right; white-space: nowrap; }
 .buy th { color: var(--mist); font-weight: 500; border-bottom: 1px solid var(--slate); }
 .buy th svg { display: block; margin-left: auto; }

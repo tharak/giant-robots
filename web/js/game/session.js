@@ -3,15 +3,16 @@
 // functions here. Nothing in this file touches the page.
 
 import { applyCommand, outcome } from '../sim/world.js';
-import { snapshot } from '../sim/rules.js';
+import { snapshot, defendersOf, checkMove, checkBuy } from '../sim/rules.js';
 import { startWorld } from '../sim/scenario.js';
 import { nextCommand } from '../sim/ai.js';
 import { CommandError } from '../sim/errors.js';
 import { priceOf } from '../sim/tier.js';
-import { sameHex, toPixel } from '../core/hex.js';
+import { sameHex, toPixel, neighbors } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
 import { placementSpots, placementFrom, unitOn, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
+import * as territory from '../sim/territory.js';
 
 /** Milliseconds between rival actions, so the player can follow them. */
 export const AI_STEP_MS = 350;
@@ -31,6 +32,8 @@ export function newSession(seed, island = null) {
     replay: null,
     hover: null,
     heldAt: null,
+    // The shields that blink after a refused move: { units, start } (act).
+    blink: null,
     scale: DEFAULT_VIEW_SCALE,
     fit: null,
     message: '',
@@ -110,12 +113,21 @@ function dropCommand(s, hold, h) {
 }
 
 /**
- * Where the held unit is drawn: on the hovered hex when it can go there, else nowhere (a picked-up
- * unit stays on its own hex). Null when nothing is held.
+ * The unit floating under the pointer: one you picked up (clicked or dragged) or are buying, as
+ * { tier, from } (`from` null for a buy). Null when nothing is, or the unit was picked by hovering.
+ */
+export function floating(s) {
+  const hold = held(s);
+  return hold && !s.autoSelected ? hold : null;
+}
+
+/**
+ * Where a unit picked by hovering is drawn: on the hovered hex when it can go there, else nowhere
+ * (it stays on its own hex). Null when nothing is held, or the held unit floats (floating).
  */
 export function heldPreview(s) {
   const hold = held(s);
-  if (!hold || !s.hover) return null;
+  if (!hold || !s.hover || floating(s)) return null;
   if (!heldTargets(s).some((t) => sameHex(t, s.hover))) return null;
   return { at: s.hover, tier: hold.tier, from: hold.from };
 }
@@ -131,6 +143,43 @@ export function selectionMarks(s) {
   return { reach, rings };
 }
 
+/** The codes of the refusals a shield makes: the hex is guarded, or its unit resists the attack. */
+const GUARDED = new Set(['Protected', 'Resists']);
+
+/**
+ * Whether putting the held unit on `h` is refused by what guards it (GUARDED). When it is, the
+ * refusal shows in the message line and the guards' shields blink.
+ */
+function guarded(s, hold, h) {
+  const side = s.world.resource('Turn').side;
+  // A buy is placed from a province of yours beside the hex, if none may place it there.
+  const from = hold.unit === null ? (placementFrom(s.world, h, hold.tier) ?? neighbors(h).find((n) => territory.ownerAt(s.world, n) === side) ?? null) : null;
+  const cmd = hold.unit !== null ? dropCommand(s, hold, h) : { type: 'Buy', from, tier: hold.tier, at: h };
+  if (cmd.type === 'Buy' && !cmd.from) return false;
+  try {
+    if (cmd.type === 'Move') checkMove(s.world, cmd.unit, h);
+    else checkBuy(s.world, side, cmd.from, cmd.tier, h);
+    return false;
+  } catch (e) {
+    if (!(e instanceof CommandError) || !GUARDED.has(e.code)) return false;
+    s.message = `Can't do that: ${explain(e)}`;
+    blinkGuards(s, cmd);
+    s.dirty = true;
+    return true;
+  }
+}
+
+/** The shields that kept `cmd` off its hex blink: the units whose defence guards it, or that resist. */
+function blinkGuards(s, cmd) {
+  const to = cmd.type === 'Move' ? cmd.to : cmd.type === 'Buy' ? cmd.at : null;
+  if (!to) return;
+  const guards = defendersOf(s.world, to);
+  const resister = unitOn(s.world, to);
+  const units = guards.map((u) => u.entity);
+  if (!units.length && resister) units.push(resister.entity);
+  if (units.length) s.blink = { units, start: Date.now() };
+}
+
 /** Runs a command, records it, and reports refusals in the message line. */
 export function act(s, cmd) {
   const side = s.world.resource('Turn').side;
@@ -144,6 +193,7 @@ export function act(s, cmd) {
   } catch (e) {
     if (!(e instanceof CommandError)) throw e;
     s.message = `Can't do that: ${explain(e)}`;
+    blinkGuards(s, cmd);
     s.dirty = true;
     return false;
   }
@@ -267,6 +317,8 @@ export function click(s, h) {
   if (hold && heldTargets(s).some((t) => sameHex(t, h))) {
     // A refused command keeps the unit held.
     if (act(s, dropCommand(s, hold, h))) clearSelection(s);
+  } else if (hold && guarded(s, hold, h)) {
+    // A hex its shields keep the held unit out of: they blink, and the unit stays held.
   } else {
     const here = unitOn(s.world, h);
     const pick = here && here.side === 0 && here.entity !== hold?.unit ? here.entity : null;

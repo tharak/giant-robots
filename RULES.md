@@ -396,13 +396,18 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 
 ## Controls
 
-- Click a unit, then a lit hex, to move, merge or conquer.
-- Press 1 to 5 to buy a unit or tower, then click a ringed tile to place it.
+Everything can be done with the mouse alone; the keys are shortcuts.
+
+- Click a unit (or drag it), then a lit hex, to move, merge or conquer. The unit you hold
+  floats under the pointer. Clicking a hex shields keep it out of makes those shields blink.
+- Click a row of the Key (bottom left), or press 1 to 5, to buy a unit or tower, then click
+  a ringed tile to place it.
 - Click one of your units, then a button in the side panel, to buy it a stat.
-- Press E to end your turn.
-- Press Esc to clear the selection and cancel a buy.
-- Right click undoes your last action, or cancels a buy if one is waiting.
+- The action bar above the coins: End turn (E), Let go (Esc), Undo, and zoom − and +.
+- Right click lets go of the unit you hold, or undoes your last action.
 - Scroll the wheel, or press + or -, to zoom.
+- Sample map (V) shows every kind of hex and unit; Back to the battle returns.
+- When the game is over: Play again, or Islands.
 
 ## Terrain
 

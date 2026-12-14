@@ -34,6 +34,8 @@ export function renderBuy(root, s) {
   const body = table.createTBody();
   ALL_TIERS.forEach((tier, i) => {
     const row = body.insertRow();
+    // A click on the row buys the unit (app.js), as its number key does.
+    row.dataset.tier = tier;
     if (s.placing === tier) row.className = 'placing';
     else if (affordable < priceOf(tier)) {
       row.className = 'short';

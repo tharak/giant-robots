@@ -36,6 +36,16 @@
 .piece.lifted { color: transparent; text-shadow: 0 0 0 rgba(0, 0, 0, .35); }
 .piece.lifted > .unit-art { filter: brightness(0); opacity: .35; }
 .hexmap-marks { position: absolute; inset: 0; pointer-events: none; }
+/* The held unit floating under the pointer (render.js floaterElement): it bobs, its shadow on the board. */
+.floater { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.floater * { pointer-events: none !important; }
+.floater-shadow { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .55), transparent); }
+.floater-bob { position: absolute; left: 0; width: 0; height: 0; animation: float-bob 1.6s ease-in-out infinite; }
+@keyframes float-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+/* A shield that guards a hex a refused move went for blinks a few times (render.js drawWalls). */
+.hexmap-belts g.blink { animation: shield-blink 0.32s ease-in-out 4 both; }
+@keyframes shield-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.05; filter: brightness(2.5); } }
+.gun { display: block; }
 .hexmap-fences { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .hexmap-marks > .stat {
   position: absolute;

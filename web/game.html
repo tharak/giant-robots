@@ -20,6 +20,7 @@
           <button id="restart" type="button">Restart</button>
           <button id="new-seed" type="button" hidden>New seed</button>
           <button id="to-menu" type="button">Islands</button>
+          <button id="to-sample" type="button" title="The sample map, with every kind of hex and unit (V)">Sample</button>
         </div>
         <div id="readouts" class="hud readouts">
           <span id="coins" class="gold"></span>
@@ -27,7 +28,15 @@
           <span id="next" class="leaf"></span>
           <span id="short" class="red"></span>
         </div>
-        <div id="buy" class="hud buy"></div>
+        <div id="buy" class="hud buy" title="Click a row to buy that unit, then click where it goes"></div>
+        <!-- Everything the keys do, for the mouse. -->
+        <div id="actions" class="hud actions" role="toolbar" aria-label="Actions">
+          <button id="act-end" type="button" title="End your turn (E)">End turn</button>
+          <button id="act-drop" type="button" title="Let go of the unit you hold (Esc or right click)">Let go</button>
+          <button id="act-undo" type="button" title="Undo your last action (right click with nothing held)">Undo</button>
+          <button id="act-zoom-out" type="button" title="Zoom out (- or the wheel)">−</button>
+          <button id="act-zoom-in" type="button" title="Zoom in (= or the wheel)">+</button>
+        </div>
         <pre id="log" class="hud log"></pre>
         <div id="build" class="hud build"></div>
       </div>
@@ -49,6 +58,7 @@
         <div id="sample-bottom">
           <pre id="sample-panel" class="sample-panel" aria-label="Sample map details"></pre>
           <div id="ascii-legend" class="legend sample-legend" aria-label="Legend for the map"></div>
+          <button id="sample-back" class="sample-back" type="button" title="Back to the battle (V)">Back to the battle</button>
         </div>
       </div>
     </section>
@@ -81,6 +91,10 @@
     <section id="over" class="card">
       <h2 id="over-title"></h2>
       <pre id="over-text"></pre>
+      <div class="over-buttons">
+        <button id="over-again" type="button">Play again</button>
+        <button id="over-menu" type="button" title="Back to the islands (Enter)">Islands</button>
+      </div>
     </section>
   </div>
   <script type="module" src="js/app.js"></script>

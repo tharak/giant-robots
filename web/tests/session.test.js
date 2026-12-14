@@ -20,10 +20,11 @@ import {
   held,
   heldTargets,
   heldPreview,
+  floating,
   selectionMarks,
 } from '../js/game/session.js';
 import { placementSpots, reachTargets } from '../js/game/targets.js';
-import { snapshot } from '../js/sim/rules.js';
+import { snapshot, checkMove, defendersOf, spawnUnit } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 import { treasuryOf } from '../js/sim/treasury.js';
 
@@ -67,7 +68,7 @@ test('clicking a hex a bought unit cannot go to lets it go, like a picked-up uni
   assert.equal(coinsOf(s), before);
 });
 
-test('a bought unit and a picked-up unit are held the same way: rings on their targets, drawn under the pointer', () => {
+test('a bought unit and a picked-up unit are held the same way: rings on their targets, floating under the pointer', () => {
   const s = newSession(1);
   buyTier(s, 'villager');
   const h1 = held(s);
@@ -75,18 +76,19 @@ test('a bought unit and a picked-up unit are held the same way: rings on their t
   assert.deepEqual(heldTargets(s), placementSpots(s.world, 'villager'));
   assert.deepEqual(selectionMarks(s).rings, placementSpots(s.world, 'villager'));
   s.hover = heldTargets(s)[0];
-  assert.deepEqual(heldPreview(s), { at: s.hover, tier: 'villager', from: null });
+  assert.deepEqual(floating(s), h1);
+  assert.equal(heldPreview(s), null, 'it floats, not snapped to the hex');
 
   clearSelection(s);
   const mine = snapshot(s.world).find((u) => u.side === 0 && u.tier !== 'base');
   click(s, mine.hex);
   assert.equal(held(s).unit, mine.entity);
   assert.deepEqual(heldTargets(s), reachTargets(s.world, mine.entity));
+  // It floats wherever the pointer is, on its targets or off them.
   s.hover = heldTargets(s)[0];
-  assert.deepEqual(heldPreview(s), { at: s.hover, tier: mine.tier, from: mine.hex });
-  // Off its targets, it is not drawn under the pointer.
+  assert.deepEqual(floating(s), { unit: mine.entity, tier: mine.tier, from: mine.hex });
   s.hover = { q: 999, r: 999 };
-  assert.equal(heldPreview(s), null);
+  assert.deepEqual(floating(s), { unit: mine.entity, tier: mine.tier, from: mine.hex });
 });
 
 test('clicking another of your units while holding one picks that one up instead', () => {
@@ -286,3 +288,21 @@ test('the upgrade panel offers stats for a clicked unit, and a button buys one',
     assert.match(s.message, /needs 10 coins/);
   }
 });
+
+test("clicking a hex the rivals' shields guard with a unit held keeps it held, and blinks the guards", () => {
+  const s = newSession(1);
+  const mine = snapshot(s.world).find((u) => u.side === 0 && u.canMove.length > 0 && !world_has_base(s, u));
+  click(s, mine.hex);
+  // A hex it could take, given to a rival with a pikeman on it: its shield guards it now.
+  const guarded = reachTargets(s.world, mine.entity).find((h) => territory.ownerAt(s.world, h) !== 0 && !unitOn(s, h));
+  territory.setOwner(s.world, guarded, 1);
+  spawnUnit(s.world, 1, guarded, 'pikeman', false);
+  assert.throws(() => checkMove(s.world, mine.entity, guarded), (e) => e.code === 'Protected');
+  click(s, guarded);
+  assert.equal(held(s)?.unit, mine.entity);
+  assert.match(s.message, /^Can't do that/);
+  assert.deepEqual(s.blink.units, defendersOf(s.world, guarded).map((u) => u.entity));
+});
+
+const world_has_base = (s, u) => s.world.has(u.entity, 'Base');
+const unitOn = (s, h) => snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);

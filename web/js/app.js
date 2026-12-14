@@ -272,6 +272,10 @@ function render() {
   el('next').textContent = `After upkeep ${f.next}`;
   el('short').textContent = f.short > 0 ? `REBELLION: ${f.short} province(s) can't pay` : '';
   renderBuy(el('buy'), s);
+  const mine = playerTurn(s);
+  el('act-end').disabled = !mine;
+  el('act-drop').disabled = !mine || (s.placing === null && (s.selected === null || s.autoSelected));
+  el('act-undo').disabled = !mine || !s.history.some((r) => r.side === 0);
   renderUpgrade(el('upgrade'), s);
   el('panel-text').textContent = panel(s);
   renderLesson();
@@ -477,6 +481,34 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
   else if (DIGIT_TIERS[event.code]) buyTier(s, DIGIT_TIERS[event.code]);
+});
+
+// The mouse can do all the keys do: the action bar, a click on a row of the Key to buy that unit.
+el('act-end').addEventListener('click', () => {
+  if (screen === 'battle' && playerTurn(s)) endTurn(s);
+});
+el('act-drop').addEventListener('click', () => {
+  if (screen === 'battle' && playerTurn(s)) clearSelection(s);
+});
+el('act-undo').addEventListener('click', () => {
+  if (screen === 'battle' && playerTurn(s)) undoLast(s);
+});
+const zoomStep = (f) => {
+  s.scale = clampZoom(s.scale * f);
+  s.dirty = true;
+};
+el('act-zoom-in').addEventListener('click', () => zoomStep(0.9));
+el('act-zoom-out').addEventListener('click', () => zoomStep(1 / 0.9));
+el('buy').addEventListener('click', (event) => {
+  const row = event.target.closest('tr[data-tier]');
+  if (screen === 'battle' && row && playerTurn(s)) buyTier(s, row.dataset.tier);
+});
+el('to-sample').addEventListener('click', () => setScreen('sample'));
+el('sample-back').addEventListener('click', () => setScreen('battle'));
+el('over-menu').addEventListener('click', () => setScreen('menu'));
+el('over-again').addEventListener('click', () => {
+  restart(s);
+  setScreen('battle');
 });
 
 // A button in the upgrade panel buys that stat for the unit you clicked.

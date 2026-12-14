@@ -117,12 +117,14 @@ politics, swamps and the campaign are not in this version yet.
   each hex (`3d/terrain/cluster-1` to `4`). Every page shares the look through `web/theme.css`. A province's hexes are tinted the colour of their own neon rim
   (`lineColour`). Defence shows as shield belts (`beltLayers`): walls of small hexagons standing
   up from the board, one row for each point of defence, the back walls under the pieces and the
-  front ones over them. A ship projects a round shield, a dome of hexagons round itself; a fence
+  front ones over them. A ship projects a round shield, a dome of hexagons over the hexes it
+  defends, out to its defence range less half a hex (the middle of the farthest); a fence
   is a darker belt round all its hexes, one closed loop with rounded corners, as high as the
   strongest defence in it, and it is the only shield of what is inside it (a unit that fences,
-  such as the mothership or a tower, shows none of its own); a hex a ship defends outside any
-  fence has a wall on the hex (a shade darker). Units show
-  their attack as daggers; defence shows only as these shields.
+  such as the mothership or a tower, shows none of its own). The shields that stop a move or a
+  buy blink (`session.js` `blinkGuards`). A unit that attacks shows one gun (`gunElement`), the
+  bigger the stronger its attack. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
+  unit you pick up, drag or buy floats under the pointer (`floaterElement`).
   A faction's base is shown to the player as its mothership, an aircraft carrier (`3d/mothership`, painted its side's
   colour through `3d/mothership-paint` like the ships); in the code it is still the `base` tier
   with a `Base` component.
