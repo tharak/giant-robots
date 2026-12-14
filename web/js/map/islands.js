@@ -132,8 +132,10 @@ const UNITS_OF = { r: 'rebel', R: 'rebelBase', z: 'zombie', l: 'ladderZombie', h
  * The island's map as { seed, tiles }, the shape `generate` returns, `extras`: the rebels and
  * zombies on it, as { hex, kind } with kind one of rebel, rebelBase, zombie, ladderZombie and
  * hauntedBase, and `bases`: the hexes the homes' bases start on, from the island's `bases`
- * ([row, column] of its rows, the top line row 0), when it gives them. Regions 1 to 6 are the
- * home regions; everything else is region 0.
+ * ([row, column] of its rows, the top line row 0), when it gives them. A Konkr island also gives
+ * `units` ({ hex, pawn }: the homes' units and castles) and `coins` ({ hex, count }: what the
+ * mothership or rebel base there holds), so it starts as in Konkr. Regions 1 to 6 are the home
+ * regions; everything else is region 0.
  */
 export function islandMap(island) {
   if (island.starter) {
@@ -154,8 +156,16 @@ export function islandMap(island) {
       tiles.push({ hex, biome: 'plains', terrain, region });
     });
   });
-  const bases = (island.bases ?? []).map(([row, col]) => fromOffset(col, island.rows.length - 1 - row));
-  return { seed: STARTER_SEED, tiles, extras, bases };
+  const hexAt = (row, col) => fromOffset(col, island.rows.length - 1 - row);
+  const bases = (island.bases ?? []).map(([row, col]) => hexAt(row, col));
+  // A Konkr island's starting units and coins, when it gives them.
+  const start = island.units
+    ? {
+        units: island.units.map(([row, col, pawn]) => ({ hex: hexAt(row, col), pawn })),
+        coins: (island.coins ?? []).map(([row, col, count]) => ({ hex: hexAt(row, col), count })),
+      }
+    : {};
+  return { seed: STARTER_SEED, tiles, extras, bases, ...start };
 }
 
 /** The letters a map may use. */

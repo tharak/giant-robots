@@ -148,8 +148,11 @@ politics, swamps and the campaign are not in this version yet.
   `islandToKonkrText` writes one of ours as the game it starts (bases, villagers and coins
   included) for Konkr. Konkr forests are above land here. Each Konkr town of a
   faction becomes one of its bases, on the same hex (the island's `bases`, as [row, column] of
-  its rows); Konkr's units and coins are left out on import, as this game places its own
-  villagers by each faction's first base.
+  its rows), and the island starts as Konkr's does: each home's villagers, pikemen, knights,
+  heroes and castles (towers) where Konkr has them (`units`), and each mothership and rebel base
+  holding the coins on its town or camp (`coins`). The first turn starts as the save does, with
+  no income or upkeep run first. Islands of our own start each home with two villagers and 20
+  coins.
 - `web/js/map/konkr-islands.js`: Konkr's maps as islands of this game: its built-in levels, one
   menu section per expedition (Tutorial, Old World, Dead Islands, Islands of Pain, Unstable
   Vortex, Mapmaker's Archipelago, the last with each map's author), then its test maps. Each has

@@ -32,7 +32,7 @@ export function islandGame(island) {
   const world = setUp(map, ISLAND_HOMES);
   for (const { hex, kind } of map.extras) {
     if (kind === 'rebel') spawnUnit(world, REBELS, hex, UnitType.REBEL, false);
-    else if (kind === 'rebelBase') spawnRebelBase(world, hex, 0);
+    else if (kind === 'rebelBase') spawnRebelBase(world, hex, coinsAt(map, hex));
     else if (kind === 'hauntedBase') spawnHauntedBase(world, hex, 0);
     else spawnUnit(world, ZOMBIES, hex, kind, false);
   }
@@ -61,7 +61,9 @@ export function starter() {
 
 /**
  * Lays the factions onto `map`: each home region becomes a faction, the first the player's, with a
- * base and two villagers (fewer when the home has no room for two). The bases start on the
+ * base and two villagers (fewer when the home has no room for two). A Konkr island (one whose map
+ * has `units`) starts as in Konkr instead: its units where Konkr has them, and each base holding
+ * the coins of its town. The bases start on the
  * map's `bases` in the home (a Konkr map's towns), every one of them, the villagers by the first;
  * a home with none gets one base on its middle hex. A home with no land is left out, and its
  * faction with it.
@@ -76,14 +78,33 @@ function setUp(map, homes) {
     const regionAt = (h) => map.tiles.find((t) => sameHex(t.hex, h))?.region;
     const given = (map.bases ?? []).filter((h) => regionAt(h) === region && territory.isLand(world, h));
     const bases = given.length ? given : [territory.regionCentreHex(map, region)];
-    for (const h of bases) spawnBase(world, faction, h, START_COINS);
+    // A Konkr island's motherships hold the coins Konkr gives their towns; others start with START_COINS.
+    for (const h of bases) spawnBase(world, faction, h, map.units ? coinsAt(map, h) : START_COINS);
+    if (map.units) return;
     const base = bases[0];
     for (const spot of unitSpots(world, base, faction, START_UNITS)) {
       spawnUnit(world, faction, spot, UnitType.VILLAGER, false);
     }
   });
-  beginFaction(world, 0);
+  // A Konkr island's units: each on its hex, its home's.
+  for (const { hex, pawn } of map.units ?? []) {
+    const owner = territory.ownerAt(world, hex);
+    if (owner === null || !territory.isLand(world, hex) || snapshot(world).some((u) => sameHex(u.hex, hex))) continue;
+    spawnUnit(world, owner, hex, UNIT_OF_PAWN[pawn], false);
+  }
+  // A Konkr island is a save at the start of your first turn, its towns' coins already counted:
+  // it starts there, with no income or upkeep run first (else units Konkr gives you more upkeep
+  // for than your towns hold would rebel before you could move).
+  if (!map.units) beginFaction(world, 0);
   return world;
+}
+
+/** The Konkr pawns an island's `units` hold, as this game's units. */
+const UNIT_OF_PAWN = { villager: UnitType.VILLAGER, pikeman: UnitType.PIKEMAN, knight: UnitType.KNIGHT, hero: UnitType.HERO, castle: UnitType.TOWER };
+
+/** The coins an island's map puts on `h`: 0 if none. */
+function coinsAt(map, h) {
+  return (map.coins ?? []).find((c) => sameHex(c.hex, h))?.count ?? 0;
 }
 
 /** Free land hexes near a base, closest first, for a faction's first units: up to `count`, as many as there are. */

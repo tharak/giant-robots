@@ -18,10 +18,12 @@
 //                   import the player's faction is home 1 and the other factions that hold land,
 //                   in order, are homes 2 on: a faction that holds nothing is left out.
 //   r R z l h       bandit, camp, zombie, ladder zombie, haunted town
-// A home's towns are kept apart from the letters, as the island's `bases` ([row, column] of its
-// rows): each home's bases start there. Konkr's other pawns (units, castles, coins, and towns of
-// no home) are dropped, as this game places each home's units itself, and the import says how
-// many it dropped.
+// A home's towns, units and coins are kept apart from the letters, so the island starts as Konkr's
+// does: `bases` ([row, column] of its rows) are the homes' towns, where their motherships start;
+// `units` ([row, column, pawn]) the homes' villagers, pikemen, knights, heroes and castles (towers);
+// `coins` ([row, column, count]) the coins on a home's town or on a camp, which that mothership or
+// rebel base holds. Konkr's other pawns (towns of no home, chests, swamps and the rest) are
+// dropped, and the import says how many.
 
 import { islandGame } from '../sim/scenario.js';
 import { snapshot } from '../sim/rules.js';
@@ -38,6 +40,8 @@ const VERSION = 7;
 /** The Konkr pawn of each extra map letter, and back. */
 const PAWN_OF_LETTER = { r: 'bandit', R: 'camp', z: 'zombie', l: 'ladder-zombie', h: 'haunted-town' };
 const LETTER_OF_PAWN = Object.fromEntries(Object.entries(PAWN_OF_LETTER).map(([ch, pawn]) => [pawn, ch]));
+/** The Konkr pawns a home starts with that this game has as units: kept as the island's `units`. */
+const UNIT_PAWNS = new Set(['villager', 'pikeman', 'knight', 'hero', 'castle']);
 
 /** Whether `text` is a Konkr map. */
 export function isKonkrMap(text) {
@@ -214,14 +218,22 @@ export function konkrToIsland(state) {
   // Each town of a home is where that home's base starts, as [row, column] of `rows`.
   const regionOfHex = new Map(state.regions.flatMap((g) => g.hexes.map((id) => [id, g.id])));
   const bases = [];
+  const units = [];
+  const coins = [];
+  const at = (p) => [Math.floor(p.hex / 100), p.hex % 100];
+  const inHome = (p) => homeOf.has(factionOf.get(regionOfHex.get(p.hex)) ?? 0);
+  // What stands on each hex, for the coins: a town's go to its base, a camp's to its rebel base.
+  const holder = new Map(state.pawns.filter((p) => p.type !== 'coins').map((p) => [p.hex, p.type]));
   for (const p of state.pawns) {
     const ch = p.type === 'forest' ? '^' : LETTER_OF_PAWN[p.type];
     if (ch) cells.set(p.hex, ch);
-    else if (p.type === 'town' && homeOf.has(factionOf.get(regionOfHex.get(p.hex)) ?? 0)) bases.push([Math.floor(p.hex / 100), p.hex % 100]);
+    else if (p.type === 'town' && inHome(p)) bases.push(at(p));
+    else if (UNIT_PAWNS.has(p.type) && inHome(p)) units.push([...at(p), p.type]);
+    else if (p.type === 'coins' && (p.count ?? 0) > 0 && ((holder.get(p.hex) === 'town' && inHome(p)) || holder.get(p.hex) === 'camp')) coins.push([...at(p), p.count]);
     else dropped.set(p.type, (dropped.get(p.type) ?? 0) + 1);
   }
   if (dropped.size) {
-    notes.push(`left out (this game places each home's units itself): ${[...dropped].map(([t, n]) => `${n} ${t}`).join(', ')}`);
+    notes.push(`left out: ${[...dropped].map(([t, n]) => `${n} ${t}`).join(', ')}`);
   }
 
   const ids = [...cells.keys()];
@@ -232,8 +244,13 @@ export function konkrToIsland(state) {
   const rows = Array.from({ length: lines }, (_, r) =>
     Array.from({ length: width }, (_, c) => cells.get(r * 100 + c) ?? '~').join(''),
   );
-  bases.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  return { name: state.map?.name || 'Konkr island', blurb: state.map?.description ?? '', rows, ...(bases.length ? { bases } : {}), notes };
+  const byHex = (a, b) => a[0] - b[0] || a[1] - b[1];
+  bases.sort(byHex);
+  units.sort(byHex);
+  coins.sort(byHex);
+  // A map with towns starts as Konkr has it: its units and coins, even none.
+  const start = bases.length ? { bases, units, coins } : {};
+  return { name: state.map?.name || 'Konkr island', blurb: state.map?.description ?? '', rows, ...start, notes };
 }
 
 /**

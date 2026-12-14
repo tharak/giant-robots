@@ -18,7 +18,7 @@ const homesOf = (island) => [...new Set(islandMap(island).tiles.map((t) => t.reg
 ISLANDS.forEach((island, i) => {
   const ours = island.source === undefined;
 
-  test(`${island.name}: each home starts with a base on each of its towns (one when it has none) and up to two units`, () => {
+  test(`${island.name}: each home starts with a base on each of its towns (one when it has none), and Konkr's units and coins or two villagers`, () => {
     const world = islandGame(island);
     const homes = homesOf(island);
     const map = islandMap(island);
@@ -26,11 +26,23 @@ ISLANDS.forEach((island, i) => {
     const towns = (home) => (map.bases ?? []).filter((h) => regionAt(h) === home).length;
     const expected = Array.from({ length: FACTIONS }, (_, f) => (homes.includes(f + 1) ? Math.max(1, towns(f + 1)) : 0));
     assert.deepEqual(basesPerFaction(world), expected);
-    for (let f = 0; f < FACTIONS; f++) {
-      const villagers = snapshot(world).filter((u) => u.side === f && u.tier === 'villager').length;
-      // Our islands give every home room for two; a Konkr home may be too small for both.
-      if (ours) assert.equal(villagers, expected[f] * 2, `faction ${f}`);
-      else assert.ok(villagers <= expected[f] * 2, `faction ${f}`);
+    if (map.units) {
+      // A Konkr island starts as Konkr's does: its homes' units where Konkr has them, and each
+      // mothership with the coins on its town.
+      const at = (h) => `${h.q},${h.r}`;
+      const army = snapshot(world).filter((u) => u.side < FACTIONS && !world.has(u.entity, 'Base'));
+      assert.deepEqual(army.map((u) => at(u.hex)).sort(), map.units.map((u) => at(u.hex)).sort());
+      for (const u of snapshot(world).filter((x) => world.has(x.entity, 'Base'))) {
+        const given = map.coins.find((c) => at(c.hex) === at(u.hex))?.count ?? 0;
+        assert.equal(u.coins, given, `coins at ${at(u.hex)}`);
+      }
+    } else {
+      for (let f = 0; f < FACTIONS; f++) {
+        const villagers = snapshot(world).filter((u) => u.side === f && u.tier === 'villager').length;
+        // Our islands give every home room for two.
+        if (ours) assert.equal(villagers, expected[f] * 2, `faction ${f}`);
+        else assert.ok(villagers <= expected[f] * 2, `faction ${f}`);
+      }
     }
     if (ours) assert.deepEqual(homes, [1, 2, 3], 'our islands have three homes');
   });
