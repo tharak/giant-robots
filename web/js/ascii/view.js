@@ -4,8 +4,8 @@
 // and the reach and rings of the selection. This module works out what each hex shows; the
 // app draws the hexes (ascii/render.js).
 
-import { snapshot, defenceMap } from '../sim/rules.js';
-import { toOffset, toPixel } from '../core/hex.js';
+import { snapshot, defenceMap, headingBetween } from '../sim/rules.js';
+import { toOffset } from '../core/hex.js';
 import { FACTIONS } from '../sim/constants.js';
 import { fences } from '../sim/territory.js';
 import { selectionMarks, heldPreview } from '../game/session.js';
@@ -174,9 +174,7 @@ export function emojiHexes(s, faction = null) {
   if (preview && cells.has(`${preview.at.q},${preview.at.r}`)) {
     if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
     // It faces from where it was picked up towards the hovered hex.
-    const a = preview.from ? toPixel(preview.from, 1) : null;
-    const b = toPixel(preview.at, 1);
-    const heading = a && (a.x !== b.x || a.y !== b.y) ? (Math.atan2(a.y - b.y, b.x - a.x) * 180) / Math.PI : null;
+    const heading = preview.from ? headingBetween(preview.from, preview.at) : null;
     put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading), attack: attackOf(preview.tier), held: true });
   }
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.

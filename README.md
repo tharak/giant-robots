@@ -105,7 +105,9 @@ politics, swamps and the campaign are not in this version yet.
   shapes, lit from the board's angle). All share one frame (1.4 hexes wide, the foot 64 px up
   from the bottom of 320), so they keep their sizes; `3d/icons/` holds the legend's crops. The rocket units are ships flying level, rendered in 12
   headings (`3d/ships/<name>-<k>`, k × 30° from east towards north); each faces the way it last
-  moved (its `Heading`, set by `placeUnit`). Water and mountains run together like provinces, outlined
+  moved: its `Heading`, the vector from the hex it started on to the hex it ended on
+  (`headingBetween`, set by `placeUnit` and by a merge). The board is neon on the dark of space
+  (`colours.js`), and the hovered hex shows a radar sweep (`radarElement` in `render.js`). Water and mountains run together like provinces, outlined
   where the terrain changes: mountains hold 3D asteroids and broken ships, and some water hexes a
   dark hole (`3d/terrain/`), picked by the hex so they stay put.
 - `web/js/game/`: the player's session. `session.js` holds the live game and

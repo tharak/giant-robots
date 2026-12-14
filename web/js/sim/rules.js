@@ -166,6 +166,8 @@ export function moveUnit(world, unit, to) {
   if (plan.kind === 'merge') {
     // The merged unit keeps the coins of both, and the stats either of them bought.
     world.get(plan.other.entity, 'Coins').coins += treasury.coinsOf(world, unit);
+    // The merged unit faces the way the moving one came.
+    faceAlong(world, plan.other.entity, u.hex, to);
     const bought = [statsOf(world, unit), statsOf(world, plan.other.entity)];
     removeUnit(world, unit);
     setTier(world, plan.other.entity, plan.tier);
@@ -260,15 +262,26 @@ function setPosition(world, unit, to) {
 // fence again (fence.js).
 
 /**
- * Moves unit `id` to `h`. It turns to face the way it went: its Heading is the move's direction in
- * degrees from east towards north, on the board as drawn (only the view uses it).
+ * The direction from hex `from` to hex `to`, as a vector on the board between their centres: in
+ * degrees from east towards north. Null when they are the same hex.
  */
+export function headingBetween(from, to) {
+  const a = toPixel(from, 1);
+  const b = toPixel(to, 1);
+  if (a.x === b.x && a.y === b.y) return null;
+  // Screen y grows down the board; north is up.
+  return (Math.atan2(a.y - b.y, b.x - a.x) * 180) / Math.PI;
+}
+
+/** Turns unit `id` to face from `from` to `to` (its Heading; only the view uses it). */
+function faceAlong(world, id, from, to) {
+  const degrees = headingBetween(from, to);
+  if (degrees !== null) world.insert(id, 'Heading', { degrees });
+}
+
+/** Moves unit `id` to `h`, facing the way it went: from the hex it started on to `h`. */
 export function placeUnit(world, id, h) {
-  const from = toPixel(world.get(id, 'HexPos').hex, 1);
-  const to = toPixel(h, 1);
-  if (from.x !== to.x || from.y !== to.y) {
-    world.insert(id, 'Heading', { degrees: (Math.atan2(from.y - to.y, to.x - from.x) * 180) / Math.PI });
-  }
+  faceAlong(world, id, world.get(id, 'HexPos').hex, h);
   world.get(id, 'HexPos').hex = h;
   markFence(world, id);
 }

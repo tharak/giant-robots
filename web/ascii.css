@@ -77,3 +77,37 @@
 }
 .legend-emoji { flex: none; width: 2.2em; text-align: center; font-size: 14px; white-space: nowrap; }
 .legend-emoji.legend-swatch { width: 14px; height: 14px; margin: 0 calc(1.1em - 7px); border: 1px solid #2e222f; }
+
+/* The radar on the hovered hex (render.js radarElement): a scope lying flat on the board, its
+   sweep turning once every 2.4 s. It never takes the pointer. */
+.radar {
+  position: absolute;
+  transform: translate(-50%, -50%) scaleY(var(--tilt, .6));
+  pointer-events: none;
+  border-radius: 50%;
+  overflow: hidden;
+  filter: drop-shadow(0 0 4px #39ff6a);
+}
+.radar[hidden] { display: none; }
+.radar-scope { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.radar-face { fill: #021a0c; fill-opacity: .82; }
+.radar-ring { fill: none; stroke: #2bd660; stroke-width: .8; stroke-opacity: .7; }
+.radar-rim { fill: none; stroke: #5dff8a; stroke-width: 1.6; }
+.radar-cross { stroke: #2bd660; stroke-width: .7; stroke-opacity: .8; }
+.radar-bearing { stroke: #2bd660; stroke-width: .5; stroke-opacity: .4; stroke-dasharray: 2 2; }
+.radar-tick { stroke: #5dff8a; stroke-width: .6; stroke-opacity: .8; }
+.radar-blip { fill: #b6ffc8; animation: radar-blip 2.4s linear infinite; animation-delay: var(--sweep-delay, 0s); }
+.radar-blip:nth-of-type(2n) { animation-delay: calc(var(--sweep-delay, 0s) - .9s); }
+.radar-blip:nth-of-type(3n) { animation-delay: calc(var(--sweep-delay, 0s) - 1.7s); }
+/* The sweep: a bright leading edge with a trail fading behind it. */
+.radar-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(57, 255, 106, 0) 0deg, rgba(57, 255, 106, 0) 270deg, rgba(57, 255, 106, .15) 320deg, rgba(57, 255, 106, .55) 357deg, #b6ffc8 360deg);
+  animation: radar-sweep 2.4s linear infinite;
+  animation-delay: var(--sweep-delay, 0s);
+  mix-blend-mode: screen;
+}
+@keyframes radar-sweep { to { transform: rotate(360deg); } }
+@keyframes radar-blip { 0%, 100% { opacity: .15; } 8% { opacity: 1; } 60% { opacity: .35; } }

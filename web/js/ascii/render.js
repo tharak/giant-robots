@@ -9,7 +9,7 @@
 
 import { STAT, EMOJI_LEGEND } from './view.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, SLATE, NIGHT, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, GRID, NIGHT, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** The colour of each terrain that has one; land keeps the plain hex colour. */
@@ -99,12 +99,14 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   pieces.className = 'hexmap-pieces';
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
+  const radar = radarElement(W);
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const water = c.terrain === TERRAIN.WATER;
     const y = top + c.row * rowStep + (water ? depth : 0);
     const listen = (node) => {
+      node.addEventListener('mouseenter', () => showRadar(radar, c, x, y, geo));
       if (hooks.onEnter) node.addEventListener('mouseenter', () => hooks.onEnter(c.h));
       if (hooks.onPress) node.addEventListener('mousedown', (e) => hooks.onPress(c.h, e.button));
     };
@@ -124,6 +126,8 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     hex.style.top = `${y}px`;
     listen(hex);
     ground.append(hex);
+    // A redraw keeps the radar on the hex the pointer is over.
+    if (radarHex && c.h && c.h.q === radarHex.q && c.h.r === radarHex.r) showRadar(radar, c, x, y, geo);
     const piece = pieceElement(c, W);
     if (piece) {
       // It stands with its foot a little below the tile's middle.
@@ -138,9 +142,75 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       marks.append(m);
     }
   }
-  inner.append(ground, provinceLines(cells, geo), fenceLines(cells, geo), pieces, marks);
+  inner.append(ground, provinceLines(cells, geo), fenceLines(cells, geo), radar, pieces, marks);
+  inner.addEventListener('mouseleave', () => {
+    radarHex = null;
+    radar.hidden = true;
+  });
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
+}
+
+/** The dark line round a region: neon tiles read best parted by the dark. */
+const NIGHT_LINE = 0x07051a;
+
+/** The hex the radar is on: the one under the pointer, kept across redraws. */
+let radarHex = null;
+/** One turn of the radar's sweep, in ms (as in ascii.css). */
+const SWEEP_MS = 2400;
+
+/**
+ * The radar shown on the hovered hex: a round scope lying flat on the board (squashed by TILT),
+ * with range rings, a crosshair and bearing lines, a few blips, and a green sweep turning round
+ * its middle with a fading trail. Hidden until the pointer is over a hex.
+ */
+function radarElement(W) {
+  const D = W * 0.86;
+  const radar = document.createElement('div');
+  radar.className = 'radar';
+  radar.hidden = true;
+  radar.style.width = `${D}px`;
+  radar.style.height = `${D}px`;
+  radar.style.setProperty('--tilt', String(TILT));
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '-50 -50 100 100');
+  svg.setAttribute('class', 'radar-scope');
+  const add = (tag, attrs) => {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+    svg.append(node);
+    return node;
+  };
+  add('circle', { r: 49, class: 'radar-face' });
+  for (const r of [12, 24, 36]) add('circle', { r, class: 'radar-ring' });
+  add('circle', { r: 48, class: 'radar-rim' });
+  // The crosshair, and fainter bearing lines every 45 degrees.
+  for (let a = 0; a < 180; a += 45) {
+    const t = (a * Math.PI) / 180;
+    add('line', { x1: -48 * Math.cos(t), y1: -48 * Math.sin(t), x2: 48 * Math.cos(t), y2: 48 * Math.sin(t), class: a % 90 ? 'radar-bearing' : 'radar-cross' });
+  }
+  // Ticks round the rim, every 10 degrees.
+  for (let a = 0; a < 360; a += 10) {
+    const t = (a * Math.PI) / 180;
+    const r0 = a % 30 ? 45 : 42;
+    add('line', { x1: r0 * Math.cos(t), y1: r0 * Math.sin(t), x2: 48 * Math.cos(t), y2: 48 * Math.sin(t), class: 'radar-tick' });
+  }
+  for (const [x, y] of [[17, -21], [-27, 9], [8, 30]]) add('circle', { cx: x, cy: y, r: 2.4, class: 'radar-blip' });
+  const sweep = document.createElement('div');
+  sweep.className = 'radar-sweep';
+  radar.append(svg, sweep);
+  return radar;
+}
+
+/** Puts the radar on cell `c`'s tile, whose top left is at (x, y), its sweep carrying on in step. */
+function showRadar(radar, c, x, y, { W, Ht }) {
+  radarHex = c.h ?? null;
+  radar.hidden = false;
+  radar.style.left = `${x + W / 2}px`;
+  radar.style.top = `${y + Ht / 2}px`;
+  // Every radar sweeps from the same moment, so a redraw or a move does not restart it.
+  radar.style.setProperty('--sweep-delay', `${-(performance.now() % SWEEP_MS)}ms`);
 }
 
 // The six edges of a hex, each as its two corners (fractions of the hex's width and height) and
@@ -180,7 +250,7 @@ function provinceLines(cells, { W, Ht, rowStep, top }) {
   }
   const path = document.createElementNS(ns, 'path');
   path.setAttribute('d', d);
-  path.setAttribute('stroke', css(SLATE));
+  path.setAttribute('stroke', css(NIGHT_LINE));
   // As wide as the rims of two hexes side by side (3px each), centred on the edge.
   path.setAttribute('stroke-width', '4');
   path.setAttribute('stroke-linecap', 'round');
@@ -232,6 +302,8 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   hex.style.top = '0px';
   hex.style.width = `${W}px`;
   hex.style.height = `${H}px`;
+  // A hex no one holds has a neon rim; regions take their own colour below.
+  if (c.mark !== 'ring') hex.style.background = css(GRID);
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;

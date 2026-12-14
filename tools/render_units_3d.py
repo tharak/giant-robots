@@ -443,7 +443,7 @@ def m_present():
 # one nearest the way the unit last moved.
 
 HEADINGS = 12
-HOVER = 0.2  # how high a ship flies over its tile
+HOVER = 0.06  # how high a ship flies over its tile: just off the ground
 
 
 def rot_y(a):

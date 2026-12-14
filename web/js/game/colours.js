@@ -1,5 +1,6 @@
-// The game's colours, all from the Resurrect 64 palette
-// (lospec.com/palette-list/resurrect-64). Each is named for what it is used for.
+// The game's colours. The interface's are from the Resurrect 64 palette
+// (lospec.com/palette-list/resurrect-64); the board's are neon on the dark of space. Each is
+// named for what it is used for.
 // Colours are always solid: a state is shown by picking another palette colour,
 // never by transparency.
 
@@ -35,15 +36,18 @@ export const FENCE = 0xf79617;
 export const REACH = 0x8ff8e2;
 
 export const LAND = 0x676633;
-export const WATER = 0x0b5e65;
-/** Mountains: an earthy brown, apart from the rebels' grey. */
-export const MOUNTAIN = 0x8b6d4c;
+/** Water: the deep dark between islands, where the dark holes are. */
+export const WATER = 0x0a0f2c;
+/** Mountains: the dusk violet of an asteroid field, apart from the rebels' grey. */
+export const MOUNTAIN = 0x3a2763;
+/** The rim of a hex no one holds: a neon violet line. */
+export const GRID = 0x7b4dff;
 /** Rebels, a light black. */
 export const REBEL = 0x625565;
 /** Rebels that have acted: the next colour down the palette from REBEL. */
 export const REBEL_ACTED = 0x3e3546;
 
-/** The colour of each faction: blue (you), red, green, purple, rust, sand. */
-export const FACTION_COLOURS = [0x4d65b4, 0xb33831, 0x547e64, 0x905ea9, 0xcd683d, 0xfbb954];
-/** The same factions once they have acted: the next colour down the palette. */
-export const FACTION_ACTED = [0x484a77, 0x6e2727, 0x374e4a, 0x6b3e75, 0x9e4539, 0xe6904e];
+/** The colour of each faction, neon: blue (you), red, green, purple, pink, yellow. */
+export const FACTION_COLOURS = [0x2f7bff, 0xff2e63, 0x1fe08a, 0xa64dff, 0xff4fd8, 0xffd93d];
+/** The same factions once they have acted: each dimmed. */
+export const FACTION_ACTED = [0x1d4799, 0x991c3b, 0x138653, 0x632e99, 0x992f81, 0x998225];
