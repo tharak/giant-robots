@@ -5,7 +5,7 @@
 // app draws the hexes (ascii/render.js).
 
 import { snapshot, defenceMap, headingBetween } from '../sim/rules.js';
-import { toOffset } from '../core/hex.js';
+import { toOffset, within } from '../core/hex.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS } from '../sim/constants.js';
 import { fences } from '../sim/territory.js';
@@ -21,7 +21,7 @@ const TERRAIN_EMOJI = { [TERRAIN.BELOW_LAND]: '🌊', [TERRAIN.LAND]: '', [TERRA
 
 /** The emoji for each kind of unit, the bases and the rebel included. Every rebel is a ninja. */
 const UNIT = {
-  [UnitType.BASE]: '🏠',
+  [UnitType.BASE]: '🛸',
   [UnitType.VILLAGER]: '👨',
   [UnitType.PIKEMAN]: '\u{1F9D1}\u{200D}\u{1F33E}',
   [UnitType.KNIGHT]: '💂',
@@ -55,10 +55,11 @@ const SHIP_HEADINGS = 12;
 const SHIP_START = SHIP_HEADINGS - 1;
 
 // Every ship's every heading, loaded at the start: a held ship turns as the pointer moves.
+preloadSprites(['3d/mothership', '3d/mothership-paint']);
 preloadSprites([...SHIPS].flatMap((name) => Array.from({ length: SHIP_HEADINGS }, (_, k) => [`3d/ships/${name}-${k}`, ...(name === 'bandit' ? [] : [`3d/ships/${name}-${k}-paint`])]).flat()));
 
 /** Whether `sprite` is a ship a faction flies, painted its colour through `<sprite>-paint` (the rebels' is not). */
-export const isPaintedShip = (sprite) => Boolean(sprite?.startsWith('3d/ships/')) && !sprite.startsWith('3d/ships/bandit-');
+export const isPaintedShip = (sprite) => sprite === '3d/mothership' || (Boolean(sprite?.startsWith('3d/ships/')) && !sprite.startsWith('3d/ships/bandit-'));
 
 /** The sprite of the unit drawn as `sprite`, turned to `heading` degrees when it is a ship. */
 export function shipSprite(sprite, heading) {
@@ -71,7 +72,7 @@ export function shipSprite(sprite, heading) {
 
 // The units' 3D renders (tools/render_units_3d.py), one frame and scale for all: see render.js.
 export const UNIT_SPRITE = {
-  [UnitType.BASE]: '3d/town-1',
+  [UnitType.BASE]: '3d/mothership',
   [UnitType.VILLAGER]: '3d/villager',
   [UnitType.PIKEMAN]: '3d/pikeman',
   [UnitType.KNIGHT]: '3d/knight',
@@ -102,11 +103,12 @@ export const EMOJI_LEGEND = [
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
   { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a dome of small hexagons a ship projects round itself, one row for each point of its defence, in its side\'s colour' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'A base, tower or defended hex: a wall of small hexagons on the hex, one row for each point of defence' },
-  { swatch: c.FACTION_ACTED[0], belt: true, label: 'Fence: a darker belt round the hexes a tower, base or rebel base defends, as high as the strongest defence in it. Other owners\' units can\'t step in' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Field: a mothership, tower or rebel base stands in a dome of small hexagons over every hex it defends, one row for each point of its defence' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'A hex a ship defends: a wall of small hexagons on the hex, one row for each point of defence' },
+  { swatch: c.FACTION_ACTED[0], belt: true, label: 'Fence: a darker belt round the hexes a tower, mothership or rebel base defends, as high as the strongest defence in it. Other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
-  { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
-  { emoji: UNIT[UnitType.BASE], sprite: UNIT_SPRITE[UnitType.BASE], label: 'Base' },
+  { emoji: '10+3', label: "Under a mothership: its coins, and the turn's change" },
+  { emoji: UNIT[UnitType.BASE], sprite: UNIT_SPRITE[UnitType.BASE], label: 'Mothership' },
   { emoji: UNIT[UnitType.VILLAGER], sprite: UNIT_SPRITE[UnitType.VILLAGER], label: 'Villager' },
   { emoji: UNIT[UnitType.PIKEMAN], sprite: UNIT_SPRITE[UnitType.PIKEMAN], label: 'Pikeman' },
   { emoji: UNIT[UnitType.KNIGHT], sprite: UNIT_SPRITE[UnitType.KNIGHT], label: 'Knight' },
@@ -134,7 +136,9 @@ const UNKNOWN = '❓';
  * fences (territory.fences) the tile is in, each { id, side, rows }, rows the strongest defence on
  * the fence's hexes: a tile can be in one fence per side.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there.
- * `fixed` marks a unit that can't move (a base, a tower): its shield is drawn on its hex.
+ * `fixed` marks a unit that can't move (a mothership, a tower): its shield is drawn on its hex.
+ * `field` is the defence range of a unit that fences (a mothership, a tower, a rebel base): it is
+ * drawn in a field covering every hex in that range, and those hexes are marked `inField`.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -159,7 +163,15 @@ export function emojiHexes(s, faction = null) {
         : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const heading = world.has(u.entity, 'Heading') ? world.get(u.entity, 'Heading').degrees : null;
-    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted, fixed: u.canMove.length === 0 });
+    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted, fixed: u.canMove.length === 0, ...(u.fenced ? { field: u.defenseRange } : {}) });
+  }
+  // The hexes a fenced unit's field covers: its own and every one in its defence range.
+  for (const u of snapshot(world)) {
+    if (!u.fenced || (faction !== null && u.side !== faction)) continue;
+    for (const n of within(u.hex, u.defenseRange)) {
+      const cell = cells.get(`${n.q},${n.r}`);
+      if (cell) cell.inField = true;
+    }
   }
   fences(world).forEach(({ side, hexes }, i) => {
     for (const h of hexes) {

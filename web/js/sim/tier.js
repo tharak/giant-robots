@@ -73,7 +73,7 @@ export const TIERS = {
   [T.ARCHER]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 3, defense: 1, defenseRange: 2, price: 0, upkeep: 20, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.REBEL, resistances: [] },
   // The base: a unit that never moves and never rebels (marked with a Base component). Like every
   // unit it holds coins; it starts with the faction's. It defends the tiles beside it. It is never bought.
-  [T.BASE]: { unitName: 'Base', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: true, canMove: [], rebelsAs: T.NONE, resistances: [] },
+  [T.BASE]: { unitName: 'Mothership', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: true, canMove: [], rebelsAs: T.NONE, resistances: [] },
   // The rebel: what a unit becomes when it rebels. It is never bought.
   [T.REBEL]: { unitName: 'Rebel', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 1, defense: 0, defenseRange: 1, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE, resistances: [] },
   // The rebel base: a rebel unit that never moves and holds the rebels' coins (marked with a

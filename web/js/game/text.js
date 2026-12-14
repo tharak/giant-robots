@@ -52,9 +52,9 @@ export function explain(e) {
     case 'Blocked':
       return "that tile is held by a unit that can't merge with yours";
     case 'NoBase':
-      return 'no base there';
+      return 'no mothership there';
     case 'NoProvince':
-      return 'that base has no province';
+      return 'that mothership has no province';
     case 'NotOwned':
       return "that tile isn't yours";
     case 'Cannot':
@@ -107,7 +107,7 @@ export function hexDetails(world, h) {
   else if (owner !== null) lines.push('No unit of its side defends it, or another side stands on it: no one collects its coin');
   const base = treasury.baseAt(world, h);
   if (base !== undefined) {
-    lines.push(`Base with ${treasury.coinsOf(world, base)} coins`);
+    lines.push(`Mothership with ${treasury.coinsOf(world, base)} coins`);
     const province = territory.provinceOf(world, h);
     if (province) {
       const income = provinceIncome(world, province);
@@ -142,7 +142,7 @@ export function hexDetails(world, h) {
 function tileLine(world, h) {
   const owner = territory.ownerAt(world, h);
   const ownerText = owner === 0 ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
-  const baseText = treasury.isBase(world, h) ? ', base' : '';
+  const baseText = treasury.isBase(world, h) ? ', mothership' : '';
   const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
   const base = rebelBase !== undefined ? `, rebel base with ${treasury.coinsOf(world, rebelBase)} coins` : '';
   return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}${base}, ${ownerText}`;
@@ -214,12 +214,12 @@ export function panel(s) {
     const mine = snapshot(world).filter((u) => u.side === 0 && u.upkeep > 0).length;
     const bases = basesPerFaction(world)[0];
     lines.push('Your squad');
-    lines.push(`${mine} units, ${bases} bases`);
+    lines.push(`${mine} units, ${bases} motherships`);
     lines.push('Regard for you (starts at 100):');
     // Only the factions still in the game.
     for (let f = 1; f < FACTIONS; f++) if (inGame(world, f)) lines.push(`  Faction ${f}: ${regard(world, f, 0)}`);
     lines.push('');
-    lines.push('Click one of your units or bases.');
+    lines.push('Click one of your units or motherships.');
   }
 
   const record = s.history
@@ -245,7 +245,7 @@ function provinceLines(world, p, lines) {
   const units = snapshot(world).filter((u) => u.side === p.owner && u.upkeep > 0 && p.tiles.some((t) => sameHex(t, u.hex)));
   const upkeep = provinceUpkeep(world, p);
   const bases = p.tiles.filter((t) => treasury.isBase(world, t)).length;
-  lines.push(`Province: ${p.tiles.length} tiles, ${bases} bases, ${units.length} units`);
+  lines.push(`Province: ${p.tiles.length} tiles, ${bases} motherships, ${units.length} units`);
   lines.push(`Income ${p.tiles.length} / upkeep ${upkeep} per turn`);
   lines.push(`Treasury ${coins} coins`);
 }
@@ -267,11 +267,11 @@ function eventLine(e) {
     case 'Conquered':
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'BaseDestroyed':
-      return `A base is destroyed at ${e.hex.q},${e.hex.r}, and its ${e.coins} coins are looted`;
+      return `A mothership is destroyed at ${e.hex.q},${e.hex.r}, and its ${e.coins} coins are looted`;
     case 'Zombified':
       return `A zombie from ${e.from.q},${e.from.r} turns the unit at ${e.hex.q},${e.hex.r} into a zombie`;
     case 'Haunted':
-      return `Zombies take the base at ${e.hex.q},${e.hex.r}: it is a haunted base now, holding its ${e.coins} coins`;
+      return `Zombies take the mothership at ${e.hex.q},${e.hex.r}: it is a haunted base now, holding its ${e.coins} coins`;
     case 'Overrun':
       return `Zombies overrun ${e.hex.q},${e.hex.r}`;
     case 'ZombieMoved':
@@ -293,7 +293,7 @@ function eventLine(e) {
     case 'Stole':
       return `A rebel steals ${e.coins} coin${e.coins === 1 ? '' : 's'} at ${e.hex.q},${e.hex.r}`;
     case 'Rebelled': {
-      const why = e.cause === 'CutOff' ? 'its province has no base, so it cannot be paid' : "its province can't pay its upkeep";
+      const why = e.cause === 'CutOff' ? 'its province has no mothership, so it cannot be paid' : "its province can't pay its upkeep";
       return `A unit turns rebel at ${e.hex.q},${e.hex.r}: ${why}`;
     }
     case 'RebelBaseCreated':

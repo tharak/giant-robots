@@ -113,10 +113,14 @@ politics, swamps and the campaign are not in this version yet.
   each hex (`3d/terrain/cluster-1` to `4`). Every page shares the look through `web/theme.css`. A province's hexes are tinted the colour of their own neon rim
   (`lineColour`). Defence shows as shield belts (`beltLayers`): walls of small hexagons standing
   up from the board, one row for each point of defence, the back walls under the pieces and the
-  front ones over them. A ship projects a round shield, a dome of hexagons round itself; a base,
-  a tower and every hex they defend have a wall on the hex (a defended hex's a shade darker); a
-  fence is a darker belt round all its hexes, as high as the strongest defence in it. Units show
+  front ones over them. A ship projects a round shield, a dome of hexagons round itself; a unit
+  that fences (the mothership, a tower, a rebel base) stands in a field, a wide flat dome over
+  every hex in its defence range; a hex only a ship defends has a wall on the hex (a shade
+  darker); a fence is a darker belt round all its hexes, as high as the strongest defence in it. Units show
   their attack as daggers; defence shows only as these shields.
+  A faction's base is shown to the player as its mothership (`3d/mothership`, painted its side's
+  colour through `3d/mothership-paint` like the ships); in the code it is still the `base` tier
+  with a `Base` component.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom

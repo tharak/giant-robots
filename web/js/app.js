@@ -176,8 +176,8 @@ function movePick(step) {
 
 function overText() {
   const headline = {
-    won: 'Victory: every rival base is yours.',
-    lost: 'Defeat: you have lost every base.',
+    won: 'Victory: every rival mothership is yours.',
+    lost: 'Defeat: you have lost every mothership.',
     draw: 'Draw: neither side finished the job.',
   }[s.outcome] ?? 'Draw: neither side finished the job.';
   return `${headline}\n\nPress Enter to pick an island.`;

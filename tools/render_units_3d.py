@@ -319,6 +319,41 @@ def m_town():
     ]
 
 
+def m_mothership_unit():
+    """The mothership: a faction's carrier hovering over its hex, a long painted hull with side
+    hangar pods, a bridge tower, three engines glowing at the stern, a row of lit hangar bays and
+    a hover ring underneath."""
+    hull = painted(HULL)
+    y = 0.22
+    parts = [
+        (ellipsoid((0, y, 0), (0.36, 0.075, 0.15)), hull),
+        (ellipsoid((0.3, y - 0.01, 0), (0.12, 0.04, 0.07)), STEEL),
+        (ellipsoid((-0.03, y + 0.06, 0), (0.24, 0.05, 0.1)), HULL_DARK),
+        (box((0.1, y + 0.13, 0), (0.05, 0.045, 0.04), 0.012), hull),
+        (box((0.152, y + 0.14, 0), (0.006, 0.012, 0.03), 0.004), GLASS),
+        (capsule((0.07, y + 0.17, 0), (0.07, y + 0.27, 0), 0.006), STEEL),
+        (sphere((0.07, y + 0.27, 0), 0.014), GLASS_R),
+        (torus((0, y - 0.08, 0), 0.11, 0.012), GLOW_C),
+    ]
+    for z in (-0.17, 0.17):
+        parts.append((ellipsoid((-0.06, y - 0.005, z), (0.17, 0.045, 0.055)), hull))
+        parts.append((sphere((-0.23, y - 0.005, z), 0.03), GLOW_O))
+    for z in (-0.07, 0.0, 0.07):
+        parts.append((ellipsoid((-0.33, y + 0.01, z), (0.07, 0.035, 0.035)), STEEL))
+        parts.append((sphere((-0.395, y + 0.01, z), 0.028), GLOW_O))
+    for x in (-0.14, -0.07, 0.0, 0.07, 0.14):
+        for z in (-0.142, 0.142):
+            parts.append((sphere((x, y - 0.01, z), 0.012), GLOW_C))
+    # Bigger than a ship, and turned three quarters on, its bow towards the bottom right.
+    turn = rot_y(-0.55)
+    k = 1.2
+
+    def pose(f):
+        return lambda p: f((p @ turn) / k) * k
+
+    return [(pose(f), m) for f, m in parts]
+
+
 def m_haunted_town():
     return [
         (cylinder((0, 0.025, 0), 0.36, 0.025), mat('#4b5e4b', 0.3)),
@@ -494,6 +529,8 @@ def flying(parts, heading):
 SHIPS = ['villager', 'pikeman', 'knight', 'hero', 'bandit', 'unique-hero', 'dread-knight']
 # The ships a faction flies, painted its colour; the rebels' (bandit) keep their own.
 PAINTED = [n for n in SHIPS if n != 'bandit']
+# The pieces that stand still, painted their side's colour like the ships.
+PAINTED_STILL = ['mothership']
 
 
 # ---------------------------------------------------------------- Terrain pieces
@@ -778,6 +815,7 @@ TERRAIN_MODELS = {
 
 MODELS = {
     'town-1': m_town,
+    'mothership': m_mothership_unit,
     'villager': m_villager,
     'pikeman': m_pikeman,
     'knight': m_knight,
@@ -1008,7 +1046,17 @@ def main(names):
                 # The legend shows it heading towards the bottom right.
                 save(img, f'ships/{name}-{k}', icon=name if k == HEADINGS - 1 else None)
             continue
-        k = BIG.get(name.removeprefix('terrain/'), 1.0)
+        k = BIG.get(name.removeprefix('terrain/'), 1.0) if name.startswith('terrain/') else 1.0
+
+        if name in PAINTED_STILL:
+            # Painted like a ship: the hull light grey, <name>-paint the mask the colour goes through.
+            img, mask = framed(k, lambda: render(every[name](), paint=True))
+            m = np.zeros(mask.shape + (4,))
+            m[..., :3] = 1
+            m[..., 3] = mask
+            save(m, f'{name}-paint')
+            save(img, name, icon=name)
+            continue
 
         def draw():
             img = render(every[name]())

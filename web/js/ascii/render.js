@@ -281,7 +281,8 @@ function insetEdge(W, Ht) {
  * the pieces, and `front`, the near walls, drawn over them. A belt is a wall of energy standing up
  * from the board, built of small hexagons like a honeycomb, one row of hexagons for each point of
  * defence, in its side's colour:
- * - each unit stands in a belt round its own hex, as many rows as its defence;
+ * - each ship projects a dome round itself, as many rows as its defence;
+ * - a unit that fences stands in a field: a wide dome over every hex in its defence range;
  * - each fence is a belt round all its hexes, just inside the province's neon rim, as many rows as
  *   the strongest defence in it, in a darker shade of the side's colour than a unit's belt.
  * Every wall holds a whole number of hexagons, and the odd rows end in half hexagons that the next
@@ -315,12 +316,20 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
       });
     }
     if (c.held || !(c.defense > 0)) continue;
+    // A unit that fences (a mothership, a tower, a rebel base) stands in a field: a wide dome over
+    // every hex in its defence range.
+    if (c.side !== undefined && c.field !== undefined) {
+      domes.push({ mid, radius: W * (c.field + 0.42), rows: c.defense, colour: css(beltColour(c.side)), field: true });
+      continue;
+    }
+    // A hex under a field shows no shield of its own: the field covers it.
+    if (c.inField && c.side === undefined) continue;
     // A ship projects a dome round itself.
     if (c.side !== undefined && !c.fixed) {
       domes.push({ mid, radius: W * 0.36, rows: c.defense, colour: css(beltColour(c.side)) });
       continue;
     }
-    // A base, a tower or a hex they defend: a wall on the hex, just inside its edge. A defended
+    // Any other fixed unit, or a hex a ship defends: a wall on the hex, just inside its edge. A defended
     // hex's is a shade darker than a unit's.
     const colour = c.side !== undefined ? css(beltColour(c.side)) : shade(beltColour(c.owner), 0.75);
     const ring = (p) => [mid[0] + (x + p[0] * W - mid[0]) * 0.9, mid[1] + (y + p[1] * H - mid[1]) * 0.9];
@@ -359,7 +368,7 @@ function drawWalls(walls, domes, W, tilt) {
   const paths = new Map();
   const add = (front, colour, kind, d) => {
     const k = `${front ? 'front' : 'back'}|${colour}`;
-    if (!paths.has(k)) paths.set(k, { sheet: '', cells: '', top: '' });
+    if (!paths.has(k)) paths.set(k, { sheet: '', cap: '', cells: '', top: '' });
     paths.get(k)[kind] += d;
   };
   for (const w of walls) {
@@ -392,23 +401,44 @@ function drawWalls(walls, domes, W, tilt) {
   }
   for (const d of domes) {
     const R = d.radius;
+    // A field is flattened, `flat` as high as it is wide; a ship's dome is round.
+    const flat = d.field ? 0.45 : 1;
     // A point of the dome: at `phi` round it (0 east, down the screen positive), `theta` up.
-    const at = (phi, theta) => [d.mid[0] + R * Math.cos(theta) * Math.cos(phi), (d.mid[1] + R * Math.cos(theta) * Math.sin(phi)) * tilt - R * Math.sin(theta)];
+    const at = (phi, theta) => [d.mid[0] + R * Math.cos(theta) * Math.cos(phi), (d.mid[1] + R * Math.cos(theta) * Math.sin(phi)) * tilt - R * flat * Math.sin(theta)];
     const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
-    const thetaTop = Math.min(Math.PI / 2, (2 * r + rowGap * (d.rows - 1)) / R);
+    // The angle `theta` at `s` px up the dome's surface from its foot.
+    const up = (s) => {
+      let theta = 0;
+      for (let left = s; left > 0 && theta < Math.PI / 2;) {
+        const ds = Math.min(left, 1);
+        theta += ds / (R * Math.hypot(Math.sin(theta), flat * Math.cos(theta)));
+        left -= ds;
+      }
+      return Math.min(theta, Math.PI / 2);
+    };
+    const thetaTop = up(2 * r + rowGap * (d.rows - 1));
+    const arc = (theta, from, to) => Array.from({ length: 33 }, (_, i) => at(from + ((to - from) * i) / 32, theta));
     // The dome's sheet and top rim, each half on its own layer: the far half (phi from pi to
-    // 2 pi, up the screen) at the back.
+    // 2 pi, up the screen) at the back. A field's cap rises faintly over the rest.
     for (const front of [false, true]) {
       const a0 = front ? 0 : Math.PI;
-      const arc = (theta, from, to) => Array.from({ length: 25 }, (_, i) => at(from + ((to - from) * i) / 24, theta));
       const base = arc(0, a0, a0 + Math.PI);
       const rim = arc(thetaTop, a0 + Math.PI, a0);
       add(front, d.colour, 'sheet', `M${[...base, ...rim].map(pt).join('L')}Z`);
       add(front, d.colour, 'top', `M${arc(thetaTop, a0, a0 + Math.PI).map(pt).join('L')}`);
+      if (d.field) {
+        const rings = Array.from({ length: 9 }, (_, i) => thetaTop + ((Math.PI / 2 - thetaTop) * i) / 8);
+        // Along the rim, up the far end's meridian to the top, and down the near end's.
+        const rising = rings.map((th) => at(a0 + Math.PI, th));
+        const falling = rings.map((th) => at(a0, th)).reverse();
+        add(front, d.colour, 'cap', `M${[...arc(thetaTop, a0, a0 + Math.PI), ...rising, ...falling].map(pt).join('L')}Z`);
+      }
     }
     for (let k = 0; k < d.rows; k++) {
-      const theta = (r + k * rowGap) / R;
-      if (theta > Math.PI / 2) break;
+      const theta = up(r + k * rowGap);
+      if (theta >= Math.PI / 2) break;
+      // How many px up the surface one radian of theta is here, to size the hexagons.
+      const meridian = R * Math.hypot(Math.sin(theta), flat * Math.cos(theta));
       const around = 2 * Math.PI * R * Math.cos(theta);
       const n = Math.max(6, Math.round(around / (Math.sqrt(3) * r)));
       const step = around / n;
@@ -417,7 +447,7 @@ function drawWalls(walls, domes, W, tilt) {
         // The hexagon in the dome's surface: `s` px round it, `h` px up it.
         const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
           .map(([s, h]) => {
-            const th = theta + (h * shrink) / R;
+            const th = theta + (h * shrink) / meridian;
             return at(phi + (s * shrink) / (R * Math.cos(theta)), Math.max(0, th));
           });
         add(Math.sin(phi) > 0, d.colour, 'cells', `M${shape.map(pt).join('L')}Z`);
@@ -439,6 +469,7 @@ function drawWalls(walls, domes, W, tilt) {
         g.append(p);
       };
       path(d.sheet, { fill: colour, 'fill-opacity': 0.1, stroke: 'none' });
+      if (d.cap) path(d.cap, { fill: colour, 'fill-opacity': 0.06, stroke: 'none' });
       path(d.cells, { fill: colour, 'fill-opacity': 0.3, stroke: colour, 'stroke-opacity': 0.95, 'stroke-width': Math.max(0.7, W * 0.007), 'stroke-linejoin': 'round' });
       path(d.top, { fill: 'none', stroke: colour, 'stroke-width': Math.max(1, W * 0.012), 'stroke-linecap': 'round' });
       svg.append(g);

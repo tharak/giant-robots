@@ -92,7 +92,7 @@ export const ISLANDS = [
   {
     id: 'gravemoor',
     name: 'Gravemoor',
-    blurb: 'A haunted base in the moor raises zombies every round. Wall in your base before they come.',
+    blurb: 'A haunted base in the moor raises zombies every round. Wall in your mothership before they come.',
     rows: [
       '~~~~~~~~~~~~~~~~~~~~~~~~',
       '~~~1111~~~~~~~~~~2222~~~',
