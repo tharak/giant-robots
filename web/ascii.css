@@ -2,7 +2,8 @@
 .hexmap { position: relative; margin: 0 auto; }
 .hex {
   position: absolute;
-  background: var(--slate, #484a77);
+  /* Open: the board's neon lines (render.js neonLines) are all that show of a hex. */
+  background: transparent;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
 .hex > .face {
@@ -11,7 +12,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--night, #323353);
+  background: transparent;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   font-size: 12px;
   line-height: 1;
@@ -41,9 +42,8 @@
   line-height: 1;
   white-space: nowrap;
 }
-.hex.ring { background: #fbff86; }
-/* A hex of a region (a province, water, mountains) runs into the region's other hexes: drawn 2% larger, it covers the anti-aliased seam. */
-.hex.joined { transform: scale(1.02); }
+/* The board's neon lines sit over the tiles and under the pieces; they never take the pointer. */
+.hexmap-neon { pointer-events: none; }
 /* Where the selected unit can go: a hex outline at 80% of the hex, under the emoji. */
 .hex > .face { isolation: isolate; }
 .hex > .face > .reach-mark {

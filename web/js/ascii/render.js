@@ -9,11 +9,10 @@
 
 import { STAT, EMOJI_LEGEND } from './view.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, REBEL, REACH, FENCE, WATER, MOUNTAIN, GRID, NIGHT, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL, REACH, FENCE, MOUNTAIN_LINE, GRID, HIGHLIGHT, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** The colour of each terrain that has one; land keeps the plain hex colour. */
-const TERRAIN_COLOURS = { [TERRAIN.WATER]: WATER, [TERRAIN.MOUNTAIN]: MOUNTAIN };
 
 /** How tall the tilted board is drawn, as a share of its flat height. */
 export const TILT = 0.6;
@@ -27,18 +26,6 @@ const FRAME_3D = 1.4;
 /** Room above the top row for its pieces to stand in, as a share of the hex width. */
 const HEADROOM = 0.7;
 
-/** The colour a tile's top is drawn in: its owner's, a rebel's grey, its terrain's, or plain land. */
-function tileColour(c) {
-  if (c.rebel) return REBEL;
-  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) return FACTION_COLOURS[c.owner];
-  return TERRAIN_COLOURS[c.terrain] ?? NIGHT;
-}
-
-/** `colour` darkened to `k` of its brightness, as CSS: a tile's side. */
-function shade(colour, k) {
-  const ch = (shift) => Math.round(((colour >> shift) & 0xff) * k);
-  return css((ch(16) << 16) | (ch(8) << 8) | ch(0));
-}
 
 /** Whether a unit (or a base, or the held unit) stands on the cell. */
 const hasUnit = (c) => Boolean(c.sprite) || c.attack > 0 || c.label !== null;
@@ -103,24 +90,12 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
-    const water = c.terrain === TERRAIN.WATER;
-    const y = top + c.row * rowStep + (water ? depth : 0);
+    const y = top + c.row * rowStep;
     const listen = (node) => {
       node.addEventListener('mouseenter', () => showRadar(radar, c, x, y, geo));
       if (hooks.onEnter) node.addEventListener('mouseenter', () => hooks.onEnter(c.h));
       if (hooks.onPress) node.addEventListener('mousedown', (e) => hooks.onPress(c.h, e.button));
     };
-    // A land tile's side: the same hexagon a little lower, darker, showing under the tile's top.
-    if (!water) {
-      const side = document.createElement('div');
-      side.className = 'hex-side';
-      side.style.left = `${x}px`;
-      side.style.top = `${y + depth}px`;
-      side.style.width = `${W}px`;
-      side.style.height = `${Ht}px`;
-      side.style.background = shade(tileColour(c), 0.55);
-      ground.append(side);
-    }
     const hex = hexElement(c, W, Ht);
     hex.style.left = `${x}px`;
     hex.style.top = `${y}px`;
@@ -142,7 +117,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       marks.append(m);
     }
   }
-  inner.append(ground, provinceLines(cells, geo), fenceLines(cells, geo), radar, pieces, marks);
+  inner.append(ground, neonLines(cells, geo), fenceLines(cells, geo), radar, pieces, marks);
   inner.addEventListener('mouseleave', () => {
     radarHex = null;
     radar.hidden = true;
@@ -150,9 +125,6 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
 }
-
-/** The dark line round a region: neon tiles read best parted by the dark. */
-const NIGHT_LINE = 0x07051a;
 
 /** The hex the radar is on: the one under the pointer, kept across redraws. */
 let radarHex = null;
@@ -227,35 +199,67 @@ const EDGES = [
 /** The key of a cell's place, in rows and half-hex columns, as EDGES steps through them. */
 const half = (c) => c.col * 2 + (c.odd ? 1 : 0);
 
+/** The neon line of a cell's region (regionOf), or null for none: water is open space. */
+function lineColour(c) {
+  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) return FACTION_COLOURS[c.owner];
+  if (c.terrain === TERRAIN.MOUNTAIN) return MOUNTAIN_LINE;
+  if (c.terrain === TERRAIN.WATER) return null;
+  return GRID;
+}
+
 /**
- * The regions' outlines as one SVG layer: provinces, and the stretches of water and of mountains
- * (regionOf). A region's hexes have rims of their own colour, so they join up; this draws the
- * dark line only along the edges where the region changes, so each region is one shape.
+ * The board's neon lines, as one SVG layer. The hexes are open: what shows of them is these lines.
+ * A region (a province, a mountain field) is one outline in its colour round all its hexes; a
+ * neutral land hex is outlined on its own, in the grid's violet; water has none. Each line runs
+ * a little inside its hex, so where two regions meet both their lines show, side by side. A
+ * selected hex gets a yellow ring inside its outline.
  */
-function provinceLines(cells, { W, Ht, rowStep, top }) {
+function neonLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'hexmap-fences');
+  svg.setAttribute('class', 'hexmap-fences hexmap-neon');
   const regionAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, regionOf(c)]));
-  let d = '';
+  const paths = new Map(); // colour -> path data
+  const add = (colour, d) => paths.set(colour, (paths.get(colour) ?? '') + d);
+  // An edge pulled `inset` px towards the middle of its hex, along the edge's inward normal.
+  const edge = (x, y, e, inset) => {
+    const ax = x + e.from[0] * W;
+    const ay = y + e.from[1] * Ht;
+    const bx = x + e.to[0] * W;
+    const by = y + e.to[1] * Ht;
+    const cx = x + W / 2 - (ax + bx) / 2;
+    const cy = y + Ht / 2 - (ay + by) / 2;
+    const n = Math.hypot(cx, cy) || 1;
+    const dx = (cx / n) * inset;
+    const dy = (cy / n) * inset;
+    return `M${ax + dx},${ay + dy}L${bx + dx},${by + dy}`;
+  };
+  const inset = Math.max(1.5, W * 0.025);
   for (const c of cells) {
-    const region = regionOf(c);
-    if (region === null) continue;
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = top + c.row * rowStep;
-    for (const e of EDGES) {
-      if (regionAt.get(`${c.row + e.row},${half(c) + e.half}`) === region) continue;
-      d += `M${x + e.from[0] * W},${y + e.from[1] * Ht}L${x + e.to[0] * W},${y + e.to[1] * Ht}`;
+    const colour = lineColour(c);
+    const region = regionOf(c);
+    if (colour !== null) {
+      for (const e of EDGES) {
+        // Inside a region, the edges between its own hexes are left out.
+        if (region !== null && regionAt.get(`${c.row + e.row},${half(c) + e.half}`) === region) continue;
+        add(colour, edge(x, y, e, inset));
+      }
     }
+    if (c.mark === 'ring') for (const e of EDGES) add(HIGHLIGHT, edge(x, y, e, inset * 3));
   }
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', d);
-  path.setAttribute('stroke', css(NIGHT_LINE));
-  // As wide as the rims of two hexes side by side (3px each), centred on the edge.
-  path.setAttribute('stroke-width', '4');
-  path.setAttribute('stroke-linecap', 'round');
-  path.setAttribute('fill', 'none');
-  svg.append(path);
+  for (const [colour, d] of paths) {
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('stroke', css(colour));
+    path.setAttribute('stroke-width', colour === GRID ? '1.5' : '2.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('fill', 'none');
+    // The glow of a neon tube.
+    path.style.filter = `drop-shadow(0 0 ${colour === GRID ? 2 : 4}px ${css(colour)})`;
+    svg.append(path);
+  }
   return svg;
 }
 
@@ -302,30 +306,14 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   hex.style.top = '0px';
   hex.style.width = `${W}px`;
   hex.style.height = `${H}px`;
-  // A hex no one holds has a neon rim; regions take their own colour below.
-  if (c.mark !== 'ring') hex.style.background = css(GRID);
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
-  // The tile's owner colours the hex; a rebel's hex is the rebels' grey, and a unit that has
-  // acted is dimmed. The selection marks are the rings, and the reach: a hex outline at 80% of
-  // each hex the player's units can take, under the emoji, so the tile keeps its colour.
-  // Water and mountains have their own colour.
-  if (TERRAIN_COLOURS[c.terrain] !== undefined) {
-    face.style.background = css(TERRAIN_COLOURS[c.terrain]);
-    // Water and mountains run together like a province (regionOf).
-    if (c.mark !== 'ring') hex.style.background = css(TERRAIN_COLOURS[c.terrain]);
-    hex.classList.add('joined');
-  }
-  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) {
-    face.style.background = css(FACTION_COLOURS[c.owner]);
-    // The rim too, so a province's hexes run together (provinceLines draws its outline); a
-    // selection ring keeps its own colour.
-    if (c.mark !== 'ring') hex.style.background = css(FACTION_COLOURS[c.owner]);
-    // A little larger, so neighbouring hexes overlap and no hairline of the map shows between them.
-    hex.classList.add('joined');
-  }
-  if (c.rebel) face.style.background = css(REBEL);
+  // The hex is open, its outline drawn by neonLines: a held hex has a faint tint of its owner's
+  // colour (a rebel's, of the rebels' grey), and a unit that has acted is dimmed. The reach mark
+  // is a hex outline at 80% of each hex the player's units can take.
+  const tint = c.rebel ? REBEL : c.owner !== null && c.owner !== undefined ? FACTION_COLOURS[c.owner] : c.terrain === TERRAIN.MOUNTAIN ? MOUNTAIN_LINE : undefined;
+  if (tint !== undefined) face.style.background = `${css(tint)}${c.rebel ? '55' : '26'}`;
   if (c.mark === 'reach') {
     const NS = 'http://www.w3.org/2000/svg';
     const mark = document.createElementNS(NS, 'svg');

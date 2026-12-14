@@ -4,6 +4,23 @@
 
 const SPRITES_URL = new URL('../../assets/sprites/', import.meta.url);
 
+/** The height in pixels of each sprite loaded so far, by name. */
+const NATURAL_HEIGHT = new Map();
+
+/**
+ * Loads the sprites `names` ahead of their first draw, so each shows at once when first needed
+ * (a ship turning to a new heading) instead of after a blank frame. Only in a browser.
+ */
+export function preloadSprites(names) {
+  if (typeof Image === 'undefined') return;
+  for (const name of names) {
+    if (NATURAL_HEIGHT.has(name)) continue;
+    const img = new Image();
+    img.addEventListener('load', () => NATURAL_HEIGHT.set(name, img.naturalHeight));
+    img.src = spriteUrl(name);
+  }
+}
+
 /** The URL of the sprite `name`. */
 export function spriteUrl(name) {
   return new URL(`${name}.png`, SPRITES_URL).href;
@@ -19,11 +36,22 @@ export function spriteElement(name, k, { maxHeight = Infinity, width = null, fal
   img.className = 'unit-art sprite';
   img.alt = name;
   img.draggable = false;
-  img.style.visibility = 'hidden';
   if (width !== null) img.style.width = `${width}px`;
-  img.addEventListener('load', () => {
+  const fit = () => {
     if (width === null) img.style.height = `${Math.min(img.naturalHeight * k, maxHeight)}px`;
     img.style.visibility = '';
+  };
+  // A sprite drawn before is shown at once, at its size, so a redraw of the map does not blink;
+  // a new one is hidden until it loads and its size is known.
+  const seen = NATURAL_HEIGHT.get(name);
+  if (seen !== undefined) {
+    if (width === null) img.style.height = `${Math.min(seen * k, maxHeight)}px`;
+  } else {
+    img.style.visibility = 'hidden';
+  }
+  img.addEventListener('load', () => {
+    NATURAL_HEIGHT.set(name, img.naturalHeight);
+    fit();
   });
   img.addEventListener('error', () => {
     const other = fallback();

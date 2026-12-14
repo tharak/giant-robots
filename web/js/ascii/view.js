@@ -6,6 +6,7 @@
 
 import { snapshot, defenceMap, headingBetween } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
+import { preloadSprites } from './sprites.js';
 import { FACTIONS } from '../sim/constants.js';
 import { fences } from '../sim/territory.js';
 import { selectionMarks, heldPreview } from '../game/session.js';
@@ -52,6 +53,9 @@ const SHIPS = new Set(['villager', 'pikeman', 'knight', 'hero', 'bandit', 'uniqu
 const SHIP_HEADINGS = 12;
 /** A ship that has not moved yet faces the bottom right, as in the legend. */
 const SHIP_START = SHIP_HEADINGS - 1;
+
+// Every ship's every heading, loaded at the start: a held ship turns as the pointer moves.
+preloadSprites([...SHIPS].flatMap((name) => Array.from({ length: SHIP_HEADINGS }, (_, k) => `3d/ships/${name}-${k}`)));
 
 /** The sprite of the unit drawn as `sprite`, turned to `heading` degrees when it is a ship. */
 export function shipSprite(sprite, heading) {

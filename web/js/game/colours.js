@@ -1,8 +1,8 @@
 // The game's colours. The interface's are from the Resurrect 64 palette
 // (lospec.com/palette-list/resurrect-64); the board's are neon on the dark of space. Each is
 // named for what it is used for.
-// Colours are always solid: a state is shown by picking another palette colour,
-// never by transparency.
+// The interface's colours are always solid: a state is shown by picking another palette colour,
+// never by transparency. The board's hexes are open, with only a faint tint of their owner.
 
 /** A palette colour as a CSS colour, from its hex value. */
 export const css = (v) => `#${v.toString(16).padStart(6, '0')}`;
@@ -40,8 +40,10 @@ export const LAND = 0x676633;
 export const WATER = 0x0a0f2c;
 /** Mountains: the dusk violet of an asteroid field, apart from the rebels' grey. */
 export const MOUNTAIN = 0x3a2763;
-/** The rim of a hex no one holds: a neon violet line. */
+/** The outline of a hex no one holds: a neon violet line. */
 export const GRID = 0x7b4dff;
+/** The outline of a mountain field: a cold silver neon. */
+export const MOUNTAIN_LINE = 0xa9b4e8;
 /** Rebels, a light black. */
 export const REBEL = 0x625565;
 /** Rebels that have acted: the next colour down the palette from REBEL. */
