@@ -87,6 +87,7 @@ export function beginFaction(world, faction) {
 
   for (const u of snapshot(world).filter((u) => u.side === faction)) {
     world.get(u.entity, 'Acted').acted = false;
+    world.get(u.entity, 'Acted').moved = false;
   }
   return events;
 }

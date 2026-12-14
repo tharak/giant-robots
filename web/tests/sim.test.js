@@ -158,13 +158,26 @@ test('heroes do not merge', () => {
   assert.throws(() => applyCommand(world, { type: 'Move', unit: mover, to: next }), (e) => e.code === 'Blocked');
 });
 
-test('a unit may move anywhere in its province once per turn', () => {
+test('a unit moves freely inside its province: the moves spend no action', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   baseBeside(world, home, next, 0);
   owned(world, next, 0);
   const u = unit(world, 0, home, 'villager');
   applyCommand(world, { type: 'Move', unit: u, to: next });
+  applyCommand(world, { type: 'Move', unit: u, to: home });
+  applyCommand(world, { type: 'Move', unit: u, to: next });
+  assert.equal(world.get(u, 'Acted').acted, false);
+  assert.equal(world.get(u, 'Acted').moved, true);
+});
+
+test('a conquest spends the action: no move after it', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  baseBeside(world, home, next, 0);
+  const u = unit(world, 0, home, 'villager');
+  applyCommand(world, { type: 'Move', unit: u, to: next });
+  assert.equal(world.get(u, 'Acted').acted, true);
   assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: home }), (e) => e.code === 'Acted');
 });
 

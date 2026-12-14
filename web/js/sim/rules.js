@@ -23,6 +23,7 @@ export function snapshot(world) {
       side: world.get(id, 'Side').side,
       tier: world.get(id, 'Unit').tier,
       acted: world.get(id, 'Acted').acted,
+      moved: world.get(id, 'Acted').moved ?? false,
       attack: attack.value,
       attackRange: attack.range,
       attackType: attack.type,
@@ -155,12 +156,17 @@ export function checkMove(world, unit, to) {
   throw new CommandError('Blocked');
 }
 
-/** Moves, merges or conquers with `unit`, then spends its action. Returns the events. */
+/**
+ * Moves, merges or conquers with `unit`. A move inside its own province is free, and marks it
+ * `moved`; a merge, a kill or a conquest spends its action. Returns the events.
+ */
 export function moveUnit(world, unit, to) {
   const plan = checkMove(world, unit, to);
   const u = plan.u;
   if (plan.kind === 'move') {
-    setPosition(world, unit, to);
+    // A move inside the unit's own province is free: the unit can still act after it.
+    placeUnit(world, unit, to);
+    world.get(unit, 'Acted').moved = true;
     return [{ type: 'Moved', unit, to }];
   }
   if (plan.kind === 'merge') {

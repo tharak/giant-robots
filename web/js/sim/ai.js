@@ -350,10 +350,12 @@ function moveCandidates(ctx) {
       const score = takeGain(ctx, h, u.hex) + defenceWeight * fx.defence + 0.4 * fx.income + frontline(ctx, h) * 0.5;
       out.push({ score, cmd: { type: 'Move', unit: u.entity, to: h } });
     }
-    // Moves inside the province: reposition, kill a pest, merge.
+    // Moves inside the province: reposition, kill a pest, merge. Repositioning is free, so a unit
+    // repositions once a turn at most: it can't wander back and forth.
     for (const h of p.tiles) {
       if (sameHex(h, u.hex) || !territory.canEnter(ctx.world, h, u.canMove)) continue;
       const other = ctx.unitAt.get(key(h));
+      if (!other && u.moved) continue;
       let gain = 0;
       let defense = u.defense;
       let upkeepAdded = 0;

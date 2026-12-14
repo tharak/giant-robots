@@ -101,6 +101,7 @@
    up from it, in the player's colour, its ring pulsing. It never takes the pointer. */
 .beacon { position: absolute; overflow: visible; pointer-events: none; filter: drop-shadow(0 0 4px var(--beacon)); }
 .beacon[hidden] { display: none; }
+.beacon.closed ellipse { display: none; }
 .beacon-ring { animation: beacon-pulse 1.6s ease-in-out infinite; transform-origin: 0 0; }
 @keyframes beacon-pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .45; } }
 /* The asteroids above land are scenery: they never take the pointer. */

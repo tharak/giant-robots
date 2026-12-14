@@ -1215,8 +1215,8 @@ export const EXAMPLES = [
   {
     id: 'acts-once',
     rule: 'Acting',
-    title: 'A unit acts once per turn',
-    expect: 'The 1/1 moves from (2,3) to (3,3). A second move in the same turn, back to (2,3), is refused as Acted.',
+    title: 'A unit moves freely inside its province, and acts once per turn',
+    expect: 'The 1/1 moves from (2,3) to (3,3) and back: moves inside its province are free. It then takes the neutral (4,3), which spends its action, so a last move back to (3,3) is refused as Acted.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1227,13 +1227,16 @@ export const EXAMPLES = [
       return [
         move(w, [2, 3], [3, 3]),
         move(w, [3, 3], [2, 3]),
+        move(w, [2, 3], [4, 3]),
+        move(w, [4, 3], [3, 3]),
       ];
     },
     check(w) {
-      must(unitsAt(w, [3, 3]).length === 1, 'the first move should succeed');
-      must(unitsAt(w, [2, 3]).length === 0, 'the second move should be refused');
+      must(unitsAt(w, [4, 3]).length === 1, 'the moves inside the province and the conquest should succeed');
+      must(unitsAt(w, [3, 3]).length === 0, 'the move after the conquest should be refused');
     },
   },
+
 
   // ---------------------------------------------------------------- Merging and towers
   {

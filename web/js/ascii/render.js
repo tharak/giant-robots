@@ -153,7 +153,7 @@ let beaconHex = null;
 /**
  * The beacon shown on the hovered hex, in the player's colour: a ring lying flat on the hex
  * (squashed by TILT) and a beam of light standing up from its middle. Hidden until the pointer is
- * over a hex; it never takes the pointer.
+ * over a hex; it never takes the pointer. Over ground no unit can enter it shows only the beam.
  */
 function beaconElement(W) {
   const colour = css(FACTION_COLOURS[0]);
@@ -186,6 +186,8 @@ let beaconIds = 0;
 function showBeacon(beacon, c, x, y, { W, Ht }) {
   beaconHex = c.h ?? null;
   beacon.removeAttribute('hidden');
+  // On ground no unit can enter (below or above land) the beacon has no ring: only its beam.
+  beacon.classList.toggle('closed', c.terrain === TERRAIN.BELOW_LAND || c.terrain === TERRAIN.ABOVE_LAND);
   beacon.style.left = `${x + W / 2}px`;
   beacon.style.top = `${y + Ht / 2}px`;
 }

@@ -245,10 +245,14 @@ kept stats add. Killing a unit costs regard by its worth from its stats.
 
 ## Acting
 
-Each unit acts once per turn. Click a unit, then a lit hex. The unit can:
+Each unit acts once per turn, but moving inside its province is free. Click a
+unit, then a lit hex. The unit can:
 
-- **Move** to an empty hex inside its own province. The base holds its own hex,
-  so no unit can stand on it. Towers and bases can't move.
+- **Move** to an empty hex inside its own province. This spends no action: it can
+  move again, as often as it likes, and still merge, kill a pest or conquer
+  afterwards. Once it has acted it can't move any more that turn. The mothership
+  holds its own hex, so no unit can stand on it. Towers and motherships can't move.
+  (A rival AI repositions each unit once a turn at most, so it never wanders.)
 - **Merge** into one of your own units of the same tier by moving onto it. The
   moving unit is removed, and the unit it landed on becomes the next tier.
   Heroes, towers and bases can't merge. The unit that stays keeps its acted status,

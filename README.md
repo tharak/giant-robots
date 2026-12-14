@@ -53,9 +53,10 @@ nothing is held), and scroll or +/- zooms. V shows the sample map.
   on are ringed, it follows the pointer over them, a click places it, and right
   click or Esc cancels. A bought unit can
   act in the round it is bought.
-- **Acting:** each unit acts once per turn: move anywhere inside its province,
-  merge with an equal unit (not heroes) to get the next tier, or conquer a tile
-  next to its province.
+- **Acting:** a unit moves freely inside its province: as often as it likes,
+  and it can still act afterwards. Each unit acts once per turn: merge with an
+  equal unit (not heroes) to get the next tier, kill a pest, or conquer a tile
+  next to its province. After acting it can't move again that turn.
 - **Zombies:** a side of their own, as in Konkr. Each round every zombie steps
   toward the nearest base, turning a unit it reaches into a zombie and a base into
   a haunted base, which raises more. They can't cross fences (a ladder zombie
