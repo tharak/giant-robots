@@ -32,6 +32,8 @@ import {
   checkOutcome,
   buyTier,
   click,
+  draggable,
+  grab,
   hoverAt,
   clearSelection,
   undoLast,
@@ -306,6 +308,11 @@ function renderBattleEmoji() {
     onEnter: (h) => hoverHex(h),
     onLeave: () => hoverHex(null),
     onPress: (h, button) => pressHex(h, button),
+    canDrag: (h) => screen === 'battle' && draggable(s, h),
+    onGrab: (h) => {
+      s.hover = h;
+      grab(s, h);
+    },
   });
 }
 

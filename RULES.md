@@ -246,7 +246,9 @@ kept stats add. Killing a unit costs regard by its worth from its stats.
 ## Acting
 
 Each unit acts once per turn, but moving inside its province is free. Click a
-unit, then a lit hex. The unit can:
+unit, then a lit hex, or drag the unit onto the hex: a drag does exactly what the
+two clicks do (let go back where it started, the unit stays picked up). The unit
+can:
 
 - **Move** to an empty hex inside its own province. This spends no action: it can
   move again, as often as it likes, and still merge, kill a pest or conquer

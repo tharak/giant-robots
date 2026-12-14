@@ -278,6 +278,27 @@ export function click(s, h) {
   s.dirty = true;
 }
 
+/** Whether the unit on `h` can be dragged: one of yours, on your turn, that can still move. */
+export function draggable(s, h) {
+  if (!playerTurn(s) || !h) return false;
+  const u = unitOn(s.world, h);
+  return Boolean(u && u.side === 0 && !u.acted && u.canMove.length > 0);
+}
+
+/**
+ * A drag of the unit on `h` has begun: it is picked up as a click would pick it up, and kept if
+ * it is already held. Dropping it on a hex is then a click there (click).
+ */
+export function grab(s, h) {
+  const here = unitOn(s.world, h);
+  if (!here || here.side !== 0) return;
+  if (s.selected === here.entity && !s.autoSelected && s.placing === null) return;
+  clearSelection(s);
+  s.selected = here.entity;
+  s.autoSelected = false;
+  s.dirty = true;
+}
+
 /** A click while a bought unit is held: the same as any click. */
 export const placeAt = click;
 

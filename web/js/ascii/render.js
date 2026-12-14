@@ -87,14 +87,35 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       if (!hooks.onPress) return;
       // The right button acts as it goes down; the left as it comes up on the hex it went down
       // on, so a drag of the map (game/pan.js) is not a click.
+      // A press on a unit that can be dragged (hooks.canDrag) drags the unit, not the map: once the
+      // pointer reaches another hex the unit is picked up (hooks.onGrab), and letting go over a hex
+      // is a click there, as if it had been picked up and that hex clicked. Let go back on the hex
+      // it started from, the unit stays held.
+      node.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || !hooks.canDrag?.(c.h)) return;
+        e.stopPropagation(); // not a drag of the map
+        unitDrag = { from: c.h, moved: false, grab: hooks.onGrab };
+      });
+      node.addEventListener('mouseenter', () => {
+        if (!unitDrag || unitDrag.moved || !c.h || sameCell(unitDrag.from, c.h)) return;
+        unitDrag.moved = true;
+        unitDrag.grab?.(unitDrag.from);
+      });
       node.addEventListener('mousedown', (e) => {
         if (e.button === 0) pressedHex = c.h;
         else hooks.onPress(c.h, e.button);
       });
       node.addEventListener('mouseup', (e) => {
         const down = pressedHex;
+        const drag = unitDrag;
         pressedHex = null;
-        if (e.button === 0 && down && c.h && down.q === c.h.q && down.r === c.h.r) hooks.onPress(c.h, 0);
+        unitDrag = null;
+        if (e.button !== 0 || !c.h) return;
+        if (drag?.moved) {
+          if (!sameCell(drag.from, c.h)) hooks.onPress(c.h, 0);
+          return;
+        }
+        if (down && sameCell(down, c.h)) hooks.onPress(c.h, 0);
       });
     };
     const hex = hexElement(c, W, Ht);
@@ -146,6 +167,13 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
 
 /** The hex the left button went down on, till it comes up. */
 let pressedHex = null;
+
+/** The unit being dragged: the hex it started from, and whether it has left it yet. */
+let unitDrag = null;
+// Let go off the map, a drag is over.
+if (typeof window !== 'undefined') window.addEventListener('mouseup', () => { unitDrag = null; });
+
+const sameCell = (a, b) => a.q === b.q && a.r === b.r;
 
 /** The hex the beacon is on: the one under the pointer, kept across redraws. */
 let beaconHex = null;
