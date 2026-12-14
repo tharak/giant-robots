@@ -281,61 +281,130 @@ function insetEdge(W, Ht) {
  * the pieces, and `front`, the near walls, drawn over them. A belt is a wall of energy standing up
  * from the board, built of small hexagons like a honeycomb, one row of hexagons for each point of
  * defence, in its side's colour:
+ * - each fence is a belt round all its hexes, just inside the province's neon rim, its corners
+ *   rounded, as many rows as the strongest defence in it, in a darker shade of the side's colour.
+ *   It is the shield of everything in it: a unit that fences (a mothership, a tower, a rebel base)
+ *   and a hex inside a fence show none of their own;
  * - each ship projects a dome round itself, as many rows as its defence;
- * - a unit that fences stands in a field: a wide dome over every hex in its defence range;
- * - each fence is a belt round all its hexes, just inside the province's neon rim, as many rows as
- *   the strongest defence in it, in a darker shade of the side's colour than a unit's belt.
- * Every wall holds a whole number of hexagons, and the odd rows end in half hexagons that the next
- * wall completes, so a belt runs on round its corners without a seam.
+ * - any other unit that can't move, and a hex a ship defends outside any fence, has a wall on its
+ *   hex.
+ * A belt holds a whole number of hexagons, so it closes on itself without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
   const tilt = Ht / ((W * 2) / Math.sqrt(3));
   const H = Ht / tilt; // a hex's height seen from above
   const walls = [];
   const domes = [];
+  const loops = [];
   const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, (c.fences ?? []).map((f) => f.id)]));
   const inFence = (c, e, id) => (fencesAt.get(`${c.row + e.row},${half(c) + e.half}`) ?? []).includes(id);
-  const inset = rimInset(W) * 1.6;
-  const cut = Math.tan(Math.PI / 6); // how far a wall ends short (or runs on) per px it is set in
+  // Each fence's outline, as edges seen from above, by fence: { id: { style, edges } }.
+  const outlines = new Map();
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = (top + c.row * rowStep) / tilt; // seen from above
     const mid = [x + W / 2, y + H / 2];
     const corner = (p) => [x + p[0] * W, y + p[1] * H];
-    // The fence: a wall along each edge whose neighbour is not in the same fence.
+    // The fence: each edge whose neighbour is not in the same fence.
     for (const { id, side, rows } of c.fences ?? []) {
-      EDGES.forEach((e, i) => {
-        if (inFence(c, e, id)) return;
-        // A corner turns out of the fence where the hex across the next edge round it is in it.
-        const startOut = inFence(c, EDGES[(i + 5) % 6], id);
-        const endOut = inFence(c, EDGES[(i + 1) % 6], id);
-        walls.push(insetWall(corner(e.from), corner(e.to), mid, inset, (startOut ? -1 : 1) * inset * cut, (endOut ? -1 : 1) * inset * cut, {
-          rows: Math.max(1, rows ?? 1),
-          colour: shade(beltColour(side), 0.5),
-        }));
-      });
+      if (!outlines.has(id)) outlines.set(id, { style: { rows: Math.max(1, rows ?? 1), colour: shade(beltColour(side), 0.5) }, edges: [] });
+      for (const e of EDGES) if (!inFence(c, e, id)) outlines.get(id).edges.push([corner(e.from), corner(e.to)]);
     }
     if (c.held || !(c.defense > 0)) continue;
-    // A unit that fences (a mothership, a tower, a rebel base) stands in a field: a wide dome over
-    // every hex in its defence range.
-    if (c.side !== undefined && c.field !== undefined) {
-      domes.push({ mid, radius: W * (c.field + 0.42), rows: c.defense, colour: css(beltColour(c.side)), field: true });
-      continue;
-    }
-    // A hex under a field shows no shield of its own: the field covers it.
-    if (c.inField && c.side === undefined) continue;
+    // A unit that fences, and a hex inside a fence: the fence is their shield.
+    if (c.fenced || (c.side === undefined && c.fences?.length)) continue;
     // A ship projects a dome round itself.
     if (c.side !== undefined && !c.fixed) {
       domes.push({ mid, radius: W * 0.36, rows: c.defense, colour: css(beltColour(c.side)) });
       continue;
     }
-    // Any other fixed unit, or a hex a ship defends: a wall on the hex, just inside its edge. A defended
-    // hex's is a shade darker than a unit's.
+    // Any other fixed unit, or a hex a ship defends: a wall on the hex, just inside its edge. A
+    // defended hex's is a shade darker than a unit's.
     const colour = c.side !== undefined ? css(beltColour(c.side)) : shade(beltColour(c.owner), 0.75);
     const ring = (p) => [mid[0] + (x + p[0] * W - mid[0]) * 0.9, mid[1] + (y + p[1] * H - mid[1]) * 0.9];
     for (const e of EDGES) walls.push(insetWall(ring(e.from), ring(e.to), mid, 0, 0, 0, { rows: c.defense, colour }));
   }
-  return drawWalls(walls, domes, W, tilt);
+  const inset = rimInset(W) * 1.6;
+  for (const { style, edges } of outlines.values()) {
+    for (const ring of outlineLoops(edges)) loops.push({ points: roundCorners(insetLoop(ring, inset), W * 0.3), ...style });
+  }
+  return drawWalls(walls, domes, W, tilt, loops);
+}
+
+/**
+ * The closed loops the edges `edges` ([from, to] each, seen from above) make, each a list of its
+ * corners. Every edge of a fence's outline runs clockwise round its hex, so the loops do too, the
+ * inside on their right.
+ */
+function outlineLoops(edges) {
+  const key = ([px, py]) => `${Math.round(px * 10)},${Math.round(py * 10)}`;
+  const next = new Map(edges.map((e) => [key(e[0]), e]));
+  const loops = [];
+  for (const start of edges) {
+    if (!next.has(key(start[0]))) continue;
+    const points = [];
+    for (let e = start; e && next.has(key(e[0]));) {
+      next.delete(key(e[0]));
+      points.push(e[0]);
+      e = next.get(key(e[1]));
+    }
+    if (points.length >= 3) loops.push(points);
+  }
+  return loops;
+}
+
+/** The inward normal of the step from a to b on a clockwise loop (seen from above, y down). */
+function inward(a, b) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
+}
+
+/** The loop `points` moved `d` px inwards, each corner where its two moved edges meet. */
+function insetLoop(points, d) {
+  const n = points.length;
+  return points.map((p, i) => {
+    const n1 = inward(points[(i + n - 1) % n], p);
+    const n2 = inward(p, points[(i + 1) % n]);
+    const k = d / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
+    return [p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k];
+  });
+}
+
+/**
+ * The loop `points` with every corner rounded: an arc of radius up to `radius`, cut short where
+ * the edges either side are too short for it.
+ */
+function roundCorners(points, radius) {
+  const n = points.length;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p = points[i];
+    const a = points[(i + n - 1) % n];
+    const b = points[(i + 1) % n];
+    const la = Math.hypot(p[0] - a[0], p[1] - a[1]);
+    const lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+    const u1 = [(p[0] - a[0]) / la, (p[1] - a[1]) / la];
+    const u2 = [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb];
+    const turn = Math.atan2(u1[0] * u2[1] - u1[1] * u2[0], u1[0] * u2[0] + u1[1] * u2[1]);
+    if (Math.abs(turn) < 1e-3) {
+      out.push(p);
+      continue;
+    }
+    // How far back along each edge the arc starts, and its radius.
+    const t = Math.min(radius * Math.tan(Math.abs(turn) / 2), la / 2, lb / 2);
+    const r = t / Math.tan(Math.abs(turn) / 2);
+    const from = [p[0] - u1[0] * t, p[1] - u1[1] * t];
+    // The arc's centre, beside where it starts, on the side the loop turns to.
+    const sgn = Math.sign(turn);
+    const c = [from[0] - u1[1] * r * sgn, from[1] + u1[0] * r * sgn];
+    const a0 = Math.atan2(from[1] - c[1], from[0] - c[0]);
+    const steps = 6;
+    for (let k = 0; k <= steps; k++) {
+      const ang = a0 + (turn * k) / steps;
+      out.push([c[0] + r * Math.cos(ang), c[1] + r * Math.sin(ang)]);
+    }
+  }
+  return out;
 }
 
 /**
@@ -359,7 +428,7 @@ function insetWall(a, b, mid, inset, trimA, trimB, style) {
  * narrower than the one under it, as on a sphere round the ship's foot; its far half goes at the
  * back, its near half in front.
  */
-function drawWalls(walls, domes, W, tilt) {
+function drawWalls(walls, domes, W, tilt, loops = []) {
   const ns = 'http://www.w3.org/2000/svg';
   const r = Math.max(2.5, W * 0.05); // a hexagon's radius, up the wall
   const rowGap = 1.5 * r;
@@ -368,7 +437,7 @@ function drawWalls(walls, domes, W, tilt) {
   const paths = new Map();
   const add = (front, colour, kind, d) => {
     const k = `${front ? 'front' : 'back'}|${colour}`;
-    if (!paths.has(k)) paths.set(k, { sheet: '', cap: '', cells: '', top: '' });
+    if (!paths.has(k)) paths.set(k, { sheet: '', cells: '', top: '' });
     paths.get(k)[kind] += d;
   };
   for (const w of walls) {
@@ -399,46 +468,73 @@ function drawWalls(walls, domes, W, tilt) {
       }
     }
   }
+  for (const loop of loops) {
+    const pts = loop.points;
+    const n = pts.length;
+    // Each step of the loop: where it starts, its length, and how far round the loop it starts.
+    const steps = [];
+    let total = 0;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % n];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < 1e-6) continue;
+      // A step whose inside is up the screen stands at the near side of its belt: it is in front.
+      steps.push({ a, u: [(b[0] - a[0]) / L, (b[1] - a[1]) / L], L, s0: total, front: inward(a, b)[1] < -0.01 });
+      total += L;
+    }
+    if (total < r * 3) continue;
+    const stepAt = (s) => {
+      const m = ((s % total) + total) % total;
+      let lo = 0;
+      while (lo < steps.length - 1 && steps[lo + 1].s0 <= m) lo++;
+      return { st: steps[lo], m };
+    };
+    // A point of the belt: `s` px round it, `h` px up from the board.
+    const at = (s, h) => {
+      const { st, m } = stepAt(s);
+      const d = m - st.s0;
+      return [st.a[0] + st.u[0] * d, (st.a[1] + st.u[1] * d) * tilt - h];
+    };
+    const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
+    const height = r * 2 + rowGap * (loop.rows - 1);
+    for (const st of steps) {
+      const end = st.s0 + st.L;
+      add(st.front, loop.colour, 'sheet', `M${pt(at(st.s0, 0))}L${pt(at(end - 1e-6, 0))}L${pt(at(end - 1e-6, height))}L${pt(at(st.s0, height))}Z`);
+      add(st.front, loop.colour, 'top', `M${pt(at(st.s0, height))}L${pt(at(end - 1e-6, height))}`);
+    }
+    // A whole number of hexagons round the loop, so it closes without a seam.
+    const count = Math.max(3, Math.round(total / (Math.sqrt(3) * r)));
+    const step = total / count;
+    for (let k = 0; k < loop.rows; k++) {
+      const h = r + k * rowGap;
+      for (let j = 0; j < count; j++) {
+        const s = (j + (k % 2) * 0.5) * step;
+        const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
+          .map(([ds, dh]) => at(s + ds * shrink, h + dh * shrink));
+        add(stepAt(s).st.front, loop.colour, 'cells', `M${shape.map(pt).join('L')}Z`);
+      }
+    }
+  }
   for (const d of domes) {
     const R = d.radius;
-    // A field is flattened, `flat` as high as it is wide; a ship's dome is round.
-    const flat = d.field ? 0.45 : 1;
     // A point of the dome: at `phi` round it (0 east, down the screen positive), `theta` up.
-    const at = (phi, theta) => [d.mid[0] + R * Math.cos(theta) * Math.cos(phi), (d.mid[1] + R * Math.cos(theta) * Math.sin(phi)) * tilt - R * flat * Math.sin(theta)];
+    const at = (phi, theta) => [d.mid[0] + R * Math.cos(theta) * Math.cos(phi), (d.mid[1] + R * Math.cos(theta) * Math.sin(phi)) * tilt - R * Math.sin(theta)];
     const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
-    // The angle `theta` at `s` px up the dome's surface from its foot.
-    const up = (s) => {
-      let theta = 0;
-      for (let left = s; left > 0 && theta < Math.PI / 2;) {
-        const ds = Math.min(left, 1);
-        theta += ds / (R * Math.hypot(Math.sin(theta), flat * Math.cos(theta)));
-        left -= ds;
-      }
-      return Math.min(theta, Math.PI / 2);
-    };
-    const thetaTop = up(2 * r + rowGap * (d.rows - 1));
-    const arc = (theta, from, to) => Array.from({ length: 33 }, (_, i) => at(from + ((to - from) * i) / 32, theta));
+    const thetaTop = Math.min(Math.PI / 2, (2 * r + rowGap * (d.rows - 1)) / R);
     // The dome's sheet and top rim, each half on its own layer: the far half (phi from pi to
-    // 2 pi, up the screen) at the back. A field's cap rises faintly over the rest.
+    // 2 pi, up the screen) at the back.
     for (const front of [false, true]) {
       const a0 = front ? 0 : Math.PI;
+      const arc = (theta, from, to) => Array.from({ length: 25 }, (_, i) => at(from + ((to - from) * i) / 24, theta));
       const base = arc(0, a0, a0 + Math.PI);
       const rim = arc(thetaTop, a0 + Math.PI, a0);
       add(front, d.colour, 'sheet', `M${[...base, ...rim].map(pt).join('L')}Z`);
       add(front, d.colour, 'top', `M${arc(thetaTop, a0, a0 + Math.PI).map(pt).join('L')}`);
-      if (d.field) {
-        const rings = Array.from({ length: 9 }, (_, i) => thetaTop + ((Math.PI / 2 - thetaTop) * i) / 8);
-        // Along the rim, up the far end's meridian to the top, and down the near end's.
-        const rising = rings.map((th) => at(a0 + Math.PI, th));
-        const falling = rings.map((th) => at(a0, th)).reverse();
-        add(front, d.colour, 'cap', `M${[...arc(thetaTop, a0, a0 + Math.PI), ...rising, ...falling].map(pt).join('L')}Z`);
-      }
     }
     for (let k = 0; k < d.rows; k++) {
-      const theta = up(r + k * rowGap);
-      if (theta >= Math.PI / 2) break;
-      // How many px up the surface one radian of theta is here, to size the hexagons.
-      const meridian = R * Math.hypot(Math.sin(theta), flat * Math.cos(theta));
+      const theta = (r + k * rowGap) / R;
+      if (theta > Math.PI / 2) break;
       const around = 2 * Math.PI * R * Math.cos(theta);
       const n = Math.max(6, Math.round(around / (Math.sqrt(3) * r)));
       const step = around / n;
@@ -447,7 +543,7 @@ function drawWalls(walls, domes, W, tilt) {
         // The hexagon in the dome's surface: `s` px round it, `h` px up it.
         const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
           .map(([s, h]) => {
-            const th = theta + (h * shrink) / meridian;
+            const th = theta + (h * shrink) / R;
             return at(phi + (s * shrink) / (R * Math.cos(theta)), Math.max(0, th));
           });
         add(Math.sin(phi) > 0, d.colour, 'cells', `M${shape.map(pt).join('L')}Z`);
@@ -469,7 +565,6 @@ function drawWalls(walls, domes, W, tilt) {
         g.append(p);
       };
       path(d.sheet, { fill: colour, 'fill-opacity': 0.1, stroke: 'none' });
-      if (d.cap) path(d.cap, { fill: colour, 'fill-opacity': 0.06, stroke: 'none' });
       path(d.cells, { fill: colour, 'fill-opacity': 0.3, stroke: colour, 'stroke-opacity': 0.95, 'stroke-width': Math.max(0.7, W * 0.007), 'stroke-linejoin': 'round' });
       path(d.top, { fill: 'none', stroke: colour, 'stroke-width': Math.max(1, W * 0.012), 'stroke-linecap': 'round' });
       svg.append(g);

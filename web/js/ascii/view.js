@@ -5,7 +5,7 @@
 // app draws the hexes (ascii/render.js).
 
 import { snapshot, defenceMap, headingBetween } from '../sim/rules.js';
-import { toOffset, within } from '../core/hex.js';
+import { toOffset } from '../core/hex.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS } from '../sim/constants.js';
 import { fences } from '../sim/territory.js';
@@ -103,9 +103,8 @@ export const EMOJI_LEGEND = [
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
   { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a dome of small hexagons a ship projects round itself, one row for each point of its defence, in its side\'s colour' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Field: a mothership, tower or rebel base stands in a dome of small hexagons over every hex it defends, one row for each point of its defence' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'A hex a ship defends: a wall of small hexagons on the hex, one row for each point of defence' },
-  { swatch: c.FACTION_ACTED[0], belt: true, label: 'Fence: a darker belt round the hexes a tower, mothership or rebel base defends, as high as the strongest defence in it. Other owners\' units can\'t step in' },
+    { swatch: c.FACTION_COLOURS[0], belt: true, label: 'A hex a ship defends outside a fence: a wall of small hexagons on the hex, one row for each point of defence' },
+  { swatch: c.FACTION_ACTED[0], belt: true, label: 'Fence: a darker belt with rounded corners round the hexes a tower, mothership or rebel base defends, as high as the strongest defence in it. It is the shield of everything inside; other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its coins, and the turn's change" },
   { emoji: UNIT[UnitType.BASE], sprite: UNIT_SPRITE[UnitType.BASE], label: 'Mothership' },
@@ -137,8 +136,7 @@ const UNKNOWN = '❓';
  * the fence's hexes: a tile can be in one fence per side.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there.
  * `fixed` marks a unit that can't move (a mothership, a tower): its shield is drawn on its hex.
- * `field` is the defence range of a unit that fences (a mothership, a tower, a rebel base): it is
- * drawn in a field covering every hex in that range, and those hexes are marked `inField`.
+ * `fenced` marks a unit that fences (a mothership, a tower, a rebel base): its fence is its shield.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -163,15 +161,7 @@ export function emojiHexes(s, faction = null) {
         : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const heading = world.has(u.entity, 'Heading') ? world.get(u.entity, 'Heading').degrees : null;
-    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted, fixed: u.canMove.length === 0, ...(u.fenced ? { field: u.defenseRange } : {}) });
-  }
-  // The hexes a fenced unit's field covers: its own and every one in its defence range.
-  for (const u of snapshot(world)) {
-    if (!u.fenced || (faction !== null && u.side !== faction)) continue;
-    for (const n of within(u.hex, u.defenseRange)) {
-      const cell = cells.get(`${n.q},${n.r}`);
-      if (cell) cell.inField = true;
-    }
+    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted, fixed: u.canMove.length === 0, fenced: u.fenced });
   }
   fences(world).forEach(({ side, hexes }, i) => {
     for (const h of hexes) {

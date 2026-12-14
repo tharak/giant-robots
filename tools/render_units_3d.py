@@ -230,6 +230,7 @@ GLASS_R = mat('#ff4a4a', 0.9, 0.55)
 GLOW_O = mat('#ffb347', 0.2, 1.0)
 GLOW_C = mat('#8ff8e2', 0.2, 1.0)
 GLOW_G = mat('#9bff6a', 0.2, 1.0)
+GLOW_Y = mat('#ffe45c', 0.2, 1.0)
 
 
 # ---------------------------------------------------------------- Models
@@ -320,33 +321,51 @@ def m_town():
 
 
 def m_mothership_unit():
-    """The mothership: a faction's carrier hovering over its hex, a long painted hull with side
-    hangar pods, a bridge tower, three engines glowing at the stern, a row of lit hangar bays and
-    a hover ring underneath."""
+    """The mothership: a faction's aircraft carrier hovering over its hex. A long painted hull
+    with a sharp bow, a flat flight deck wider than the hull with an angled landing strip, glowing
+    runway lines, small craft parked on the deck, the island (the bridge tower) on the far edge,
+    engines glowing at the stern and a hover ring underneath."""
     hull = painted(HULL)
-    y = 0.22
+    deck_m = mat('#3a4150', 0.35)
+    y = 0.2  # the hull's middle
+    top = y + 0.062  # the flight deck's surface
     parts = [
-        (ellipsoid((0, y, 0), (0.36, 0.075, 0.15)), hull),
-        (ellipsoid((0.3, y - 0.01, 0), (0.12, 0.04, 0.07)), STEEL),
-        (ellipsoid((-0.03, y + 0.06, 0), (0.24, 0.05, 0.1)), HULL_DARK),
-        (box((0.1, y + 0.13, 0), (0.05, 0.045, 0.04), 0.012), hull),
-        (box((0.152, y + 0.14, 0), (0.006, 0.012, 0.03), 0.004), GLASS),
-        (capsule((0.07, y + 0.17, 0), (0.07, y + 0.27, 0), 0.006), STEEL),
-        (sphere((0.07, y + 0.27, 0), 0.014), GLASS_R),
-        (torus((0, y - 0.08, 0), 0.11, 0.012), GLOW_C),
+        # The hull, and its bow: a box turned on edge, so it ends in a point.
+        (box((-0.04, y - 0.01, 0), (0.3, 0.065, 0.1), 0.025), hull),
+        (turned(box((0, 0, 0), (0.1, 0.06, 0.1), 0.02), (0.27, y - 0.005, 0), turn=math.pi / 4), hull),
+        # A painted band round the deck's edge.
+        (box((0.0, top - 0.02, 0.0), (0.405, 0.008, 0.125), 0.004), hull),
+        (box((-0.04, y - 0.075, 0), (0.24, 0.02, 0.07), 0.015), STEEL),
+        # The flight deck, the angled strip off its side, and the runway lines.
+        (box((0.0, top - 0.008, 0.0), (0.4, 0.008, 0.12), 0.004), deck_m),
+        (turned(box((0, 0, 0), (0.22, 0.008, 0.05), 0.004), (-0.1, top - 0.008, 0.11), turn=-0.18), deck_m),
+        (box((0.02, top + 0.001, 0.035), (0.36, 0.0025, 0.004)), GLOW_C),
+        (turned(box((0, 0, 0), (0.2, 0.0025, 0.004)), (-0.1, top + 0.001, 0.12), turn=-0.18), GLOW_Y),
+        # The island: the bridge tower on the far edge of the deck, with its mast and radar.
+        (box((0.04, top + 0.06, -0.09), (0.075, 0.06, 0.028), 0.01), hull),
+        (box((0.09, top + 0.085, -0.09), (0.035, 0.03, 0.032), 0.008), hull),
+        (box((0.126, top + 0.09, -0.09), (0.004, 0.012, 0.026), 0.003), GLASS),
+        (capsule((0.05, top + 0.12, -0.09), (0.05, top + 0.22, -0.09), 0.006), STEEL),
+        (turned(torus((0, 0, 0), 0.03, 0.005), (0.05, top + 0.18, -0.09), tilt_x=1.2), STEEL),
+        (sphere((0.05, top + 0.225, -0.09), 0.012), GLASS_R),
+        # The hover ring underneath.
+        (torus((-0.02, y - 0.105, 0), 0.07, 0.01), GLOW_C),
     ]
-    for z in (-0.17, 0.17):
-        parts.append((ellipsoid((-0.06, y - 0.005, z), (0.17, 0.045, 0.055)), hull))
-        parts.append((sphere((-0.23, y - 0.005, z), 0.03), GLOW_O))
-    for z in (-0.07, 0.0, 0.07):
-        parts.append((ellipsoid((-0.33, y + 0.01, z), (0.07, 0.035, 0.035)), STEEL))
-        parts.append((sphere((-0.395, y + 0.01, z), 0.028), GLOW_O))
-    for x in (-0.14, -0.07, 0.0, 0.07, 0.14):
-        for z in (-0.142, 0.142):
-            parts.append((sphere((x, y - 0.01, z), 0.012), GLOW_C))
+    # Small craft parked on the deck, nose to the bow.
+    for x, z in ((-0.22, -0.06), (-0.3, -0.06), (-0.26, 0.0), (0.22, -0.05)):
+        parts.append((ellipsoid((x, top + 0.012, z), (0.03, 0.01, 0.014)), HULL_DARK))
+        parts.append((ellipsoid((x - 0.005, top + 0.01, z), (0.012, 0.004, 0.03)), HULL_DARK))
+    # The deck's edge lights.
+    for i in range(9):
+        x = -0.36 + i * 0.09
+        parts.append((sphere((x, top, -0.12), 0.007), GLOW_C))
+    # The engines at the stern.
+    for z in (-0.055, 0.0, 0.055):
+        parts.append((ellipsoid((-0.35, y, z), (0.05, 0.03, 0.03)), STEEL))
+        parts.append((sphere((-0.4, y, z), 0.026), GLOW_O))
     # Bigger than a ship, and turned three quarters on, its bow towards the bottom right.
     turn = rot_y(-0.55)
-    k = 1.2
+    k = 1.25
 
     def pose(f):
         return lambda p: f((p @ turn) / k) * k
