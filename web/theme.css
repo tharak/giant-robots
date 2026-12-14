@@ -1,0 +1,69 @@
+/* The look every page shares: neon on the dark of space, as the board is drawn (web/js/game/colours.js).
+   Each page loads this last, so it sets the background, the panels, the links and the buttons over
+   the page's own styles; a page's state colours (a failed example's red border, a picked island's
+   yellow) still show, being more specific. */
+
+:root {
+  --space: #05040f;
+  --neon-violet: #7b4dff;
+  --neon-cyan: #2fd0ff;
+  --neon-pink: #ff4fd8;
+  --glass: rgba(14, 11, 38, .82);
+  --glass-line: rgba(123, 77, 255, .55);
+  /* The game page's palette names (style.css), moved onto the same dark. */
+  --ink: #05040f;
+  --night: #0f0c26;
+  --slate: #3a2d7a;
+}
+
+/* Space: stars in tiles of sizes that do not line up, and faint nebulae; it stays put as the page scrolls. */
+html, body {
+  background:
+    radial-gradient(1px 1px at 20px 30px, #fff, transparent),
+    radial-gradient(1px 1px at 140px 90px, #cfe3ff, transparent),
+    radial-gradient(1.5px 1.5px at 90px 160px, #fff, transparent),
+    radial-gradient(1px 1px at 190px 210px, #ffe9f5, transparent),
+    radial-gradient(1px 1px at 60px 250px, #fff, transparent),
+    radial-gradient(1px 1px at 260px 40px, #bfd8ff, transparent),
+    radial-gradient(2px 2px at 330px 140px, #ffffff, transparent),
+    radial-gradient(1px 1px at 380px 300px, #e7dcff, transparent),
+    radial-gradient(ellipse 45% 35% at 22% 30%, rgba(123, 77, 255, .16), transparent 70%),
+    radial-gradient(ellipse 40% 45% at 80% 75%, rgba(255, 79, 216, .10), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 60% 20%, rgba(47, 123, 255, .08), transparent 70%),
+    var(--space);
+  background-size: 223px 271px, 223px 271px, 223px 271px, 223px 271px, 223px 271px, 409px 347px, 409px 347px, 409px 347px, 100% 100%, 100% 100%, 100% 100%, auto;
+  background-attachment: fixed;
+}
+
+/* A page's header: dark glass over the stars, a violet neon line under it. */
+body > header {
+  background: rgba(8, 6, 24, .88);
+  border-bottom: 1px solid var(--neon-violet);
+  box-shadow: 0 0 12px rgba(123, 77, 255, .45);
+  backdrop-filter: blur(4px);
+}
+header h1 { text-shadow: 0 0 8px rgba(123, 77, 255, .8); }
+
+/* Panels and cards: dark glass with a neon violet edge. */
+.card, a.card, .example, .page-legend, .side, #panel, .konkr-import, .island-info {
+  background: var(--glass);
+  border-color: var(--glass-line);
+}
+a.card:hover, a.card:focus-visible { box-shadow: 0 0 10px rgba(47, 208, 255, .5); }
+.example { box-shadow: 0 0 10px rgba(123, 77, 255, .15); }
+.map .emoji-box, body.bg-dark .stage { background: var(--space); }
+
+a { color: var(--neon-cyan); }
+
+/* Buttons and fields: dark, with a neon edge that glows when the pointer is on them. */
+button, select, input, textarea {
+  background: var(--night);
+  color: #dfe6ff;
+  border: 1px solid var(--glass-line);
+}
+button:hover:not(:disabled), select:hover, input:hover { border-color: var(--neon-cyan); box-shadow: 0 0 8px rgba(47, 208, 255, .45); }
+/* The world map's islands and their buttons keep their own look (style.css). */
+.island, .island:hover:not(:disabled) { border: 0; box-shadow: none; }
+.roll-seed { border: 2px solid var(--highlight, #fbff86); }
+
+table th, table td { border-color: var(--glass-line); }

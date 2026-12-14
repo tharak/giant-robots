@@ -76,7 +76,25 @@
   text-shadow: 0 0 2px #2e222f, 0 0 2px #2e222f;
 }
 .legend-emoji { flex: none; width: 2.2em; text-align: center; font-size: 14px; white-space: nowrap; }
-.legend-emoji.legend-swatch { width: 14px; height: 14px; margin: 0 calc(1.1em - 7px); border: 1px solid #2e222f; }
+/* A legend swatch: a little hex, a neon outline round a faint tint of its colour, glowing. */
+.legend-emoji.legend-swatch {
+  position: relative;
+  width: 14px;
+  height: 16px;
+  margin: 0 calc(1.1em - 7px);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: var(--swatch);
+}
+.legend-emoji.legend-swatch::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  clip-path: inherit;
+  background: color-mix(in srgb, var(--swatch) 22%, #05040f);
+}
+.legend-emoji.legend-swatch.open { background: #2a2a44; }
+.legend-emoji.legend-swatch.open::after { background: #05040f; }
+.legend-row:has(.legend-swatch) .legend-swatch { filter: drop-shadow(0 0 3px var(--swatch)); }
 
 /* The radar on the hovered hex (render.js radarElement): a scope lying flat on the board, its
    sweep turning once every 2.4 s. It never takes the pointer. */

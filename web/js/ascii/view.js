@@ -94,7 +94,7 @@ export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' 
 
 /** What each emoji and colour of the emoji map stands for, for its legend: an emoji or a colour swatch, and a label. */
 export const EMOJI_LEGEND = [
-  { swatch: c.FACTION_COLOURS[0], label: 'Your tiles' },
+  { swatch: c.FACTION_COLOURS[0], label: 'Your tiles: your provinces, each one outline' },
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REBEL, label: 'A rebel or rebel base stands here' },
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
@@ -111,11 +111,11 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT[UnitType.ARCHER], sprite: UNIT_SPRITE[UnitType.ARCHER], label: 'Archer' },
   { emoji: UNIT[UnitType.REBEL], sprite: UNIT_SPRITE[UnitType.REBEL], label: 'Rebel' },
   { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
-  { swatch: c.WATER, label: 'Water: the dark between islands; no unit enters' },
+  { swatch: c.SPACE, open: true, label: 'Water: open space between islands, no outline; no unit enters' },
   { emoji: TERRAIN_EMOJI[TERRAIN.WATER], sprite: '3d/terrain/dark-hole', label: 'A dark hole, on some water hexes' },
-  { swatch: c.MOUNTAIN, label: 'Mountain: an asteroid field; no unit enters' },
+  { swatch: c.MOUNTAIN_LINE, label: 'Mountain: an asteroid field, outlined in silver; no unit enters' },
   { emoji: TERRAIN_EMOJI[TERRAIN.MOUNTAIN], sprite: '3d/terrain/asteroid-1', label: 'An asteroid, or a broken ship, on each mountain hex' },
-  { emoji: '', label: 'Land: nothing on it' },
+  { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
   { emoji: STAT.attack, label: 'Attack: one dagger for each point' },
   { emoji: STAT.defense, label: 'Defence: one shield for each point' },
 ];

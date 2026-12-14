@@ -107,7 +107,10 @@ politics, swamps and the campaign are not in this version yet.
   headings (`3d/ships/<name>-<k>`, k × 30° from east towards north); each faces the way it last
   moved: its `Heading`, the vector from the hex it started on to the hex it ended on
   (`headingBetween`, set by `placeUnit` and by a merge). The board is open neon outlines over a
-  starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a radar sweep (`radarElement` in `render.js`). Water and mountains run together like provinces, outlined
+  starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a radar sweep (`radarElement` in `render.js`). Each stretch of
+  water or mountains is scenery as a whole (`sceneryPieces`): from its deepest hex out, pieces as
+  big as fit, so open space holds quasars and big asteroids or a broken mothership, and narrow
+  straits small dark holes and asteroids. Every page shares the look through `web/theme.css`. Water and mountains run together like provinces, outlined
   where the terrain changes: mountains hold 3D asteroids and broken ships, and some water hexes a
   dark hole (`3d/terrain/`), picked by the hex so they stay put.
 - `web/js/game/`: the player's session. `session.js` holds the live game and

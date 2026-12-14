@@ -14,8 +14,8 @@ const TITLE = 30;
 /** The narrowest a continent gets, so its name fits. */
 const MIN_WIDTH = 300;
 
-/** Land colours for the continents' coasts, in turn. */
-const LANDS = ['#5a7a3a', '#7a6a3a', '#4f6f4f', '#6f5a45', '#5f7a55', '#7a5f50', '#4a6a5a', '#6a7040'];
+/** Each continent's neon, in turn: the line round its hexes. */
+const LANDS = ['#7b4dff', '#2fd0ff', '#ff4fd8', '#1fe08a', '#ffd93d', '#ff7a3d', '#2f7bff', '#c86bff'];
 
 /** The six neighbours of an axial hex (q, r). */
 const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];

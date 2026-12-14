@@ -37,17 +37,96 @@ function hexHash(h) {
   return (x ^ (x >>> 16)) >>> 0;
 }
 
+/** The six steps to a hex's neighbours, in axial (q, r). */
+const AXIAL_STEPS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+const axialKey = (q, r) => `${q},${r}`;
+/** Hex steps between two axial hexes. */
+const hexSteps = (dq, dr) => (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+
 /**
- * The 3D piece standing on a hex with no unit, by its terrain: on a mountain an asteroid (one of
- * three) or, on one hex in six, a broken ship; on water (the dark between islands) a dark hole on
- * one hex in three, else nothing. Picked by the hex, so it stays put.
+ * The 3D pieces of the scenery, as a Map from an anchor hex's key to { sprite, scale }. A stretch
+ * of water or of mountains is scenery as a whole: from its deepest hex outwards (the one furthest
+ * from any other ground), each piece takes as big a patch as fits, a lone hex (radius 0), 3 hexes
+ * across (1) or 5 (2), and the next goes on the deepest hex left. So open space holds a few large
+ * pieces and a narrow strait small ones. By size:
+ *   water      a dark hole, a quasar, a giant quasar; pieces keep a hex of space between them
+ *   mountains  an asteroid (or, one in six, a small wreck), a big asteroid, a huge asteroid or a
+ *              broken mothership; every mountain hex is part of a piece
+ * The pieces follow from the terrain alone, so they stay put as the game goes on.
  */
-function terrainSprite(c) {
-  if (hasUnit(c) || !c.h) return null;
-  const n = hexHash(c.h);
-  if (c.terrain === TERRAIN.MOUNTAIN) return n % 6 === 0 ? `3d/terrain/wreck-${1 + ((n >>> 3) % 2)}` : `3d/terrain/asteroid-${1 + ((n >>> 3) % 3)}`;
-  if (c.terrain === TERRAIN.WATER) return n % 3 === 0 ? '3d/terrain/dark-hole' : null;
-  return null;
+function sceneryPieces(cells) {
+  const kindOf = (c) => (c.terrain === TERRAIN.WATER ? 'water' : c.terrain === TERRAIN.MOUNTAIN ? 'mountain' : null);
+  const at = new Map();
+  for (const c of cells) if (c.h) at.set(axialKey(c.h.q, c.h.r), c);
+  // Depth: 1 on a hex beside other ground, one more each hex further in. A hex off the map is
+  // not other ground: a region running off the edge goes on.
+  const depth = new Map();
+  let frontier = [];
+  for (const c of cells) {
+    const kind = c.h && kindOf(c);
+    if (!kind) continue;
+    const edge = AXIAL_STEPS.some(([dq, dr]) => {
+      const n = at.get(axialKey(c.h.q + dq, c.h.r + dr));
+      return n && kindOf(n) !== kind;
+    });
+    if (edge) {
+      depth.set(c, 1);
+      frontier.push(c);
+    }
+  }
+  for (let d = 2; frontier.length; d++) {
+    const next = [];
+    for (const c of frontier) {
+      for (const [dq, dr] of AXIAL_STEPS) {
+        const n = at.get(axialKey(c.h.q + dq, c.h.r + dr));
+        if (n && kindOf(n) === kindOf(c) && !depth.has(n)) {
+          depth.set(n, d);
+          next.push(n);
+        }
+      }
+    }
+    frontier = next;
+  }
+  const order = cells
+    .filter((c) => c.h && kindOf(c))
+    .sort((a, b) => (depth.get(b) ?? 9) - (depth.get(a) ?? 9) || hexHash(a.h) - hexHash(b.h));
+  const covered = new Set();
+  const free = (c, r) => {
+    for (let dq = -r; dq <= r; dq++) {
+      for (let dr = -r; dr <= r; dr++) {
+        if (hexSteps(dq, dr) > r) continue;
+        const n = at.get(axialKey(c.h.q + dq, c.h.r + dr));
+        if (n && (covered.has(n) || kindOf(n) !== kindOf(c))) return false;
+      }
+    }
+    return true;
+  };
+  const cover = (c, r) => {
+    for (let dq = -r; dq <= r; dq++) {
+      for (let dr = -r; dr <= r; dr++) {
+        if (hexSteps(dq, dr) > r) continue;
+        const n = at.get(axialKey(c.h.q + dq, c.h.r + dr));
+        if (n) covered.add(n);
+      }
+    }
+  };
+  const pieces = new Map();
+  for (const c of order) {
+    if (covered.has(c) || hasUnit(c)) continue;
+    let r = Math.min(2, (depth.get(c) ?? 3) - 1);
+    while (r > 0 && !free(c, r)) r--;
+    const n = hexHash(c.h);
+    const water = kindOf(c) === 'water';
+    let piece;
+    if (water) piece = [{ sprite: 'dark-hole', scale: 1 }, { sprite: 'quasar', scale: 2.6 }, { sprite: 'quasar-giant', scale: 4 }][r];
+    else if (r === 2) piece = { sprite: n % 2 ? 'mothership' : 'asteroid-huge', scale: 4 };
+    else if (r === 1) piece = { sprite: 'asteroid-big', scale: 2.6 };
+    else piece = { sprite: n % 6 === 0 ? `wreck-${1 + ((n >>> 3) % 2)}` : `asteroid-${1 + ((n >>> 3) % 3)}`, scale: 1 };
+    pieces.set(axialKey(c.h.q, c.h.r), { sprite: `3d/terrain/${piece.sprite}`, scale: piece.scale });
+    // Water keeps a hex of open space round each piece.
+    cover(c, water ? r + 1 : r);
+  }
+  return pieces;
 }
 
 /**
@@ -87,6 +166,10 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
   const radar = radarElement(W);
+  const scenery = sceneryPieces([...map.cells]);
+  // The stacks lie on the tiles: over the lines and the radar, under the pieces.
+  const stats = document.createElement('div');
+  stats.className = 'hexmap-marks hexmap-stats';
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
@@ -103,7 +186,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     ground.append(hex);
     // A redraw keeps the radar on the hex the pointer is over.
     if (radarHex && c.h && c.h.q === radarHex.q && c.h.r === radarHex.r) showRadar(radar, c, x, y, geo);
-    const piece = pieceElement(c, W);
+    const piece = pieceElement(c, W, c.h ? scenery.get(axialKey(c.h.q, c.h.r)) ?? null : null);
     if (piece) {
       // It stands with its foot a little below the tile's middle.
       piece.style.left = `${x + W / 2}px`;
@@ -111,13 +194,18 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       listen(piece);
       pieces.append(piece);
     }
+    for (const m of statIcons(c, geo)) {
+      m.style.left = `${x + parseFloat(m.style.left)}px`;
+      m.style.top = `${y + parseFloat(m.style.top)}px`;
+      stats.append(m);
+    }
     for (const m of hexMarks(c, geo)) {
       m.style.left = `${x + parseFloat(m.style.left)}px`;
       m.style.top = `${y + parseFloat(m.style.top)}px`;
       marks.append(m);
     }
   }
-  inner.append(ground, neonLines(cells, geo), fenceLines(cells, geo), radar, pieces, marks);
+  inner.append(ground, neonLines(cells, geo), fenceLines(cells, geo), radar, stats, pieces, marks);
   inner.addEventListener('mouseleave', () => {
     radarHex = null;
     radar.hidden = true;
@@ -333,13 +421,12 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
 
 /**
  * What stands on a tile `W` px across, upright: the unit's sprite, else its emoji, or the
- * terrain's piece (terrainSprite), its emoji if the image is missing. Null for a tile with
+ * scenery's piece `scenery` ({ sprite, scale }, from sceneryPieces), its emoji if the image is missing. Null for a tile with
  * nothing standing on it. Its foot is at its left/top, which the caller sets. Sprites are scaled
  * so one 38px tall is 55% of the hex wide.
  */
-export function pieceElement(c, W) {
-  const scenery = terrainSprite(c);
-  if (scenery) c = { ...c, sprite: scenery };
+export function pieceElement(c, W, scenery = null) {
+  if (scenery) c = { ...c, sprite: scenery.sprite };
   else if (!hasUnit(c) || !c.emoji) return null;
   const piece = document.createElement('span');
   piece.className = 'piece';
@@ -350,7 +437,7 @@ export function pieceElement(c, W) {
     // Its frame is wider than a hex and mostly clear, so only a box over the unit's body takes the
     // pointer; scenery takes none, so a click on it goes to the hex under it.
     piece.classList.add('piece-3d');
-    piece.append(spriteElement(c.sprite, 1, { width: W * FRAME_3D, fallback: emoji }));
+    piece.append(spriteElement(c.sprite, 1, { width: W * FRAME_3D * (scenery?.scale ?? 1), fallback: emoji }));
     if (!scenery) {
       const hit = document.createElement('span');
       hit.className = 'piece-hit';
@@ -372,7 +459,7 @@ export function pieceElement(c, W) {
  */
 export function hexMarks(c, { W, Ht }) {
   const H = Ht;
-  const marks = statIcons(c, W, H);
+  const marks = [];
   if (c.label) {
     // A base's coins and the turn's change, at the bottom of the hex.
     const label = document.createElement('span');
@@ -387,47 +474,43 @@ export function hexMarks(c, { W, Ht }) {
 }
 
 /**
- * The stack on a hex: the daggers for attack in a row above the
- * unit, the shields for defence in a row below it. A row with nothing in it is not drawn, and a
- * row wider than the hex overlaps its icons.
+ * The stack on a hex, lying on the tile under whatever stands there: one row across the hex's
+ * middle, a dagger for each point of attack, then a shield for each point of defence. A row wider
+ * than the hex overlaps its icons. The unit is drawn over it (statIcons go in a layer under the
+ * pieces).
  */
-function statIcons(c, W, H) {
+export function statIcons(c, { W, Ht }) {
   const size = W * 0.2; // px across each icon
-  const width = W * 0.8; // widest a row may run
-  // The daggers above the standing piece, the shields on the tile in front of its foot.
-  const rows = [
-    { emoji: STAT.attack, count: c.attack, y: -W * 0.62 },
-    { emoji: STAT.defense, count: c.defense, y: W * 0.13 },
-  ];
-  const icons = [];
-  for (const r of rows) {
-    if (r.count <= 0) continue;
-    const pitch = r.count === 1 ? 0 : Math.max(0, Math.min(size * 1.1, (width - size) / (r.count - 1)));
-    const start = W / 2 - (pitch * (r.count - 1)) / 2;
-    for (let i = 0; i < r.count; i++) {
-      const icon = document.createElement('span');
-      icon.className = 'stat';
-      icon.textContent = r.emoji;
-      icon.style.left = `${start + i * pitch}px`;
-      icon.style.top = `${H * 0.62 + r.y}px`;
-      icon.style.fontSize = `${size}px`;
-      icons.push(icon);
-    }
-  }
-  return icons;
+  const width = W * 0.78; // widest the row may run
+  const emoji = [...Array(Math.max(0, c.attack)).fill(STAT.attack), ...Array(Math.max(0, c.defense)).fill(STAT.defense)];
+  const n = emoji.length;
+  const pitch = n <= 1 ? 0 : Math.max(0, Math.min(size * 1.05, (width - size) / (n - 1)));
+  const start = W / 2 - (pitch * (n - 1)) / 2;
+  return emoji.map((e, i) => {
+    const icon = document.createElement('span');
+    icon.className = 'stat';
+    icon.textContent = e;
+    icon.style.left = `${start + i * pitch}px`;
+    // A little in front of the middle, where the unit standing there overlaps it from above.
+    icon.style.top = `${Ht * 0.74}px`;
+    icon.style.fontSize = `${size}px`;
+    return icon;
+  });
 }
 
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, sprite, swatch, label } of EMOJI_LEGEND) {
+  for (const { emoji, sprite, swatch, open, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
     mark.className = 'legend-emoji';
     if (swatch !== undefined) {
+      // A small hex as the board draws it: a neon outline round a faint tint (water: just the dark).
       mark.classList.add('legend-swatch');
-      mark.style.background = css(swatch);
+      mark.style.setProperty('--swatch', css(swatch));
+      if (open) mark.classList.add('open');
     } else {
       const plain = () => document.createTextNode(emoji);
       // A 3D render shows as its icon, cropped to the unit.

@@ -42,6 +42,8 @@ export const WATER = 0x0a0f2c;
 export const MOUNTAIN = 0x3a2763;
 /** The outline of a hex no one holds: a neon violet line. */
 export const GRID = 0x7b4dff;
+/** The dark of space behind the board, the menu and the previews. */
+export const SPACE = 0x05040f;
 /** The outline of a mountain field: a cold silver neon. */
 export const MOUNTAIN_LINE = 0xa9b4e8;
 /** Rebels, a light black. */

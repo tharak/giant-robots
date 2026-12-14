@@ -8,10 +8,27 @@ import * as c from './colours.js';
 /** The colour of each kind of extra: rebels grey, zombies green, haunted bases darker. */
 const EXTRA = { rebel: c.REBEL, rebelBase: c.REBEL_ACTED, zombie: 0x5a8a3c, ladderZombie: 0x5a8a3c, hauntedBase: 0x2f4f2a };
 
-/** The fill of a tile: its home faction, or its terrain. */
-function tileColour(t) {
+/**
+ * The neon line of a tile, as on the board: its home faction's colour, silver for a mountain,
+ * violet for land no one holds; null for water, which is open space.
+ */
+function lineColour(t) {
   if (t.region >= 1 && t.region <= c.FACTION_COLOURS.length) return c.FACTION_COLOURS[t.region - 1];
-  return t.terrain === TERRAIN.WATER ? c.WATER : t.terrain === TERRAIN.MOUNTAIN ? c.MOUNTAIN : c.LAND;
+  if (t.terrain === TERRAIN.WATER) return null;
+  return t.terrain === TERRAIN.MOUNTAIN ? c.MOUNTAIN_LINE : c.GRID;
+}
+
+/** `colour` as CSS with alpha `a` (0 to 1). */
+const withAlpha = (colour, a) => `${c.css(colour)}${Math.round(a * 255).toString(16).padStart(2, '0')}`;
+
+/** A few faint stars on the dark, the same for the same canvas size. */
+function stars(ctx, W, H) {
+  let n = (W * 73856093) ^ (H * 19349663);
+  const next = () => ((n = (Math.imul(n, 1103515245) + 12345) >>> 0) / 4294967296);
+  for (let i = 0; i < (W * H) / 260; i++) {
+    ctx.fillStyle = `rgba(220, 230, 255, ${0.25 + next() * 0.55})`;
+    ctx.fillRect(next() * W, next() * H, next() < 0.15 ? 1.5 : 1, next() < 0.15 ? 1.5 : 1);
+  }
 }
 
 /** Corners of a pointy-top hex. */
@@ -36,15 +53,31 @@ export function drawPreview(canvas, map) {
   canvas.height = Math.round(H * dpr);
   const ctx = canvas.getContext('2d');
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = c.css(c.WATER);
+  // Space, as behind the board: the dark, a few stars.
+  ctx.fillStyle = c.css(c.SPACE);
   ctx.fillRect(0, 0, W, H);
+  stars(ctx, W, H);
   const view = previewView(map, W, H);
   const extras = new Map((map.extras ?? []).map((e) => [key(e.hex), e.kind]));
+  // Each hex an open neon outline, a held one with a faint tint of its owner; water is left empty.
+  ctx.lineWidth = Math.max(0.6, view.size * 0.16);
+  for (const t of map.tiles) {
+    const colour = lineColour(t);
+    if (colour === null) continue;
+    const p = view.at(t.hex);
+    hexPath(ctx, p.x, p.y, view.size * 0.82);
+    if (colour !== c.GRID) {
+      ctx.fillStyle = withAlpha(colour, colour === c.MOUNTAIN_LINE ? 0.12 : 0.3);
+      ctx.fill();
+    }
+    ctx.strokeStyle = c.css(colour);
+    ctx.shadowColor = c.css(colour);
+    ctx.shadowBlur = view.size * 0.8;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
   for (const t of map.tiles) {
     const p = view.at(t.hex);
-    hexPath(ctx, p.x, p.y, view.size * 0.98);
-    ctx.fillStyle = c.css(tileColour(t));
-    ctx.fill();
     const kind = extras.get(key(t.hex));
     if (kind) {
       ctx.beginPath();

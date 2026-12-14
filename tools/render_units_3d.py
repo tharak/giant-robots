@@ -562,7 +562,79 @@ def m_dark_hole():
     ]
 
 
+# The big pieces: one stands for a whole patch of a region, 3 or 5 hexes across (render.js
+# sceneryPieces). Built at their true size, in hex widths, and rendered in a frame BIG[name]
+# times as wide, so the map shows them at BIG[name] times a unit's frame.
+
+def m_quasar(s=1.0):
+    """A quasar: a black hole in a wide glowing disc, with two jets of light up and down."""
+    y = 0.62 * s
+    tilt = -0.2
+    jet = mat('#9fd8ff', 0.2, 1.0)
+    return [
+        (sphere((0, y, 0), 0.26 * s), mat('#05030a', 0.0)),
+        (turned(torus((0, 0, 0), 0.4 * s, 0.05 * s), (0, y, 0), tilt_x=tilt), mat('#ffd27a', 0.2, 1.0)),
+        (turned(torus((0, 0, 0), 0.56 * s, 0.04 * s), (0, y, 0), tilt_x=tilt), mat('#ff7a3d', 0.2, 1.0)),
+        (turned(torus((0, 0, 0), 0.72 * s, 0.03 * s), (0, y, 0), tilt_x=tilt), mat('#c04ad6', 0.2, 1.0)),
+        (turned(torus((0, 0, 0), 0.88 * s, 0.014 * s), (0, y, 0), tilt_x=tilt), mat('#5d3a8a', 0.2, 1.0)),
+        (turned(cone((0, 0, 0), 0.75 * s, 0.07 * s, 0.004), (0, y + 0.2 * s, 0), tilt_x=tilt), jet),
+        (turned(cone((0, 0, 0), 0.5 * s, 0.07 * s, 0.004), (0, y - 0.2 * s, 0), tilt_x=math.pi + tilt), jet),
+    ]
+
+
+def m_asteroid_big(s=1.0, seed=5):
+    """One big cratered asteroid with a ring of small rocks round it."""
+    rnd = np.random.default_rng(seed)
+    r = 0.55 * s
+    parts = [(bumpy(ellipsoid((0, r * 0.8, 0), (r * 1.15, r * 0.8, r)), r * 0.08, 4.0 / s), ROCK)]
+    for cx, cy, cz, cr in [(-0.3, 1.15, 0.6, 0.16), (0.32, 0.9, 0.72, 0.12), (0.05, 1.45, 0.35, 0.1), (0.55, 1.3, 0.2, 0.09)]:
+        parts.append((sphere((cx * r * 1.6, cy * r, cz * r * 1.4), cr * r * 1.6), mat('#4a413b', 0.05)))
+    for i in range(7):
+        a = i * 2 * math.pi / 7 + rnd.uniform(-0.3, 0.3)
+        d = r * rnd.uniform(1.5, 1.9)
+        rr = r * rnd.uniform(0.1, 0.2)
+        parts.append((bumpy(sphere((math.cos(a) * d, rr * 0.8 + rnd.uniform(0, 0.15) * s, math.sin(a) * d * 0.8), rr), rr * 0.15, 12 / s),
+                      ROCK_DARK if i % 2 else ROCK))
+    return parts
+
+
+def m_mothership(s=1.0):
+    """A mothership broken in two on an asteroid field: two hull halves apart, a snapped ring,
+    a fallen fin, glowing breaches, and rocks round it."""
+    hull = mat('#8a8f96', 0.45)
+    dark = mat('#3b3434', 0.2)
+    lay = math.pi / 2 - 0.08
+    R = 0.3 * s
+    parts = [
+        (turned(cylinder((0, 0, 0), R, 0.9 * s), (-0.55 * s, R * 0.95, -0.1 * s), tilt_z=lay, turn=0.35), hull),
+        (turned(cone((0, 0, 0), 0.55 * s, R, 0.02), (-1.2 * s, R * 0.9, -0.35 * s), tilt_z=lay, turn=0.35), hull),
+        (turned(cylinder((0, 0, 0), R * 1.01, 0.1 * s), (-0.25 * s, R * 0.95, 0.0), tilt_z=lay, turn=0.35), dark),
+        (turned(cylinder((0, 0, 0), R * 0.95, 0.7 * s), (0.75 * s, R * 0.85, 0.25 * s), tilt_z=math.pi / 2 + 0.2, turn=-0.5), hull),
+        (turned(cylinder((0, 0, 0), R * 1.0, 0.08 * s), (0.45 * s, R * 0.9, 0.1 * s), tilt_z=math.pi / 2 + 0.2, turn=-0.5), dark),
+        (turned(torus((0, 0, 0), R * 1.6, 0.04 * s), (0.1 * s, R * 1.2, 0.05 * s), tilt_x=1.1, tilt_z=0.3), mat('#6f7780', 0.4)),
+        (turned(box((0, 0, 0), (0.02 * s, 0.28 * s, 0.22 * s)), (0.2 * s, 0.1 * s, 0.75 * s), tilt_x=1.0, turn=0.8), mat('#b3302b', 0.3)),
+        (sphere((-0.2 * s, R * 0.95, 0.12 * s), 0.07 * s), GLOW_O),
+        (sphere((0.35 * s, R * 0.9, 0.22 * s), 0.06 * s), GLOW_O),
+    ]
+    rnd = np.random.default_rng(9)
+    for i in range(8):
+        a = rnd.uniform(0, 2 * math.pi)
+        d = rnd.uniform(0.9, 1.4) * s
+        rr = rnd.uniform(0.05, 0.12) * s
+        parts.append((bumpy(sphere((math.cos(a) * d, rr * 0.7, math.sin(a) * d * 0.7), rr), rr * 0.15, 12 / s), ROCK_DARK if i % 2 else ROCK))
+    return parts
+
+
+# How many times a unit's frame each big piece is drawn: a 3-hex patch, or a 5-hex one.
+BIG = {'quasar': 2.6, 'quasar-giant': 4.0, 'asteroid-big': 2.6, 'asteroid-huge': 4.0, 'mothership': 4.0}
+
 TERRAIN_MODELS = {
+    # Sized to fill their patch: about 2.5 hexes across for 3, 4.5 for 5.
+    'quasar': lambda: m_quasar(1.35),
+    'quasar-giant': lambda: m_quasar(2.3),
+    'asteroid-big': lambda: m_asteroid_big(1.4),
+    'asteroid-huge': lambda: m_asteroid_big(2.4, seed=11),
+    'mothership': lambda: m_mothership(1.5),
     'asteroid-1': m_asteroid_1,
     'asteroid-2': m_asteroid_2,
     'asteroid-3': m_asteroid_3,
@@ -722,6 +794,19 @@ def footprint(img):
     return max(0.12, (cols[-1] - cols[0]) * FRAME / W_PX / 2 * 1.15)
 
 
+def framed(k, draw):
+    """Runs draw() with the frame k times as wide (and the image up to 2.5 times as large), so
+    a big piece renders at its true size: the foot stays the same share of the image."""
+    global FRAME, W_PX, H_PX, FOOT_PX
+    keep = FRAME, W_PX, H_PX, FOOT_PX
+    px = min(2.5, max(1.0, k * 0.6))
+    FRAME, W_PX, H_PX, FOOT_PX = FRAME * k, round(W_PX * px / 2) * 2, round(H_PX * px / 2) * 2, round(FOOT_PX * px)
+    try:
+        return draw()
+    finally:
+        FRAME, W_PX, H_PX, FOOT_PX = keep
+
+
 def save(img, name, icon=None):
     out = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGBA')
     (OUT / name).parent.mkdir(parents=True, exist_ok=True)
@@ -738,17 +823,22 @@ def main(names):
     every = {**MODELS, **{f'terrain/{k}': v for k, v in TERRAIN_MODELS.items()}}
     for name in names or every:
         if name in SHIPS:
-            # A ship: one image per heading, its shadow on the ground under it.
+            # A ship: one image per heading. Units cast no shadow on the board.
             for k in range(HEADINGS):
                 img = render(flying(every[name](), k * 2 * math.pi / HEADINGS))
-                img = over(img, contact_shadow(0.2))
                 # The legend shows it heading towards the bottom right.
                 save(img, f'ships/{name}-{k}', icon=name if k == HEADINGS - 1 else None)
             continue
-        img = render(every[name]())
-        # A dark hole floats: no shadow under it.
-        if not name.endswith('dark-hole'):
-            img = over(img, contact_shadow(footprint(img)))
+        k = BIG.get(name.removeprefix('terrain/'), 1.0)
+
+        def draw():
+            img = render(every[name]())
+            # Only the terrain's pieces sit on a shadow; units have none, and what floats has none.
+            if name.startswith('terrain/') and 'hole' not in name and 'quasar' not in name:
+                img = over(img, contact_shadow(footprint(img)))
+            return img
+
+        img = framed(k, draw)
         save(img, name, icon=name)
 
 
