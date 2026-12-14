@@ -3,7 +3,7 @@
 
 import { sameHex } from '../core/hex.js';
 import { TERRAIN_NAMES } from '../map/mapgen.js';
-import { snapshot, protectionAt } from '../sim/rules.js';
+import { snapshot, protectionAt, isUndead, MANA_TO_SUMMON } from '../sim/rules.js';
 import { FACTIONS, REBELS, ZOMBIES, NATURE } from '../sim/constants.js';
 import { unitNameOf, attackOf, defenseOf } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
@@ -93,8 +93,8 @@ export function baseLabel(world, id) {
 /** What the hex panel says of each feature (territory.featureAt), given the coins it holds. */
 const FEATURE_TEXT = {
   nebula: () => 'Nebula: makes no coins; knights can\'t enter; motherships and towers don\'t protect it',
-  mine: () => `Gold mine: makes ${territory.MINE_INCOME} coins a turn for its owner`,
-  derelict: (coins) => `Derelict mothership${coins ? ` holding ${coins} coins` : ''}: its owner restores it at the start of their turn, if nothing stands on it`,
+  mine: () => `Gold mine: makes ${territory.MINE_INCOME} coins a turn for its owner; bandits beside it go for it, and stay`,
+  derelict: (coins, captured) => `Derelict mothership${coins ? ` holding ${coins} coins` : ''}: ${captured ? 'captured; restored as its owner\'s mothership at the start of their turn, if nothing stands on it' : 'conquer it to restore it as your mothership'}`,
 };
 
 /** Everything about the hex `h`: its terrain, owner, base, rebel base, the units on it and its protection. */
@@ -105,9 +105,11 @@ export function hexDetails(world, h) {
 
   lines.push(`Terrain: ${terrainName(world, h)}`);
   const feature = territory.featureAt(world, h);
-  if (feature) lines.push(FEATURE_TEXT[feature](territory.featureCoins(world, h)));
+  if (feature) lines.push(FEATURE_TEXT[feature](territory.featureCoins(world, h), territory.isCaptured(world, h)));
+  const loose = territory.lootAt(world, h);
+  if (loose) lines.push(`${loose} coins lie here: the first unit to stand here picks them up`);
   const owner = territory.ownerAt(world, h);
-  lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}`}`);
+  lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}${isUndead(world, owner) ? ' (necromancers: no coins, no upkeep)' : ''}`}`);
   const holder = treasury.holderOf(world, h);
   if (holder !== null) {
     const at = world.get(holder, 'HexPos').hex;
@@ -117,6 +119,10 @@ export function hexDetails(world, h) {
   const base = treasury.baseAt(world, h);
   if (base !== undefined) {
     lines.push(`Mothership with ${treasury.coinsOf(world, base)} coins`);
+    const mana = world.get(base, 'Mana')?.count;
+    if (mana !== undefined) {
+      lines.push(mana > MANA_TO_SUMMON ? '  a necromancers\' lair: its dread knight is out' : `  a necromancers' lair: ${mana} of ${MANA_TO_SUMMON} mana for a dread knight (a zombie killed on its ground adds one)`);
+    }
     const province = territory.provinceOf(world, h);
     if (province) {
       const income = provinceIncome(world, province);
@@ -299,6 +305,14 @@ function eventLine(e) {
       return `Treasure taken at ${e.hex.q},${e.hex.r}${e.coins ? `: ${e.coins} coins` : ''}`;
     case 'PresentDelivered':
       return `A spawner delivers a present at ${e.hex.q},${e.hex.r}`;
+    case 'Looted':
+      return `A bandit loots the treasure at ${e.hex.q},${e.hex.r}`;
+    case 'ManaGathered':
+      return `A necromancers' mothership at ${e.hex.q},${e.hex.r} gathers mana from a fallen zombie (${e.mana})`;
+    case 'Summoned':
+      return `The necromancers summon a dread knight at ${e.hex.q},${e.hex.r}`;
+    case 'KnightFreed':
+      return `A dread knight at ${e.hex.q},${e.hex.r} has lost its mothership and turns into a zombie`;
     case 'Restored':
       return `A derelict mothership is restored at ${e.hex.q},${e.hex.r}${e.coins ? `, holding ${e.coins} coins` : ''}`;
     case 'Bought':

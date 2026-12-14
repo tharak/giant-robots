@@ -12,7 +12,7 @@
 
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { FACTIONS, REBELS, ZOMBIES, SPAWN_COST } from './constants.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, setTier, setSide, placeUnit, removeUnit } from './rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, setTier, setSide, placeUnit, removeUnit, necromancy, isUndead } from './rules.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
@@ -51,13 +51,14 @@ function makeCoins(world, faction) {
 }
 
 /**
- * Each derelict on a hex `faction` holds with nothing standing on it is restored: it becomes the
- * faction's mothership, holding the derelict's coins.
+ * Each derelict `faction` has captured, on a hex it still holds with nothing standing on it, is
+ * restored: it becomes the faction's mothership, holding the derelict's coins.
  */
 function restoreDerelicts(world, faction, events) {
   const busy = new Set(snapshot(world).map((u) => key(u.hex)));
   for (const id of world.query('HexPos', 'Feature', 'Owner')) {
     if (world.get(id, 'Feature').kind !== 'derelict' || world.get(id, 'Owner').owner !== faction) continue;
+    if (!world.get(id, 'Feature').captured) continue;
     const h = world.get(id, 'HexPos').hex;
     if (busy.has(key(h))) continue;
     const coins = territory.featureCoins(world, h);
@@ -77,8 +78,11 @@ export function beginFaction(world, faction) {
   }
 
   restoreDerelicts(world, faction, events);
-  makeCoins(world, faction);
-  for (const province of territory.provinces(world, faction)) {
+  events.push(...necromancy(world, faction));
+  // The undead (Konkr's necromancers) live on mana, not coins: they earn nothing and pay nothing.
+  const undead = isUndead(world, faction);
+  if (!undead) makeCoins(world, faction);
+  for (const province of undead ? [] : territory.provinces(world, faction)) {
     if (!treasury.isAlive(world, province)) continue;
     const inProvince = (u) => province.tiles.some((t) => sameHex(t, u.hex));
     const income = treasury.collect(world, province);
@@ -164,6 +168,13 @@ export function rebelsAct(world) {
   for (const r of rebels) {
     const step = randomStep(world, r);
     if (step) {
+      // A rebel stepping onto a chest or a present takes it: its coins go to the rebel bases.
+      const treasure = snapshot(world).find((u) => sameHex(u.hex, step) && u.side !== REBELS);
+      if (treasure) {
+        if (treasure.coins > 0) deposit(world, step, treasure.coins);
+        removeUnit(world, treasure.entity);
+        events.push({ type: 'Looted', hex: step });
+      }
       placeUnit(world, r.entity, step);
     } else if (territory.ownerAt(world, r.hex) !== null) {
       // A rebel that stays put takes its hex from whoever owned it.
@@ -228,13 +239,25 @@ function deposit(world, h, coins = 1) {
 export const fenced = territory.isFenced;
 
 /**
- * The rebel's move: one hex picked at random from its own and the six beside it. Returns the
- * picked hex when the rebel can move there (a terrain in its canMove, no unit, not fenced against
- * rebels), or null when it stays:
- * it picked its own hex, or one it can't enter.
+ * The rebel's move. Treasure draws it (Konkr's bandits): on a gold mine it stays, and a gold mine
+ * someone holds, a chest or a present beside it that it can reach is where it goes (one picked at
+ * random). Otherwise one hex picked at random from its own and the six beside it. Returns the hex
+ * it goes to when it can move there (a terrain in its canMove, no unit, or treasure, not fenced
+ * against rebels), or null when it stays: it picked its own hex, or one it can't enter.
  */
 function randomStep(world, r) {
   const from = r.hex;
+  if (territory.featureAt(world, from) === 'mine') return null;
+  // A rebel is drawn to treasure: a gold mine, a chest or a present beside it, if it can go there.
+  const lure = neighbors(from)
+    .filter((h) => territory.canEnter(world, h, r.canMove) && !fenced(world, h, REBELS))
+    .filter((h) => {
+      const here = snapshot(world).find((u) => sameHex(u.hex, h));
+      if (here) return here.tier === UnitType.CHEST || here.tier === UnitType.PRESENT;
+      return territory.featureAt(world, h) === 'mine' && territory.ownerAt(world, h) !== null;
+    })
+    .sort(compareHex);
+  if (lure.length) return lure[world.resource('Rng').range(0, lure.length)];
   const options = [from, ...neighbors(from)];
   const pick = options[world.resource('Rng').range(0, options.length)];
   if (sameHex(pick, from)) return null;

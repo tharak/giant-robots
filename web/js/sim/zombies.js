@@ -1,6 +1,7 @@
 // The zombies' turn, as Konkr plays it. Zombies are a side of their own (ZOMBIES), not a
 // faction: they hold no tiles. Once a round, after the rebels, every zombie steps onto one hex
-// beside it, and then every haunted base turns one hex beside it.
+// beside it, and then every haunted base, and every lair of an undead faction (Konkr's
+// necromancers, rules.js necromancy), turns one hex beside it. No zombie turns on the undead.
 //
 // Where a zombie may step (zombieCanEnter): land, and never onto a unit that resists its attack
 // type, 'zombie' (resistances: the tower, the unique hero, the dread knight, the haunted base, the
@@ -25,7 +26,7 @@
 
 import { compareHex, key, neighbors, sameHex } from '../core/hex.js';
 import { FACTIONS, ZOMBIES } from './constants.js';
-import { snapshot, setTier, setSide, placeUnit, removeUnit, spawnUnit, spawnHauntedBase } from './rules.js';
+import { snapshot, setTier, setSide, placeUnit, removeUnit, spawnUnit, spawnHauntedBase, isUndead } from './rules.js';
 import { UnitType, attackTypeOf } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
 import * as territory from './territory.js';
@@ -42,7 +43,7 @@ export function lootDistances(world) {
   const dist = new Map();
   let frontier = world
     .query('HexPos', 'Base', 'Side')
-    .filter((id) => world.get(id, 'Side').side < FACTIONS)
+    .filter((id) => world.get(id, 'Side').side < FACTIONS && !isUndead(world, world.get(id, 'Side').side))
     .map((id) => world.get(id, 'HexPos').hex);
   for (const h of frontier) dist.set(key(h), 0);
   for (let d = 1; frontier.length > 0; d++) {
@@ -83,9 +84,14 @@ export function zombieCanEnter(world, from, to, ladder) {
   if (territory.terrainAt(world, to) !== TERRAIN.LAND) return false;
   const occupant = unitAt(world, to);
   if (occupant?.resistances.includes(ZOMBIE_ATTACK)) return false;
+  // The undead are the zombies' masters: no zombie turns on them.
+  if (occupant && isUndead(world, occupant.side)) return false;
   // A zombie never attacks a unit of its own side, another zombie included. The mover is the
   // zombie on `from`, or the haunted base raising one there.
-  if (occupant && occupant.side === (unitAt(world, from)?.side ?? ZOMBIES)) return false;
+  const mover = unitAt(world, from);
+  if (occupant && occupant.side === (mover?.side ?? ZOMBIES)) return false;
+  // A lair sends its zombies out over its own fence.
+  if (mover && world.has(mover.entity, 'Mana')) return true;
   if (!crossesFence(world, from, to)) return true;
   return ladder && (!occupant || occupant.tier === UnitType.BASE);
 }
@@ -171,7 +177,9 @@ function zombieStep(world, id) {
 /** The zombies' turn: ladder zombies, then zombies nearest a base first, then the haunted bases. */
 export function zombiesAct(world) {
   const zombies = snapshot(world).filter((u) => u.side === ZOMBIES);
-  if (zombies.length === 0) return [];
+  // The undead factions' lairs raise zombies as the haunted bases do.
+  const lairs = world.query('HexPos', 'Mana').map((id) => world.get(id, 'HexPos').hex);
+  if (zombies.length === 0 && lairs.length === 0) return [];
   const events = [];
   const dist = lootDistances(world);
   const ladders = zombies.filter((u) => u.tier === UnitType.LADDER_ZOMBIE).map((u) => u.entity);
@@ -183,10 +191,7 @@ export function zombiesAct(world) {
     if (!world.has(id, 'Unit')) continue;
     events.push(...zombieStep(world, id));
   }
-  const haunted = world
-    .query('HexPos', 'HauntedBase')
-    .map((id) => world.get(id, 'HexPos').hex)
-    .sort(compareHex);
+  const haunted = [...world.query('HexPos', 'HauntedBase').map((id) => world.get(id, 'HexPos').hex), ...lairs].sort(compareHex);
   for (const h of haunted) {
     // A haunted base may turn a hex that leads away from the bases too.
     const to = bestStep(world, h, false, true);

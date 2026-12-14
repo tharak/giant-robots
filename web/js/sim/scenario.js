@@ -6,7 +6,7 @@ import { generate, TERRAIN } from '../map/mapgen.js';
 import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES, REBEL_PATCH } from '../map/starter.js';
 import { islandMap } from '../map/islands.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES, NATURE } from './constants.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESENT_COINS } from './rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESENT_COINS, MANA_TO_SUMMON, isUndead } from './rules.js';
 import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
@@ -70,6 +70,12 @@ export function starter() {
  */
 function setUp(map, homes) {
   const world = openWorld(map.tiles, map.seed);
+  // Konkr's necromancers: these homes' factions are undead (rules.js isUndead), set before their
+  // motherships are made, which makes those lairs that gather mana.
+  for (const home of map.undead ?? []) {
+    const faction = homes.indexOf(home);
+    if (faction >= 0) world.resource('Undead').add(faction);
+  }
   homes.forEach((region, faction) => {
     if (!map.tiles.some((t) => t.region === region && t.terrain === TERRAIN.LAND)) return;
     for (const t of map.tiles) {
@@ -92,6 +98,7 @@ function setUp(map, homes) {
     if (owner === null || !territory.isLand(world, hex) || snapshot(world).some((u) => sameHex(u.hex, hex))) continue;
     spawnUnit(world, owner, hex, UNIT_OF_PAWN[pawn], false);
   }
+  bindNecromancers(world, map);
   // And what belongs to no one: chests, presents, bunnies, spawners and refuges, with their coins
   // (a bunny and a present hold the coins they are worth to whoever takes them).
   for (const { hex, pawn, coins } of map.things ?? []) {
@@ -104,6 +111,28 @@ function setUp(map, homes) {
   // for than your towns hold would rebel before you could move).
   if (!map.units) beginFaction(world, 0);
   return world;
+}
+
+/**
+ * The mana on the map goes to the lair (an undead faction's mothership) nearest it, up to
+ * MANA_TO_SUMMON. Each undead faction's dread knight is bound to its lair nearest it that has
+ * none, which then holds MANA_TO_SUMMON + 1 (its knight is out, as necromancy has it).
+ */
+function bindNecromancers(world, map) {
+  const lairs = () => world.query('HexPos', 'Mana', 'Side').map((id) => ({ id, hex: world.get(id, 'HexPos').hex, side: world.get(id, 'Side').side }));
+  const nearest = (list, h) => [...list].sort((a, b) => distance(a.hex, h) - distance(b.hex, h) || compareHex(a.hex, b.hex))[0];
+  for (const { hex, count } of map.mana ?? []) {
+    const lair = nearest(lairs(), hex);
+    if (lair) world.get(lair.id, 'Mana').count = Math.min(MANA_TO_SUMMON, world.get(lair.id, 'Mana').count + count);
+  }
+  const bound = new Set();
+  for (const k of snapshot(world).filter((u) => u.tier === UnitType.DREAD_KNIGHT && isUndead(world, u.side))) {
+    const lair = nearest(lairs().filter((l) => l.side === k.side && !bound.has(l.id)), k.hex);
+    if (!lair) continue;
+    bound.add(lair.id);
+    world.insert(k.entity, 'Lair', { base: lair.id });
+    world.get(lair.id, 'Mana').count = MANA_TO_SUMMON + 1;
+  }
 }
 
 /** The Konkr pawns an island's `units` hold, as this game's units. */

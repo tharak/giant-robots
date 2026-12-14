@@ -739,6 +739,15 @@ export function hexMarks(c, { W, Ht }) {
     label.style.top = `${H * 0.62 + W * 0.36}px`;
     label.style.fontSize = `${Math.max(9, W * 0.15)}px`;
     marks.push(label);
+  } else if (c.loot) {
+    // Coins lying loose on the hex.
+    const loot = document.createElement('span');
+    loot.className = 'label';
+    loot.textContent = `🪙${c.loot}`;
+    loot.style.left = `${W / 2}px`;
+    loot.style.top = `${H * 0.18}px`;
+    loot.style.fontSize = `${Math.max(9, W * 0.15)}px`;
+    marks.push(loot);
   }
   return marks;
 }

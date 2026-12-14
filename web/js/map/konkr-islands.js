@@ -2236,6 +2236,7 @@ export const KONKR_ISLANDS = [
     units: [[7,5,"villager"],[8,6,"villager"]],
     coins: [[5,3,10],[9,5,5]],
     things: [[3,4,"chest",10],[4,10,"chest",10],[8,2,"chest",10]],
+    undead: [5],
   },
   {
     id: "konkr-l-dead-islands-hammer-of-faith",
@@ -2265,6 +2266,7 @@ export const KONKR_ISLANDS = [
     units: [[7,9,"unique-hero"],[9,16,"castle"]],
     coins: [[8,16,5],[11,4,10]],
     things: [[11,10,"chest",10]],
+    undead: [4],
   },
   {
     id: "konkr-l-dead-islands-harvest",
@@ -2307,6 +2309,7 @@ export const KONKR_ISLANDS = [
     bases: [[12,8],[13,17],[19,16]],
     units: [[11,8,"villager"],[11,9,"unique-hero"]],
     coins: [[12,8,7]],
+    undead: [3],
   },
   {
     id: "konkr-l-dead-islands-city-of-the-dead",
@@ -2347,6 +2350,8 @@ export const KONKR_ISLANDS = [
     bases: [[9,8],[9,12],[11,6],[12,8],[12,10],[14,8],[14,10],[15,12]],
     units: [[12,7,"castle"],[13,10,"castle"],[14,6,"castle"]],
     coins: [],
+    mana: [[11,8,2]],
+    undead: [4],
   },
   {
     id: "konkr-l-dead-islands-heart-of-darkness",
@@ -2383,6 +2388,7 @@ export const KONKR_ISLANDS = [
     bases: [[6,9],[7,6],[7,13],[9,11],[10,15],[11,5],[12,8],[13,15],[14,6],[16,12],[17,8]],
     units: [[13,6,"villager"],[13,7,"unique-hero"],[14,7,"villager"]],
     coins: [],
+    undead: [3],
   },
   {
     id: "konkr-l-volcano",
@@ -4655,6 +4661,7 @@ export const KONKR_ISLANDS = [
     units: [],
     coins: [[13,9,20]],
     features: [[1,13,"nebula",0],[2,4,"nebula",0],[2,10,"nebula",0],[2,11,"nebula",0],[2,12,"nebula",0],[2,13,"nebula",0],[3,3,"nebula",0],[3,4,"nebula",0],[3,5,"nebula",0],[3,6,"nebula",0],[3,7,"nebula",0],[3,8,"nebula",0],[3,10,"nebula",0],[3,11,"nebula",0],[3,12,"nebula",0],[3,13,"nebula",0],[4,2,"nebula",0],[4,4,"nebula",0],[4,5,"nebula",0],[4,6,"nebula",0],[4,8,"nebula",0],[4,9,"nebula",0],[4,10,"nebula",0],[4,11,"nebula",0],[4,13,"nebula",0],[5,2,"nebula",0],[5,3,"nebula",0],[5,4,"nebula",0],[5,5,"nebula",0],[5,6,"nebula",0],[5,7,"nebula",0],[5,8,"nebula",0],[5,9,"nebula",0],[5,10,"nebula",0],[5,11,"nebula",0],[5,12,"nebula",0],[5,13,"nebula",0],[6,2,"nebula",0],[6,3,"nebula",0],[6,4,"nebula",0],[6,5,"nebula",0],[6,6,"nebula",0],[6,7,"nebula",0],[6,8,"nebula",0],[6,9,"nebula",0],[6,10,"nebula",0],[6,11,"nebula",0],[6,12,"nebula",0],[6,13,"nebula",0],[7,2,"nebula",0],[7,3,"nebula",0],[7,4,"nebula",0],[7,5,"nebula",0],[7,6,"nebula",0],[7,7,"nebula",0],[7,8,"nebula",0],[7,9,"nebula",0],[7,10,"nebula",0],[7,11,"nebula",0],[7,12,"nebula",0],[7,13,"nebula",0],[7,14,"nebula",0],[8,2,"nebula",0],[8,3,"nebula",0],[8,4,"nebula",0],[8,5,"nebula",0],[8,6,"nebula",0],[8,7,"nebula",0],[8,8,"nebula",0],[8,9,"nebula",0],[8,10,"nebula",0],[8,11,"nebula",0],[8,12,"nebula",0],[8,13,"nebula",0],[9,3,"nebula",0],[9,4,"nebula",0],[9,5,"nebula",0],[9,6,"nebula",0],[9,7,"nebula",0],[9,8,"nebula",0],[9,9,"nebula",0],[9,10,"nebula",0],[9,11,"nebula",0],[9,12,"nebula",0],[10,4,"nebula",0],[10,5,"nebula",0],[10,6,"nebula",0],[10,11,"nebula",0],[11,5,"nebula",0],[11,6,"nebula",0],[12,4,"nebula",0],[12,5,"nebula",0],[13,4,"nebula",0],[13,5,"nebula",0],[13,13,"nebula",0],[14,3,"nebula",0],[14,4,"nebula",0],[14,5,"nebula",0],[14,12,"nebula",0],[15,4,"nebula",0],[15,5,"nebula",0],[15,6,"nebula",0],[15,12,"nebula",0],[15,13,"nebula",0],[16,6,"nebula",0],[16,11,"nebula",0],[16,12,"nebula",0],[17,6,"nebula",0],[17,8,"nebula",0],[17,9,"nebula",0],[17,10,"nebula",0],[17,11,"nebula",0]],
+    undead: [2],
   },
   {
     id: "konkr-l-ruined-kingdom",
@@ -4761,6 +4768,7 @@ export const KONKR_ISLANDS = [
     units: [[2,11,"castle"],[6,13,"villager"],[7,2,"castle"],[10,3,"villager"],[10,20,"villager"],[13,22,"castle"]],
     coins: [[4,12,9],[10,2,7],[10,21,7],[15,12,17]],
     features: [[3,12,"nebula",0],[3,13,"nebula",0],[3,14,"nebula",0],[3,15,"nebula",0],[3,16,"nebula",0],[3,17,"nebula",0],[3,18,"nebula",0],[4,11,"mine",0],[4,13,"mine",0],[4,14,"nebula",0],[4,15,"nebula",0],[4,16,"nebula",0],[4,17,"nebula",0],[4,18,"nebula",0],[5,11,"nebula",0],[5,12,"nebula",0],[5,13,"nebula",0],[5,14,"nebula",0],[5,15,"nebula",0],[5,16,"nebula",0],[5,17,"nebula",0],[5,18,"nebula",0],[6,11,"nebula",0],[6,12,"nebula",0],[6,14,"nebula",0],[6,15,"nebula",0],[6,16,"nebula",0],[6,17,"nebula",0],[7,10,"nebula",0],[7,11,"nebula",0],[7,12,"nebula",0],[7,14,"nebula",0],[8,2,"nebula",0],[8,4,"nebula",0],[8,10,"nebula",0],[8,12,"nebula",0],[8,13,"nebula",0],[8,14,"nebula",0],[8,19,"nebula",0],[9,3,"mine",0],[9,4,"nebula",0],[9,5,"nebula",0],[9,6,"nebula",0],[9,9,"nebula",0],[9,10,"nebula",0],[9,11,"nebula",0],[9,12,"nebula",0],[9,13,"nebula",0],[9,15,"nebula",0],[9,18,"nebula",0],[9,19,"nebula",0],[9,20,"nebula",0],[9,21,"mine",0],[10,4,"nebula",0],[10,5,"nebula",0],[10,9,"nebula",0],[10,11,"nebula",0],[10,13,"nebula",0],[10,14,"nebula",0],[10,18,"nebula",0],[10,19,"nebula",0],[11,3,"mine",0],[11,4,"nebula",0],[11,5,"nebula",0],[11,6,"nebula",0],[11,8,"nebula",0],[11,9,"nebula",0],[11,10,"nebula",0],[11,11,"nebula",0],[11,12,"nebula",0],[11,13,"nebula",0],[11,14,"nebula",0],[11,15,"nebula",0],[11,16,"nebula",0],[11,18,"nebula",0],[11,19,"nebula",0],[11,20,"nebula",0],[11,21,"mine",0],[12,4,"nebula",0],[12,8,"nebula",0],[12,10,"nebula",0],[12,14,"nebula",0],[12,15,"nebula",0],[12,19,"nebula",0],[12,21,"nebula",0],[13,9,"nebula",0],[13,10,"nebula",0],[13,14,"nebula",0],[14,9,"nebula",0],[14,14,"nebula",0],[15,10,"nebula",0],[15,11,"nebula",0],[15,13,"nebula",0],[15,14,"nebula",0],[16,11,"mine",0],[16,12,"mine",0]],
+    loot: [[16,11,10]],
   },
   {
     id: "konkr-l-heroic-blunder",
@@ -4950,6 +4958,7 @@ export const KONKR_ISLANDS = [
     units: [[8,6,"castle"],[8,8,"castle"],[14,7,"unique-hero"]],
     coins: [[4,7,5],[8,4,15],[8,7,20],[8,10,15]],
     features: [[1,9,"nebula",0],[1,10,"nebula",0],[2,1,"nebula",0],[2,2,"nebula",0],[2,10,"nebula",0],[3,3,"nebula",0],[3,10,"nebula",0],[4,2,"nebula",0],[4,10,"nebula",0],[4,11,"nebula",0],[5,2,"nebula",0],[5,3,"nebula",0],[5,10,"nebula",0],[5,11,"nebula",0],[6,2,"nebula",0],[6,7,"mine",0],[6,10,"nebula",0],[6,11,"nebula",0],[7,2,"nebula",0],[7,3,"nebula",0],[8,2,"nebula",0],[8,3,"nebula",0],[9,2,"nebula",0],[9,3,"nebula",0],[12,10,"nebula",0],[13,5,"nebula",0],[13,11,"nebula",0],[13,12,"nebula",0],[14,3,"nebula",0],[14,4,"nebula",0],[14,5,"nebula",0],[14,6,"nebula",0],[14,7,"nebula",0],[14,8,"nebula",0],[14,10,"nebula",0],[14,11,"nebula",0],[15,4,"nebula",0],[15,5,"nebula",0],[15,6,"nebula",0],[15,8,"nebula",0],[16,3,"nebula",0],[16,8,"nebula",0],[17,4,"nebula",0],[17,8,"nebula",0]],
+    undead: [5],
   },
   {
     id: "konkr-l-jericho",
@@ -6339,6 +6348,7 @@ export const KONKR_ISLANDS = [
     coins: [],
     things: [[3,3,"chest",10],[8,29,"chest",10],[10,3,"chest",10],[14,3,"chest",10],[18,27,"chest",10],[22,6,"chest",10],[22,20,"chest",10]],
     features: [[1,1,"nebula",0],[1,2,"nebula",0],[1,3,"nebula",0],[1,4,"nebula",0],[1,5,"nebula",0],[1,6,"nebula",0],[1,7,"nebula",0],[1,8,"nebula",0],[1,9,"nebula",0],[1,10,"nebula",0],[1,11,"nebula",0],[1,12,"nebula",0],[1,13,"nebula",0],[1,14,"nebula",0],[1,15,"nebula",0],[1,16,"nebula",0],[1,17,"nebula",0],[1,18,"nebula",0],[1,19,"nebula",0],[1,20,"nebula",0],[1,25,"nebula",0],[1,26,"nebula",0],[1,27,"nebula",0],[1,28,"nebula",0],[1,29,"nebula",0],[1,30,"nebula",0],[2,1,"nebula",0],[2,4,"nebula",0],[2,5,"nebula",0],[2,10,"nebula",0],[2,11,"nebula",0],[2,14,"nebula",0],[2,15,"nebula",0],[2,18,"nebula",0],[2,19,"nebula",0],[2,24,"nebula",0],[2,26,"nebula",0],[2,30,"nebula",0],[3,1,"nebula",0],[3,8,"nebula",0],[3,10,"nebula",0],[3,11,"nebula",0],[3,13,"nebula",0],[3,14,"nebula",0],[3,16,"derelict",0],[3,19,"nebula",0],[3,20,"nebula",0],[3,22,"nebula",0],[3,26,"derelict",0],[3,30,"nebula",0],[4,5,"nebula",0],[4,6,"nebula",0],[4,7,"nebula",0],[4,9,"nebula",0],[4,10,"nebula",0],[4,13,"nebula",0],[4,17,"nebula",0],[4,18,"nebula",0],[4,19,"nebula",0],[4,21,"nebula",0],[4,22,"nebula",0],[4,23,"nebula",0],[4,27,"nebula",0],[4,30,"nebula",0],[5,1,"nebula",0],[5,2,"nebula",0],[5,3,"nebula",0],[5,4,"nebula",0],[5,5,"nebula",0],[5,6,"nebula",0],[5,7,"nebula",0],[5,8,"nebula",0],[5,9,"nebula",0],[5,10,"nebula",0],[5,30,"nebula",0],[6,1,"nebula",0],[6,2,"nebula",0],[6,3,"nebula",0],[6,4,"nebula",0],[6,8,"nebula",0],[6,9,"nebula",0],[6,11,"nebula",0],[6,27,"nebula",0],[6,28,"nebula",0],[6,29,"nebula",0],[6,30,"nebula",0],[7,1,"nebula",0],[7,2,"nebula",0],[7,10,"nebula",0],[7,11,"nebula",0],[7,27,"nebula",0],[8,1,"nebula",0],[8,4,"nebula",0],[8,5,"nebula",0],[8,6,"nebula",0],[8,10,"nebula",0],[8,26,"nebula",0],[8,30,"nebula",0],[9,1,"nebula",0],[9,2,"nebula",0],[9,6,"nebula",0],[9,7,"nebula",0],[9,8,"nebula",0],[9,26,"nebula",0],[9,30,"nebula",0],[10,1,"nebula",0],[10,6,"nebula",0],[10,27,"nebula",0],[10,28,"nebula",0],[10,30,"nebula",0],[11,1,"nebula",0],[11,9,"nebula",0],[11,27,"nebula",0],[11,30,"nebula",0],[13,1,"nebula",0],[13,2,"nebula",0],[13,4,"nebula",0],[13,5,"nebula",0],[13,8,"nebula",0],[13,24,"nebula",0],[13,25,"nebula",0],[13,28,"nebula",0],[14,1,"nebula",0],[14,5,"nebula",0],[14,6,"nebula",0],[14,7,"nebula",0],[14,24,"derelict",0],[14,27,"nebula",0],[14,30,"nebula",0],[15,1,"nebula",0],[15,5,"nebula",0],[15,6,"nebula",0],[15,7,"nebula",0],[15,27,"nebula",0],[15,28,"nebula",0],[15,29,"nebula",0],[15,30,"nebula",0],[16,1,"nebula",0],[16,22,"nebula",0],[16,23,"nebula",0],[16,26,"nebula",0],[16,27,"nebula",0],[16,29,"nebula",0],[16,30,"nebula",0],[17,1,"nebula",0],[17,2,"nebula",0],[17,4,"nebula",0],[17,22,"nebula",0],[17,23,"nebula",0],[17,25,"nebula",0],[17,30,"nebula",0],[18,1,"nebula",0],[18,2,"nebula",0],[18,3,"nebula",0],[18,4,"nebula",0],[18,5,"nebula",0],[18,21,"nebula",0],[18,22,"nebula",0],[18,23,"nebula",0],[18,24,"nebula",0],[18,29,"nebula",0],[18,30,"nebula",0],[19,1,"nebula",0],[19,5,"nebula",0],[19,21,"nebula",0],[19,23,"nebula",0],[19,24,"nebula",0],[19,29,"nebula",0],[20,1,"nebula",0],[20,5,"nebula",0],[20,6,"nebula",0],[20,7,"nebula",0],[20,8,"nebula",0],[20,9,"nebula",0],[20,17,"nebula",0],[20,18,"nebula",0],[20,19,"nebula",0],[20,20,"nebula",0],[20,22,"nebula",0],[20,23,"nebula",0],[20,24,"nebula",0],[20,27,"nebula",0],[20,28,"nebula",0],[21,2,"nebula",0],[21,3,"nebula",0],[21,7,"nebula",0],[21,8,"nebula",0],[21,13,"nebula",0],[21,17,"nebula",0],[21,23,"nebula",0],[21,25,"nebula",0],[21,26,"nebula",0],[21,27,"nebula",0],[21,28,"nebula",0],[22,2,"nebula",0],[22,3,"nebula",0],[22,4,"nebula",0],[22,10,"nebula",0],[22,14,"nebula",0],[22,16,"nebula",0],[22,22,"nebula",0],[22,23,"nebula",0],[22,24,"nebula",0],[22,25,"nebula",0],[22,28,"nebula",0],[23,1,"nebula",0],[23,2,"nebula",0],[23,3,"nebula",0],[23,4,"nebula",0],[23,8,"nebula",0],[23,9,"nebula",0],[23,10,"nebula",0],[23,14,"nebula",0],[23,15,"nebula",0],[23,16,"nebula",0],[23,17,"nebula",0],[23,18,"nebula",0],[23,22,"nebula",0],[23,23,"nebula",0],[23,24,"nebula",0],[23,25,"nebula",0],[23,28,"nebula",0],[23,29,"nebula",0]],
+    undead: [3],
   },
   {
     id: "konkr-l-china-1937",

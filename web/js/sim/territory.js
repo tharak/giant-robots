@@ -28,9 +28,9 @@ export function setOwner(world, h, owner) {
  * What lies on the tile at `h`, from Konkr's maps, or null:
  * - 'nebula' (Konkr's swamp): it makes no coins, knights can't enter it, and no fence stands on it;
  * - 'mine' (Konkr's gold mine): it makes MINE_INCOME coins a turn, not one;
- * - 'derelict' (Konkr's town ruins, and its towns of no one): an abandoned mothership, restored as
- *   its owner's mothership at the start of the owner's turn when nothing stands on it, with the
- *   coins it holds.
+ * - 'derelict' (Konkr's town ruins, and its towns of no one): an abandoned mothership. Once a
+ *   faction has captured it (taken its hex by a conquest), it is restored as that faction's
+ *   mothership at the start of the faction's turn when nothing stands on it, with its coins.
  * Nothing can be built on any of them.
  */
 export function featureAt(world, h) {
@@ -49,7 +49,37 @@ export function setFeature(world, h, kind, coins = 0) {
   const tile = tileEntity(world, h);
   if (tile === undefined) return;
   if (kind === null) world.remove(tile, 'Feature');
-  else world.insert(tile, 'Feature', { kind, coins });
+  else world.insert(tile, 'Feature', { kind, coins, captured: false });
+}
+
+/** Whether the derelict on `h` has been captured: taken by a conquest since the game began. */
+export function isCaptured(world, h) {
+  const tile = tileEntity(world, h);
+  return tile !== undefined && Boolean(world.get(tile, 'Feature')?.captured);
+}
+
+/** Marks the feature on `h` as captured (a derelict taken by a conquest). */
+export function markCaptured(world, h) {
+  const tile = tileEntity(world, h);
+  const feature = tile === undefined ? undefined : world.get(tile, 'Feature');
+  if (feature) feature.captured = true;
+}
+
+/**
+ * The coins lying loose on the tile at `h` (Konkr's coins on bare ground or on a gold mine): the
+ * first faction's unit to stand there picks them up.
+ */
+export function lootAt(world, h) {
+  const tile = tileEntity(world, h);
+  return tile === undefined ? 0 : (world.get(tile, 'Loot')?.coins ?? 0);
+}
+
+/** Leaves `coins` loose on the tile at `h`; 0 clears it. */
+export function setLoot(world, h, coins) {
+  const tile = tileEntity(world, h);
+  if (tile === undefined) return;
+  if (coins > 0) world.insert(tile, 'Loot', { coins });
+  else world.remove(tile, 'Loot');
 }
 
 /** The coins a gold mine makes each turn. */

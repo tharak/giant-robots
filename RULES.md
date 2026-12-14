@@ -364,19 +364,23 @@ scores above zero. Each score adds up:
 - **Gain.** What the action takes:
   - a hex (a rival's is worth more than a neutral one),
   - a base and its coins (worth far more), and the units on the hex,
-  - a rebel or zombie it kills,
+  - a rebel or zombie it kills, and nature's things with their coins,
+  - a gold mine (worth more), a derelict (worth nearly a mothership, with its coins) and
+    loose coins; a nebula is worth a little less,
   - a rival's units cut off from their base,
   - two of its own provinces joined.
+  A unit standing on a derelict it captured moves off, so the derelict can be restored.
 - **Defence.** A hex of the rival's is exposed when another faction could take
   it next turn: with a unit it has, with two of them merged, or with a unit it
-  can afford to buy. An exposed base counts far more than other hexes. Moving a
+  can afford to buy. An exposed base counts far more than other hexes, and a gold
+  mine more than a bare hex. Motherships and towers don't protect nebulas. Moving a
   unit away can expose hexes, and that counts against the move.
-- **Income.** The hexes brought into, or taken out of, a unit's collecting
-  range.
+- **Income.** The coins the hexes brought into, or taken out of, a unit's
+  collecting range make (8 for a gold mine, none for a nebula).
 - **Cost.** The price and upkeep of what it buys, or the upkeep a merge adds.
 
-It never buys or merges when the province couldn't then pay its upkeep next
-turn, or the turn after if it is losing coins. Ties go to the first action in a
+Necromancers pay no upkeep, so only their coins limit them. Otherwise it never buys
+or merges when the province couldn't then pay its upkeep next turn, or the turn after if it is losing coins. Ties go to the first action in a
 fixed order, so the same position always gets the same reply. Each rival has a
 personality that weighs these scores. All rivals use `competitive` for now.
 
@@ -418,10 +422,14 @@ A land hex can hold a **feature** (`territory.featureAt`), imported from Konkr's
 - **Nebula** (Konkr's swamp): the hex makes no coins; knights and dread knights can't
   move, be bought or be merged into it; motherships, towers and rebel bases neither
   protect nor fence it (a ship's own defence still counts).
-- **Gold mine**: the hex makes 8 coins a turn for its owner instead of 1.
-- **Derelict mothership** (Konkr's town ruins, and a town that belongs to no one): at the
-  start of a faction's turn, each derelict on a hex it holds with nothing standing on it
-  is restored as that faction's mothership, holding the derelict's coins.
+- **Gold mine**: the hex makes 8 coins a turn for its owner instead of 1. It draws bandits:
+  a rebel beside a gold mine someone holds goes onto it (if it can), and a rebel on one
+  stays there.
+- **Derelict mothership** (Konkr's town ruins, and a town that belongs to no one): a
+  faction captures it by conquering its hex. At the start of that faction's turn, each
+  derelict it has captured, on a hex it still holds with nothing standing on it, is
+  restored as its mothership, holding the derelict's coins. One that starts on a faction's
+  land stays a wreck until it is captured.
 - Nothing can be built (no tower) on any of them.
 
 What belongs to no one stands on the **nature** side (`NATURE`), which never acts and
@@ -434,7 +442,29 @@ province or by conquering the hex, and gets the coins it holds:
 - **Spawner** and **refuge**: defence 99, so nothing takes them. Once a round, after the
   zombies, each spawner leaves a present on a free land hex beside it.
 
-A hex with a nature thing on it makes no coin for its owner while it is there.
+A hex with a nature thing on it makes no coin for its owner while it is there. Bandits go for
+chests and presents too: a rebel beside one steps onto it and takes it, and its coins go to the
+nearest rebel base.
+
+**Loose coins**: coins Konkr leaves on bare ground or on a gold mine lie on the hex; the first
+faction's unit to stand there (moved, conquering or bought there) picks them up.
+
+## Necromancers (Konkr's undead factions)
+
+A Konkr map can make a home **undead** (Konkr's lich). An undead faction lives on mana,
+not coins: it makes no coins and pays no upkeep, so nothing of it rebels unpaid.
+
+- Each of its motherships is a **lair**. Zombies don't turn on the undead, and its lairs
+  raise zombies as haunted bases do (over their own fence).
+- A zombie killed on the undead's ground gives one **mana** to their nearest lair that has
+  fewer than 6.
+- At the start of the undead turn, each lair with 6 mana **summons a dread knight** on the
+  free hex of its province nearest it (not a nebula). The knight is bound to the lair, which
+  gathers no more mana while its knight is out.
+- If a lair is destroyed, its knight turns into a zombie at the start of the next turn. If
+  the knight dies, its lair starts again from no mana.
+- Mana on a Konkr map goes to the lair nearest it, and the undead's dread knights are bound
+  to their nearest lairs.
 
 ## Notes on the README
 

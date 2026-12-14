@@ -200,6 +200,7 @@ export function moveUnit(world, unit, to) {
       world.get(unit, 'Coins').coins += treasury.coinsOf(world, plan.other.entity);
       removeUnit(world, plan.other.entity);
       events.push({ type: plan.other.side === NATURE ? 'Claimed' : 'Defeated', hex: to, coins: plan.other.coins });
+      if (isZombie(plan.other)) events.push(...zombieFell(world, to, territory.ownerAt(world, to)));
     }
     setPosition(world, unit, to);
     return events;
@@ -242,7 +243,10 @@ function takeHex(world, unit, to) {
       events.push({ type: 'Defeated', hex: to });
     }
     removeUnit(world, other.entity);
+    if (isZombie(other)) events.push(...zombieFell(world, to, fromOwner));
   }
+  // A derelict is captured: it can be restored as the conqueror's mothership.
+  if (territory.featureAt(world, to) === 'derelict') territory.markCaptured(world, to);
   // Taking a faction's tile costs its regard for the attacker: one coin, plus the coins looted.
   if (fromOwner !== null) relations.penalise(world, fromOwner, attacker, 1 + loot);
   territory.setOwner(world, to, u.side);
@@ -345,6 +349,15 @@ export function placeUnit(world, id, h) {
   faceAlong(world, id, world.get(id, 'HexPos').hex, h);
   world.get(id, 'HexPos').hex = h;
   markFence(world, id);
+  pickUpLoot(world, id, h);
+}
+
+/** A faction's unit standing on `h` picks up the coins lying loose there. */
+function pickUpLoot(world, id, h) {
+  const coins = territory.lootAt(world, h);
+  if (coins === 0 || world.get(id, 'Side').side >= FACTIONS) return;
+  world.get(id, 'Coins').coins += coins;
+  territory.setLoot(world, h, 0);
 }
 
 /** Puts unit `id` on `side`. */
@@ -386,7 +399,79 @@ export function setTier(world, id, tier) {
 export function spawnBase(world, side, h, coins) {
   const id = spawnUnit(world, side, h, UnitType.BASE, false, coins);
   world.insert(id, 'Base', {});
+  // An undead faction's mothership is a necromancer's lair: it gathers mana (necromancy).
+  if (isUndead(world, side)) world.insert(id, 'Mana', { count: 0 });
   return id;
+}
+
+/** Whether `side` is an undead faction (Konkr's necromancers). */
+export function isUndead(world, side) {
+  return world.resource('Undead')?.has(side) ?? false;
+}
+
+/** The mana a lair needs to summon a dread knight; a lair whose knight is out holds one more. */
+export const MANA_TO_SUMMON = 6;
+
+/**
+ * A zombie fell on `h`, a hex `owner` held: on an undead faction's ground, the nearest of its
+ * lairs short of MANA_TO_SUMMON gathers one mana. Returns the events.
+ */
+function zombieFell(world, h, owner) {
+  if (owner === null || !isUndead(world, owner)) return [];
+  const lairs = world
+    .query('HexPos', 'Mana', 'Side')
+    .filter((id) => world.get(id, 'Side').side === owner && world.get(id, 'Mana').count < MANA_TO_SUMMON)
+    .sort((a, b) => distance(world.get(a, 'HexPos').hex, h) - distance(world.get(b, 'HexPos').hex, h) || compareHex(world.get(a, 'HexPos').hex, world.get(b, 'HexPos').hex));
+  if (!lairs.length) return [];
+  const mana = world.get(lairs[0], 'Mana');
+  mana.count += 1;
+  return [{ type: 'ManaGathered', hex: world.get(lairs[0], 'HexPos').hex, mana: mana.count }];
+}
+
+const isZombie = (u) => u.tier === UnitType.ZOMBIE || u.tier === UnitType.LADDER_ZOMBIE;
+
+/**
+ * The start of `faction`'s turn for the necromancers. First every dread knight is checked against
+ * its lair: a knight whose lair is gone (taken, or no longer its side's) turns into a zombie, and a
+ * lair whose knight is gone starts again from no mana. Then each of `faction`'s lairs with
+ * MANA_TO_SUMMON mana summons a dread knight bound to it, on the free hex of its province nearest
+ * it (not in a nebula, where no knight goes). Returns the events.
+ */
+export function necromancy(world, faction) {
+  const events = [];
+  for (const id of world.query('HexPos', 'Lair')) {
+    const lair = world.get(id, 'Lair').base;
+    const side = world.get(id, 'Side').side;
+    if (world.has(lair, 'Mana') && world.get(lair, 'Side').side === side) continue;
+    world.remove(id, 'Lair');
+    if (world.get(id, 'Unit').tier !== UnitType.DREAD_KNIGHT) continue;
+    world.get(id, 'Coins').coins = 0;
+    setSide(world, id, ZOMBIES);
+    setTier(world, id, UnitType.ZOMBIE);
+    events.push({ type: 'KnightFreed', hex: world.get(id, 'HexPos').hex });
+  }
+  const bound = new Set(world.query('Lair').map((id) => world.get(id, 'Lair').base));
+  for (const id of world.query('Mana')) {
+    const mana = world.get(id, 'Mana');
+    if (mana.count > MANA_TO_SUMMON && !bound.has(id)) mana.count = 0;
+  }
+  if (!isUndead(world, faction)) return events;
+  for (const id of world.query('HexPos', 'Mana', 'Side')) {
+    if (world.get(id, 'Side').side !== faction || world.get(id, 'Mana').count !== MANA_TO_SUMMON) continue;
+    const at = world.get(id, 'HexPos').hex;
+    const province = territory.provinceOf(world, at);
+    if (!province) continue;
+    const busy = new Set(snapshot(world).map((u) => key(u.hex)));
+    const spot = province.tiles
+      .filter((t) => !busy.has(key(t)) && territory.isLand(world, t) && territory.featureAt(world, t) !== 'nebula')
+      .sort((a, b) => distance(a, at) - distance(b, at) || compareHex(a, b))[0];
+    if (!spot) continue;
+    const knight = spawnUnit(world, faction, spot, UnitType.DREAD_KNIGHT, false);
+    world.insert(knight, 'Lair', { base: id });
+    world.get(id, 'Mana').count = MANA_TO_SUMMON + 1;
+    events.push({ type: 'Summoned', hex: spot, lair: at });
+  }
+  return events;
 }
 
 /** Spawns a haunted base on `h` for the zombies, holding the `coins` of the base it was. */
@@ -454,7 +539,8 @@ export function buy(world, from, tier, at) {
     return [{ type: 'Bought', hex: at, tier }, ...takeHex(world, id, at)];
   }
   if (!plan.mergeInto) {
-    spawnUnit(world, side, at, tier, false);
+    const id = spawnUnit(world, side, at, tier, false);
+    pickUpLoot(world, id, at);
     return [{ type: 'Bought', hex: at, tier }];
   }
   const bought = [statsOf(world, plan.mergeInto.entity)];

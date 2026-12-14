@@ -153,7 +153,8 @@ politics, swamps and the campaign are not in this version yet.
   holding the coins on its town, camp or haunted town (`coins`). Chests, presents, bunnies,
   spawners and refuges come in as nature's things (`things`), and swamps, gold mines, town
   ruins and towns of no one as hex features (`features`: nebula, mine, derelict); see RULES.md.
-  Only Konkr's mana, and coins on bare ground or a mine, are left out. The first turn starts as the save does, with
+  Coins on bare ground or a mine lie loose (`loot`); undead factions (`undead`) are
+  necromancers whose motherships keep Konkr's `mana` and summon dread knights. The first turn starts as the save does, with
   no income or upkeep run first. Islands of our own start each home with two villagers and 20
   coins.
 - `web/js/map/konkr-islands.js`: Konkr's maps as islands of this game: its built-in levels, one

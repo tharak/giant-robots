@@ -4,11 +4,11 @@
 // and the reach and rings of the selection. This module works out what each hex shows; the
 // app draws the hexes (ascii/render.js).
 
-import { snapshot, defenceMap, headingBetween } from '../sim/rules.js';
+import { snapshot, defenceMap, headingBetween, MANA_TO_SUMMON } from '../sim/rules.js';
 import { toOffset } from '../core/hex.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
-import { fences, featureAt } from '../sim/territory.js';
+import { fences, featureAt, lootAt } from '../sim/territory.js';
 import { selectionMarks, heldPreview } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -109,6 +109,8 @@ export const EMOJI_LEGEND = [
   { swatch: c.FACTION_ACTED[0], belt: true, label: 'Fence: a darker belt with rounded corners round the hexes a tower, mothership or rebel base defends, as high as the strongest defence in it. It is the shield of everything inside; other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its coins, and the turn's change" },
+  { emoji: '✦4', label: "After a necromancers' mothership's coins: its mana; at 6 it summons a dread knight (✦✦: its knight is out)" },
+  { emoji: '🪙10', label: 'Coins lying loose: the first unit to stand on the hex picks them up' },
   { emoji: UNIT[UnitType.BASE], sprite: UNIT_SPRITE[UnitType.BASE], label: 'Mothership' },
   { emoji: UNIT[UnitType.VILLAGER], sprite: UNIT_SPRITE[UnitType.VILLAGER], label: 'Villager' },
   { emoji: UNIT[UnitType.PIKEMAN], sprite: UNIT_SPRITE[UnitType.PIKEMAN], label: 'Pikeman' },
@@ -162,12 +164,15 @@ export function emojiHexes(s, faction = null) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
     const terrain = world.get(id, 'TileTerrain').terrain;
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [], feature: featureAt(world, h) });
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [], feature: featureAt(world, h), loot: lootAt(world, h) });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
+    // A necromancers' lair shows its mana after its coins: ✦ and the count, or ✦✦ when its knight is out.
+    const mana = world.get(u.entity, 'Mana')?.count;
+    const manaMark = mana === undefined ? '' : mana > MANA_TO_SUMMON ? ' ✦✦' : ` ✦${mana}`;
     const label = world.has(u.entity, 'Base')
-      ? baseLabel(world, u.entity)
+      ? (mana === undefined ? baseLabel(world, u.entity) : String(u.coins)) + manaMark
       : world.has(u.entity, 'RebelBase') || world.has(u.entity, 'HauntedBase') || (u.side === NATURE && u.coins > 0)
         ? String(u.coins)
         : null;

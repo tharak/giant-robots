@@ -22,11 +22,15 @@ export function openWorld(tiles, seed) {
   world.setResource('Turn', { side: 0, round: 1 });
   world.setResource('EventLog', []);
   world.setResource('Relations', newRelations());
+  // The undead factions (Konkr's necromancers): their motherships gather mana (rules.js).
+  world.setResource('Undead', new Set());
   const index = new Map();
   for (const tile of tiles) {
     const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { terrain: tile.terrain }, Owner: { owner: null }, Fenced: { by: [] }, HexCoins: { coins: 0 } });
     // A nebula, a gold mine or a derelict on the tile (territory.featureAt).
-    if (tile.feature) world.insert(e, 'Feature', { kind: tile.feature.kind, coins: tile.feature.coins ?? 0 });
+    if (tile.feature) world.insert(e, 'Feature', { kind: tile.feature.kind, coins: tile.feature.coins ?? 0, captured: false });
+    // Coins lying loose on it (territory.lootAt).
+    if (tile.loot > 0) world.insert(e, 'Loot', { coins: tile.loot });
     index.set(key(tile.hex), e);
   }
   world.setResource('TileIndex', index);

@@ -18,7 +18,7 @@
 
 import { compareHex, distance, key, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
-import { snapshot, checkMove, checkBuy } from './rules.js';
+import { snapshot, checkMove, checkBuy, isUndead } from './rules.js';
 import { CommandError } from './errors.js';
 import { TIERS, UnitType, priceOf, upkeepOf } from './tier.js';
 import * as territory from './territory.js';
@@ -75,6 +75,11 @@ function context(world, side, personality) {
   const tiles = [...world.resource('TileIndex').values()].map((t) => world.get(t, 'HexPos').hex);
   const ownerOf = new Map(tiles.map((h) => [key(h), territory.ownerAt(world, h)]));
   const landOf = new Map(tiles.map((h) => [key(h), territory.isLand(world, h)]));
+  // What lies on each hex (a nebula, mine or derelict), what it makes, and the coins loose on it.
+  const feature = new Map(tiles.map((h) => [key(h), territory.featureAt(world, h)]));
+  const income = new Map(tiles.map((h) => [key(h), territory.tileIncome(world, h)]));
+  const loot = new Map(tiles.map((h) => [key(h), territory.lootAt(world, h)]));
+  const undead = isUndead(world, side);
 
   // Protection of every hex, as protectionAt works it out: the owner's units and every pest defend.
   const protection = new Map();
@@ -83,6 +88,8 @@ function context(world, side, personality) {
       const k = key(n);
       const owner = ownerOf.get(k);
       if (owner === undefined) continue;
+      // A nebula is outside every fence: motherships, towers and rebel bases don't protect it.
+      if (u.fenced && feature.get(k) === 'nebula') continue;
       if (u.side >= FACTIONS || (owner !== null && owner === u.side)) protection.set(k, Math.max(protection.get(k) ?? 0, u.defense));
     }
   }
@@ -126,7 +133,7 @@ function context(world, side, personality) {
     const upkeep = units.filter((u) => u.side === side && inside.has(key(u.hex))).reduce((s, u) => s + u.upkeep, 0);
     purse.set(p, { coins: treasury.treasuryOf(world, p), upkeep, inside });
   }
-  const ctx = { world, side, personality, units, unitAt, ownerOf, landOf, protection, provinces, provinceOfKey, threat, tiles, hexes, borders: new Map(), rivalProvinceOf, purse, cuts: new Map() };
+  const ctx = { world, side, personality, units, unitAt, ownerOf, landOf, feature, income, loot, undead, protection, provinces, provinceOfKey, threat, tiles, hexes, borders: new Map(), rivalProvinceOf, purse, cuts: new Map() };
   for (const p of provinces) purse.get(p).collected = covered(ctx, purse.get(p).inside, new Map(), null);
   return ctx;
 }
@@ -134,7 +141,7 @@ function context(world, side, personality) {
 /** What losing the hex `h` of ours would cost: the hex, the unit on it, a base and its coins. */
 function worth(ctx, h) {
   const u = ctx.unitAt.get(key(h));
-  let w = 1;
+  let w = hexWorth(ctx, key(h));
   if (u && u.side === ctx.side) {
     w += priceOf(u.tier) / 10;
     if (u.tier === UnitType.BASE) w += 12 + u.coins * 0.5;
@@ -168,7 +175,7 @@ function exposure(ctx, keys, placed, gained, near = null) {
 
 /** worth(), with the units moved as `placed` says. */
 function worthAfter(ctx, h, placed) {
-  let w = 1;
+  let w = hexWorth(ctx, key(h));
   for (const u of ctx.units) {
     if (u.side !== ctx.side) continue;
     const at = placed.has(u.entity) ? placed.get(u.entity)?.hex : u.hex;
@@ -179,6 +186,11 @@ function worthAfter(ctx, h, placed) {
   const fresh = placed.get('new');
   if (fresh && sameHex(fresh.hex, h)) w += fresh.price / 10;
   return w;
+}
+
+/** What a hex of ours is worth on its own: a gold mine more, for its 8 coins a turn. */
+function hexWorth(ctx, k) {
+  return ctx.income.get(k) === territory.MINE_INCOME ? 4 : 1;
 }
 
 /** The hex of the key `k`, kept so each is split only once. */
@@ -199,7 +211,7 @@ function around(hexes, range = 1) {
   return keys;
 }
 
-/** How many of our hexes in `keys` a unit collects, with our units placed as `placed` says. */
+/** The coins our hexes in `keys` make that a unit collects, with our units placed as `placed` says. */
 function covered(ctx, keys, placed, gained, near = null) {
   const mine = (near ?? ctx.units).filter((u) => u.side === ctx.side && !placed.has(u.entity));
   const collectors = [...mine.map((u) => ({ hex: u.hex, range: u.defenseRange })), ...[...placed.values()].filter(Boolean)];
@@ -210,7 +222,7 @@ function covered(ctx, keys, placed, gained, near = null) {
     const other = ctx.unitAt.get(k);
     if (other && other.side !== ctx.side) continue;
     const h = hexOfKey(ctx, k);
-    if (collectors.some((c) => distance(c.hex, h) <= c.range)) n++;
+    if (collectors.some((c) => distance(c.hex, h) <= c.range)) n += ctx.income.get(k) ?? 1;
   }
   return n;
 }
@@ -230,6 +242,8 @@ function effect(ctx, placed, touched, gained) {
 /** Whether the province `p` can still pay its upkeep next turn after spending `spend` and adding `upkeep`. */
 function affordable(ctx, p, spend, upkeep, income = 0) {
   const purse = ctx.purse.get(p);
+  // The undead (necromancers) pay no upkeep.
+  if (ctx.undead) return purse.coins >= spend;
   const coins = purse.coins - spend;
   const net = purse.collected + income - purse.upkeep - upkeep;
   if (coins < 0) return false;
@@ -245,11 +259,12 @@ function takeGain(ctx, h, from) {
   const owner = ctx.ownerOf.get(k);
   const { ambitious } = ctx.personality;
   let gain = owner === null ? 1 + ambitious * 0.5 : 1.6 + ambitious * 0.5;
+  gain += featureGain(ctx, k);
   const u = ctx.unitAt.get(k);
   if (u) {
     if (u.tier === UnitType.BASE) gain += 25 + u.coins * 0.4;
     else if (u.tier === UnitType.REBEL_BASE) gain += 4 + u.coins * 0.4;
-    else if (u.side >= FACTIONS) gain += 2;
+    else if (u.side >= FACTIONS) gain += 2 + u.coins * 0.4;
     else gain += priceOf(u.tier) / 8 + u.coins * 0.3;
   }
   if (owner !== null && owner !== ctx.side) gain += cutGain(ctx, h, owner);
@@ -260,6 +275,24 @@ function takeGain(ctx, h, from) {
     return p && p !== fromProvince;
   })) gain += 3;
   return gain;
+}
+
+/**
+ * What the hex `k` itself adds to taking it: a gold mine its coins, a derelict the mothership it
+ * becomes, loose coins themselves; a nebula makes nothing.
+ */
+function featureGain(ctx, k) {
+  let gain = (ctx.loot.get(k) ?? 0) * 0.4;
+  const f = ctx.feature.get(k);
+  if (f === 'mine') gain += 3.5;
+  else if (f === 'nebula') gain -= 0.5;
+  else if (f === 'derelict') gain += 10 + (territory.featureCoins(ctx.world, hexOfKey(ctx, k)) ?? 0) * 0.4;
+  return gain;
+}
+
+/** Whether `h` holds a derelict we captured: it is restored as our mothership once nothing stands on it. */
+function ourDerelict(ctx, h) {
+  return ctx.feature.get(key(h)) === 'derelict' && ctx.ownerOf.get(key(h)) === ctx.side && territory.isCaptured(ctx.world, h);
 }
 
 /** What taking `h` from `owner` cuts off: the rival's units left in a part with no base. */
@@ -355,14 +388,17 @@ function moveCandidates(ctx) {
     for (const h of p.tiles) {
       if (sameHex(h, u.hex) || !territory.canEnter(ctx.world, h, u.canMove)) continue;
       const other = ctx.unitAt.get(key(h));
-      if (!other && u.moved) continue;
-      let gain = 0;
+      // Leaving a derelict we captured lets it be restored; standing on one keeps it a wreck.
+      const leaving = ourDerelict(ctx, u.hex) ? 8 : 0;
+      const looting = (ctx.loot.get(key(h)) ?? 0) * 0.4;
+      if (!other && u.moved && !leaving && !looting) continue;
+      let gain = leaving + looting - (ourDerelict(ctx, h) ? 8 : 0);
       let defense = u.defense;
       let upkeepAdded = 0;
       if (other) {
         if (other.side >= FACTIONS) {
           if (u.attack <= other.defense) continue;
-          gain = 2.5 + other.coins * 0.3;
+          gain += 2.5 + other.coins * 0.4;
         } else if (other.side === ctx.side && other.tier === u.tier && u.mergeInto !== UnitType.NONE && other.mergeInto === u.mergeInto) {
           const into = TIERS[u.mergeInto];
           upkeepAdded = upkeepOf(u.mergeInto) - u.upkeep - other.upkeep;
@@ -370,7 +406,7 @@ function moveCandidates(ctx) {
           defense = into.defense;
           // A merge is worth the conquests its stronger attack opens up.
           const opened = border(ctx, p).filter((b) => canTake(ctx, b, into.attack, into.attackType) && !canTake(ctx, b, u.attack, u.attackType));
-          gain = Math.min(4, opened.length) * 0.6 - upkeepAdded * 0.15 * (0.5 + ctx.personality.thrifty);
+          gain += Math.min(4, opened.length) * 0.6 - upkeepAdded * 0.15 * (0.5 + ctx.personality.thrifty);
         } else continue;
       }
       const placed = new Map([[u.entity, { hex: h, defense, range: u.defenseRange }]]);

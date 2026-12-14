@@ -27,8 +27,11 @@
 //            bunnies, spawners and refuges, with the coins on them;
 //   `features` ([row, column, kind, coins]): what lies on a hex (territory.featureAt): a swamp is a
 //            nebula, a gold mine a mine, town ruins and a town of no one a derelict (with its coins).
-// Only Konkr's mana (a necromancer's count) and coins on bare ground or a mine are dropped, and the
-// import says how many.
+//   `loot` ([row, column, count]): coins on bare ground or a mine, for the first unit there;
+//   `mana` ([row, column, count]): a necromancer's mana, kept by its mothership nearest it;
+//   `undead` ([home, ...]): the homes of Konkr's undead factions (necromancers, sim isUndead).
+// Nothing is dropped but the hexes of factions past the ones this game has; the import says how
+// many.
 
 import { islandGame } from '../sim/scenario.js';
 import { snapshot } from '../sim/rules.js';
@@ -125,6 +128,8 @@ export function islandToKonkr(island) {
     pawn(kind === 'derelict' && coins > 0 ? 'town' : PAWN_OF_FEATURE[kind], h);
     if (coins > 0) pawn('coins', h, { count: coins });
   }
+  // Coins lying loose.
+  for (const id of world.query('HexPos', 'Loot')) pawn('coins', world.get(id, 'HexPos').hex, { count: world.get(id, 'Loot').coins });
 
   // The units and bases this game starts with, and the coins each holds.
   for (const u of snapshot(world)) {
@@ -132,13 +137,17 @@ export function islandToKonkr(island) {
     if (!type) continue;
     pawn(type, u.hex);
     if (u.coins > 0) pawn('coins', u.hex, { count: u.coins });
+    // A necromancer's lair keeps its mana (up to 6: one more means its dread knight is out).
+    const mana = Math.min(6, world.get(u.entity, 'Mana')?.count ?? 0);
+    if (mana > 0) pawn('mana', u.hex, { count: mana });
   }
 
   const factions = [{ id: 0, name: 'nature', themeIndex: 0, controller: 'none', regions: factionRegions[0] }];
   // Factions up to the last one with land: a map with three homes has three players.
   const last = Math.max(1, ...factionRegions.map((r, f) => (r.length ? f : 0)));
   for (let f = 1; f <= last; f++) {
-    factions.push({ id: f, name: `Player ${f}`, themeIndex: f - 1, controller: f === 1 ? 'local-user' : 'ai', regions: factionRegions[f] });
+    const undead = world.resource('Undead').has(f - 1);
+    factions.push({ id: f, name: undead ? 'The Necromancers' : `Player ${f}`, themeIndex: f - 1, controller: f === 1 ? 'local-user' : 'ai', ...(undead ? { persona: 'lich' } : {}), regions: factionRegions[f] });
   }
 
   return {
@@ -241,6 +250,8 @@ export function konkrToIsland(state) {
   const coins = [];
   const things = [];
   const features = [];
+  const loot = [];
+  const mana = [];
   const at = (p) => [Math.floor(p.hex / 100), p.hex % 100];
   const inHome = (p) => homeOf.has(factionOf.get(regionOfHex.get(p.hex)) ?? 0);
   // What stands on each hex, for the coins: a town's go to its base, a camp's to its rebel base.
@@ -265,10 +276,13 @@ export function konkrToIsland(state) {
     else if (UNIT_PAWNS.has(p.type) && inHome(p)) units.push([...at(p), p.type]);
     else if (THING_PAWNS.has(p.type)) things.push([...at(p), p.type, keep(p)]);
     else if (FEATURE_OF_PAWN[p.type]) features.push([...at(p), FEATURE_OF_PAWN[p.type], 0]);
-    else if (p.type !== 'coins') dropped.set(p.type, (dropped.get(p.type) ?? 0) + 1);
+    else if (p.type === 'mana' && (p.count ?? 0) > 0) mana.push([...at(p), p.count]);
+    else if (p.type !== 'coins' && p.type !== 'mana') dropped.set(p.type, (dropped.get(p.type) ?? 0) + 1);
   }
-  // Coins nothing here holds (on a mine, or on bare ground).
-  for (const [hex, n] of coinsOn) if (!held.has(hex)) dropped.set(`coins (${n})`, (dropped.get(`coins (${n})`) ?? 0) + 1);
+  // Coins nothing here holds (on a mine, or on bare ground) lie loose, for the first unit there.
+  for (const [hex, n] of coinsOn) if (!held.has(hex)) loot.push([Math.floor(hex / 100), hex % 100, n]);
+  // The homes of Konkr's undead factions (the lich persona): necromancers, with mana, not coins.
+  const undead = state.factions.filter((f) => f.persona === 'lich' && homeOf.has(f.id)).map((f) => homeOf.get(f.id));
   if (dropped.size) {
     notes.push(`left out: ${[...dropped].map(([t, n]) => `${n} ${t}`).join(', ')}`);
   }
@@ -287,10 +301,15 @@ export function konkrToIsland(state) {
   coins.sort(byHex);
   things.sort(byHex);
   features.sort(byHex);
+  loot.sort(byHex);
+  mana.sort(byHex);
   // A map with towns starts as Konkr has it: its units and coins, even none.
   const start = bases.length ? { bases, units, coins } : {};
   if (things.length) start.things = things;
   if (features.length) start.features = features;
+  if (loot.length) start.loot = loot;
+  if (mana.length) start.mana = mana;
+  if (undead.length) start.undead = undead.sort((a, b) => a - b);
   return { name: state.map?.name || 'Konkr island', blurb: state.map?.description ?? '', rows, ...start, notes };
 }
 
