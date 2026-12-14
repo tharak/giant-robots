@@ -37,7 +37,7 @@ const tileOf = (w, p) => territory.tileEntity(w, H(p));
 function own(w, p, owner) {
   territory.setOwner(w, H(p), owner);
 }
-function water(w, p, terrain = TERRAIN.WATER) {
+function water(w, p, terrain = TERRAIN.BELOW_LAND) {
   w.get(tileOf(w, p), 'TileTerrain').terrain = terrain;
 }
 function base(w, p, owner, coins) {
@@ -1177,8 +1177,8 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
-      water(w, [3, 3], TERRAIN.WATER);
-      water(w, [3, 2], TERRAIN.MOUNTAIN);
+      water(w, [3, 3], TERRAIN.BELOW_LAND);
+      water(w, [3, 2], TERRAIN.ABOVE_LAND);
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {

@@ -80,11 +80,11 @@ export function islandToKonkr(island) {
   for (const id of world.query('HexPos', 'TileTerrain', 'Owner')) {
     const h = world.get(id, 'HexPos').hex;
     const terrain = world.get(id, 'TileTerrain').terrain;
-    if (terrain === TERRAIN.WATER) continue;
+    if (terrain === TERRAIN.BELOW_LAND) continue;
     const owner = world.get(id, 'Owner').owner;
     const faction = terrain === TERRAIN.LAND && owner !== null && owner < FACTIONS ? owner + 1 : 0;
     land.push({ h, faction });
-    if (terrain === TERRAIN.MOUNTAIN) pawn('forest', h);
+    if (terrain === TERRAIN.ABOVE_LAND) pawn('forest', h);
   }
 
   // A faction's land is a region for each connected patch of it; nature's is one region, as in Konkr.

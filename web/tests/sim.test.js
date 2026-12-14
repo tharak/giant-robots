@@ -221,7 +221,7 @@ test('rival games finish', () => {
 test('water is never taken', () => {
   const world = emptyWorld();
   const map = generate(3, 24, 16);
-  const water = map.tiles.find((t) => t.terrain === TERRAIN.WATER);
+  const water = map.tiles.find((t) => t.terrain === TERRAIN.BELOW_LAND);
   const [home, away] = landPair(world);
   baseBeside(world, home, away, 0);
   const u = unit(world, 0, home, 'hero');

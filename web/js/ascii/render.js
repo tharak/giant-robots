@@ -2,17 +2,16 @@
 // views page. The module works out nothing: it takes the hex map from view.js and draws it at the
 // hex width it is given. Hooks, if given, are called with the hex under the pointer.
 //
-// The map is isometric: the board is tilted (squashed to TILT of its height), land tiles are raised
-// slabs with a darker side, water lies a little lower, and what stands on a tile (a unit, a base,
-// a mountain) is a piece drawn upright on the tile's middle, back rows first, so a piece in front
-// overlaps the ones behind. A piece's image can be a 3D render: it is only anchored by its foot.
+// The map is isometric: the board is tilted (squashed to TILT of its height), and what stands on a
+// tile (a unit, a base) is a piece drawn upright on the tile's middle, back rows first, so a piece in
+// front overlaps the ones behind. A piece's image can be a 3D render: it is only anchored by its
+// foot. Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
 
 import { STAT, EMOJI_LEGEND, isPaintedShip } from './view.js';
 import { spriteElement, spriteUrl } from './sprites.js';
-import { FACTION_COLOURS, REACH, FENCE, MOUNTAIN_LINE, GRID, HIGHLIGHT, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, BELOW_LINE, GRID, HIGHLIGHT, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 
-/** The colour of each terrain that has one; land keeps the plain hex colour. */
 
 /** How tall the tilted board is drawn, as a share of its flat height. */
 export const TILT = 0.6;
@@ -26,109 +25,10 @@ const FRAME_3D = 1.4;
 /** Room above the top row for its pieces to stand in, as a share of the hex width. */
 const HEADROOM = 0.7;
 
-
 /** Whether a unit (or a base, or the held unit) stands on the cell. */
 const hasUnit = (c) => Boolean(c.sprite) || c.attack > 0 || c.label !== null;
 
-/** A number from the hex `h` alone, the same at every draw, to pick a terrain piece. */
-function hexHash(h) {
-  let x = Math.imul(h.q, 73856093) ^ Math.imul(h.r, 19349663);
-  x = Math.imul(x ^ (x >>> 13), 1274126177);
-  return (x ^ (x >>> 16)) >>> 0;
-}
 
-/** The six steps to a hex's neighbours, in axial (q, r). */
-const AXIAL_STEPS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
-const axialKey = (q, r) => `${q},${r}`;
-/** Hex steps between two axial hexes. */
-const hexSteps = (dq, dr) => (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
-
-/**
- * The 3D pieces of the scenery, as a Map from an anchor hex's key to { sprite, scale }. A stretch
- * of water or of mountains is scenery as a whole: from its deepest hex outwards (the one furthest
- * from any other ground), each piece takes as big a patch as fits, a lone hex (radius 0), 3 hexes
- * across (1) or 5 (2), and the next goes on the deepest hex left. So open space holds a few large
- * pieces and a narrow strait small ones. By size:
- *   water      a comet (one of two), a big comet, a giant comet; pieces keep a hex of space
- *              between them
- *   mountains  an asteroid (or, one in six, a small wreck), a big asteroid, a huge asteroid or a
- *              broken mothership; every mountain hex is part of a piece
- * The pieces follow from the terrain alone, so they stay put as the game goes on.
- */
-function sceneryPieces(cells) {
-  const kindOf = (c) => (c.terrain === TERRAIN.WATER ? 'water' : c.terrain === TERRAIN.MOUNTAIN ? 'mountain' : null);
-  const at = new Map();
-  for (const c of cells) if (c.h) at.set(axialKey(c.h.q, c.h.r), c);
-  // Depth: 1 on a hex beside other ground, one more each hex further in. A hex off the map is
-  // not other ground: a region running off the edge goes on.
-  const depth = new Map();
-  let frontier = [];
-  for (const c of cells) {
-    const kind = c.h && kindOf(c);
-    if (!kind) continue;
-    const edge = AXIAL_STEPS.some(([dq, dr]) => {
-      const n = at.get(axialKey(c.h.q + dq, c.h.r + dr));
-      return n && kindOf(n) !== kind;
-    });
-    if (edge) {
-      depth.set(c, 1);
-      frontier.push(c);
-    }
-  }
-  for (let d = 2; frontier.length; d++) {
-    const next = [];
-    for (const c of frontier) {
-      for (const [dq, dr] of AXIAL_STEPS) {
-        const n = at.get(axialKey(c.h.q + dq, c.h.r + dr));
-        if (n && kindOf(n) === kindOf(c) && !depth.has(n)) {
-          depth.set(n, d);
-          next.push(n);
-        }
-      }
-    }
-    frontier = next;
-  }
-  const order = cells
-    .filter((c) => c.h && kindOf(c))
-    .sort((a, b) => (depth.get(b) ?? 9) - (depth.get(a) ?? 9) || hexHash(a.h) - hexHash(b.h));
-  const covered = new Set();
-  const free = (c, r) => {
-    for (let dq = -r; dq <= r; dq++) {
-      for (let dr = -r; dr <= r; dr++) {
-        if (hexSteps(dq, dr) > r) continue;
-        const n = at.get(axialKey(c.h.q + dq, c.h.r + dr));
-        if (n && (covered.has(n) || kindOf(n) !== kindOf(c))) return false;
-      }
-    }
-    return true;
-  };
-  const cover = (c, r) => {
-    for (let dq = -r; dq <= r; dq++) {
-      for (let dr = -r; dr <= r; dr++) {
-        if (hexSteps(dq, dr) > r) continue;
-        const n = at.get(axialKey(c.h.q + dq, c.h.r + dr));
-        if (n) covered.add(n);
-      }
-    }
-  };
-  const pieces = new Map();
-  for (const c of order) {
-    if (covered.has(c) || hasUnit(c)) continue;
-    let r = Math.min(2, (depth.get(c) ?? 3) - 1);
-    while (r > 0 && !free(c, r)) r--;
-    const n = hexHash(c.h);
-    const water = kindOf(c) === 'water';
-    let piece;
-    if (water) piece = [{ sprite: `comet-${1 + (n % 2)}`, scale: 1 }, { sprite: 'comet-big', scale: 2.6 }, { sprite: 'comet-giant', scale: 4 }][r];
-    else if (r === 2) piece = { sprite: n % 2 ? 'mothership' : 'asteroid-huge', scale: 4 };
-    else if (r === 1) piece = { sprite: 'asteroid-big', scale: 2.6 };
-    else piece = { sprite: n % 6 === 0 ? `wreck-${1 + ((n >>> 3) % 2)}` : `asteroid-${1 + ((n >>> 3) % 3)}`, scale: 1 };
-    pieces.set(axialKey(c.h.q, c.h.r), { sprite: `3d/terrain2d/${piece.sprite}`, scale: piece.scale });
-    // Water keeps a hex of open space round each piece.
-    cover(c, water ? r + 1 : r);
-  }
-  return pieces;
-}
 
 /**
  * The region a hex is drawn as part of, or null for a hex drawn alone (neutral land): its owner's
@@ -137,7 +37,7 @@ function sceneryPieces(cells) {
  */
 function regionOf(c) {
   if (c.owner !== null && c.owner !== undefined) return `owner ${c.owner}`;
-  if (c.terrain === TERRAIN.WATER || c.terrain === TERRAIN.MOUNTAIN) return `terrain ${c.terrain}`;
+  if (c.terrain === TERRAIN.BELOW_LAND || c.terrain === TERRAIN.ABOVE_LAND) return `terrain ${c.terrain}`;
   return null;
 }
 
@@ -167,9 +67,6 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
   const radar = radarElement(W);
-  const scenery = sceneryPieces([...map.cells]);
-  const floor = document.createElement('div');
-  floor.className = 'hexmap-marks hexmap-floor';
   // The stacks lie on the tiles: over the lines and the radar, under the pieces.
   const stats = document.createElement('div');
   stats.className = 'hexmap-marks hexmap-stats';
@@ -200,17 +97,6 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     ground.append(hex);
     // A redraw keeps the radar on the hex the pointer is over.
     if (radarHex && c.h && c.h.q === radarHex.q && c.h.r === radarHex.r) showRadar(radar, c, x, y, geo);
-    // The scenery lies flat on the hexes, as seen from above, squashed to the board's tilt.
-    const patch = c.h ? scenery.get(axialKey(c.h.q, c.h.r)) : null;
-    if (patch) {
-      const width = W * FRAME_3D * patch.scale;
-      const img = spriteElement(patch.sprite, 1, { width });
-      img.classList.add('floor-art');
-      img.style.height = `${width * TILT}px`;
-      img.style.left = `${x + W / 2}px`;
-      img.style.top = `${y + Ht / 2}px`;
-      floor.append(img);
-    }
     const piece = pieceElement(c, W);
     if (piece) {
       // It stands with its foot a little below the tile's middle.
@@ -230,7 +116,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       marks.append(m);
     }
   }
-  inner.append(ground, floor, neonLines(cells, geo), fenceLines(cells, geo), radar, stats, pieces, marks);
+  inner.append(ground, closedGround(cells, geo), neonLines(cells, geo), fenceLines(cells, geo), radar, stats, pieces, marks);
   inner.addEventListener('mouseleave', () => {
     radarHex = null;
     radar.hidden = true;
@@ -315,11 +201,11 @@ const EDGES = [
 /** The key of a cell's place, in rows and half-hex columns, as EDGES steps through them. */
 const half = (c) => c.col * 2 + (c.odd ? 1 : 0);
 
-/** The neon line of a cell's region (regionOf), or null for none: water is open space. */
+/** The neon line of a cell's region (regionOf): its owner's colour, or its ground's. */
 function lineColour(c) {
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) return FACTION_COLOURS[c.owner];
-  if (c.terrain === TERRAIN.MOUNTAIN) return MOUNTAIN_LINE;
-  if (c.terrain === TERRAIN.WATER) return null;
+  if (c.terrain === TERRAIN.ABOVE_LAND) return MOUNTAIN_LINE;
+  if (c.terrain === TERRAIN.BELOW_LAND) return BELOW_LINE;
   return GRID;
 }
 
@@ -346,8 +232,11 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
     const region = regionOf(c);
     if (colour !== null) {
       for (const e of EDGES) {
-        // Inside a region, the edges between its own hexes are left out.
-        if (region !== null && regionAt.get(`${c.row + e.row},${half(c) + e.half}`) === region) continue;
+        // Inside a region, the edges between its own hexes are left out, and the void below land
+        // has no line where the map ends: it only edges the ground it meets.
+        const across = regionAt.get(`${c.row + e.row},${half(c) + e.half}`);
+        if (region !== null && across === region) continue;
+        if (c.terrain === TERRAIN.BELOW_LAND && across === undefined) continue;
         add(colour, edge(x, y, e, inset));
       }
     }
@@ -362,6 +251,51 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
     path.setAttribute('fill', 'none');
     // The glow of a neon tube.
     path.style.filter = `drop-shadow(0 0 ${colour === GRID ? 2 : 4}px ${css(colour)})`;
+    svg.append(path);
+  }
+  return svg;
+}
+
+/**
+ * Ground no unit can enter, as one SVG layer under the neon lines. It holds nothing; its shading
+ * alone says it is closed. Below land is a black void under a faint steel grid, darker than the
+ * stars round it; above land a slate wall with diagonal warning stripes. The patterns are in the
+ * board's own space, so each runs on across a stretch of hexes as one surface.
+ */
+let groundIds = 0;
+function closedGround(cells, { W, Ht, rowStep, top }) {
+  // Each map has its own patterns: a page can show several maps, at different sizes.
+  const id = `ground-${++groundIds}`;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'hexmap-fences');
+  const grid = Math.max(6, W * 0.12);
+  const stripe = Math.max(3, W * 0.07);
+  svg.innerHTML = `<defs>
+    <pattern id="${id}-below" patternUnits="userSpaceOnUse" width="${grid}" height="${grid}" patternTransform="rotate(30)">
+      <rect width="${grid}" height="${grid}" fill="#010104"/>
+      <path d="M0,0H${grid}M0,0V${grid}" stroke="${css(BELOW_LINE)}" stroke-opacity=".45" stroke-width="1"/>
+    </pattern>
+    <pattern id="${id}-above" patternUnits="userSpaceOnUse" width="${stripe * 2}" height="${stripe * 2}" patternTransform="rotate(-45)">
+      <rect width="${stripe * 2}" height="${stripe * 2}" fill="#23263b"/>
+      <rect width="${stripe}" height="${stripe * 2}" fill="#4b5172"/>
+    </pattern>
+  </defs>`;
+  for (const [terrain, fill] of [[TERRAIN.BELOW_LAND, `url(#${id}-below)`], [TERRAIN.ABOVE_LAND, `url(#${id}-above)`]]) {
+    let d = '';
+    for (const c of cells) {
+      if (c.terrain !== terrain) continue;
+      const x = c.col * W + (c.odd ? W / 2 : 0);
+      const y = top + c.row * rowStep;
+      d += `M${x + W / 2},${y}L${x + W},${y + Ht * 0.25}L${x + W},${y + Ht * 0.75}L${x + W / 2},${y + Ht}L${x},${y + Ht * 0.75}L${x},${y + Ht * 0.25}Z`;
+    }
+    if (!d) continue;
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('fill', fill);
+    // A hair of the same fill round each hex, so no seam shows between them.
+    path.setAttribute('stroke', fill);
+    path.setAttribute('stroke-width', '1');
     svg.append(path);
   }
   return svg;
@@ -387,37 +321,112 @@ function insetEdge(W, Ht) {
   };
 }
 
+/** How many rows of small hexagons an energy belt has. */
+const BELT_ROWS = 3;
+/** How bright each row of a belt is, from the border inwards. */
+const BELT_GLOW = [1, 0.65, 0.4];
+
+/** The colour of the energy belt of `side`: its faction's colour, or a pale grey for the rebels. */
+const beltColour = (side) => FACTION_COLOURS[side] ?? REBEL_BELT;
+
 /**
- * The fences as one SVG layer: for each fence a hex is in, a line along every edge whose neighbour
- * is not in that fence, so each fence is one outline around all its hexes. It runs dashed just
- * inside the province's neon rim, never on it, so the rim keeps the province's colour.
+ * The fences as one SVG layer: each fence is an energy belt in its side's colour, BELT_ROWS rows of
+ * small hexagons running just inside the neon rim along every edge whose neighbour is not in the
+ * same fence, so the belt goes round all the fence's hexes and the rim keeps the province's colour.
+ *
+ * The belt is laid out on the board as if seen from above, then squashed to the board's tilt. The
+ * small hexagons stand on a vertex across the edge, touching their neighbours in a row, the rows
+ * offset by half a hexagon as in a honeycomb. Each row is cut at the corners on the bisector: at a
+ * corner that turns into the fence (a hex corner, 120 degrees) a row ends short, at one that turns
+ * out of it (240 degrees, where two of the fence's hexes meet) it runs on, so the rows of two edges
+ * meet.
  */
 function fenceLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'hexmap-fences');
-  const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, c.fences ?? []]));
-  const edge = insetEdge(W, Ht);
-  const inset = rimInset(W) * 2.6;
-  let d = '';
+  svg.setAttribute('class', 'hexmap-fences hexmap-belts');
+  const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, (c.fences ?? []).map((f) => f.id)]));
+  const tilt = Ht / ((W * 2) / Math.sqrt(3));
+  const H = Ht / tilt;
+  const r = Math.max(2, W * 0.038); // a small hexagon's radius
+  const step = Math.sqrt(3) * r; // from one to the next in a row
+  const rowGap = 1.5 * r; // from one row to the next
+  const first = rimInset(W) * 2 + r; // the outer row's middle, in from the edge
+  const cut = Math.tan(Math.PI / 6); // how far a row ends short (or runs on) per px of depth
+  const small = r * 0.8; // drawn a little smaller, so the honeycomb shows its seams
+  // The path of each side's belt, row by row.
+  const paths = new Map();
+  const add = (side, k, d) => {
+    if (!paths.has(side)) paths.set(side, Array.from({ length: BELT_ROWS }, () => ''));
+    paths.get(side)[k] += d;
+  };
+  const inFence = (c, e, id) => (fencesAt.get(`${c.row + e.row},${half(c) + e.half}`) ?? []).includes(id);
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
-    const y = top + c.row * rowStep;
-    for (const f of c.fences ?? []) {
-      for (const e of EDGES) {
-        if ((fencesAt.get(`${c.row + e.row},${half(c) + e.half}`) ?? []).includes(f)) continue;
-        d += edge(x, y, e, inset);
-      }
+    const y = (top + c.row * rowStep) / tilt; // seen from above
+    for (const { id, side } of c.fences ?? []) {
+      EDGES.forEach((e, i) => {
+        if (inFence(c, e, id)) return;
+        const ax = x + e.from[0] * W;
+        const ay = y + e.from[1] * H;
+        const bx = x + e.to[0] * W;
+        const by = y + e.to[1] * H;
+        const L = Math.hypot(bx - ax, by - ay);
+        const ux = (bx - ax) / L;
+        const uy = (by - ay) / L;
+        // Inwards: towards the hex's middle.
+        let nx = -uy;
+        let ny = ux;
+        if ((x + W / 2 - ax) * nx + (y + H / 2 - ay) * ny < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        // A corner turns out of the fence where the hex across the next edge round it is in the fence.
+        const startOut = inFence(c, EDGES[(i + 5) % 6], id);
+        const endOut = inFence(c, EDGES[(i + 1) % 6], id);
+        for (let k = 0; k < BELT_ROWS; k++) {
+          const depth = first + k * rowGap;
+          const from = (startOut ? -1 : 1) * depth * cut + step * 0.3;
+          const to = L - (endOut ? -1 : 1) * depth * cut - step * 0.3;
+          // Every row is phased from the edge's middle, so the rows interlock.
+          const phase = L / 2 + (k % 2) * (step / 2);
+          for (let j = Math.ceil((from - phase) / step); phase + j * step <= to; j++) {
+            const t = phase + j * step;
+            const cx = ax + ux * t + nx * depth;
+            const cy = ay + uy * t + ny * depth;
+            let d = '';
+            for (let v = 0; v < 6; v++) {
+              // A vertex across the edge: along the inward normal, then round in 60 degree steps.
+              const angle = (v * Math.PI) / 3;
+              const px = cx + small * (Math.cos(angle) * nx - Math.sin(angle) * ux);
+              const py = cy + small * (Math.cos(angle) * ny - Math.sin(angle) * uy);
+              d += `${v ? 'L' : 'M'}${px.toFixed(1)},${(py * tilt).toFixed(1)}`;
+            }
+            add(side, k, `${d}Z`);
+          }
+        }
+      });
     }
   }
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', d);
-  path.setAttribute('stroke', css(FENCE));
-  path.setAttribute('stroke-width', String(Math.max(1.5, W * 0.022)));
-  path.setAttribute('stroke-dasharray', `${Math.max(3, W * 0.05)} ${Math.max(3, W * 0.04)}`);
-  path.setAttribute('stroke-linecap', 'round');
-  path.setAttribute('fill', 'none');
-  svg.append(path);
+  for (const [side, rows] of paths) {
+    const colour = css(beltColour(side));
+    const g = document.createElementNS(ns, 'g');
+    // The glow of the field.
+    g.style.filter = `drop-shadow(0 0 ${Math.max(2, W * 0.03)}px ${colour})`;
+    rows.forEach((d, k) => {
+      if (!d) return;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', colour);
+      path.setAttribute('fill-opacity', String(0.28 * BELT_GLOW[k]));
+      path.setAttribute('stroke', colour);
+      path.setAttribute('stroke-opacity', String(BELT_GLOW[k]));
+      path.setAttribute('stroke-width', String(Math.max(0.8, W * 0.008)));
+      path.setAttribute('stroke-linejoin', 'round');
+      g.append(path);
+    });
+    svg.append(g);
+  }
   return svg;
 }
 
@@ -429,7 +438,9 @@ function fenceLines(cells, { W, Ht, rowStep, top }) {
 export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   const H = Ht;
   const hex = document.createElement('div');
-  hex.className = `hex${c.mark ? ` ${c.mark}` : ''}`;
+  // Below and above land are closed ground, shaded by closedGround: a void, a wall.
+  const closed = c.terrain === TERRAIN.BELOW_LAND ? ' below' : c.terrain === TERRAIN.ABOVE_LAND ? ' above' : '';
+  hex.className = `hex${closed}${c.mark ? ` ${c.mark}` : ''}`;
   hex.style.left = '0px';
   hex.style.top = '0px';
   hex.style.width = `${W}px`;
@@ -437,13 +448,12 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   const face = document.createElement('span');
   face.className = 'face';
   face.style.fontSize = `${W * 0.34}px`;
-  // The hex is open, its outline drawn by neonLines. A held hex or a mountain is tinted the very
-  // colour of its outline (lineColour), edge to edge, so a province is one patch of its colour
-  // inside a rim of the same colour, with no seams between its hexes; a rebel on a hex shows by
-  // its grey ship, not by the hex. A unit that has acted is dimmed. The reach mark is a hex
-  // outline at 80% of each hex the player's units can take.
-  const tint = lineColour(c);
-  if (tint !== null && tint !== GRID) hex.style.background = `${css(tint)}${tint === MOUNTAIN_LINE ? '1c' : '38'}`;
+  // The hex is open, its outline drawn by neonLines. A held hex is tinted the very colour of its
+  // outline (lineColour), edge to edge, so a province is one patch of its colour inside a rim of
+  // the same colour, with no seams between its hexes; a rebel on a hex shows by its grey ship, not
+  // by the hex. A unit that has acted is dimmed. The reach mark is a hex outline at 80% of each
+  // hex the player's units can take.
+  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
   if (c.mark === 'reach') {
     const NS = 'http://www.w3.org/2000/svg';
     const mark = document.createElementNS(NS, 'svg');
@@ -551,16 +561,19 @@ export function statIcons(c, { W, Ht }) {
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, sprite, swatch, open, label } of EMOJI_LEGEND) {
+  for (const { emoji, sprite, swatch, open, ground, belt, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
     mark.className = 'legend-emoji';
     if (swatch !== undefined) {
-      // A small hex as the board draws it: a neon outline round a faint tint (water: just the dark).
+      // A small hex as the board draws it: a neon outline round a faint tint.
       mark.classList.add('legend-swatch');
       mark.style.setProperty('--swatch', css(swatch));
       if (open) mark.classList.add('open');
+      // Ground no unit can enter shows its own shading, as on the board.
+      if (ground) mark.classList.add(ground);
+      if (belt) mark.classList.add('belt');
     } else {
       const plain = () => document.createTextNode(emoji);
       // A 3D render shows as its icon, cropped to the unit.

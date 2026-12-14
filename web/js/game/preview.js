@@ -14,8 +14,8 @@ const EXTRA = { rebel: c.REBEL, rebelBase: c.REBEL_ACTED, zombie: 0x5a8a3c, ladd
  */
 function lineColour(t) {
   if (t.region >= 1 && t.region <= c.FACTION_COLOURS.length) return c.FACTION_COLOURS[t.region - 1];
-  if (t.terrain === TERRAIN.WATER) return null;
-  return t.terrain === TERRAIN.MOUNTAIN ? c.MOUNTAIN_LINE : c.GRID;
+  if (t.terrain === TERRAIN.BELOW_LAND) return null;
+  return t.terrain === TERRAIN.ABOVE_LAND ? c.MOUNTAIN_LINE : c.GRID;
 }
 
 /** `colour` as CSS with alpha `a` (0 to 1). */

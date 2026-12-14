@@ -6,6 +6,9 @@
   background: transparent;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
+.legend-emoji.legend-swatch.below::after { background: repeating-linear-gradient(60deg, rgba(58, 68, 112, .6) 0 1px, transparent 1px 4px), #000; }
+.legend-emoji.legend-swatch.belt::after { background: radial-gradient(circle, color-mix(in srgb, var(--swatch) 40%, #05040f) 1.5px, transparent 2px) 0 0 / 4px 4px, #05040f; }
+.legend-emoji.legend-swatch.above::after { background: repeating-linear-gradient(-45deg, #4b5172 0 2px, #23263b 2px 4px); }
 .hex > .face {
   position: absolute;
   inset: 3px;
@@ -131,7 +134,6 @@
 @keyframes radar-blip { 0%, 100% { opacity: .15; } 8% { opacity: 1; } 60% { opacity: .35; } }
 
 /* The scenery, flat on the hexes (render.js sceneryPieces): seen from above, squashed to the tilt. */
-.hexmap-floor > .floor-art { position: absolute; transform: translate(-50%, -50%); image-rendering: auto; }
 /* A faction's ship: its colour multiplied into the hull through the ship's paint mask. */
 .piece-3d { isolation: isolate; }
 .piece-3d > .ship-paint {

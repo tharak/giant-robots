@@ -7,7 +7,7 @@ import { COLS, ROWS } from '../sim/constants.js';
 import { TERRAIN } from './mapgen.js';
 
 /** The terrain each painted obstacle is. */
-const TERRAIN_OF = { water: TERRAIN.WATER, mountain: TERRAIN.MOUNTAIN };
+const TERRAIN_OF = { below: TERRAIN.BELOW_LAND, above: TERRAIN.ABOVE_LAND };
 
 /** Region numbers. Region 0 is neutral ground; regions 1 to 3 are the faction home regions (a drawn island may have up to 6: see ISLAND_HOMES). */
 export const NEUTRAL = 0;
@@ -22,8 +22,8 @@ const PAINT = [
   [16, 1, 22, 6, 2],
   [8, 10, 15, 14, 3],
   // Obstacles in the neutral middle.
-  [9, 2, 13, 4, 'water'],
-  [17, 8, 18, 9, 'mountain'],
+  [9, 2, 13, 4, 'below'],
+  [17, 8, 18, 9, 'above'],
 ];
 
 /** The seed that means "the starter map" in the game. */

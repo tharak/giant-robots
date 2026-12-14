@@ -79,7 +79,7 @@ test('a map is an island with land inside', () => {
   const land = m.tiles.filter((t) => t.terrain === TERRAIN.LAND).length;
   assert.ok(land > m.tiles.length / 3, `too little open land: ${land}`);
   assert.ok(land < m.tiles.length, 'no water at all');
-  assert.ok(m.tiles.some((t) => t.terrain === TERRAIN.WATER));
+  assert.ok(m.tiles.some((t) => t.terrain === TERRAIN.BELOW_LAND));
 });
 
 test('each unit step has more attack, no less defence, and costs more', () => {
@@ -125,7 +125,7 @@ test("Konkr's units are rows of the table, none for sale but the present, and on
 });
 
 test('every unit moves on land, but the tower, the base and the rebel base move nowhere', () => {
-  for (const t of OWN_TIERS) assert.deepEqual(canMoveTier(t), ['tower', 'base', 'rebelBase'].includes(t) ? [] : ['land'], t);
+  for (const t of OWN_TIERS) assert.deepEqual(canMoveTier(t), ['tower', 'base', 'rebelBase'].includes(t) ? [] : [TERRAIN.LAND], t);
 });
 
 test('a unit rebels as a rebel, the tower as a rebel base, and the bases and rebels never rebel', () => {
@@ -138,7 +138,7 @@ test('a unit rebels as a rebel, the tower as a rebel base, and the bases and reb
 
 test('a tower cannot move, never merges, cannot attack and defends with 2 in range 1', () => {
   assert.deepEqual(canMoveTier('tower'), []);
-  assert.deepEqual(canMoveTier('hero'), ['land']);
+  assert.deepEqual(canMoveTier('hero'), [TERRAIN.LAND]);
   assert.equal(mergeIntoOf('tower'), UnitType.NONE);
   assert.equal(attackOf('tower'), 0);
   assert.equal(defenseOf('tower'), 2);

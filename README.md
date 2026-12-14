@@ -90,7 +90,7 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/ecs/world.js`: the entity component system. Entities are numbers,
   components are plain objects keyed by name, and resources are singletons.
 - `web/js/map/`: the map. `voronoi.js` makes the land from relaxed Voronoi
-  regions; `mapgen.js` assigns each hex a terrain (water, land or mountain) from a seed.
+  regions; `mapgen.js` assigns each hex a terrain (below land, land or above land: -1, 0, 1) from a seed.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the
@@ -99,7 +99,7 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as
   HTML hexes, with its legend. The view is isometric: the board is tilted (`TILT`), land
-  tiles are raised with a darker side, and units, bases and mountains stand upright on their
+  tiles are raised with a darker side, and units and bases stand upright on their
   tile, back rows first, anchored by their foot. The units are 3D renders in
   `web/assets/sprites/3d/`, made by `tools/render_units_3d.py` (numpy ray marching of simple
   shapes, lit from the board's angle). All share one frame (1.4 hexes wide, the foot 64 px up
@@ -108,12 +108,12 @@ politics, swamps and the campaign are not in this version yet.
   moved, its hull painted its faction's colour (a mask, `<ship>-paint.png`, multiplied in): its `Heading`, the vector from the hex it started on to the hex it ended on
   (`headingBetween`, set by `placeUnit` and by a merge). The board is open neon outlines over a
   starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a radar sweep (`radarElement` in `render.js`). Each stretch of
-  water or mountains is scenery as a whole, drawn flat on its hexes from above
-  (`3d/terrain2d/`, `sceneryPieces`): from its deepest hex out, pieces as
-  big as fit, so open space holds comets, bigger where it is wide, and mountains big asteroids or a broken
-  mothership where wide and small asteroids where narrow. Every page shares the look through `web/theme.css`. Water and mountains run together like provinces, outlined
-  where the terrain changes, picked by the hex so the pieces stay put. A province's hexes are
-  tinted the colour of their own neon rim (`lineColour`), and a fence runs dashed just inside that rim.
+  stretch of below or above land holds nothing: it is shaded as closed ground (`closedGround`),
+  a black void under a faint grid below land, a striped slate wall above it, each pattern
+  running on across its hexes. Every page shares the look through `web/theme.css`. Below and above land run together like provinces, outlined
+  where the terrain changes. A province's hexes are tinted the colour of their own neon rim
+  (`lineColour`), and a fence is an energy belt just inside that rim (`fenceLines`): three
+  rows of small hexagons in its side's colour.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom
@@ -124,7 +124,7 @@ politics, swamps and the campaign are not in this version yet.
   layers of text, land and units. `tests/tutorial.test.js` solves every lesson with real
   commands, so each one can be finished.
 - `web/js/map/islands.js`: the islands the game's menu offers, each drawn as rows of text
-  (`~` water, `.` land, `^` mountain, `1` to `6` home regions (`1` yours; our islands use three), `r` `R` rebels, `z` `l` `h` zombies;
+  (`~` below land, `.` land, `^` above land, `1` to `6` home regions (`1` yours; our islands use three), `r` `R` rebels, `z` `l` `h` zombies;
   the top line is the top of the map). `islandMap` reads them, `mapRows` writes any map back as
   text, `islandProblems` says why a map can't be played. `sim/scenario.js` `islandGame` starts a
   game on one.
@@ -134,7 +134,7 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/game/konkr-map.js`: maps in Konkr's save format (`konkrmap.v7.` and the game state as
   JSON, gzip or LZUTF8), both ways. `konkrTextToIsland` reads a Konkr map into this game's rows;
   `islandToKonkrText` writes one of ours as the game it starts (bases, villagers and coins
-  included) for Konkr. Konkr forests are mountains here, and Konkr's towns, units and coins
+  included) for Konkr. Konkr forests are above land here, and Konkr's towns, units and coins
   are left out on import, as this game places its own.
 - `web/js/map/konkr-islands.js`: Konkr's maps as islands of this game: its built-in levels, one
   menu section per expedition (Tutorial, Old World, Dead Islands, Islands of Pain, Unstable

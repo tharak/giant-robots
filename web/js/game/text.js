@@ -2,6 +2,7 @@
 // formatting over the simulation state.
 
 import { sameHex } from '../core/hex.js';
+import { TERRAIN_NAMES } from '../map/mapgen.js';
 import { snapshot, protectionAt } from '../sim/rules.js';
 import { FACTIONS, REBELS, ZOMBIES } from '../sim/constants.js';
 import { unitNameOf, attackOf, defenseOf } from '../sim/tier.js';
@@ -71,9 +72,9 @@ export function explain(e) {
   }
 }
 
-/** A tile's terrain: water, land or mountain. */
+/** A tile's terrain: below land, land or above land. */
 function terrainName(world, h) {
-  return territory.terrainAt(world, h) ?? 'unknown';
+  return TERRAIN_NAMES[territory.terrainAt(world, h)] ?? 'unknown';
 }
 
 /**

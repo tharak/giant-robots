@@ -36,7 +36,7 @@ export const FENCE = 0xf79617;
 export const REACH = 0x8ff8e2;
 
 export const LAND = 0x676633;
-/** Water: the deep dark between islands, where the comets drift. */
+/** Below land: the void between islands. */
 export const WATER = 0x0a0f2c;
 /** Mountains: the dusk violet of an asteroid field, apart from the rebels' grey. */
 export const MOUNTAIN = 0x3a2763;
@@ -44,8 +44,12 @@ export const MOUNTAIN = 0x3a2763;
 export const GRID = 0x7b4dff;
 /** The dark of space behind the board, the menu and the previews. */
 export const SPACE = 0x05040f;
-/** The outline of a mountain field: a cold silver neon. */
+/** The outline of ground above land: a cold silver neon round its wall. */
 export const MOUNTAIN_LINE = 0xa9b4e8;
+/** The outline of ground below land: a dim steel blue round the edge of the void. */
+export const BELOW_LINE = 0x3a4470;
+/** The energy belt round the rebels' fences: a pale grey, as they are no faction. */
+export const REBEL_BELT = 0xb8b4c8;
 /** Rebels, a light black. */
 export const REBEL = 0x625565;
 /** Rebels that have acted: the next colour down the palette from REBEL. */

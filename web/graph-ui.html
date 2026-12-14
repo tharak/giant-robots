@@ -103,7 +103,7 @@
   /** A hexagon of radius 2 (19 hexes), owned by the player, with a hero in the middle and a base on its edge, so the hexes are a province. */
   function miniWorld() {
     const hexes = within({ q: 0, r: 0 }, 2);
-    const tiles = hexes.map((h) => ({ hex: h, biome: 'plains', terrain: 'land', region: 0 }));
+    const tiles = hexes.map((h) => ({ hex: h, biome: 'plains', terrain: 0, region: 0 }));
     const w = openWorld(tiles, 1);
     for (const h of hexes) territory.setOwner(w, h, 0);
     spawnUnit(w, 0, { q: 0, r: 0 }, 'hero', false);

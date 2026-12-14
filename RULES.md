@@ -20,7 +20,7 @@ not a faction. They have no bases, no turn, and no regard.
 
 - The map is 24 by 16 hexes and comes from a seed. The same seed gives the same
   map. Press R on the menu for a new seed.
-- Every hex has a terrain: water, land or mountain (see Terrain). Units walk only
+- Every hex has a terrain: below land, land or above land (see Terrain). Units walk only
   on land.
 - Three large land regions, spread across the map, are the home regions.
 - Each faction starts with:
@@ -396,12 +396,14 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 
 ## Terrain
 
-- Every hex has a **terrain**, one of the `TERRAIN` enum in `map/mapgen.js`: `water`,
-  `land` or `mountain`.
+- Every hex has a **terrain**, one of the `TERRAIN` enum in `map/mapgen.js`, a level
+  against the land: `BELOW_LAND` (-1, what was water), `LAND` (0) or `ABOVE_LAND` (1, what
+  was mountain). Konkr's water is below land and its forests above land.
 - A unit moves or conquers only onto the terrains in its `canMove`. Every unit that moves
-  has `[land]`, so for now water and mountains can't be moved onto or conquered; a refusal
+  has `[LAND]`, so for now below and above land can't be moved onto or conquered; a refusal
   shows as "Terrain". Units are bought and spawned only on land, and only land is owned.
-- On the map water shows a wave and a mountain the mountain emoji, each on its own colour; land shows nothing.
+- On the map nothing stands on below or above land: below land is a black void under a
+  faint grid, above land a striped slate wall outlined in silver, so both read as closed.
 
 ## Notes on the README
 

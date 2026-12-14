@@ -146,7 +146,7 @@ export function islandMap(island) {
     [...line].forEach((ch, col) => {
       const hex = fromOffset(col, row);
       const region = HOME_LETTERS.includes(ch) ? Number(ch) : 0;
-      const terrain = ch === '~' ? TERRAIN.WATER : ch === '^' ? TERRAIN.MOUNTAIN : TERRAIN.LAND;
+      const terrain = ch === '~' ? TERRAIN.BELOW_LAND : ch === '^' ? TERRAIN.ABOVE_LAND : TERRAIN.LAND;
       if (!`~^.${HOME_LETTERS}`.includes(ch) && !UNITS_OF[ch]) throw new Error(`${island.id}: unknown map letter ${ch}`);
       if (UNITS_OF[ch]) extras.push({ hex, kind: UNITS_OF[ch] });
       tiles.push({ hex, biome: 'plains', terrain, region });
@@ -192,7 +192,7 @@ export function mapRows(map) {
   const rows = Math.max(...cells.map((c) => c.row)) + 1;
   const grid = Array.from({ length: rows }, () => Array(cols).fill('~'));
   for (const { col, row, t } of cells) {
-    grid[row][col] = t.terrain === TERRAIN.WATER ? '~' : t.terrain === TERRAIN.MOUNTAIN ? '^' : t.region >= 1 && t.region <= HOME_LETTERS.length ? String(t.region) : '.';
+    grid[row][col] = t.terrain === TERRAIN.BELOW_LAND ? '~' : t.terrain === TERRAIN.ABOVE_LAND ? '^' : t.region >= 1 && t.region <= HOME_LETTERS.length ? String(t.region) : '.';
   }
   for (const e of map.extras ?? []) {
     const { col, row } = toOffset(e.hex);

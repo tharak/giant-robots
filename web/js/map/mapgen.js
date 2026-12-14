@@ -14,10 +14,15 @@ const COAST = 0.1;
 const OBSTACLE_PERCENT = 40;
 
 /**
- * The terrain of a tile. A unit enters only the terrains in its canMove (see sim/tier.js); every
- * unit that moves walks on land, and nothing enters water or mountain yet.
+ * The terrain of a tile, as its level against the land: BELOW_LAND (-1) is what was water, LAND
+ * (0) the ground units hold, ABOVE_LAND (1) what was mountain. A unit enters only the terrains in
+ * its canMove (see sim/tier.js); every unit that moves walks on land, and nothing enters below or
+ * above land yet.
  */
-export const TERRAIN = Object.freeze({ WATER: 'water', LAND: 'land', MOUNTAIN: 'mountain' });
+export const TERRAIN = Object.freeze({ BELOW_LAND: -1, LAND: 0, ABOVE_LAND: 1 });
+
+/** The name of each terrain, for the panels. */
+export const TERRAIN_NAMES = Object.freeze({ [TERRAIN.BELOW_LAND]: 'below land', [TERRAIN.LAND]: 'land', [TERRAIN.ABOVE_LAND]: 'above land' });
 
 /**
  * The terrain of a hex in `biome`. Forest and swamp are scattered through their regions as
@@ -27,13 +32,13 @@ export function terrainOf(biome, h, seed) {
   const patch = hash(seed, h) % 100 < OBSTACLE_PERCENT;
   switch (biome) {
     case 'ocean':
-      return TERRAIN.WATER;
+      return TERRAIN.BELOW_LAND;
     case 'plains':
       return TERRAIN.LAND;
     case 'forest':
-      return patch ? TERRAIN.MOUNTAIN : TERRAIN.LAND;
+      return patch ? TERRAIN.ABOVE_LAND : TERRAIN.LAND;
     case 'swamp':
-      return patch ? TERRAIN.WATER : TERRAIN.LAND;
+      return patch ? TERRAIN.BELOW_LAND : TERRAIN.LAND;
     default:
       throw new Error(`unknown biome ${biome}`);
   }

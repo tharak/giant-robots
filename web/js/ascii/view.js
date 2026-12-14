@@ -17,7 +17,7 @@ import * as c from '../game/colours.js';
 
 /** The emoji for each terrain. */
 // Land shows no emoji: the hex is left empty.
-const TERRAIN_EMOJI = { [TERRAIN.WATER]: '🌊', [TERRAIN.LAND]: '', [TERRAIN.MOUNTAIN]: '🏔️' };
+const TERRAIN_EMOJI = { [TERRAIN.BELOW_LAND]: '🌊', [TERRAIN.LAND]: '', [TERRAIN.ABOVE_LAND]: '🏔️' };
 
 /** The emoji for each kind of unit, the bases and the rebel included. Every rebel is a ninja. */
 const UNIT = {
@@ -101,7 +101,7 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FENCE, label: 'Fence: the dashed line inside the border round the hexes a tower, base or rebel base defends. Other owners\' units can\'t step in' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: an energy belt, three rows of small hexagons in its side\'s colour, inside the border round the hexes a tower, base or rebel base defends. Other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a base: its coins, and the turn's change" },
   { emoji: UNIT[UnitType.BASE], sprite: UNIT_SPRITE[UnitType.BASE], label: 'Base' },
@@ -113,10 +113,8 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT[UnitType.ARCHER], sprite: UNIT_SPRITE[UnitType.ARCHER], label: 'Archer' },
   { emoji: UNIT[UnitType.REBEL], sprite: UNIT_SPRITE[UnitType.REBEL], label: 'Rebel' },
   { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
-  { swatch: c.SPACE, open: true, label: 'Water: open space between islands, no outline; no unit enters' },
-  { emoji: TERRAIN_EMOJI[TERRAIN.WATER], sprite: '3d/terrain2d/comet-1', label: 'Open space: comets, bigger where the space is wide' },
-  { swatch: c.MOUNTAIN_LINE, label: 'Mountain: an asteroid field, outlined in silver; no unit enters' },
-  { emoji: TERRAIN_EMOJI[TERRAIN.MOUNTAIN], sprite: '3d/terrain2d/asteroid-big', label: 'Asteroids and wrecks, bigger where the field is wide' },
+  { swatch: c.BELOW_LINE, ground: 'below', label: 'Below land: a black void with a faint grid, round the islands; no unit enters' },
+  { swatch: c.MOUNTAIN_LINE, ground: 'above', label: 'Above land: a striped wall outlined in silver; no unit enters' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
   { emoji: STAT.attack, label: 'Attack: one dagger for each point' },
   { emoji: STAT.defense, label: 'Defence: one shield for each point' },
@@ -132,7 +130,7 @@ const UNKNOWN = '❓';
  * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
  * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `held` marks the hex the
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from. `fences` lists the
- * indexes of the fences (territory.fences) the tile is in: a tile can be in one fence per side.
+ * fences (territory.fences) the tile is in, each { id, side }: a tile can be in one fence per side.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
@@ -160,10 +158,10 @@ export function emojiHexes(s, faction = null) {
     const heading = world.has(u.entity, 'Heading') ? world.get(u.entity, 'Heading').degrees : null;
     put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.defense, label, rebel: u.side >= FACTIONS, acted: u.acted });
   }
-  fences(world).forEach(({ hexes }, i) => {
+  fences(world).forEach(({ side, hexes }, i) => {
     for (const h of hexes) {
       const cell = cells.get(`${h.q},${h.r}`);
-      if (cell) cell.fences = [...cell.fences, i];
+      if (cell) cell.fences = [...cell.fences, { id: i, side }];
     }
   });
   const marks = selectionMarks(s);
