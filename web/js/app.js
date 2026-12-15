@@ -267,7 +267,7 @@ function render() {
   keepZoomAnchor();
   el('header').textContent = header(s);
   const f = finance(s.world);
-  el('coins').textContent = `Coins ${f.coins}`;
+  el('coins').textContent = `Minerals ${f.coins}`;
   el('upkeep').textContent = `Upkeep -${f.upkeep}`;
   el('next').textContent = `After upkeep ${f.next}`;
   el('short').textContent = f.short > 0 ? `REBELLION: ${f.short} province(s) can't pay` : '';

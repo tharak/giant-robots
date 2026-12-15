@@ -75,7 +75,7 @@ export const LESSONS = [
     id: 'move',
     title: 'Your units',
     text: [
-      'This is your island. The blue hexes are your province, and the house is its base. Every unit holds coins, and the province spends them all together.',
+      'This is your island. The blue hexes are your province, and the house is its base. Every unit holds minerals, and the province spends them all together.',
       'The figure is a villager, a unit with attack 1 and defence 1. Click it: the hexes it can reach light up. Click one of them to move there.',
       'Each unit acts once a turn.',
     ],
@@ -99,11 +99,11 @@ export const LESSONS = [
   },
   {
     id: 'buy',
-    title: 'Coins and buying',
+    title: 'Minerals and buying',
     text: [
-      'At the start of each turn every province earns one coin per hex, paid to the unit nearest it, then pays its units\' upkeep. The bottom line shows your coins, the upkeep, and what you will have next turn.',
-      'Press 1 to buy a villager for 10 coins: the hexes it can go on are ringed. Place it in your province, or on a hex next to it, which it takes at once.',
-      'The table at the bottom left lists what each unit costs (the coin) and its upkeep (the red circle).',
+      'At the start of each turn every province earns one mineral per hex, paid to the unit nearest it, then pays its units\' upkeep. The bottom line shows your minerals, the upkeep, and what you will have next turn.',
+      'Press 1 to buy a villager for 10 minerals: the hexes it can go on are ringed. Place it in your province, or on a hex next to it, which it takes at once.',
+      'The table at the bottom left lists what each unit costs (the mineral) and its upkeep (the red circle).',
     ],
     goal: 'Buy a unit.',
     land: HOME,
@@ -142,7 +142,7 @@ export const LESSONS = [
     title: 'Towers and fences',
     text: [
       'Red has a pikeman (attack 2) at your border. Your hexes have defence 1 at most: it will take them when you end your turn.',
-      'A tower (key 5, 20 coins) has defence 2 and gives it to every hex beside it. The orange line is its fence: a rival\'s unit can\'t step into a fenced hex it doesn\'t beat, and your units inside it retreat instead of dying.',
+      'A tower (key 5, 20 minerals) has defence 2 and gives it to every hex beside it. The orange line is its fence: a rival\'s unit can\'t step into a fenced hex it doesn\'t beat, and your units inside it retreat instead of dying.',
     ],
     goal: 'Buy a tower.',
     land: NEIGHBOURS,
@@ -155,7 +155,7 @@ export const LESSONS = [
     title: 'Rebels',
     text: [
       'A province that can\'t pay its units\' upkeep loses them: they turn into rebels. The bottom line warns you in red when a province is short.',
-      'Rebels belong to no one. Your units can\'t collect the coin of a hex with a rebel on it: the rebel steals it, and rebels wander at the end of every round.',
+      'Rebels belong to no one. Your units can\'t collect the mineral of a hex with a rebel on it: the rebel steals it, and rebels wander at the end of every round.',
       'A unit kills a rebel by moving onto it, inside your province or on a hex beside it, when its attack beats the rebel\'s defence (0).',
     ],
     goal: 'Get rid of the rebel.',
@@ -167,7 +167,7 @@ export const LESSONS = [
     id: 'cut-off',
     title: 'Cutting off',
     text: [
-      'A province is a group of joined hexes of one side. Only a province with a unit of its side in it earns coins and pays its units.',
+      'A province is a group of joined hexes of one side. Only a province with a unit of its side in it earns minerals and pays its units.',
       'Take a hex in the middle of red\'s long province: the far end has none of red\'s units, so it is cut off. Its hexes earn nothing, and you can take them back with no fight.',
     ],
     goal: 'Cut off part of red\'s province.',
@@ -192,7 +192,7 @@ export const LESSONS = [
     id: 'win',
     title: 'Winning',
     text: [
-      'You win when no rival has a unit left, and lose when you have none. Taking a hex loots the coins of the units on it: a base holds the most.',
+      'You win when no rival has a unit left, and lose when you have none. Taking a hex loots the minerals of the units on it: a base holds the most.',
       'Grow, buy, merge and strike: red plays back this time.',
     ],
     goal: 'Take red\'s base.',

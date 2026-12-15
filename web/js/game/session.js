@@ -295,7 +295,7 @@ export function buyTier(s, tier) {
   const name = unitText(tier);
   const price = priceOf(tier);
   if (bestTreasury(s.world) < price) {
-    s.message = `Not enough coins for a ${name} (${price} needed).`;
+    s.message = `Not enough minerals for a ${name} (${price} needed).`;
   } else if (placementSpots(s.world, tier).length === 0) {
     s.message = `Nowhere to place a ${name}: no free tile or hex it can take in reach of a province that can pay.`;
   } else {

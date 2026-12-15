@@ -58,7 +58,7 @@ export function explain(e) {
     case 'NotOwned':
       return "that tile isn't yours";
     case 'Cannot':
-      return `needs ${e.need} coins, has ${e.have}`;
+      return `needs ${e.need} minerals, has ${e.have}`;
     case 'Occupied':
       return 'that spot is taken or outside the province';
     case 'CantMove':
@@ -92,9 +92,9 @@ export function baseLabel(world, id) {
 
 /** What the hex panel says of each feature (territory.featureAt), given the coins it holds. */
 const FEATURE_TEXT = {
-  nebula: () => 'Nebula: makes no coins; knights can\'t enter; motherships and towers don\'t protect it',
-  mine: () => `Gold mine: makes ${territory.MINE_INCOME} coins a turn for its owner; bandits beside it go for it, and stay`,
-  derelict: (coins, captured) => `Derelict mothership${coins ? ` holding ${coins} coins` : ''}: ${captured ? 'captured; restored as its owner\'s mothership at the start of their turn, if nothing stands on it' : 'conquer it to restore it as your mothership'}`,
+  nebula: () => 'Nebula: makes no minerals; knights can\'t enter; motherships and towers don\'t protect it',
+  mine: () => `Mineral mine: makes ${territory.MINE_INCOME} minerals a turn for its owner; bandits beside it go for it, and stay`,
+  derelict: (coins, captured) => `Derelict mothership${coins ? ` holding ${coins} minerals` : ''}: ${captured ? 'captured; restored as its owner\'s mothership at the start of their turn, if nothing stands on it' : 'conquer it to restore it as your mothership'}`,
 };
 
 /** Everything about the hex `h`: its terrain, owner, base, rebel base, the units on it and its protection. */
@@ -107,18 +107,18 @@ export function hexDetails(world, h) {
   const feature = territory.featureAt(world, h);
   if (feature) lines.push(FEATURE_TEXT[feature](territory.featureCoins(world, h), territory.isCaptured(world, h)));
   const loose = territory.lootAt(world, h);
-  if (loose) lines.push(`${loose} coins lie here: the first unit to stand here picks them up`);
+  if (loose) lines.push(`${loose} minerals lie here: the first unit to stand here picks them up`);
   const owner = territory.ownerAt(world, h);
-  lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}${isUndead(world, owner) ? ' (necromancers: no coins, no upkeep)' : ''}`}`);
+  lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}${isUndead(world, owner) ? ' (necromancers: no minerals, no upkeep)' : ''}`}`);
   const holder = treasury.holderOf(world, h);
   if (holder !== null) {
     const at = world.get(holder, 'HexPos').hex;
-    lines.push(`Its coin is collected by the unit at ${at.q},${at.r}`);
-  } else if (owner !== null && treasury.isCutOff(world, h)) lines.push('No unit of its side in its province (cut off: no one collects its coin)');
-  else if (owner !== null) lines.push('No unit of its side defends it, or another side stands on it: no one collects its coin');
+    lines.push(`Its mineral is collected by the unit at ${at.q},${at.r}`);
+  } else if (owner !== null && treasury.isCutOff(world, h)) lines.push('No unit of its side in its province (cut off: no one collects its mineral)');
+  else if (owner !== null) lines.push('No unit of its side defends it, or another side stands on it: no one collects its mineral');
   const base = treasury.baseAt(world, h);
   if (base !== undefined) {
-    lines.push(`Mothership with ${treasury.coinsOf(world, base)} coins`);
+    lines.push(`Mothership with ${treasury.coinsOf(world, base)} minerals`);
     const mana = world.get(base, 'Mana')?.count;
     if (mana !== undefined) {
       lines.push(mana > MANA_TO_SUMMON ? '  a necromancers\' lair: its dread knight is out' : `  a necromancers' lair: ${mana} of ${MANA_TO_SUMMON} mana for a dread knight (a zombie killed on its ground adds one)`);
@@ -132,7 +132,7 @@ export function hexDetails(world, h) {
     }
   }
   const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-  if (rebelBase !== undefined) lines.push(`Rebel base with ${treasury.coinsOf(world, rebelBase)} coins`);
+  if (rebelBase !== undefined) lines.push(`Rebel base with ${treasury.coinsOf(world, rebelBase)} minerals`);
 
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
@@ -142,7 +142,7 @@ export function hexDetails(world, h) {
       `Unit: ${u.unitName} (${side}${u.acted ? ', acted' : ''})`,
       `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
       `  defence ${u.defense} ${u.armor}, range ${u.defenseRange}`,
-      `  upkeep ${u.upkeep}${u.canMove.length > 0 ? '' : ", can't move"}, holds ${u.coins} coins`,
+      `  upkeep ${u.upkeep}${u.canMove.length > 0 ? '' : ", can't move"}, holds ${u.coins} minerals`,
     );
     if (u.resistances.length > 0) lines.push(`  immune to ${u.resistances.join(', ')}`);
   }
@@ -159,7 +159,7 @@ function tileLine(world, h) {
   const ownerText = owner === 0 ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
   const baseText = treasury.isBase(world, h) ? ', mothership' : '';
   const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-  const base = rebelBase !== undefined ? `, rebel base with ${treasury.coinsOf(world, rebelBase)} coins` : '';
+  const base = rebelBase !== undefined ? `, rebel base with ${treasury.coinsOf(world, rebelBase)} minerals` : '';
   return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}${base}, ${ownerText}`;
 }
 
@@ -218,7 +218,7 @@ export function panel(s) {
     if (u) {
       lines.push(`${unitText(u.tier)} (yours)`);
       lines.push(`Attack ${u.attack}  Defense ${u.defense}  Upkeep ${u.upkeep}/turn`);
-      lines.push(`Holds ${u.coins} coins`);
+      lines.push(`Holds ${u.coins} minerals`);
       if (u.canMove.length === 0) lines.push("It can't move: it defends the tiles in its defence range");
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       const p = territory.provinceOf(world, u.hex);
@@ -262,7 +262,7 @@ function provinceLines(world, p, lines) {
   const bases = p.tiles.filter((t) => treasury.isBase(world, t)).length;
   lines.push(`Province: ${p.tiles.length} tiles, ${bases} motherships, ${units.length} units`);
   lines.push(`Income ${p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0)} / upkeep ${upkeep} per turn`);
-  lines.push(`Treasury ${coins} coins`);
+  lines.push(`Treasury ${coins} minerals`);
 }
 
 /** How an Upgraded event names each stat. */
@@ -282,11 +282,11 @@ function eventLine(e) {
     case 'Conquered':
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'BaseDestroyed':
-      return `A mothership is destroyed at ${e.hex.q},${e.hex.r}, and its ${e.coins} coins are looted`;
+      return `A mothership is destroyed at ${e.hex.q},${e.hex.r}, and its ${e.coins} minerals are looted`;
     case 'Zombified':
       return `A zombie from ${e.from.q},${e.from.r} turns the unit at ${e.hex.q},${e.hex.r} into a zombie`;
     case 'Haunted':
-      return `Zombies take the mothership at ${e.hex.q},${e.hex.r}: it is a haunted base now, holding its ${e.coins} coins`;
+      return `Zombies take the mothership at ${e.hex.q},${e.hex.r}: it is a haunted base now, holding its ${e.coins} minerals`;
     case 'Overrun':
       return `Zombies overrun ${e.hex.q},${e.hex.r}`;
     case 'ZombieMoved':
@@ -302,11 +302,11 @@ function eventLine(e) {
     case 'Fled':
       return `A bunny flees from ${e.from.q},${e.from.r} to ${e.hex.q},${e.hex.r}`;
     case 'Claimed':
-      return `Treasure taken at ${e.hex.q},${e.hex.r}${e.coins ? `: ${e.coins} coins` : ''}`;
+      return `Minerals taken at ${e.hex.q},${e.hex.r}${e.coins ? `: ${e.coins} minerals` : ''}`;
     case 'PresentDelivered':
-      return `A spawner delivers a present at ${e.hex.q},${e.hex.r}`;
+      return `A spawner grows a small mineral cluster at ${e.hex.q},${e.hex.r}`;
     case 'Looted':
-      return `A bandit loots the treasure at ${e.hex.q},${e.hex.r}`;
+      return `A bandit carries off the minerals at ${e.hex.q},${e.hex.r}`;
     case 'ManaGathered':
       return `A necromancers' mothership at ${e.hex.q},${e.hex.r} gathers mana from a fallen zombie (${e.mana})`;
     case 'Summoned':
@@ -314,15 +314,15 @@ function eventLine(e) {
     case 'KnightFreed':
       return `A dread knight at ${e.hex.q},${e.hex.r} has lost its mothership and turns into a zombie`;
     case 'Restored':
-      return `A derelict mothership is restored at ${e.hex.q},${e.hex.r}${e.coins ? `, holding ${e.coins} coins` : ''}`;
+      return `A derelict mothership is restored at ${e.hex.q},${e.hex.r}${e.coins ? `, holding ${e.coins} minerals` : ''}`;
     case 'Bought':
       return `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
     case 'Upgraded': {
       const what = e.stat === 'resist' ? `immunity to ${e.resist}` : `+1 ${STAT_WORDS[e.stat]}`;
-      return `The unit at ${e.hex.q},${e.hex.r} buys ${what} for ${e.price} coins`;
+      return `The unit at ${e.hex.q},${e.hex.r} buys ${what} for ${e.price} minerals`;
     }
     case 'Stole':
-      return `A rebel steals ${e.coins} coin${e.coins === 1 ? '' : 's'} at ${e.hex.q},${e.hex.r}`;
+      return `A rebel steals ${e.coins} mineral${e.coins === 1 ? '' : 's'} at ${e.hex.q},${e.hex.r}`;
     case 'Rebelled': {
       const why = e.cause === 'CutOff' ? 'its province has no mothership, so it cannot be paid' : "its province can't pay its upkeep";
       return `A unit turns rebel at ${e.hex.q},${e.hex.r}: ${why}`;
@@ -334,7 +334,7 @@ function eventLine(e) {
     case 'RebelSpawned':
       return `A rebel base spawns a rebel at ${e.hex.q},${e.hex.r}`;
     case 'Income':
-      return `Faction ${e.faction} collects ${e.coins} coins`;
+      return `Faction ${e.faction} collects ${e.coins} minerals`;
     case 'TurnEnded':
       return `-- side ${e.side === 0 ? 'you' : e.side} ends turn ${e.round} --`;
     default:

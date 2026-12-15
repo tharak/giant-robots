@@ -134,11 +134,11 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       rocks.style.top = `${y + Ht * 0.62}px`;
       pieces.append(rocks);
     }
-    // A gold mine or a derelict lies on the hex, behind whatever stands there.
+    // A mineral mine or a derelict lies on the hex, behind whatever stands there.
     if ((c.feature === 'mine' || c.feature === 'derelict') && c.h) {
       const lying = document.createElement('span');
       lying.className = 'piece piece-3d rocks';
-      lying.append(spriteElement(`3d/terrain/${c.feature === 'mine' ? 'gold-mine' : 'derelict'}`, 1, { width: W * FRAME_3D }));
+      lying.append(spriteElement(`3d/terrain/${c.feature === 'mine' ? 'mineral-mine' : 'derelict'}`, 1, { width: W * FRAME_3D }));
       lying.style.left = `${x + W / 2}px`;
       lying.style.top = `${y + Ht * 0.5}px`;
       pieces.append(lying);
@@ -794,10 +794,10 @@ export function hexMarks(c, { W, Ht }) {
     label.style.fontSize = `${Math.max(9, W * 0.15)}px`;
     marks.push(label);
   } else if (c.loot) {
-    // Coins lying loose on the hex.
+    // Minerals lying loose on the hex.
     const loot = document.createElement('span');
     loot.className = 'label';
-    loot.textContent = `🪙${c.loot}`;
+    loot.textContent = `🔷${c.loot}`;
     loot.style.left = `${W / 2}px`;
     loot.style.top = `${H * 0.18}px`;
     loot.style.fontSize = `${Math.max(9, W * 0.15)}px`;

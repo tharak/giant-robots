@@ -25,7 +25,7 @@ not a faction. They have no bases, no turn, and no regard.
 - Three large land regions, spread across the map, are the home regions.
 - Each faction starts with:
   - every land hex in its home region,
-  - a base on the region's centre hex, holding 20 coins,
+  - a base on the region's centre hex, holding 20 minerals,
   - 2 villagers on free land within 2 hexes of that base (fewer if its home has
     no room for two, as on some of Konkr's maps).
 - Everything else starts neutral. You are faction 0 and go first.
@@ -39,22 +39,22 @@ not a faction. They have no bases, no turn, and no regard.
   and before your economy runs.
 - At the start of each faction's turn, in this order:
   1. Any of its units standing on a tile it doesn't hold turn rebel.
-  2. Each hex it owns makes a coin (see below), replacing any left on it.
+  2. Each hex it owns makes a mineral (see below), replacing any left on it.
   3. Each of its provinces is settled (collecting, upkeep, rebellion, see below).
      A province with none of the faction's units in it is skipped: it holds no
-     coins and no one collects its hexes' coins.
+     minerals and no one collects its hexes' minerals.
   4. All of its units can act again.
 - Press E to end your turn.
 
 ## Provinces
 
 - A **province** is a group of connected tiles held by one faction.
-- **Every unit holds coins**, the base and the rebel base included. A
-  province's **treasury** is the coins of its faction's units standing in it,
+- **Every unit holds minerals**, the base and the rebel base included. A
+  province's **treasury** is the minerals of its faction's units standing in it,
   pooled.
 - A province with no base lives on as long as one of its faction's units stands
-  in it. A province with none is **cut off**: no unit holds coins there, so no
-  one collects its coins and it can't buy. Taking a tile can cut off the tiles beyond it
+  in it. A province with none is **cut off**: no unit holds minerals there, so no
+  one collects its minerals and it can't buy. Taking a tile can cut off the tiles beyond it
   this way. You can take a cut-off tile of your own back like any other, and it
   has no protection against you; it joins your unit's province.
 
@@ -62,9 +62,9 @@ not a faction. They have no bases, no turn, and no regard.
 
 For each province:
 
-- **Coins on hexes:** at the start of a faction's turn each hex it owns makes 1
-  coin, which lies on the hex. A hex with a zombie on it makes none.
-- **Income:** the province's units collect the coins. A hex's coins go to its
+- **Minerals on hexes:** at the start of a faction's turn each hex it owns makes 1
+  mineral, which lies on the hex. A hex with a zombie on it makes none.
+- **Income:** the province's units collect the minerals. A hex's minerals go to its
   **holder**: the nearest unit of the province whose defence range reaches the
   hex (the base, the tower and every unit that moves: range 1, its own hex and the
   six beside it); on a tie, to the unit with the higher defence, then the first in
@@ -72,14 +72,14 @@ For each province:
   standing on it. A cut-off province collects nothing.
 - **Upkeep:** the sum of the upkeep of every unit standing on one of its tiles.
 - **Budget:** the treasury (with this turn's income in it).
-- If the budget covers upkeep, each unit's upkeep is paid from the coins of the
+- If the budget covers upkeep, each unit's upkeep is paid from the minerals of the
   units nearest it, its own first.
 - If the budget does not cover upkeep, every unit in the province turns rebel,
-  and pays nothing. The coins of the units that rebel go to the nearest unit
+  and pays nothing. The minerals of the units that rebel go to the nearest unit
   that stays (the base, which never rebels); with none, they are lost.
-- **Uncollected coins:** after the upkeep, a rebel steals the coin on the hex
-  it stands on (see Rebels), and every other coin no unit collected is gone. No
-  hex holds coins while units move.
+- **Uncollected minerals:** after the upkeep, a rebel steals the mineral on the hex
+  it stands on (see Rebels), and every other mineral no unit collected is gone. No
+  hex holds minerals while units move.
 
 Upkeep per unit is in the unit table below. Towers pay upkeep too.
 
@@ -88,20 +88,20 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 A unit turns rebel when its province can't pay its upkeep, or when it stands on
 a tile its side doesn't hold. What it becomes is its `rebelsAs`: every unit that moves
 becomes a rebel, a 1/0 with no upkeep. The only other rebel thing is the rebel base, a
-rebel unit that can't move (a 0/1 at defence range 0) and holds the rebels' coins. Like
+rebel unit that can't move (a 0/1 at defence range 0) and holds the rebels' minerals. Like
 every unit it takes a whole hex: no rebel can step onto it. A tower whose province
 can't pay becomes a rebel base: it is removed and
-leaves a rebel base on its hex, with 0 coins. The base never rebels.
+leaves a rebel base on its hex, with 0 minerals. The base never rebels.
 
 Rebels steal during each faction's turn, and move and spawn once a round:
 
 1. **Steal.** After a faction's upkeep, each rebel standing on one of its hexes
-   takes the coin the hex made there, which the faction couldn't collect. It goes
+   takes the mineral the hex made there, which the faction couldn't collect. It goes
    into the nearest rebel base, ties going
-   to the rebel base first in hex order. If there is no rebel base at all, one coin
+   to the rebel base first in hex order. If there is no rebel base at all, one mineral
    pays for one on the first free land hex beside the rebel, in hex order (the
    rebel's own hex holds the rebel), and the rest go into it. If there is no such
-   hex, the coin is gone. A rebel on a hex nobody owns takes nothing.
+   hex, the mineral is gone. A rebel on a hex nobody owns takes nothing.
 
 Then, each round after the last rival's turn:
 
@@ -109,8 +109,8 @@ Then, each round after the last rival's turn:
    it. If it can move there (land, no unit on it, not fenced), it moves. If not,
    because it picked its own hex or one it can't enter, it stays put, and the hex
    it stands on loses its owner.
-3. **Spawn.** Each rebel base with more than 2 coins creates one rebel: a villager on a
-   free land hex beside it that isn't a base. This costs 3 coins, and a rebel base
+3. **Spawn.** Each rebel base with more than 2 minerals creates one rebel: a villager on a
+   free land hex beside it that isn't a base. This costs 3 minerals, and a rebel base
    spawns at most once per round.
 
 A hex is **fenced** when a unit that fences defends it: every unit has a `fenced` flag,
@@ -147,7 +147,7 @@ but they are never bought.
   range of 1 and a defence range of 1, so they reach and protect the tiles beside them.
   The tower has an attack range of 0 and a defence range of 1. The base is a
   unit that can't move, with attack 0 at range 0 and defence 1 at range 1. It starts with
-  the faction's coins, never rebels, and is never bought. Like every unit it takes a whole hex: no other unit
+  the faction's minerals, never rebels, and is never bought. Like every unit it takes a whole hex: no other unit
   can stand on it, and nothing can be bought onto it.
   The archer (sample map only, not bought yet) has attack 2 at range 3, defence 1 at
   range 2 and upkeep 20. Both are drawn as icons: a sword for
@@ -179,7 +179,7 @@ but they are never bought.
   (`TIERS` in `sim/tier.js`) and differs from the others only in its parameters.
 - **Konkr's units:** Konkr's other pawns are rows of the table too (`KONKR_UNITS`):
   a unique hero (4/3, never rebels, resists zombies), a dread knight (3/3), a haunted
-  base, a bunny, a chest, a present, a zombie and a ladder zombie (see Zombies), a
+  base, a bunny, a big and a small mineral cluster (its chest and present), a zombie and a ladder zombie (see Zombies), a
   ghost, a grave, a spawner and a refuge (the last two defend with 99: no unit takes
   them). The zombies, the ladder zombie and the haunted base play as in Konkr. The
   others act only through their numbers and parameters: loot and fleeing have no rule
@@ -196,14 +196,14 @@ but they are never bought.
 Rules for buying:
 
 - You buy with a province of yours that isn't cut off, and its treasury must
-  cover the price. The coins are taken from the units nearest where the bought
+  cover the price. The minerals are taken from the units nearest where the bought
   unit is placed first.
 - Place it on a free land hex in that province. You can't place on a
   base or on a rival's unit.
 - Or place a unit (not a tower) on any hex within its attack range of the
   province, neutral or a rival's. It conquers the hex as a move would: its
   attack must beat the hex's protection (see Conquest), the units there retreat
-  or are destroyed, their coins are looted by the unit, and taking a rival's hex costs
+  or are destroyed, their minerals are looted by the unit, and taking a rival's hex costs
   regard. The hex becomes yours, and the unit has used its action for the round.
 - If you place it on your own unit of the same tier, the two merge into the
   next tier, and you pay the price of the bought unit. A villager placed on a
@@ -216,10 +216,10 @@ Rules for buying:
 A unit's price and upkeep come from its stats (`sim/cost.js`):
 
 - Its **might** is the larger of its attack and defence. Might 1 to 4 costs 10, 20,
-  40, 80 coins with upkeep 2, 6, 18, 54: each step doubles the price and triples the
+  40, 80 minerals with upkeep 2, 6, 18, 54: each step doubles the price and triples the
   upkeep. This gives the table above.
-- Each point of range beyond 1, attack or defence, adds 10 coins and 2 upkeep.
-- Each immunity to an attack type adds 20 coins and 4 upkeep.
+- Each point of range beyond 1, attack or defence, adds 10 minerals and 2 upkeep.
+- Each immunity to an attack type adds 20 minerals and 4 upkeep.
 - A unit that can't move pays a third of the upkeep, rounded up, and resists
   zombies for free. So the tower (defence 2, immune to zombies) costs 20 with upkeep 2.
 
@@ -232,8 +232,8 @@ point:
   can't be taken by a unit with that attack.
 
 A point costs what it adds to the unit's price, and its upkeep grows by what it adds
-to the upkeep. A point never costs less than 10 coins and 2 upkeep, so raising the
-lesser of attack and defence isn't free. The coins come from the unit's province,
+to the upkeep. A point never costs less than 10 minerals and 2 upkeep, so raising the
+lesser of attack and defence isn't free. The minerals come from the unit's province,
 from the units nearest it first. A unit that has acted can still buy stats.
 
 Only units for sale (the ladder and the tower) can buy stats, not bases. A unit that
@@ -258,7 +258,7 @@ can:
 - **Merge** into one of your own units of the same tier by moving onto it. The
   moving unit is removed, and the unit it landed on becomes the next tier.
   Heroes, towers and bases can't merge. The unit that stays keeps its acted status,
-  and the coins of both.
+  and the minerals of both.
 - **Conquer** a land hex that isn't already yours, next to a tile of its
   province, if protection allows it (see Conquest).
 
@@ -292,7 +292,7 @@ ladder zombie and the haunted base are theirs. Once a round, after the rebels:
      empty hex farther from every base than the zombie scores 0: a zombie never walks
      away from the bases. Ties go to a random hex; a hex that scores 0 is never picked.
    - **What happens:** a fighting unit turns into a zombie, and the zombie stays
-     where it is. A base turns into a haunted base that keeps its coins, and its hex
+     where it is. A base turns into a haunted base that keeps its minerals, and its hex
      loses its owner; the zombie is gone into it. Anything else there (a rebel, a
      pest, another side's zombie) is destroyed and the zombie moves in. A zombie never takes a tile.
    - A ladder zombie that steps becomes a zombie again. A zombie with nowhere to
@@ -304,7 +304,7 @@ ladder zombie and the haunted base are theirs. Once a round, after the rebels:
 A zombie's attack and defence are not used by this rule: it turns any unit that
 doesn't resist zombies, whatever its defence. A tile with a zombie on it earns
 nothing. A zombie is a 4/0, so any unit kills it; a haunted base is a 0/1 that
-guards only its own hex, and whoever takes it loots its coins.
+guards only its own hex, and whoever takes it loots its minerals.
 
 ## Conquest and protection
 
@@ -331,7 +331,7 @@ guards only its own hex, and whoever takes it loots its coins.
   order. With no such hex it is removed. A retreat costs no regard for the unit,
   only for the tile.
 - Taking a hex destroys every unit on it that doesn't retreat, the base too.
-  Their coins go to the unit that took the hex. The rest of the province lives
+  Their minerals go to the unit that took the hex. The rest of the province lives
   on while one of its units stands in it; tiles left with none keep their owner,
   but are cut off and earn nothing.
 - Conquering a neutral hex costs no regard.
@@ -363,10 +363,10 @@ scores above zero. Each score adds up:
 
 - **Gain.** What the action takes:
   - a hex (a rival's is worth more than a neutral one),
-  - a base and its coins (worth far more), and the units on the hex,
-  - a rebel or zombie it kills, and nature's things with their coins,
-  - a gold mine (worth more), a derelict (worth nearly a mothership, with its coins) and
-    loose coins; a nebula is worth a little less,
+  - a base and its minerals (worth far more), and the units on the hex,
+  - a rebel or zombie it kills, and nature's things with their minerals,
+  - a mineral mine (worth more), a derelict (worth nearly a mothership, with its minerals) and
+    loose minerals; a nebula is worth a little less,
   - a rival's units cut off from their base,
   - two of its own provinces joined.
   A unit standing on a derelict it captured moves off, so the derelict can be restored.
@@ -375,12 +375,12 @@ scores above zero. Each score adds up:
   can afford to buy. An exposed base counts far more than other hexes, and a gold
   mine more than a bare hex. Motherships and towers don't protect nebulas. Moving a
   unit away can expose hexes, and that counts against the move.
-- **Income.** The coins the hexes brought into, or taken out of, a unit's
-  collecting range make (8 for a gold mine, none for a nebula).
+- **Income.** The minerals the hexes brought into, or taken out of, a unit's
+  collecting range make (8 for a mineral mine, none for a nebula).
 - **Cost.** The price and upkeep of what it buys, or the upkeep a merge adds.
 
-Necromancers pay no upkeep, so only their coins limit them. Otherwise it never buys
-or merges when the province couldn't then pay its upkeep next turn, or the turn after if it is losing coins. Ties go to the first action in a
+Necromancers pay no upkeep, so only their minerals limit them. Otherwise it never buys
+or merges when the province couldn't then pay its upkeep next turn, or the turn after if it is losing minerals. Ties go to the first action in a
 fixed order, so the same position always gets the same reply. Each rival has a
 personality that weighs these scores. All rivals use `competitive` for now.
 
@@ -403,7 +403,7 @@ Everything can be done with the mouse alone; the keys are shortcuts.
 - Click a row of the Key (bottom left), or press 1 to 5, to buy a unit or tower, then click
   a ringed tile to place it.
 - Click one of your units, then a button in the side panel, to buy it a stat.
-- The action bar above the coins: End turn (E), Let go (Esc), Undo, and zoom − and +.
+- The action bar above the minerals: End turn (E), Let go (Esc), Undo, and zoom − and +.
 - Right click lets go of the unit you hold, or undoes your last action.
 - Scroll the wheel, or press + or -, to zoom.
 - Sample map (V) shows every kind of hex and unit; Back to the battle returns.
@@ -424,40 +424,41 @@ Everything can be done with the mouse alone; the keys are shortcuts.
 
 A land hex can hold a **feature** (`territory.featureAt`), imported from Konkr's pawns:
 
-- **Nebula** (Konkr's swamp): the hex makes no coins; knights and dread knights can't
+- **Nebula** (Konkr's swamp): the hex makes no minerals; knights and dread knights can't
   move, be bought or be merged into it; motherships, towers and rebel bases neither
   protect nor fence it (a ship's own defence still counts).
-- **Gold mine**: the hex makes 8 coins a turn for its owner instead of 1. It draws bandits:
-  a rebel beside a gold mine someone holds goes onto it (if it can), and a rebel on one
+- **Mineral mine** (Konkr's gold mine): the hex makes 8 minerals a turn for its owner instead of 1. It draws bandits:
+  a rebel beside a mineral mine someone holds goes onto it (if it can), and a rebel on one
   stays there.
 - **Derelict mothership** (Konkr's town ruins, and a town that belongs to no one): a
   faction captures it by conquering its hex. At the start of that faction's turn, each
   derelict it has captured, on a hex it still holds with nothing standing on it, is
-  restored as its mothership, holding the derelict's coins. One that starts on a faction's
+  restored as its mothership, holding the derelict's minerals. One that starts on a faction's
   land stays a wreck until it is captured.
 - Nothing can be built (no tower) on any of them.
 
 What belongs to no one stands on the **nature** side (`NATURE`), which never acts and
 holds no tiles. A unit takes it as it kills a pest, by moving onto its hex inside the
-province or by conquering the hex, and gets the coins it holds:
+province or by conquering the hex, and gets the minerals it holds:
 
-- **Chest**: holds the coins Konkr puts on it. **Present**: 10 coins.
+- **Big mineral cluster** (Konkr's chest): holds the coins Konkr puts on it, as minerals.
+  **Small mineral cluster** (Konkr's present): 10 minerals.
 - **Bunny**: when a unit comes for it, it flees to a free land hex beside it, picked at
-  random; cornered, it is caught, with its 10 coins.
+  random; cornered, it is caught, with its 10 minerals.
 - **Spawner** and **refuge**: defence 99, so nothing takes them. Once a round, after the
-  zombies, each spawner leaves a present on a free land hex beside it.
+  zombies, each spawner grows a small mineral cluster on a free land hex beside it.
 
-A hex with a nature thing on it makes no coin for its owner while it is there. Bandits go for
-chests and presents too: a rebel beside one steps onto it and takes it, and its coins go to the
+A hex with a nature thing on it makes no mineral for its owner while it is there. Bandits go for
+mineral clusters too: a rebel beside one steps onto it and takes it, and its minerals go to the
 nearest rebel base.
 
-**Loose coins**: coins Konkr leaves on bare ground or on a gold mine lie on the hex; the first
+**Loose minerals**: the coins Konkr leaves on bare ground or on a mineral mine lie on the hex; the first
 faction's unit to stand there (moved, conquering or bought there) picks them up.
 
 ## Necromancers (Konkr's undead factions)
 
 A Konkr map can make a home **undead** (Konkr's lich). An undead faction lives on mana,
-not coins: it makes no coins and pays no upkeep, so nothing of it rebels unpaid.
+not minerals: it makes no minerals and pays no upkeep, so nothing of it rebels unpaid.
 
 - Each of its motherships is a **lair**. Zombies don't turn on the undead, and its lairs
   raise zombies as haunted bases do (over their own fence).
@@ -494,7 +495,7 @@ fencing units defend it). A unit is an entity with `Side`,
 components, attached from the tier table by `unitComponents`: `Attack` (`value`, `range`,
 `type`), `Defense` (`value`, `range`, `armor`) and `Upkeep` (`coins`). The base is a unit of tier `base` with one more component, `Base`
 (`coins`): the province's treasury. The rebel base is a rebel unit of tier `rebelBase`
-with `RebelBase` (`coins`): the rebels' coins. `spawnUnit`, `spawnBase` and
+with `RebelBase` (`coins`): the rebels' minerals. `spawnUnit`, `spawnBase` and
 `spawnRebelBase` make them. Side number 3 is the rebels
 (`REBELS` in `sim/constants.js`).
 
@@ -535,12 +536,12 @@ unit covers and keeps them in its `FenceMark`; `clearFence` takes them back. The
 rules change a unit only through `spawnUnit`, `placeUnit`, `setTier`, `setSide`
 and `removeUnit` (`sim/rules.js`), and each marks again.
 
-`sim/treasury.js`: the coins. Every unit has a `Coins` component. `holdersIn` is
+`sim/treasury.js`: the minerals. Every unit has a `Coins` component. `holdersIn` is
 the units of a province's side standing in it; `isAlive` says whether there are
 any, and `isCutOff` whether a hex is in a province with none. `treasuryOf` sums
-their coins, `holderOf` names the unit a tile pays (nearest, then higher defence,
-then hex order), `payIncome` pays each tile's coin to its holder, `spend` takes
-coins nearest a hex first, and `give` hands coins to the holder nearest a hex.
+their minerals, `holderOf` names the unit a tile pays (nearest, then higher defence,
+then hex order), `payIncome` pays each tile's mineral to its holder, `spend` takes
+minerals nearest a hex first, and `give` hands minerals to the holder nearest a hex.
 
 ### Income, upkeep and rebellion
 
@@ -552,7 +553,7 @@ coins nearest a hex first, and `give` hands coins to the holder nearest a hex.
 - budget is `treasuryOf` the province, income included.
 
 If budget is below upkeep, every unit in the province rebels (`rebel`), and the
-coins of those that rebel go to the nearest unit that stays (`give`). Otherwise
+minerals of those that rebel go to the nearest unit that stays (`give`). Otherwise
 each unit's upkeep is `spend`-ed from the units nearest it.
 
 ### Rebels
@@ -560,16 +561,16 @@ each unit's upkeep is `spend`-ed from the units nearest it.
 `rebelsAct` in `sim/economy.js` runs once per round from `endTurn`. It goes
 through the rebels in creation order, and for each one does two things.
 
-1. **Mint.** `deposit` adds the coin to the nearest rebel base, ties going to the lower
+1. **Mint.** `deposit` adds the mineral to the nearest rebel base, ties going to the lower
    hex. If there is no rebel base, `createRebelBase` spawns a rebel base on the first
-   free land hex beside the rebel, in hex order. The new rebel base starts with 0 coins. If neither
+   free land hex beside the rebel, in hex order. The new rebel base starts with 0 minerals. If neither
    applies, nothing happens.
 2. **Move.** `randomEmptyStep` picks a neighbouring land hex with no unit on it
    and not `fenced` against the rebels, using `Rng`, and the rebel moves there. `fenced` (exported
    from `sim/economy.js`) reads the hex's `Fenced` component: a hex is fenced against
    a side when another side fences it.
 
-Then each rebel base in hex order with more than 2 coins (at least `SPAWN_COST`, 3) spawns a
+Then each rebel base in hex order with more than 2 minerals (at least `SPAWN_COST`, 3) spawns a
 villager on the first free land neighbour that isn't a base.
 
 ### Buying, merging and conquest
@@ -577,7 +578,7 @@ villager on the first free land neighbour that isn't a base.
 `sim/rules.js`.
 
 - `buy` asks `checkBuy`, which changes nothing and checks, in order: there is a base, it is yours, its province holds
-  enough coins (`coinsIn`), and the hex is free land or a merge target in that
+  enough minerals (`coinsIn`), and the hex is free land or a merge target in that
   province. `spend` takes the price from the province's bases in order. A
   bought unit starts with `acted` false. A merge keeps the occupant's `acted`.
 - `canConquer` checks, in order: the hex's terrain is in the unit's `canMove`
@@ -591,7 +592,7 @@ villager on the first free land neighbour that isn't a base.
   the same `checkMove` and `checkBuy`, so they always match the rules.
 - On a conquest `moveUnit` charges regard (below), removes every unit on the hex
   (a base emits `BaseDestroyed`, any other unit `Defeated`), removes any rebel
-  base, sets the owner, and moves the unit there with `acted` set. The coins of
+  base, sets the owner, and moves the unit there with `acted` set. The minerals of
   every destroyed unit are added to the attacking unit. Before that, each unit
   on the hex asks `retreatHex`: a unit inside its own fence (`fencedBy`) moves to
   the hex it returns instead and emits `Retreated`.
@@ -637,7 +638,7 @@ time, or null to end the turn.
   - the side's live provinces,
   - `threat`: the strongest attack any other faction can bring onto each hex
     next turn. That is its best unit, a merge of two of its units, or a unit it
-    can buy with its coins plus about one turn's income.
+    can buy with its minerals plus about one turn's income.
 - `moveCandidates` lists the conquests on the province border and the moves
   inside it (repositioning, pest kills, merges). `buyCandidates` lists each
   buyable tier on each free hex, twin or border hex.

@@ -1,7 +1,7 @@
 # Dominion Isles
 
 A hex territory game in the style of Konkr. Take every rival base. Each
-province earns a coin per tile and pays for its units; units that can't be
+province earns a mineral per tile and pays for its units; units that can't be
 paid rebel.
 
 It runs in the browser with no build step: plain ES modules, and HTML for both
@@ -28,22 +28,22 @@ nothing is held), and scroll or +/- zooms. V shows the sample map.
 
 ## Rules in this version
 
-- **Provinces:** connected tiles of one owner. Every unit holds coins, and a
-  province pools the coins of its side's units in it. A province with none of
-  its side's units is cut off: no one collects its coins.
-- **Income:** at the start of a faction's turn each of its hexes makes a coin.
-  Each unit collects the coins on the hexes it defends (its defence range: its
+- **Provinces:** connected tiles of one owner. Every unit holds minerals, and a
+  province pools the minerals of its side's units in it. A province with none of
+  its side's units is cut off: no one collects its minerals.
+- **Income:** at the start of a faction's turn each of its hexes makes a mineral.
+  Each unit collects the minerals on the hexes it defends (its defence range: its
   hex and the six beside it), the nearest unit first. Then the province pays the
-  upkeep of its units. If it can't pay, every unit in it rebels. Coins no unit
+  upkeep of its units. If it can't pay, every unit in it rebels. Minerals no unit
   collected are gone after the upkeep (a rebel steals the one under it), so no
-  hex holds coins while units move.
-- **Rebels:** a unit in a province that can't pay its upkeep turns rebel: every rebel has 1 attack and 0 defence. A tower becomes a rebel base instead. No one collects the coin of a tile with a rebel on it: after the owner's upkeep
+  hex holds minerals while units move.
+- **Rebels:** a unit in a province that can't pay its upkeep turns rebel: every rebel has 1 attack and 0 defence. A tower becomes a rebel base instead. No one collects the mineral of a tile with a rebel on it: after the owner's upkeep
   the rebel steals it, into the nearest rebel base, or, if there is none, pay for one
   on a free hex beside it (the rebel base is a unit, so no rebel can stand on it). Each round each rebel moves to a random empty hex next to it that isn't
   fenced. A unit that fences (the tower and the base) fences every hex it defends,
   its defence range, that its owner holds; a rebel base fences only its own hex (range 0). A fence
   keeps out only other owners, so rebels are never trapped by a rebel base. A
-  rebel base with more than 2 coins creates one rebel on a free hex beside it, at most
+  rebel base with more than 2 minerals creates one rebel on a free hex beside it, at most
   once per round.
 - **Towers:** a building that can't move (key 5, costs 20, upkeep 2, 0 attack, 2 defence at range 1). It
   defends the tile it stands on and the tiles beside it, and never moves or merges.
@@ -68,13 +68,13 @@ nothing is held), and scroll or +/- zooms. V shows the sample map.
   the same owner. A tile can be taken only by a unit stronger than everything
   protecting it. There are no exceptions.
 - **Winning:** no rival has a unit left. You lose when you have none. Past 40
-  rounds it is a draw. A unit that destroys another takes its coins.
+  rounds it is a draw. A unit that destroys another takes its minerals.
 - **Undo and replay:** every command by every faction is recorded. Right click takes
   back your last action, ending a turn included, rebuilding the game from the
   seed. Replay plays back the rivals' last turn from the state where you ended
   yours.
 - **Regard:** each faction starts at 100 for every other. When one faction
-  takes a faction's tile, the victim's regard for the attacker drops by 1 coin
+  takes a faction's tile, the victim's regard for the attacker drops by 1 mineral
   plus its base's treasury; killing its unit drops it by the unit's price. Every
   other faction's regard for the attacker rises by half that, rounded up, up to
   100. Regard never goes below 0. Rebels hold no regard.
@@ -95,7 +95,7 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the
-  coins units hold, `cost.js` a unit's price and upkeep from its stats,
+  minerals units hold, `cost.js` a unit's price and upkeep from its stats,
   `fence.js` the fences units mark, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as
@@ -125,6 +125,10 @@ politics, swamps and the campaign are not in this version yet.
   buy blink (`session.js` `blinkGuards`). A unit that attacks shows one gun (`gunElement`), the
   bigger the stronger its attack. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
   unit you pick up, drag or buy floats under the pointer (`floaterElement`).
+  The money of the game is minerals, blue crystals (`colours.js` `MINERAL`; the price and upkeep
+  icon is a crystal), shown as 🔷 where they lie loose. In the code they are still coins (the
+  `Coins` component, `coins` fields), as are Konkr's chests (`3d/chest`, a big mineral cluster),
+  presents (`3d/present`, a small one) and gold mines (`3d/terrain/mineral-mine`).
   A faction's base is shown to the player as its mothership, an aircraft carrier (`3d/mothership`, painted its side's
   colour through `3d/mothership-paint` like the ships); in the code it is still the `base` tier
   with a `Base` component.
@@ -147,18 +151,19 @@ politics, swamps and the campaign are not in this version yet.
   (`js/game/custom-map.js`) and shows on the island menu.
 - `web/js/game/konkr-map.js`: maps in Konkr's save format (`konkrmap.v7.` and the game state as
   JSON, gzip or LZUTF8), both ways. `konkrTextToIsland` reads a Konkr map into this game's rows;
-  `islandToKonkrText` writes one of ours as the game it starts (bases, villagers and coins
+  `islandToKonkrText` writes one of ours as the game it starts (bases, villagers and minerals
   included) for Konkr. Konkr forests are above land here. Each Konkr town of a
   faction becomes one of its bases, on the same hex (the island's `bases`, as [row, column] of
   its rows), and the island starts as Konkr's does: each home's villagers, pikemen, knights,
   heroes and castles (towers) where Konkr has them (`units`), and each mothership and rebel base
-  holding the coins on its town, camp or haunted town (`coins`). Chests, presents, bunnies,
-  spawners and refuges come in as nature's things (`things`), and swamps, gold mines, town
+  holding Konkr's coins on its town, camp or haunted town (`coins`) as minerals. Chests and
+  presents become big and small mineral clusters; they, bunnies, spawners and refuges come in
+  as nature's things (`things`), and swamps, gold mines (our mineral mines), town
   ruins and towns of no one as hex features (`features`: nebula, mine, derelict); see RULES.md.
-  Coins on bare ground or a mine lie loose (`loot`); undead factions (`undead`) are
+  Konkr's coins on bare ground or a mine lie loose as minerals (`loot`); undead factions (`undead`) are
   necromancers whose motherships keep Konkr's `mana` and summon dread knights. The first turn starts as the save does, with
   no income or upkeep run first. Islands of our own start each home with two villagers and 20
-  coins.
+  minerals.
 - `web/js/map/konkr-islands.js`: Konkr's maps as islands of this game: its built-in levels, one
   menu section per expedition (Tutorial, Old World, Dead Islands, Islands of Pain, Unstable
   Vortex, Mapmaker's Archipelago, the last with each map's author), then its test maps. Each has

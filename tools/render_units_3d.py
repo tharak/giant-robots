@@ -551,21 +551,56 @@ def m_rabbit():
     ]
 
 
-def crate(body, band):
-    return [
-        (box((0, 0.14, 0), (0.2, 0.14, 0.16), 0.015), body),
-        (box((0, 0.14, 0), (0.035, 0.145, 0.165)), band),
-        (box((0, 0.14, 0), (0.205, 0.145, 0.035)), band),
-        (box((0.12, 0.2, 0.162), (0.035, 0.025, 0.004)), GLASS),
-    ]
+def crystal(r, h, tip):
+    """A mineral crystal made round the origin: a six-sided shaft of radius r from the ground up
+    to h, ending in a point `tip` above it."""
+    dirs = [(math.cos(a), math.sin(a)) for a in (k * math.pi / 3 for k in range(6))]
+    norm = math.hypot(tip, r)
+
+    def f(p):
+        x, y, z = p[:, 0], p[:, 1], p[:, 2]
+        side = np.max(np.stack([x * cx + z * cz for cx, cz in dirs]), axis=0)
+        d = np.maximum(side - r, -y)
+        point = (side * tip + (y - h) * r - r * tip) / norm
+        return np.maximum(d, point)
+
+    return f
+
+
+MINERAL = mat('#5fd3ff', 0.95, 0.35)
+MINERAL_DEEP = mat('#2f8fe0', 0.95, 0.3)
+MINERAL_LIGHT = mat('#b8f1ff', 0.95, 0.45)
+
+
+def mineral_cluster(seed, n, size, base=True):
+    """A cluster of `n` mineral crystals leaning out from the middle, the tallest `size` high, on a
+    low rock when `base`."""
+    rnd = np.random.default_rng(seed)
+    parts = []
+    if base:
+        parts.append((bumpy(ellipsoid((0, 0.02, 0), (0.2 * size / 0.4, 0.05, 0.16 * size / 0.4)), 0.012, 20), ROCK_DARK))
+    shades = [MINERAL, MINERAL_DEEP, MINERAL_LIGHT]
+    for i in range(n):
+        a = rnd.uniform(0, 2 * math.pi)
+        d = 0 if i == 0 else rnd.uniform(0.25, 1.0) * size * 0.35
+        x, z = math.cos(a) * d, math.sin(a) * d * 0.8
+        h = size * (0.75 if i == 0 else rnd.uniform(0.3, 0.6))
+        r = size * (0.11 if i == 0 else rnd.uniform(0.06, 0.09))
+        # Leaning away from the middle, the farther out the more.
+        lean = 0 if i == 0 else rnd.uniform(0.25, 0.6)
+        parts.append((turned(crystal(r, h, r * 1.6), (x, 0.0, z), tilt_x=math.sin(a) * lean, tilt_z=-math.cos(a) * lean,
+                             turn=rnd.uniform(0, 1)), shades[i % 3]))
+    return parts
 
 
 def m_chest():
-    return crate(mat('#8d99a8', 0.5), mat('#f2b72b', 0.7))
+    """A big mineral cluster: tall crystals on a rock."""
+    return mineral_cluster(5, 9, 0.42)
 
 
 def m_present():
-    return crate(mat('#1fa38a', 0.5), mat('#f6f07a', 0.6))
+    """A small mineral cluster: a few crystals, no rock."""
+    return mineral_cluster(13, 5, 0.34, base=False)
 
 
 # ---------------------------------------------------------------- Ships in flight
@@ -786,25 +821,28 @@ def m_mothership(s=1.0):
     return parts
 
 
-def m_gold_mine():
-    """A gold mine: an asteroid of ore with gold crystals breaking out of it, and a small drill rig
+def m_mineral_mine():
+    """A mineral mine: an asteroid with mineral crystals breaking out of it, and a small drill rig
     on top with a lit cab."""
-    gold = mat('#f2c230', 0.9, 0.25)
     parts = [(bumpy(ellipsoid((0, 0.1, 0), (0.24, 0.12, 0.2)), 0.02, 18), ROCK_DARK)]
     rnd = np.random.default_rng(21)
-    for _ in range(11):
-        # On the rock's upper surface, mostly on the side facing the camera.
+    shades = [MINERAL, MINERAL_DEEP, MINERAL_LIGHT]
+    for i in range(9):
+        # On the rock's upper surface, mostly on the side facing the camera, leaning outwards.
         a = rnd.uniform(-0.2, math.pi + 0.2)
         d = rnd.uniform(0.35, 0.85)
         x, z = math.cos(a) * 0.24 * d, math.sin(a) * 0.2 * d
-        y = 0.1 + 0.12 * math.sqrt(max(0.0, 1 - d * d)) + 0.01
-        parts.append((sphere((x, y, z), rnd.uniform(0.025, 0.042)), gold))
+        y = 0.1 + 0.12 * math.sqrt(max(0.0, 1 - d * d)) - 0.02
+        r = rnd.uniform(0.024, 0.036)
+        lean = 0.3 + d * 0.5
+        parts.append((turned(crystal(r, rnd.uniform(0.06, 0.13), r * 1.6), (x, y, z), tilt_x=math.sin(a) * lean,
+                             tilt_z=-math.cos(a) * lean, turn=rnd.uniform(0, 1)), shades[i % 3]))
     parts += [
         (box((0.04, 0.24, -0.02), (0.05, 0.03, 0.04), 0.008), mat('#b3302b', 0.4)),
         (box((0.085, 0.245, -0.02), (0.004, 0.012, 0.03), 0.003), GLASS),
         (capsule((-0.06, 0.2, 0.0), (-0.06, 0.42, 0.0), 0.012), STEEL),
         (cone((-0.06, 0.2, 0.0), 0.08, 0.004, 0.03), STEEL),
-        (sphere((-0.06, 0.43, 0.0), 0.014), GLOW_Y),
+        (sphere((-0.06, 0.43, 0.0), 0.014), GLOW_C),
     ]
     return parts
 
@@ -935,8 +973,8 @@ TERRAIN_MODELS = {
     'wreck-1': m_wreck,
     'wreck-2': m_wreck_2,
     'dark-hole': m_dark_hole,
-    # On land: a gold mine, and a derelict mothership.
-    'gold-mine': m_gold_mine,
+    # On land: a mineral mine, and a derelict mothership.
+    'mineral-mine': m_mineral_mine,
     'derelict': m_derelict,
     # Above land: one of these clusters floats over every hex.
     'cluster-1': lambda: asteroid_cluster(3),

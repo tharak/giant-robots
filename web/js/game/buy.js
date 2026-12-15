@@ -12,7 +12,7 @@ const COLUMNS = [
   { title: 'Key' },
   { icon: 'attack', colour: c.PALE, title: 'Attack' },
   { icon: 'defense', colour: c.PALE, title: 'Defence' },
-  { icon: 'coin', colour: c.GOLD, title: 'Price' },
+  { icon: 'coin', colour: c.MINERAL, title: 'Price' },
   { icon: 'upkeep', colour: c.CORAL, title: 'Upkeep' },
 ];
 
@@ -39,7 +39,7 @@ export function renderBuy(root, s) {
     if (s.placing === tier) row.className = 'placing';
     else if (affordable < priceOf(tier)) {
       row.className = 'short';
-      row.title = 'Not enough coins';
+      row.title = 'Not enough minerals';
     }
     cell(row, String(i + 1));
     cell(row, String(attackOf(tier)));

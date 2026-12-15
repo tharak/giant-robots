@@ -108,7 +108,7 @@ test('a buy the player cannot afford is refused in the message line', () => {
   const s = newSession(1);
   buyTier(s, 'hero');
   assert.equal(s.placing, null);
-  assert.match(s.message, /Not enough coins/);
+  assert.match(s.message, /Not enough minerals/);
 });
 
 test('undo takes back the last action and rebuilds the game without it', () => {
@@ -285,7 +285,7 @@ test('the upgrade panel offers stats for a clicked unit, and a button buys one',
     assert.equal(treasuryOf(s.world, province), before - 10);
     assert.equal(s.selected, mine.entity, 'the unit stays selected');
   } else {
-    assert.match(s.message, /needs 10 coins/);
+    assert.match(s.message, /needs 10 minerals/);
   }
 });
 

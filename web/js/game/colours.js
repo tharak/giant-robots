@@ -18,9 +18,11 @@ export const MIST = 0x9babb2;
 /** Body text. */
 export const PALE = 0xc7dcd0;
 export const WHITE = 0xffffff;
-/** Coins, and the gold shields that show defence on an empty tile. */
+/** Minerals: the price of things, and what a side holds. */
+export const MINERAL = 0x5fd3ff;
+/** The gold shields that show defence on an empty tile. */
 export const GOLD = 0xf9c22b;
-/** Upkeep, and the warning that a faction is short of coins. */
+/** Upkeep, and the warning that a faction is short of minerals. */
 export const CORAL = 0xf68181;
 /** A bad reading, such as a shortfall. */
 export const RED = 0xe83b3b;

@@ -1,5 +1,5 @@
-// The icons a unit shows: a sword for its attack, a shield for its defence and a coin for its
-// upkeep. Each is drawn in a box from -0.5 to 0.5, with y pointing up, so the same shapes serve the map
+// The icons a unit shows: a sword for its attack, a shield for its defence and a mineral crystal
+// for its price and upkeep. Each is drawn in a box from -0.5 to 0.5, with y pointing up, so the same shapes serve the map
 // (where y points up already) and the legend (where they are flipped for SVG). The numbers
 // beside them are drawn separately, in screen pixels, as the map's labels are.
 
@@ -23,13 +23,20 @@ const SHIELD = [
   [-0.36, 0.0],
 ];
 
-/** Radius of the coin that stands for upkeep, as a share of the icon's size. */
-const COIN_RADIUS = 0.42;
+/** The mineral crystal that stands for price and upkeep: a six-sided gem standing on its point. */
+const CRYSTAL = [
+  [0, 0.47],
+  [0.3, 0.2],
+  [0.3, -0.18],
+  [0, -0.47],
+  [-0.3, -0.18],
+  [-0.3, 0.2],
+];
 
 /** Outline thickness, as a share of the icon's size, added around each icon for contrast. */
 const OUTLINE = 0.08;
 
-/** Paints the sword (`'attack'`), shield (`'defense'`) or coin (`'coin'`, `'upkeep'`) centred on (cx, cy), `size` world units across. */
+/** Paints the sword (`'attack'`), shield (`'defense'`) or mineral crystal (`'coin'`, `'upkeep'`) centred on (cx, cy), `size` world units across. */
 export function drawIcon(ctx, kind, cx, cy, size, colour) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -48,14 +55,15 @@ export function drawIcon(ctx, kind, cx, cy, size, colour) {
   }
   if (kind === 'coin' || kind === 'upkeep') {
     ctx.beginPath();
-    ctx.arc(cx, cy, size * COIN_RADIUS, 0, Math.PI * 2);
+    CRYSTAL.forEach(([u, v], i) => (i === 0 ? ctx.moveTo(cx + u * size, cy + v * size) : ctx.lineTo(cx + u * size, cy + v * size)));
+    ctx.closePath();
     ctx.fillStyle = css(colour);
     ctx.fill();
     ctx.strokeStyle = css(INK);
     ctx.lineWidth = OUTLINE * 2 * size;
     ctx.stroke();
     if (kind === 'upkeep') {
-      // A minus sign across the coin: the coin is paid out.
+      // A minus sign across the crystal: the mineral is paid out.
       ctx.beginPath();
       ctx.moveTo(cx - size * 0.22, cy);
       ctx.lineTo(cx + size * 0.22, cy);
@@ -102,7 +110,10 @@ export function iconSvg(kind, colour, px) {
       }
     }
   } else if (kind === 'coin' || kind === 'upkeep') {
-    add('circle', { cx: 0, cy: 0, r: COIN_RADIUS, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2 });
+    const points = CRYSTAL.map((p) => flip(p).join(',')).join(' ');
+    add('polygon', { points, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2, 'stroke-linejoin': 'round' });
+    // The crystal's facets.
+    if (kind === 'coin') add('polyline', { points: '-0.3,-0.2 0,0 0.3,-0.2 M0,0', fill: 'none', stroke: css(INK), 'stroke-width': 0.05, 'stroke-opacity': 0.5 });
     if (kind === 'upkeep') add('line', { x1: -0.22, y1: 0, x2: 0.22, y2: 0, stroke: css(INK), 'stroke-width': 0.12 });
   } else {
     const points = SHIELD.map((p) => flip(p).join(',')).join(' ');

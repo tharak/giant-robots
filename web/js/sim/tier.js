@@ -97,9 +97,9 @@ export const TIERS = {
   // A pest that flees (elusive) and drops 10 coins of loot when caught.
   [T.BUNNY]: { unitName: 'Bunny', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: WALK, rebelsAs: T.NONE, resistances: [] },
   // Treasure: holds coins, draws bandits.
-  [T.CHEST]: { unitName: 'Chest', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE, resistances: [] },
+  [T.CHEST]: { unitName: 'Big mineral cluster', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE, resistances: [] },
   // Treasure a faction can buy (10) and give to a neighbour: 10 coins of loot, draws bandits.
-  [T.PRESENT]: { unitName: 'Present', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 10, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE, resistances: [] },
+  [T.PRESENT]: { unitName: 'Small mineral cluster', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, price: 10, upkeep: 0, mergeInto: T.NONE, fenced: false, canMove: [], rebelsAs: T.NONE, resistances: [] },
   // Undead, on the zombies' side: its tile earns nothing, and it acts each round (sim/zombies.js),
   // turning the units it reaches into zombies whatever their defence. Its attack is not used: a
   // zombie enters any hex but those of the units that resist zombies.

@@ -131,7 +131,7 @@ export const EXAMPLES = [
     rule: 'Provinces',
     title: 'Land with none of your units is a province that earns nothing',
     expect:
-      'Your base on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 coins. The three tiles on row 1 are a province with none of your units: cut off. They stay yours, but no unit there holds coins, so they earn nothing.',
+      'Your base on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 minerals. The three tiles on row 1 are a province with none of your units: cut off. They stay yours, but no unit there holds minerals, so they earn nothing.',
     setup(w) {
       base(w, [2, 4], 0, 0);
       for (const p of [[1, 4], [3, 4]]) own(w, p, 0);
@@ -139,7 +139,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `Base coins now ${coinsOf(w, [2, 4])}`];
+      return ['Your turn begins.', `Base minerals now ${coinsOf(w, [2, 4])}`];
     },
     check(w) {
       for (const p of [[1, 1], [2, 1], [3, 1]]) must(ownerOf(w, p) === 0, `${p} should stay yours`);
@@ -271,7 +271,7 @@ export const EXAMPLES = [
     rule: 'Zombies',
     title: 'A ladder zombie climbs the fence of a base and haunts it',
     expect:
-      'The base on (3,3) fences its own hex. The ladder zombie on (2,3) climbs over: the base turns into a haunted base that keeps its 10 coins, its hex loses its owner, and the ladder zombie is gone into it.',
+      'The base on (3,3) fences its own hex. The ladder zombie on (2,3) climbs over: the base turns into a haunted base that keeps its 10 minerals, its hex loses its owner, and the ladder zombie is gone into it.',
     setup(w) {
       base(w, [3, 3], 1, 10);
       own(w, [4, 3], 1);
@@ -284,7 +284,7 @@ export const EXAMPLES = [
     check(w) {
       const u = unitsAt(w, [3, 3])[0];
       must(u?.tier === 'hauntedBase', 'a haunted base should stand on (3,3)');
-      must(u.coins === 10, 'it keeps the 10 coins');
+      must(u.coins === 10, 'it keeps the 10 minerals');
       must(ownerOf(w, [3, 3]) === null, 'its hex has no owner');
     },
   },
@@ -319,7 +319,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `Base coins now ${coinsOf(w, [1, 3])}`];
+      return ['Your turn begins.', `Base minerals now ${coinsOf(w, [1, 3])}`];
     },
     check(w) {
       must(coinsOf(w, [1, 3]) === 2, 'the base should earn 2');
@@ -348,18 +348,18 @@ export const EXAMPLES = [
   {
     id: 'income',
     rule: 'Income, upkeep and rebellion',
-    title: 'Income is one coin per tile',
-    expect: 'Your province has 4 tiles and no units, so the base goes from 10 coins to 14.',
+    title: 'Income is one mineral per tile',
+    expect: 'Your province has 4 tiles and no units, so the base goes from 10 minerals to 14.',
     setup(w) {
       base(w, [2, 3], 0, 10);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base coins now ${coinsOf(w, [2, 3])}`];
+      return [`Base minerals now ${coinsOf(w, [2, 3])}`];
     },
     check(w) {
-      must(coinsOf(w, [2, 3]) === 14, `expected 14 coins, got ${coinsOf(w, [2, 3])}`);
+      must(coinsOf(w, [2, 3]) === 14, `expected 14 minerals, got ${coinsOf(w, [2, 3])}`);
     },
   },
   {
@@ -375,10 +375,10 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base coins now ${coinsOf(w, [2, 3])}`];
+      return [`Base minerals now ${coinsOf(w, [2, 3])}`];
     },
     check(w) {
-      must(coinsOf(w, [2, 3]) === 13, `expected 13 coins, got ${coinsOf(w, [2, 3])}`);
+      must(coinsOf(w, [2, 3]) === 13, `expected 13 minerals, got ${coinsOf(w, [2, 3])}`);
     },
   },
   {
@@ -393,10 +393,10 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base coins now ${coinsOf(w, [2, 3])}`];
+      return [`Base minerals now ${coinsOf(w, [2, 3])}`];
     },
     check(w) {
-      must(coinsOf(w, [2, 3]) === 8, `expected 8 coins, got ${coinsOf(w, [2, 3])}`);
+      must(coinsOf(w, [2, 3]) === 8, `expected 8 minerals, got ${coinsOf(w, [2, 3])}`);
       must(unitsAt(w, [2, 2])[0].side === 0, 'the pikeman should still be yours');
     },
   },
@@ -405,7 +405,7 @@ export const EXAMPLES = [
     rule: 'Income, upkeep and rebellion',
     title: 'A province that cannot pay rebels',
     expect:
-      'Budget is 0 + 4 = 4 and the 2/2 costs 6 upkeep, so it cannot pay. The 2/2 turns rebel, and the coins it held go to the base: the province keeps the whole budget, 4 coins.',
+      'Budget is 0 + 4 = 4 and the 2/2 costs 6 upkeep, so it cannot pay. The 2/2 turns rebel, and the minerals it held go to the base: the province keeps the whole budget, 4 minerals.',
     setup(w) {
       base(w, [2, 3], 0, 0);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
@@ -413,11 +413,11 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base coins now ${coinsOf(w, [2, 3])}`];
+      return [`Base minerals now ${coinsOf(w, [2, 3])}`];
     },
     check(w) {
       must(unitsAt(w, [2, 2])[0].side === REBELS, 'the pikeman should be a rebel');
-      must(coinsOf(w, [2, 3]) === 4, `expected 4 coins kept, got ${coinsOf(w, [2, 3])}`);
+      must(coinsOf(w, [2, 3]) === 4, `expected 4 minerals kept, got ${coinsOf(w, [2, 3])}`);
     },
   },
 
@@ -425,9 +425,9 @@ export const EXAMPLES = [
   {
     id: 'coin-to-nearest-unit',
     rule: 'Income, upkeep and rebellion',
-    title: "Each hex makes a coin, collected by the nearest unit that defends it; a coin no unit collects is gone",
+    title: "Each hex makes a mineral, collected by the nearest unit that defends it; a mineral no unit collects is gone",
     expect:
-      'Your province is (1,3)-(5,3), with the base (defence 1, range 1) on (1,3) and a 0/2 (range 1) on (3,3). Each hex makes a coin. The base collects (1,3). (2,3) is 1 from both, and goes to the 0/2, whose defence is higher; the 0/2 also collects (3,3) and (4,3), and pays its 2 upkeep from those 3. (5,3) is out of every unit\'s range, so its coin is gone after the upkeep: no hex holds a coin while units move. The base goes from 10 to 11, the 0/2 from 0 to 1.',
+      'Your province is (1,3)-(5,3), with the base (defence 1, range 1) on (1,3) and a 0/2 (range 1) on (3,3). Each hex makes a mineral. The base collects (1,3). (2,3) is 1 from both, and goes to the 0/2, whose defence is higher; the 0/2 also collects (3,3) and (4,3), and pays its 2 upkeep from those 3. (5,3) is out of every unit\'s range, so its mineral is gone after the upkeep: no hex holds a mineral while units move. The base goes from 10 to 11, the 0/2 from 0 to 1.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
@@ -435,12 +435,12 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `Base ${unitsAt(w, [1, 3])[0].coins}, 0/2 ${unitsAt(w, [3, 3])[0].coins}, coins left on (5,3): ${treasury.hexCoinsAt(w, H([5, 3]))}`];
+      return ['Your turn begins.', `Base ${unitsAt(w, [1, 3])[0].coins}, 0/2 ${unitsAt(w, [3, 3])[0].coins}, minerals left on (5,3): ${treasury.hexCoinsAt(w, H([5, 3]))}`];
     },
     check(w) {
       must(unitsAt(w, [1, 3])[0].coins === 11, `the base should hold 11, got ${unitsAt(w, [1, 3])[0].coins}`);
       must(unitsAt(w, [3, 3])[0].coins === 1, `the 0/2 should hold 1, got ${unitsAt(w, [3, 3])[0].coins}`);
-      must(treasury.hexCoinsAt(w, H([5, 3])) === 0, 'the coin of (5,3) should be gone');
+      must(treasury.hexCoinsAt(w, H([5, 3])) === 0, 'the mineral of (5,3) should be gone');
       must(treasury.hexCoinsAt(w, H([2, 3])) === 0, 'the collected hexes should be empty');
     },
   },
@@ -449,7 +449,7 @@ export const EXAMPLES = [
     rule: 'Buying',
     title: 'A purchase is paid by the units nearest where it is placed',
     expect:
-      'Your base on (1,3) holds 10 coins and your 1/1 on (5,3) holds 10. The province pools them: 20. A 1/1 bought onto (6,3) costs 10, taken from the 1/1 beside it; the base keeps its 10.',
+      'Your base on (1,3) holds 10 minerals and your 1/1 on (5,3) holds 10. The province pools them: 20. A 1/1 bought onto (6,3) costs 10, taken from the 1/1 beside it; the base keeps its 10.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3]]) own(w, p, 0);
@@ -468,8 +468,8 @@ export const EXAMPLES = [
   {
     id: 'loot-to-attacker',
     rule: 'Conquest and protection',
-    title: 'A unit that destroys another takes its coins',
-    expect: "The rival 1/1 on (3,3) holds 5 coins. Your 2/2 takes its hex: the 1/1 is destroyed and your 2/2 now holds its 5 coins.",
+    title: 'A unit that destroys another takes its minerals',
+    expect: "The rival 1/1 on (3,3) holds 5 minerals. Your 2/2 takes its hex: the 1/1 is destroyed and your 2/2 now holds its 5 minerals.",
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -485,14 +485,14 @@ export const EXAMPLES = [
     check(w) {
       const u = unitsAt(w, [3, 3])[0];
       must(u?.side === 0 && u.tier === 'pikeman', 'your 2/2 should stand on (3,3)');
-      must(u.coins === 5, `it should hold the 5 coins, got ${u.coins}`);
+      must(u.coins === 5, `it should hold the 5 minerals, got ${u.coins}`);
     },
   },
   {
     id: 'merge-keeps-coins',
     rule: 'Units and Acting (merge)',
-    title: 'Two units that merge keep the coins of both',
-    expect: 'Your 1/1 on (2,3) holds 3 coins and your 1/1 on (3,3) holds 4. They merge into a 2/2 on (3,3) that holds 7.',
+    title: 'Two units that merge keep the minerals of both',
+    expect: 'Your 1/1 on (2,3) holds 3 minerals and your 1/1 on (3,3) holds 4. They merge into a 2/2 on (3,3) that holds 7.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -516,7 +516,7 @@ export const EXAMPLES = [
     rule: 'Buying stats',
     title: 'Buying a point of attack costs what it adds to the unit\'s worth',
     expect:
-      'Your 1/1 on (2,3) is worth 10 with upkeep 2. A 2/1 is worth 20 with upkeep 6, so +1 attack costs 10 coins and raises its upkeep by 4. The base pays: 20 becomes 10.',
+      'Your 1/1 on (2,3) is worth 10 with upkeep 2. A 2/1 is worth 20 with upkeep 6, so +1 attack costs 10 minerals and raises its upkeep by 4. The base pays: 20 becomes 10.',
     setup(w) {
       base(w, [1, 3], 0, 20);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -537,7 +537,7 @@ export const EXAMPLES = [
     rule: 'Buying stats',
     title: 'Raising the lesser of attack and defence still costs a point\'s floor',
     expect:
-      'A 2/2 bought +1 attack is a 3/2, worth 40 with upkeep 18. Raising its defence to 3 makes no change to its might, but a point never costs less than 10 coins and 2 upkeep.',
+      'A 2/2 bought +1 attack is a 3/2, worth 40 with upkeep 18. Raising its defence to 3 makes no change to its might, but a point never costs less than 10 minerals and 2 upkeep.',
     setup(w) {
       base(w, [1, 3], 0, 100);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -558,7 +558,7 @@ export const EXAMPLES = [
     rule: 'Buying stats',
     title: 'A unit with a bought immunity cannot be taken by that attack',
     expect:
-      'Your 1/1 on (3,3) buys immunity to slash for 20 coins. The rival 3/3 on (4,3) attacks with slash, so it is refused.',
+      'Your 1/1 on (3,3) buys immunity to slash for 20 minerals. The rival 3/3 on (4,3) attacks with slash, so it is refused.',
     setup(w) {
       base(w, [1, 3], 0, 20);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -599,8 +599,8 @@ export const EXAMPLES = [
   {
     id: 'upgrade-paid-nearest',
     rule: 'Buying stats',
-    title: 'A bought stat is paid by the coins nearest the unit',
-    expect: 'Your base on (1,3) holds 10 and your 1/1 on (5,3) holds 10. The 1/1 buys +1 defence for 10: it pays from its own coins, and the base keeps its 10.',
+    title: 'A bought stat is paid by the minerals nearest the unit',
+    expect: 'Your base on (1,3) holds 10 and your 1/1 on (5,3) holds 10. The 1/1 buys +1 defence for 10: it pays from its own minerals, and the base keeps its 10.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
@@ -660,7 +660,7 @@ export const EXAMPLES = [
     id: 'cut-off-unit-rebels',
     rule: 'Rebels',
     title: 'A unit in a province with no base lives on its own tiles',
-    expect: 'The 1/1 on (5,3) is in a province of 3 tiles with no base. It holds the province\'s coins: it earns 3, pays its 2 upkeep and keeps 1. It does not rebel.',
+    expect: 'The 1/1 on (5,3) is in a province of 3 tiles with no base. It holds the province\'s minerals: it earns 3, pays its 2 upkeep and keeps 1. It does not rebel.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -669,11 +669,11 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `The 1/1 holds ${unitsAt(w, [5, 3])[0].coins} coins`];
+      return ['Your turn begins.', `The 1/1 holds ${unitsAt(w, [5, 3])[0].coins} minerals`];
     },
     check(w) {
       must(unitsAt(w, [5, 3])[0].side === 0, 'the villager should still be yours');
-      must(unitsAt(w, [5, 3])[0].coins === 1, `it should hold 1 coin, got ${unitsAt(w, [5, 3])[0].coins}`);
+      must(unitsAt(w, [5, 3])[0].coins === 1, `it should hold 1 mineral, got ${unitsAt(w, [5, 3])[0].coins}`);
       must(!treasury.isCutOff(w, H([5, 3])), 'its province is not cut off');
     },
   },
@@ -681,7 +681,7 @@ export const EXAMPLES = [
     id: 'cut-off-tower-base',
     rule: 'Rebels',
     title: 'A unit that rebels as a rebel base, alone on a province too small to pay it, becomes one',
-    expect: 'The 0/2 on (5,3) cannot move, and when it rebels it becomes a rebel base. Its province is its own hex: it earns 1 and costs 2 upkeep, so it cannot be paid. It is removed and leaves a rebel base on its hex, with 0 coins.',
+    expect: 'The 0/2 on (5,3) cannot move, and when it rebels it becomes a rebel base. Its province is its own hex: it earns 1 and costs 2 upkeep, so it cannot be paid. It is removed and leaves a rebel base on its hex, with 0 minerals.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -694,7 +694,7 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [5, 3]).every((u) => u.tier === 'rebelBase'), 'the tower should be gone');
-      must(rebelBaseAt(w, [5, 3]) !== null && rebelBaseAt(w, [5, 3]).coins === 0, 'a rebel base with 0 coins should stand there');
+      must(rebelBaseAt(w, [5, 3]) !== null && rebelBaseAt(w, [5, 3]).coins === 0, 'a rebel base with 0 minerals should stand there');
     },
   },
   {
@@ -724,8 +724,8 @@ export const EXAMPLES = [
   {
     id: 'mint-nearest-base',
     rule: 'Rebels, 1. Steal',
-    title: 'A rebel steals the coin on its hex for the nearest rebel base',
-    expect: 'The rebel stands on (3,3), a hex of yours. Your turn begins and (3,3) makes a coin, which no unit of yours can collect under the rebel. After your upkeep the rebel steals it. It is 2 hexes from the rebel base on (1,3) and 3 from (6,3). The coin goes to (1,3).',
+    title: 'A rebel steals the mineral on its hex for the nearest rebel base',
+    expect: 'The rebel stands on (3,3), a hex of yours. Your turn begins and (3,3) makes a mineral, which no unit of yours can collect under the rebel. After your upkeep the rebel steals it. It is 2 hexes from the rebel base on (1,3) and 3 from (6,3). The mineral goes to (1,3).',
     setup(w) {
       rebelBase(w, [1, 3], 0);
       rebelBase(w, [6, 3], 0);
@@ -734,10 +734,10 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base (1,3) coins ${rebelBaseAt(w, [1, 3]).coins}, rebel base (6,3) coins ${rebelBaseAt(w, [6, 3]).coins}`];
+      return [`Base (1,3) minerals ${rebelBaseAt(w, [1, 3]).coins}, rebel base (6,3) minerals ${rebelBaseAt(w, [6, 3]).coins}`];
     },
     check(w) {
-      must(rebelBaseAt(w, [1, 3]).coins === 1, 'the near rebel base should get the coin');
+      must(rebelBaseAt(w, [1, 3]).coins === 1, 'the near rebel base should get the mineral');
       must(rebelBaseAt(w, [6, 3]).coins === 0, 'the far rebel base should get nothing');
     },
   },
@@ -745,7 +745,7 @@ export const EXAMPLES = [
     id: 'mint-tie',
     rule: 'Rebels, 1. Steal',
     title: 'A tie goes to the rebel base first in hex order',
-    expect: 'The rebel on (4,3), a hex of yours, steals the coin it makes when your turn begins. It is 2 hexes from both (2,3) and (6,3). (2,3) comes first in hex order, so it gets the coin.',
+    expect: 'The rebel on (4,3), a hex of yours, steals the mineral it makes when your turn begins. It is 2 hexes from both (2,3) and (6,3). (2,3) comes first in hex order, so it gets the mineral.',
     setup(w) {
       rebelBase(w, [2, 3], 0);
       rebelBase(w, [6, 3], 0);
@@ -754,19 +754,19 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base (2,3) coins ${rebelBaseAt(w, [2, 3]).coins}, rebel base (6,3) coins ${rebelBaseAt(w, [6, 3]).coins}`];
+      return [`Base (2,3) minerals ${rebelBaseAt(w, [2, 3]).coins}, rebel base (6,3) minerals ${rebelBaseAt(w, [6, 3]).coins}`];
     },
     check(w) {
-      must(rebelBaseAt(w, [2, 3]).coins === 1, 'the first rebel base in hex order should get the coin');
+      must(rebelBaseAt(w, [2, 3]).coins === 1, 'the first rebel base in hex order should get the mineral');
       must(rebelBaseAt(w, [6, 3]).coins === 0, 'the other rebel base should get nothing');
     },
   },
   {
     id: 'mint-creates-base',
     rule: 'Rebels, 1. Steal',
-    title: 'With no rebel base, the stolen coin pays for one beside the rebel',
+    title: 'With no rebel base, the stolen mineral pays for one beside the rebel',
     expect:
-      'There are no rebel bases. The rebel on (4,4), a hex of yours, steals the coin it makes when your turn begins, and pays for a rebel base with it. The rebel base is a unit and a hex holds one unit, so it goes on the first free land hex beside the rebel in hex order, (3,4). The new rebel base has 0 coins. In the rebels\' turn, the rebel picks (5,4) and moves there.',
+      'There are no rebel bases. The rebel on (4,4), a hex of yours, steals the mineral it makes when your turn begins, and pays for a rebel base with it. The rebel base is a unit and a hex holds one unit, so it goes on the first free land hex beside the rebel in hex order, (3,4). The new rebel base has 0 minerals. In the rebels\' turn, the rebel picks (5,4) and moves there.',
     setup(w) {
       own(w, [4, 4], 0);
       unit(w, REBELS, [4, 4], 'rebel');
@@ -778,7 +778,7 @@ export const EXAMPLES = [
       return ['Round over.'];
     },
     check(w) {
-      must(rebelBaseAt(w, [3, 4]) !== null && rebelBaseAt(w, [3, 4]).coins === 0, 'a rebel base with 0 coins should stand on (3,4)');
+      must(rebelBaseAt(w, [3, 4]) !== null && rebelBaseAt(w, [3, 4]).coins === 0, 'a rebel base with 0 minerals should stand on (3,4)');
       must(unitsAt(w, [5, 4])[0]?.side === REBELS, 'the rebel should move to (5,4)');
     },
   },
@@ -786,7 +786,7 @@ export const EXAMPLES = [
     id: 'rebel-steals-nothing',
     rule: 'Rebels, 1. Steal',
     title: 'A rebel on a hex nobody owns takes nothing',
-    expect: 'The rebel on (3,3) stands on a hex nobody owns. Your turn begins: (3,3) makes no coin, so the rebel base on (1,3) stays at 0, and no new rebel base is made.',
+    expect: 'The rebel on (3,3) stands on a hex nobody owns. Your turn begins: (3,3) makes no mineral, so the rebel base on (1,3) stays at 0, and no new rebel base is made.',
     setup(w) {
       rebelBase(w, [1, 3], 0);
       base(w, [5, 3], 0, 0);
@@ -794,7 +794,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Rebel base (1,3) coins ${rebelBaseAt(w, [1, 3]).coins}`];
+      return [`Rebel base (1,3) minerals ${rebelBaseAt(w, [1, 3]).coins}`];
     },
     check(w) {
       must(rebelBaseAt(w, [1, 3]).coins === 0, 'the rebel base should still hold 0');
@@ -826,7 +826,7 @@ export const EXAMPLES = [
     rule: 'Rebels, 2. Move',
     title: 'A rebel picks a random hex: a free one beside it, so it moves',
     expect:
-      'A rebel picks one hex at random from its own and the six beside it. Here the rebel on (4,3) picks (5,3), which is free land, so it moves there. The far rebel base on (0,6) takes the coin.',
+      'A rebel picks one hex at random from its own and the six beside it. Here the rebel on (4,3) picks (5,3), which is free land, so it moves there. The far rebel base on (0,6) takes the mineral.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'rebel');
@@ -944,7 +944,7 @@ export const EXAMPLES = [
     act(w) {
       rebelPicks(w, [[4, 3], [5, 3]], [[2, 3], [3, 3]]);
       economy.rebelsAct(w);
-      return [`Rebel base (5,3) coins ${rebelBaseAt(w, [5, 3]).coins}`];
+      return [`Rebel base (5,3) minerals ${rebelBaseAt(w, [5, 3]).coins}`];
     },
     check(w) {
       must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
@@ -977,34 +977,34 @@ export const EXAMPLES = [
   {
     id: 'base-spawns',
     rule: 'Rebels, 3. Spawn',
-    title: 'A rebel base with more than 2 coins spawns a rebel',
-    expect: 'The rebel base on (4,3) has 3 coins. It spends 3 and creates one rebel on a free land hex beside it.',
+    title: 'A rebel base with more than 2 minerals spawns a rebel',
+    expect: 'The rebel base on (4,3) has 3 minerals. It spends 3 and creates one rebel on a free land hex beside it.',
     setup(w) {
       rebelBase(w, [4, 3], 3);
     },
     act(w) {
       economy.rebelsAct(w);
-      return [`Base coins now ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
+      return [`Base minerals now ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
     },
     check(w) {
-      must(rebelBaseAt(w, [4, 3]).coins === 0, 'the rebel base should spend 3 coins');
+      must(rebelBaseAt(w, [4, 3]).coins === 0, 'the rebel base should spend 3 minerals');
       must(rebelCount(w) === 1, 'one rebel should appear');
     },
   },
   {
     id: 'base-needs-coins',
     rule: 'Rebels, 3. Spawn',
-    title: 'A rebel base with 2 coins spawns nothing',
-    expect: 'The rebel base on (4,3) has 2 coins, which is not more than 2. It keeps its coins and spawns nothing.',
+    title: 'A rebel base with 2 minerals spawns nothing',
+    expect: 'The rebel base on (4,3) has 2 minerals, which is not more than 2. It keeps its minerals and spawns nothing.',
     setup(w) {
       rebelBase(w, [4, 3], 2);
     },
     act(w) {
       economy.rebelsAct(w);
-      return [`Base coins ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
+      return [`Base minerals ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
     },
     check(w) {
-      must(rebelBaseAt(w, [4, 3]).coins === 2, 'the rebel base should keep 2 coins');
+      must(rebelBaseAt(w, [4, 3]).coins === 2, 'the rebel base should keep 2 minerals');
       must(rebelCount(w) === 0, 'no rebel should appear');
     },
   },
@@ -1012,16 +1012,16 @@ export const EXAMPLES = [
     id: 'base-spawns-once',
     rule: 'Rebels, 3. Spawn',
     title: 'A rebel base spawns at most one rebel a round',
-    expect: 'The rebel base on (4,3) has 9 coins. It spawns one rebel, spending 3, and keeps 6.',
+    expect: 'The rebel base on (4,3) has 9 minerals. It spawns one rebel, spending 3, and keeps 6.',
     setup(w) {
       rebelBase(w, [4, 3], 9);
     },
     act(w) {
       economy.rebelsAct(w);
-      return [`Base coins ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
+      return [`Base minerals ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
     },
     check(w) {
-      must(rebelBaseAt(w, [4, 3]).coins === 6, `expected 6 coins, got ${rebelBaseAt(w, [4, 3]).coins}`);
+      must(rebelBaseAt(w, [4, 3]).coins === 6, `expected 6 minerals, got ${rebelBaseAt(w, [4, 3]).coins}`);
       must(rebelCount(w) === 1, 'only one rebel should appear');
     },
   },
@@ -1148,7 +1148,7 @@ export const EXAMPLES = [
     rule: 'Conquest and protection',
     title: 'A rebel base defends its hex: a 1/1 cannot take it, a 2/2 can',
     expect:
-      'The neutral tile (3,3) holds a rebel base with 4 coins. It is a 0/1 with defence range 0, so it protects only its own hex, with 1. Your 1/1 (attack 1) is refused as Protected. Your 2/2 (attack 2) takes the tile and the rebel base is removed.',
+      'The neutral tile (3,3) holds a rebel base with 4 minerals. It is a 0/1 with defence range 0, so it protects only its own hex, with 1. Your 1/1 (attack 1) is refused as Protected. Your 2/2 (attack 2) takes the tile and the rebel base is removed.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1328,7 +1328,7 @@ export const EXAMPLES = [
     id: 'buy-villager',
     rule: 'Buying',
     title: 'Buy a unit at a base and place it in the province',
-    expect: 'The base (1,3) has 10 coins. A 1/1 costs 10 and is placed on (2,3), which is in the province. The coins go to 0.',
+    expect: 'The base (1,3) has 10 minerals. A 1/1 costs 10 and is placed on (2,3), which is in the province. The minerals go to 0.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1345,7 +1345,7 @@ export const EXAMPLES = [
     id: 'buy-too-expensive',
     rule: 'Buying',
     title: 'A base cannot buy what the province cannot pay for',
-    expect: 'The base has 10 coins and a 2/2 costs 20, so the buy is refused as Cannot.',
+    expect: 'The base has 10 minerals and a 2/2 costs 20, so the buy is refused as Cannot.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1355,7 +1355,7 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [2, 3]).length === 0, 'nothing should be bought');
-      must(coinsOf(w, [1, 3]) === 10, 'the coins should be untouched');
+      must(coinsOf(w, [1, 3]) === 10, 'the minerals should be untouched');
     },
   },
   {
@@ -1411,7 +1411,7 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [3, 3])[0]?.tier === 'rebelBase', 'the rebel base should stay');
-      must(coinsOf(w, [1, 3]) === 10, 'the coins should be untouched');
+      must(coinsOf(w, [1, 3]) === 10, 'the minerals should be untouched');
     },
   },
   {
@@ -1452,7 +1452,7 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [3, 3])[0]?.side === 1, 'the rival villager should stay');
-      must(coinsOf(w, [1, 3]) === 10, 'the coins should be untouched');
+      must(coinsOf(w, [1, 3]) === 10, 'the minerals should be untouched');
     },
   },
   {

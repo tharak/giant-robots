@@ -9,6 +9,7 @@
   --pale: #c7dcd0;
   --white: #ffffff;
   --gold: #f9c22b;
+  --mineral: #5fd3ff;
   --coral: #f68181;
   --red: #e83b3b;
   --leaf: #91db69;
@@ -176,7 +177,7 @@ body[data-screen="sample"] #sample { display: flex; }
   pointer-events: none;
 }
 
-.readouts .gold { color: var(--gold); }
+.readouts .mineral { color: var(--mineral); }
 .readouts .coral { color: var(--coral); }
 .readouts .leaf { color: var(--leaf); }
 .readouts .red { color: var(--red); }
