@@ -10,7 +10,6 @@ import { generate } from './map/mapgen.js';
 import { COLS, ROWS } from './sim/constants.js';
 import { drawPreview } from './game/preview.js';
 import { continent, islandButton } from './game/world-map.js';
-import { dragToScroll } from './game/pan.js';
 import { worldView } from './game/world-view.js';
 import { LESSONS, lessonIsland, checkLesson } from './game/tutorial.js';
 import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
@@ -238,34 +237,37 @@ function renderLesson() {
 }
 
 /**
- * Fits the whole map to the screen. The first fit starts the map at that zoom; after that a
- * resize keeps the zoom.
+ * Fits the whole map to the screen, at the battle's zoom (ascii/zoom.js): a new battle starts with
+ * the whole map; after that a resize keeps the zoom.
  */
 function fitView() {
   const W = stage.clientWidth;
   const H = stage.clientHeight;
   if (W === 0 || H === 0) return;
-  const fit = fitScale(s.world, W, H);
-  const first = s.fit === null;
-  s.fit = fit;
-  s.scale = first ? fit : clampZoom(s.scale);
+  if (s.fit === null) battleZoom.reset();
+  s.fit = fitScale(s.world, W, H);
+  s.scale = s.fit / battleZoom.zoom();
 }
 
 /**
- * Keeps a zoom between the closest view (5x, or closer when a small map, such as a tutorial
- * lesson's, fits the screen closer) and the furthest out (0.75x).
+ * The battle map's zoom and drag, the same code as every hex map's: the wheel zooms about the
+ * pointer, a drag moves round the map. It goes from the furthest out (0.75x) to the closest view
+ * (5x, or closer when a small map, such as a tutorial lesson's, fits the screen closer).
  */
-function clampZoom(scale) {
-  const closest = Math.min(MIN_VIEW_SCALE, s.fit ?? MIN_VIEW_SCALE);
-  return Math.min(MAX_VIEW_SCALE, Math.max(closest, scale));
-}
+const battleZoom = zoomable(stage, () => {
+  s.dirty = true;
+  render();
+}, {
+  buttons: false,
+  min: () => (s.fit ?? MAX_VIEW_SCALE) / MAX_VIEW_SCALE,
+  max: () => (s.fit ?? MIN_VIEW_SCALE) / Math.min(MIN_VIEW_SCALE, s.fit ?? MIN_VIEW_SCALE),
+});
 
 /** Paints the battle screen when anything has changed. */
 function render() {
   fitView();
   s.dirty = false;
   renderBattleEmoji();
-  keepZoomAnchor();
   el('header').textContent = header(s);
   const f = finance(s.world);
   el('coins').textContent = `Minerals ${f.coins}`;
@@ -282,20 +284,6 @@ function render() {
   renderLesson();
   el('log').textContent = log(s.world);
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
-}
-
-/**
- * After a zoom with the wheel, scrolls the map so the point that was under the pointer still is.
- * `s.zoomAnchor` holds where the pointer was and which fraction of the map was under it.
- */
-function keepZoomAnchor() {
-  const a = s.zoomAnchor;
-  s.zoomAnchor = null;
-  const inner = stage.firstElementChild;
-  if (!a || !inner) return;
-  const box = inner.getBoundingClientRect();
-  stage.scrollLeft += box.left + a.fx * box.width - a.x;
-  stage.scrollTop += box.top + a.fy * box.height - a.y;
 }
 
 /**
@@ -335,8 +323,8 @@ function fitSample() {
  * The sample's map: every side's units. Click a unit to pick it up (or drag it), then a free land
  * hex to put it there: a faction's unit takes the hex for its side, so you can try its shield
  * anywhere. With a unit picked, A, D and S raise its attack (its guns), defence (its shield's
- * rows) and defence range (its shield's reach), back to the lowest after the most. Zoom in with
- * the + and − in the map's corner, or Ctrl and the wheel, to look at them closely.
+ * rows) and defence range (its shield's reach), back to the lowest after the most. The map zooms
+ * and drags as every hex map does (ascii/zoom.js), to look at them closely.
  */
 let samplePicked = null;
 let asciiShape = '';
@@ -386,7 +374,7 @@ function samplePress(h) {
 
 /** What the sample's keys do, and the picked unit's stats. */
 function sampleHelp() {
-  const lines = ['Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with + and − in the map\'s corner, or Ctrl and the wheel.'];
+  const lines = ['Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with the mouse wheel (or + and − in the map\'s corner) and drag the map to look round.'];
   if (samplePicked === null) return lines.join('\n');
   const attack = sample.world.get(samplePicked, 'Attack');
   const defense = sample.world.get(samplePicked, 'Defense');
@@ -463,22 +451,6 @@ function pressHex(h, button) {
 }
 
 stage.addEventListener('contextmenu', (event) => event.preventDefault());
-stage.addEventListener(
-  'wheel',
-  (event) => {
-    event.preventDefault();
-    const inner = stage.firstElementChild;
-    if (inner) {
-      const box = inner.getBoundingClientRect();
-      s.zoomAnchor = { x: event.clientX, y: event.clientY, fx: (event.clientX - box.left) / box.width, fy: (event.clientY - box.top) / box.height };
-    }
-    s.scale = clampZoom(s.scale * Math.exp(event.deltaY * 0.001));
-    s.dirty = true;
-  },
-  { passive: false },
-);
-// Drag the map with the left or middle button to move round it.
-dragToScroll(stage);
 
 window.addEventListener('keydown', (event) => {
   // Typing in a text box (the Konkr import) is not a game key.
@@ -523,8 +495,8 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   // Zoom works at any time.
-  if (event.code === 'Equal') s.scale = clampZoom(s.scale * 0.9);
-  if (event.code === 'Minus') s.scale = clampZoom(s.scale / 0.9);
+  if (event.code === 'Equal') battleZoom.zoomBy(1 / 0.9);
+  if (event.code === 'Minus') battleZoom.zoomBy(0.9);
   if (event.code === 'Equal' || event.code === 'Minus') s.dirty = true;
   // N goes on to the next lesson once this one is done.
   if (event.code === 'KeyN' && s.tutorial?.done) {
@@ -547,12 +519,8 @@ el('act-drop').addEventListener('click', () => {
 el('act-undo').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) undoLast(s);
 });
-const zoomStep = (f) => {
-  s.scale = clampZoom(s.scale * f);
-  s.dirty = true;
-};
-el('act-zoom-in').addEventListener('click', () => zoomStep(0.9));
-el('act-zoom-out').addEventListener('click', () => zoomStep(1 / 0.9));
+el('act-zoom-in').addEventListener('click', () => battleZoom.zoomBy(1 / 0.9));
+el('act-zoom-out').addEventListener('click', () => battleZoom.zoomBy(0.9));
 el('buy').addEventListener('click', (event) => {
   const row = event.target.closest('tr[data-tier]');
   if (screen === 'battle' && row && playerTurn(s)) buyTier(s, row.dataset.tier);

@@ -27,7 +27,7 @@ turn, Esc or right click lets go of the held unit (right click undoes when
 nothing is held), and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province, rebels and aliens. Click or drag a unit to move it to any free land hex
 (its side takes the hex), and with a unit picked, A, D and S raise its attack, defence and defence
-range, to see its guns and shield change.
+range, to see its guns and shield change; zoom with the wheel and drag to look round.
 
 ## Rules in this version
 
@@ -124,9 +124,10 @@ politics, swamps and the campaign are not in this version yet.
   whole: its side's own hexes within its defence range; rebels have none. One code draws them
   all (`ascii/shields.js`, traced by marching squares): a side's shielded hexes that touch are
   one belt just inside their rim, its corners rounded, over each hex as high as the strongest
-  shield covering it (a belt per level, stacked). The small
-  maps of `rules.html` and `hex-views.html` zoom (`ascii/zoom.js`): + and −
-  in their corner or Ctrl and the wheel, and drag to look round. The shields that stop a move or a
+  shield covering it (a belt per level, stacked). Every hex map (the battle,
+  the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
+  code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
+  the small maps have + − ⟲ buttons in their corner. The shields that stop a move or a
   buy blink (`session.js` `blinkGuards`). A ship carries one gun turret for each point of its
   attack, rendered with as many as it has (`3d/ships/<name>-g<n>-<k>`, `view.js` `shipSprite`); the
   rebels' ship and the aliens (the zombies) have an eye for each point of attack instead, and are

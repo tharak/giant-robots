@@ -138,7 +138,7 @@
 .zoom-frame { position: relative; min-width: 0; }
 .zoomable { overflow: auto; justify-content: safe center !important; scrollbar-width: thin; scrollbar-color: #574852 transparent; }
 .zoomable > .hexmap { flex-shrink: 0; }
-.zoom-frame.zoomed .zoomable { cursor: grab; }
+.zoomable.zoomed { cursor: grab; }
 .zoomable.dragging { cursor: grabbing; }
 .zoom-controls { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; z-index: 5; opacity: .55; transition: opacity .15s; }
 .zoom-frame:hover .zoom-controls { opacity: 1; }
