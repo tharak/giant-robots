@@ -21,7 +21,8 @@ import { renderBuy } from './game/buy.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawEmojiMap, renderEmojiLegend } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
-import { SAMPLE_FACTION } from './sim/sample.js';
+import { zoomable } from './ascii/zoom.js';
+import { unitAt, moveSampleUnit, bumpSampleStat } from './sim/sample.js';
 import { BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
 import {
   newSession,
@@ -330,10 +331,30 @@ function fitSample() {
   sample.scale = fitScale(sample.world, pane.clientWidth, pane.clientHeight);
 }
 
+/**
+ * The sample's map: every side's units. Click a unit to pick it up (or drag it), then a free land
+ * hex to put it there: a faction's unit takes the hex for its side, so you can try its shield
+ * anywhere. With a unit picked, A, D and S raise its attack (its guns), defence (its shield's
+ * rows) and defence range (its shield's reach), back to the lowest after the most. Zoom in with
+ * the + and − in the map's corner, or Ctrl and the wheel, to look at them closely.
+ */
+let samplePicked = null;
 let asciiShape = '';
+/** How far the sample's map is zoomed in, from the map fitted to its pane (ascii/zoom.js). */
+let sampleZoom = 1;
+zoomable(el('sample-side'), (zoom) => {
+  sampleZoom = zoom;
+  asciiShape = '';
+  renderAscii();
+});
 function renderAscii() {
-  const map = emojiHexes(sample, SAMPLE_FACTION);
-  const W = hexPixels(sample.scale);
+  const map = emojiHexes(sample, null);
+  if (samplePicked !== null && sample.world.has(samplePicked, 'HexPos')) {
+    const at = sample.world.get(samplePicked, 'HexPos').hex;
+    const cell = map.cells.find((c) => c.h && c.h.q === at.q && c.h.r === at.r);
+    if (cell) cell.mark = 'ring';
+  }
+  const W = hexPixels(sample.scale) * sampleZoom;
   const shape = JSON.stringify([map, W]);
   if (shape === asciiShape) return;
   asciiShape = shape;
@@ -344,13 +365,39 @@ function renderAscii() {
     onLeave: () => {
       sample.hover = null;
     },
+    onPress: (h, button) => {
+      if (button !== 0) samplePicked = null;
+      else samplePress(h);
+      samplePanelText = null;
+    },
+    canDrag: (h) => unitAt(sample.world, h) !== undefined,
+    onGrab: (h) => {
+      samplePicked = unitAt(sample.world, h) ?? null;
+    },
   });
+}
+
+/** A click on `h` in the sample: picks up the unit there, or puts the picked one down on it. */
+function samplePress(h) {
+  const there = unitAt(sample.world, h);
+  if (there !== undefined) samplePicked = there === samplePicked ? null : there;
+  else if (samplePicked !== null && moveSampleUnit(sample.world, samplePicked, h)) samplePicked = null;
+}
+
+/** What the sample's keys do, and the picked unit's stats. */
+function sampleHelp() {
+  const lines = ['Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with + and − in the map\'s corner, or Ctrl and the wheel.'];
+  if (samplePicked === null) return lines.join('\n');
+  const attack = sample.world.get(samplePicked, 'Attack');
+  const defense = sample.world.get(samplePicked, 'Defense');
+  lines.push(`Picked: attack ${attack.value}, defence ${defense.value}, defence range ${defense.range}.`, 'A: attack +1   D: defence +1   S: defence range +1 (each goes round to its lowest after the most).');
+  return lines.join('\n');
 }
 
 /** The side panel of the sample: everything about the hovered hex, or the overview. Redrawn only when it changes. */
 let samplePanelText = '';
 function renderSamplePanel() {
-  const text = sample.hover ? hexDetails(sample.world, sample.hover) : '';
+  const text = [sampleHelp(), sample.hover ? hexDetails(sample.world, sample.hover) : ''].filter(Boolean).join('\n\n');
   if (text === samplePanelText) return;
   samplePanelText = text;
   el('sample-panel').textContent = text;
@@ -439,6 +486,13 @@ window.addEventListener('keydown', (event) => {
   // V shows the sample map from the islands, and goes back to them.
   if (event.code === 'KeyV' && (screen === 'menu' || screen === 'sample')) {
     setScreen(screen === 'menu' ? 'sample' : 'menu');
+    return;
+  }
+  if (screen === 'sample' && samplePicked !== null) {
+    const stat = { KeyA: 'attack', KeyD: 'defense', KeyS: 'defenseRange' }[event.code];
+    if (stat) bumpSampleStat(sample.world, samplePicked, stat);
+    if (event.code === 'Escape') samplePicked = null;
+    samplePanelText = null;
     return;
   }
   if (screen === 'menu') {

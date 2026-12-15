@@ -47,27 +47,46 @@ const UNIT = {
 /** The sprite of each kind of unit that has one (web/assets/sprites); a unit without one shows its emoji. */
 /**
  * The units that are ships: they fly level, rendered facing SHIP_HEADINGS ways, 360/SHIP_HEADINGS
- * degrees apart from east towards north (3d/ships/<name>-<k>).
+ * degrees apart from east towards north. A faction's ship carries one gun for each point of its
+ * attack, drawn with as many as it has (3d/ships/<name>-g<guns>-<k>, SHIP_GUNS); the rebels'
+ * carries alien eyes instead (3d/ships/bandit-<k>).
  */
 const SHIPS = new Set(['villager', 'pikeman', 'knight', 'hero', 'bandit', 'unique-hero', 'dread-knight']);
+/** The gun counts each faction's ship is rendered with (tools/render_units_3d.py GUNS): [fewest, most]. */
+const SHIP_GUNS = { villager: [1, 6], pikeman: [2, 6], knight: [3, 6], hero: [4, 6], 'unique-hero': [4, 4], 'dread-knight': [3, 3] };
 const SHIP_HEADINGS = 12;
 /** A ship that has not moved yet faces the bottom right, as in the legend. */
 const SHIP_START = SHIP_HEADINGS - 1;
 
-// Every ship's every heading, loaded at the start: a held ship turns as the pointer moves.
+// Every ship's every heading with its tier's guns, loaded at the start: a held ship turns as the
+// pointer moves.
 preloadSprites(['3d/mothership', '3d/mothership-paint']);
-preloadSprites([...SHIPS].flatMap((name) => Array.from({ length: SHIP_HEADINGS }, (_, k) => [`3d/ships/${name}-${k}`, ...(name === 'bandit' ? [] : [`3d/ships/${name}-${k}-paint`])]).flat()));
+preloadSprites([...SHIPS].flatMap((name) => Array.from({ length: SHIP_HEADINGS }, (_, k) => {
+  const ship = name in SHIP_GUNS ? `3d/ships/${name}-g${SHIP_GUNS[name][0]}-${k}` : `3d/ships/${name}-${k}`;
+  return name in SHIP_GUNS ? [ship, `${ship}-paint`] : [ship];
+}).flat()));
 
 /** Whether `sprite` is a ship a faction flies, painted its colour through `<sprite>-paint` (the rebels' is not). */
 export const isPaintedShip = (sprite) => sprite === '3d/mothership' || (Boolean(sprite?.startsWith('3d/ships/')) && !sprite.startsWith('3d/ships/bandit-'));
 
-/** The sprite of the unit drawn as `sprite`, turned to `heading` degrees when it is a ship. */
-export function shipSprite(sprite, heading) {
+/**
+ * The sprite of the unit drawn as `sprite`, turned to `heading` degrees when it is a ship, with
+ * `guns` guns (its attack) when it is a faction's ship; the fewest its kind has when not given.
+ */
+export function shipSprite(sprite, heading, guns = null) {
   const name = sprite?.startsWith('3d/') ? sprite.slice(3) : null;
   if (!SHIPS.has(name)) return sprite ?? null;
   const step = 360 / SHIP_HEADINGS;
   const k = heading === null ? SHIP_START : (((Math.round(heading / step)) % SHIP_HEADINGS) + SHIP_HEADINGS) % SHIP_HEADINGS;
-  return `3d/ships/${name}-${k}`;
+  const range = SHIP_GUNS[name];
+  if (!range) return `3d/ships/${name}-${k}`;
+  const n = Math.min(range[1], Math.max(range[0], guns ?? range[0]));
+  return `3d/ships/${name}-g${n}-${k}`;
+}
+
+/** The attack of the unit `hold` (session.held): its own, or its tier's when it is being bought. */
+function heldAttack(world, hold) {
+  return hold.unit !== null && hold.unit !== undefined && world.has(hold.unit, 'Attack') ? world.get(hold.unit, 'Attack').value : attackOf(hold.tier);
 }
 
 // The units' 3D renders (tools/render_units_3d.py), one frame and scale for all: see render.js.
@@ -131,7 +150,8 @@ export const EMOJI_LEGEND = [
   { swatch: c.BELOW_LAND, label: 'Below land: deep blue space; no unit enters' },
   { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Above land: asteroids, outlined in silver; no unit enters' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
-  { gun: true, label: 'Gun: each unit that attacks carries one, the bigger the stronger its attack' },
+  { emoji: '', label: 'Guns: a ship carries one for each point of its attack' },
+  { emoji: '', label: 'Eyes: a rebel or an alien has one for each point of its attack, and is bigger for each point of its defence' },
 ];
 
 /** The emoji for a hex with nothing known about it. */
@@ -178,7 +198,7 @@ export function emojiHexes(s, faction = null) {
     // Nature's things (a chest, a spawner) show no shield: they don't fight.
     // A shield that guards a hex a refused move went for blinks (session act): when it began.
     const blink = s.blink?.units.includes(u.entity) ? s.blink.start : null;
-    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink });
+    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink });
   }
   const marks = selectionMarks(s);
   // The reach skips the playing side's own hexes: it marks only where the unit would take ground.
@@ -196,7 +216,8 @@ export function emojiHexes(s, faction = null) {
     if (afloat.from && cells.has(`${afloat.from.q},${afloat.from.r}`)) put(afloat.from, { lifted: true });
     const own = afloat.unit !== null ? (world.get(afloat.unit, 'Heading')?.degrees ?? null) : null;
     const heading = afloat.from && s.hover && !sameHex(afloat.from, s.hover) ? headingBetween(afloat.from, s.hover) : own;
-    floater = { emoji: UNIT[afloat.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[afloat.tier], heading), side, attack: attackOf(afloat.tier), held: true };
+    const attack = heldAttack(world, afloat);
+    floater = { emoji: UNIT[afloat.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[afloat.tier], heading, attack), side, attack, held: true };
   }
   // A unit picked by hovering is drawn on the hovered hex it would go to, and faded on its own.
   const preview = faction === null ? heldPreview(s) : null;
@@ -204,7 +225,8 @@ export function emojiHexes(s, faction = null) {
     if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
     // It faces from where it was picked up towards the hovered hex.
     const heading = preview.from ? headingBetween(preview.from, preview.at) : null;
-    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading), side: s.world.resource('Turn').side, attack: attackOf(preview.tier), held: true });
+    const attack = heldAttack(world, preview);
+    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading, attack), side: s.world.resource('Turn').side, attack, held: true });
   }
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {

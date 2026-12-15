@@ -76,9 +76,6 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
   const beacon = beaconElement(W);
-  // The guns: in front of the units, so a unit's gun shows over its ship.
-  const stats = document.createElement('div');
-  stats.className = 'hexmap-marks hexmap-stats';
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
@@ -153,11 +150,6 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       listen(piece);
       pieces.append(piece);
     }
-    for (const m of statIcons(c, geo)) {
-      m.style.left = `${x + parseFloat(m.style.left)}px`;
-      m.style.top = `${y + parseFloat(m.style.top)}px`;
-      stats.append(m);
-    }
     for (const m of hexMarks(c, geo)) {
       m.style.left = `${x + parseFloat(m.style.left)}px`;
       m.style.top = `${y + parseFloat(m.style.top)}px`;
@@ -167,7 +159,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   // The shield belts stand up from the board: the walls at the back of a belt go under the
   // pieces, those at the front over them, so a unit stands inside its belt.
   const belts = beltLayers(cells, geo);
-  inner.append(ground, neonLines(cells, geo), belts.back, beacon, pieces, stats, belts.front, marks);
+  inner.append(ground, neonLines(cells, geo), belts.back, beacon, pieces, belts.front, marks);
   // The unit you hold floats under the pointer, over everything, with its shadow on the board.
   const floater = map.floating ? floaterElement(map.floating, W) : null;
   if (floater) inner.append(floater);
@@ -675,55 +667,11 @@ export function hexMarks(c, { W, Ht }) {
   return marks;
 }
 
-/**
- * One gun for a unit that attacks, the bigger the stronger its attack, at the front of its hex
- * (defence is the shield of hexagons, beltLayers). statIcons go in a layer over the pieces.
- */
-export function statIcons(c, { W, Ht }) {
-  if (!(c.attack > 0)) return [];
-  const icon = gunElement(gunWidth(W, c.attack), FACTION_COLOURS[c.side] ?? REBEL_BELT);
-  icon.classList.add('stat');
-  // At the front right of the hex, in front of the unit standing there.
-  icon.style.left = `${W * 0.68}px`;
-  icon.style.top = `${Ht * 0.82}px`;
-  return [icon];
-}
-
-/** How wide a gun is drawn on a hex `W` px across for a unit of `attack`: it grows with the attack. */
-export const gunWidth = (W, attack) => W * (0.2 + 0.1 * attack);
-
-/**
- * A gun, `width` px long, pointing right: a steel cannon with a long barrel, a cooling ring and a
- * glowing muzzle and core in `colour` (the unit's side).
- */
-export function gunElement(width, colour) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('class', 'gun');
-  svg.setAttribute('viewBox', '0 0 48 22');
-  svg.setAttribute('width', String(width));
-  svg.setAttribute('height', String((width * 22) / 48));
-  const glow = css(colour);
-  const id = `gun-${++gunIds}`;
-  svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#e8ecf6"/><stop offset=".55" stop-color="#8a93ad"/><stop offset="1" stop-color="#3b4157"/>
-    </linearGradient></defs>
-    <path d="M6 13 L10 21 L16 21 L15 13 Z" fill="#3b4157" stroke="#1b1e2b" stroke-width=".8"/>
-    <path d="M2 7 L22 5 L24 6 L24 15 L4 15 Q1 15 1 12 Z" fill="url(#${id})" stroke="#1b1e2b" stroke-width=".8"/>
-    <rect x="23" y="7.5" width="21" height="4.5" rx="1" fill="url(#${id})" stroke="#1b1e2b" stroke-width=".8"/>
-    <rect x="29" y="6.5" width="3" height="6.5" rx=".8" fill="#5d657e" stroke="#1b1e2b" stroke-width=".6"/>
-    <rect x="44" y="8" width="3" height="3.5" rx="1" fill="${glow}"/>
-    <circle cx="13" cy="10" r="2.6" fill="${glow}"/>
-    <circle cx="13" cy="10" r="1.1" fill="#fff" fill-opacity=".85"/>`;
-  svg.style.filter = `drop-shadow(0 0 2px ${glow})`;
-  return svg;
-}
-let gunIds = 0;
 
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, sprite, swatch, open, ground, belt, nebula, gun, label } of EMOJI_LEGEND) {
+  for (const { emoji, sprite, swatch, open, ground, belt, nebula, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
@@ -737,8 +685,6 @@ export function renderEmojiLegend(root) {
       if (ground) mark.classList.add(ground);
       if (belt) mark.classList.add('belt');
       if (nebula) mark.classList.add('nebula');
-    } else if (gun) {
-      mark.append(gunElement(22, FACTION_COLOURS[0]));
     } else {
       const plain = () => document.createTextNode(emoji);
       // A 3D render shows as its icon, cropped to the unit.

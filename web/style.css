@@ -54,6 +54,8 @@ body[data-screen="over"] #over { display: block; }
 #sample { display: none; width: 100%; height: 100%; flex-direction: column; }
 body[data-screen="sample"] #sample { display: flex; }
 #sample-maps { display: flex; flex: 1 1 auto; min-height: 0; }
+#sample-maps > .zoom-frame { flex: 1; min-width: 0; display: flex; }
+#sample-side > #ascii { flex-shrink: 0; min-width: max-content; }
 #sample-side { flex: 1; min-width: 0; overflow: auto; background: var(--night); display: flex; flex-direction: column; justify-content: center; }
 .sample-panel {
   flex: 0 0 22em;

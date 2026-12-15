@@ -129,7 +129,7 @@ export function heldPreview(s) {
   const hold = held(s);
   if (!hold || !s.hover || floating(s)) return null;
   if (!heldTargets(s).some((t) => sameHex(t, s.hover))) return null;
-  return { at: s.hover, tier: hold.tier, from: hold.from };
+  return { at: s.hover, tier: hold.tier, from: hold.from, unit: hold.unit };
 }
 
 /**

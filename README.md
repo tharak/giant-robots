@@ -24,7 +24,10 @@ either way the unit is held the same way: the hexes it can go to are ringed, it
 follows the pointer over them, and a click on one moves, merges, conquers or
 places it. The hexes your units can take are outlined at all times. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
-nothing is held), and scroll or +/- zooms. The islands screen links to the sample map (V there too).
+nothing is held), and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
+unit, a rival's province, rebels and aliens. Click or drag a unit to move it to any free land hex
+(its side takes the hex), and with a unit picked, A, D and S raise its attack, defence and defence
+range, to see its guns and shield change.
 
 ## Rules in this version
 
@@ -108,7 +111,7 @@ politics, swamps and the campaign are not in this version yet.
   flying level, all built by one `warship()` in one design language (light grey armour, a wedge
   prow, a stepped bridge, twin-barrelled turrets, an engine block, and hangar sponsons on the
   bigger tiers), the mothership the largest of them, with a flight deck; they are rendered in 12
-  headings (`3d/ships/<name>-<k>`, k × 30° from east towards north); each faces the way it last
+  headings (`3d/ships/<name>-g<guns>-<k>`, k × 30° from east towards north); each faces the way it last
   moved, its deck plates, bridge and fins painted its faction's colour (a mask, `<ship>-paint.png`, multiplied in): its `Heading`, the vector from the hex it started on to the hex it ended on
   (`headingBetween`, set by `placeUnit` and by a merge). The board is open neon outlines over a
   starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a beacon in the player's colour, a ring on the hex and a
@@ -124,8 +127,10 @@ politics, swamps and the campaign are not in this version yet.
   shield covering it (a belt per level, stacked). The small
   maps of `rules.html` and `hex-views.html` zoom (`ascii/zoom.js`): + and −
   in their corner or Ctrl and the wheel, and drag to look round. The shields that stop a move or a
-  buy blink (`session.js` `blinkGuards`). A unit that attacks shows one gun (`gunElement`), the
-  bigger the stronger its attack. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
+  buy blink (`session.js` `blinkGuards`). A ship carries one gun turret for each point of its
+  attack, rendered with as many as it has (`3d/ships/<name>-g<n>-<k>`, `view.js` `shipSprite`); the
+  rebels' ship and the aliens (the zombies) have an eye for each point of attack instead, and are
+  bigger by a sixth for each point of defence. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
   unit you pick up, drag or buy floats under the pointer (`floaterElement`).
   The money of the game is minerals, blue crystals (`colours.js` `MINERAL`; the price and upkeep
   icon is a crystal), shown as 🔷 where they lie loose. In the code they are still coins (the

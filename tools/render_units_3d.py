@@ -10,8 +10,9 @@ Every image has the same frame and scale: FRAME hex widths wide, the unit's foot
 origin) on the middle of the row FOOT_PX above the bottom, so the game places them all alike and
 units keep their sizes against each other. One hex is 1 world unit wide.
 
-The rocket units (SHIPS) fly level instead, one image per heading: ships/<name>-<k>.png faces
-k * 30 degrees from east towards north, k from 0 to 11.
+The rocket units (SHIPS) fly level instead, one image per heading: ships/<name>-g<n>-<k>.png
+carries n guns (one for each point of attack, GUNS) and faces k * 30 degrees from east towards
+north, k from 0 to 11. The rebels' ship has alien eyes instead: ships/bandit-<k>.png.
 
 Each unit's icon for the legend, cropped to the unit, goes in web/assets/sprites/3d/icons/.
 
@@ -27,6 +28,7 @@ Run: python3 tools/render_units_3d.py [name ...]   (no names: every unit and ter
 
 import math
 import sys
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -224,6 +226,7 @@ PAINT_BASE = np.array([0.93, 0.93, 0.95])
 HULL = mat('#c9d3d6', 0.6)
 HULL_DARK = mat('#8d99a3', 0.5)
 STEEL = mat('#5d6773', 0.5)
+GUN_MOUNT = mat('#eef3f6', 0.7)
 GLASS = mat('#7ff3e6', 0.9, 0.55)
 GLASS_Y = mat('#ffe45c', 0.9, 0.55)
 GLASS_R = mat('#ff4a4a', 0.9, 0.55)
@@ -292,10 +295,56 @@ def along(c, r, half):
     return turned(cylinder((0, 0, 0), r, half), c, tilt_z=math.pi / 2)
 
 
+def turret_slots(n, L, W):
+    """Where `n` turrets stand on a hull L long and W wide each way: (x, z) each, in a file down
+    the fore deck for up to three, two abreast in rows for more (the last alone when n is odd)."""
+    if n <= 0:
+        return []
+    if n <= 3:
+        return [(x, 0.0) for x in np.linspace(L * 0.44, L * 0.78, n + 2)[1:-1]] if n > 1 else [(L * 0.56, 0.0)]
+    rows = (n + 1) // 2
+    xs = np.linspace(L * 0.4, L * 0.72, rows) if rows > 1 else [L * 0.56]
+    off = min(W * 0.5, 0.03)
+    slots = []
+    for i, x in enumerate(xs):
+        left = n - 2 * i
+        slots += [(x, -off), (x, off)] if left >= 2 else [(x, 0.0)]
+    return slots
+
+
+def eye_slots(n, L, W):
+    """Where `n` alien eyes stand on a hull's fore deck: (x, z, radius) each, in a cluster."""
+    if n <= 0:
+        return []
+    r = 0.03 if n == 1 else 0.022
+    if n == 1:
+        return [(L * 0.58, 0.0, r)]
+    return [(L * 0.58 + math.cos(2 * math.pi * i / n) * 0.03, math.sin(2 * math.pi * i / n) * min(0.03, W * 0.5), r)
+            for i in range(n)]
+
+
+def deck_eye(c, r):
+    """An alien eye at c, `r` across, looking up and ahead (+y, +x)."""
+    look = np.array([0.45, 1.0, 0.0])
+    look /= np.linalg.norm(look)
+    c = np.array(c)
+    return [
+        (sphere(tuple(c), r), mat('#7fd65a', 0.5)),
+        (sphere(tuple(c + look * r * 0.72), r * 0.45), mat('#f4ffe8', 0.6)),
+        (sphere(tuple(c + look * r * 1.08), r * 0.17), mat('#7a1010', 0.6)),
+    ]
+
+
+def scaled(parts, k):
+    """`parts` made `k` times bigger about the foot."""
+    return [((lambda f: lambda p: f(p / k) * k)(f), m) for f, m in parts]
+
+
 def warship(L, W, Hh, hull=HULL, trim=HULL_DARK, eye=GLASS, glow=GLOW_O, turrets=1, nozzles=2,
-            sponsons=False, fins=1, accent=None, carrier=False, paint=True):
+            sponsons=False, fins=1, accent=None, carrier=False, paint=True, eyes=0):
     """A warship, its stern at x = 0 and its bow at x = L, up y, its side z: its hull W wide and
-    Hh tall each way from its middle line. With `carrier` it has a flight deck down its spine."""
+    Hh tall each way from its middle line. With `carrier` it has a flight deck down its spine. It
+    carries `turrets` guns, one for each point of its attack, or `eyes` alien eyes instead."""
     skin = painted(hull) if paint else hull
     prow = L * 0.66
     body = box((L * 0.5, 0, 0), (L * 0.5, Hh, W), 0.004)
@@ -323,14 +372,20 @@ def warship(L, W, Hh, hull=HULL, trim=HULL_DARK, eye=GLASS, glow=GLOW_O, turrets
         (capsule((bx - L * 0.01, Hh + 0.07, 0), (bx - L * 0.01, Hh + 0.12, 0), 0.004), STEEL),
         (sphere((bx - L * 0.01, Hh + 0.12, 0), 0.008), GLASS_R),
     ]
-    # Turrets on the fore deck: a round mount and two barrels pointing at the bow.
-    for i in range(turrets):
-        tx = L * (0.5 + 0.12 * i) if not carrier else L * (0.12 + 0.1 * i)
-        ty = Hh - (0.004 if not carrier else 0)
-        parts.append((cylinder((tx, ty + 0.012, 0), 0.022, 0.01), trim))
-        parts.append((box((tx + 0.006, ty + 0.026, 0), (0.016, 0.008, 0.014), 0.004), trim))
-        for z in (-0.006, 0.006):
-            parts.append((capsule((tx + 0.02, ty + 0.026, z), (tx + 0.07, ty + 0.026, z), 0.0035), STEEL))
+    # Turrets on the deck, one for each point of attack: a round mount and two barrels pointing at
+    # the bow, in a file down the middle, or two abreast when there are more than three.
+    ty = Hh - (0.004 if not carrier else 0)
+    for tx, tz in turret_slots(turrets, L, W):
+        # A light steel mount on the painted deck and glowing muzzles, so each gun stands out to
+        # be counted.
+        parts.append((cylinder((tx, ty + 0.013, tz), 0.023, 0.011), GUN_MOUNT))
+        parts.append((box((tx + 0.006, ty + 0.028, tz), (0.017, 0.009, 0.015), 0.004), GUN_MOUNT))
+        for z in (-0.0062, 0.0062):
+            parts.append((capsule((tx + 0.02, ty + 0.028, tz + z), (tx + 0.066, ty + 0.028, tz + z), 0.0036), STEEL))
+            parts.append((sphere((tx + 0.068, ty + 0.028, tz + z), 0.0055), GLOW_O))
+    for ex, ez, er in eye_slots(eyes, L, W):
+        # An alien eye on the deck, looking up and ahead.
+        parts += deck_eye((ex, Hh + er * 0.35, ez), er)
     if carrier:
         # The flight deck down the spine, from the bridge to the bow, with its runway lit.
         parts.append((cut(box((L * 0.66, Hh + 0.006, 0), (L * 0.3, 0.006, W * 0.5), 0.002), (L * 0.9, Hh, 0), (1, 0.6, 0)), mat('#3a4150', 0.35)))
@@ -374,36 +429,43 @@ def as_ship(parts):
     return [((lambda f: lambda p: f(p[:, [1, 2, 0]]))(f), m) for f, m in parts]
 
 
-def m_villager():
-    return as_ship(warship(0.42, 0.058, 0.036, turrets=1, nozzles=2, fins=1))
+# Each ship carries one gun for each point of its attack (a unit may buy more, up to six): the
+# guns default to its tier's attack.
 
 
-def m_pikeman():
-    return as_ship(warship(0.5, 0.064, 0.04, turrets=2, nozzles=2, fins=2, accent=mat('#f28c28', 0.4)))
+def m_villager(guns=1):
+    return as_ship(warship(0.42, 0.058, 0.036, turrets=guns, nozzles=2, fins=1))
 
 
-def m_knight():
-    return as_ship(warship(0.58, 0.07, 0.044, turrets=2, nozzles=3, fins=2, sponsons=True, accent=mat('#4d8fe6', 0.5)))
+def m_pikeman(guns=2):
+    return as_ship(warship(0.5, 0.064, 0.04, turrets=guns, nozzles=2, fins=2, accent=mat('#f28c28', 0.4)))
 
 
-def m_hero():
-    return as_ship(warship(0.66, 0.075, 0.048, turrets=3, nozzles=4, fins=3, sponsons=True, eye=GLASS_Y,
+def m_knight(guns=3):
+    return as_ship(warship(0.58, 0.07, 0.044, turrets=guns, nozzles=3, fins=2, sponsons=True, accent=mat('#4d8fe6', 0.5)))
+
+
+def m_hero(guns=4):
+    return as_ship(warship(0.66, 0.075, 0.048, turrets=guns, nozzles=4, fins=3, sponsons=True, eye=GLASS_Y,
                            accent=mat('#ffd54a', 0.6)))
 
 
-def m_unique_hero():
-    return as_ship(warship(0.66, 0.075, 0.048, hull=mat('#f2b72b', 0.8), trim=mat('#7a2a22', 0.5), turrets=3,
+def m_unique_hero(guns=4):
+    return as_ship(warship(0.66, 0.075, 0.048, hull=mat('#f2b72b', 0.8), trim=mat('#7a2a22', 0.5), turrets=guns,
                            nozzles=4, fins=3, sponsons=True, accent=mat('#c0392b', 0.5)))
 
 
-def m_dread_knight():
+def m_dread_knight(guns=3):
     return as_ship(warship(0.66, 0.078, 0.05, hull=mat('#5b3a78', 0.6), trim=mat('#2e1d40', 0.4), eye=GLASS_R,
-                           glow=GLOW_G, turrets=2, nozzles=2, fins=3, sponsons=True, accent=mat('#d64545')))
+                           glow=GLOW_G, turrets=guns, nozzles=2, fins=3, sponsons=True, accent=mat('#d64545')))
 
 
-def m_bandit():
-    return as_ship(warship(0.44, 0.058, 0.038, hull=mat('#4a4550', 0.4), trim=mat('#6b3a2a', 0.3), eye=GLASS_R,
-                           turrets=1, nozzles=1, fins=2, accent=mat('#b3302b', 0.4), paint=False))
+def m_bandit(attack=1, defense=0):
+    """The rebels' ship: an alien eye on its deck for each point of attack, no guns, and bigger by
+    a sixth for each point of defence."""
+    k = 1 + defense / 6
+    return as_ship(warship(0.44 * k, 0.058 * k, 0.038 * k, hull=mat('#4a4550', 0.4), trim=mat('#6b3a2a', 0.3), eye=GLASS_R,
+                           turrets=0, eyes=attack, nozzles=1, fins=2, accent=mat('#b3302b', 0.4), paint=False))
 
 
 def m_town():
@@ -484,24 +546,53 @@ def alien_eye(c, r, body):
     ]
 
 
-def m_zombie():
-    body = mat('#7fd65a', 0.5)
-    parts = alien_eye((0, 0.42, 0), 0.13, body)
-    for a in (math.pi / 2, math.pi / 2 + 2.1, math.pi / 2 - 2.1):
-        x, z = math.cos(a) * 0.18, math.sin(a) * 0.18
-        parts.append((capsule((0, 0.36, 0), (x, 0.0, z), 0.012), mat('#b9c4c0', 0.4)))
+def alien_head(c, R, n, body):
+    """An alien's head: a ball `R` across at c with `n` eyes on its front (towards +z, the camera),
+    one for each point of its attack; a lone eye is the whole head, as before."""
+    if n <= 1:
+        return alien_eye(c, R, body)
+    c = np.array(c, float)
+    parts = [(sphere(tuple(c), R), body)]
+    r = R * (0.42 if n == 2 else 0.36 if n <= 4 else 0.3)
+    front = np.array([0.0, 0.25, 1.0])
+    front /= np.linalg.norm(front)
+    side = np.array([1.0, 0.0, 0.0])
+    up = np.cross(front, side)
+    tilt = 0.62 if n <= 4 else 0.75
+    for i in range(n):
+        a = 2 * math.pi * i / n + (math.pi / 2 if n % 2 else math.pi / n)
+        d = front * math.cos(tilt) + (side * math.cos(a) + up * math.sin(a)) * math.sin(tilt)
+        e = c + d * R * 0.82
+        parts += [
+            (sphere(tuple(e), r), body),
+            (sphere(tuple(e + d * r * 0.72), r * 0.45), mat('#f4ffe8', 0.6)),
+            (sphere(tuple(e + d * r * 1.08), r * 0.17), mat('#7a1010', 0.6)),
+        ]
     return parts
 
 
-def m_ladder_zombie():
+# The aliens (the zombies) have an eye for each point of attack, and are bigger by a sixth for each
+# point of defence.
+
+
+def m_zombie(attack=4, defense=0):
     body = mat('#7fd65a', 0.5)
-    parts = alien_eye((0, 0.55, 0.0), 0.15, body)
+    parts = alien_head((0, 0.42, 0), 0.13, attack, body)
+    for a in (math.pi / 2, math.pi / 2 + 2.1, math.pi / 2 - 2.1):
+        x, z = math.cos(a) * 0.18, math.sin(a) * 0.18
+        parts.append((capsule((0, 0.36, 0), (x, 0.0, z), 0.012), mat('#b9c4c0', 0.4)))
+    return scaled(parts, 1 + defense / 6)
+
+
+def m_ladder_zombie(attack=4, defense=0):
+    body = mat('#7fd65a', 0.5)
+    parts = alien_head((0, 0.55, 0.0), 0.15, attack, body)
     rail = mat('#a9b4bc', 0.5)
     for x in (-0.17, 0.17):
         parts.append((box((x, 0.38, -0.05), (0.012, 0.38, 0.012)), rail))
     for y in np.arange(0.06, 0.76, 0.12):
         parts.append((box((0, y, -0.05), (0.17, 0.008, 0.008)), rail))
-    return parts
+    return scaled(parts, 1 + defense / 6)
 
 
 def m_ghost():
@@ -1213,6 +1304,35 @@ def save(img, name, icon=None):
     print('wrote', OUT / f'{name}.png')
 
 
+# The gun counts each faction's ship is drawn with: from its tier's attack up to the most a unit
+# may buy (sim/cost.js STAT_MAX), or only its own for the ships that are not for sale.
+STAT_MAX = 6
+GUNS = {'villager': range(1, STAT_MAX + 1), 'pikeman': range(2, STAT_MAX + 1), 'knight': range(3, STAT_MAX + 1),
+        'hero': range(4, STAT_MAX + 1), 'unique-hero': [4], 'dread-knight': [3]}
+
+
+def ship_image(job):
+    """One ship image: `name` with `guns` guns (None for the rebels' ship, which has eyes), facing
+    heading k. A faction's ship is painted its colour (rebels are no faction): its hull is drawn
+    light grey, and the -paint image is the mask the colour goes through. Units cast no shadow.
+    Saved as ships/<name>-g<guns>-<k>, or ships/<name>-<k> without guns."""
+    name, guns, k = job
+    model = MODELS[name](guns) if guns is not None else MODELS[name]()
+    parts = flying(model, k * 2 * math.pi / HEADINGS)
+    out = f'ships/{name}-{k}' if guns is None else f'ships/{name}-g{guns}-{k}'
+    if name in PAINTED:
+        img, mask = render(parts, paint=True)
+        m = np.zeros(mask.shape + (4,))
+        m[..., :3] = 1
+        m[..., 3] = mask
+        save(m, f'{out}-paint')
+    else:
+        img = render(parts)
+    # The legend shows it heading towards the bottom right, with its tier's guns.
+    default = guns is None or guns == list(GUNS[name])[0]
+    save(img, out, icon=name if k == HEADINGS - 1 and default else None)
+
+
 def main(names):
     OUT.mkdir(parents=True, exist_ok=True)
     every = {**MODELS, **{f'terrain/{k}': v for k, v in TERRAIN_MODELS.items()}, **{f'terrain2d/{k}': v for k, v in TERRAIN_MODELS.items()}}
@@ -1227,21 +1347,9 @@ def main(names):
             save(from_above(BIG.get(model, 1.0), lambda: render(TERRAIN_MODELS[model]())), name)
             continue
         if name in SHIPS:
-            # A ship: one image per heading. Units cast no shadow on the board.
-            # A faction's ship is painted its colour (rebels are no faction): its hull is drawn
-            # light grey, and ships/<name>-<k>-paint.png is the mask the colour goes through.
-            for k in range(HEADINGS):
-                parts = flying(every[name](), k * 2 * math.pi / HEADINGS)
-                if name in PAINTED:
-                    img, mask = render(parts, paint=True)
-                    m = np.zeros(mask.shape + (4,))
-                    m[..., :3] = 1
-                    m[..., 3] = mask
-                    save(m, f'ships/{name}-{k}-paint')
-                else:
-                    img = render(parts)
-                # The legend shows it heading towards the bottom right.
-                save(img, f'ships/{name}-{k}', icon=name if k == HEADINGS - 1 else None)
+            # A ship: one image per heading (and per gun count), several at once.
+            with Pool() as pool:
+                pool.map(ship_image, [(name, guns, k) for guns in GUNS.get(name, [None]) for k in range(HEADINGS)])
             continue
         k = BIG.get(name.removeprefix('terrain/'), 1.0) if name.startswith('terrain/') else 1.0
 
