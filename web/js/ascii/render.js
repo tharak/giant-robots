@@ -357,8 +357,8 @@ function insetEdge(W, Ht) {
  * the pieces, and `front`, the near walls, drawn over them. Every unit with a shield covers the
  * hexes it defends, whole, with belts of small hexagons like a honeycomb in its side's colour: one
  * belt for each point of its defence, the first just inside the hexes' rim, each next one a ring
- * further in. A side's shields that meet share their belts, so over each hex there are as many
- * rings as the strongest shield covering it (shields.js). A belt holds a whole number of hexagons,
+ * further in. Each hex has its own rings (JOIN_HEXES), so the edges between shielded hexes show,
+ * as many as the strongest shield covering it (shields.js). A belt holds a whole number of hexagons,
  * so it closes without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
@@ -389,6 +389,7 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   // defence range (a unit that fences, none in a nebula).
   const units = [];
   const shieldOf = new Map(); // side -> the shield over each hex its units cover, by key
+  const blinkOf = new Map(); // hex key -> when a blinking unit's shield over it began to blink
   const key = (c) => `${c.row},${half(c)}`;
   for (const c of cells) {
     if (c.held || !(c.shield > 0) || c.side === undefined || !c.h) continue;
@@ -399,16 +400,22 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
       if (o.owner !== c.side || !o.h || hexDistance(c.h, o.h) > (c.range ?? 0)) continue;
       if (c.fenced && o.feature === 'nebula' && o !== c) continue;
       over.set(key(o), Math.max(over.get(key(o)) ?? 0, c.shield));
+      if (c.blink) blinkOf.set(key(o), c.blink);
     }
   }
-  // Each level of each side's shields: a ring round the hexes it shields with at least that much,
-  // the first just inside their rim, each next one a step further in.
+  // Each level of each side's shields: a ring round each hex it shields with at least that much
+  // (or, with JOIN_HEXES, round each group of them), the first just inside the rim, each next one
+  // a step further in.
   const shielded = [];
   for (const [side, over] of shieldOf) {
     for (let level = 1; level <= Math.max(...over.values()); level++) {
-      const keys = new Set([...over].filter(([, v]) => v >= level).map(([k]) => k));
-      const outline = hexOutline(keys);
-      shielded.push({ side, level, ...outline, inset: outline.inset + (level - 1) * W * RING_STEP });
+      const keys = [...over].filter(([, v]) => v >= level).map(([k]) => k);
+      const groups = JOIN_HEXES ? [keys] : keys.map((k) => [k]);
+      for (const group of groups) {
+        const outline = hexOutline(new Set(group));
+        const blink = JOIN_HEXES ? undefined : (blinkOf.get(group[0]) ?? null);
+        shielded.push({ side, level, ...outline, inset: outline.inset + (level - 1) * W * RING_STEP, blink });
+      }
     }
   }
   const loops = cachedOutlines(units, W, shielded);
@@ -432,7 +439,7 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
 /** The last shields worked out, by what they were worked out from: a redraw often has the same. */
 let outlineCache = { key: null, value: null };
 function cachedOutlines(units, W, shielded) {
-  const key = JSON.stringify([W, units, shielded.map(({ side, level, edges }) => [side, level, edges])]);
+  const key = JSON.stringify([W, units, shielded.map(({ side, level, edges, blink }) => [side, level, edges, blink])]);
   if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(units, W, shielded) };
   return outlineCache.value;
 }
@@ -546,6 +553,12 @@ function drawWalls(loops, W, tilt) {
   };
   return { back: layer(false), front: layer(true) };
 }
+
+/**
+ * Whether a shield's hexes share their belts (one ring round each group of them) or each hex has
+ * its own, so the edges between them show: two walls back to back.
+ */
+const JOIN_HEXES = false;
 
 /** How far in each ring of a shield stands from the one outside it, as a share of the hex width. */
 const RING_STEP = 0.08;

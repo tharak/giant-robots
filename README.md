@@ -125,7 +125,8 @@ politics, swamps and the campaign are not in this version yet.
   all (`ascii/shields.js`, traced by marching squares): a side's shielded hexes that touch are
   belts with rounded corners, one for each point of defence: the first just inside their rim,
   each next one a ring further in, so a hex shows as many rings as the strongest shield covering
-  it. Every hex map (the battle,
+  it; each hex has its own rings, so the edges between shielded hexes show (`JOIN_HEXES` in
+  `render.js` joins them into one belt instead). Every hex map (the battle,
   the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
   code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
   the small maps have + − ⟲ buttons in their corner. The shields that stop a move or a

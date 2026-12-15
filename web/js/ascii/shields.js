@@ -11,8 +11,9 @@
 
 /**
  * The shields' outlines. `units` are the units with shields, each { mid, side, rows, colour,
- * blink }. `shielded` lists each side's levels, each { side, level, edges, inside, inset }: the
- * hexes the side shields with at least `level`, `edges` their outline ([from, to] each),
+ * blink }. `shielded` lists each side's levels, each { side, level, edges, inside, inset, blink }:
+ * hexes (one, or a group) the side shields with at least `level`, `blink` when they blink (left
+ * out: when any unit in them does), `edges` their outline ([from, to] each),
  * `inside(p)` whether a point is on them, the belt standing `inset` inside the outline. Points are
  * [x, y] in px seen from above; `W` is a hex's width. Returns the belts, each { points, row,
  * colour, blink, side }, `row` its level, its points round it with the inside on their right
@@ -54,8 +55,8 @@ export function shieldOutlines(units, W, shielded) {
       const points = smooth(orient(grid, raw), 2);
       const inside = insidePoint(points, step);
       const group = members.get(inside ? labelAt(grid, label, inside) : 0) ?? mine;
-      // It blinks if any of its units does.
-      const blink = group.find((g) => g.blink)?.blink ?? null;
+      // It blinks as its hexes say, or if any of its units does.
+      const blink = held.blink !== undefined ? held.blink : (group.find((g) => g.blink)?.blink ?? null);
       loops.push({ points, row: level, colour: mine[0].colour, blink, side });
     }
   }
