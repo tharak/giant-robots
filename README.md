@@ -117,15 +117,13 @@ politics, swamps and the campaign are not in this version yet.
   each hex (`3d/terrain/cluster-1` to `4`). Every page shares the look through `web/theme.css`. A province's hexes are tinted the colour of their own neon rim
   (`lineColour`). Defence shows as shield belts (`beltLayers`): walls of small hexagons standing
   up from the board, one row for each point of defence, the back walls under the pieces and the
-  front ones over them. A ship projects a round shield, a dome of hexagons over the hexes it
-  defends, out to its defence range less half a hex (the middle of the farthest); a fence
-  is a darker belt round all its hexes, one closed loop with rounded corners, as high as the
-  strongest defence in it, and it is the only shield of what is inside it (a unit that fences,
-  such as the mothership or a tower, shows none of its own). Shields never cross
-  (`ascii/shields.js`, worked out as depth fields and traced by marching squares): a side's
-  shields that meet are one belt round their union, as high as the strongest, and two sides'
-  shields that meet stop halfway and stand against each other; like fences, they stay on their
-  side's own hexes, just inside its provinces' rims; a dome that meets nothing stays a dome. The small maps of `rules.html` and `hex-views.html` zoom (`ascii/zoom.js`): + and −
+  front ones over them. Every unit of a faction projects a shield over the hexes it defends, out
+  to its defence range less half a hex (the middle of the farthest); rebels have none. One code
+  draws them all (`ascii/shields.js`, worked out as depth fields and traced by marching squares):
+  a side's shields stay on its own hexes, just inside its provinces' rims (a hex has one owner,
+  so two sides' shields never meet), and those that meet are one belt round their union, as high
+  as the strongest; a shield that meets nothing and fits on its side's hexes stays a dome. The small
+  maps of `rules.html` and `hex-views.html` zoom (`ascii/zoom.js`): + and −
   in their corner or Ctrl and the wheel, and drag to look round. The shields that stop a move or a
   buy blink (`session.js` `blinkGuards`). A unit that attacks shows one gun (`gunElement`), the
   bigger the stronger its attack. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A

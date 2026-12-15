@@ -8,7 +8,7 @@ import { snapshot, defenceMap, headingBetween, MANA_TO_SUMMON } from '../sim/rul
 import { toOffset, sameHex } from '../core/hex.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
-import { fences, featureAt, lootAt } from '../sim/territory.js';
+import { featureAt, lootAt } from '../sim/territory.js';
 import { selectionMarks, heldPreview, floating } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -104,8 +104,7 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a dome of small hexagons a ship projects over the hexes it defends, out to the middle of the farthest, one row for each point of its defence, in its side\'s colour. It blinks when it stops a move. Shields never cross: a side\'s shields that meet are one belt round them all, as high as the strongest; two sides\' shields that meet stand against each other. Like fences, shields stay on their side\'s own hexes' },
-  { swatch: c.FACTION_ACTED[0], belt: true, label: 'Fence: a darker belt with rounded corners round the hexes a tower, mothership or rebel base defends, as high as the strongest defence in it. It is the shield of everything inside; other owners\' units can\'t step in' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a wall of small hexagons each unit projects over the hexes it defends, out to the middle of the farthest, one row for each point of its defence, in its side\'s colour. It stays on its side\'s own hexes; a side\'s shields that meet are one belt round them all, as high as the strongest; one that meets nothing is a dome. It blinks when it stops a move. Rebels have none' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
   { emoji: '✦4', label: "After a necromancers' mothership's minerals: its mana; at 6 it summons a dread knight (✦✦: its knight is out)" },
@@ -140,16 +139,14 @@ const UNKNOWN = '❓';
 
 /**
  * The hex map of the session `s`: every side's units, or only `faction`'s when it is given. Each
- * cell is { h, col, row, odd, emoji, sprite, attack, defense, label, owner, rebel, acted, fixed, mark }: `h` is
+ * cell is { h, col, row, odd, emoji, sprite, attack, defense, shield, range, label, owner, rebel, acted, mark }: `h` is
  * its hex, `col` and `row` count from the top left of the map, and `odd` says the row is shifted
  * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
  * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `held` marks the hex the
- * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from. `fences` lists the
- * fences (territory.fences) the tile is in, each { id, side, rows }, rows the strongest defence on
- * the fence's hexes: a tile can be in one fence per side.
+ * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there.
- * `fixed` marks a unit that can't move (a mothership, a tower): its shield is drawn on its hex.
- * `fenced` marks a unit that fences (a mothership, a tower, a rebel base): its fence is its shield.
+ * `shield` is the unit's shield, `range` how many hexes round it it reaches: its defence, for a
+ * faction's unit; the rebels and nature have none.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -163,7 +160,7 @@ export function emojiHexes(s, faction = null) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
     const terrain = world.get(id, 'TileTerrain').terrain;
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, fences: [], feature: featureAt(world, h), loot: lootAt(world, h) });
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: lootAt(world, h) });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
@@ -180,16 +177,8 @@ export function emojiHexes(s, faction = null) {
     // Nature's things (a chest, a spawner) show no shield: they don't fight.
     // A shield that guards a hex a refused move went for blinks (session act): when it began.
     const blink = s.blink?.units.includes(u.entity) ? s.blink.start : null;
-    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, range: u.defenseRange, label, rebel: u.side >= FACTIONS, acted: u.acted, fixed: u.canMove.length === 0, fenced: u.fenced, blink });
+    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, label, rebel: u.side >= FACTIONS, acted: u.acted, blink });
   }
-  fences(world).forEach(({ side, hexes }, i) => {
-    // A fence blinks when a fenced unit in it is one of the blinking guards.
-    const blink = hexes.map((h) => cells.get(`${h.q},${h.r}`)).find((c) => c?.fenced && c.side === side && c.blink)?.blink ?? null;
-    for (const h of hexes) {
-      const cell = cells.get(`${h.q},${h.r}`);
-      if (cell) cell.fences = [...cell.fences, { id: i, side, blink }];
-    }
-  });
   const marks = selectionMarks(s);
   // The reach skips the playing side's own hexes: it marks only where the unit would take ground.
   const side = world.resource('Turn').side;
@@ -220,14 +209,6 @@ export function emojiHexes(s, faction = null) {
   for (const { hex, count } of defenceMap(world)) {
     const cell = cells.get(`${hex.q},${hex.r}`);
     if (cell) cell.defense = count;
-  }
-  // A fence's belt stands as many rows high as the strongest defence on its hexes.
-  const fenceRows = new Map();
-  for (const cell of cells.values()) {
-    for (const f of cell.fences ?? []) fenceRows.set(f.id, Math.max(fenceRows.get(f.id) ?? 1, cell.defense ?? 0));
-  }
-  for (const cell of cells.values()) {
-    if (cell.fences?.length) cell.fences = cell.fences.map((f) => ({ ...f, rows: fenceRows.get(f.id) }));
   }
   return { ...layout([...cells.values()]), floating: floater };
 }

@@ -361,24 +361,16 @@ function insetEdge(W, Ht) {
 
 /**
  * The shield belts, as two SVG layers: `back`, the walls on the far side of each belt, drawn under
- * the pieces, and `front`, the near walls, drawn over them. A belt is a wall of energy standing up
- * from the board, built of small hexagons like a honeycomb, one row of hexagons for each point of
- * defence, in its side's colour. The shields (shields.js):
- * - each fence reaches round all its hexes, just inside the province's neon rim, in a darker
- *   shade of the side's colour, as high as the strongest defence in it. It is the shield of
- *   everything in it: a unit that fences (a mothership, a tower, a rebel base) has none of its own;
- * - each ship projects a dome round itself, as many rows as its defence;
- * - any other unit that can't move has a wall on its hex.
- * Shields never cross: a side's shields that meet are one belt round their union, as high as the
- * strongest of them, and two sides' shields that meet stand against each other along the line
- * between them. Like fences, they stay on the side's own hexes, just inside its provinces' rims.
- * A dome that meets nothing and stays on its side's hexes stays a dome.
- * A belt holds a whole number of hexagons, so it closes on itself without a seam.
+ * the pieces, and `front`, the near walls, drawn over them. Every unit with a shield projects one
+ * over the hexes it defends, out to the middle of the farthest, built of small hexagons like a
+ * honeycomb, one row for each point of its defence, in its side's colour. A side's shields stay on
+ * its own hexes, just inside its provinces' rims, and those that meet are one belt round their
+ * union, as high as the strongest of them (shields.js). A dome that meets nothing and fits on its
+ * side's hexes stays a dome. A belt holds a whole number of hexagons, so it closes without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
   const tilt = Ht / ((W * 2) / Math.sqrt(3));
   const H = Ht / tilt; // a hex's height seen from above
-  const shapes = [];
   const midOf = (c) => [c.col * W + (c.odd ? W / 2 : 0) + W / 2, (top + c.row * rowStep) / tilt + H / 2];
   // The cell a point is in: the one whose middle is nearest, by rows.
   const byRow = new Map();
@@ -400,63 +392,36 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
     }
     return bestD <= H / 2 ? best : null;
   };
-  const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, (c.fences ?? []).map((f) => f.id)]));
-  const inFence = (c, e, id) => (fencesAt.get(`${c.row + e.row},${half(c) + e.half}`) ?? []).includes(id);
-  // Each fence's outline, as edges seen from above, and its hexes' middles.
-  const fenceShapes = new Map();
+  // Every unit's shield, but the held unit's: the hexes round it it defends are drawn under it.
+  const domes = [];
   for (const c of cells) {
-    const x = c.col * W + (c.odd ? W / 2 : 0);
-    const y = (top + c.row * rowStep) / tilt; // seen from above
-    const mid = midOf(c);
-    const corner = (p) => [x + p[0] * W, y + p[1] * H];
-    for (const { id, side, rows, blink } of c.fences ?? []) {
-      if (!fenceShapes.has(id)) {
-        const inside = (p) => cellAt(p)?.fences?.some((f) => f.id === id) ?? false;
-        const shape = { kind: 'fence', side, rows: Math.max(1, rows ?? 1), colour: shade(beltColour(side), 0.5), blink, edges: [], anchors: [], inside, inset: rimInset(W) * 1.6 };
-        fenceShapes.set(id, shape);
-        shapes.push(shape);
-      }
-      const shape = fenceShapes.get(id);
-      shape.anchors.push(mid);
-      for (const e of EDGES) if (!inFence(c, e, id)) shape.edges.push([corner(e.from), corner(e.to)]);
-    }
-    // The held unit, and a hex with no unit, show no shield of their own.
-    if (c.held || !(c.defense > 0) || c.side === undefined) continue;
-    // A unit that fences: the fence is its shield.
-    if (c.fenced) continue;
-    const style = { side: c.side, rows: c.defense, colour: css(beltColour(c.side)), blink: c.blink };
-    // A ship projects a dome round itself, out to half a hex short of the edge of its defence
-    // range: over the middle of the farthest hexes it guards.
-    if (!c.fixed) shapes.push({ kind: 'dome', mid, radius: W * Math.max(0.36, c.range ?? 1), ...style });
-    // Any other fixed unit: a wall on its hex, just inside its edge.
-    else shapes.push({ kind: 'hex', mid, radius: (H / 2) * 0.9, ...style });
+    if (c.held || !(c.shield > 0) || c.side === undefined) continue;
+    domes.push({ mid: midOf(c), radius: W * Math.max(0.36, c.range ?? 1), side: c.side, rows: c.shield, colour: css(beltColour(c.side)), blink: c.blink });
   }
-  // Each side's shields stay on the hexes it holds, stopping where a fence would.
+  // Each side's hexes, which its shields stay on.
   const ownerAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, c.owner]));
   const territories = new Map();
-  for (const side of new Set(shapes.map((sh) => sh.side))) {
-    const mine = cells.filter((c) => c.owner === side);
-    if (mine.length === 0) continue;
+  for (const side of new Set(domes.map((d) => d.side))) {
     const edges = [];
-    for (const c of mine) {
+    for (const c of cells) {
+      if (c.owner !== side) continue;
       const x = c.col * W + (c.odd ? W / 2 : 0);
       const y = (top + c.row * rowStep) / tilt;
       for (const e of EDGES) {
         if (ownerAt.get(`${c.row + e.row},${half(c) + e.half}`) !== side) edges.push([[x + e.from[0] * W, y + e.from[1] * H], [x + e.to[0] * W, y + e.to[1] * H]]);
       }
     }
-    territories.set(side, { kind: 'fence', side, edges, anchors: [], inside: (p) => cellAt(p)?.owner === side, inset: rimInset(W) * 1.6 });
+    territories.set(side, { edges, inside: (p) => cellAt(p)?.owner === side, inset: rimInset(W) * 1.6 });
   }
-  const { domes, loops } = cachedOutlines(shapes, W, territories);
-  return drawWalls(domes, loops, W, tilt);
+  const outlines = cachedOutlines(domes, W, territories);
+  return drawWalls(outlines.domes, outlines.loops, W, tilt);
 }
 
 /** The last shields worked out, by what they were worked out from: a redraw often has the same. */
 let outlineCache = { key: null, value: null };
-function cachedOutlines(shapes, W, territories) {
-  const plain = ({ inside, ...rest }) => rest;
-  const key = JSON.stringify([W, shapes.map(plain), [...territories].map(([side, t]) => [side, plain(t)])]);
-  if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(shapes, W, territories) };
+function cachedOutlines(domes, W, territories) {
+  const key = JSON.stringify([W, domes, [...territories].map(([side, { edges }]) => [side, edges])]);
+  if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(domes, W, territories) };
   return outlineCache.value;
 }
 
@@ -605,11 +570,6 @@ function drawWalls(domes, loops, W, tilt) {
 
 /** The colour of a side's belts: its faction's colour, or a pale grey for the rebels. */
 const beltColour = (side) => FACTION_COLOURS[side] ?? REBEL_BELT;
-
-/** The colour `v` darkened to `f` of its brightness, as CSS. */
-function shade(v, f) {
-  return css(((((v >> 16) & 255) * f) << 16) | ((((v >> 8) & 255) * f) << 8) | ((v & 255) * f));
-}
 
 /**
  * The top of one tile of the emoji view, `W` px across and `Ht` px tall (tilted): its colour, and
