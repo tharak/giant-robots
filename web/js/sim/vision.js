@@ -17,9 +17,9 @@ import { moveReach, unitSnapshot } from './rules.js';
 /** How much further than its shield a unit sees: for now every unit sees its defence range plus this. */
 export const VISION_BEYOND_SHIELD = 2;
 
-/** How far the unit `id` sees: its defence range plus VISION_BEYOND_SHIELD. */
+/** How far the unit `id` sees: its Vision (tier.js), or for a unit made without one, its defence range plus VISION_BEYOND_SHIELD. */
 export function visionRange(world, id) {
-  return (world.get(id, 'Defense')?.range ?? 0) + VISION_BEYOND_SHIELD;
+  return world.get(id, 'Vision')?.range ?? (world.get(id, 'Defense')?.range ?? 0) + VISION_BEYOND_SHIELD;
 }
 
 /** The terrain level of `h`, or null off the map. */

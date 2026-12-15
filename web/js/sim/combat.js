@@ -1,9 +1,10 @@
 // The fighting of a round, after every unit has moved (sim/orders.js):
 //
 // - Attack phase: every faction's unit with an attack shoots once, in the order the units moved
-//   (Initiative: the order their moves and buys were carried out), then the units that did not
-//   move, in entity order. Each shoots the nearest enemy within its attack range, preferring one
-//   already shot at this phase, so fire gathers on a target. An enemy is any unit of another
+//   (Initiative: the order their moves and buys were carried out), after the units that did not
+//   move, which shoot first, in entity order: a unit holding its ground is ready to fire. Each
+//   shoots the nearest enemy within its attack range that it has a line of sight to (vision.js:
+//   higher ground blocks the shot), preferring one already shot at this phase, so fire gathers. An enemy is any unit of another
 //   faction, a rebel or a zombie; nature is never shot at. Nothing is hurt yet: the shots are kept
 //   in the Attacks resource.
 // - Damage phase: every unit shot at takes the sum of the attacks aimed at it (an attack of a type
@@ -13,18 +14,19 @@
 //   faction alone on it takes it, and sides still sharing it keep it contested.
 
 import { distance } from '../core/hex.js';
+import { lineOfSight } from './vision.js';
 import { FACTIONS, NATURE } from './constants.js';
 import { snapshot, unitSnapshot, shieldOf, removeUnit, settle, zombieFell, isZombie } from './rules.js';
 import { unitCost } from './cost.js';
 import * as relations from './relations.js';
 import * as territory from './territory.js';
 
-/** The order the units shoot in: the units that moved, as they moved, then the rest, by entity. */
+/** The order the units shoot in: the units that did not move, by entity, then the ones that did, as they moved. */
 function firingOrder(world) {
   const moved = (world.resource('Initiative') ?? []).filter((id) => world.has(id, 'Unit'));
   const seen = new Set(moved);
-  const rest = world.query('Unit', 'Side', 'Attack').filter((id) => !seen.has(id));
-  return [...new Set(moved), ...rest];
+  const still = world.query('Unit', 'Side', 'Attack').filter((id) => !seen.has(id));
+  return [...still, ...new Set(moved)];
 }
 
 /** Whether `target` is an enemy `u` shoots at: another faction's unit, a rebel or a zombie. */
@@ -39,7 +41,7 @@ export function attackPhase(world) {
   for (const id of firingOrder(world)) {
     const u = unitSnapshot(world, id);
     if (!u || u.side >= FACTIONS || u.attack <= 0) continue;
-    const targets = units.filter((t) => enemyOf(u, t) && distance(u.hex, t.hex) <= u.attackRange);
+    const targets = units.filter((t) => enemyOf(u, t) && distance(u.hex, t.hex) <= u.attackRange && lineOfSight(world, u.hex, t.hex));
     if (targets.length === 0) continue;
     targets.sort((a, b) => (shot.has(b.entity) ? 1 : 0) - (shot.has(a.entity) ? 1 : 0) || distance(u.hex, a.hex) - distance(u.hex, b.hex) || a.entity - b.entity);
     const target = targets[0];

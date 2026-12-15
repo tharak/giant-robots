@@ -58,7 +58,8 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   act in the round it is bought.
 - **Rounds:** income, upkeep, plan (everyone at once), move, attack, damage. In the move
   phase the orders play out a step at a time; then every unit shoots the nearest enemy in
-  range, preferring one already shot at, in the order they moved; then the shots land: a
+  range and in sight, preferring one already shot at: the units that held still first, then
+  the others in the order they moved; then the shots land: a
   unit dies when the attacks on it add up to more than its defence (or its side's shield).
 - **Acting:** a unit jumps anywhere in its province (a hyperjump, free, as often as it
   likes), and walks one hex beyond it, onto any hex: there is no protection. It stops on the
@@ -70,7 +71,7 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   can, once), and never enter a tower, the unique hero, the dread knight or a
   haunted base. Units shoot zombies and rebels in range like any enemy.
 - **Fog of war:** you see the hexes you hold, the hexes your units can move to, and what they
-  see (defence range + 2, blocked by higher ground). The fog lifts after the damage phase,
+  see (their vision stat, blocked by higher ground). The fog lifts after the damage phase,
   once a round. The AI plans on the same view.
 - **Winning:** no rival has a unit left. You lose when you have none. Past 40
   rounds it is a draw. A unit that destroys another takes its minerals.

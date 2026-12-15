@@ -49,6 +49,7 @@ function unitView(world, id) {
     fenced: world.get(id, 'Unit').fenced,
     canMove: world.get(id, 'Move').terrains,
     moveAmount: world.get(id, 'Move').amount,
+    vision: world.get(id, 'Vision')?.range ?? world.get(id, 'Defense').range + 2,
     rebelsAs: world.get(id, 'Unit').rebelsAs,
     resistances: world.get(id, 'Unit').resistances,
   };

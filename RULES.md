@@ -55,10 +55,12 @@ A round has six phases, in order:
    the map as it then stands: one that can no longer be carried out is skipped. The order the
    units move in (or are bought in) is their **initiative**. A unit that walks onto another
    side's unit stops there; no hex changes hands during the move phase.
-5. **Attack.** Every faction's unit with an attack shoots once, in initiative order, then the
-   units that did not move. It shoots the **nearest enemy** within its attack range (any unit of
-   another faction, a rebel or a zombie, never nature), **preferring one already shot at** this
-   phase, so fire gathers on a target. No one is hurt yet.
+5. **Attack.** Every faction's unit with an attack shoots once: first the units that did not
+   move (holding their ground, they are ready to fire), then the ones that moved, in initiative
+   order. It shoots the **nearest enemy** within its attack range that it has a **line of
+   sight** to (higher ground between them blocks the shot, as it blocks sight; see Fog of war):
+   any unit of another faction, a rebel or a zombie, never nature. It **prefers one already shot
+   at** this phase, so fire gathers on a target. No one is hurt yet.
 6. **Damage.** The shots land at once. A unit takes the sum of the attacks aimed at it (an
    attack of a type it is immune to does nothing) and dies when that sum is **greater than its
    defence**: its own, or its side's strongest shield over its hex, whichever is more. Its
@@ -73,8 +75,9 @@ with no units left (no base either) is out: the round no longer waits for it.
 
 - A faction sees every hex it holds: its provinces lift the fog.
 - It sees every hex its units could move to this round (see Acting).
-- Every unit also sees the hexes within its **vision range**, for now its defence range plus 2,
-  that it has a line of sight to. Terrain stands at levels: below land, land, above land. A hex
+- Every unit also sees the hexes within its **vision**, a stat of its own (3 for most units, 4
+  for the archer, 2 for the rebel base and the pests that guard only their hex), that it has a
+  line of sight to. Terrain stands at levels: below land, land, above land. A hex
   **higher** than the hex a unit stands on blocks its sight of everything beyond it; a unit
   standing high looks over everything lower. Below land blocks nothing.
 - The fog lifts **once a round, after the damage phase**: what a faction sees then is what it
@@ -207,6 +210,7 @@ but they are never bought.
   attack/defence pair is a valid unit; the table lists only the ones the game has now.
 - **fenced:** every unit says whether it fences the hexes it defends (see Rebels).
   Towers, bases and rebel bases do; the other units and rebels don't.
+- **vision:** how far a unit sees (see Fog of war), a stat of its own, not bought yet.
 - **move:** every unit has a `Move` with the terrains it can move onto and an **amount**,
   how many hexes it can walk beyond its province. The default is land and 1; towers, bases
   and rebel bases have no terrains and 0, so they never move, and a move with one is refused

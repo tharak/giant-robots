@@ -9,6 +9,7 @@ import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot, isContested } from '../js/sim/rules.js';
 import { projection, planning, ordersOf } from '../js/sim/orders.js';
 import { visibleHexes, lineOfSight, visionRange, refreshSight, sightOf } from '../js/sim/vision.js';
+import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import * as territory from '../js/sim/territory.js';
 import { fromOffset, key, line } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
@@ -169,4 +170,37 @@ test('a world copy is a copy: changing it leaves the original as it was', () => 
   copy.resource('Rng').range(0, 10);
   assert.equal(territory.ownerAt(w, H(4, 3)), null);
   assert.notEqual(copy.resource('Rng').state, w.resource('Rng').state);
+});
+
+test('a unit sees as far as its vision stat, not its shield', () => {
+  const w = facing();
+  const archer = spawnUnit(w, 0, H(3, 3), 'archer', false);
+  assert.equal(w.get(archer, 'Defense').range, 1);
+  assert.equal(visionRange(w, archer), 4, 'the archer sees 4');
+  const tower = spawnUnit(w, 0, H(2, 3), 'tower', false);
+  assert.equal(visionRange(w, tower), 3);
+});
+
+test('a shot needs a line of sight: higher ground between blocks it', () => {
+  const w = facing();
+  spawnUnit(w, 0, H(3, 3), 'knight', false);
+  const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
+  w.get(territory.tileEntity(w, H(4, 3)), 'TileTerrain').terrain = TERRAIN.ABOVE_LAND;
+  attackPhase(w);
+  damagePhase(w);
+  assert.ok(w.has(theirs, 'Unit'), 'the asteroid between them stops the shot');
+  w.get(territory.tileEntity(w, H(4, 3)), 'TileTerrain').terrain = TERRAIN.LAND;
+  attackPhase(w);
+  damagePhase(w);
+  assert.ok(!w.has(theirs, 'Unit'), 'with open ground the knight destroys it');
+});
+
+test('units that did not move shoot first, then the ones that moved, as they moved', () => {
+  const w = facing();
+  const walker = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  const still = spawnUnit(w, 0, H(4, 4), 'villager', false);
+  spawnUnit(w, 1, H(5, 3), 'knight', false);
+  w.setResource('Initiative', [walker]);
+  const shots = attackPhase(w).map((e) => e.unit).filter((id) => id === walker || id === still);
+  assert.deepEqual(shots, [still, walker]);
 });
