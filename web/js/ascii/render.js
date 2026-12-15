@@ -357,9 +357,9 @@ function insetEdge(W, Ht) {
  * the pieces, and `front`, the near walls, drawn over them. Every unit with a shield covers the
  * hexes it defends, whole, with belts of small hexagons like a honeycomb in its side's colour: one
  * belt for each point of its defence, the first just inside the hexes' rim, each next one a ring
- * further in. A unit's rings go round the hexes it covers where no stronger shield does, so where
- * shields overlap only the strongest shows; units as strong whose hexes meet share one set of
- * rings round them all. Rings never cross (shields.js). A belt holds a whole number of hexagons,
+ * further in. A weaker shield merges with the stronger ones it meets, its rings going round them
+ * too, and each stronger one has its own rings closed round its hexes, inside; shields as strong
+ * that meet share their rings (shields.js). A belt holds a whole number of hexagons,
  * so it closes without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
@@ -407,28 +407,52 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
     }
     covers.push({ c, keys });
   }
-  // A unit's rings go round the hexes it covers where no stronger shield does: a weaker one stops
-  // where a stronger one begins. Units as strong whose hexes meet share their rings, one set round
-  // them all, so rings never cross.
-  const claims = covers.map(({ c, keys }) => ({ c, keys: keys.filter((k) => strongest.get(`${c.side}|${k}`) === c.shield) }));
-  const groupOf = claims.map((_, i) => i);
-  const root = (i) => (groupOf[i] === i ? i : (groupOf[i] = root(groupOf[i])));
-  const firstAt = new Map(); // side|strength|hex key -> the first claim on it
-  claims.forEach(({ c, keys }, i) => {
-    for (const k of keys) {
-      const at = `${c.side}|${c.shield}|${k}`;
-      if (firstAt.has(at)) groupOf[root(i)] = root(firstAt.get(at));
-      else firstAt.set(at, i);
-    }
-  });
+  // A shield of strength v has v rings round the hexes shielded v or more that it is part of: a
+  // weaker one merges with the stronger ones it meets, its rings going round them too, and each
+  // stronger one has its own rings closed round its hexes, inside. Shields as strong that meet
+  // share their rings, so rings never cross.
   const groups = new Map();
-  claims.forEach((claim, i) => {
-    if (claim.keys.length === 0) return;
-    const g = groups.get(root(i)) ?? { c: claim.c, keys: new Set(), blink: null };
-    for (const k of claim.keys) g.keys.add(k);
-    g.blink ||= claim.c.blink ?? null;
-    groups.set(root(i), g);
-  });
+  const bySide = new Map(); // side -> the strengths of its shields
+  for (const { c } of covers) {
+    if (!bySide.has(c.side)) bySide.set(c.side, new Set());
+    bySide.get(c.side).add(c.shield);
+  }
+  for (const [side, strengths] of bySide) {
+    for (const v of strengths) {
+      // The hexes shielded v or more, in pieces that touch.
+      const over = new Set();
+      for (const [k, best] of strongest) {
+        const [s0, hex] = k.split('|');
+        if (Number(s0) === side && best >= v) over.add(hex);
+      }
+      const pieceOf = new Map();
+      for (const start of over) {
+        if (pieceOf.has(start)) continue;
+        pieceOf.set(start, start);
+        const todo = [start];
+        while (todo.length) {
+          const [row, hf] = todo.pop().split(',').map(Number);
+          for (const e of EDGES) {
+            const k2 = `${row + e.row},${hf + e.half}`;
+            if (over.has(k2) && !pieceOf.has(k2)) {
+              pieceOf.set(k2, start);
+              todo.push(k2);
+            }
+          }
+        }
+      }
+      // A piece gets the rings of strength v if a shield of v is in it.
+      for (const { c, keys } of covers) {
+        if (c.side !== side || c.shield !== v || keys.length === 0) continue;
+        const piece = pieceOf.get(keys[0]);
+        const id = `${side}|${v}|${piece}`;
+        if (!groups.has(id)) {
+          groups.set(id, { c: { side, shield: v }, keys: new Set([...over].filter((k) => pieceOf.get(k) === piece)), blink: null });
+        }
+        groups.get(id).blink ||= c.blink ?? null;
+      }
+    }
+  }
   // Each group's rings: one for each point of its shield, the first just inside the rim of its
   // hexes, each next one a step further in.
   const shielded = [];
