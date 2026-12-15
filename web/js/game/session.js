@@ -92,7 +92,8 @@ export function playerTurn(s) {
  * pointer over the hexes it can go to (`targets`), and a click on one of them puts it there.
  */
 export function held(s) {
-  if (!playerTurn(s)) return null;
+  // A sandbox (the sample map) lets any unit be held at any time.
+  if (!s.freeTargets && !playerTurn(s)) return null;
   if (s.placing !== null) return { unit: null, tier: s.placing, from: null };
   if (s.selected === null) return null;
   const u = snapshot(s.world).find((x) => x.entity === s.selected);
@@ -103,6 +104,7 @@ export function held(s) {
 export function heldTargets(s) {
   const h = held(s);
   if (!h) return [];
+  if (h.unit !== null && s.freeTargets) return s.freeTargets(s.world, h.unit);
   return h.unit === null ? placementSpots(s.world, h.tier) : reachTargets(s.world, h.unit);
 }
 

@@ -34,3 +34,16 @@ test('a stat goes up by one, and back to its lowest after the most', () => {
   assert.equal(bumpSampleStat(world, villager, 'attack'), 1);
   assert.equal(bumpSampleStat(world, villager, 'defenseRange'), 2);
 });
+
+test('any unit of the sample is held as in a battle: it floats and its free hexes are ringed', async () => {
+  const { sampleSession } = await import('../js/game/sample.js');
+  const { held, floating, selectionMarks } = await import('../js/game/session.js');
+  const s = sampleSession();
+  const rival = s.world.query('Unit', 'Side').find((id) => s.world.get(id, 'Side').side !== SAMPLE_FACTION && s.world.get(id, 'Side').side < 2);
+  s.selected = rival;
+  assert.equal(held(s).unit, rival);
+  assert.ok(floating(s));
+  const rings = selectionMarks(s).rings;
+  assert.ok(rings.length > 0);
+  for (const h of rings) assert.equal(unitAt(s.world, h), undefined);
+});

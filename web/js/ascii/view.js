@@ -217,7 +217,7 @@ export function emojiHexes(s, faction = null) {
     const own = afloat.unit !== null ? (world.get(afloat.unit, 'Heading')?.degrees ?? null) : null;
     const heading = afloat.from && s.hover && !sameHex(afloat.from, s.hover) ? headingBetween(afloat.from, s.hover) : own;
     const attack = heldAttack(world, afloat);
-    floater = { emoji: UNIT[afloat.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[afloat.tier], heading, attack), side, attack, held: true };
+    floater = { emoji: UNIT[afloat.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[afloat.tier], heading, attack), side: heldSide(world, afloat, side), attack, held: true };
   }
   // A unit picked by hovering is drawn on the hovered hex it would go to, and faded on its own.
   const preview = faction === null ? heldPreview(s) : null;
@@ -226,7 +226,7 @@ export function emojiHexes(s, faction = null) {
     // It faces from where it was picked up towards the hovered hex.
     const heading = preview.from ? headingBetween(preview.from, preview.at) : null;
     const attack = heldAttack(world, preview);
-    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading, attack), side: s.world.resource('Turn').side, attack, held: true });
+    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading, attack), side: heldSide(world, preview, side), attack, held: true });
   }
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world)) {
@@ -234,6 +234,11 @@ export function emojiHexes(s, faction = null) {
     if (cell) cell.defense = count;
   }
   return { ...layout([...cells.values()]), floating: floater };
+}
+
+/** The side of the unit held (`hold`): its own, or, for one being bought, the side playing. */
+function heldSide(world, hold, playing) {
+  return hold.unit !== null && world.has(hold.unit, 'Side') ? world.get(hold.unit, 'Side').side : playing;
 }
 
 /** Places each cell on the odd-r grid: a row's hexes start at its column, odd rows shifted half a hex. */

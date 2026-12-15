@@ -76,6 +76,16 @@ export function unitAt(world, h) {
   return world.query('HexPos', 'Unit').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
 }
 
+/** Where the sample's unit `id` can go: any free land hex (moveSampleUnit). */
+export function sampleTargets(world, id) {
+  const out = [];
+  for (const t of world.query('HexPos', 'TileTerrain')) {
+    const h = world.get(t, 'HexPos').hex;
+    if (world.get(t, 'TileTerrain').terrain === TERRAIN.LAND && unitAt(world, h) === undefined) out.push(h);
+  }
+  return out;
+}
+
 /**
  * Moves the unit `id` to `h`, whatever the rules say, when `h` is free land: a faction's unit takes
  * the hex for its side, so its province grows with it. Returns whether it moved.

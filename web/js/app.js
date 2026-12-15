@@ -327,7 +327,6 @@ function fitSample() {
  * rows) and defence range (its shield's reach), back to the lowest after the most. The map zooms
  * and drags as every hex map does (ascii/zoom.js), to look at them closely.
  */
-let samplePicked = null;
 let asciiShape = '';
 /** How far the sample's map is zoomed in, from the map fitted to its pane (ascii/zoom.js). */
 let sampleZoom = 1;
@@ -337,12 +336,9 @@ zoomable(el('sample-side'), (zoom) => {
   renderAscii();
 });
 function renderAscii() {
+  // The picked unit is held as in a battle (session.js): it floats under the pointer, and the
+  // hexes it can go to are ringed.
   const map = emojiHexes(sample, null);
-  if (samplePicked !== null && sample.world.has(samplePicked, 'HexPos')) {
-    const at = sample.world.get(samplePicked, 'HexPos').hex;
-    const cell = map.cells.find((c) => c.h && c.h.q === at.q && c.h.r === at.r);
-    if (cell) cell.mark = 'ring';
-  }
   const W = hexPixels(sample.scale) * sampleZoom;
   const shape = JSON.stringify([map, W]);
   if (shape === asciiShape) return;
@@ -355,13 +351,13 @@ function renderAscii() {
       sample.hover = null;
     },
     onPress: (h, button) => {
-      if (button !== 0) samplePicked = null;
+      if (button !== 0) sample.selected = null;
       else samplePress(h);
       samplePanelText = null;
     },
     canDrag: (h) => unitAt(sample.world, h) !== undefined,
     onGrab: (h) => {
-      samplePicked = unitAt(sample.world, h) ?? null;
+      sample.selected = unitAt(sample.world, h) ?? null;
     },
   });
 }
@@ -369,16 +365,16 @@ function renderAscii() {
 /** A click on `h` in the sample: picks up the unit there, or puts the picked one down on it. */
 function samplePress(h) {
   const there = unitAt(sample.world, h);
-  if (there !== undefined) samplePicked = there === samplePicked ? null : there;
-  else if (samplePicked !== null && moveSampleUnit(sample.world, samplePicked, h)) samplePicked = null;
+  if (there !== undefined) sample.selected = there === sample.selected ? null : there;
+  else if (sample.selected !== null && moveSampleUnit(sample.world, sample.selected, h)) sample.selected = null;
 }
 
 /** What the sample's keys do, and the picked unit's stats. */
 function sampleHelp() {
   const lines = ['Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with the mouse wheel (or + and − in the map\'s corner) and drag the map to look round. B: the shields as 3D belts or flat.'];
-  if (samplePicked === null) return lines.join('\n');
-  const attack = sample.world.get(samplePicked, 'Attack');
-  const defense = sample.world.get(samplePicked, 'Defense');
+  if (sample.selected === null) return lines.join('\n');
+  const attack = sample.world.get(sample.selected, 'Attack');
+  const defense = sample.world.get(sample.selected, 'Defense');
   lines.push(`Picked: attack ${attack.value}, defence ${defense.value}, defence range ${defense.range}.`, 'A: attack +1   D: defence +1   S: defence range +1 (each goes round to its lowest after the most).');
   return lines.join('\n');
 }
@@ -467,10 +463,10 @@ window.addEventListener('keydown', (event) => {
     setScreen(screen === 'menu' ? 'sample' : 'menu');
     return;
   }
-  if (screen === 'sample' && samplePicked !== null) {
+  if (screen === 'sample' && sample.selected !== null) {
     const stat = { KeyA: 'attack', KeyD: 'defense', KeyS: 'defenseRange' }[event.code];
-    if (stat) bumpSampleStat(sample.world, samplePicked, stat);
-    if (event.code === 'Escape') samplePicked = null;
+    if (stat) bumpSampleStat(sample.world, sample.selected, stat);
+    if (event.code === 'Escape') sample.selected = null;
     samplePanelText = null;
     return;
   }
