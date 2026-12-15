@@ -20,6 +20,13 @@ export class Mulberry32 {
   range(lo, hi) {
     return lo + (this.nextU32() % (hi - lo));
   }
+
+  /** A generator at the same point in its sequence. */
+  clone() {
+    const copy = new Mulberry32(0);
+    copy.state = this.state;
+    return copy;
+  }
 }
 
 const MODULUS = 2147483647;

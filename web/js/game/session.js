@@ -6,19 +6,27 @@
 // session says which of those sit at this screen (`local`) and through whose eyes it is shown
 // (`me`). Every other faction is the AI's, and aiStep plays it. Today every person is local (one
 // screen passed round); a network game would give `local` only this browser's seat, send each
-// command it records (act) to the others, and apply theirs through the same applyCommand: the
+// command it records (record) to the others, and apply theirs through the same applyCommand: the
 // seed, the Players resource and the command list are the whole game.
+//
+// Rounds. Every faction plans at once (sim/orders.js). `game` is the game itself; `world` is what
+// the screen shows: while you plan, your own plan (the game with your orders so far played out),
+// else the game. Your clicks give orders; ending the turn says you are ready. When every faction
+// is, the orders play out a step at a time (aiStep), and the next round's planning begins. With
+// several people at one screen, the screen is handed over (`handover`) between their plans, so no
+// one sees through another's fog of war (sight).
 
-import { applyCommand, outcome } from '../sim/world.js';
+import { applyCommand, outcome, inGame } from '../sim/world.js';
+import { projection, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
+import { visibleHexes } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
 import { defendersOf, checkMove, checkBuy } from '../sim/rules.js';
 import { startWorld } from '../sim/scenario.js';
-import { nextCommand } from '../sim/ai.js';
 import { CommandError } from '../sim/errors.js';
 import { priceOf } from '../sim/tier.js';
 import { sameHex, toPixel, neighbors } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
-import { placementSpots, placementFrom, unitOn, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
+import { placementSpots, placementFrom, unitOn, unitOf, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 import * as territory from '../sim/territory.js';
 import { freeLandHexes } from '../sim/sample.js';
@@ -32,13 +40,16 @@ export const AI_STEP_MS = 350;
  * order, and the AI plays the rest. A map with fewer factions seats fewer people.
  */
 export function newSession(seed, island = null, players = 1) {
-  const world = startWorld(seed, island);
-  const seats = players <= 1 ? [0] : factionsInGame(world).slice(0, players);
-  setHumans(world, seats);
-  return {
+  const game = startWorld(seed, island);
+  const seats = players <= 1 ? [0] : factionsInGame(game).slice(0, players);
+  setHumans(game, seats);
+  const s = {
     seed,
     island,
-    world,
+    game,
+    world: game,
+    // With several people at this screen: the one the screen waits to be handed to (takeOver).
+    handover: seats.length > 1 ? seats[0] : null,
     // The factions people play here (all of them, one screen passed round), and the one whose turn
     // it is or was last: the side the screen shows money, units and undo for.
     local: [...seats],
@@ -62,6 +73,8 @@ export function newSession(seed, island = null, players = 1) {
     // In the tutorial: { index, done, failed } for the lesson being played (see game/tutorial.js).
     tutorial: null,
   };
+  refreshView(s);
+  return s;
 }
 
 /** The world at the start of a game: the map of `seed` or `island`, people at the factions `seats`. */
@@ -77,22 +90,58 @@ export function isLocal(s, side) {
 }
 
 /**
- * Hands the screen to the side playing when it is played here: `me` follows the turn round the
- * people at this screen, and the message says whose turn it is when it passes between them.
+ * Points the screen at what it shows: while a player here plans, their plan (the game with their
+ * orders so far played out, sim/orders.js projection); else the game itself.
  */
-function followTurn(s) {
-  const side = s.world.resource('Turn').side;
-  if (!isLocal(s, side) || side === s.me) return;
+function refreshView(s) {
+  const plan = planning(s.game) && isLocal(s, s.me) && s.outcome === 'ongoing' && s.replay === null;
+  s.world = plan ? projection(s.game, s.me) : s.game;
+  s.dirty = true;
+}
+
+/** The next person at this screen still to plan this round, or null. */
+function nextPlanner(s) {
+  return s.local.find((side) => inGame(s.game, side) && !isReady(s.game, side)) ?? null;
+}
+
+/**
+ * Gives the screen to `side` to plan. With several people here it is handed over first: the map is
+ * hidden until they take it (takeOver), so no one sees another's side of the fog.
+ */
+function handTo(s, side) {
   s.me = side;
-  if ((s.local?.length ?? 1) > 1) s.message = `${seatName(s, side)}'s turn.`;
   s.selected = null;
   s.autoSelected = false;
   s.placing = null;
+  if (s.local.length > 1) s.handover = side;
+  refreshView(s);
 }
 
-/** What a side is called: "Player 2" for the second person, "faction 3" for one the AI plays. */
+/** The player the screen was handed to takes it: the map shows, through their fog. */
+export function takeOver(s) {
+  if (s.handover === null) return;
+  s.handover = null;
+  s.message = `${seatName(s, s.me)}: give your orders, then end your turn.`;
+  refreshView(s);
+}
+
+/**
+ * The hexes the screen shows what stands on, as keys (sim/vision.js), or null for all of them: a
+ * session that is only a view (the sample map, the rule examples) or a finished game shows all.
+ * While planning it is the player's own sight in the game; while orders play out, that of every
+ * player at this screen; while the screen is being handed over, nothing.
+ */
+export function sight(s) {
+  if (!s.game || s.outcome !== 'ongoing') return null;
+  if (s.handover !== null) return new Set();
+  const watching = planning(s.game) && s.replay === null ? [s.me] : s.local.filter((f) => inGame(s.game, f));
+  return visibleHexes(s.replay ? s.world : s.game, watching.length ? watching : [s.me]);
+}
+
+/** What a side is called: "You" alone at the screen, "Player 2" for the second person, "Faction 3" for one the AI plays. */
 export function seatName(s, side) {
-  const seats = humans(s.world);
+  const seats = humans(s.game ?? s.world);
+  if (seats.length === 1 && seats[0] === side) return 'You';
   return seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `Faction ${side}`;
 }
 
@@ -132,9 +181,13 @@ export function hexPixels(scale) {
   return Math.sqrt(3) * HEX_SIZE * ZOOM / scale;
 }
 
-/** Whether a player at this screen may act now: their turn, not replaying, and the game still on. */
+/**
+ * Whether the player at this screen may give orders now: the round is being planned, they are
+ * still in the game and not yet ready, the screen is theirs, nothing is replaying and the game is on.
+ */
 export function playerTurn(s) {
-  return s.replay === null && isLocal(s, s.world.resource('Turn').side) && s.outcome === 'ongoing';
+  if (!s.game) return false;
+  return s.replay === null && s.handover === null && s.outcome === 'ongoing' && planning(s.game) && isLocal(s, s.me) && inGame(s.game, s.me) && !isReady(s.game, s.me);
 }
 
 /**
@@ -196,7 +249,7 @@ export function heldPreview(s) {
  * picked by hovering shows only where the pointer is).
  */
 export function selectionMarks(s) {
-  const reach = playerTurn(s) ? takeableHexes(s.world) : [];
+  const reach = playerTurn(s) ? takeableHexes(s.world, s.me) : [];
   const rings = held(s) && !s.autoSelected ? heldTargets(s) : [];
   return { reach, rings };
 }
@@ -209,7 +262,7 @@ const GUARDED = new Set(['Protected', 'Resists']);
  * refusal shows in the message line and the guards' shields blink.
  */
 function guarded(s, hold, h) {
-  const side = s.world.resource('Turn').side;
+  const side = s.me;
   // A buy is placed from a province of yours beside the hex, if none may place it there.
   const from = hold.unit === null ? (placementFrom(s.world, h, hold.tier, side) ?? neighbors(h).find((n) => territory.ownerAt(s.world, n) === side) ?? null) : null;
   const cmd = hold.unit !== null ? dropCommand(s, hold, h) : { type: 'Buy', from, tier: hold.tier, at: h };
@@ -238,15 +291,19 @@ function blinkGuards(s, cmd) {
   if (units.length) s.blink = { units, start: Date.now() };
 }
 
-/** Runs a command, records it, and reports refusals in the message line. */
+/** The kinds of command a player's click gives: each becomes an order of theirs (sim/orders.js). */
+const ORDERS = ['Move', 'Buy', 'Upgrade'];
+
+/**
+ * Gives the order `cmd` (a Move, Buy or Upgrade) for the player at this screen, records it, and
+ * reports a refusal in the message line. Returns whether it was given.
+ */
 export function act(s, cmd) {
-  const side = s.world.resource('Turn').side;
+  const command = ORDERS.includes(cmd.type) ? { type: 'Order', side: s.me, order: cmd } : cmd;
   try {
-    const events = applyCommand(s.world, cmd);
-    s.history.push({ side, cmd, text: describe(events, (f) => seatName(s, f)) });
+    record(s, command);
     s.message = '';
     s.placing = null;
-    followTurn(s);
     s.dirty = true;
     return true;
   } catch (e) {
@@ -259,24 +316,36 @@ export function act(s, cmd) {
 }
 
 /**
- * Undoes the last action of the side playing, which may be ending a turn: everything the AI did
- * after it is undone too. Never past another person's action: that is theirs to keep.
+ * Applies the command `cmd` to the game and adds it to the record: the one way the game changes.
+ * A network game would send each command recorded here to the other players.
+ */
+function record(s, cmd) {
+  const events = applyCommand(s.game, cmd);
+  s.history.push({ side: cmd.side ?? null, cmd, text: describe(events, (f) => seatName(s, f)) });
+  refreshView(s);
+  return events;
+}
+
+/**
+ * Takes back the player's last order this round, or their end of turn while the others still plan.
+ * Nothing that has played out can be taken back.
  */
 export function undoLast(s) {
-  const idx = lastIndex(s.history, (r) => r.side === s.me);
-  const people = humans(s.world);
-  if (idx < 0 || s.history.slice(idx + 1).some((r) => r.side !== s.me && people.includes(r.side))) {
+  const lastStep = lastIndex(s.history, (r) => r.cmd.type === 'Step');
+  const kind = isReady(s.game, s.me) ? 'Ready' : 'Order';
+  const idx = lastIndex(s.history, (r) => r.side === s.me && r.cmd.type === kind);
+  if (idx < 0 || idx < lastStep || !planning(s.game)) {
     s.message = 'Nothing to undo.';
     s.dirty = true;
     return;
   }
   const undone = s.history[idx].text;
-  s.history.length = idx;
-  s.world = rebuild(s, s.history);
+  s.history.splice(idx, 1);
+  s.game = rebuild(s, s.history);
   s.selected = null;
   s.placing = null;
   s.message = `Undone: ${undone}`;
-  s.dirty = true;
+  refreshView(s);
 }
 
 function lastIndex(list, pred) {
@@ -286,7 +355,7 @@ function lastIndex(list, pred) {
 
 /** The game as it stands after `history`, rebuilt from the session's start. */
 function rebuild(s, history) {
-  const world = startGame(s.seed, s.island, humans(s.world));
+  const world = startGame(s.seed, s.island, humans(s.game));
   // Every command in the record was legal when it ran, and the rebuild starts from the same world.
   for (const r of history) {
     try {
@@ -298,29 +367,29 @@ function rebuild(s, history) {
   return world;
 }
 
-/** Starts replaying the other sides' last turns, from the state where the side playing ended its own. */
+/** Replays how the last round's orders played out, step by step, from the state they started in. */
 export function startReplay(s) {
-  const end = lastIndex(s.history, (r) => r.side === s.me && r.cmd.type === 'EndTurn');
+  const end = lastIndex(s.history, (r) => r.cmd.type === 'Step');
   if (end < 0) {
     s.message = 'Nothing to replay yet.';
     s.dirty = true;
     return;
   }
-  const queue = s.history.slice(end + 1).map((r) => r.cmd);
-  if (queue.length === 0) {
-    s.message = 'The rivals have not moved yet.';
-    s.dirty = true;
-    return;
-  }
-  const start = rebuild(s, s.history.slice(0, end + 1));
-  s.replay = { live: s.world, queue };
-  s.world = start;
+  let start = end;
+  while (start > 0 && s.history[start - 1].cmd.type === 'Step') start -= 1;
+  const queue = s.history.slice(start, end + 1).map((r) => r.cmd);
+  s.replay = { queue };
+  s.world = rebuild(s, s.history.slice(0, start));
   s.selected = null;
-  s.message = "Replaying the rivals' turn.";
+  s.message = 'Replaying the last round.';
   s.dirty = true;
 }
 
-/** One step of the AI: a command of a side no person plays, or one step of a replay. */
+/**
+ * One tick of the game's clock: a step of a replay; else, while planning, the AI gives the orders
+ * of one faction it plays; else the next step of the orders playing out. When a round ends, the
+ * screen goes to the first player here to plan the next.
+ */
 export function aiStep(s) {
   if (s.replay) {
     const cmd = s.replay.queue.shift();
@@ -330,25 +399,42 @@ export function aiStep(s) {
       } catch (e) {
         if (!(e instanceof CommandError)) throw e;
       }
+      s.dirty = true;
     } else {
-      s.world = s.replay.live;
       s.replay = null;
       s.message = 'Replay finished.';
+      refreshView(s);
     }
-    s.dirty = true;
     return;
   }
-  const side = s.world.resource('Turn').side;
-  // A person's side waits for them: here, or (in a network game) their command arriving.
-  if (s.outcome !== 'ongoing' || humans(s.world).includes(side)) return;
-  act(s, nextCommand(s.world, side) ?? { type: 'EndTurn' });
+  if (s.outcome !== 'ongoing' || s.tutorial?.done) return;
+  if (planning(s.game)) {
+    // A person's side waits for them: here, or (in a network game) their orders arriving.
+    const side = factionsPlaying(s.game).find((f) => !isReady(s.game, f) && !humans(s.game).includes(f));
+    if (side === undefined) return;
+    for (const order of aiOrders(s.game, side)) {
+      try {
+        record(s, { type: 'Order', side, order });
+      } catch (e) {
+        if (!(e instanceof CommandError)) throw e;
+      }
+    }
+    record(s, { type: 'Ready', side });
+    return;
+  }
+  record(s, { type: 'Step' });
+  if (planning(s.game)) {
+    s.message = `Round ${s.game.resource('Turn').round}: give your orders.`;
+    const planner = nextPlanner(s);
+    if (planner !== null) handTo(s, planner);
+  }
 }
 
 /** Records the game's result once it is decided. Returns true when the game has just ended. */
 export function checkOutcome(s) {
   // A lesson ends on its own goal (see game/tutorial.js checkLesson), not on the game's outcome.
   if (s.outcome !== 'ongoing' || s.replay || s.tutorial) return false;
-  const result = outcome(s.world);
+  const result = outcome(s.game);
   if (result === 'ongoing') return false;
   s.outcome = result;
   return true;
@@ -384,8 +470,8 @@ export function click(s, h) {
   } else if (hold && guarded(s, hold, h)) {
     // A hex its shields keep the held unit out of: they blink, and the unit stays held.
   } else {
-    const here = unitOn(s.world, h);
-    const pick = here && here.side === s.me && here.entity !== hold?.unit ? here.entity : null;
+    const here = unitOf(s.world, h, s.me);
+    const pick = here && here.entity !== hold?.unit ? here.entity : null;
     clearSelection(s);
     // Any unit of yours, the base included: a fixed one is picked up but has nowhere to go.
     s.selected = pick;
@@ -397,8 +483,8 @@ export function click(s, h) {
 /** Whether the unit on `h` can be dragged: one of yours, on your turn, that can still move. */
 export function draggable(s, h) {
   if (!playerTurn(s) || !h) return false;
-  const u = unitOn(s.world, h);
-  return Boolean(u && u.side === s.me && !u.acted && u.canMove.length > 0);
+  const u = unitOf(s.world, h, s.me);
+  return Boolean(u && !u.acted && u.canMove.length > 0);
 }
 
 /**
@@ -406,8 +492,8 @@ export function draggable(s, h) {
  * it is already held. Dropping it on a hex is then a click there (click).
  */
 export function grab(s, h) {
-  const here = unitOn(s.world, h);
-  if (!here || here.side !== s.me) return;
+  const here = unitOf(s.world, h, s.me);
+  if (!here) return;
   if (s.selected === here.entity && !s.autoSelected && s.placing === null) return;
   clearSelection(s);
   s.selected = here.entity;
@@ -428,8 +514,8 @@ export const placeAt = click;
 export function hoverAt(s, h) {
   if (!playerTurn(s) || s.placing !== null) return;
   if (s.selected !== null && !s.autoSelected) return;
-  const side = s.world.resource('Turn').side;
-  const own = h && unitOn(s.world, h)?.side === side;
+  const side = s.me;
+  const own = h && unitOf(s.world, h, side) !== null;
   const taker = h && !own ? weakestTaker(s.world, h, side) : null;
   if (taker !== null) {
     if (s.selected !== taker) s.dirty = true;
@@ -458,24 +544,32 @@ export function clearSelection(s) {
 
 /** Starts the same map again from its seed. */
 export function restart(s) {
-  s.world = startGame(s.seed, s.island, humans(s.world));
-  s.me = humans(s.world)[0];
+  s.game = startGame(s.seed, s.island, humans(s.game));
   s.history = [];
   s.replay = null;
   s.placing = null;
   s.selected = null;
   s.outcome = 'ongoing';
   s.aiClock = 0;
+  s.me = s.local[0];
+  s.handover = s.local.length > 1 ? s.me : null;
   s.message = s.tutorial ? 'Lesson restarted.' : 'New game.';
   if (s.tutorial) {
     s.tutorial.done = false;
     s.tutorial.failed = false;
   }
-  s.dirty = true;
+  refreshView(s);
 }
 
-/** Ends the player's turn. */
+/**
+ * The player at this screen has given their orders: they are ready. The next person here still to
+ * plan gets the screen; when everyone is ready the orders play out (aiStep).
+ */
 export function endTurn(s) {
   clearSelection(s);
-  act(s, { type: 'EndTurn' });
+  if (!playerTurn(s)) return;
+  act(s, { type: 'Ready', side: s.me });
+  const planner = nextPlanner(s);
+  if (planner !== null) handTo(s, planner);
+  else s.message = planning(s.game) ? 'Waiting for the others.' : 'The orders play out.';
 }

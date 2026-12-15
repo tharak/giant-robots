@@ -9,7 +9,7 @@ import { toOffset, sameHex } from '../core/hex.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { featureAt, lootAt } from '../sim/territory.js';
-import { selectionMarks, heldPreview, floating } from '../game/session.js';
+import { selectionMarks, heldPreview, floating, sight } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { UnitType, attackOf } from '../sim/tier.js';
@@ -168,10 +168,15 @@ const UNKNOWN = '❓';
  * `shield` is the unit's shield, `range` how many hexes round it it reaches: its defence, for a
  * faction's unit; the rebels and nature have none. `fenced` marks a unit that fences (a
  * mothership, a tower), whose shield leaves out nebulas.
+ * `fog` marks a hex out of sight (session.js sight): its terrain and owner show, not what stands on
+ * it. On a contested hex (two factions' units sharing it, rules.js clash) `also` is the second
+ * unit, drawn beside the first, and `contested` lists both sides.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
   const world = s.world;
+  const seen = sight(s);
+  const visible = (h) => seen === null || seen.has(`${h.q},${h.r}`);
   const cells = new Map();
   const put = (h, fields) => {
     const k = `${h.q},${h.r}`;
@@ -181,10 +186,12 @@ export function emojiHexes(s, faction = null) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
     const terrain = world.get(id, 'TileTerrain').terrain;
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: lootAt(world, h) });
+    const fog = !visible(h);
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
+    if (!visible(u.hex)) continue;
     // A necromancers' lair shows its mana after its coins: ✦ and the count, or ✦✦ when its knight is out.
     const mana = world.get(u.entity, 'Mana')?.count;
     const manaMark = mana === undefined ? '' : mana > MANA_TO_SUMMON ? ' ✦✦' : ` ✦${mana}`;
@@ -198,11 +205,15 @@ export function emojiHexes(s, faction = null) {
     // Nature's things (a chest, a spawner) show no shield: they don't fight.
     // A shield that guards a hex a refused move went for blinks (session act): when it began.
     const blink = s.blink?.units.includes(u.entity) ? s.blink.start : null;
-    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink });
+    const fields = { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink };
+    // A second faction on the hex: the two share it, contested, and both show.
+    const first = cells.get(`${u.hex.q},${u.hex.r}`);
+    if (first?.side !== undefined && first.side < FACTIONS && u.side < FACTIONS && first.side !== u.side) put(u.hex, { also: fields, contested: [first.side, u.side] });
+    else put(u.hex, fields);
   }
   const marks = selectionMarks(s);
   // The reach skips the playing side's own hexes: it marks only where the unit would take ground.
-  const side = world.resource('Turn').side;
+  const side = s.me ?? 0;
   for (const h of marks.reach) {
     const cell = cells.get(`${h.q},${h.r}`);
     if (cell && cell.owner !== side) put(h, { mark: 'reach' });
@@ -229,7 +240,7 @@ export function emojiHexes(s, faction = null) {
     put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading, attack), side: heldSide(world, preview, side), attack, held: true });
   }
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
-  for (const { hex, count } of defenceMap(world)) {
+  for (const { hex, count } of defenceMap(world, visible)) {
     const cell = cells.get(`${hex.q},${hex.r}`);
     if (cell) cell.defense = count;
   }

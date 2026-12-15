@@ -99,7 +99,7 @@ politics, swamps and the campaign are not in this version yet.
   unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold, `cost.js` a unit's price and upkeep from its stats,
-  `fence.js` the fences units mark, `players.js` which factions people play, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
+  `fence.js` the fences units mark, `players.js` which factions people play, `orders.js` the round (every faction plans, then the orders play out together), `vision.js` the fog of war, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as
   HTML hexes, with its legend. The view is isometric: the board is tilted (`TILT`), land

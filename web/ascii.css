@@ -36,6 +36,14 @@
 .piece.lifted { color: transparent; text-shadow: 0 0 0 rgba(0, 0, 0, .35); }
 .piece.lifted > .unit-art { filter: brightness(0); opacity: .35; }
 .hexmap-marks { position: absolute; inset: 0; pointer-events: none; }
+/* The fog of war (render.js): a haze over each hex out of sight, the ground still showing through. */
+.hexmap-fog { position: absolute; inset: 0; pointer-events: none; }
+.fog-hex {
+  position: absolute;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: rgba(8, 6, 22, 0.62);
+  backdrop-filter: grayscale(0.7);
+}
 /* The held unit floating under the pointer (render.js floaterElement): it bobs, its shadow on the board. */
 .floater { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 5; }
 .floater * { pointer-events: none !important; }

@@ -32,19 +32,44 @@ not a faction. They have no bases, no turn, and no regard.
 
 ## Turns and rounds
 
-- Turn order is you, then each rival in number order. A rival with no units
-  left (no base either) is out, and is passed over. After the last rival the round goes
-  up by one.
-- Rebels, then zombies, act once per round, after the last rival ends its turn
-  and before your economy runs.
-- At the start of each faction's turn, in this order:
-  1. Any of its units standing on a tile it doesn't hold turn rebel.
-  2. Each hex it owns makes a mineral (see below), replacing any left on it.
+This is where the game stops following Konkr (the tag `konkr-baseline` marks the last version
+that played like it): every faction plays at once, and no one sees the whole map.
+
+- **Planning.** Each round every faction gives its orders at the same time: moves, buys and
+  stat upgrades, as many as the rules allow, each checked against its own plan (the map with
+  its earlier orders already carried out, as if no one else moved). Your plan shows on the map
+  as you give it; nothing has happened yet. Right click with nothing held (or Undo) takes back
+  your last order. Press E to end your turn when your orders are given.
+- **Playing out.** When every faction still in the game has ended its turn, the orders play
+  out together, one step at a time: step 1 carries out every faction's first order at once,
+  step 2 every faction's second, and so on. Each order is checked again as its step begins,
+  against the map as it then stands: one that can no longer be carried out (its unit is dead,
+  its hex is now guarded or out of reach) is skipped.
+- **Where factions meet** (see Conquest and protection) they fight, every unit at once.
+- When no faction has an order left, the round ends: rebels, then zombies, then spawners act,
+  and then every faction's turn begins, in faction order:
+  1. Any of its units standing on a tile it doesn't hold turn rebel, unless the hex is
+     contested (two factions' units share it).
+  2. Each hex it owns makes a mineral (see below), replacing any left on it. A contested hex
+     makes nothing.
   3. Each of its provinces is settled (collecting, upkeep, rebellion, see below).
      A province with none of the faction's units in it is skipped: it holds no
      minerals and no one collects its hexes' minerals.
   4. All of its units can act again.
-- Press E to end your turn.
+- A faction with no units left (no base either) is out: the round no longer waits for it.
+
+## Fog of war
+
+- Every unit sees the hexes within its **vision range**: for now its defence range plus 2.
+- Terrain stands at levels: below land, land, above land. A hex **higher** than the hex a unit
+  stands on blocks its sight of everything beyond it (it sees the asteroids, not what lies
+  behind them); a unit standing high looks over everything lower. Below land blocks nothing.
+- You see what any of your units sees. Elsewhere the map is under a haze: its hexes, their
+  terrain and their owners still show, but not the units on them, their shields or the minerals
+  lying there, and the log tells only of what happens in sight.
+- With several people at one screen, the map is hidden between their plans: a card names the
+  player to plan next, and the map shows when they take it. While the orders play out, the
+  screen shows what any of them can see.
 
 ## Provinces
 
@@ -319,21 +344,21 @@ guards only its own hex, and whoever takes it loots its minerals.
   no tiles.
 - A unit can conquer only if its attack is **greater than** the protection
   of the hex. Otherwise it is refused as Protected.
-- There are no exceptions: a unit takes a hex only with attack greater than its
-  protection.
-- On a conquest, every unit on the hex is removed, and the attacker moves there.
-  Taking a rival's unit costs regard (see Regard).
-- **Retreat:** a unit that can move, standing inside its own side's fence (a hex
-  its tower or base defends), is not removed: it retreats to a hex beside it in
-  its province that it can enter and that holds no unit. It picks the hex with
-  the most fence defence (the strongest tower or base of its side reaching it),
-  then the one with the most neighbours in the province, then the first in hex
-  order. With no such hex it is removed. A retreat costs no regard for the unit,
-  only for the tile.
-- Taking a hex destroys every unit on it that doesn't retreat, the base too.
-  Their minerals go to the unit that took the hex. The rest of the province lives
-  on while one of its units stands in it; tiles left with none keep their owner,
-  but are cut off and earn nothing.
+- **Every unit strikes at once.** When units of different factions stand on one hex (one took
+  a hex where another stood, or both reached it in the same step), each attacks every enemy
+  there at the same moment: a unit dies when an enemy's attack is greater than its defence,
+  which is the stronger of its own defence and its side's shields reaching the hex. A unit
+  immune to the attack's type is not hurt by it. Both can die: two 4/3s kill each other.
+- When one faction alone is left, it takes the hex. When two or more are left (neither beats
+  the other), they **share the hex, contested**: it keeps its owner and makes nothing, both
+  units' shields cover it (the belts and the hex's colour mix both sides' colours), and
+  neither side's unit rebels for standing on it. It stays so until one leaves or a later fight
+  settles it (a stronger unit arriving, or a stat bought).
+- There is no retreat: a unit beaten in a fight dies, inside its fence or not. Its minerals go
+  to a unit that killed it.
+- Taking a hex destroys the rebels, zombies and nature on it (a bunny flees if it can). The
+  rest of a province lives on while one of its units stands in it; tiles left with none keep
+  their owner, but are cut off and earn nothing.
 - Conquering a neutral hex costs no regard.
 
 ## Regard
@@ -507,16 +532,16 @@ alone. A sandbox world (the sample map) also holds `Sandbox`.
 
 ### Players
 
-People play the factions in `Players`; the AI plays every other. The turn goes round the
-factions still in the game, skipping any with no unit, and a new round starts when it comes
-back round (the rebels, zombies and spawners act then). The game is lost when no person has a
+People play the factions in `Players`; the AI plays every other. Every faction plans at once
+and a round waits for every faction still in the game. The game is lost when no person has a
 unit left, and won when a single faction has (`winner` says which); past the round limit it is
 a draw. With one person, faction 0, this is the single-player game.
 
-The session (`game/session.js`) says which people sit at this screen (`local`) and whose eyes the
-screen shows (`me`, following the turn round them). Today all of them do: several people take
-turns at one screen. A player undoes only their own actions, never past another person's.
-Choose how many play with Players on the islands menu (P).
+The session (`game/session.js`) keeps the game (`game`) and what the screen shows (`world`: while
+you plan, your plan), says which people sit at this screen (`local`) and whose eyes the screen
+shows (`me`). Today all of them do: they plan one after another, the screen handed over between
+them (`handover`, `takeOver`). A player takes back only their own orders this round, and their
+end of turn while the others still plan. Choose how many play with Players on the islands menu (P).
 
 The game is made only of its seed, `Players` and the list of commands, and the same commands on
 the same seed make the same game everywhere (a test checks it; map making compares squared
@@ -525,22 +550,40 @@ the other players and give `local` this browser's seat.
 
 ### Commands and turns
 
-Every change goes through `applyCommand` in `sim/world.js`, which accepts `Move`,
-`Buy` and `EndTurn`. Each handler checks the rules before it changes anything, and
-throws `CommandError` to refuse. A refused command leaves the world as it was.
+Every change goes through `applyCommand` in `sim/world.js`. Each handler checks the rules
+before it changes anything, and throws `CommandError` to refuse. A refused command leaves
+the world as it was.
 
-- `Move` goes to `moveUnit` in `sim/rules.js`, which checks the unit is active
-  (its faction's turn, not yet acted), then moves, merges or conquers.
-- `Buy` goes to `buy` in `sim/rules.js`.
-- `EndTurn` goes to `endTurn` in `sim/world.js`. It advances the side and, when
-  the side wraps to 0, the round. It runs `rebelsAct` at that wrap, then
-  `beginFaction` for the new side.
+- `Order` (`side`, `order`) gives one of a faction's orders: a `Move`, `Buy` or `Upgrade`.
+  `sim/orders.js` checks it against the faction's plan (`projection`: a copy of the world,
+  `World.clone` in `ecs/world.js`, with its earlier orders played) and keeps it in the `Orders`
+  resource. The `Turn` resource holds `round`, `phase` (`plan` or `resolve`), `ready` (the
+  factions done planning) and `step`.
+- `Ready` (`side`) ends a faction's planning; when every faction in the game is ready the
+  phase becomes `resolve`.
+- `Step` plays the next step: every faction's next order is checked (`checkMove`,
+  `checkBuy`, `checkUpgrade`) and carried out; a unit going onto a hex it would take, or where
+  another faction stands, only arrives (`arrive`, a bought one with `buy(…, arriving)`). Then
+  every hex where factions meet, or a faction stands on land it does not hold, is settled
+  (`settle` in `sim/rules.js`: `clash`, then `claimHex`). With no order left, `Step` ends the
+  round (`rebelsAct`, `zombiesAct`, `spawnersAct`, then `beginFaction` for each faction in the
+  game) and the next round's planning begins.
+- `Move`, `Buy` and `Upgrade` on their own carry a rule out at once (a `side` on them says
+  whose); a plan is made of them, and the rule examples (`sim/examples.js`) use them with
+  `EndTurn`, which still plays one faction's turn after another for the examples' sake.
+- A unit may act if it has not acted yet; `Move` with a `side` refuses another side's unit
+  (`NotYours`).
 - `beginFaction` in `sim/economy.js` does the start-of-turn steps: units on a
-  tile their side doesn't hold rebel with cause `CutOff`; then each province
+  tile their side doesn't hold rebel with cause `CutOff` (not on a contested hex); then each province
   with a unit of its side is settled (a cut-off one is skipped). A unit rebels as
   its `rebelsAs` says (`rebel`: a unit turns into a rebel through `setSide` and
   `setTier`, a tower into a rebel base through `createRebelBase`), and acted
   flags are cleared.
+- The AI gives its orders with `aiOrders`: `nextCommand` (`sim/ai.js`) on its own plan, one
+  after another. It sees the whole map for now.
+- Fog of war is `sim/vision.js`: `visionRange`, `lineOfSight` (along `line` in `core/hex.js`)
+  and `visibleHexes`, worked out from the world whenever asked. The session's `sight` gives the
+  hexes the screen shows units on.
 
 ### Provinces
 

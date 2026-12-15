@@ -75,6 +75,9 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   pieces.className = 'hexmap-pieces';
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
+  // The fog of war over the hexes out of sight: a haze that lets the ground show through.
+  const fog = document.createElement('div');
+  fog.className = 'hexmap-fog';
   const beacon = beaconElement(W, map.viewer ?? 0);
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
   for (const c of cells) {
@@ -142,13 +145,25 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       lying.style.top = `${y + Ht * 0.5}px`;
       pieces.append(lying);
     }
-    const piece = pieceElement(c, W);
-    if (piece) {
+    // On a contested hex two units stand side by side, each a little off the middle.
+    const shares = c.also ? [[c, -0.2], [{ ...c, ...c.also }, 0.2]] : [[c, 0]];
+    for (const [who, dx] of shares) {
+      const piece = pieceElement(who, W);
+      if (!piece) continue;
       // It stands with its foot a little below the tile's middle.
-      piece.style.left = `${x + W / 2}px`;
+      piece.style.left = `${x + W / 2 + dx * W}px`;
       piece.style.top = `${y + Ht * 0.62}px`;
       listen(piece);
       pieces.append(piece);
+    }
+    if (c.fog) {
+      const haze = document.createElement('div');
+      haze.className = 'fog-hex';
+      haze.style.left = `${x}px`;
+      haze.style.top = `${y}px`;
+      haze.style.width = `${W}px`;
+      haze.style.height = `${Ht}px`;
+      fog.append(haze);
     }
     for (const m of hexMarks(c, geo)) {
       m.style.left = `${x + parseFloat(m.style.left)}px`;
@@ -159,7 +174,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   // The shield belts stand up from the board: the walls at the back of a belt go under the
   // pieces, those at the front over them, so a unit stands inside its belt.
   const belts = beltLayers(cells, geo);
-  inner.append(ground, neonLines(cells, geo), belts.floor, belts.back, beacon, pieces, belts.front, marks);
+  inner.append(ground, neonLines(cells, geo), belts.floor, belts.back, beacon, pieces, belts.front, fog, marks);
   // The unit you hold floats under the pointer, over everything, with its shadow on the board.
   const floater = map.floating ? floaterElement(map.floating, W) : null;
   if (floater) inner.append(floater);
@@ -394,12 +409,16 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   // The hexes each unit covers, and the strongest shield over each hex of each side.
   const covers = [];
   const strongest = new Map(); // side|hex key -> the strongest shield over it
-  for (const c of cells) {
+  // The second unit on a contested hex shields too, and a contested hex is covered by the shields
+  // of every side on it, so their belts mix over it.
+  const shielders = cells.flatMap((c) => (c.also ? [c, { ...c, ...c.also }] : [c]));
+  const covered = (o, side) => o.owner === side || Boolean(o.contested?.includes(side));
+  for (const c of shielders) {
     if (c.held || !(c.shield > 0) || c.side === undefined || !c.h) continue;
     units.push({ mid: midOf(c), side: c.side, rows: c.shield, colour: css(beltColour(c.side)), blink: c.blink });
     const keys = [];
     for (const o of cells) {
-      if (o.owner !== c.side || !o.h || hexDistance(c.h, o.h) > (c.range ?? 0)) continue;
+      if (!covered(o, c.side) || !o.h || hexDistance(c.h, o.h) > (c.range ?? 0)) continue;
       if (c.fenced && o.feature === 'nebula' && o !== c) continue;
       keys.push(key(o));
       const k = `${c.side}|${key(o)}`;
@@ -714,7 +733,9 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   // the same colour, with no seams between its hexes; a rebel on a hex shows by its grey ship, not
   // by the hex. A unit that has acted is dimmed. The reach mark is a hex outline at 80% of each
   // hex the player's units can take.
-  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
+  // A contested hex mixes the colours of the sides sharing it, half each.
+  if (c.contested) hex.style.background = `linear-gradient(90deg, ${c.contested.map((side, i, all) => `${css(FACTION_COLOURS[side] ?? GRID)}55 ${(i / all.length) * 100}% ${((i + 1) / all.length) * 100}%`).join(', ')})`;
+  else if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
   // Below land has a deep blue of its own.
   else if (c.terrain === TERRAIN.BELOW_LAND) hex.style.backgroundColor = `${css(BELOW_LAND)}b0`;
   if (c.mark === 'reach') {

@@ -20,6 +20,16 @@ export function unitOn(world, h) {
 /** The side playing: whose provinces the questions below ask about when no side is given. */
 const playing = (world) => world.resource('Turn').side;
 
+/** The unit of `side` standing on `h`, if any: on a contested hex two sides' units stand together. */
+export function unitOf(world, h, side) {
+  for (const id of world.query('HexPos', 'Unit', 'Side')) {
+    if (world.get(id, 'Side').side !== side || !sameHex(world.get(id, 'HexPos').hex, h)) continue;
+    const u = unitSnapshot(world, id);
+    if (u) return u;
+  }
+  return null;
+}
+
 /** The most coins any one of `side`'s provinces holds: the most a single unit can cost. */
 export function bestTreasury(world, side = playing(world)) {
   return Math.max(0, ...territory.provinces(world, side).map((p) => treasury.treasuryOf(world, p)));

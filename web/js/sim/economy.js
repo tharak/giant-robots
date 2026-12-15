@@ -12,7 +12,7 @@
 
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { FACTIONS, REBELS, ZOMBIES, SPAWN_COST } from './constants.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, setTier, setSide, placeUnit, removeUnit, necromancy, isUndead } from './rules.js';
+import { isContested, snapshot, spawnUnit, spawnBase, spawnRebelBase, setTier, setSide, placeUnit, removeUnit, necromancy, isUndead } from './rules.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
@@ -46,7 +46,7 @@ function makeCoins(world, faction) {
   for (const id of world.resource('TileIndex').values()) {
     if (world.get(id, 'Owner').owner !== faction) continue;
     const h = world.get(id, 'HexPos').hex;
-    treasury.setHexCoins(world, h, zombieOn(world, h) ? 0 : territory.tileIncome(world, h));
+    treasury.setHexCoins(world, h, zombieOn(world, h) || isContested(world, h) ? 0 : territory.tileIncome(world, h));
   }
 }
 
@@ -74,7 +74,8 @@ export function beginFaction(world, faction) {
 
   // A unit on a tile its side doesn't hold is in none of its provinces: it rebels, cut off.
   for (const u of snapshot(world).filter((u) => u.side === faction)) {
-    if (territory.ownerAt(world, u.hex) !== faction) rebel(world, u, events, 'CutOff');
+    // A unit holding out on a contested hex (rules.js clash) is not cut off: it is fighting for it.
+    if (territory.ownerAt(world, u.hex) !== faction && !isContested(world, u.hex)) rebel(world, u, events, 'CutOff');
   }
 
   restoreDerelicts(world, faction, events);

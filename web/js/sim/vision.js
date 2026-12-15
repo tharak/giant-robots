@@ -1,0 +1,60 @@
+// Fog of war: what each faction can see. Every unit sees the hexes within its vision range
+// (visionRange) that it has a line of sight to. Terrain stands at levels (below land -1, land 0,
+// above land 1, mapgen.js TERRAIN): a hex higher than the hex a unit stands on blocks its sight
+// of what lies beyond, and a unit standing high looks over everything lower. A hex out of sight is
+// still drawn, its terrain and owner, but not what stands on it.
+//
+// Vision is worked out from the world whenever it is asked, never stored, so it can never be stale.
+
+import { within, line, key } from '../core/hex.js';
+import { FACTIONS } from './constants.js';
+import * as territory from './territory.js';
+
+/** How much further than its shield a unit sees: for now every unit sees its defence range plus this. */
+export const VISION_BEYOND_SHIELD = 2;
+
+/** How far the unit `id` sees: its defence range plus VISION_BEYOND_SHIELD. */
+export function visionRange(world, id) {
+  return (world.get(id, 'Defense')?.range ?? 0) + VISION_BEYOND_SHIELD;
+}
+
+/** The terrain level of `h`, or null off the map. */
+function level(world, h) {
+  const tile = territory.tileEntity(world, h);
+  return tile === undefined ? null : world.get(tile, 'TileTerrain').terrain;
+}
+
+/**
+ * Whether a unit on `from` has a line of sight to `to`: no hex strictly between them stands higher
+ * than `from`. The hex `to` itself may be higher: you see the wall, not what is behind it.
+ */
+export function lineOfSight(world, from, to) {
+  const eye = level(world, from) ?? 0;
+  const path = line(from, to);
+  for (let i = 1; i < path.length - 1; i++) {
+    const l = level(world, path[i]);
+    if (l !== null && l > eye) return false;
+  }
+  return true;
+}
+
+/** The hexes the unit `id` sees, as keys. */
+export function seenBy(world, id) {
+  const from = world.get(id, 'HexPos').hex;
+  const out = new Set();
+  for (const h of within(from, visionRange(world, id))) {
+    if (level(world, h) !== null && lineOfSight(world, from, h)) out.add(key(h));
+  }
+  return out;
+}
+
+/** The hexes any unit of the factions `sides` sees, as keys. */
+export function visibleHexes(world, sides) {
+  const out = new Set();
+  for (const id of world.query('HexPos', 'Unit', 'Side', 'Defense')) {
+    const side = world.get(id, 'Side').side;
+    if (side >= FACTIONS || !sides.includes(side)) continue;
+    for (const k of seenBy(world, id)) out.add(k);
+  }
+  return out;
+}

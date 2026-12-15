@@ -10,6 +10,7 @@ import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESE
 import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
+import { factionsPlaying } from './orders.js';
 import * as territory from './territory.js';
 
 /**
@@ -109,7 +110,8 @@ function setUp(map, homes) {
   // A Konkr island is a save at the start of your first turn, its towns' coins already counted:
   // it starts there, with no income or upkeep run first (else units Konkr gives you more upkeep
   // for than your towns hold would rebel before you could move).
-  if (!map.units) beginFaction(world, 0);
+  // Every faction plays at once, so every faction's first turn begins together.
+  if (!map.units) for (const f of factionsPlaying(world)) beginFaction(world, f);
   return world;
 }
 

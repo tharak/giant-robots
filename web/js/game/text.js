@@ -32,8 +32,12 @@ export function explain(e) {
   switch (e.code) {
     case 'NoSuchUnit':
       return 'that unit is gone';
-    case 'NotYourTurn':
-      return 'not your turn';
+    case 'NotYours':
+      return 'that unit is not yours';
+    case 'NotPlanning':
+      return 'the orders are playing out';
+    case 'Ready':
+      return 'you have ended your turn';
     case 'Acted':
       return 'that unit has already acted this turn';
     case 'NoMove':
@@ -185,15 +189,18 @@ export function finance(world, me = 0) {
 }
 
 export function header(s) {
-  const turn = s.world.resource('Turn');
-  const seats = humans(s.world);
+  const game = s.game ?? s.world;
+  const turn = game.resource('Turn');
+  const seats = humans(game);
   const name = (side) => (seats.length > 1 && seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `Faction ${side}`);
   let whose;
-  if (s.outcome !== 'ongoing') whose = outcomeText(s.world, s.outcome);
-  else if (seats.length === 1 && turn.side === seats[0]) whose = 'Your turn';
-  else if (seats.includes(turn.side)) whose = `${name(turn.side)}'s turn`;
-  else whose = `${name(turn.side)} is playing`;
-  const controls = 'E end turn  Esc clear  right click: let go of the held unit, or undo  Replay  scroll/+/- zoom  B shields 3D/flat';
+  if (s.outcome !== 'ongoing') whose = outcomeText(game, s.outcome);
+  else if (s.replay) whose = 'Replaying the last round';
+  else if (turn.phase === 'resolve') whose = `The orders play out: step ${turn.step}`;
+  else if (s.handover !== null && s.handover !== undefined) whose = `${name(s.handover)} to plan`;
+  else if ((turn.ready ?? []).includes(s.me)) whose = 'Waiting for the others';
+  else whose = seats.length > 1 ? `${name(s.me)}: give your orders` : 'Give your orders';
+  const controls = 'E end turn (everyone moves at once)  Esc clear  right click: let go, or undo an order  Replay  scroll/+/- zoom  B shields 3D/flat';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 
@@ -360,6 +367,20 @@ function eventLine(e, name = defaultName) {
       return `A rebel base spawns a rebel at ${e.hex.q},${e.hex.r}`;
     case 'Income':
       return `Faction ${e.faction} collects ${e.coins} minerals`;
+    case 'Ordered':
+      return `${name(e.side)} gives an order`;
+    case 'Ready':
+      return `${name(e.side)} is ready`;
+    case 'Resolving':
+      return `-- round ${e.round}: the orders play out --`;
+    case 'Step':
+      return `step ${e.step + 1}`;
+    case 'OrderSkipped':
+      return `${name(e.side)}: an order can no longer be carried out`;
+    case 'Contested':
+      return `Contested at ${e.hex.q},${e.hex.r}: neither side beats the other, both hold on`;
+    case 'RoundEnded':
+      return `-- round ${e.round} ends --`;
     case 'TurnEnded':
       return `-- ${name(e.side)} ends turn ${e.round} --`;
     default:
@@ -367,9 +388,14 @@ function eventLine(e, name = defaultName) {
   }
 }
 
-/** The most recent events, newest last. */
-export function log(world) {
-  const events = world.resource('EventLog');
+/** The hex an event happened on, if it names one. */
+const eventHex = (e) => e.hex ?? e.to ?? null;
+
+/** The most recent events, newest last: those `shows` accepts the hex of (the ones in sight), and those on no hex. */
+export function log(world, shows = () => true) {
+  // Who gave an order and who is ready is bookkeeping, not news: the log leaves it out.
+  const quiet = new Set(['Ordered', 'Ready']);
+  const events = world.resource('EventLog').filter((e) => !quiet.has(e.type) && (!eventHex(e) || shows(eventHex(e))));
   const seats = humans(world);
   const name = seats.length > 1 ? (side) => (seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `side ${side}`) : defaultName;
   const lines = events.slice(-8).map((e) => eventLine(e, name));

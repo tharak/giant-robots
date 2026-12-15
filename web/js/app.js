@@ -41,6 +41,9 @@ import {
   restart,
   endTurn,
   upgradeStat,
+  takeOver,
+  seatName,
+  sight,
   AI_STEP_MS,
 } from './game/session.js';
 import { renderUpgrade } from './game/upgrade.js';
@@ -297,9 +300,28 @@ function render() {
   renderUpgrade(el('upgrade'), s);
   el('panel-text').textContent = panel(s);
   renderLesson();
-  el('log').textContent = log(s.world);
+  // The log tells only of what happened in sight.
+  const seen = sight(s);
+  el('log').textContent = log(s.world, seen === null ? () => true : (h) => seen.has(`${h.q},${h.r}`));
+  renderHandover();
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
 }
+
+/**
+ * With several people at one screen, the card that hides the map between their plans: it names the
+ * player whose turn it is to plan, and a click (or Enter) shows them the map.
+ */
+function renderHandover() {
+  const card = el('handover');
+  card.hidden = screen !== 'battle' || s.handover === null;
+  if (card.hidden) return;
+  el('handover-title').textContent = `${seatName(s, s.handover)}'s orders`;
+  el('handover-text').textContent = `Pass the screen to ${seatName(s, s.handover)}. The others look away: the map shows what ${seatName(s, s.handover)} can see.`;
+}
+el('handover-go').addEventListener('click', () => {
+  takeOver(s);
+  render();
+});
 
 /**
  * The battle as the emoji map: every side's units, the owners' colours, the reach and the rings,
@@ -522,6 +544,10 @@ window.addEventListener('keydown', (event) => {
     startLesson(s.tutorial.index + 1);
     return;
   }
+  if (s.handover !== null && event.code === 'Enter') {
+    takeOver(s);
+    return;
+  }
   if (!playerTurn(s)) return;
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
@@ -559,7 +585,7 @@ el('upgrade').addEventListener('click', (event) => {
 });
 
 el('replay').addEventListener('click', () => {
-  if (screen === 'battle' && playerTurn(s)) startReplay(s);
+  if (screen === 'battle' && s.handover === null && s.replay === null) startReplay(s);
 });
 
 el('restart').addEventListener('click', () => {

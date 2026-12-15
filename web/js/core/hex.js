@@ -76,6 +76,23 @@ function roundAxial(q, r) {
   return { q: rx, r: rz };
 }
 
+/**
+ * The hexes on the straight line from `a` to `b`, both included, one for each step: the hexes the
+ * line between their centres passes through. The line is nudged a hair off the edges between
+ * hexes, so it never runs exactly along one and each step picks a single hex.
+ */
+export function line(a, b) {
+  const n = distance(a, b);
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const t = n === 0 ? 0 : i / n;
+    const q = a.q + 1e-6 + (b.q - a.q) * t;
+    const r = a.r + 2e-6 + (b.r - a.r) * t;
+    out.push(roundAxial(q, r));
+  }
+  return out;
+}
+
 /** Every hex within `radius` steps of `h`, including `h`. */
 export function within(h, radius) {
   const out = [];

@@ -174,13 +174,13 @@ export const EXAMPLES = [
     },
   },
 
-  // ---------------------------------------------------------------- Retreat
+  // ---------------------------------------------------------------- Every unit strikes at once
   {
-    id: 'retreat-inside-fence',
+    id: 'no-retreat-inside-fence',
     rule: 'Conquest and protection',
-    title: 'A unit inside its own fence retreats instead of being destroyed',
+    title: 'A unit inside its own fence is destroyed too: the fence only lends its defence',
     expect:
-      'A rival 3/3 takes (2,3). Your 1/1 there stands inside your base\'s fence, so it is not destroyed: it retreats to the free hex beside it in its province with the most fence defence, (2,4), which your base also defends.',
+      'A rival 3/3 takes (2,3). Your 1/1 there stands inside your base\'s fence, which lends it defence 1, no more than its own: attack 3 beats it, so it dies. It strikes back with 1, which does not beat the 3/3\'s defence 3.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [2, 4]]) own(w, p, 0);
@@ -195,8 +195,8 @@ export const EXAMPLES = [
     },
     check(w) {
       must(ownerOf(w, [2, 3]) === 1, 'the rival takes the hex');
-      must(unitsAt(w, [2, 4]).length === 1 && unitsAt(w, [2, 4])[0].side === 0, 'your unit should be on (2,4)');
-      must(units(w).filter((u) => u.side === 0 && u.tier === 'villager').length === 1, 'your unit is kept');
+      must(units(w).filter((u) => u.side === 0 && u.tier === 'villager').length === 0, 'your unit is destroyed');
+      must(units(w).some((u) => u.side === 1 && u.tier === 'knight' && sameHex(u.hex, H([2, 3]))), 'the knight stands on (2,3)');
     },
   },
   {
@@ -1107,8 +1107,8 @@ export const EXAMPLES = [
   {
     id: 'hero-beats-hero',
     rule: 'Conquest and protection',
-    title: 'A 4/3 beats a 4/3: attack 4 is greater than defence 3',
-    expect: 'The rival 4/3 on (3,3) gives protection 3. Your 4/3 attacks for 4, which is greater, so it takes the tile and the rival dies.',
+    title: 'Two 4/3s strike at once, and both die',
+    expect: 'The rival 4/3 on (3,3) gives protection 3. Your 4/3 attacks for 4, which is greater, so the rival dies; but every unit strikes at once, and the rival\'s 4 beats your defence 3 too. Both die, and (3,3) stays the rival\'s.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1120,8 +1120,28 @@ export const EXAMPLES = [
       return [move(w, [2, 3], [3, 3])];
     },
     check(w) {
-      must(ownerOf(w, [3, 3]) === 0, 'the hero should take the tile');
-      must(unitsAt(w, [3, 3]).every((u) => u.side === 0), 'the rival hero should be gone');
+      must(ownerOf(w, [3, 3]) === 1, 'the tile stays the rival\'s');
+      must(unitsAt(w, [3, 3]).length === 0, 'both heroes should be gone');
+    },
+  },
+  {
+    id: 'knight-beats-archer',
+    rule: 'Conquest and protection',
+    title: 'A 3/3 takes a 2/1: the archer strikes back, but 2 does not beat defence 3',
+    expect: 'The rival 2/1 on (3,3) gives protection 1. Your 3/3 attacks for 3 and kills it; its 2 does not beat your defence 3, so your unit takes the tile.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      own(w, [2, 3], 0);
+      own(w, [3, 3], 1);
+      unit(w, 1, [3, 3], 'archer');
+      unit(w, 0, [2, 3], 'knight');
+    },
+    act(w) {
+      return [move(w, [2, 3], [3, 3])];
+    },
+    check(w) {
+      must(ownerOf(w, [3, 3]) === 0, 'the knight should take the tile');
+      must(unitsAt(w, [3, 3]).every((u) => u.side === 0), 'the archer should be gone');
     },
   },
   {

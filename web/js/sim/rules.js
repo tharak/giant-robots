@@ -91,10 +91,11 @@ export function defendersOf(world, h) {
 /**
  * The defence each empty tile shows: a unit defends the neighbouring tiles its owner holds within
  * its defence range, and a tile shows the strongest such defence. Tiles with a unit (or the base) on
- * them are skipped, as their own stack already shows it. Returns { hex, count } for each tile.
+ * them are skipped, as their own stack already shows it. Only the units on hexes `shows` accepts
+ * count (the ones in sight). Returns { hex, count } for each tile.
  */
-export function defenceMap(world) {
-  const units = snapshot(world);
+export function defenceMap(world, shows = () => true) {
+  const units = snapshot(world).filter((u) => shows(u.hex));
   const busy = new Set(units.map((u) => key(u.hex)));
   const power = new Map();
   for (const u of units) {
@@ -116,10 +117,12 @@ function info(world, unit) {
   return u;
 }
 
-/** The unit must exist, belong to the faction whose turn it is, and not have acted yet. */
+/**
+ * The unit must exist and not have acted yet. Every faction plays at once (sim/world.js), so any
+ * faction's unit may act; a command names its side, and applyCommand checks the unit is that side's.
+ */
 function ensureActive(world, unit) {
   const u = info(world, unit);
-  if (u.side !== world.resource('Turn').side) throw new CommandError('NotYourTurn');
   if (u.acted) throw new CommandError('Acted');
   return u;
 }
@@ -173,8 +176,15 @@ export function checkMove(world, unit, to) {
     canConquer(world, unit, to);
     return { u, kind: 'conquer' };
   }
-  const other = snapshot(world).find((o) => sameHex(o.hex, to) && o.entity !== unit);
-  if (!other) return { u, kind: 'move' };
+  const there = snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit);
+  if (there.length === 0) return { u, kind: 'move' };
+  // Another faction's unit on a hex of the province (it came in and neither beat the other): the
+  // unit joins the fight there (clash).
+  const own = there.find((o) => o.side === u.side);
+  const enemy = there.find((o) => o.side !== u.side && o.side < FACTIONS);
+  if (enemy && !own) return { u, kind: 'contest' };
+  if (enemy) throw new CommandError('Blocked');
+  const other = there[0];
   // Two of your units of the same tier merge into their mergeInto, unless it is NONE.
   if (other.side === u.side && other.tier === u.tier && u.mergeInto !== UnitType.NONE && other.mergeInto === u.mergeInto) {
     if (isHeavy(u.mergeInto) && nebula) throw new CommandError('Terrain');
@@ -200,6 +210,10 @@ export function moveUnit(world, unit, to) {
     placeUnit(world, unit, to);
     world.get(unit, 'Acted').moved = true;
     return [{ type: 'Moved', unit, to }];
+  }
+  if (plan.kind === 'contest') {
+    setPosition(world, unit, to);
+    return [{ type: 'Moved', unit, to }, ...clash(world, to)];
   }
   if (plan.kind === 'merge') {
     // The merged unit keeps the coins of both, and the stats either of them bought.
@@ -233,7 +247,7 @@ export function moveUnit(world, unit, to) {
 }
 
 /**
- * `unit` conquers `to`: the units there retreat or are destroyed, their coins are looted by the
+ * `unit` conquers `to`: another faction's units there fight it (clash); the rest are destroyed or flee, their coins looted by the
  * conquering unit, and the hex becomes its side's. A move and a buy placed outside the province
  * both end here.
  */
@@ -241,17 +255,25 @@ function takeHex(world, unit, to) {
   const u = info(world, unit);
   const fromOwner = territory.ownerAt(world, to);
   const attacker = u.side;
+  // Another faction's units there: they fight (clash), and the hex goes to the side left standing.
+  if (snapshot(world).some((o) => sameHex(o.hex, to) && o.side < FACTIONS && o.side !== attacker)) {
+    setPosition(world, unit, to);
+    return clash(world, to);
+  }
+  return claimHex(world, unit, to, fromOwner);
+}
+
+/**
+ * `unit` takes `to`, where no other faction's unit stands: the rebels, zombies and nature there
+ * flee or are destroyed, their coins are looted, and the hex becomes its side's.
+ */
+function claimHex(world, unit, to, fromOwner = territory.ownerAt(world, to)) {
+  const u = info(world, unit);
+  const attacker = u.side;
   const events = [];
-  // A unit within its own side's fence retreats instead of being destroyed (see retreatHex), with
-  // its coins. Every other unit on the hex is destroyed, the base too, and its coins are looted.
+  // Every other unit on the hex flees if it can (a bunny) or is destroyed, and its coins are looted.
   let loot = 0;
-  for (const other of snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit)) {
-    const refuge = retreatHex(world, other);
-    if (refuge) {
-      placeUnit(world, other.entity, refuge);
-      events.push({ type: 'Retreated', from: to, hex: refuge });
-      continue;
-    }
+  for (const other of snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit && o.side !== attacker)) {
     const away = fleeHex(world, other);
     if (away) {
       placeUnit(world, other.entity, away);
@@ -281,25 +303,81 @@ function takeHex(world, unit, to) {
 }
 
 /**
- * Where a unit about to be defeated on its hex retreats to, or null when it is destroyed. Only a
- * faction's unit that can move retreats, and only from a hex inside its own side's fence (a hex a
- * tower or base of its side defends). It goes to a hex beside it, in the same province, that it can
- * enter and that holds no unit: the one with the most fence defence, then the one with the most
- * neighbours in the province, then the first in hex order.
+ * The fight on `h` between the units of different factions standing there. Every unit attacks at
+ * once: a unit dies when another side's unit there has an attack above its defence (shieldOf), unless
+ * it resists that attack's type. The dead are removed together, their coins going to a unit that
+ * killed them. When one faction alone is left, it takes the hex (claimHex). When two or more are
+ * left, the hex is contested: it keeps its owner and earns nothing (isContested), and their shields
+ * both cover it, until one leaves or a later fight settles it. Returns the events.
  */
-export function retreatHex(world, u) {
-  if (u.side >= FACTIONS || u.canMove.length === 0) return null;
-  if (!territory.fencedBy(world, u.hex, u.side)) return null;
-  const province = territory.provinceOf(world, u.hex);
-  if (!province) return null;
-  const inside = new Set(province.tiles.map(key));
-  const busy = new Set(snapshot(world).map((o) => key(o.hex)));
-  const options = neighbors(u.hex)
-    .filter((h) => inside.has(key(h)) && !busy.has(key(h)) && territory.canEnter(world, h, u.canMove))
-    .filter((h) => !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula'))
-    .map((h) => ({ h, score: fenceDefence(world, h, u.side) * 100 + neighbors(h).filter((n) => inside.has(key(n))).length }))
-    .sort((a, b) => b.score - a.score || compareHex(a.h, b.h));
-  return options[0]?.h ?? null;
+export function clash(world, h) {
+  const here = snapshot(world).filter((u) => sameHex(u.hex, h) && u.side < FACTIONS);
+  if (new Set(here.map((u) => u.side)).size < 2) return [];
+  const events = [];
+  const deaths = [];
+  for (const x of here) {
+    const defence = shieldOf(world, x, h);
+    const killer = here.find((y) => y.side !== x.side && y.attack > defence && !x.resistances.includes(y.attackType));
+    if (killer) deaths.push({ x, killer });
+  }
+  for (const { x, killer } of deaths) {
+    relations.penalise(world, x.side, killer.side, unitCost(world, x.entity).price);
+    if (world.has(killer.entity, 'Coins') && !deaths.some((d) => d.x.entity === killer.entity)) world.get(killer.entity, 'Coins').coins += x.coins;
+    events.push({ type: world.has(x.entity, 'Base') ? 'BaseDestroyed' : 'Defeated', hex: h, coins: x.coins, side: x.side });
+    removeUnit(world, x.entity);
+  }
+  const left = snapshot(world).filter((u) => sameHex(u.hex, h) && u.side < FACTIONS);
+  const sides = [...new Set(left.map((u) => u.side))];
+  if (sides.length === 1 && territory.ownerAt(world, h) !== sides[0] && territory.isLand(world, h)) {
+    events.push(...claimHex(world, left[0].entity, h));
+  } else if (sides.length > 1) {
+    events.push({ type: 'Contested', hex: h, sides });
+  }
+  return events;
+}
+
+/**
+ * A unit's defence on `h` in a fight: its own, or the strongest of its side's shields that reach
+ * `h` (a mothership's and a tower's stop at a nebula), whichever is more.
+ */
+export function shieldOf(world, x, h) {
+  const nebula = territory.featureAt(world, h) === 'nebula';
+  let best = x.defense;
+  for (const o of snapshot(world)) {
+    if (o.side !== x.side || (nebula && o.fenced)) continue;
+    if (distance(o.hex, h) <= o.defenseRange) best = Math.max(best, o.defense);
+  }
+  return best;
+}
+
+/** Whether units of two or more factions stand on `h`: a contested hex, which earns nothing. */
+export function isContested(world, h) {
+  const sides = new Set();
+  for (const id of world.query('HexPos', 'Unit', 'Side')) {
+    const side = world.get(id, 'Side').side;
+    if (side < FACTIONS && sameHex(world.get(id, 'HexPos').hex, h)) sides.add(side);
+  }
+  return sides.size > 1;
+}
+
+/**
+ * Settles `h` after units have arrived: where factions meet they fight (clash); a faction alone on
+ * land it does not hold takes it (claimHex). Returns the events.
+ */
+export function settle(world, h) {
+  const here = snapshot(world).filter((u) => sameHex(u.hex, h) && u.side < FACTIONS);
+  const sides = new Set(here.map((u) => u.side));
+  if (sides.size > 1) return clash(world, h);
+  if (sides.size === 1 && territory.isLand(world, h) && territory.ownerAt(world, h) !== here[0].side) return claimHex(world, here[0].entity, h);
+  return [];
+}
+
+/**
+ * Puts `unit` on `to` without a fight, having acted: how a unit arrives when every faction's
+ * orders play out together (sim/orders.js), the fights coming after every unit has arrived.
+ */
+export function arrive(world, unit, to) {
+  setPosition(world, unit, to);
 }
 
 /**
@@ -331,15 +409,6 @@ export function spawnersAct(world) {
     events.push({ type: 'PresentDelivered', hex: h, from: s.hex });
   }
   return events;
-}
-
-/** The defence the fencing units of `side` (its towers and bases) give the hex `h`: 0 if none reaches it. */
-function fenceDefence(world, h, side) {
-  let best = 0;
-  for (const o of snapshot(world)) {
-    if (o.side === side && o.fenced && distance(o.hex, h) <= o.defenseRange) best = Math.max(best, o.defense);
-  }
-  return best;
 }
 
 function setPosition(world, unit, to) {
@@ -550,12 +619,17 @@ export function checkBuy(world, side, from, tier, at) {
 /**
  * Buys a unit of `tier` with the coins of the province holding `from`, spent from its units
  * nearest `at`, placed on a free tile of the province, or on any hex in its reach outside it,
- * which it conquers.
+ * which it conquers (or, `arriving`, only stands on until the hex is settled).
  */
-export function buy(world, from, tier, at) {
-  const side = world.resource('Turn').side;
+export function buy(world, from, tier, at, side = world.resource('Turn').side, arriving = false) {
   const plan = checkBuy(world, side, from, tier, at);
   treasury.spend(world, plan.province, priceOf(tier), at);
+  if (plan.conquer && arriving) {
+    // Placed with every faction's orders playing out together: it only arrives, and the hex is
+    // settled with the others (sim/orders.js).
+    addUnit(world, side, at, tier, true);
+    return [{ type: 'Bought', hex: at, tier }];
+  }
   if (plan.conquer) {
     // The unit lands among the hex's occupants, if any, and takes the hex as a conquering move
     // does; like a unit that conquered, it has used its action.
@@ -625,8 +699,7 @@ export function checkUpgrade(world, side, unit, stat, resist = null) {
  * Buys one point of `stat` (or the immunity `resist`) for the unit `unit`, paid from the coins
  * of its province nearest it. Its upkeep grows by what the stat adds (see cost.js upgradeCost).
  */
-export function upgrade(world, unit, stat, resist = null) {
-  const side = world.resource('Turn').side;
+export function upgrade(world, unit, stat, resist = null, side = world.resource('Turn').side) {
   const plan = checkUpgrade(world, side, unit, stat, resist);
   treasury.spend(world, plan.province, plan.cost.price, plan.at);
   if (stat === 'attack') world.get(unit, 'Attack').value += 1;

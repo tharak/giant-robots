@@ -30,13 +30,18 @@
         <div id="buy" class="hud buy" title="Click a row to buy that unit, then click where it goes"></div>
         <!-- Everything the keys do, for the mouse. -->
         <div id="actions" class="hud actions" role="toolbar" aria-label="Actions">
-          <button id="act-end" type="button" title="End your turn (E)">End turn</button>
+          <button id="act-end" type="button" title="Your orders are given: end your turn (E). When every side has, they all play out at once">End turn</button>
           <button id="act-drop" type="button" title="Let go of the unit you hold (Esc or right click)">Let go</button>
           <button id="act-undo" type="button" title="Undo your last action (right click with nothing held)">Undo</button>
           <button id="act-zoom-out" type="button" title="Zoom out (- or the wheel)">−</button>
           <button id="act-zoom-in" type="button" title="Zoom in (= or the wheel)">+</button>
         </div>
         <pre id="log" class="hud log"></pre>
+        <section id="handover" class="card handover" hidden aria-live="polite">
+          <h2 id="handover-title"></h2>
+          <pre id="handover-text"></pre>
+          <div class="over-buttons"><button id="handover-go" type="button">Show me the map (Enter)</button></div>
+        </section>
         <div id="build" class="hud build"></div>
       </div>
       <aside id="panel">

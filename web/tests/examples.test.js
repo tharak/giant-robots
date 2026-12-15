@@ -21,12 +21,19 @@ for (const ex of EXAMPLES) {
 const zombieTakes = (a, d) =>
  !TIERS[d].resistances.includes(TIERS[a].attackType) && !([UnitType.TOWER, UnitType.BASE, UnitType.REBEL_BASE].includes(d) && !(a === UnitType.LADDER_ZOMBIE && d === UnitType.BASE));
 
+// Every unit strikes at once (rules.js clash): a rival's unit (any defender but a base, a rebel base or
+// a rebel, which stand for no faction or have no attack) strikes the attacker back, and kills it when
+// its attack beats the attacker's defence.
+const NOT_A_RIVALS = [UnitType.BASE, UnitType.REBEL_BASE, UnitType.REBEL];
+const strikesBack = (a, d) =>
+  !NOT_A_RIVALS.includes(d) && TIERS[d].attack > TIERS[a].defense && !TIERS[a].resistances.includes(TIERS[d].attackType);
+
 for (const a of ATTACKERS) {
   for (const d of DEFENDERS) {
     test(`${a} against ${d}`, () => {
       const c = combination(a, d);
       assert.equal(c.protection, TIERS[d].defense);
-      assert.equal(c.took, ZOMBIE_ATTACKERS.includes(a) ? zombieTakes(a, d) : TIERS[a].attack > TIERS[d].defense);
+      assert.equal(c.took, ZOMBIE_ATTACKERS.includes(a) ? zombieTakes(a, d) : TIERS[a].attack > TIERS[d].defense && !strikesBack(a, d));
     });
   }
 }
@@ -42,5 +49,8 @@ test('every unit against every unit matches Konkr', () => {
       if (k && k.took !== combination(a, d).took) differ.push(`${a} against ${d}`);
     }
   }
-  assert.deepEqual(differ, MEANT_TO_DIFFER);
+  // And where the defender strikes back and kills the attacker: Konkr has no strike back.
+  const struck = ATTACKERS.flatMap((a) => DEFENDERS.filter((d) => !ZOMBIE_ATTACKERS.includes(a) && TIERS[a].attack > TIERS[d].defense && strikesBack(a, d)).map((d) => `${a} against ${d}`));
+  assert.deepEqual(differ.filter((x) => !struck.includes(x)), MEANT_TO_DIFFER);
+  assert.ok(struck.every((x) => differ.includes(x) || !konkrTakes(...x.split(' against '))));
 });

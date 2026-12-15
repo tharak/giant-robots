@@ -12,6 +12,7 @@ import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
 import { newRelations } from './relations.js';
 import { isHuman } from './players.js';
+import { planningTurn, noOrders, giveOrder, markReady, step, aiOrders, planning, factionsPlaying, isReady } from './orders.js';
 
 /**
  * A world holding the map's tiles and the resources every system needs. Callers place
@@ -20,7 +21,9 @@ import { isHuman } from './players.js';
 export function openWorld(tiles, seed) {
   const world = new World();
   world.setResource('Rng', new Mulberry32(Math.imul(seed >>> 0, 2654435761) + 1));
-  world.setResource('Turn', { side: 0, round: 1 });
+  // Every faction plans its orders at once, then they play out (sim/orders.js).
+  world.setResource('Turn', planningTurn(1));
+  world.setResource('Orders', noOrders());
   world.setResource('EventLog', []);
   world.setResource('Relations', newRelations());
   // The undead factions (Konkr's necromancers): their motherships gather mana (rules.js).
@@ -46,14 +49,28 @@ export function applyCommand(world, cmd) {
   let events;
   switch (cmd.type) {
     case 'Move':
+      // A command that names its side moves only that side's unit.
+      if (!world.has(cmd.unit, 'Unit')) throw new CommandError('NoSuchUnit');
+      if (cmd.side !== undefined && world.get(cmd.unit, 'Side')?.side !== cmd.side) throw new CommandError('NotYours');
       events = moveUnit(world, cmd.unit, cmd.to);
       break;
     case 'Buy':
-      events = buy(world, cmd.from, cmd.tier, cmd.at);
+      events = buy(world, cmd.from, cmd.tier, cmd.at, cmd.side ?? world.resource('Turn').side);
       break;
     case 'Upgrade':
-      events = upgrade(world, cmd.unit, cmd.stat, cmd.resist ?? null);
+      events = upgrade(world, cmd.unit, cmd.stat, cmd.resist ?? null, cmd.side ?? world.resource('Turn').side);
       break;
+    case 'Order':
+      events = giveOrder(world, cmd.side, cmd.order);
+      break;
+    case 'Ready':
+      events = markReady(world, cmd.side);
+      break;
+    case 'Step':
+      events = step(world);
+      break;
+    // One faction's turn ending, the next one's starting: the rule examples play this way, one
+    // side at a time (examples.js). A game plays its rounds with Order, Ready and Step.
     case 'EndTurn':
       events = endTurn(world);
       break;
@@ -136,18 +153,26 @@ export function winner(world) {
   return alive.length === 1 ? alive[0] : null;
 }
 
-/** Plays a game to the end with the AI on every faction. */
+/** Plays a game to the end with the AI on every faction: each plans its orders, then they play out. */
 export function playOut(world) {
   for (;;) {
     const result = outcome(world);
     if (result !== 'ongoing') return report(world, result);
-    const side = world.resource('Turn').side;
-    for (let i = 0; i < 64; i++) {
-      const cmd = nextCommand(world, side);
-      if (!cmd) break;
-      applyCommand(world, cmd);
+    if (planning(world)) {
+      for (const side of factionsPlaying(world)) {
+        if (isReady(world, side)) continue;
+        for (const order of aiOrders(world, side)) {
+          try {
+            applyCommand(world, { type: 'Order', side, order });
+          } catch (e) {
+            if (!(e instanceof CommandError)) throw e;
+          }
+        }
+        applyCommand(world, { type: 'Ready', side });
+      }
+    } else {
+      applyCommand(world, { type: 'Step' });
     }
-    applyCommand(world, { type: 'EndTurn' });
   }
 }
 

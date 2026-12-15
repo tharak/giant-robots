@@ -138,7 +138,12 @@ test('clicking a unit then a reachable tile moves it and clears the selection', 
   assert.ok(target, 'the unit can reach something');
   click(s, target);
   assert.equal(s.selected, null);
-  assert.equal(s.history.at(-1).cmd.type, 'Move');
+  // The move is an order: it waits until every side has ended its turn (sim/orders.js).
+  assert.equal(s.history.at(-1).cmd.type, 'Order');
+  assert.equal(s.history.at(-1).cmd.order.type, 'Move');
+  // The player's plan shows it moved; the game does not move it yet.
+  assert.ok(snapshot(s.world).some((u) => u.entity === mine.entity && u.hex.q === target.q && u.hex.r === target.r));
+  assert.ok(snapshot(s.game).some((u) => u.entity === mine.entity && u.hex.q === mine.hex.q && u.hex.r === mine.hex.r));
 });
 
 test('clearing the selection also drops a held unit', () => {
@@ -148,23 +153,23 @@ test('clearing the selection also drops a held unit', () => {
   assert.equal(s.placing, null);
 });
 
-test('ending the turn hands play to the rivals, and they hand it back', () => {
+test('ending the turn makes you ready; the rivals plan, every order plays out, and the next round begins', () => {
   const s = newSession(3);
   endTurn(s);
-  assert.equal(s.world.resource('Turn').side, 1);
   assert.equal(playerTurn(s), false);
-  for (let i = 0; i < 2000 && s.world.resource('Turn').side !== 0; i++) aiStep(s);
-  assert.equal(s.world.resource('Turn').side, 0);
-  assert.equal(s.world.resource('Turn').round, 2);
+  for (let i = 0; i < 2000 && s.game.resource('Turn').round === 1; i++) aiStep(s);
+  assert.equal(s.game.resource('Turn').round, 2);
+  assert.equal(s.game.resource('Turn').phase, 'plan');
+  assert.ok(s.history.some((r) => r.cmd.type === 'Step'), 'the orders played out in steps');
   assert.equal(playerTurn(s), true);
 });
 
-test('the rivals turn can be replayed from where the player ended theirs', () => {
+test('the last round can be replayed, step by step', () => {
   const s = newSession(4);
   endTurn(s);
-  for (let i = 0; i < 2000 && s.world.resource('Turn').side !== 0; i++) aiStep(s);
+  for (let i = 0; i < 2000 && s.game.resource('Turn').round === 1; i++) aiStep(s);
   startReplay(s);
-  assert.notEqual(s.replay, null, 'a replay starts when the rivals have moved');
+  assert.notEqual(s.replay, null, 'a replay starts once a round has played out');
   for (let i = 0; i < 5000 && s.replay; i++) aiStep(s);
   assert.equal(s.replay, null);
   assert.equal(s.message, 'Replay finished.');
