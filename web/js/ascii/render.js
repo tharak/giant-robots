@@ -159,7 +159,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   // The shield belts stand up from the board: the walls at the back of a belt go under the
   // pieces, those at the front over them, so a unit stands inside its belt.
   const belts = beltLayers(cells, geo);
-  inner.append(ground, neonLines(cells, geo), belts.back, beacon, pieces, belts.front, marks);
+  inner.append(ground, neonLines(cells, geo), belts.floor, belts.back, beacon, pieces, belts.front, marks);
   // The unit you hold floats under the pointer, over everything, with its shadow on the board.
   const floater = map.floating ? floaterElement(map.floating, W) : null;
   if (floater) inner.append(floater);
@@ -438,7 +438,53 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
     }
   }
   const loops = cachedOutlines(units, W, shielded);
-  return drawWalls(loops, W, tilt);
+  return { floor: shieldFloor(), ...drawWalls(loops, W, tilt) };
+
+  /**
+   * The shields drawn flat on the board too: in each shielded hex, one hexagon for each point of
+   * the strongest shield over it, the first a little inside its rim, each next one further in.
+   */
+  function shieldFloor() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'hexmap-fences hexmap-shield-floor');
+    const blinkAt = new Map(); // hex key -> when its shield began to blink
+    for (const g of groups.values()) if (g.blink) for (const k of g.keys) blinkAt.set(k, g.blink);
+    const paths = new Map(); // colour (and blink) -> path data
+    for (const c of cells) {
+      const level = c.owner === undefined || c.owner === null ? 0 : (strongest.get(`${c.owner}|${key(c)}`) ?? 0);
+      if (level === 0) continue;
+      const x = c.col * W + (c.odd ? W / 2 : 0);
+      const y = top + c.row * rowStep;
+      const blink = blinkAt.get(key(c));
+      const k = `${css(beltColour(c.owner))}|${blink ?? ''}`;
+      let d = paths.get(k) ?? '';
+      for (let n = 0; n < level; n++) {
+        const f = FLOOR_FIRST - n * FLOOR_STEP;
+        const corner = ([fx, fy]) => `${(x + W / 2 + (fx - 0.5) * W * f).toFixed(1)},${(y + Ht / 2 + (fy - 0.5) * Ht * f).toFixed(1)}`;
+        d += `M${EDGES.map((e) => corner(e.from)).join('L')}Z`;
+      }
+      paths.set(k, d);
+    }
+    for (const [k, d] of paths) {
+      const [colour, blink] = k.split('|');
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('fill', colour);
+      path.setAttribute('fill-opacity', '0.05');
+      path.setAttribute('stroke', colour);
+      path.setAttribute('stroke-opacity', '0.8');
+      path.setAttribute('stroke-width', String(Math.max(1, W * 0.012)));
+      path.setAttribute('stroke-linejoin', 'round');
+      path.style.filter = `drop-shadow(0 0 ${Math.max(1.5, W * 0.015)}px ${colour})`;
+      if (blink) {
+        path.classList.add('blink');
+        path.style.animationDelay = `${Number(blink) - Date.now()}ms`;
+      }
+      svg.append(path);
+    }
+    return svg;
+  }
 
   /** The outline of the hexes `keys`, and whether a point is on them. */
   function hexOutline(keys) {
@@ -572,6 +618,13 @@ function drawWalls(loops, W, tilt) {
   };
   return { back: layer(false), front: layer(true) };
 }
+
+/**
+ * The flat shield in a hex: its first hexagon's size, as a share of the hex's, and how much smaller
+ * each next one is (six fit).
+ */
+const FLOOR_FIRST = 0.8;
+const FLOOR_STEP = 0.1;
 
 /** How far in each ring of a shield stands from the one outside it, as a share of the hex width. */
 const RING_STEP = 0.08;
