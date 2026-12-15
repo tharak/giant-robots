@@ -124,8 +124,9 @@ politics, swamps and the campaign are not in this version yet.
   whole: its side's own hexes within its defence range; rebels have none. One code draws them
   all (`ascii/shields.js`, traced by marching squares): each unit's shield is belts with rounded
   corners round all the hexes it covers, one for each point of defence: the first just inside
-  their rim, each next one a ring further in. Each unit has its own rings, so where shields
-  overlap both show. Every hex map (the battle,
+  their rim, each next one a ring further in. Where shields overlap only the strongest
+  shows (a weaker one stops where it begins), and as strong ones that meet share their rings,
+  so rings never cross. Every hex map (the battle,
   the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
   code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
   the small maps have + − ⟲ buttons in their corner. The shields that stop a move or a

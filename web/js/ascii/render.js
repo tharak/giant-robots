@@ -357,8 +357,9 @@ function insetEdge(W, Ht) {
  * the pieces, and `front`, the near walls, drawn over them. Every unit with a shield covers the
  * hexes it defends, whole, with belts of small hexagons like a honeycomb in its side's colour: one
  * belt for each point of its defence, the first just inside the hexes' rim, each next one a ring
- * further in. A unit's rings go round all the hexes it covers together; each unit has its own,
- * so where two units' shields overlap, both sets of rings show (shields.js). A belt holds a whole number of hexagons,
+ * further in. A unit's rings go round the hexes it covers where no stronger shield does, so where
+ * shields overlap only the strongest shows; units as strong whose hexes meet share one set of
+ * rings round them all. Rings never cross (shields.js). A belt holds a whole number of hexagons,
  * so it closes without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
@@ -389,12 +390,9 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   // defence range (a unit that fences, none in a nebula).
   const units = [];
   const key = (c) => `${c.row},${half(c)}`;
-  // Each unit's rings: one round the hexes it covers for each point of its defence, the first just
-  // inside their rim, each next one a step further in. Its own hexes share its rings; another
-  // unit's rings are its own, over or across them. Two units covering the same hexes as strongly
-  // draw them once.
-  const shielded = [];
-  const drawn = new Map(); // the hexes and level of a ring drawn -> its index in `shielded`
+  // The hexes each unit covers, and the strongest shield over each hex of each side.
+  const covers = [];
+  const strongest = new Map(); // side|hex key -> the strongest shield over it
   for (const c of cells) {
     if (c.held || !(c.shield > 0) || c.side === undefined || !c.h) continue;
     units.push({ mid: midOf(c), side: c.side, rows: c.shield, colour: css(beltColour(c.side)), blink: c.blink });
@@ -403,18 +401,40 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
       if (o.owner !== c.side || !o.h || hexDistance(c.h, o.h) > (c.range ?? 0)) continue;
       if (c.fenced && o.feature === 'nebula' && o !== c) continue;
       keys.push(key(o));
+      const k = `${c.side}|${key(o)}`;
+      strongest.set(k, Math.max(strongest.get(k) ?? 0, c.shield));
     }
-    if (keys.length === 0) continue;
-    const outline = hexOutline(new Set(keys));
-    const id = `${c.side}|${keys.sort().join(';')}`;
+    covers.push({ c, keys });
+  }
+  // A unit's rings go round the hexes it covers where no stronger shield does: a weaker one stops
+  // where a stronger one begins. Units as strong whose hexes meet share their rings, one set round
+  // them all, so rings never cross.
+  const claims = covers.map(({ c, keys }) => ({ c, keys: keys.filter((k) => strongest.get(`${c.side}|${k}`) === c.shield) }));
+  const groupOf = claims.map((_, i) => i);
+  const root = (i) => (groupOf[i] === i ? i : (groupOf[i] = root(groupOf[i])));
+  const firstAt = new Map(); // side|strength|hex key -> the first claim on it
+  claims.forEach(({ c, keys }, i) => {
+    for (const k of keys) {
+      const at = `${c.side}|${c.shield}|${k}`;
+      if (firstAt.has(at)) groupOf[root(i)] = root(firstAt.get(at));
+      else firstAt.set(at, i);
+    }
+  });
+  const groups = new Map();
+  claims.forEach((claim, i) => {
+    if (claim.keys.length === 0) return;
+    const g = groups.get(root(i)) ?? { c: claim.c, keys: new Set(), blink: null };
+    for (const k of claim.keys) g.keys.add(k);
+    g.blink ||= claim.c.blink ?? null;
+    groups.set(root(i), g);
+  });
+  // Each group's rings: one for each point of its shield, the first just inside the rim of its
+  // hexes, each next one a step further in.
+  const shielded = [];
+  for (const { c, keys, blink } of groups.values()) {
+    const outline = hexOutline(keys);
     for (let level = 1; level <= c.shield; level++) {
-      const seen = drawn.get(`${id}|${level}`);
-      if (seen !== undefined) {
-        shielded[seen].blink ||= c.blink ?? null;
-        continue;
-      }
-      drawn.set(`${id}|${level}`, shielded.length);
-      shielded.push({ side: c.side, level, ...outline, inset: outline.inset + (level - 1) * W * RING_STEP, blink: c.blink ?? null });
+      shielded.push({ side: c.side, level, ...outline, inset: outline.inset + (level - 1) * W * RING_STEP, blink });
     }
   }
   const loops = cachedOutlines(units, W, shielded);
