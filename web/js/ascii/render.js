@@ -384,7 +384,8 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
         if (d < bestD) [best, bestD] = [c, d];
       }
     }
-    return bestD <= H / 2 ? best : null;
+    // A corner is as far from its hexes as can be: a hair over, for rounding, still counts.
+    return bestD <= (H / 2) * 1.001 ? best : null;
   };
   // Every unit's shield, but the held unit's, covers the hexes it defends: its side's within its
   // defence range (a unit that fences, none in a nebula).
@@ -441,28 +442,60 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   return { floor: shieldFloor(), ...drawWalls(loops, W, tilt) };
 
   /**
-   * The shields drawn flat on the board too: in each shielded hex, one hexagon for each point of
-   * the strongest shield over it, the first a little inside its rim, each next one further in.
+   * The shields drawn flat on the board too, on a honeycomb of small hexes laid over the board
+   * (FLOOR_CELLS across each hex, a small one on each hex's middle): a shield's belt is the small
+   * hexes along the border of the hexes it guards, one row of them for each point of the shield,
+   * the first at the border, each next one further in.
    */
   function shieldFloor() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('class', 'hexmap-fences hexmap-shield-floor');
-    const blinkAt = new Map(); // hex key -> when its shield began to blink
-    for (const g of groups.values()) if (g.blink) for (const k of g.keys) blinkAt.set(k, g.blink);
+    const n = FLOOR_CELLS;
+    const w = W / n; // a small hex's width
+    const h = H / n; // and its height, seen from above
+    const x0 = W / 2;
+    const y0 = top / tilt + H / 2;
+    const centre = (R, C) => [x0 + (C + (((R % 2) + 2) % 2) * 0.5) * w, y0 + R * 0.75 * h];
+    const near = (R, C) => (((R % 2) + 2) % 2 === 0
+      ? [[R, C - 1], [R, C + 1], [R - 1, C - 1], [R - 1, C], [R + 1, C - 1], [R + 1, C]]
+      : [[R, C - 1], [R, C + 1], [R - 1, C], [R - 1, C + 1], [R + 1, C], [R + 1, C + 1]]);
     const paths = new Map(); // colour (and blink) -> path data
-    for (const c of cells) {
-      const level = c.owner === undefined || c.owner === null ? 0 : (strongest.get(`${c.owner}|${key(c)}`) ?? 0);
-      if (level === 0) continue;
-      const x = c.col * W + (c.odd ? W / 2 : 0);
-      const y = top + c.row * rowStep;
-      const blink = blinkAt.get(key(c));
-      const k = `${css(beltColour(c.owner))}|${blink ?? ''}`;
+    for (const { c, keys, blink } of groups.values()) {
+      // The small hexes on the group's hexes: those whose middle is on one.
+      const inside = new Set();
+      for (const o of cells) {
+        if (!keys.has(key(o))) continue;
+        const R0 = o.row * n;
+        const C0 = o.col * n + (o.odd ? n / 2 : 0);
+        for (let R = R0 - n / 2 - 1; R <= R0 + n / 2 + 1; R++) {
+          for (let C = C0 - n / 2 - 1; C <= C0 + n / 2 + 1; C++) {
+            const at = cellAt(centre(R, C));
+            if (at && keys.has(key(at))) inside.add(`${R},${C}`);
+          }
+        }
+      }
+      // How far in from the border each is, in rows of small hexes, out to the shield's strength.
+      let ring = [...inside].filter((k) => near(...k.split(',').map(Number)).some(([R, C]) => !inside.has(`${R},${C}`)));
+      const seen = new Set(ring);
+      const k = `${css(beltColour(c.side))}|${blink ?? ''}`;
       let d = paths.get(k) ?? '';
-      for (let n = 0; n < level; n++) {
-        const f = FLOOR_FIRST - n * FLOOR_STEP;
-        const corner = ([fx, fy]) => `${(x + W / 2 + (fx - 0.5) * W * f).toFixed(1)},${(y + Ht / 2 + (fy - 0.5) * Ht * f).toFixed(1)}`;
-        d += `M${EDGES.map((e) => corner(e.from)).join('L')}Z`;
+      for (let level = 1; level <= c.shield && ring.length > 0; level++) {
+        const next = [];
+        for (const cell of ring) {
+          const [R, C] = cell.split(',').map(Number);
+          const [cx, cy] = centre(R, C);
+          const corner = ([fx, fy]) => `${(cx + (fx - 0.5) * w * FLOOR_SHRINK).toFixed(1)},${((cy + (fy - 0.5) * h * FLOOR_SHRINK) * tilt).toFixed(1)}`;
+          d += `M${EDGES.map((e) => corner(e.from)).join('L')}Z`;
+          for (const [r2, c2] of near(R, C)) {
+            const k2 = `${r2},${c2}`;
+            if (inside.has(k2) && !seen.has(k2)) {
+              seen.add(k2);
+              next.push(k2);
+            }
+          }
+        }
+        ring = next;
       }
       paths.set(k, d);
     }
@@ -471,12 +504,12 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
       const path = document.createElementNS(ns, 'path');
       path.setAttribute('d', d);
       path.setAttribute('fill', colour);
-      path.setAttribute('fill-opacity', '0.05');
+      path.setAttribute('fill-opacity', '0.3');
       path.setAttribute('stroke', colour);
-      path.setAttribute('stroke-opacity', '0.8');
-      path.setAttribute('stroke-width', String(Math.max(1, W * 0.012)));
+      path.setAttribute('stroke-opacity', '0.9');
+      path.setAttribute('stroke-width', String(Math.max(0.6, W * 0.006)));
       path.setAttribute('stroke-linejoin', 'round');
-      path.style.filter = `drop-shadow(0 0 ${Math.max(1.5, W * 0.015)}px ${colour})`;
+      path.style.filter = `drop-shadow(0 0 ${Math.max(1, W * 0.01)}px ${colour})`;
       if (blink) {
         path.classList.add('blink');
         path.style.animationDelay = `${Number(blink) - Date.now()}ms`;
@@ -620,11 +653,12 @@ function drawWalls(loops, W, tilt) {
 }
 
 /**
- * The flat shield in a hex: its first hexagon's size, as a share of the hex's, and how much smaller
- * each next one is (six fit).
+ * The honeycomb of the flat shields: how many small hexes go across a hex (even, so one sits on
+ * each hex's middle; six rows of them fit from a hex's rim to its middle), and how big each is
+ * drawn, as a share of its place, so the honeycomb shows.
  */
-const FLOOR_FIRST = 0.8;
-const FLOOR_STEP = 0.1;
+const FLOOR_CELLS = 12;
+const FLOOR_SHRINK = 0.82;
 
 /** How far in each ring of a shield stands from the one outside it, as a share of the hex width. */
 const RING_STEP = 0.08;

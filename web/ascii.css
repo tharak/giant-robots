@@ -43,6 +43,8 @@
 .floater-bob { position: absolute; left: 0; width: 0; height: 0; animation: float-bob 1.6s ease-in-out infinite; }
 @keyframes float-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 /* A shield that guards a hex a refused move went for blinks a few times (render.js drawWalls). */
+/* The shields show as 3D belts, or flat (B in the game): never both. */
+body:not(.flat-shields) .hexmap-shield-floor, body.flat-shields .hexmap-belts { display: none; }
 .hexmap-belts g.blink, .hexmap-shield-floor .blink { animation: shield-blink 0.32s ease-in-out 4 both; }
 @keyframes shield-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.05; filter: brightness(2.5); } }
 .hexmap-fences { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }

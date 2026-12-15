@@ -48,6 +48,7 @@ import { sameHex } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
 const stage = el('emoji-map');
+document.body.classList.toggle('flat-shields', localStorage.getItem('flat-shields') === '1');
 renderEmojiLegend(el('legend'));
 renderEmojiLegend(el('ascii-legend'));
 /** The world map of the islands: moved with a drag, zoomed with the wheel. */
@@ -374,7 +375,7 @@ function samplePress(h) {
 
 /** What the sample's keys do, and the picked unit's stats. */
 function sampleHelp() {
-  const lines = ['Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with the mouse wheel (or + and − in the map\'s corner) and drag the map to look round.'];
+  const lines = ['Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with the mouse wheel (or + and − in the map\'s corner) and drag the map to look round. B: the shields as 3D belts or flat.'];
   if (samplePicked === null) return lines.join('\n');
   const attack = sample.world.get(samplePicked, 'Attack');
   const defense = sample.world.get(samplePicked, 'Defense');
@@ -455,6 +456,12 @@ stage.addEventListener('contextmenu', (event) => event.preventDefault());
 window.addEventListener('keydown', (event) => {
   // Typing in a text box (the Konkr import) is not a game key.
   if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return;
+  // B shows the shields as the 3D belts or flat, as a honeycomb on the board, on every map.
+  if (event.code === 'KeyB' && (screen === 'sample' || screen === 'battle')) {
+    const flat = document.body.classList.toggle('flat-shields');
+    localStorage.setItem('flat-shields', flat ? '1' : '');
+    return;
+  }
   // V shows the sample map from the islands, and goes back to them.
   if (event.code === 'KeyV' && (screen === 'menu' || screen === 'sample')) {
     setScreen(screen === 'menu' ? 'sample' : 'menu');

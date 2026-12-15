@@ -186,7 +186,7 @@ export function header(s) {
   if (s.outcome !== 'ongoing') whose = outcomeLabel(s.outcome);
   else if (turn.side === 0) whose = 'Your turn';
   else whose = `Faction ${turn.side} is playing`;
-  const controls = 'E end turn  Esc clear  right click: let go of the held unit, or undo  Replay  scroll/+/- zoom';
+  const controls = 'E end turn  Esc clear  right click: let go of the held unit, or undo  Replay  scroll/+/- zoom  B shields 3D/flat';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 
