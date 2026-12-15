@@ -119,12 +119,13 @@ politics, swamps and the campaign are not in this version yet.
   the space behind shows; above land, outlined in silver, holds a small cluster of asteroids on
   each hex (`3d/terrain/cluster-1` to `4`). Every page shares the look through `web/theme.css`. A province's hexes are tinted the colour of their own neon rim
   (`lineColour`). Defence shows as shield belts (`beltLayers`): walls of small hexagons standing
-  up from the board, one row for each point of defence, the back walls under the pieces and the
+  up from the board, one belt for each point of defence, the back walls under the pieces and the
   front ones over them. Every unit of a faction has a shield round the hexes it defends,
   whole: its side's own hexes within its defence range; rebels have none. One code draws them
   all (`ascii/shields.js`, traced by marching squares): a side's shielded hexes that touch are
-  one belt just inside their rim, its corners rounded, over each hex as high as the strongest
-  shield covering it (a belt per level, stacked). Every hex map (the battle,
+  belts with rounded corners, one for each point of defence: the first just inside their rim,
+  each next one a ring further in, so a hex shows as many rings as the strongest shield covering
+  it. Every hex map (the battle,
   the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
   code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
   the small maps have + − ⟲ buttons in their corner. The shields that stop a move or a

@@ -2,9 +2,9 @@
 //
 // Every unit with a shield covers the hexes it defends, whole: its own side's hexes within its
 // defence range. Over each hex the shield is as strong as the strongest unit covering it. A
-// shield is drawn in levels: level k is a belt round the side's hexes shielded k or more, one row
-// high, standing on level k - 1, so the wall over each hex is as high as its shield. A hex has
-// one owner, so two sides' shields never meet.
+// shield is drawn in levels: level k is a belt one row high round the side's hexes shielded k or
+// more, a ring inside the one of level k - 1, so a hex shielded x shows x rings. A hex has one
+// owner, so two sides' shields never meet.
 //
 // Each belt is where the depth into its hexes (how far inside them a point is, less the inset) is
 // 0, traced on a grid by marching squares.
@@ -69,7 +69,8 @@ export function shieldOutlines(units, W, shielded) {
  */
 function territoryDepth(held, W) {
   const size = W;
-  const k = W * 0.1;
+  // Small, so the depth in a lone hex stays near its true distance and the inner rings fit.
+  const k = W * 0.035;
   const buckets = new Map();
   const key = (bx, by) => `${bx},${by}`;
   for (const e of held.edges) {

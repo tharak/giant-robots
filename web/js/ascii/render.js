@@ -354,12 +354,12 @@ function insetEdge(W, Ht) {
 
 /**
  * The shield belts, as two SVG layers: `back`, the walls on the far side of each belt, drawn under
- * the pieces, and `front`, the near walls, drawn over them. Every unit with a shield projects one
- * over the hexes it defends, out to the middle of the farthest, built of small hexagons like a
- * honeycomb, one row for each point of its defence, in its side's colour. A shield covers the
- * hexes it defends whole, just inside their rim, and a side's shields that meet are one belt round
- * them all, as high as the strongest of them (shields.js). A belt holds a whole number of
- * hexagons, so it closes without a seam.
+ * the pieces, and `front`, the near walls, drawn over them. Every unit with a shield covers the
+ * hexes it defends, whole, with belts of small hexagons like a honeycomb in its side's colour: one
+ * belt for each point of its defence, the first just inside the hexes' rim, each next one a ring
+ * further in. A side's shields that meet share their belts, so over each hex there are as many
+ * rings as the strongest shield covering it (shields.js). A belt holds a whole number of hexagons,
+ * so it closes without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
   const tilt = Ht / ((W * 2) / Math.sqrt(3));
@@ -401,12 +401,14 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
       over.set(key(o), Math.max(over.get(key(o)) ?? 0, c.shield));
     }
   }
-  // Each level of each side's shields: the hexes it shields with at least that much.
+  // Each level of each side's shields: a ring round the hexes it shields with at least that much,
+  // the first just inside their rim, each next one a step further in.
   const shielded = [];
   for (const [side, over] of shieldOf) {
     for (let level = 1; level <= Math.max(...over.values()); level++) {
       const keys = new Set([...over].filter(([, v]) => v >= level).map(([k]) => k));
-      shielded.push({ side, level, ...hexOutline(keys) });
+      const outline = hexOutline(keys);
+      shielded.push({ side, level, ...outline, inset: outline.inset + (level - 1) * W * RING_STEP });
     }
   }
   const loops = cachedOutlines(units, W, shielded);
@@ -443,14 +445,13 @@ function inward(a, b) {
 
 /**
  * The belts `loops` (shields.js) drawn as SVG: { back, front }, each a layer of the hex map. A
- * belt is one row of hexagons, its `row`th from the board: the belts of a shield's levels stack,
- * so its wall is as high as the shield over each hex. A belt's loop runs clockwise, its inside on
+ * belt is one row of hexagons standing on the board: a shield's levels are rings, one inside
+ * another, so a hex shows as many as its shield. A belt's loop runs clockwise, its inside on
  * the right; its far walls go at the back, its near walls in front.
  */
 function drawWalls(loops, W, tilt) {
   const ns = 'http://www.w3.org/2000/svg';
   const r = Math.max(2.5, W * 0.05); // a hexagon's radius, up the wall
-  const rowGap = 1.5 * r;
   const shrink = 0.84; // each hexagon a little smaller than its place, so the honeycomb shows
   // Path data by layer and colour: the wall's sheet, its hexagons, and its glowing top.
   const paths = new Map();
@@ -496,11 +497,9 @@ function drawWalls(loops, W, tilt) {
       return [st.a[0] + st.u[0] * d, (st.a[1] + st.u[1] * d) * tilt - h];
     };
     const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
-    // The belt's band: its row of hexagons, from where the row under it ends (the board, for the
-    // first) to its top.
-    const upTo = (rows) => (rows === 0 ? 0 : r * 2 + rowGap * (rows - 1));
-    const base = upTo(loop.row - 1);
-    const height = upTo(loop.row);
+    // The belt's band: one row of hexagons standing on the board.
+    const base = 0;
+    const height = r * 2;
     for (const st of steps) {
       const end = st.s0 + st.L;
       add(st.front, tag(loop), 'sheet', `M${pt(at(st.s0, base))}L${pt(at(end - 1e-6, base))}L${pt(at(end - 1e-6, height))}L${pt(at(st.s0, height))}Z`);
@@ -510,10 +509,9 @@ function drawWalls(loops, W, tilt) {
     const count = Math.max(3, Math.round(total / (Math.sqrt(3) * r)));
     const step = total / count;
     {
-      const k = loop.row - 1;
-      const h = r + k * rowGap;
+      const h = r;
       for (let j = 0; j < count; j++) {
-        const s = (j + (k % 2) * 0.5) * step;
+        const s = j * step;
         const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
           .map(([ds, dh]) => at(s + ds * shrink, h + dh * shrink));
         add(stepAt(s).st.front, tag(loop), 'cells', `M${shape.map(pt).join('L')}Z`);
@@ -548,6 +546,9 @@ function drawWalls(loops, W, tilt) {
   };
   return { back: layer(false), front: layer(true) };
 }
+
+/** How far in each ring of a shield stands from the one outside it, as a share of the hex width. */
+const RING_STEP = 0.08;
 
 /** The colour of a side's belts: its faction's colour, or a pale grey for the rebels. */
 const beltColour = (side) => FACTION_COLOURS[side] ?? REBEL_BELT;
