@@ -396,20 +396,32 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   // Every unit's shield, but the held unit's, covers the hexes it defends: its side's within its
   // defence range (a unit that fences, none in a nebula).
   const units = [];
-  const shieldedBy = new Map(); // side -> keys of the hexes its shields cover
+  const shieldOf = new Map(); // side -> the shield over each hex its units cover, by key
   const key = (c) => `${c.row},${half(c)}`;
   for (const c of cells) {
     if (c.held || !(c.shield > 0) || c.side === undefined || !c.h) continue;
     units.push({ mid: midOf(c), side: c.side, rows: c.shield, colour: css(beltColour(c.side)), blink: c.blink });
-    if (!shieldedBy.has(c.side)) shieldedBy.set(c.side, new Set());
+    if (!shieldOf.has(c.side)) shieldOf.set(c.side, new Map());
+    const over = shieldOf.get(c.side);
     for (const o of cells) {
       if (o.owner !== c.side || !o.h || hexDistance(c.h, o.h) > (c.range ?? 0)) continue;
       if (c.fenced && o.feature === 'nebula' && o !== c) continue;
-      shieldedBy.get(c.side).add(key(o));
+      over.set(key(o), Math.max(over.get(key(o)) ?? 0, c.shield));
     }
   }
-  const shielded = new Map();
-  for (const [side, keys] of shieldedBy) {
+  // Each level of each side's shields: the hexes it shields with at least that much.
+  const shielded = [];
+  for (const [side, over] of shieldOf) {
+    for (let level = 1; level <= Math.max(...over.values()); level++) {
+      const keys = new Set([...over].filter(([, v]) => v >= level).map(([k]) => k));
+      shielded.push({ side, level, ...hexOutline(keys) });
+    }
+  }
+  const loops = cachedOutlines(units, W, shielded);
+  return drawWalls(loops, W, tilt);
+
+  /** The outline of the hexes `keys`, and whether a point is on them. */
+  function hexOutline(keys) {
     const edges = [];
     for (const c of cells) {
       if (!keys.has(key(c))) continue;
@@ -419,16 +431,14 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
         if (!keys.has(`${c.row + e.row},${half(c) + e.half}`)) edges.push([[x + e.from[0] * W, y + e.from[1] * H], [x + e.to[0] * W, y + e.to[1] * H]]);
       }
     }
-    shielded.set(side, { edges, inside: (p) => { const c = cellAt(p); return Boolean(c) && keys.has(key(c)); }, inset: rimInset(W) * 1.6 });
+    return { edges, inside: (p) => { const c = cellAt(p); return Boolean(c) && keys.has(key(c)); }, inset: rimInset(W) * 1.6 };
   }
-  const loops = cachedOutlines(units, W, shielded);
-  return drawWalls(loops, W, tilt);
 }
 
 /** The last shields worked out, by what they were worked out from: a redraw often has the same. */
 let outlineCache = { key: null, value: null };
 function cachedOutlines(units, W, shielded) {
-  const key = JSON.stringify([W, units, [...shielded].map(([side, { edges }]) => [side, edges])]);
+  const key = JSON.stringify([W, units, shielded.map(({ side, level, edges }) => [side, level, edges])]);
   if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(units, W, shielded) };
   return outlineCache.value;
 }
@@ -441,8 +451,9 @@ function inward(a, b) {
 
 /**
  * The belts `loops` (shields.js) drawn as SVG: { back, front }, each a layer of the hex map. A
- * belt's loop runs clockwise, its inside on the right; its far walls go at the back, its near
- * walls in front.
+ * belt is one row of hexagons, its `row`th from the board: the belts of a shield's levels stack,
+ * so its wall is as high as the shield over each hex. A belt's loop runs clockwise, its inside on
+ * the right; its far walls go at the back, its near walls in front.
  */
 function drawWalls(loops, W, tilt) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -493,16 +504,21 @@ function drawWalls(loops, W, tilt) {
       return [st.a[0] + st.u[0] * d, (st.a[1] + st.u[1] * d) * tilt - h];
     };
     const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
-    const height = r * 2 + rowGap * (loop.rows - 1);
+    // The belt's band: its row of hexagons, from where the row under it ends (the board, for the
+    // first) to its top.
+    const upTo = (rows) => (rows === 0 ? 0 : r * 2 + rowGap * (rows - 1));
+    const base = upTo(loop.row - 1);
+    const height = upTo(loop.row);
     for (const st of steps) {
       const end = st.s0 + st.L;
-      add(st.front, tag(loop), 'sheet', `M${pt(at(st.s0, 0))}L${pt(at(end - 1e-6, 0))}L${pt(at(end - 1e-6, height))}L${pt(at(st.s0, height))}Z`);
+      add(st.front, tag(loop), 'sheet', `M${pt(at(st.s0, base))}L${pt(at(end - 1e-6, base))}L${pt(at(end - 1e-6, height))}L${pt(at(st.s0, height))}Z`);
       add(st.front, tag(loop), 'top', `M${pt(at(st.s0, height))}L${pt(at(end - 1e-6, height))}`);
     }
     // A whole number of hexagons round the loop, so it closes without a seam.
     const count = Math.max(3, Math.round(total / (Math.sqrt(3) * r)));
     const step = total / count;
-    for (let k = 0; k < loop.rows; k++) {
+    {
+      const k = loop.row - 1;
       const h = r + k * rowGap;
       for (let j = 0; j < count; j++) {
         const s = (j + (k % 2) * 0.5) * step;

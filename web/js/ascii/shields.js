@@ -1,28 +1,31 @@
 // The outlines of the shields, worked out on the board seen from above (render.js draws them).
 //
 // Every unit with a shield covers the hexes it defends, whole: its own side's hexes within its
-// defence range. A side's shielded hexes that touch are one shield, with a single belt round them
-// just inside their rim, its corners rounded, as high as the strongest unit's shield in it. A hex
-// has one owner, so two sides' shields never meet.
+// defence range. Over each hex the shield is as strong as the strongest unit covering it. A
+// shield is drawn in levels: level k is a belt round the side's hexes shielded k or more, one row
+// high, standing on level k - 1, so the wall over each hex is as high as its shield. A hex has
+// one owner, so two sides' shields never meet.
 //
-// The belt is where the depth into a side's shielded hexes (how far inside them a point is, less
-// the inset) is 0, traced on a grid by marching squares.
+// Each belt is where the depth into its hexes (how far inside them a point is, less the inset) is
+// 0, traced on a grid by marching squares.
 
 /**
  * The shields' outlines. `units` are the units with shields, each { mid, side, rows, colour,
- * blink }. `shielded` maps each side to the hexes its units cover: { edges, inside, inset },
- * `edges` their outline ([from, to] each), `inside(p)` whether a point is on them, the belt
- * standing `inset` inside the outline. Points are [x, y] in px seen from above; `W` is a hex's
- * width. Returns the belts, each { points, rows, colour, blink, side }, its points round it with
- * the inside on their right (clockwise, y pointing down).
+ * blink }. `shielded` lists each side's levels, each { side, level, edges, inside, inset }: the
+ * hexes the side shields with at least `level`, `edges` their outline ([from, to] each),
+ * `inside(p)` whether a point is on them, the belt standing `inset` inside the outline. Points are
+ * [x, y] in px seen from above; `W` is a hex's width. Returns the belts, each { points, row,
+ * colour, blink, side }, `row` its level, its points round it with the inside on their right
+ * (clockwise, y pointing down).
  */
 export function shieldOutlines(units, W, shielded) {
   const step = W / 9; // the grid's spacing
   const loops = [];
-  for (const [side, held] of shielded) {
-    const mine = units.filter((u) => u.side === side);
+  for (const held of shielded) {
+    const { side, level } = held;
+    const mine = units.filter((u) => u.side === side && u.rows >= level);
     if (mine.length === 0 || held.edges.length === 0) continue;
-    // The grid: over the side's shielded hexes, a margin round them.
+    // The grid: over the hexes, a margin round them.
     const xs = held.edges.map(([p]) => p[0]);
     const ys = held.edges.map(([p]) => p[1]);
     const x0 = Math.min(...xs) - 3 * step;
@@ -39,7 +42,7 @@ export function shieldOutlines(units, W, shielded) {
     for (let j = 0; j < ny; j++) field[j * nx] = field[j * nx + nx - 1] = -1;
     const grid = { field, nx, ny, x0, y0, step };
     const label = components(grid);
-    // The units in each shield.
+    // The units strong enough for this level in each piece of it.
     const members = new Map();
     for (const u of mine) {
       const l = labelAt(grid, label, u.mid);
@@ -50,11 +53,10 @@ export function shieldOutlines(units, W, shielded) {
     for (const raw of trace(grid)) {
       const points = smooth(orient(grid, raw), 2);
       const inside = insidePoint(points, step);
-      const group = members.get(inside ? labelAt(grid, label, inside) : 0) ?? [];
-      // The shield takes the strongest unit's height and colour; it blinks if any of them does.
-      const strongest = group.reduce((a, b) => (b.rows > a.rows ? b : a), group[0] ?? { rows: 1, colour: mine[0].colour });
+      const group = members.get(inside ? labelAt(grid, label, inside) : 0) ?? mine;
+      // It blinks if any of its units does.
       const blink = group.find((g) => g.blink)?.blink ?? null;
-      loops.push({ points, rows: strongest.rows, colour: strongest.colour, blink, side });
+      loops.push({ points, row: level, colour: mine[0].colour, blink, side });
     }
   }
   return loops;

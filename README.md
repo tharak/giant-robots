@@ -120,7 +120,8 @@ politics, swamps and the campaign are not in this version yet.
   front ones over them. Every unit of a faction has a shield round the hexes it defends,
   whole: its side's own hexes within its defence range; rebels have none. One code draws them
   all (`ascii/shields.js`, traced by marching squares): a side's shielded hexes that touch are
-  one belt just inside their rim, its corners rounded, as high as the strongest shield in it. The small
+  one belt just inside their rim, its corners rounded, over each hex as high as the strongest
+  shield covering it (a belt per level, stacked). The small
   maps of `rules.html` and `hex-views.html` zoom (`ascii/zoom.js`): + and −
   in their corner or Ctrl and the wheel, and drag to look round. The shields that stop a move or a
   buy blink (`session.js` `blinkGuards`). A unit that attacks shows one gun (`gunElement`), the
