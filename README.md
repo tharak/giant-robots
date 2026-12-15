@@ -121,13 +121,18 @@ politics, swamps and the campaign are not in this version yet.
   defends, out to its defence range less half a hex (the middle of the farthest); a fence
   is a darker belt round all its hexes, one closed loop with rounded corners, as high as the
   strongest defence in it, and it is the only shield of what is inside it (a unit that fences,
-  such as the mothership or a tower, shows none of its own). The shields that stop a move or a
+  such as the mothership or a tower, shows none of its own). Shields never cross
+  (`ascii/shields.js`, worked out as depth fields and traced by marching squares): a side's
+  shields that meet are one belt round their union, as high as the strongest, and two sides'
+  shields that meet stop halfway and stand against each other; a dome that meets nothing stays a
+  dome. The small maps of `rules.html` and `hex-views.html` zoom (`ascii/zoom.js`): + and −
+  in their corner or Ctrl and the wheel, and drag to look round. The shields that stop a move or a
   buy blink (`session.js` `blinkGuards`). A unit that attacks shows one gun (`gunElement`), the
   bigger the stronger its attack. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
   unit you pick up, drag or buy floats under the pointer (`floaterElement`).
   The money of the game is minerals, blue crystals (`colours.js` `MINERAL`; the price and upkeep
   icon is a crystal), shown as 🔷 where they lie loose. In the code they are still coins (the
-  `Coins` component, `coins` fields), as are Konkr's chests (`3d/chest`, a big mineral cluster),
+  `Coins` component, `coins` fields), as are Konkr's chests (`3d/chest`, a big mineral cluster breaking out of an asteroid),
   presents (`3d/present`, a small one) and gold mines (`3d/terrain/mineral-mine`).
   A faction's base is shown to the player as its mothership, an aircraft carrier (`3d/mothership`, painted its side's
   colour through `3d/mothership-paint` like the ships); in the code it is still the `base` tier

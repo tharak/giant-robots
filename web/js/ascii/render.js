@@ -11,6 +11,7 @@ import { EMOJI_LEGEND, isPaintedShip } from './view.js';
 import { spriteElement, spriteUrl } from './sprites.js';
 import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, BELOW_LAND, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
+import { shieldOutlines } from './shields.js';
 
 
 /** How tall the tilted board is drawn, as a share of its flat height. */
@@ -362,78 +363,83 @@ function insetEdge(W, Ht) {
  * The shield belts, as two SVG layers: `back`, the walls on the far side of each belt, drawn under
  * the pieces, and `front`, the near walls, drawn over them. A belt is a wall of energy standing up
  * from the board, built of small hexagons like a honeycomb, one row of hexagons for each point of
- * defence, in its side's colour:
- * - each fence is a belt round all its hexes, just inside the province's neon rim, its corners
- *   rounded, as many rows as the strongest defence in it, in a darker shade of the side's colour.
- *   It is the shield of everything in it: a unit that fences (a mothership, a tower, a rebel base)
- *   and a hex inside a fence show none of their own;
+ * defence, in its side's colour. The shields (shields.js):
+ * - each fence reaches round all its hexes, just inside the province's neon rim, in a darker
+ *   shade of the side's colour, as high as the strongest defence in it. It is the shield of
+ *   everything in it: a unit that fences (a mothership, a tower, a rebel base) has none of its own;
  * - each ship projects a dome round itself, as many rows as its defence;
- * - any other unit that can't move, and a hex a ship defends outside any fence, has a wall on its
- *   hex.
+ * - any other unit that can't move has a wall on its hex.
+ * Shields never cross: a side's shields that meet are one belt round their union, as high as the
+ * strongest of them, and two sides' shields that meet stand against each other along the line
+ * between them. A dome that meets nothing stays a dome.
  * A belt holds a whole number of hexagons, so it closes on itself without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
   const tilt = Ht / ((W * 2) / Math.sqrt(3));
   const H = Ht / tilt; // a hex's height seen from above
-  const walls = [];
-  const domes = [];
-  const loops = [];
+  const shapes = [];
+  const midOf = (c) => [c.col * W + (c.odd ? W / 2 : 0) + W / 2, (top + c.row * rowStep) / tilt + H / 2];
+  // The cell a point is in: the one whose middle is nearest, by rows.
+  const byRow = new Map();
+  for (const c of cells) {
+    if (!byRow.has(c.row)) byRow.set(c.row, []);
+    byRow.get(c.row).push(c);
+  }
+  const cellAt = ([px, py]) => {
+    const row = Math.round((py * tilt - top - Ht / 2) / rowStep);
+    let best = null;
+    let bestD = Infinity;
+    for (let r = row - 1; r <= row + 1; r++) {
+      for (const c of byRow.get(r) ?? []) {
+        const [mx, my] = midOf(c);
+        if (Math.abs(mx - px) > W) continue;
+        const d = Math.hypot(mx - px, my - py);
+        if (d < bestD) [best, bestD] = [c, d];
+      }
+    }
+    return bestD <= H / 2 ? best : null;
+  };
   const fencesAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, (c.fences ?? []).map((f) => f.id)]));
   const inFence = (c, e, id) => (fencesAt.get(`${c.row + e.row},${half(c) + e.half}`) ?? []).includes(id);
-  // Each fence's outline, as edges seen from above, by fence: { id: { style, edges } }.
-  const outlines = new Map();
+  // Each fence's outline, as edges seen from above, and its hexes' middles.
+  const fenceShapes = new Map();
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = (top + c.row * rowStep) / tilt; // seen from above
-    const mid = [x + W / 2, y + H / 2];
+    const mid = midOf(c);
     const corner = (p) => [x + p[0] * W, y + p[1] * H];
-    // The fence: each edge whose neighbour is not in the same fence.
     for (const { id, side, rows, blink } of c.fences ?? []) {
-      if (!outlines.has(id)) outlines.set(id, { style: { rows: Math.max(1, rows ?? 1), colour: shade(beltColour(side), 0.5), blink }, edges: [] });
-      for (const e of EDGES) if (!inFence(c, e, id)) outlines.get(id).edges.push([corner(e.from), corner(e.to)]);
+      if (!fenceShapes.has(id)) {
+        const inside = (p) => cellAt(p)?.fences?.some((f) => f.id === id) ?? false;
+        const shape = { kind: 'fence', side, rows: Math.max(1, rows ?? 1), colour: shade(beltColour(side), 0.5), blink, edges: [], anchors: [], inside, inset: rimInset(W) * 1.6 };
+        fenceShapes.set(id, shape);
+        shapes.push(shape);
+      }
+      const shape = fenceShapes.get(id);
+      shape.anchors.push(mid);
+      for (const e of EDGES) if (!inFence(c, e, id)) shape.edges.push([corner(e.from), corner(e.to)]);
     }
-    // A hex a unit defends shows nothing of its own: the unit's dome or fence reaches over it.
+    // The held unit, and a hex with no unit, show no shield of their own.
     if (c.held || !(c.defense > 0) || c.side === undefined) continue;
     // A unit that fences: the fence is its shield.
     if (c.fenced) continue;
+    const style = { side: c.side, rows: c.defense, colour: css(beltColour(c.side)), blink: c.blink };
     // A ship projects a dome round itself, out to half a hex short of the edge of its defence
     // range: over the middle of the farthest hexes it guards.
-    if (!c.fixed) {
-      domes.push({ mid, radius: W * Math.max(0.36, c.range ?? 1), rows: c.defense, colour: css(beltColour(c.side)), blink: c.blink });
-      continue;
-    }
+    if (!c.fixed) shapes.push({ kind: 'dome', mid, radius: W * Math.max(0.36, c.range ?? 1), ...style });
     // Any other fixed unit: a wall on its hex, just inside its edge.
-    const colour = css(beltColour(c.side));
-    const ring = (p) => [mid[0] + (x + p[0] * W - mid[0]) * 0.9, mid[1] + (y + p[1] * H - mid[1]) * 0.9];
-    for (const e of EDGES) walls.push(insetWall(ring(e.from), ring(e.to), mid, 0, 0, 0, { rows: c.defense, colour, blink: c.blink }));
+    else shapes.push({ kind: 'hex', mid, radius: (H / 2) * 0.9, ...style });
   }
-  const inset = rimInset(W) * 1.6;
-  for (const { style, edges } of outlines.values()) {
-    for (const ring of outlineLoops(edges)) loops.push({ points: roundCorners(insetLoop(ring, inset), W * 0.3), ...style });
-  }
-  return drawWalls(walls, domes, W, tilt, loops);
+  const { domes, loops } = cachedOutlines(shapes, W);
+  return drawWalls(domes, loops, W, tilt);
 }
 
-/**
- * The closed loops the edges `edges` ([from, to] each, seen from above) make, each a list of its
- * corners. Every edge of a fence's outline runs clockwise round its hex, so the loops do too, the
- * inside on their right.
- */
-function outlineLoops(edges) {
-  const key = ([px, py]) => `${Math.round(px * 10)},${Math.round(py * 10)}`;
-  const next = new Map(edges.map((e) => [key(e[0]), e]));
-  const loops = [];
-  for (const start of edges) {
-    if (!next.has(key(start[0]))) continue;
-    const points = [];
-    for (let e = start; e && next.has(key(e[0]));) {
-      next.delete(key(e[0]));
-      points.push(e[0]);
-      e = next.get(key(e[1]));
-    }
-    if (points.length >= 3) loops.push(points);
-  }
-  return loops;
+/** The last shields worked out, by what they were worked out from: a redraw often has the same. */
+let outlineCache = { key: null, value: null };
+function cachedOutlines(shapes, W) {
+  const key = JSON.stringify([W, shapes.map(({ inside, ...rest }) => rest)]);
+  if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(shapes, W) };
+  return outlineCache.value;
 }
 
 /** The inward normal of the step from a to b on a clockwise loop (seen from above, y down). */
@@ -442,76 +448,13 @@ function inward(a, b) {
   return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
 }
 
-/** The loop `points` moved `d` px inwards, each corner where its two moved edges meet. */
-function insetLoop(points, d) {
-  const n = points.length;
-  return points.map((p, i) => {
-    const n1 = inward(points[(i + n - 1) % n], p);
-    const n2 = inward(p, points[(i + 1) % n]);
-    const k = d / (1 + n1[0] * n2[0] + n1[1] * n2[1]);
-    return [p[0] + (n1[0] + n2[0]) * k, p[1] + (n1[1] + n2[1]) * k];
-  });
-}
-
 /**
- * The loop `points` with every corner rounded: an arc of radius up to `radius`, cut short where
- * the edges either side are too short for it.
- */
-function roundCorners(points, radius) {
-  const n = points.length;
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const p = points[i];
-    const a = points[(i + n - 1) % n];
-    const b = points[(i + 1) % n];
-    const la = Math.hypot(p[0] - a[0], p[1] - a[1]);
-    const lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
-    const u1 = [(p[0] - a[0]) / la, (p[1] - a[1]) / la];
-    const u2 = [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb];
-    const turn = Math.atan2(u1[0] * u2[1] - u1[1] * u2[0], u1[0] * u2[0] + u1[1] * u2[1]);
-    if (Math.abs(turn) < 1e-3) {
-      out.push(p);
-      continue;
-    }
-    // How far back along each edge the arc starts, and its radius.
-    const t = Math.min(radius * Math.tan(Math.abs(turn) / 2), la / 2, lb / 2);
-    const r = t / Math.tan(Math.abs(turn) / 2);
-    const from = [p[0] - u1[0] * t, p[1] - u1[1] * t];
-    // The arc's centre, beside where it starts, on the side the loop turns to.
-    const sgn = Math.sign(turn);
-    const c = [from[0] - u1[1] * r * sgn, from[1] + u1[0] * r * sgn];
-    const a0 = Math.atan2(from[1] - c[1], from[0] - c[0]);
-    const steps = 6;
-    for (let k = 0; k <= steps; k++) {
-      const ang = a0 + (turn * k) / steps;
-      out.push([c[0] + r * Math.cos(ang), c[1] + r * Math.sin(ang)]);
-    }
-  }
-  return out;
-}
-
-/**
- * A wall along the edge a to b (seen from above), moved `inset` towards `mid` and shortened by
- * `trimA` and `trimB` at its ends (a negative trim runs it on).
- */
-function insetWall(a, b, mid, inset, trimA, trimB, style) {
-  const L0 = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const u = [(b[0] - a[0]) / L0, (b[1] - a[1]) / L0];
-  let n = [-u[1], u[0]];
-  if ((mid[0] - a[0]) * n[0] + (mid[1] - a[1]) * n[1] < 0) n = [-n[0], -n[1]];
-  const from = [a[0] + n[0] * inset + u[0] * trimA, a[1] + n[1] * inset + u[1] * trimA];
-  const to = [b[0] + n[0] * inset - u[0] * trimB, b[1] + n[1] * inset - u[1] * trimB];
-  // A wall whose inside is up the screen stands at the near side of its belt: it is in front.
-  return { from, to, front: n[1] < -0.01, ...style };
-}
-
-/**
- * The walls `walls` and the domes `domes` drawn as SVG: { back, front }, each a layer of the hex
- * map. A dome ({ mid, radius, rows, colour }) is rows of hexagons round a ship, each row higher and
+ * The domes `domes` and the belts `loops` (shields.js) drawn as SVG: { back, front }, each a layer
+ * of the hex map. A belt's loop runs clockwise, its inside on the right. A dome ({ mid, radius, rows, colour }) is rows of hexagons round a ship, each row higher and
  * narrower than the one under it, as on a sphere round the ship's foot; its far half goes at the
  * back, its near half in front.
  */
-function drawWalls(walls, domes, W, tilt, loops = []) {
+function drawWalls(domes, loops, W, tilt) {
   const ns = 'http://www.w3.org/2000/svg';
   const r = Math.max(2.5, W * 0.05); // a hexagon's radius, up the wall
   const rowGap = 1.5 * r;
@@ -526,34 +469,6 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
     if (!paths.has(k)) paths.set(k, { sheet: '', cells: '', top: '' });
     paths.get(k)[kind] += d;
   };
-  for (const w of walls) {
-    const L = Math.hypot(w.to[0] - w.from[0], w.to[1] - w.from[1]);
-    if (L < r) continue;
-    const u = [(w.to[0] - w.from[0]) / L, (w.to[1] - w.from[1]) / L];
-    // A point of the wall: `s` px along it, `h` px up from the board.
-    const at = (s, h) => [w.from[0] + u[0] * s, (w.from[1] + u[1] * s) * tilt - h];
-    const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
-    const height = r * 2 + rowGap * (w.rows - 1);
-    add(w.front, tag(w), 'sheet', `M${pt(at(0, 0))}L${pt(at(L, 0))}L${pt(at(L, height))}L${pt(at(0, height))}Z`);
-    add(w.front, tag(w), 'top', `M${pt(at(0, height))}L${pt(at(L, height))}`);
-    // A whole number of hexagons along the wall, so walls meet hexagon to hexagon.
-    const n = Math.max(1, Math.round(L / (Math.sqrt(3) * r)));
-    const step = L / n;
-    for (let k = 0; k < w.rows; k++) {
-      const h = r + k * rowGap;
-      const odd = k % 2 === 1;
-      for (let j = 0; j <= n; j++) {
-        const s = odd ? j * step : (j + 0.5) * step;
-        if (!odd && j === n) continue;
-        // The hexagon, pointing up the wall, cut where the wall ends.
-        const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
-          .map(([ds, dh]) => [s + ds * shrink, h + dh * shrink]);
-        const clipped = clipSpan(shape, 0, L);
-        if (clipped.length < 3) continue;
-        add(w.front, tag(w), 'cells', `M${clipped.map(([cs, ch]) => pt(at(cs, ch))).join('L')}Z`);
-      }
-    }
-  }
   for (const loop of loops) {
     const pts = loop.points;
     const n = pts.length;
@@ -573,7 +488,12 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
     const stepAt = (s) => {
       const m = ((s % total) + total) % total;
       let lo = 0;
-      while (lo < steps.length - 1 && steps[lo + 1].s0 <= m) lo++;
+      let hi = steps.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (steps[mid].s0 <= m) lo = mid;
+        else hi = mid - 1;
+      }
       return { st: steps[lo], m };
     };
     // A point of the belt: `s` px round it, `h` px up from the board.
@@ -663,24 +583,6 @@ function drawWalls(walls, domes, W, tilt, loops = []) {
     return svg;
   };
   return { back: layer(false), front: layer(true) };
-}
-
-/** The polygon `poly` of [s, h] points cut to lo <= s <= hi. */
-function clipSpan(poly, lo, hi) {
-  const clip = (pts, inside, cross) => {
-    const out = [];
-    pts.forEach((p, i) => {
-      const q = pts[(i + 1) % pts.length];
-      if (inside(p)) out.push(p);
-      if (inside(p) !== inside(q)) out.push(cross(p, q));
-    });
-    return out;
-  };
-  const at = (edge) => (p, q) => {
-    const f = (edge - p[0]) / (q[0] - p[0]);
-    return [edge, p[1] + (q[1] - p[1]) * f];
-  };
-  return clip(clip(poly, (p) => p[0] >= lo - 1e-6, at(lo)), (p) => p[0] <= hi + 1e-6, at(hi));
 }
 
 /** The colour of a side's belts: its faction's colour, or a pale grey for the rebels. */

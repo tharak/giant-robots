@@ -441,7 +441,7 @@ What belongs to no one stands on the **nature** side (`NATURE`), which never act
 holds no tiles. A unit takes it as it kills a pest, by moving onto its hex inside the
 province or by conquering the hex, and gets the minerals it holds:
 
-- **Big mineral cluster** (Konkr's chest): holds the coins Konkr puts on it, as minerals.
+- **Big mineral cluster** (Konkr's chest), crystals in an asteroid: holds the coins Konkr puts on it, as minerals.
   **Small mineral cluster** (Konkr's present): 10 minerals.
 - **Bunny**: when a unit comes for it, it flees to a free land hex beside it, picked at
   random; cornered, it is caught, with its 10 minerals.

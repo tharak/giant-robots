@@ -594,8 +594,35 @@ def mineral_cluster(seed, n, size, base=True):
 
 
 def m_chest():
-    """A big mineral cluster: tall crystals on a rock."""
-    return mineral_cluster(5, 9, 0.42)
+    """A big mineral cluster set in an asteroid: a round, lumpy, cratered rock split open on top,
+    tall crystals bursting out of the split, a few smaller ones out of its sides."""
+    rock = bumpy(ellipsoid((0, 0.17, 0), (0.25, 0.18, 0.21)), 0.022, 13)
+    lumps = [bumpy(sphere((-0.13, 0.13, 0.1), 0.11), 0.015, 20), bumpy(sphere((0.15, 0.1, -0.06), 0.1), 0.015, 20)]
+    split = ellipsoid((0, 0.36, 0.01), (0.14, 0.1, 0.11))
+    craters = [sphere(c, r) for c, r in [((-0.12, 0.26, 0.2), 0.05), ((0.2, 0.16, 0.14), 0.04), ((0.02, 0.1, 0.23), 0.035)]]
+
+    def asteroid(p):
+        d = rock(p)
+        for f in lumps:
+            d = np.minimum(d, f(p))
+        for f in [split, *craters]:
+            d = np.maximum(d, -f(p))
+        return d
+
+    parts = [(asteroid, ROCK)]
+    # The crystals, standing in the split.
+    for f, m in mineral_cluster(5, 9, 0.34, base=False):
+        parts.append((turned(f, (0, 0.24, 0.01)), m))
+    rnd = np.random.default_rng(31)
+    shades = [MINERAL, MINERAL_DEEP, MINERAL_LIGHT]
+    for i in range(4):
+        # Breaking out of the rock's sides, facing the camera, leaning outwards.
+        a = rnd.uniform(0.2, math.pi - 0.2)
+        x, z = math.cos(a) * 0.2, math.sin(a) * 0.17
+        r = rnd.uniform(0.02, 0.028)
+        parts.append((turned(crystal(r, rnd.uniform(0.05, 0.08), r * 1.6), (x, 0.2, z), tilt_x=math.sin(a) * 0.9,
+                             tilt_z=-math.cos(a) * 0.9, turn=rnd.uniform(0, 1)), shades[i % 3]))
+    return parts
 
 
 def m_present():

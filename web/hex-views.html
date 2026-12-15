@@ -22,7 +22,7 @@
   .card .note { color: #9babb2; font-size: 11px; margin: 4px 0 0; }
   .card pre { margin: 0; font: 11px/1.4 ui-monospace, monospace; white-space: pre-wrap; color: #c7dcd0; }
   .maps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .maps figure { margin: 0; }
+  .maps figure { margin: 0; min-width: 0; }
   .maps figcaption { font: 11px ui-monospace, monospace; color: #fdcbb0; margin-bottom: 2px; }
   .emoji-box { position: relative; display: flex; flex-direction: column; justify-content: center; height: 190px; }
   .legend-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
@@ -50,6 +50,7 @@
   import { within } from './js/core/hex.js';
   import { REBELS } from './js/sim/constants.js';
   import { TERRAIN } from './js/map/mapgen.js';
+  import { zoomable } from './js/ascii/zoom.js';
   import { fitScale, hexPixels } from './js/game/session.js';
   import { emojiHexes } from './js/ascii/view.js';
   import { drawEmojiMap } from './js/ascii/render.js';
@@ -141,14 +142,18 @@
     const fig = document.createElement('figure');
     fig.innerHTML = `<figcaption>${label}</figcaption><div class="emoji-box"></div>`;
     emojiCard.querySelector('.maps').append(fig);
-    return fig.querySelector('.emoji-box');
+    const box = fig.querySelector('.emoji-box');
+    return { box, zoom: null };
   });
 
   // Each map fitted to its box with the game's own fitScale and hexPixels.
   function drawEmoji() {
     worlds.forEach(({ world, session }, i) => {
-      const box = boxes[i];
-      drawEmojiMap(box, emojiHexes(session), hexPixels(fitScale(world, box.clientWidth * 0.9, box.clientHeight * 0.9)));
+      const b = boxes[i];
+      b.zoom ??= zoomable(b.box, (zoom) => {
+        drawEmojiMap(b.box, emojiHexes(session), hexPixels(fitScale(world, b.box.clientWidth * 0.9, b.box.clientHeight * 0.9)) * zoom);
+      });
+      b.zoom.redraw();
     });
   }
 
