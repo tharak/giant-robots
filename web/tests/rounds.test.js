@@ -1,5 +1,5 @@
-// Every faction plans at once and the orders play out together (sim/orders.js); where factions
-// meet, every unit strikes at once (rules.js clash); and the fog of war (sim/vision.js).
+// Every faction plans at once and the round plays out phase by phase (sim/orders.js): the orders
+// move the units, then every unit shoots (sim/combat.js); and the fog of war (sim/vision.js).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot, isContested } from '../js/sim/rules.js';
 import { projection, planning, ordersOf } from '../js/sim/orders.js';
-import { visibleHexes, lineOfSight, visionRange } from '../js/sim/vision.js';
+import { visibleHexes, lineOfSight, visionRange, refreshSight, sightOf } from '../js/sim/vision.js';
 import * as territory from '../js/sim/territory.js';
 import { fromOffset, key, line } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
@@ -18,17 +18,15 @@ const own = (w, c, r, side) => territory.setOwner(w, H(c, r), side);
 const unitsAt = (w, c, r) => snapshot(w).filter((u) => u.hex.q === H(c, r).q && u.hex.r === H(c, r).r);
 
 /**
- * Plays every faction's given orders: each gives them and is ready, then their steps run, stopping
- * before the round ends (so no upkeep is paid and no one rebels).
+ * Plays every faction's given orders: each gives them and is ready, then the move, attack and
+ * damage phases run, stopping before the next income (so no upkeep is paid and no one rebels).
  */
 function playRound(w, ordersBySide) {
-  let steps = 0;
   for (const [side, orders] of Object.entries(ordersBySide)) {
     for (const order of orders) applyCommand(w, { type: 'Order', side: Number(side), order });
     applyCommand(w, { type: 'Ready', side: Number(side) });
-    steps = Math.max(steps, orders.length);
   }
-  for (let i = 0; i < steps; i++) applyCommand(w, { type: 'Step' });
+  while (w.resource('Turn').phase !== 'income') applyCommand(w, { type: 'Step' });
 }
 
 /** Two bases facing each other across a neutral hex (4,3): yours on the west, the rival's on the east. */
@@ -47,7 +45,7 @@ test('an order waits: the game does not change until every faction is ready', ()
   spawnUnit(w, 1, H(5, 3), 'villager', false);
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: mine, to: H(4, 3) } });
   assert.equal(territory.ownerAt(w, H(4, 3)), null, 'nothing happened yet');
-  assert.equal(territory.ownerAt(projection(w, 0), H(4, 3)), 0, 'but your plan shows it');
+  assert.equal(unitsAt(projection(w, 0), 4, 3)[0]?.side, 0, 'but your plan shows it');
   assert.equal(ordersOf(w, 0).length, 1);
   applyCommand(w, { type: 'Ready', side: 0 });
   assert.equal(planning(w), true, 'the rival is not ready yet');
@@ -64,7 +62,7 @@ test('two equal units that reach the same hex together share it, contested, and 
   const mine = spawnUnit(w, 0, H(3, 3), 'knight', false);
   const theirs = spawnUnit(w, 1, H(5, 3), 'knight', false);
   playRound(w, { 0: [{ type: 'Move', unit: mine, to: H(4, 3) }], 1: [{ type: 'Move', unit: theirs, to: H(4, 3) }] });
-  // Each strikes for 3 against a defence of 3: neither dies.
+  // Each shoots the other for 3 against a defence of 3: neither dies.
   assert.equal(unitsAt(w, 4, 3).length, 2);
   assert.ok(isContested(w, H(4, 3)));
   assert.equal(territory.ownerAt(w, H(4, 3)), null, 'the hex keeps its owner');
@@ -103,25 +101,43 @@ test('orders play out one step at a time: each faction\'s first order, then each
   assert.equal(unitsAt(w, 3, 2).length, 0, 'the second has not');
   applyCommand(w, { type: 'Step' });
   assert.equal(unitsAt(w, 3, 2).length, 1);
-  applyCommand(w, { type: 'Step' });
-  assert.equal(planning(w), true, 'with no order left the round ends');
+  const phases = [];
+  while (!planning(w)) {
+    applyCommand(w, { type: 'Step' });
+    phases.push(w.resource('Turn').phase);
+  }
+  assert.deepEqual(phases, ['damage', 'income', 'upkeep', 'plan'], 'with no order left the units shoot, the shots land, then income and upkeep');
   assert.equal(w.resource('Turn').round, 2);
 });
 
-test('an order that can no longer be carried out is skipped', () => {
+test('a unit jumps anywhere in its province, and walks one hex beyond it', () => {
+  const w = facing();
+  const mine = spawnUnit(w, 0, H(1, 2), 'villager', false);
+  own(w, 1, 2, 0);
+  playRound(w, { 0: [{ type: 'Move', unit: mine, to: H(4, 3) }], 1: [] });
+  assert.deepEqual(unitsAt(w, 4, 3).map((u) => u.side), [0], 'it jumped to (3,3) and walked to (4,3)');
+  assert.equal(territory.ownerAt(w, H(4, 3)), 0, 'alone there, it takes the hex');
+  assert.ok(w.resource('EventLog').some((e) => e.type === 'Moved'));
+});
+
+test('the fog lifts only after the damage phase: a unit that walks out sees what is there next round', () => {
   const w = facing();
   const mine = spawnUnit(w, 0, H(3, 3), 'villager', false);
-  const theirs = spawnUnit(w, 1, H(5, 3), 'hero', false);
-  own(w, 3, 4, 0);
-  // Step 1: your villager steps aside while the hero takes (4,3). Step 2: your villager's order to
-  // take (4,3), given when it was free, now meets the hero's shield, and is skipped.
-  playRound(w, {
-    0: [{ type: 'Move', unit: mine, to: H(3, 4) }, { type: 'Move', unit: mine, to: H(4, 3) }],
-    1: [{ type: 'Move', unit: theirs, to: H(4, 3) }],
-  });
-  assert.equal(territory.ownerAt(w, H(4, 3)), 1);
-  assert.deepEqual(unitsAt(w, 3, 4).map((u) => u.side), [0], 'your villager is alive, where it stepped');
-  assert.ok(w.resource('EventLog').some((e) => e.type === 'OrderSkipped' && e.side === 0));
+  spawnUnit(w, 1, H(7, 2), 'villager', false);
+  refreshSight(w);
+  assert.ok(!sightOf(w, [0]).has(key(H(7, 2))), 'out of sight at first');
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: mine, to: H(4, 3) } });
+  applyCommand(w, { type: 'Ready', side: 0 });
+  applyCommand(w, { type: 'Ready', side: 1 });
+  applyCommand(w, { type: 'Step' });
+  assert.ok(!sightOf(w, [0]).has(key(H(7, 2))), 'the unit has moved, but sees nothing new yet');
+  while (w.resource('Turn').phase !== 'income') applyCommand(w, { type: 'Step' });
+  assert.ok(sightOf(w, [0]).has(key(H(7, 2))), 'after the damage phase it does');
+});
+
+test('a faction sees every hex it holds', () => {
+  const w = facing();
+  assert.ok(visibleHexes(w, [0]).has(key(H(3, 3))), 'a held hex with no unit near');
 });
 
 test('a unit sees its defence range plus 2', () => {

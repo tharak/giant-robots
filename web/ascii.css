@@ -155,3 +155,35 @@ body:not(.flat-shields) .hexmap-shield-floor, body.flat-shields .hexmap-belts { 
 .zoom-controls button { width: 20px; height: 20px; padding: 0; border: 1px solid #574852; border-radius: 3px; background: #2e222fdd; color: #fdcbb0; font: 13px/1 ui-monospace, monospace; cursor: pointer; }
 .zoom-controls button:hover:not(:disabled) { background: #3e3546; }
 .zoom-controls button:disabled { opacity: .35; cursor: default; }
+
+/* A hyperjump (render.js): a unit jumping inside its province streaks in as a line of light and
+   settles; the hex it left flares and fades. */
+.hyperjump {
+  position: absolute;
+  height: 3px;
+  transform: translate(-50%, -50%);
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #bfe8ff 35%, #ffffff 50%, #bfe8ff 65%, transparent);
+  box-shadow: 0 0 10px #8fd3ff, 0 0 22px #4aa8ff;
+  pointer-events: none;
+  animation: hyperjump-in 0.45s ease-out forwards;
+}
+.hyperjump.jump-out { animation-name: hyperjump-out; }
+@keyframes hyperjump-in {
+  0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.1); }
+  35% { opacity: 1; transform: translate(-50%, -50%) scaleX(1.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.05) scaleY(4); }
+}
+@keyframes hyperjump-out {
+  0% { opacity: 1; transform: translate(-50%, -50%) scaleX(0.3) scaleY(3); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(2.2) scaleY(0.4); }
+}
+.piece.jumping { animation: ship-arrive 0.45s ease-out; }
+@keyframes ship-arrive {
+  0% { opacity: 0; filter: brightness(3) blur(2px); transform: translate(-50%, -100%) scaleX(2.4) scaleY(0.3); }
+  60% { opacity: 1; filter: brightness(1.6); transform: translate(-50%, -100%) scaleX(0.9) scaleY(1.05); }
+  100% { opacity: 1; filter: none; transform: translate(-50%, -100%); }
+}
+/* A unit shot at in the attack phase, until the damage phase. */
+.shot-mark { position: absolute; transform: translate(-50%, -50%); line-height: 1; pointer-events: none; filter: drop-shadow(0 0 4px #ff3b3b); animation: shot-pulse 0.6s ease-in-out infinite alternate; }
+@keyframes shot-pulse { from { opacity: 0.6; } to { opacity: 1; } }

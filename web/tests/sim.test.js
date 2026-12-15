@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { generate, TERRAIN } from '../js/map/mapgen.js';
 import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, protectionAt, canConquer, removeUnit } from '../js/sim/rules.js';
+import { attackPhase, damagePhase } from '../js/sim/combat.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, protectionAt, checkMove, removeUnit } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import * as economy from '../js/sim/economy.js';
@@ -111,16 +112,15 @@ test('a province that cannot pay rebels', () => {
   assert.ok(army(world).every((u) => u.side !== 0), 'every unit in the province rebelled');
 });
 
-test('a villager cannot take ground guarded by a villager', () => {
+test('a villager that walks onto a guarded rival hex stops there, and the hex stays theirs until the fight', () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
   baseBeside(world, home, target, 0);
   const attacker = unit(world, 0, home, 'villager');
-  const guardAt = landNeighbour(world, target, home, target);
   base(world, target, 1, 0);
-  unit(world, 1, guardAt, 'villager');
-  assert.throws(() => applyCommand(world, { type: 'Move', unit: attacker, to: target }), (e) => e.code === 'Protected');
-  assert.equal(territory.ownerAt(world, target), 1);
+  applyCommand(world, { type: 'Move', unit: attacker, to: target });
+  assert.ok(sameHex(world.get(attacker, 'HexPos').hex, target), 'any hex may be entered');
+  assert.equal(territory.ownerAt(world, target), 1, 'the base still stands there');
 });
 
 test('a pikeman takes ground guarded by a villager', () => {
@@ -238,7 +238,7 @@ test('water is never taken', () => {
   const [home, away] = landPair(world);
   baseBeside(world, home, away, 0);
   const u = unit(world, 0, home, 'hero');
-  assert.throws(() => canConquer(world, u, water.hex), (e) => e.code === 'Terrain');
+  assert.throws(() => checkMove(world, u, water.hex), (e) => e.code === 'Terrain');
 });
 
 test('replaying the record rebuilds the same game', () => {
@@ -496,15 +496,6 @@ test('a hero can attack a hero', () => {
   applyCommand(world, { type: 'Move', unit: u, to: next });
 });
 
-test('an equal unit cannot attack a protected tile', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 1);
-  unit(world, 1, next, 'pikeman');
-  const u = unit(world, 0, home, 'pikeman');
-  assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: next }), (e) => e.code === 'Protected');
-});
 
 test('buying onto your own same-tier unit merges them', () => {
   const world = emptyWorld();
@@ -551,21 +542,21 @@ test('a refused command throws a CommandError with a code', () => {
   assert.throws(() => applyCommand(world, { type: 'Move', unit: 999999, to: { q: 0, r: 0 } }), (e) => e instanceof CommandError && e.code === 'NoSuchUnit');
 })
 
-test('the reach the player is shown is what the rules allow, out to an archer\'s range', () => {
+test('the reach the player is shown is the province and one step beyond it', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
   owned(world, next, 0);
   const archer = unit(world, 0, next, 'archer');
   const reach = reachTargets(world, archer);
-  // Unowned land three hexes out is in range; the base's own hex is not a place to stand.
-  const far = within(home, 3).find((h) => distance(h, home) === 3 && distance(h, next) >= 2 && isLand(world, h) && territory.ownerAt(world, h) === null);
-  assert.ok(far, 'the test map has land three hexes out');
-  assert.ok(reach.some((h) => sameHex(h, far)), 'an archer reaches past the next hex');
+  const tiles = [home, next];
+  assert.ok(reach.length > 0);
+  assert.ok(reach.every((h) => tiles.some((t) => distance(t, h) <= 1)), 'one step beyond the province at most');
+  assert.ok(reach.some((h) => territory.ownerAt(world, h) === null), 'unowned land beside it is in reach');
   assert.ok(!reach.some((h) => sameHex(h, home)), 'nothing moves onto its own base');
 });
 
-test('taking a base destroys it, and the attacker moves onto its hex', () => {
+test('a base shot down in the damage phase is destroyed, and the unit on its hex takes it', () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
   base(world, home, 0, 0);
@@ -574,7 +565,9 @@ test('taking a base destroys it, and the attacker moves onto its hex', () => {
   const from = landNeighbour(world, home, target, target);
   owned(world, from, 0);
   const attacker = unit(world, 0, from, 'pikeman');
-  const events = applyCommand(world, { type: 'Move', unit: attacker, to: target });
+  applyCommand(world, { type: 'Move', unit: attacker, to: target });
+  attackPhase(world);
+  const events = damagePhase(world);
   assert.ok(events.some((e) => e.type === 'BaseDestroyed'));
   assert.equal(treasury.baseAt(world, target), undefined, 'the base is gone');
   assert.ok(sameHex(world.get(attacker, 'HexPos').hex, target), 'the attacker stands where the base was');
@@ -607,29 +600,13 @@ test("each tile's coin goes to the nearest unit of its province, ties to the hig
   const attacker = unit(world, 0, from, 'pikeman');
   assert.equal(treasury.holderOf(world, home), treasury.baseAt(world, home), 'a unit holds the hex it stands on');
   applyCommand(world, { type: 'Move', unit: attacker, to: target });
+  attackPhase(world);
+  damagePhase(world);
   assert.equal(treasury.holderOf(world, target), attacker, 'the taken hex is held by the unit on it');
   assert.equal(territory.ownerAt(world, rivalTile), 1, 'the cut-off rival tile keeps its faction');
   assert.equal(treasury.holderOf(world, rivalTile), null, 'but no unit holds it');
 });
 
-test('a unit inside its fence with no free hex beside it in its province is destroyed', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  unit(world, 0, next, 'villager');
-  const from = landNeighbour(world, next, home, home);
-  owned(world, from, 1);
-  const knight = unit(world, 1, from, 'knight');
-  // The rival's base beside the knight, so the knight is in a province that can act.
-  const rivalBase = neighbors(from).find((n) => isLand(world, n) && territory.ownerAt(world, n) === null && distance(n, next) > 1);
-  base(world, rivalBase, 1, 0);
-  assert.ok(territory.fencedBy(world, next, 0), 'the unit stands inside its base\'s fence');
-  world.setResource('Turn', { side: 1, round: 1 });
-  const events = applyCommand(world, { type: 'Move', unit: knight, to: next });
-  assert.ok(!events.some((e) => e.type === 'Retreated'), 'its only neighbour in the province holds the base');
-  assert.ok(events.some((e) => e.type === 'Defeated'));
-});
 
 test('a game with zombies on the map is decided, and the same seed plays the same', async () => {
   const { ZOMBIES } = await import('../js/sim/constants.js');

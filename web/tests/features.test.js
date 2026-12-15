@@ -1,6 +1,7 @@
 // What Konkr's maps bring besides land and units: hex features (nebulas, gold mines, derelicts),
 // coins lying loose, nature's things, bandits drawn to treasure, and the necromancers' mana.
 
+import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -124,13 +125,15 @@ test('an undead faction earns nothing and pays nothing', () => {
   assert.equal(snapshot(world).filter((u) => u.side === REBELS).length, 0, 'nothing rebels unpaid');
 });
 
-test('zombies killed on undead ground gather mana; six summon a dread knight bound to the lair', () => {
+test('zombies shot down on undead ground gather mana; six summon a dread knight bound to the lair', () => {
   const { world, centre, ring, lair } = necromancers();
   world.setResource('Turn', { side: 1, round: 1 });
   for (let i = 0; i < MANA_TO_SUMMON; i++) {
     const z = spawnUnit(world, ZOMBIES, ring[1], UnitType.ZOMBIE, false);
     const k = spawnUnit(world, 1, ring[0], UnitType.KNIGHT, false);
-    const events = applyCommand(world, { type: 'Move', unit: k, to: ring[1] });
+    // The knight beside it shoots it down in the attack phase.
+    attackPhase(world);
+    const events = damagePhase(world);
     assert.ok(events.some((e) => e.type === 'ManaGathered'), `mana ${i + 1}`);
     world.despawn(k);
     assert.equal(world.has(z, 'Unit'), false);

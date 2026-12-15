@@ -125,6 +125,17 @@ function context(world, side, personality) {
     }
   }
 
+  // The fire every hex is under (sim/combat.js): the sum of the attacks of the rivals' units that
+  // could shoot it, and the shield our own units lend it.
+  const fire = new Map();
+  const shield = new Map();
+  for (const u of units) {
+    if (u.side < FACTIONS && u.side !== side && u.attack > 0) {
+      for (const n of within(u.hex, u.attackRange + (u.canMove.length > 0 ? 1 : 0))) fire.set(key(n), (fire.get(key(n)) ?? 0) + u.attack);
+    }
+    if (u.side === side) for (const n of within(u.hex, u.defenseRange)) shield.set(key(n), Math.max(shield.get(key(n)) ?? 0, u.defense));
+  }
+
   const hexes = new Map(tiles.map((h) => [key(h), h]));
   // Each live province's coins, upkeep and collecting, for `affordable`.
   const purse = new Map();
@@ -133,7 +144,7 @@ function context(world, side, personality) {
     const upkeep = units.filter((u) => u.side === side && inside.has(key(u.hex))).reduce((s, u) => s + u.upkeep, 0);
     purse.set(p, { coins: treasury.treasuryOf(world, p), upkeep, inside });
   }
-  const ctx = { world, side, personality, units, unitAt, ownerOf, landOf, feature, income, loot, undead, protection, provinces, provinceOfKey, threat, tiles, hexes, borders: new Map(), rivalProvinceOf, purse, cuts: new Map() };
+  const ctx = { world, side, personality, units, unitAt, ownerOf, landOf, feature, income, loot, undead, protection, provinces, provinceOfKey, threat, fire, shield, tiles, hexes, borders: new Map(), rivalProvinceOf, purse, cuts: new Map() };
   for (const p of provinces) purse.get(p).collected = covered(ctx, purse.get(p).inside, new Map(), null);
   return ctx;
 }
@@ -354,6 +365,16 @@ function canTake(ctx, h, attack, attackType) {
   return attack > (ctx.protection.get(k) ?? 0);
 }
 
+/**
+ * What standing on `h` risks for a unit of defence `defense` worth `price`: its price, and a little
+ * more, when the rivals' fire there beats its defence or our shield there; else nothing.
+ */
+function danger(ctx, h, defense, price = 10) {
+  const k = key(h);
+  const guard = Math.max(defense, ctx.shield.get(k) ?? 0);
+  return (ctx.fire.get(k) ?? 0) > guard ? 2 + price * 0.12 : 0;
+}
+
 /** A bonus for standing next to a rival's ground, ready to act. */
 function frontline(ctx, h) {
   return neighbors(h).some((n) => {
@@ -380,7 +401,8 @@ function moveCandidates(ctx) {
       if (!territory.canEnter(ctx.world, h, u.canMove) || !canTake(ctx, h, u.attack, u.attackType)) continue;
       const placed = new Map([[u.entity, { hex: h, defense: u.defense, range: u.defenseRange }]]);
       const fx = effect(ctx, placed, [u.hex, h], h);
-      const score = takeGain(ctx, h, u.hex) + defenceWeight * fx.defence + 0.4 * fx.income + frontline(ctx, h) * 0.5;
+      const risk = danger(ctx, h, u.defense, priceOf(u.tier)) - danger(ctx, u.hex, u.defense, priceOf(u.tier));
+      const score = takeGain(ctx, h, u.hex) + defenceWeight * fx.defence + 0.4 * fx.income + frontline(ctx, h) * 0.5 - risk;
       out.push({ score, cmd: { type: 'Move', unit: u.entity, to: h } });
     }
     // Moves inside the province: reposition, kill a pest, merge. Repositioning is free, so a unit
@@ -412,7 +434,8 @@ function moveCandidates(ctx) {
       const placed = new Map([[u.entity, { hex: h, defense, range: u.defenseRange }]]);
       if (other && other.side === ctx.side) placed.set(other.entity, null);
       const fx = effect(ctx, placed, [u.hex, h], null);
-      const score = gain + defenceWeight * fx.defence + 0.4 * fx.income + frontline(ctx, h) - frontline(ctx, u.hex);
+      const risk = danger(ctx, h, defense, priceOf(u.tier)) - danger(ctx, u.hex, u.defense, priceOf(u.tier));
+      const score = gain + defenceWeight * fx.defence + 0.4 * fx.income + frontline(ctx, h) - frontline(ctx, u.hex) - risk;
       out.push({ score, cmd: { type: 'Move', unit: u.entity, to: h } });
     }
   }
@@ -453,18 +476,18 @@ function buyCandidates(ctx) {
         const fx = effect(ctx, placed, [t], null);
         // A unit that can still act this turn is worth the conquests it can then make.
         const attack = into ? into.attack : stats.attack;
-        const reach = stats.canMove.length > 0 ? edge.filter((b) => canTake(ctx, b, attack, stats.attackType)).length : 0;
-        const score = defenceWeight * fx.defence + 0.4 * fx.income + Math.min(reach, 2) * 0.45 - cost;
+        const reach = stats.move.terrains.length > 0 ? edge.filter((b) => canTake(ctx, b, attack, stats.attackType)).length : 0;
+        const score = defenceWeight * fx.defence + 0.4 * fx.income + Math.min(reach, 2) * 0.45 - cost - danger(ctx, t, into ? into.defense : stats.defense, price);
         out.push({ score, cmd: { type: 'Buy', from, tier, at: t } });
       }
       // Placed on a hex outside, which it conquers.
-      if (stats.canMove.length === 0 || stats.attack === 0) continue;
+      if (stats.move.terrains.length === 0 || stats.attack === 0) continue;
       for (const h of edge) {
         if (!canTake(ctx, h, stats.attack, stats.attackType)) continue;
         if (!affordable(ctx, p, price, upkeepOf(tier), 1)) continue;
         const placed = new Map([['new', { hex: h, defense: stats.defense, range: stats.defenseRange, price }]]);
         const fx = effect(ctx, placed, [h], h);
-        const score = takeGain(ctx, h, from) + defenceWeight * fx.defence + 0.4 * fx.income - cost;
+        const score = takeGain(ctx, h, from) + defenceWeight * fx.defence + 0.4 * fx.income - cost - danger(ctx, h, stats.defense, price);
         out.push({ score, cmd: { type: 'Buy', from, tier, at: h } });
       }
     }

@@ -56,20 +56,22 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   on are ringed, it follows the pointer over them, a click places it, and right
   click or Esc cancels. A bought unit can
   act in the round it is bought.
-- **Acting:** a unit moves freely inside its province: as often as it likes,
-  and it can still act afterwards. Each unit acts once per turn: merge with an
-  equal unit (not heroes) to get the next tier, kill a pest, or conquer a tile
-  next to its province. After acting it can't move again that turn.
+- **Rounds:** income, upkeep, plan (everyone at once), move, attack, damage. In the move
+  phase the orders play out a step at a time; then every unit shoots the nearest enemy in
+  range, preferring one already shot at, in the order they moved; then the shots land: a
+  unit dies when the attacks on it add up to more than its defence (or its side's shield).
+- **Acting:** a unit jumps anywhere in its province (a hyperjump, free, as often as it
+  likes), and walks one hex beyond it, onto any hex: there is no protection. It stops on the
+  first unit of another side it meets. Merge with an equal unit (not heroes) to get the next
+  tier. A faction alone on a hex after the damage phase takes it.
 - **Zombies:** a side of their own, as in Konkr. Each round every zombie steps
   toward the nearest base, turning a unit it reaches into a zombie and a base into
   a haunted base, which raises more. They can't cross fences (a ladder zombie
   can, once), and never enter a tower, the unique hero, the dread knight or a
-  haunted base. A unit kills a zombie or rebel inside its own province.
-- **Retreat:** a unit inside its own side's fence that loses its hex retreats
-  to a free hex beside it in its province instead of dying, if there is one.
-- **Protection:** a unit or base protects the tiles beside it that belong to
-  the same owner. A tile can be taken only by a unit stronger than everything
-  protecting it. There are no exceptions.
+  haunted base. Units shoot zombies and rebels in range like any enemy.
+- **Fog of war:** you see the hexes you hold, the hexes your units can move to, and what they
+  see (defence range + 2, blocked by higher ground). The fog lifts after the damage phase,
+  once a round. The AI plans on the same view.
 - **Winning:** no rival has a unit left. You lose when you have none. Past 40
   rounds it is a draw. A unit that destroys another takes its minerals.
 - **Undo and replay:** every command by every faction is recorded. Right click takes
@@ -96,7 +98,7 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/map/`: the map. `voronoi.js` makes the land from relaxed Voronoi
   regions; `mapgen.js` assigns each hex a terrain (below land, land or above land: -1, 0, 1) from a seed.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
-  unit tiers, `rules.js` moving, conquering, merging and buying, `economy.js`
+  unit tiers, `rules.js` moving, merging and buying, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold, `cost.js` a unit's price and upkeep from its stats,
   `fence.js` the fences units mark, `players.js` which factions people play, `orders.js` the round (every faction plans, then the orders play out together), `vision.js` the fog of war, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.

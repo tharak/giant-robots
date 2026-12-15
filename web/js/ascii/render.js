@@ -150,11 +150,31 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     for (const [who, dx] of shares) {
       const piece = pieceElement(who, W);
       if (!piece) continue;
+      if (who.jumped) piece.classList.add('jumping');
       // It stands with its foot a little below the tile's middle.
       piece.style.left = `${x + W / 2 + dx * W}px`;
       piece.style.top = `${y + Ht * 0.62}px`;
       listen(piece);
       pieces.append(piece);
+    }
+    // A hyperjump: the hex a unit left flashes out, the hex it reached flashes in.
+    if (c.jumped || c.jumpedFrom) {
+      const flash = document.createElement('div');
+      flash.className = `hyperjump ${c.jumped ? 'jump-in' : 'jump-out'}`;
+      flash.style.left = `${x + W / 2}px`;
+      flash.style.top = `${y + Ht * 0.5}px`;
+      flash.style.width = `${W * 1.6}px`;
+      marks.append(flash);
+    }
+    // A unit shot at in the attack phase: a red target mark, one ring for each shot.
+    if (c.shot) {
+      const target = document.createElement('span');
+      target.className = 'shot-mark';
+      target.textContent = `🎯${c.shot > 1 ? `×${c.shot}` : ''}`;
+      target.style.left = `${x + W / 2}px`;
+      target.style.top = `${y + Ht * 0.15}px`;
+      target.style.fontSize = `${Math.max(10, W * 0.22)}px`;
+      marks.append(target);
     }
     if (c.fog) {
       const haze = document.createElement('div');

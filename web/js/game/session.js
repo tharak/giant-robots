@@ -18,13 +18,13 @@
 
 import { applyCommand, outcome, inGame } from '../sim/world.js';
 import { projection, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
-import { visibleHexes } from '../sim/vision.js';
+import { sightOf } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
 import { defendersOf, checkMove, checkBuy } from '../sim/rules.js';
 import { startWorld } from '../sim/scenario.js';
 import { CommandError } from '../sim/errors.js';
 import { priceOf } from '../sim/tier.js';
-import { sameHex, toPixel, neighbors } from '../core/hex.js';
+import { sameHex, toPixel, neighbors, key } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
 import { placementSpots, placementFrom, unitOn, unitOf, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
@@ -126,16 +126,22 @@ export function takeOver(s) {
 }
 
 /**
- * The hexes the screen shows what stands on, as keys (sim/vision.js), or null for all of them: a
- * session that is only a view (the sample map, the rule examples) or a finished game shows all.
- * While planning it is the player's own sight in the game; while orders play out, that of every
- * player at this screen; while the screen is being handed over, nothing.
+ * The hexes the screen shows what stands on, as keys, or null for all of them: a session that is
+ * only a view (the sample map, the rule examples) or a finished game shows all. While planning it is
+ * the player's own sight; while orders play out, that of every player at this screen; while the
+ * screen is being handed over, nothing. Sight is what the fog lifted from at the last damage phase
+ * (sim/vision.js sightOf), and wherever the watching sides' own units stand now.
  */
 export function sight(s) {
   if (!s.game || s.outcome !== 'ongoing') return null;
   if (s.handover !== null) return new Set();
   const watching = planning(s.game) && s.replay === null ? [s.me] : s.local.filter((f) => inGame(s.game, f));
-  return visibleHexes(s.replay ? s.world : s.game, watching.length ? watching : [s.me]);
+  const sides = watching.length ? watching : [s.me];
+  const seen = sightOf(s.replay ? s.world : s.game, sides);
+  for (const id of s.world.query('HexPos', 'Unit', 'Side')) {
+    if (sides.includes(s.world.get(id, 'Side').side)) seen.add(key(s.world.get(id, 'HexPos').hex));
+  }
+  return seen;
 }
 
 /** What a side is called: "You" alone at the screen, "Player 2" for the second person, "Faction 3" for one the AI plays. */
@@ -321,6 +327,8 @@ export function act(s, cmd) {
  */
 function record(s, cmd) {
   const events = applyCommand(s.game, cmd);
+  // What the last command did, for the map to show: the units that jumped (a hyperjump).
+  s.lastEvents = events;
   s.history.push({ side: cmd.side ?? null, cmd, text: describe(events, (f) => seatName(s, f)) });
   refreshView(s);
   return events;
@@ -395,7 +403,7 @@ export function aiStep(s) {
     const cmd = s.replay.queue.shift();
     if (cmd) {
       try {
-        applyCommand(s.world, cmd);
+        s.lastEvents = applyCommand(s.world, cmd);
       } catch (e) {
         if (!(e instanceof CommandError)) throw e;
       }

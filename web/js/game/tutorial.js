@@ -82,7 +82,7 @@ export const LESSONS = [
     goal: 'Move the villager to another hex of your province.',
     land: HOME,
     units: ['.........', '.........', '.........', '...B.v...', '.........', '.........', '.........'],
-    done: (w) => happened(w, 'Moved'),
+    done: (w) => happened(w, 'Moved') || happened(w, 'Jumped'),
   },
   {
     id: 'conquer',

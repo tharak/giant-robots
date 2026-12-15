@@ -11,6 +11,7 @@ import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
 import { factionsPlaying } from './orders.js';
+import { refreshSight } from './vision.js';
 import * as territory from './territory.js';
 
 /**
@@ -112,6 +113,8 @@ function setUp(map, homes) {
   // for than your towns hold would rebel before you could move).
   // Every faction plays at once, so every faction's first turn begins together.
   if (!map.units) for (const f of factionsPlaying(world)) beginFaction(world, f);
+  // What each faction sees in its first round.
+  refreshSight(world);
   return world;
 }
 

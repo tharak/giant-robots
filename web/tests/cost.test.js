@@ -9,7 +9,7 @@ import { ALL_TIERS, TIERS, priceOf, upkeepOf } from '../js/sim/tier.js';
 
 const statsOfTier = (tier) => {
   const t = TIERS[tier];
-  return { attack: t.attack, defense: t.defense, attackRange: t.attackRange, defenseRange: t.defenseRange, resistances: t.resistances, canMove: t.canMove };
+  return { attack: t.attack, defense: t.defense, attackRange: t.attackRange, defenseRange: t.defenseRange, resistances: t.resistances, canMove: t.move.terrains };
 };
 
 test('costOf gives the price and upkeep of every unit for sale', () => {

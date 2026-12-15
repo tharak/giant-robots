@@ -68,27 +68,44 @@ function restoreDerelicts(world, faction, events) {
   }
 }
 
-/** Income, upkeep and rebellion for `faction`, and fresh actions for its units. */
+/** Income, upkeep and rebellion for `faction`, and fresh actions for its units: its two phases, one after the other. */
 export function beginFaction(world, faction) {
+  return [...incomePhase(world, faction), ...upkeepPhase(world, faction)];
+}
+
+/**
+ * The income phase of `faction`: its captured derelicts are restored, its lairs gather mana, each
+ * hex it holds makes its mineral, and each province's units collect the minerals of the hexes they
+ * hold. The undead (Konkr's necromancers) live on mana, not minerals: they earn nothing.
+ */
+export function incomePhase(world, faction) {
   const events = [];
-
-  // A unit on a tile its side doesn't hold is in none of its provinces: it rebels, cut off.
-  for (const u of snapshot(world).filter((u) => u.side === faction)) {
-    // A unit holding out on a contested hex (rules.js clash) is not cut off: it is fighting for it.
-    if (territory.ownerAt(world, u.hex) !== faction && !isContested(world, u.hex)) rebel(world, u, events, 'CutOff');
-  }
-
   restoreDerelicts(world, faction, events);
   events.push(...necromancy(world, faction));
-  // The undead (Konkr's necromancers) live on mana, not coins: they earn nothing and pay nothing.
-  const undead = isUndead(world, faction);
-  if (!undead) makeCoins(world, faction);
-  for (const province of undead ? [] : territory.provinces(world, faction)) {
+  if (isUndead(world, faction)) return events;
+  makeCoins(world, faction);
+  for (const province of territory.provinces(world, faction)) {
+    if (!treasury.isAlive(world, province)) continue;
+    events.push({ type: 'Income', faction, coins: treasury.collect(world, province) });
+  }
+  return events;
+}
+
+/**
+ * The upkeep phase of `faction`: its units on a hex it does not hold rebel, cut off (not on a
+ * contested hex: they are fighting for it); each province pays its units' upkeep, or every unit in
+ * it rebels; a rebel steals the mineral left under it, the rest are gone; and its units may act again.
+ * The undead pay nothing.
+ */
+export function upkeepPhase(world, faction) {
+  const events = [];
+  for (const u of snapshot(world).filter((u) => u.side === faction)) {
+    if (territory.ownerAt(world, u.hex) !== faction && !isContested(world, u.hex)) rebel(world, u, events, 'CutOff');
+  }
+  for (const province of isUndead(world, faction) ? [] : territory.provinces(world, faction)) {
     if (!treasury.isAlive(world, province)) continue;
     const inProvince = (u) => province.tiles.some((t) => sameHex(t, u.hex));
-    const income = treasury.collect(world, province);
     const units = snapshot(world);
-    events.push({ type: 'Income', faction, coins: income });
     const paying = units.filter((u) => u.side === faction && inProvince(u));
     if (treasury.treasuryOf(world, province) < provinceUpkeep(world, province, units)) {
       // Can't pay: every unit in the province rebels, each as its rebelsAs says. The coins of the

@@ -35,38 +35,55 @@ not a faction. They have no bases, no turn, and no regard.
 This is where the game stops following Konkr (the tag `konkr-baseline` marks the last version
 that played like it): every faction plays at once, and no one sees the whole map.
 
-- **Planning.** Each round every faction gives its orders at the same time: moves, buys and
-  stat upgrades, as many as the rules allow, each checked against its own plan (the map with
-  its earlier orders already carried out, as if no one else moved). Your plan shows on the map
-  as you give it; nothing has happened yet. Right click with nothing held (or Undo) takes back
-  your last order. Press E to end your turn when your orders are given.
-- **Playing out.** When every faction still in the game has ended its turn, the orders play
-  out together, one step at a time: step 1 carries out every faction's first order at once,
-  step 2 every faction's second, and so on. Each order is checked again as its step begins,
-  against the map as it then stands: one that can no longer be carried out (its unit is dead,
-  its hex is now guarded or out of reach) is skipped.
-- **Where factions meet** (see Conquest and protection) they fight, every unit at once.
-- When no faction has an order left, the round ends: rebels, then zombies, then spawners act,
-  and then every faction's turn begins, in faction order:
-  1. Any of its units standing on a tile it doesn't hold turn rebel, unless the hex is
-     contested (two factions' units share it).
-  2. Each hex it owns makes a mineral (see below), replacing any left on it. A contested hex
-     makes nothing.
-  3. Each of its provinces is settled (collecting, upkeep, rebellion, see below).
-     A province with none of the faction's units in it is skipped: it holds no
-     minerals and no one collects its hexes' minerals.
-  4. All of its units can act again.
-- A faction with no units left (no base either) is out: the round no longer waits for it.
+A round has six phases, in order:
+
+1. **Income.** For every faction: its captured derelicts are restored and its lairs gather
+   mana; each hex it owns makes a mineral (see below), replacing any left on it (a contested
+   hex makes nothing); and the units of each province collect them.
+2. **Upkeep.** For every faction: its units standing on a tile it doesn't hold rebel, cut off
+   (unless the hex is contested); each province pays its units' upkeep, or they rebel; the
+   minerals no one collected are gone; and all its units can act again. A province with none of
+   the faction's units in it is skipped.
+3. **Plan.** Every faction gives its orders at the same time: moves, buys and stat upgrades,
+   as many as the rules allow, each checked against its own plan (the map with its earlier
+   orders already carried out, as if no one else moved). Your plan shows on the map as you
+   give it; nothing has happened yet. Right click with nothing held (or Undo) takes back your
+   last order. Press E to end your turn when your orders are given.
+4. **Move.** When every faction still in the game has ended its turn, the orders play out
+   together, one step at a time: step 1 carries out every faction's first order at once, step 2
+   every faction's second, and so on. Each order is checked again as its step begins, against
+   the map as it then stands: one that can no longer be carried out is skipped. The order the
+   units move in (or are bought in) is their **initiative**. A unit that walks onto another
+   side's unit stops there; no hex changes hands during the move phase.
+5. **Attack.** Every faction's unit with an attack shoots once, in initiative order, then the
+   units that did not move. It shoots the **nearest enemy** within its attack range (any unit of
+   another faction, a rebel or a zombie, never nature), **preferring one already shot at** this
+   phase, so fire gathers on a target. No one is hurt yet.
+6. **Damage.** The shots land at once. A unit takes the sum of the attacks aimed at it (an
+   attack of a type it is immune to does nothing) and dies when that sum is **greater than its
+   defence**: its own, or its side's strongest shield over its hex, whichever is more. Its
+   minerals go to the first unit that shot it, if that one lives. Then every hex is settled: a
+   faction alone on a hex takes it; sides still sharing one keep it **contested**. Then the
+   rebels, the zombies and the spawners act, and the fog lifts (see Fog of war).
+
+A game starts in the plan phase of round 1, its first income and upkeep already run. A faction
+with no units left (no base either) is out: the round no longer waits for it.
 
 ## Fog of war
 
-- Every unit sees the hexes within its **vision range**: for now its defence range plus 2.
-- Terrain stands at levels: below land, land, above land. A hex **higher** than the hex a unit
-  stands on blocks its sight of everything beyond it (it sees the asteroids, not what lies
-  behind them); a unit standing high looks over everything lower. Below land blocks nothing.
-- You see what any of your units sees. Elsewhere the map is under a haze: its hexes, their
-  terrain and their owners still show, but not the units on them, their shields or the minerals
-  lying there, and the log tells only of what happens in sight.
+- A faction sees every hex it holds: its provinces lift the fog.
+- It sees every hex its units could move to this round (see Acting).
+- Every unit also sees the hexes within its **vision range**, for now its defence range plus 2,
+  that it has a line of sight to. Terrain stands at levels: below land, land, above land. A hex
+  **higher** than the hex a unit stands on blocks its sight of everything beyond it; a unit
+  standing high looks over everything lower. Below land blocks nothing.
+- The fog lifts **once a round, after the damage phase**: what a faction sees then is what it
+  sees until the next damage phase. A unit that jumps to the edge of its province and walks out
+  sees what is there only next round. Your own units always show.
+- Elsewhere the map is under a haze: its hexes, their terrain and their owners still show, but
+  not the units on them, their shields or the minerals lying there, and the log tells only of
+  what happens in sight.
+- The AI plans on the same view: the units of other sides it cannot see are not on its map.
 - With several people at one screen, the map is hidden between their plans: a card names the
   player to plan next, and the map shows when they take it. While the orders play out, the
   screen shows what any of them can see.
@@ -167,15 +184,16 @@ so only a unit with attack 2 or more can take it. It is a unit, so taking its he
 The base (0/1, defence range 1) and the rebel base (0/1, defence range 0) are units too,
 but they are never bought.
 
-- **Attack** decides what a unit can conquer (see Conquest). **Defence** is what
-  it protects the tiles with. Each has a range: the ladder units have an attack
-  range of 1 and a defence range of 1, so they reach and protect the tiles beside them.
+- **Attack** is what a unit shoots with in the attack phase, out to its attack range.
+  **Defence** is what it takes before it dies, and the shield it lends its side's units within
+  its defence range. Every unit with an attack shoots 2 hexes (the archer 4, the zombies 2).
+  Every unit that doesn't fence defends at range 1 (its hex and the six beside it).
   The tower has an attack range of 0 and a defence range of 1. The base is a
   unit that can't move, with attack 0 at range 0 and defence 1 at range 1. It starts with
   the faction's minerals, never rebels, and is never bought. Like every unit it takes a whole hex: no other unit
   can stand on it, and nothing can be bought onto it.
-  The archer (sample map only, not bought yet) has attack 2 at range 3, defence 1 at
-  range 2 and upkeep 20. Both are drawn as icons: a sword for
+  The archer (sample map only, not bought yet) has attack 2 at range 4, defence 1 at
+  range 1. Both are drawn as icons: a sword for
   attack and a shield for defence, each with its number.
 - **Towers** are buildings. They never move, merge or attack. They defend
   with 2 at range 1. Rivals don't move their towers either.
@@ -189,10 +207,10 @@ but they are never bought.
   attack/defence pair is a valid unit; the table lists only the ones the game has now.
 - **fenced:** every unit says whether it fences the hexes it defends (see Rebels).
   Towers, bases and rebel bases do; the other units and rebels don't.
-- **canMove:** every unit lists the terrains it can move onto. The default is land;
-  towers, bases and rebel bases have an empty list, so they never move, and a move with
-  one is refused as CantMove. A move or conquest onto a terrain not in the list is
-  refused as Terrain.
+- **move:** every unit has a `Move` with the terrains it can move onto and an **amount**,
+  how many hexes it can walk beyond its province. The default is land and 1; towers, bases
+  and rebel bases have no terrains and 0, so they never move, and a move with one is refused
+  as CantMove. A move onto a terrain not in the list is refused as Terrain.
 - **rebelsAs:** the UnitType a unit becomes when it rebels: a rebel, a rebel base
   (the tower), or `NONE` (the bases and rebels never rebel).
 - **resistances:** the attack types that can never take the unit's hex, whatever
@@ -223,13 +241,10 @@ Rules for buying:
 - You buy with a province of yours that isn't cut off, and its treasury must
   cover the price. The minerals are taken from the units nearest where the bought
   unit is placed first.
-- Place it on a free land hex in that province. You can't place on a
-  base or on a rival's unit.
-- Or place a unit (not a tower) on any hex within its attack range of the
-  province, neutral or a rival's. It conquers the hex as a move would: its
-  attack must beat the hex's protection (see Conquest), the units there retreat
-  or are destroyed, their minerals are looted by the unit, and taking a rival's hex costs
-  regard. The hex becomes yours, and the unit has used its action for the round.
+- Place it on a free land hex in that province. You can't place on a base.
+- Or place a unit (not a tower) on any hex it could walk to from the province (its move
+  amount beyond it), whoever holds it or stands there. It arrives as a walking unit does,
+  having used its action for the round; alone on a hex, it takes it.
 - If you place it on your own unit of the same tier, the two merge into the
   next tier, and you pay the price of the bought unit. A villager placed on a
   villager makes a pikeman. Towers and heroes have no next tier, so they can't
@@ -243,7 +258,7 @@ A unit's price and upkeep come from its stats (`sim/cost.js`):
 - Its **might** is the larger of its attack and defence. Might 1 to 4 costs 10, 20,
   40, 80 minerals with upkeep 2, 6, 18, 54: each step doubles the price and triples the
   upkeep. This gives the table above.
-- Each point of range beyond 1, attack or defence, adds 10 minerals and 2 upkeep.
+- Each point of attack range beyond 2, and of defence range beyond 1, adds 10 minerals and 2 upkeep.
 - Each immunity to an attack type adds 20 minerals and 4 upkeep.
 - A unit that can't move pays a third of the upkeep, rounded up, and resists
   zombies for free. So the tower (defence 2, immune to zombies) costs 20 with upkeep 2.
@@ -252,9 +267,9 @@ Click one of your units, and the side panel offers its stats. Each button buys o
 point:
 
 - attack and defence, up to 6
-- attack range and defence range, up to 3
+- attack range up to 4, defence range up to 3
 - an immunity to one attack type: crush, slash, puncture, siege or zombie. The unit
-  can't be taken by a unit with that attack.
+  takes no damage from that attack.
 
 A point costs what it adds to the unit's price, and its upkeep grows by what it adds
 to the upkeep. A point never costs less than 10 minerals and 2 upkeep, so raising the
@@ -270,31 +285,31 @@ kept stats add. Killing a unit costs regard by its worth from its stats.
 
 ## Acting
 
-Each unit acts once per turn, but moving inside its province is free. Click a
-unit, then a lit hex, or drag the unit onto the hex: a drag does exactly what the
-two clicks do (let go back where it started, the unit stays picked up). The unit
-can:
+Each unit acts once per round. Click a unit, then a lit hex, or drag the unit onto the
+hex: a drag does exactly what the two clicks do. The lit hexes are its **reach**: every
+hex of its province, and the hexes it can walk to beyond it, up to its move amount. The
+unit can:
 
-- **Move** to an empty hex inside its own province. This spends no action: it can
-  move again, as often as it likes, and still merge, kill a pest or conquer
-  afterwards. Once it has acted it can't move any more that turn. The mothership
-  holds its own hex, so no unit can stand on it. Towers and motherships can't move.
-  (A rival AI repositions each unit once a turn at most, so it never wanders.)
+- **Jump** to any empty hex of its own province: inside the province a unit moves
+  instantly, a hyperjump (a streak of light), whatever lies between. This spends no
+  action: it can jump again and still walk out afterwards. The mothership holds its own
+  hex, so no unit can stand on it. Towers and motherships can't move.
+- **Walk** beyond the province, from any of its hexes, up to its move amount (1 for now),
+  onto any hex of a terrain it can move on: neutral, a rival's, guarded or not. There is no
+  protection: any hex can be entered. A unit that meets another side's unit on its way
+  stops there. Walking out spends its action. Alone on a hex nobody else stands on, it takes
+  it; sharing one with another side, the fight decides (see Turns and rounds).
 - **Merge** into one of your own units of the same tier by moving onto it. The
   moving unit is removed, and the unit it landed on becomes the next tier.
   Heroes, towers and bases can't merge. The unit that stays keeps its acted status,
   and the minerals of both.
-- **Conquer** a land hex that isn't already yours, next to a tile of its
-  province, if protection allows it (see Conquest).
 
-Moving onto a unit that isn't a valid merge is refused.
+Moving onto your own unit that isn't a valid merge is refused.
 
 A shortcut: hover any hex, and your ready unit with the lowest attack that can go
-there this turn (move, merge or take it) is selected, so one click sends it there.
-A hex with one of your own units is skipped, so clicking it still selects that
-unit, and a unit you clicked yourself stays selected whatever you hover. The panel
-names that unit for the hovered hex. The same lookup works for whichever side is
-playing.
+there this round is selected, so one click sends it there. A hex with one of your own
+units is skipped, so clicking it still selects that unit, and a unit you clicked
+yourself stays selected whatever you hover.
 
 ## Zombies
 
@@ -331,35 +346,24 @@ doesn't resist zombies, whatever its defence. A tile with a zombie on it earns
 nothing. A zombie is a 4/0, so any unit kills it; a haunted base is a 0/1 that
 guards only its own hex, and whoever takes it loots its minerals.
 
-## Conquest and protection
+## Combat
 
-- **Protection** of a hex is the defence of the strongest unit of the hex's
-  owner whose defence range covers the hex: a unit covers the hexes within its
-  defence range of its own hex, so range 1 is the hex and its six neighbours.
-  The base is a unit, so it protects its hex and the hexes beside it with its
-  defence of 1. A defending unit standing on the target itself counts. Neutral hexes have no protection.
-- **Pests in your province:** a unit can move onto a rebel or a zombie standing
-  inside its own province, and kills it when its attack beats the pest's defence.
-  This costs no regard. Rebels and zombies defend whatever the ground, as they own
-  no tiles.
-- A unit can conquer only if its attack is **greater than** the protection
-  of the hex. Otherwise it is refused as Protected.
-- **Every unit strikes at once.** When units of different factions stand on one hex (one took
-  a hex where another stood, or both reached it in the same step), each attacks every enemy
-  there at the same moment: a unit dies when an enemy's attack is greater than its defence,
-  which is the stronger of its own defence and its side's shields reaching the hex. A unit
-  immune to the attack's type is not hurt by it. Both can die: two 4/3s kill each other.
-- When one faction alone is left, it takes the hex. When two or more are left (neither beats
-  the other), they **share the hex, contested**: it keeps its owner and makes nothing, both
-  units' shields cover it (the belts and the hex's colour mix both sides' colours), and
-  neither side's unit rebels for standing on it. It stays so until one leaves or a later fight
-  settles it (a stronger unit arriving, or a stat bought).
-- There is no retreat: a unit beaten in a fight dies, inside its fence or not. Its minerals go
-  to a unit that killed it.
-- Taking a hex destroys the rebels, zombies and nature on it (a bunny flees if it can). The
-  rest of a province lives on while one of its units stands in it; tiles left with none keep
-  their owner, but are cut off and earn nothing.
-- Conquering a neutral hex costs no regard.
+- There is no protection any more: any unit can enter any hex (see Acting), and fights are
+  decided by the attack and damage phases (see Turns and rounds).
+- A unit's **defence** in a fight is the stronger of its own defence and its side's shields
+  over its hex: a tower or a base lends its defence to the units within its defence range.
+- Units of different sides on one hex that cannot destroy each other share it, **contested**:
+  it keeps its owner and makes nothing, both units' shields cover it (the belts and the hex's
+  colour mix both sides' colours), and neither side's unit rebels for standing on it. It
+  stays so until one leaves or dies.
+- There is no retreat: a unit destroyed dies, inside its fence or not.
+- Taking a hex destroys the rebels, zombies and nature left on it (a bunny flees if it can).
+  The rest of a province lives on while one of its units stands in it; tiles left with none
+  keep their owner, but are cut off and earn nothing.
+- Destroying a faction's unit costs regard by its worth; rebels, zombies and neutral hexes
+  cost none.
+- Only the factions' units shoot. Rebels and zombies act by their own rules after the
+  damage phase.
 
 ## Regard
 
@@ -557,33 +561,41 @@ the world as it was.
 - `Order` (`side`, `order`) gives one of a faction's orders: a `Move`, `Buy` or `Upgrade`.
   `sim/orders.js` checks it against the faction's plan (`projection`: a copy of the world,
   `World.clone` in `ecs/world.js`, with its earlier orders played) and keeps it in the `Orders`
-  resource. The `Turn` resource holds `round`, `phase` (`plan` or `resolve`), `ready` (the
-  factions done planning) and `step`.
+  resource. The `Turn` resource holds `round`, `phase` (one of `PHASES`: `income`, `upkeep`,
+  `plan`, `move`, `attack`, `damage`), `ready` (the factions done planning) and `step`.
 - `Ready` (`side`) ends a faction's planning; when every faction in the game is ready the
-  phase becomes `resolve`.
-- `Step` plays the next step: every faction's next order is checked (`checkMove`,
-  `checkBuy`, `checkUpgrade`) and carried out; a unit going onto a hex it would take, or where
-  another faction stands, only arrives (`arrive`, a bought one with `buy(…, arriving)`). Then
-  every hex where factions meet, or a faction stands on land it does not hold, is settled
-  (`settle` in `sim/rules.js`: `clash`, then `claimHex`). With no order left, `Step` ends the
-  round (`rebelsAct`, `zombiesAct`, `spawnersAct`, then `beginFaction` for each faction in the
-  game) and the next round's planning begins.
+  phase becomes `move`.
+- `Step` carries out the next piece of the round. In `move`, one step: every faction's next
+  order is checked (`checkMove`, `checkBuy`, `checkUpgrade`) and carried out; a jump inside the
+  province (`kind: 'move'`) or a merge happens at once, a walk beyond it (`kind: 'advance'`)
+  goes along its path with `walk`, stopping on the first hex where another side stands, and
+  takes no hex; a bought unit arrives with `buy(…, arriving)`. Each unit that moves or is bought
+  joins the `Initiative` resource. With no order left, it runs `attack` (`attackPhase` in
+  `sim/combat.js`, which keeps the shots in `Attacks`). The next `Step` runs `damage`
+  (`damagePhase`: the dead are removed, then `settle` every unsettled hex: `claimHex` for a
+  faction alone, `Contested` otherwise; then `rebelsAct`, `zombiesAct`, `spawnersAct`, and
+  `refreshSight`), then `income` (`incomePhase` in `sim/economy.js` for each faction), then
+  `upkeep` (`upkeepPhase`), after which the next round's plan begins.
 - `Move`, `Buy` and `Upgrade` on their own carry a rule out at once (a `side` on them says
   whose); a plan is made of them, and the rule examples (`sim/examples.js`) use them with
   `EndTurn`, which still plays one faction's turn after another for the examples' sake.
 - A unit may act if it has not acted yet; `Move` with a `side` refuses another side's unit
   (`NotYours`).
-- `beginFaction` in `sim/economy.js` does the start-of-turn steps: units on a
-  tile their side doesn't hold rebel with cause `CutOff` (not on a contested hex); then each province
-  with a unit of its side is settled (a cut-off one is skipped). A unit rebels as
+- `beginFaction` in `sim/economy.js` is `incomePhase` then `upkeepPhase` for one faction
+  (the setup and the examples use it): units on a tile their side doesn't hold rebel with cause
+  `CutOff` (not on a contested hex); then each province with a unit of its side is settled (a
+  cut-off one is skipped). A unit rebels as
   its `rebelsAs` says (`rebel`: a unit turns into a rebel through `setSide` and
   `setTier`, a tower into a rebel base through `createRebelBase`), and acted
   flags are cleared.
-- The AI gives its orders with `aiOrders`: `nextCommand` (`sim/ai.js`) on its own plan, one
-  after another. It sees the whole map for now.
+- The AI gives its orders with `aiOrders`: `nextCommand` (`sim/ai.js`) on its own plan with
+  the units it cannot see taken off (`fogged`), one after another. It steers clear of hexes
+  where the rivals' fire in range beats its unit's defence (`danger`).
 - Fog of war is `sim/vision.js`: `visionRange`, `lineOfSight` (along `line` in `core/hex.js`)
-  and `visibleHexes`, worked out from the world whenever asked. The session's `sight` gives the
-  hexes the screen shows units on.
+  and `visibleHexes` (held hexes, `moveReach` and sight). `refreshSight` keeps each faction's
+  view in the `Sight` resource after the damage phase (and at setup); `sightOf` reads it. The
+  session's `sight` gives the hexes the screen shows units on: the kept view, and wherever the
+  watching sides' own units stand.
 
 ### Provinces
 
@@ -636,29 +648,28 @@ through the rebels in creation order, and for each one does two things.
 Then each rebel base in hex order with more than 2 minerals (at least `SPAWN_COST`, 3) spawns a
 villager on the first free land neighbour that isn't a base.
 
-### Buying, merging and conquest
+### Buying, merging and moving
 
 `sim/rules.js`.
 
 - `buy` asks `checkBuy`, which changes nothing and checks, in order: there is a base, it is yours, its province holds
   enough minerals (`coinsIn`), and the hex is free land or a merge target in that
-  province. `spend` takes the price from the province's bases in order. A
-  bought unit starts with `acted` false. A merge keeps the occupant's `acted`.
-- `canConquer` checks, in order: the hex's terrain is in the unit's `canMove`
-  (`Terrain`), it is not already yours (`NoMove`), the unit is in a province with a unit of its side (`NotInProvince`), and the hex is next
-  to a tile of that province (`TooFar`). Then the unit must have attack greater
-  than `protectionAt` (`Protected`), unless the hex is its own cut-off tile.
-- `protectionAt` is the largest defence among the hex owner's units (the base
-  included) whose defence range covers the hex.
-- `moveUnit` asks `checkMove`, which changes nothing and says whether the move is
-  a move, a merge or a conquest. The player's lit hexes (`game/targets.js`) ask
-  the same `checkMove` and `checkBuy`, so they always match the rules.
-- On a conquest `moveUnit` charges regard (below), removes every unit on the hex
-  (a base emits `BaseDestroyed`, any other unit `Defeated`), removes any rebel
-  base, sets the owner, and moves the unit there with `acted` set. The minerals of
-  every destroyed unit are added to the attacking unit. Before that, each unit
-  on the hex asks `retreatHex`: a unit inside its own fence (`fencedBy`) moves to
-  the hex it returns instead and emits `Retreated`.
+  province, or a hex in the bought tier's `moveReach` from the province. `spend` takes the
+  price from the province's bases in order. A bought unit starts with `acted` false. A merge
+  keeps the occupant's `acted`.
+- `moveReach` is a unit's reach: every hex of its province (path `[]`, a jump), then a
+  breadth-first walk out to its `Move.amount` over the terrains in `Move.terrains`, never
+  past a hex where another side stands. A unit outside its province walks from its own hex.
+- `moveUnit` asks `checkMove`, which changes nothing and checks, in order: the unit can move
+  (`CantMove`), has not acted (`NoMove`), the terrain (`Terrain`), the hex is in its reach
+  (`TooFar`), and your own unit there is a merge (`Blocked` otherwise). It says whether the
+  order is a `move` (a jump, `Jumped`), a `merge` or an `advance` (a walk, `Moved`). The
+  player's lit hexes (`game/targets.js`) ask the same `checkMove` and `checkBuy`, so they
+  always match the rules.
+- `claimHex` takes a hex for the faction alone on it: the other sides' units there are
+  destroyed (their minerals go to the unit), the owner is set, and regard is charged.
+- Fights are `sim/combat.js`: `attackPhase` and `damagePhase`; `shieldOf` gives a unit's
+  defence (its own, or its side's best shield over its hex).
 
 ### Buying stats
 

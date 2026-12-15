@@ -6,7 +6,9 @@
 // The tier table (tier.js) agrees with this for every unit for sale (see the tests); buying
 // stats for a unit (rules.js upgrade) charges the difference this makes.
 
-/** The price and upkeep of one range point beyond 1, attack or defence. */
+/** The attack range that costs nothing: every unit that attacks reaches this far (tier.js). */
+export const FREE_ATTACK_RANGE = 2;
+/** The price and upkeep of one range point beyond the free one (FREE_ATTACK_RANGE for attack, 1 for defence). */
 export const RANGE = Object.freeze({ price: 10, upkeep: 2 });
 /** The price and upkeep of one immunity to an attack type. */
 export const IMMUNITY = Object.freeze({ price: 20, upkeep: 4 });
@@ -17,7 +19,7 @@ export const IMMUNITY = Object.freeze({ price: 20, upkeep: 4 });
 export const POINT_FLOOR = Object.freeze({ price: 10, upkeep: 2 });
 /** Attack and defence can be bought up to this. */
 export const STAT_MAX = 6;
-/** Attack and defence range can be bought up to this. */
+/** Defence range can be bought up to this, and attack range one further. */
 export const RANGE_MAX = 3;
 
 /** The stats that can be bought one point at a time; an immunity is bought as 'resist'. */
@@ -30,9 +32,9 @@ export const STATS = Object.freeze(['attack', 'defense', 'attackRange', 'defense
 export function costOf(stats) {
   const might = Math.max(stats.attack, stats.defense);
   if (might <= 0) return { price: 0, upkeep: 0 };
-  const extraRange = Math.max(0, stats.attackRange - 1) + Math.max(0, stats.defenseRange - 1);
+  const extraRange = Math.max(0, stats.attackRange - FREE_ATTACK_RANGE) + Math.max(0, stats.defenseRange - 1);
   // A unit that cannot move is walled: its immunity to zombies comes free (the tower's does).
-  const fixed = stats.canMove.length === 0;
+  const fixed = (stats.canMove ?? stats.move?.terrains ?? []).length === 0;
   const immunities = stats.resistances.filter((r) => !(fixed && r === 'zombie')).length;
   const price = 10 * 2 ** (might - 1) + extraRange * RANGE.price + immunities * IMMUNITY.price;
   const upkeep = 2 * 3 ** (might - 1) + extraRange * RANGE.upkeep + immunities * IMMUNITY.upkeep;
@@ -50,7 +52,7 @@ export function statsOf(world, id) {
     attackRange: attack.range,
     defenseRange: defense.range,
     resistances: [...unit.resistances],
-    canMove: unit.canMove,
+    canMove: world.get(id, 'Move').terrains,
   };
 }
 
@@ -69,7 +71,8 @@ export function upgraded(stats, stat, resist = null) {
 export function canRaise(stats, stat, resist = null) {
   if (stat === 'resist') return resist !== null && !stats.resistances.includes(resist);
   if (stat === 'attack' || stat === 'defense') return stats[stat] < STAT_MAX;
-  if (stat === 'attackRange' || stat === 'defenseRange') return stats[stat] < RANGE_MAX;
+  if (stat === 'attackRange') return stats[stat] < RANGE_MAX + 1;
+  if (stat === 'defenseRange') return stats[stat] < RANGE_MAX;
   return false;
 }
 

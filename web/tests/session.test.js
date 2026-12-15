@@ -183,7 +183,7 @@ test('a refused command reports why, and records nothing', () => {
   assert.equal(s.history.length, 0);
 });
 
-test('a bought unit can be placed on any hex it can take next to your province, and takes it', () => {
+test('a bought unit can be placed on a hex next to your province; the plan shows it there, the hex taken after the fight', () => {
   const s = newSession(1);
   const province = territory.provinces(s.world, 0)[0];
   const spots = placementSpots(s.world, 'villager');
@@ -192,11 +192,11 @@ test('a bought unit can be placed on any hex it can take next to your province, 
   buyTier(s, 'villager');
   placeAt(s, outside);
   assert.equal(s.history.length, 1);
-  assert.equal(territory.ownerAt(s.world, outside), 0, 'the hex is yours');
+  assert.equal(territory.ownerAt(s.world, outside), null, 'no hex changes hands in the plan');
   const u = snapshot(s.world).find((x) => x.hex.q === outside.q && x.hex.r === outside.r);
   assert.equal(u.tier, 'villager');
   assert.equal(u.acted, true, 'it has used its action');
-  assert.ok(province.tiles.length < territory.provinces(s.world, 0)[0].tiles.length);
+  assert.equal(province.tiles.length, territory.provinces(s.world, 0)[0].tiles.length);
 });
 
 test('hovering a neutral hex selects your weakest unit that can take it, and leaving lets it go', () => {
@@ -223,7 +223,7 @@ test('hovering a neutral hex selects your weakest unit that can take it, and lea
   assert.equal(s.autoSelected, false);
 });
 
-test('hovering a rival hex selects your weakest unit that can take it', async () => {
+test('hovering a rival hex selects your weakest unit that can go there', async () => {
   const { lessonIsland, LESSONS } = await import('../js/game/tutorial.js');
   // The attack lesson: your villager (1) and pikeman (2) beside red hexes of defence 1.
   const s = newSession(1, lessonIsland(LESSONS.findIndex((l) => l.id === 'attack')));
@@ -235,7 +235,7 @@ test('hovering a rival hex selects your weakest unit that can take it', async ()
   assert.ok(red, 'a red hex in reach');
   hoverAt(s, red);
   const picked = snapshot(s.world).find((u) => u.entity === s.selected);
-  assert.equal(picked.tier, 'pikeman', 'only the pikeman beats defence 1');
+  assert.equal(picked.tier, 'villager', 'any unit may enter any hex: the weakest goes');
   assert.equal(s.autoSelected, true);
 });
 
@@ -292,21 +292,6 @@ test('the upgrade panel offers stats for a clicked unit, and a button buys one',
   } else {
     assert.match(s.message, /needs 10 minerals/);
   }
-});
-
-test("clicking a hex the rivals' shields guard with a unit held keeps it held, and blinks the guards", () => {
-  const s = newSession(1);
-  const mine = snapshot(s.world).find((u) => u.side === 0 && u.canMove.length > 0 && !world_has_base(s, u));
-  click(s, mine.hex);
-  // A hex it could take, given to a rival with a pikeman on it: its shield guards it now.
-  const guarded = reachTargets(s.world, mine.entity).find((h) => territory.ownerAt(s.world, h) !== 0 && !unitOn(s, h));
-  territory.setOwner(s.world, guarded, 1);
-  spawnUnit(s.world, 1, guarded, 'pikeman', false);
-  assert.throws(() => checkMove(s.world, mine.entity, guarded), (e) => e.code === 'Protected');
-  click(s, guarded);
-  assert.equal(held(s)?.unit, mine.entity);
-  assert.match(s.message, /^Can't do that/);
-  assert.deepEqual(s.blink.units, defendersOf(s.world, guarded).map((u) => u.entity));
 });
 
 const world_has_base = (s, u) => s.world.has(u.entity, 'Base');

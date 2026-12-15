@@ -134,8 +134,8 @@
   const combos = document.createElement('section');
   combos.id = 'combinations';
   combos.innerHTML = `<h2>Every unit against every unit</h2>
-    <p class="expect">A unit takes a hex when its attack is greater than the hex's protection, the best defence that covers it. Each row is your unit, each column the unit on the hex it moves onto, with nothing else defending that hex. A cell shows whether the attack takes the hex. Pick a cell to see its map.</p>
-    <p class="expect">Under each result is what Konkr does with the same pair (the Konkr pawn each unit stands for is under its name). A red cell is one where the two games differ; they are listed below the table. A dash: Konkr has no such pawn.</p>
+    <p class="expect">Each row is your unit, each column the unit beside it. Both shoot at once (the attack and damage phases): a unit is destroyed when the attack on it is greater than its defence (its own, or its side's shield). A cell shows whether the defender is destroyed, and whether your unit is too. Pick a cell to see its map.</p>
+    <p class="expect">Under each result is what Konkr does when the same pair meet (the Konkr pawn each unit stands for is under its name). A red cell is one where the two games differ; they are listed below the table. A dash: Konkr has no such pawn.</p>
     <table class="combos"></table><ul class="differs"></ul><div class="example" id="combo-pick"></div>`;
   main.prepend(combos);
   const stats = (t) => `${TIERS[t].attack}/${TIERS[t].defense}`;
@@ -151,9 +151,7 @@
     pick.querySelector('h3').textContent = `${a} ${stats(a)} against ${d} ${stats(d)}`;
     const k = konkrTakes(a, d);
     const konkr = k ? ` Konkr: ${k.took ? 'takes' : 'refused'}, ${k.why}.` : ' Konkr has no such pawn.';
-    const here = c.zombie
-      ? `A zombie ignores attack and defence: the zombie rule ${c.took ? 'lets it in' : 'keeps it out'}.`
-      : `Attack ${TIERS[a].attack} against protection ${c.protection}: ${c.took ? 'greater, so it takes the hex' : 'not greater, so it is refused'}.`;
+    const here = `Attack ${TIERS[a].attack} against defence ${c.protection}: ${c.took ? 'greater, so the defender is destroyed' : 'not greater, so it lives'}${c.lost ? '; the shot back destroys your unit' : ''}.`;
     pick.querySelector('.expect').textContent = `${here}${konkr}`;
     const side = document.createElement('div');
     side.className = 'side';
@@ -177,9 +175,9 @@
       const k = konkrTakes(a, d);
       const same = !k || k.took === c.took;
       cell.className = `${c.took ? 'took' : 'refused'}${same ? '' : ' differs'}`;
-      cell.innerHTML = `${c.took ? 'takes' : 'refused'}<small>${k ? (k.took ? 'takes' : 'refused') : '—'}</small>`;
+      cell.innerHTML = `${c.took ? 'destroys' : 'holds'}${c.lost ? ' ✝' : ''}<small>${k ? (k.took ? 'takes' : 'refused') : '—'}</small>`;
       if (!same) differs.push(`${a} ${stats(a)} against ${d} ${stats(d)}: here ${c.took ? 'takes' : 'refused'}, Konkr ${k.took ? 'takes' : 'refused'} (${k.why})`);
-      cell.title = `${a} ${stats(a)} -> ${d} ${stats(d)}: ${c.zombie ? 'the zombie rule' : `attack ${TIERS[a].attack} vs protection ${c.protection}`}`;
+      cell.title = `${a} ${stats(a)} shoots ${d} ${stats(d)}: attack ${TIERS[a].attack} vs defence ${c.protection}${c.lost ? '; your unit dies too' : ''}`;
       cell.addEventListener('click', () => show(a, d, cell));
       first ??= () => show(a, d, cell);
     }

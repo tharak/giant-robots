@@ -2,10 +2,14 @@
 // sets up a few hexes, runs the rule, and checks the result. rules.html draws each one,
 // before and after, with the game's own map views.
 
-import { fromOffset, neighbors, sameHex } from '../core/hex.js';
+import { fromOffset, toOffset, neighbors, sameHex } from '../core/hex.js';
+
+/** A hex as the examples name it, [col, row]. */
+const offsetOf = (h) => [toOffset(h).col, toOffset(h).row];
 import { openWorld, applyCommand, outcome } from './world.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, protectionAt } from './rules.js';
-import { zombiesAct, zombieCanEnter, zombieEnter } from './zombies.js';
+import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, isContested, shieldOf } from './rules.js';
+import { attackPhase, damagePhase } from './combat.js';
+import { zombiesAct } from './zombies.js';
 import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
@@ -108,6 +112,15 @@ function must(ok, message) {
   if (!ok) throw new Error(message);
 }
 
+/** The attack and damage phases (combat.js): every unit shoots, then the shots land. Returns log lines. */
+function fight(w) {
+  const shots = attackPhase(w).map((e) => `${statsOf(unitSnapshot(w, e.unit))} ${at(offsetOf(e.from))} shoots ${at(offsetOf(e.hex))}`);
+  const damage = damagePhase(w)
+    .filter((e) => e.type === 'Damaged')
+    .map((e) => `${at(offsetOf(e.hex))} takes ${e.damage} against defence ${e.defence}: ${e.damage > e.defence ? 'destroyed' : 'lives'}`);
+  return [...shots, ...damage];
+}
+
 /** Runs a command and reports ok or the refusal code, without throwing on refusal. */
 function attempt(w, label, cmd) {
   try {
@@ -175,52 +188,6 @@ export const EXAMPLES = [
   },
 
   // ---------------------------------------------------------------- Every unit strikes at once
-  {
-    id: 'no-retreat-inside-fence',
-    rule: 'Conquest and protection',
-    title: 'A unit inside its own fence is destroyed too: the fence only lends its defence',
-    expect:
-      'A rival 3/3 takes (2,3). Your 1/1 there stands inside your base\'s fence, which lends it defence 1, no more than its own: attack 3 beats it, so it dies. It strikes back with 1, which does not beat the 3/3\'s defence 3.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      for (const p of [[2, 3], [3, 3], [2, 4]]) own(w, p, 0);
-      unit(w, 0, [2, 3], 'villager');
-      base(w, [2, 1], 1, 10);
-      own(w, [2, 2], 1);
-      unit(w, 1, [2, 2], 'knight');
-      setTurn(w, 1);
-    },
-    act(w) {
-      return [move(w, [2, 2], [2, 3])];
-    },
-    check(w) {
-      must(ownerOf(w, [2, 3]) === 1, 'the rival takes the hex');
-      must(units(w).filter((u) => u.side === 0 && u.tier === 'villager').length === 0, 'your unit is destroyed');
-      must(units(w).some((u) => u.side === 1 && u.tier === 'knight' && sameHex(u.hex, H([2, 3]))), 'the knight stands on (2,3)');
-    },
-  },
-  {
-    id: 'no-retreat-outside-fence',
-    rule: 'Conquest and protection',
-    title: 'A unit outside every fence of its side is destroyed',
-    expect: 'A rival 3/3 takes (3,3). Your 1/1 there is two hexes from your base, outside its fence, so it is destroyed.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      for (const p of [[2, 3], [3, 3], [3, 4]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'villager');
-      base(w, [3, 1], 1, 10);
-      own(w, [3, 2], 1);
-      unit(w, 1, [3, 2], 'knight');
-      setTurn(w, 1);
-    },
-    act(w) {
-      return [move(w, [3, 2], [3, 3])];
-    },
-    check(w) {
-      must(ownerOf(w, [3, 3]) === 1, 'the rival takes the hex');
-      must(units(w).every((u) => !(u.side === 0 && u.tier === 'villager')), 'your unit should be destroyed');
-    },
-  },
 
   // ---------------------------------------------------------------- Zombies
   {
@@ -323,24 +290,6 @@ export const EXAMPLES = [
     },
     check(w) {
       must(coinsOf(w, [1, 3]) === 2, 'the base should earn 2');
-    },
-  },
-  {
-    id: 'kill-pest-in-province',
-    rule: 'Zombies',
-    title: 'A unit kills a zombie or rebel inside its own province',
-    expect: 'Your 1/1 on (2,3) moves onto the zombie on (3,3), inside your province: its attack of 1 beats the zombie\'s defence of 0, so the zombie is destroyed. The same goes for a rebel.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [2, 3], 'villager');
-      unit(w, ZOMBIES, [3, 3], 'zombie');
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
-    check(w) {
-      must(unitsAt(w, [3, 3]).length === 1 && unitsAt(w, [3, 3])[0].side === 0, 'your unit should stand on (3,3)');
     },
   },
 
@@ -466,29 +415,6 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'loot-to-attacker',
-    rule: 'Conquest and protection',
-    title: 'A unit that destroys another takes its minerals',
-    expect: "The rival 1/1 on (3,3) holds 5 minerals. Your 2/2 takes its hex: the 1/1 is destroyed and your 2/2 now holds its 5 minerals.",
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      unit(w, 0, [2, 3], 'pikeman');
-      base(w, [6, 3], 1, 0);
-      own(w, [3, 3], 1);
-      unit(w, 1, [3, 3], 'villager');
-      setCoins(w, [3, 3], 5);
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
-    check(w) {
-      const u = unitsAt(w, [3, 3])[0];
-      must(u?.side === 0 && u.tier === 'pikeman', 'your 2/2 should stand on (3,3)');
-      must(u.coins === 5, `it should hold the 5 minerals, got ${u.coins}`);
-    },
-  },
-  {
     id: 'merge-keeps-coins',
     rule: 'Units and Acting (merge)',
     title: 'Two units that merge keep the minerals of both',
@@ -556,9 +482,9 @@ export const EXAMPLES = [
   {
     id: 'upgrade-immunity',
     rule: 'Buying stats',
-    title: 'A unit with a bought immunity cannot be taken by that attack',
+    title: 'A unit with a bought immunity takes no damage from that attack',
     expect:
-      'Your 1/1 on (3,3) buys immunity to slash for 20 minerals. The rival 3/3 on (4,3) attacks with slash, so it is refused.',
+      'Your 1/1 on (3,3) buys immunity to slash for 20 minerals. The rival 3/3 on (4,3) shoots it with slash, which does nothing.',
     setup(w) {
       base(w, [1, 3], 0, 20);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -568,9 +494,7 @@ export const EXAMPLES = [
       unit(w, 1, [4, 3], 'knight');
     },
     act(w) {
-      const bought = upgrade(w, [3, 3], 'resist', 'slash');
-      setTurn(w, 1);
-      return [bought, move(w, [4, 3], [3, 3])];
+      return [upgrade(w, [3, 3], 'resist', 'slash'), ...fight(w)];
     },
     check(w) {
       must(unitsAt(w, [3, 3])[0]?.side === 0, 'your 1/1 should still hold (3,3)');
@@ -582,7 +506,7 @@ export const EXAMPLES = [
     id: 'upgrade-capped',
     rule: 'Buying stats',
     title: 'A stat at its cap cannot be raised',
-    expect: 'Ranges stop at 3. Your 1/1 buys attack range 2, then 3; a fourth point is refused (Maxed).',
+    expect: 'Attack range stops at 4. Your 1/1 shoots 2 hexes, buys attack range 3, then 4; a third point is refused (Maxed).',
     setup(w) {
       base(w, [1, 3], 0, 100);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -592,7 +516,7 @@ export const EXAMPLES = [
       return [upgrade(w, [2, 3], 'attackRange'), upgrade(w, [2, 3], 'attackRange'), upgrade(w, [2, 3], 'attackRange')];
     },
     check(w) {
-      must(unitsAt(w, [2, 3])[0].attackRange === 3, 'attack range should be 3');
+      must(unitsAt(w, [2, 3])[0].attackRange === 4, 'attack range should be 4');
       must(coinsOf(w, [1, 3]) === 80, `two points of range cost 20, got ${100 - coinsOf(w, [1, 3])}`);
     },
   },
@@ -1028,168 +952,6 @@ export const EXAMPLES = [
 
   // ---------------------------------------------------------------- Conquest
   {
-    id: 'strength-beats-protection',
-    rule: 'Conquest and protection',
-    title: 'A unit conquers when its attack beats the protection',
-    expect: 'A unit takes a hex when its attack is greater than the hex\'s protection. The rival 2/2 on (3,3) gives protection 2. Your 3/3 attacks for 3, so it takes the tile and the 2/2 dies.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      own(w, [3, 3], 1);
-      unit(w, 1, [3, 3], 'pikeman');
-      unit(w, 0, [2, 3], 'knight');
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
-    check(w) {
-      must(ownerOf(w, [3, 3]) === 0, 'the knight should take the tile');
-      must(unitsAt(w, [3, 3]).every((u) => u.side === 0), 'the pikeman should be gone');
-    },
-  },
-  {
-    id: 'equal-protection-refused',
-    rule: 'Conquest and protection',
-    title: 'Equal attack does not conquer',
-    expect: 'A unit with attack 2 cannot take a hex with protection 2. The rival 2/2 on (3,3) gives protection 2, and your 2/2 attacks for 2, which is not greater, so it is refused as Protected.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      own(w, [3, 3], 1);
-      unit(w, 1, [3, 3], 'pikeman');
-      unit(w, 0, [2, 3], 'pikeman');
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
-    check(w) {
-      must(ownerOf(w, [3, 3]) === 1, 'the tile should stay with the rival');
-    },
-  },
-  {
-    id: 'base-protects',
-    rule: 'Conquest and protection',
-    title: 'A base protects the tiles beside it',
-    expect: 'The rival base on (4,3) is a 0/1 with defence range 1, so it gives its neighbour (3,3) protection 1. Your 1/1 attacks for 1, which is not greater, so it is refused.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      base(w, [4, 3], 1, 0);
-      own(w, [3, 3], 1);
-      unit(w, 0, [2, 3], 'villager');
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
-    check(w) {
-      must(ownerOf(w, [3, 3]) === 1, 'the tile should stay with the rival');
-    },
-  },
-  {
-    id: 'tower-protects',
-    rule: 'Conquest and protection',
-    title: 'A unit protects the hexes in its defence range',
-    expect: 'The rival 0/2 on (4,3) has defence range 1, so it protects (3,3) with 2. Your 1/1 attacks for 1, which is not greater, so it is refused.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      own(w, [3, 3], 1);
-      unit(w, 1, [4, 3], 'tower');
-      unit(w, 0, [2, 3], 'villager');
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
-    check(w) {
-      must(ownerOf(w, [3, 3]) === 1, 'the tile should stay with the rival');
-    },
-  },
-  {
-    id: 'hero-beats-hero',
-    rule: 'Conquest and protection',
-    title: 'Two 4/3s strike at once, and both die',
-    expect: 'The rival 4/3 on (3,3) gives protection 3. Your 4/3 attacks for 4, which is greater, so the rival dies; but every unit strikes at once, and the rival\'s 4 beats your defence 3 too. Both die, and (3,3) stays the rival\'s.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      own(w, [3, 3], 1);
-      unit(w, 1, [3, 3], 'hero');
-      unit(w, 0, [2, 3], 'hero');
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
-    check(w) {
-      must(ownerOf(w, [3, 3]) === 1, 'the tile stays the rival\'s');
-      must(unitsAt(w, [3, 3]).length === 0, 'both heroes should be gone');
-    },
-  },
-  {
-    id: 'knight-beats-archer',
-    rule: 'Conquest and protection',
-    title: 'A 3/3 takes a 2/1: the archer strikes back, but 2 does not beat defence 3',
-    expect: 'The rival 2/1 on (3,3) gives protection 1. Your 3/3 attacks for 3 and kills it; its 2 does not beat your defence 3, so your unit takes the tile.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      own(w, [3, 3], 1);
-      unit(w, 1, [3, 3], 'archer');
-      unit(w, 0, [2, 3], 'knight');
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
-    check(w) {
-      must(ownerOf(w, [3, 3]) === 0, 'the knight should take the tile');
-      must(unitsAt(w, [3, 3]).every((u) => u.side === 0), 'the archer should be gone');
-    },
-  },
-  {
-    id: 'conquest-kills-rebel',
-    rule: 'Conquest and protection',
-    title: 'Taking a tile kills the rebel on it',
-    expect: 'The tile (3,3) is neutral with a rebel (1/0) on it, so its protection is 0. Your 1/1 takes it and the rebel dies.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      unit(w, REBELS, [3, 3], 'rebel');
-      unit(w, 0, [2, 3], 'villager');
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
-    check(w) {
-      must(ownerOf(w, [3, 3]) === 0, 'the villager should take the tile');
-      must(unitsAt(w, [3, 3]).every((u) => u.side === 0), 'the rebel should be gone');
-    },
-  },
-  {
-    id: 'conquest-takes-rebel-base',
-    rule: 'Conquest and protection',
-    title: 'A rebel base defends its hex: a 1/1 cannot take it, a 2/2 can',
-    expect:
-      'The neutral tile (3,3) holds a rebel base with 4 minerals. It is a 0/1 with defence range 0, so it protects only its own hex, with 1. Your 1/1 (attack 1) is refused as Protected. Your 2/2 (attack 2) takes the tile and the rebel base is removed.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      own(w, [2, 4], 0);
-      rebelBase(w, [3, 3], 4);
-      unit(w, 0, [2, 3], 'villager');
-      unit(w, 0, [2, 4], 'pikeman');
-    },
-    act(w) {
-      return [
-        move(w, [2, 3], [3, 3]),
-        move(w, [2, 4], [3, 3]),
-      ];
-    },
-    check(w) {
-      must(unitsAt(w, [2, 3]).length === 1, 'the villager should be refused and stay');
-      must(ownerOf(w, [3, 3]) === 0, 'the pikeman should take the tile');
-      must(rebelBaseAt(w, [3, 3]) === null, 'the rebel base should be removed');
-    },
-  },
-  {
     id: 'water-and-mountain-block',
     rule: 'Map and setup',
     title: 'Water and mountains cannot be entered or taken',
@@ -1344,6 +1106,108 @@ export const EXAMPLES = [
   },
 
   // ---------------------------------------------------------------- Buying
+  // ---------------------------------------------------------------- Combat
+  {
+    id: 'walk-takes-hex',
+    rule: 'Combat',
+    title: 'A unit walks beyond its province and takes the free hex it stops on',
+    expect: 'Your 1/1 jumps to the edge of its province and walks one hex on, onto the neutral (3,3). No one stands there, so it is yours.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      own(w, [2, 3], 0);
+      unit(w, 0, [1, 2], 'villager');
+      own(w, [1, 2], 0);
+    },
+    act(w) {
+      return [move(w, [1, 2], [3, 3])];
+    },
+    check(w) {
+      must(ownerOf(w, [3, 3]) === 0, '(3,3) should be yours');
+      must(unitsAt(w, [3, 3])[0]?.side === 0, 'your unit should stand on (3,3)');
+    },
+  },
+  {
+    id: 'shoot-nearest',
+    rule: 'Combat',
+    title: 'Every unit shoots the nearest enemy in its range; a hit above the defence destroys it',
+    expect: 'Your 3/3 on (3,3) shoots 2 hexes: the rival 1/1 on (5,3) is in range, and 3 is more than its defence 1, so it is destroyed. It shoots back with 1, which does not beat 3.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [3, 3], 'knight');
+      base(w, [7, 3], 1, 10);
+      for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
+      unit(w, 1, [5, 3], 'villager');
+    },
+    act: fight,
+    check(w) {
+      must(unitsAt(w, [5, 3]).length === 0, 'the rival 1/1 should be destroyed');
+      must(unitsAt(w, [3, 3])[0]?.tier === 'knight', 'your 3/3 lives');
+    },
+  },
+  {
+    id: 'fire-gathers',
+    rule: 'Combat',
+    title: 'Shots add up: units prefer a target already shot at',
+    expect: 'The rival 2/2 on (4,3) is shot by your three 1/1s: 1 + 1 + 1 = 3, more than its defence 2, so it is destroyed. One 1/1 alone would not have done it. It shoots the nearest of them with 2 and destroys it.',
+    setup(w) {
+      base(w, [1, 2], 0, 30);
+      for (const p of [[2, 3], [3, 2], [3, 4], [2, 2], [2, 4]]) own(w, p, 0);
+      for (const p of [[3, 2], [2, 3], [3, 4]]) unit(w, 0, p, 'villager');
+      base(w, [7, 3], 1, 10);
+      for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 1);
+      unit(w, 1, [4, 3], 'pikeman');
+    },
+    act: fight,
+    check(w) {
+      must(unitsAt(w, [4, 3]).length === 0, 'the rival 2/2 should be destroyed');
+      must(units(w).filter((u) => u.side === 0 && u.tier === 'villager').length === 2, 'one of your 1/1s is destroyed');
+    },
+  },
+  {
+    id: 'shield-lends-defence',
+    rule: 'Combat',
+    title: 'A tower lends its defence to the units under its shield',
+    expect: 'The rival 1/1 on (5,3) stands beside its tower (defence 2). Your 2/2 shoots it for 2: not more than the tower\'s 2, so it lives.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [3, 3], 'pikeman');
+      base(w, [7, 3], 1, 10);
+      for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
+      unit(w, 1, [5, 3], 'villager');
+      unit(w, 1, [6, 3], 'tower');
+    },
+    act: fight,
+    check(w) {
+      must(unitsAt(w, [5, 3])[0]?.side === 1, 'the rival 1/1 lives under the tower\'s shield');
+    },
+  },
+  {
+    id: 'contested-hex',
+    rule: 'Combat',
+    title: 'Units that cannot beat each other share the hex, contested',
+    expect: 'Your 3/3 walks onto the neutral (4,3) and takes it; the rival 3/3 walks in after it and stops there. Each shoots the other for 3, no more than its defence 3: both live, and the hex is contested, earning nothing.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [3, 3], 'knight');
+      base(w, [7, 3], 1, 10);
+      for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
+      unit(w, 1, [5, 3], 'knight');
+    },
+    act(w) {
+      const log = [move(w, [3, 3], [4, 3])];
+      setTurn(w, 1);
+      log.push(move(w, [5, 3], [4, 3]));
+      return [...log, ...fight(w)];
+    },
+    check(w) {
+      must(unitsAt(w, [4, 3]).length === 2, 'both knights stand on (4,3)');
+      must(isContested(w, H([4, 3])), 'the hex is contested');
+    },
+  },
+
   {
     id: 'buy-villager',
     rule: 'Buying',
@@ -1417,28 +1281,10 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'buy-onto-guarded-neutral',
-    rule: 'Buying',
-    title: 'A bought unit placed outside must beat the hex\'s defence',
-    expect: 'A 1/1 is placed on the neutral hex (3,3), where a rebel base (defence 1) stands. 1 does not beat 1, so the buy is refused as Protected.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      rebelBase(w, [3, 3], 0);
-    },
-    act(w) {
-      return [buy(w, [1, 3], UnitType.VILLAGER, [3, 3])];
-    },
-    check(w) {
-      must(unitsAt(w, [3, 3])[0]?.tier === 'rebelBase', 'the rebel base should stay');
-      must(coinsOf(w, [1, 3]) === 10, 'the minerals should be untouched');
-    },
-  },
-  {
     id: 'buy-onto-rival',
     rule: 'Buying',
-    title: 'A bought unit can be placed on a rival hex in its reach, if it beats its defence',
-    expect: 'Faction 1 holds (3,3), defended only by its base at (5,3), two hexes away. A 2/2 bought onto (3,3) beats defence 0, so (3,3) becomes yours.',
+    title: 'A bought unit can be placed on a rival hex in its reach, and takes it',
+    expect: 'Faction 1 holds (3,3), one hex beyond your province, with no unit on it. A 2/2 bought onto (3,3) lands there and takes it.',
     setup(w) {
       base(w, [1, 3], 0, 20);
       own(w, [2, 3], 0);
@@ -1455,31 +1301,10 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'buy-onto-guarded-rival',
-    rule: 'Buying',
-    title: 'A bought unit placed on a rival hex must beat its defence',
-    expect: 'Faction 1 holds (3,3) with a 1/1 on it. A 1/1 bought onto (3,3) does not beat defence 1, so the buy is refused as Protected.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      base(w, [5, 3], 1, 0);
-      own(w, [3, 3], 1);
-      own(w, [4, 3], 1);
-      unit(w, 1, [3, 3], 'villager');
-    },
-    act(w) {
-      return [buy(w, [1, 3], UnitType.VILLAGER, [3, 3])];
-    },
-    check(w) {
-      must(unitsAt(w, [3, 3])[0]?.side === 1, 'the rival villager should stay');
-      must(coinsOf(w, [1, 3]) === 10, 'the minerals should be untouched');
-    },
-  },
-  {
     id: 'buy-outside-province',
     rule: 'Buying',
     title: 'A unit cannot be bought out of its reach of the province',
-    expect: 'The neutral hex (4,3) is two hexes from the province and a 1/1 reaches one, so the buy is refused as TooFar.',
+    expect: 'The neutral hex (4,3) is two hexes from the province and a 1/1 walks one, so the buy is refused as TooFar.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1594,24 +1419,22 @@ export function runExample(example) {
 }
 
 // ---------------------------------------------------------------- Every unit against every unit
-// The rule is one line: a unit takes a hex when its attack is greater than the hex's protection.
-// These maps run it for each pair of kinds, so the page can show which takes which.
+// Two units side by side shoot each other at once (combat.js). These maps run it for each pair of
+// kinds, so the page can show who survives.
 
-/** The kinds that take orders and attack: every unit that can move and has an attack, but the rebel. */
+/** The kinds that take orders and shoot: every unit that can move and has an attack, but the rebel and the zombies. */
 export const ATTACKERS = Object.values(UnitType).filter(
-  (t) => t !== UnitType.NONE && t !== UnitType.REBEL && TIERS[t].canMove.length > 0 && TIERS[t].attack > 0,
+  (t) => ![UnitType.NONE, UnitType.REBEL, UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE].includes(t) && TIERS[t].move.terrains.length > 0 && TIERS[t].attack > 0,
 );
-/** The kinds that can stand on a hex to defend it: every unit. */
+/** The kinds that can stand on a hex: every unit. */
 export const DEFENDERS = Object.values(UnitType).filter((t) => t !== UnitType.NONE);
-
-/** The zombies: they don't take orders, they step by the zombie rule (sim/zombies.js). */
-export const ZOMBIE_ATTACKERS = [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE];
 
 /** The defender of `combination` standing on (3,3): a rival's on a rival tile, or the rebels' on a neutral one. */
 function placeDefender(w, defender) {
   if (defender === UnitType.BASE) base(w, [3, 3], 1, 0);
   else if (defender === UnitType.REBEL_BASE) rebelBase(w, [3, 3], 0);
   else if (defender === UnitType.REBEL) unit(w, REBELS, [3, 3], defender);
+  else if (defender === UnitType.ZOMBIE || defender === UnitType.LADDER_ZOMBIE) unit(w, ZOMBIES, [3, 3], defender);
   else {
     own(w, [3, 3], 1);
     unit(w, 1, [3, 3], defender);
@@ -1619,12 +1442,11 @@ function placeDefender(w, defender) {
 }
 
 /**
- * Your `attacker` on (2,3), in your base's province, moves onto (3,3), where a `defender` stands:
- * a rival's on a rival tile, or the rebels' on a neutral one. Nothing else defends (3,3).
- * Returns the map before and after, the protection of (3,3), and whether the attacker took it.
+ * Your `attacker` on (2,3), beside your base, and a `defender` on (3,3) (a rival's, or the rebels'
+ * or zombies') shoot each other at once. Returns the map before and after, the log, the defence
+ * each has, and who was destroyed: `took` the defender, `lost` the attacker.
  */
 export function combination(attacker, defender) {
-  if (ZOMBIE_ATTACKERS.includes(attacker)) return zombieCombination(attacker, defender);
   const ex = {
     id: `combination-${attacker}-${defender}`,
     setup(w) {
@@ -1633,39 +1455,15 @@ export function combination(attacker, defender) {
       unit(w, 0, [2, 3], attacker);
       placeDefender(w, defender);
     },
-    act(w) {
-      return [move(w, [2, 3], [3, 3])];
-    },
+    act: fight,
   };
   const before = exampleWorld(ex);
-  const protection = protectionAt(before, H([3, 3]));
-  const { world, log } = runExample(ex);
-  const took = ownerOf(world, [3, 3]) === 0;
-  return { before, world, log, protection, took };
-}
-
-/**
- * A zombie (`attacker`) on the neutral (2,3) steps onto (3,3), where `defender` stands, if the zombie
- * rule lets it. `took` says whether (3,3) holds a zombie or a haunted base afterwards.
- */
-function zombieCombination(attacker, defender) {
-  const ex = {
-    id: `combination-${attacker}-${defender}`,
-    setup(w) {
-      unit(w, ZOMBIES, [2, 3], attacker);
-      placeDefender(w, defender);
-    },
-    act(w) {
-      const from = H([2, 3]);
-      const to = H([3, 3]);
-      if (!zombieCanEnter(w, from, to, attacker === UnitType.LADDER_ZOMBIE)) return [`${attacker} (2,3) -> (3,3): refused by the zombie rule`];
-      zombieEnter(w, unitIdAt(w, [2, 3]), from, to);
-      return [`${attacker} (2,3) -> (3,3): ok`];
-    },
+  const defenceOf = (p) => {
+    const u = unitsAt(before, p)[0];
+    return shieldOf(before, u, u.hex);
   };
-  const before = exampleWorld(ex);
-  const protection = protectionAt(before, H([3, 3]));
   const { world, log } = runExample(ex);
-  const took = unitsAt(world, [3, 3]).some((u) => u.side === ZOMBIES);
-  return { before, world, log, protection, took, zombie: true };
+  const took = !unitsAt(world, [3, 3]).some((u) => u.tier === defender);
+  const lost = !unitsAt(world, [2, 3]).some((u) => u.tier === attacker);
+  return { before, world, log, protection: defenceOf([3, 3]), attackerDefence: defenceOf([2, 3]), took, lost };
 }

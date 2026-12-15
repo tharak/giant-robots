@@ -156,7 +156,7 @@ test('only the tower, the base and the rebel base fence; a rebel does not', () =
   assert.equal(TIERS.rebel.fenced, false);
   for (const [t, row] of Object.entries(TIERS)) assert.equal(row.fenced, ['tower', 'base', 'rebelBase'].includes(t), t);
   assert.deepEqual([TIERS.rebelBase.attack, TIERS.rebelBase.defense, TIERS.rebelBase.defenseRange], [0, 1, 0], 'the rebel base is a 0/1 at range 0');
-  assert.deepEqual(TIERS.rebelBase.canMove, []);
+  assert.deepEqual(TIERS.rebelBase.move.terrains, []);
 });
 
 test('merging stops at the hero', () => {

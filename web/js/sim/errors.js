@@ -2,7 +2,7 @@
 export class CommandError extends Error {
   /**
    * @param {string} code  one of: NoSuchUnit, NotYours, Acted, NoMove, Water, NotInProvince,
-   *   OtherProvince, TooFar, Protected, Blocked, NoBase, NoProvince, NotOwned, CantMove, Terrain, Cannot, Occupied, Resists, NotPlanning, Ready, NotResolving
+   *   OtherProvince, TooFar, Protected, Blocked, NoBase, NoProvince, NotOwned, CantMove, Terrain, Cannot, Occupied, Resists, NotPlanning, Ready, NotResolving, OrderSkipped
    * @param {object} [extra] e.g. { need, have } for Cannot
    */
   constructor(code, extra = {}) {

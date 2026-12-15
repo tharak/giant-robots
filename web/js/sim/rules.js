@@ -13,7 +13,7 @@ import { markFence, clearFence } from './fence.js';
 import * as relations from './relations.js';
 
 /** The components every unit has; snapshot reads them. */
-const UNIT_PARTS = ['HexPos', 'Side', 'Unit', 'Acted', 'Attack', 'Defense', 'Upkeep'];
+const UNIT_PARTS = ['HexPos', 'Side', 'Unit', 'Move', 'Acted', 'Attack', 'Defense', 'Upkeep'];
 
 /** Every unit on the map, in entity order. */
 export function snapshot(world) {
@@ -47,7 +47,8 @@ function unitView(world, id) {
     unitName: world.get(id, 'Unit').unitName,
     mergeInto: world.get(id, 'Unit').mergeInto,
     fenced: world.get(id, 'Unit').fenced,
-    canMove: world.get(id, 'Unit').canMove,
+    canMove: world.get(id, 'Move').terrains,
+    moveAmount: world.get(id, 'Move').amount,
     rebelsAs: world.get(id, 'Unit').rebelsAs,
     resistances: world.get(id, 'Unit').resistances,
   };
@@ -128,36 +129,49 @@ function ensureActive(world, unit) {
 }
 
 /**
- * Throws unless `unit` may conquer `to`: the tile must be a terrain the unit can move onto, next to the unit's
- * province, and not protected by anything the unit can't beat. There are no exceptions.
+ * Where a unit with the stats of `u` (side, hex, tier, canMove, moveAmount) can go this round, as a
+ * Map from hex key to { hex, path }. Inside its own province it jumps (a hyperjump: `path` is
+ * empty); beyond it, it walks up to `moveAmount` hexes over terrains it can enter (a heavy unit never
+ * into a nebula), starting from the province's edge: `path` is the province tile it leaves from and
+ * every hex it walks through, the last the hex it goes to. Any hex can be entered, whoever stands on
+ * it or holds it: a unit that runs into another stops there (walk). A unit standing outside its
+ * province walks from its own hex.
  */
-export function canConquer(world, unit, to) {
-  const u = info(world, unit);
-  conquestCheck(world, u, territory.provinceOf(world, u.hex), to);
+export function moveReach(world, u) {
+  const reach = new Map();
+  if (u.canMove.length === 0) return reach;
+  const province = territory.provinceOf(world, u.hex);
+  const home = province && territory.ownerAt(world, u.hex) === u.side && treasury.isAlive(world, province) ? [...province.tiles].sort(compareHex) : [u.hex];
+  const enterable = (h) => territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
+  for (const t of home) if (enterable(t) || sameHex(t, u.hex)) reach.set(key(t), { hex: t, path: [] });
+  let frontier = home.map((t) => ({ hex: t, path: [t] }));
+  for (let step = 0; step < u.moveAmount; step++) {
+    const next = [];
+    for (const { hex, path } of frontier) {
+      for (const n of neighbors(hex)) {
+        if (reach.has(key(n)) || !enterable(n)) continue;
+        const walked = { hex: n, path: [...path, n] };
+        reach.set(key(n), walked);
+        next.push(walked);
+      }
+    }
+    frontier = next;
+  }
+  reach.delete(key(u.hex));
+  return reach;
+}
+
+/** The units of other sides than `side` on `h` (nature too): what a unit walking in runs into. */
+function othersOn(world, h, side) {
+  return snapshot(world).filter((o) => sameHex(o.hex, h) && o.side !== side);
 }
 
 /**
- * Throws unless a unit with the stats of `u` (side, attack, attackRange, attackType, canMove),
- * acting from `province`, may conquer `to`. A move and a buy placed outside the province both ask it.
- */
-function conquestCheck(world, u, province, to) {
-  if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
-  if (isHeavy(u.tier) && territory.featureAt(world, to) === 'nebula') throw new CommandError('Terrain');
-  if (!treasury.isAlive(world, province)) throw new CommandError('NotInProvince');
-  // Your own tiles can be taken back only when they are cut off: in a province with none of your units.
-  if (territory.ownerAt(world, to) === u.side && !treasury.isCutOff(world, to)) throw new CommandError('NoMove');
-  if (province.tiles.some((t) => sameHex(t, to))) throw new CommandError('NoMove');
-  if (!province.tiles.some((t) => distance(t, to) <= u.attackRange)) throw new CommandError('TooFar');
-  // Your own cut-off tiles have no protection against you.
-  if (territory.ownerAt(world, to) === u.side) return;
-  // A unit that resists the attack's type keeps its hex, whatever the attack.
-  if (snapshot(world).some((o) => sameHex(o.hex, to) && o.resistances.includes(u.attackType))) throw new CommandError('Resists');
-  if (u.attack <= protectionAt(world, to)) throw new CommandError('Protected');
-}
-
-/**
- * Throws unless `unit` may move onto `to` now, and changes nothing. Returns what the move would be:
- * `{kind: 'move'}`, `{kind: 'merge', other, tier}`, `{kind: 'eradicate', other}` or `{kind: 'conquer'}`.
+ * Throws unless `unit` may move onto `to` now, and changes nothing. Returns what the move would be,
+ * with the unit `u`: `{kind: 'move'}` a jump to a free hex of its province (free: it may act again),
+ * `{kind: 'merge', other, tier}` onto its own unit of the same tier, or `{kind: 'advance', path}`
+ * anywhere else in its reach (moveReach), which spends its action. Nothing guards a hex: the
+ * fighting is done in the attack phase (sim/combat.js).
  * `moveUnit` and the player's reach both ask this, so the rules live in one place.
  */
 export function checkMove(world, unit, to) {
@@ -168,52 +182,52 @@ export function checkMove(world, unit, to) {
   if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
   const nebula = territory.featureAt(world, to) === 'nebula';
   if (isHeavy(u.tier) && nebula) throw new CommandError('Terrain');
-  const province = territory.provinceOf(world, u.hex);
-  if (!treasury.isAlive(world, province)) throw new CommandError('NotInProvince');
-  // A tile outside the unit's province is conquered, even one of its own side's that was cut off.
-  if (!province.tiles.some((t) => sameHex(t, to))) {
-    if (territory.ownerAt(world, to) === u.side && !treasury.isCutOff(world, to)) throw new CommandError('OtherProvince');
-    canConquer(world, unit, to);
-    return { u, kind: 'conquer' };
-  }
+  const reach = moveReach(world, u).get(key(to));
+  if (!reach) throw new CommandError('TooFar');
   const there = snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit);
-  if (there.length === 0) return { u, kind: 'move' };
-  // Another faction's unit on a hex of the province (it came in and neither beat the other): the
-  // unit joins the fight there (clash).
   const own = there.find((o) => o.side === u.side);
-  const enemy = there.find((o) => o.side !== u.side && o.side < FACTIONS);
-  if (enemy && !own) return { u, kind: 'contest' };
-  if (enemy) throw new CommandError('Blocked');
-  const other = there[0];
-  // Two of your units of the same tier merge into their mergeInto, unless it is NONE.
-  if (other.side === u.side && other.tier === u.tier && u.mergeInto !== UnitType.NONE && other.mergeInto === u.mergeInto) {
-    if (isHeavy(u.mergeInto) && nebula) throw new CommandError('Terrain');
-    return { u, kind: 'merge', other, tier: u.mergeInto };
+  if (own) {
+    // Two of your units of the same tier merge into their mergeInto, unless it is NONE.
+    if (own.tier === u.tier && u.mergeInto !== UnitType.NONE && own.mergeInto === u.mergeInto) {
+      if (isHeavy(u.mergeInto) && nebula) throw new CommandError('Terrain');
+      return { u, kind: 'merge', other: own, tier: u.mergeInto };
+    }
+    throw new CommandError('Blocked');
   }
-  // A pest (a rebel or a zombie) inside the province is killed by a unit whose attack beats its defence.
-  if (other.side >= FACTIONS) {
-    if (u.attack <= other.defense) throw new CommandError('Protected');
-    return { u, kind: 'eradicate', other };
-  }
-  throw new CommandError('Blocked');
+  if (reach.path.length === 0 && there.length === 0) return { u, kind: 'move' };
+  return { u, kind: 'advance', path: reach.path.length ? reach.path : [u.hex, to] };
 }
 
 /**
- * Moves, merges or conquers with `unit`. A move inside its own province is free, and marks it
- * `moved`; a merge, a kill or a conquest spends its action. Returns the events.
+ * Walks `unit` along `path` (moveReach): it jumps to the path's first hex, the edge of its province,
+ * and steps on, stopping on the first hex where another side's unit stands. It has acted. Returns the
+ * hex it stopped on.
+ */
+export function walk(world, unit, path) {
+  const side = world.get(unit, 'Side').side;
+  let at = path[path.length - 1];
+  for (let i = 1; i < path.length; i++) {
+    if (othersOn(world, path[i], side).length > 0) {
+      at = path[i];
+      break;
+    }
+  }
+  setPosition(world, unit, at);
+  return at;
+}
+
+/**
+ * Moves `unit` to `to`: a jump inside its province (free, marked `moved`), a merge, or a walk
+ * beyond it, which spends its action. Returns the events.
  */
 export function moveUnit(world, unit, to) {
   const plan = checkMove(world, unit, to);
   const u = plan.u;
   if (plan.kind === 'move') {
-    // A move inside the unit's own province is free: the unit can still act after it.
+    // A jump inside the unit's own province is free: the unit can still act after it.
     placeUnit(world, unit, to);
     world.get(unit, 'Acted').moved = true;
-    return [{ type: 'Moved', unit, to }];
-  }
-  if (plan.kind === 'contest') {
-    setPosition(world, unit, to);
-    return [{ type: 'Moved', unit, to }, ...clash(world, to)];
+    return [{ type: 'Jumped', unit, from: u.hex, to }];
   }
   if (plan.kind === 'merge') {
     // The merged unit keeps the coins of both, and the stats either of them bought.
@@ -226,41 +240,13 @@ export function moveUnit(world, unit, to) {
     keepUpgrades(world, plan.other.entity, bought);
     return [{ type: 'Merged', hex: to, tier: plan.tier }];
   }
-  if (plan.kind === 'eradicate') {
-    // Killing a pest costs no regard: rebels and zombies hold none. Its coins are looted, or what
-    // nature holds is taken (a chest's coins); a bunny flees if it can.
-    const events = [];
-    const away = fleeHex(world, plan.other);
-    if (away) {
-      placeUnit(world, plan.other.entity, away);
-      events.push({ type: 'Fled', from: to, hex: away });
-    } else {
-      world.get(unit, 'Coins').coins += treasury.coinsOf(world, plan.other.entity);
-      removeUnit(world, plan.other.entity);
-      events.push({ type: plan.other.side === NATURE ? 'Claimed' : 'Defeated', hex: to, coins: plan.other.coins });
-      if (isZombie(plan.other)) events.push(...zombieFell(world, to, territory.ownerAt(world, to)));
-    }
-    setPosition(world, unit, to);
-    return events;
-  }
-  return takeHex(world, unit, to);
-}
-
-/**
- * `unit` conquers `to`: another faction's units there fight it (clash); the rest are destroyed or flee, their coins looted by the
- * conquering unit, and the hex becomes its side's. A move and a buy placed outside the province
- * both end here.
- */
-function takeHex(world, unit, to) {
-  const u = info(world, unit);
-  const fromOwner = territory.ownerAt(world, to);
-  const attacker = u.side;
-  // Another faction's units there: they fight (clash), and the hex goes to the side left standing.
-  if (snapshot(world).some((o) => sameHex(o.hex, to) && o.side < FACTIONS && o.side !== attacker)) {
-    setPosition(world, unit, to);
-    return clash(world, to);
-  }
-  return claimHex(world, unit, to, fromOwner);
+  // Out of the province, or onto another side's unit: it walks, and stops on the first unit it
+  // meets. Played on its own (a plan, a rule example), a hex it ends on alone is taken at once;
+  // in a round, hexes are settled after the attack phase (sim/combat.js).
+  const at = walk(world, unit, plan.path);
+  const events = [{ type: 'Moved', unit, from: u.hex, to: at, path: plan.path }];
+  if (othersOn(world, at, u.side).every((o) => o.side === NATURE)) events.push(...settle(world, at));
+  return events;
 }
 
 /**
@@ -303,42 +289,8 @@ function claimHex(world, unit, to, fromOwner = territory.ownerAt(world, to)) {
 }
 
 /**
- * The fight on `h` between the units of different factions standing there. Every unit attacks at
- * once: a unit dies when another side's unit there has an attack above its defence (shieldOf), unless
- * it resists that attack's type. The dead are removed together, their coins going to a unit that
- * killed them. When one faction alone is left, it takes the hex (claimHex). When two or more are
- * left, the hex is contested: it keeps its owner and earns nothing (isContested), and their shields
- * both cover it, until one leaves or a later fight settles it. Returns the events.
- */
-export function clash(world, h) {
-  const here = snapshot(world).filter((u) => sameHex(u.hex, h) && u.side < FACTIONS);
-  if (new Set(here.map((u) => u.side)).size < 2) return [];
-  const events = [];
-  const deaths = [];
-  for (const x of here) {
-    const defence = shieldOf(world, x, h);
-    const killer = here.find((y) => y.side !== x.side && y.attack > defence && !x.resistances.includes(y.attackType));
-    if (killer) deaths.push({ x, killer });
-  }
-  for (const { x, killer } of deaths) {
-    relations.penalise(world, x.side, killer.side, unitCost(world, x.entity).price);
-    if (world.has(killer.entity, 'Coins') && !deaths.some((d) => d.x.entity === killer.entity)) world.get(killer.entity, 'Coins').coins += x.coins;
-    events.push({ type: world.has(x.entity, 'Base') ? 'BaseDestroyed' : 'Defeated', hex: h, coins: x.coins, side: x.side });
-    removeUnit(world, x.entity);
-  }
-  const left = snapshot(world).filter((u) => sameHex(u.hex, h) && u.side < FACTIONS);
-  const sides = [...new Set(left.map((u) => u.side))];
-  if (sides.length === 1 && territory.ownerAt(world, h) !== sides[0] && territory.isLand(world, h)) {
-    events.push(...claimHex(world, left[0].entity, h));
-  } else if (sides.length > 1) {
-    events.push({ type: 'Contested', hex: h, sides });
-  }
-  return events;
-}
-
-/**
- * A unit's defence on `h` in a fight: its own, or the strongest of its side's shields that reach
- * `h` (a mothership's and a tower's stop at a nebula), whichever is more.
+ * A unit's defence on `h` in the damage phase: its own, or the strongest of its side's shields that
+ * reach `h` (a mothership's and a tower's stop at a nebula), whichever is more.
  */
 export function shieldOf(world, x, h) {
   const nebula = territory.featureAt(world, h) === 'nebula';
@@ -350,25 +302,28 @@ export function shieldOf(world, x, h) {
   return best;
 }
 
-/** Whether units of two or more factions stand on `h`: a contested hex, which earns nothing. */
+/** The sides that fight for a hex: the factions, the rebels and the zombies (not nature). */
+const fights = (side) => side < NATURE;
+
+/** Whether units of two or more sides (factions, rebels, zombies) stand on `h`: a contested hex, which earns nothing. */
 export function isContested(world, h) {
   const sides = new Set();
   for (const id of world.query('HexPos', 'Unit', 'Side')) {
     const side = world.get(id, 'Side').side;
-    if (side < FACTIONS && sameHex(world.get(id, 'HexPos').hex, h)) sides.add(side);
+    if (fights(side) && sameHex(world.get(id, 'HexPos').hex, h)) sides.add(side);
   }
   return sides.size > 1;
 }
 
 /**
- * Settles `h` after units have arrived: where factions meet they fight (clash); a faction alone on
+ * Settles `h` after the fighting: where two sides still stand it stays contested; a faction alone on
  * land it does not hold takes it (claimHex). Returns the events.
  */
 export function settle(world, h) {
-  const here = snapshot(world).filter((u) => sameHex(u.hex, h) && u.side < FACTIONS);
-  const sides = new Set(here.map((u) => u.side));
-  if (sides.size > 1) return clash(world, h);
-  if (sides.size === 1 && territory.isLand(world, h) && territory.ownerAt(world, h) !== here[0].side) return claimHex(world, here[0].entity, h);
+  const here = snapshot(world).filter((u) => sameHex(u.hex, h) && fights(u.side));
+  const sides = [...new Set(here.map((u) => u.side))];
+  if (sides.length > 1) return [{ type: 'Contested', hex: h, sides }];
+  if (sides.length === 1 && sides[0] < FACTIONS && territory.isLand(world, h) && territory.ownerAt(world, h) !== sides[0]) return claimHex(world, here[0].entity, h);
   return [];
 }
 
@@ -509,7 +464,7 @@ export const MANA_TO_SUMMON = 6;
  * A zombie fell on `h`, a hex `owner` held: on an undead faction's ground, the nearest of its
  * lairs short of MANA_TO_SUMMON gathers one mana. Returns the events.
  */
-function zombieFell(world, h, owner) {
+export function zombieFell(world, h, owner) {
   if (owner === null || !isUndead(world, owner)) return [];
   const lairs = world
     .query('HexPos', 'Mana', 'Side')
@@ -521,7 +476,7 @@ function zombieFell(world, h, owner) {
   return [{ type: 'ManaGathered', hex: world.get(lairs[0], 'HexPos').hex, mana: mana.count }];
 }
 
-const isZombie = (u) => u.tier === UnitType.ZOMBIE || u.tier === UnitType.LADDER_ZOMBIE;
+export const isZombie = (u) => u.tier === UnitType.ZOMBIE || u.tier === UnitType.LADDER_ZOMBIE;
 
 /**
  * The start of `faction`'s turn for the necromancers. First every dread knight is checked against
@@ -594,17 +549,19 @@ export function checkBuy(world, side, from, tier, at) {
   if (have < priceOf(tier)) throw new CommandError('Cannot', { need: priceOf(tier), have });
   const inProvince = province.tiles.some((t) => sameHex(t, at));
   if (!inProvince) {
-    // A unit that can move may be placed on any hex within its reach of the province, neutral or a
-    // rival's: it conquers the hex as a move would, and has used its action.
+    // A unit that can move may be placed on any hex it could walk to from the province (moveReach),
+    // whoever holds it or stands on it: it arrives there as a walking unit would, having acted.
     const stats = TIERS[tier];
-    if (stats.canMove.length === 0 || stats.attack === 0) throw new CommandError('Occupied');
-    conquestCheck(world, { ...stats, side, tier }, province, at);
+    if (stats.move.terrains.length === 0 || stats.attack === 0) throw new CommandError('Occupied');
+    const reach = moveReach(world, { side, tier, hex: province.tiles[0], canMove: stats.move.terrains, moveAmount: stats.move.amount });
+    if (!reach.has(key(at))) throw new CommandError('TooFar');
+    if (snapshot(world).some((u) => sameHex(u.hex, at) && u.side === side)) throw new CommandError('Occupied');
     return { province, mergeInto: null, conquer: true };
   }
   if (!territory.isLand(world, at)) throw new CommandError('Occupied');
   // Nothing is built on a nebula, a gold mine or a derelict, and no heavy unit goes into a nebula.
   const feature = territory.featureAt(world, at);
-  if (feature !== null && TIERS[tier].canMove.length === 0) throw new CommandError('Terrain');
+  if (feature !== null && TIERS[tier].move.terrains.length === 0) throw new CommandError('Terrain');
   if (feature === 'nebula' && isHeavy(tier)) throw new CommandError('Terrain');
   const occupant = snapshot(world).find((u) => sameHex(u.hex, at));
   if (!occupant) return { province, mergeInto: null };
@@ -631,10 +588,11 @@ export function buy(world, from, tier, at, side = world.resource('Turn').side, a
     return [{ type: 'Bought', hex: at, tier }];
   }
   if (plan.conquer) {
-    // The unit lands among the hex's occupants, if any, and takes the hex as a conquering move
-    // does; like a unit that conquered, it has used its action.
-    const id = addUnit(world, side, at, tier, true);
-    return [{ type: 'Bought', hex: at, tier }, ...takeHex(world, id, at)];
+    // The unit lands among the hex's occupants, if any, having acted; alone there, it takes the hex
+    // at once, as a walking unit would (moveUnit).
+    addUnit(world, side, at, tier, true);
+    const alone = othersOn(world, at, side).every((o) => o.side === NATURE);
+    return [{ type: 'Bought', hex: at, tier }, ...(alone ? settle(world, at) : [])];
   }
   if (!plan.mergeInto) {
     const id = spawnUnit(world, side, at, tier, false);

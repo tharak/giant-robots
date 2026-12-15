@@ -3,7 +3,7 @@
 // which changes nothing, so the answers can never disagree with what the rules allow.
 
 import { compareHex, sameHex, key, within } from '../core/hex.js';
-import { snapshot, unitSnapshot, checkMove, checkBuy } from '../sim/rules.js';
+import { snapshot, unitSnapshot, moveReach, checkMove, checkBuy } from '../sim/rules.js';
 import { TIERS, ALL_TIERS } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
@@ -62,7 +62,7 @@ export function canPlace(world, h, tier, side = playing(world)) {
  * within the unit's reach of them that it can take, neutral or a rival's.
  */
 export function placementSpots(world, tier, side = playing(world)) {
-  const reach = Math.max(1, TIERS[tier].attackRange);
+  const reach = Math.max(1, TIERS[tier].move.amount);
   const candidates = new Map();
   for (const p of yourProvinces(world, side)) {
     for (const t of p.tiles) for (const h of within(t, reach)) candidates.set(key(h), h);
@@ -71,17 +71,13 @@ export function placementSpots(world, tier, side = playing(world)) {
 }
 
 /**
- * Hexes the unit may move, merge or conquer onto this turn. The candidates are its province and
- * every hex within its attack range of the province; the rules decide which of them it may take.
+ * Hexes the unit may go to this round: anywhere in its province (a jump) and the hexes it can walk
+ * to beyond it (rules.js moveReach), less the ones the rules refuse (its own unit it can't merge with).
  */
 export function reachTargets(world, unit) {
-  const u = snapshot(world).find((x) => x.entity === unit);
+  const u = unitSnapshot(world, unit);
   if (!u) return [];
-  const province = territory.provinceOf(world, u.hex);
-  if (!province) return [];
-  const candidates = new Map();
-  for (const t of province.tiles) for (const h of within(t, Math.max(1, u.attackRange))) candidates.set(key(h), h);
-  return [...candidates.values()].sort(compareHex).filter((h) => allowed(() => checkMove(world, unit, h)));
+  return [...moveReach(world, u).values()].map((r) => r.hex).sort(compareHex).filter((h) => allowed(() => checkMove(world, unit, h)));
 }
 
 /** Every hex some ready unit of `side` can go to this turn, each once, in hex order. */

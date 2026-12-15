@@ -8,6 +8,7 @@ import { reachTargets } from '../js/game/targets.js';
 import { applyCommand, basesPerFaction } from '../js/sim/world.js';
 import { nextCommand } from '../js/sim/ai.js';
 import { snapshot } from '../js/sim/rules.js';
+import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import { sameHex } from '../js/core/hex.js';
 import * as territory from '../js/sim/territory.js';
 
@@ -26,7 +27,13 @@ const move = (world, lesson, from, to) =>
 const buy = (world, lesson, base, tier, at) =>
   applyCommand(world, { type: 'Buy', from: lessonHex(lesson, ...base), tier, at: lessonHex(lesson, ...at) });
 
-/** Ends your turn and lets the AI play every other side until it is your turn again. */
+/** The attack and damage phases: every unit shoots, then the shots land (sim/combat.js). */
+function fight(world) {
+  attackPhase(world);
+  damagePhase(world);
+}
+
+/** Ends your turn, lets the AI play every other side until it is your turn again, then everyone fights. */
 function endRound(world) {
   applyCommand(world, { type: 'EndTurn' });
   while (world.resource('Turn').side !== 0) {
@@ -38,6 +45,7 @@ function endRound(world) {
     }
     applyCommand(world, { type: 'EndTurn' });
   }
+  fight(world);
 }
 
 const SOLUTIONS = {
@@ -55,9 +63,15 @@ const SOLUTIONS = {
   merge: (w, l) => move(w, l, [3, 2], [5, 3]),
   attack: (w, l) => move(w, l, [4, 3], [5, 3]),
   tower: (w, l) => buy(w, l, [2, 3], 'tower', [4, 3]),
-  rebels: (w, l) => move(w, l, [3, 4], [6, 2]),
+  rebels: (w, l) => {
+    move(w, l, [3, 4], [6, 2]);
+    fight(w);
+  },
   'cut-off': (w, l) => move(w, l, [3, 3], [3, 2]),
-  zombies: (w, l) => move(w, l, [5, 3], [6, 3]),
+  zombies: (w, l) => {
+    move(w, l, [5, 3], [6, 3]);
+    fight(w);
+  },
   win: (w, l) => {
     // The AI plays your side too: the lesson must be winnable by plain play.
     for (let round = 0; round < 30 && !l.done(w); round++) {

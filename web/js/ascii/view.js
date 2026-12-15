@@ -239,6 +239,19 @@ export function emojiHexes(s, faction = null) {
     const attack = heldAttack(world, preview);
     put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading, attack), side: heldSide(world, preview, side), attack, held: true });
   }
+  // A unit that just jumped inside its province (a hyperjump) flashes in, and its old hex flashes out.
+  for (const e of s.lastEvents ?? []) {
+    if (e.type !== 'Jumped') continue;
+    if (cells.has(`${e.to.q},${e.to.r}`) && visible(e.to)) put(e.to, { jumped: true });
+    if (cells.has(`${e.from.q},${e.from.r}`) && visible(e.from)) put(e.from, { jumpedFrom: true });
+  }
+  // Between the attack and the damage phase, every unit shot at is marked with how many shots it took.
+  for (const a of world.resource('Attacks') ?? []) {
+    const at = world.get(a.target, 'HexPos')?.hex;
+    if (!at || !visible(at)) continue;
+    const cell = cells.get(`${at.q},${at.r}`);
+    if (cell) cell.shot = (cell.shot ?? 0) + 1;
+  }
   // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
   for (const { hex, count } of defenceMap(world, visible)) {
     const cell = cells.get(`${hex.q},${hex.r}`);

@@ -196,7 +196,11 @@ export function header(s) {
   let whose;
   if (s.outcome !== 'ongoing') whose = outcomeText(game, s.outcome);
   else if (s.replay) whose = 'Replaying the last round';
-  else if (turn.phase === 'resolve') whose = `The orders play out: step ${turn.step}`;
+  else if (turn.phase === 'move') whose = `Move phase: step ${turn.step}`;
+  else if (turn.phase === 'attack') whose = 'Attack phase: every unit takes aim';
+  else if (turn.phase === 'damage') whose = 'Damage phase: the shots land';
+  else if (turn.phase === 'income') whose = 'Income phase';
+  else if (turn.phase === 'upkeep') whose = 'Upkeep phase';
   else if (s.handover !== null && s.handover !== undefined) whose = `${name(s.handover)} to plan`;
   else if ((turn.ready ?? []).includes(s.me)) whose = 'Waiting for the others';
   else whose = seats.length > 1 ? `${name(s.me)}: give your orders` : 'Give your orders';
@@ -375,10 +379,18 @@ function eventLine(e, name = defaultName) {
       return `-- round ${e.round}: the orders play out --`;
     case 'Step':
       return `step ${e.step + 1}`;
+    case 'Phase':
+      return `-- ${e.phase} phase --`;
+    case 'Jumped':
+      return `A unit jumps to ${e.to.q},${e.to.r}`;
+    case 'Attacked':
+      return `A unit shoots at ${e.hex.q},${e.hex.r}`;
+    case 'Damaged':
+      return `${e.hex.q},${e.hex.r} takes ${e.damage} against defence ${e.defence}${e.damage > e.defence ? ': destroyed' : ''}`;
     case 'OrderSkipped':
       return `${name(e.side)}: an order can no longer be carried out`;
     case 'Contested':
-      return `Contested at ${e.hex.q},${e.hex.r}: neither side beats the other, both hold on`;
+      return `Contested at ${e.hex.q},${e.hex.r}: two sides hold on there`;
     case 'RoundEnded':
       return `-- round ${e.round} ends --`;
     case 'TurnEnded':
