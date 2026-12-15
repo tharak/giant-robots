@@ -41,9 +41,16 @@
 .fog-hex {
   position: absolute;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: rgba(8, 6, 22, 0.62);
-  backdrop-filter: grayscale(0.7);
+  /* A pale mist with fine diagonal hatching, so a hex out of sight never reads as dark ground:
+     the ground under it turns grey, dim and soft. */
+  background:
+    repeating-linear-gradient(135deg, rgb(200 210 235 / .16) 0 2px, transparent 2px 7px),
+    radial-gradient(circle at 50% 45%, rgb(150 160 190 / .30), rgb(90 100 130 / .42));
+  backdrop-filter: grayscale(1) brightness(.55) blur(1.5px);
+  background-size: 14px 14px, 100% 100%;
+  animation: fog-drift 9s linear infinite;
 }
+@keyframes fog-drift { from { background-position: 0 0, 0 0; } to { background-position: 14px 14px, 0 0; } }
 /* The held unit floating under the pointer (render.js floaterElement): it bobs, its shadow on the board. */
 .floater { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 5; }
 .floater * { pointer-events: none !important; }
