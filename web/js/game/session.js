@@ -128,6 +128,15 @@ export function takeOver(s) {
 }
 
 /**
+ * The factions whose view the screen shows: while planning the player's own; while orders play
+ * out, every player at this screen still in the game.
+ */
+export function watchers(s) {
+  const watching = planning(s.game) && s.replay === null ? [s.me] : s.local.filter((f) => inGame(s.game, f));
+  return watching.length ? watching : [s.me];
+}
+
+/**
  * The hexes the screen shows what stands on, as keys, or null for all of them: a session that is
  * only a view (the sample map, the rule examples) or a finished game shows all. While planning it is
  * the player's own sight; while orders play out, that of every player at this screen; while the
@@ -137,8 +146,7 @@ export function takeOver(s) {
 export function sight(s) {
   if (!s.game || s.outcome !== 'ongoing') return null;
   if (s.handover !== null) return new Set();
-  const watching = planning(s.game) && s.replay === null ? [s.me] : s.local.filter((f) => inGame(s.game, f));
-  const sides = watching.length ? watching : [s.me];
+  const sides = watchers(s);
   const seen = sightOf(s.replay ? s.world : s.game, sides);
   for (const id of s.world.query('HexPos', 'Unit', 'Side')) {
     if (sides.includes(s.world.get(id, 'Side').side)) seen.add(key(s.world.get(id, 'HexPos').hex));

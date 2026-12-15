@@ -44,6 +44,7 @@ import {
   takeOver,
   seatName,
   sight,
+  watchers,
   AI_STEP_MS,
 } from './game/session.js';
 import { renderUpgrade } from './game/upgrade.js';
@@ -302,7 +303,7 @@ function render() {
   renderLesson();
   // The log tells only of what happened in sight.
   const seen = sight(s);
-  el('log').textContent = log(s.world, seen === null ? () => true : (h) => seen.has(`${h.q},${h.r}`));
+  el('log').textContent = log(s.world, seen === null ? () => true : (h) => seen.has(`${h.q},${h.r}`), seen === null ? null : watchers(s));
   renderHandover();
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
 }

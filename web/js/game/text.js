@@ -405,11 +405,19 @@ function eventLine(e, name = defaultName) {
 /** The hex an event happened on, if it names one. */
 const eventHex = (e) => e.hex ?? e.to ?? null;
 
-/** The most recent events, newest last: those `shows` accepts the hex of (the ones in sight), and those on no hex. */
-export function log(world, shows = () => true) {
+/** The faction an event is the private business of: whose income it is, or whose order failed. */
+const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' ? e.side : null);
+
+/**
+ * The most recent events, newest last: those `shows` accepts the hex of (the ones in sight), and
+ * those on no hex. With `ours` (the factions watching), a rival's income and failed orders are
+ * left out: they are its own business, and would tell what the fog hides.
+ */
+export function log(world, shows = () => true, ours = null) {
   // Who gave an order and who is ready is bookkeeping, not news: the log leaves it out.
   const quiet = new Set(['Ordered', 'Ready']);
-  const events = world.resource('EventLog').filter((e) => !quiet.has(e.type) && (!eventHex(e) || shows(eventHex(e))));
+  const mine = (e) => ours === null || privateTo(e) === null || ours.includes(privateTo(e));
+  const events = world.resource('EventLog').filter((e) => !quiet.has(e.type) && mine(e) && (!eventHex(e) || shows(eventHex(e))));
   const seats = humans(world);
   const name = seats.length > 1 ? (side) => (seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `side ${side}`) : defaultName;
   const lines = events.slice(-8).map((e) => eventLine(e, name));

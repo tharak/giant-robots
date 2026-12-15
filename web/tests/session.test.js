@@ -296,3 +296,16 @@ test('the upgrade panel offers stats for a clicked unit, and a button buys one',
 
 const world_has_base = (s, u) => s.world.has(u.entity, 'Base');
 const unitOn = (s, h) => snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);
+
+test("the log keeps a rival's income and failed orders to itself", async () => {
+  const { log } = await import('../js/game/text.js');
+  const s = newSession(1);
+  const events = s.game.resource('EventLog');
+  events.push({ type: 'Income', faction: 0, coins: 7 }, { type: 'Income', faction: 1, coins: 9 });
+  events.push({ type: 'OrderSkipped', side: 1, order: {} }, { type: 'OrderSkipped', side: 0, order: {} });
+  const text = log(s.game, () => true, [0]);
+  assert.match(text, /collects 7/);
+  assert.doesNotMatch(text, /collects 9/);
+  assert.equal(text.split('\n').filter((l) => /no longer be carried out/.test(l)).length, 1, 'only your own failed order');
+  assert.match(log(s.game), /collects 9/, 'with no one watching (a finished game), everything shows');
+});
