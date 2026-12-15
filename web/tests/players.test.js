@@ -61,7 +61,8 @@ test('the second player picks up their own units, not the first player\'s', () =
   endTurn(s);
   takeOver(s);
   const theirs = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0);
-  const firsts = snapshot(s.world).find((u) => u.side === s.local[0]);
+  // The first player's units, from the game itself: in the fog, they are not even on this player's plan.
+  const firsts = snapshot(s.game).find((u) => u.side === s.local[0]);
   click(s, firsts.hex);
   assert.equal(held(s), null);
   click(s, theirs.hex);

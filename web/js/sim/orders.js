@@ -21,7 +21,7 @@
 
 import { FACTIONS } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, spawnersAct, snapshot, removeUnit } from './rules.js';
+import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, walkAsFar, spawnersAct, snapshot, removeUnit } from './rules.js';
 import { incomePhase, upkeepPhase, rebelsAct } from './economy.js';
 import { attackPhase, damagePhase } from './combat.js';
 import { refreshSight, sightOf } from './vision.js';
@@ -90,6 +90,12 @@ export function projection(world, side) {
  */
 function planOrder(view, order) {
   const before = view.nextId;
+  // A walk keeps its path: if the rules refuse it when it plays out (it meets what the fog hid),
+  // the unit goes along it as far as it can and stops (walkAsFar).
+  if (order.type === 'Move') {
+    const plan = checkMove(view, unitFor(view, order), order.to);
+    if (plan.kind === 'advance') order = { ...order, path: plan.path };
+  }
   carryOut(view, order);
   if (order.type !== 'Buy') return order;
   const made = view.query('Unit').find((id) => id >= before);
@@ -101,7 +107,8 @@ export function giveOrder(world, side, order) {
   if (!planning(world)) throw new CommandError('NotPlanning');
   if (isReady(world, side)) throw new CommandError('Ready');
   if (!ORDER_TYPES.includes(order?.type)) throw new CommandError('NoSuchCommand');
-  const mine = planOrder(projection(world, side), { ...order, side });
+  // Checked against what the faction knows: its plan, less the units the fog hides from it.
+  const mine = planOrder(fogged(projection(world, side), side), { ...order, side });
   world.resource('Orders')[side].push(mine);
   return [{ type: 'Ordered', side, order: mine }];
 }
@@ -198,10 +205,17 @@ function moveStep(world) {
   turn.step += 1;
   const events = [{ type: 'Step', step: k }];
   // Every order is checked against the map as the step begins, then they all happen.
+  // A walk the rules now refuse goes as far as it can along its path and stops; any other refused
+  // order is skipped.
   const valid = orders.filter((order) => {
-    const ok = allowed(world, order);
-    if (!ok) events.push({ type: 'OrderSkipped', side: order.side, order });
-    return ok;
+    if (allowed(world, order)) return true;
+    const from = order.type === 'Move' && world.has(order.unit, 'HexPos') ? world.get(order.unit, 'HexPos').hex : null;
+    const at = order.type === 'Move' ? walkAsFar(world, order.unit, order.side, order.path) : null;
+    if (at) {
+      world.resource('Initiative')?.push(order.unit);
+      events.push({ type: 'Stopped', unit: order.unit, from, to: at, side: order.side });
+    } else events.push({ type: 'OrderSkipped', side: order.side, order });
+    return false;
   });
   const plans = valid.map((order) => ({ order, plan: order.type === 'Move' ? checkMove(world, order.unit, order.to) : null }));
   for (const { order, plan } of plans) {

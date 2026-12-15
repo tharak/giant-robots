@@ -52,7 +52,10 @@ A round has six phases, in order:
 4. **Move.** When every faction still in the game has ended its turn, the orders play out
    together, one step at a time: step 1 carries out every faction's first order at once, step 2
    every faction's second, and so on. Each order is checked again as its step begins, against
-   the map as it then stands: one that can no longer be carried out is skipped. The order the
+   the map as it then stands. A walk the rules now refuse (it meets what the fog hid, or the
+   way is blocked) is not skipped: the unit goes along its planned path as far as it can and
+   stops, on the first unit of another side it meets or before a hex it can no longer enter.
+   Any other order that can no longer be carried out is skipped. The order the
    units move in (or are bought in) is their **initiative**. A unit that walks onto another
    side's unit stops there; no hex changes hands during the move phase.
 5. **Attack.** Every faction's unit with an attack shoots once: first the units that did not
@@ -86,7 +89,9 @@ with no units left (no base either) is out: the round no longer waits for it.
 - Elsewhere the map is under a haze: its hexes, their terrain and their owners still show, but
   not the units on them, their shields or the minerals lying there, and the log tells only of
   what happens in sight.
-- The AI plans on the same view: the units of other sides it cannot see are not on its map.
+- Every faction plans on that view, the AI and the players alike: the units of other sides it
+  cannot see are not on its plan, so the hexes offered and the orders allowed never depend on
+  what the fog hides.
 - With several people at one screen, the map is hidden between their plans: a card names the
   player to plan next, and the map shows when they take it. While the orders play out, the
   screen shows what any of them can see.

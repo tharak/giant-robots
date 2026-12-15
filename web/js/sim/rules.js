@@ -218,6 +218,32 @@ export function walk(world, unit, path) {
 }
 
 /**
+ * A walk the rules now refuse, made as far as it goes: `unit` follows `path` (the walk it was
+ * ordered on, as moveReach gave it then) from its first hex, and stops on the first hex where
+ * another side's unit stands, or before the first it can no longer enter. Only a unit of `side`
+ * that has not acted, and that can still reach the path's first hex, sets out. Returns the hex it
+ * stopped on, or null when it could not set out or got nowhere; it has acted if it moved.
+ */
+export function walkAsFar(world, unit, side, path) {
+  const u = unitSnapshot(world, unit);
+  if (!u || u.side !== side || u.acted || u.canMove.length === 0 || !path?.length) return null;
+  const start = path[0];
+  if (!sameHex(start, u.hex) && moveReach(world, u).get(key(start))?.path.length !== 0) return null;
+  const enterable = (h) => territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
+  let at = start;
+  if (othersOn(world, start, side).length === 0) {
+    for (const h of path.slice(1)) {
+      if (!enterable(h) || snapshot(world).some((o) => sameHex(o.hex, h) && o.side === side && o.entity !== unit)) break;
+      at = h;
+      if (othersOn(world, h, side).length > 0) break;
+    }
+  }
+  if (sameHex(at, u.hex)) return null;
+  setPosition(world, unit, at);
+  return at;
+}
+
+/**
  * Moves `unit` to `to`: a jump inside its province (free, marked `moved`), a merge, or a walk
  * beyond it, which spends its action. Returns the events.
  */

@@ -17,7 +17,7 @@
 // one sees through another's fog of war (sight).
 
 import { applyCommand, outcome, inGame } from '../sim/world.js';
-import { projection, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
+import { projection, fogged, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
 import { sightOf } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
 import { defendersOf, checkMove, checkBuy } from '../sim/rules.js';
@@ -91,11 +91,13 @@ export function isLocal(s, side) {
 
 /**
  * Points the screen at what it shows: while a player here plans, their plan (the game with their
- * orders so far played out, sim/orders.js projection); else the game itself.
+ * orders so far played out, sim/orders.js projection, less what the fog hides); else the game itself.
  */
 function refreshView(s) {
   const plan = planning(s.game) && isLocal(s, s.me) && s.outcome === 'ongoing' && s.replay === null;
-  s.world = plan ? projection(s.game, s.me) : s.game;
+  // The plan as the player knows it: the units the fog hides are not on it, so what the screen
+  // offers (the rings, the hover) is worked out from what they can see.
+  s.world = plan ? fogged(projection(s.game, s.me), s.me) : s.game;
   s.dirty = true;
 }
 

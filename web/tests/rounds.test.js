@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot, isContested } from '../js/sim/rules.js';
-import { projection, planning, ordersOf } from '../js/sim/orders.js';
+import { projection, planning, ordersOf, fogged } from '../js/sim/orders.js';
 import { visibleHexes, lineOfSight, visionRange, refreshSight, sightOf } from '../js/sim/vision.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import * as territory from '../js/sim/territory.js';
@@ -55,7 +55,8 @@ test('an order waits: the game does not change until every faction is ready', ()
 test('a faction cannot order another faction\'s unit', () => {
   const w = facing();
   const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
-  assert.throws(() => applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: theirs, to: H(4, 3) } }), { code: 'NotYours' });
+  // Out of sight it is not even on the faction's plan (NoSuchUnit); in sight it is not its own (NotYours).
+  assert.throws(() => applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: theirs, to: H(4, 3) } }), (e) => ['NotYours', 'NoSuchUnit'].includes(e.code));
 });
 
 test('two equal units that reach the same hex together share it, contested, and it earns no one anything', () => {
@@ -203,4 +204,31 @@ test('units that did not move shoot first, then the ones that moved, as they mov
   w.setResource('Initiative', [walker]);
   const shots = attackPhase(w).map((e) => e.unit).filter((id) => id === walker || id === still);
   assert.deepEqual(shots, [still, walker]);
+});
+
+test('a walk the rules refuse when it plays out goes as far as it can and stops', () => {
+  const w = facing();
+  const walker = spawnUnit(w, 0, H(1, 2), 'villager', false);
+  own(w, 1, 2, 0);
+  w.get(walker, 'Move').amount = 2;
+  const to = H(5, 3);
+  // Planned: jump to (3,3), the edge of the province, then walk (4,3), (5,3).
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: walker, to } });
+  // Before the walk plays out, a tower of yours appears on (5,3): the move is now Blocked.
+  spawnUnit(w, 0, to, 'tower', false);
+  applyCommand(w, { type: 'Ready', side: 0 });
+  applyCommand(w, { type: 'Ready', side: 1 });
+  const events = applyCommand(w, { type: 'Step' });
+  assert.ok(events.some((e) => e.type === 'Stopped'), 'the order is not skipped');
+  assert.deepEqual(unitsAt(w, 4, 3).map((u) => u.entity), [walker], 'it stops on the last hex it could enter');
+  assert.equal(w.get(walker, 'Acted').acted, true);
+});
+
+test('a plan is checked against what the faction can see: units in the fog are not on it', () => {
+  const w = facing();
+  refreshSight(w);
+  const hidden = spawnUnit(w, 1, H(7, 1), 'villager', false);
+  assert.ok(!sightOf(w, [0]).has(key(H(7, 1))));
+  assert.ok(!snapshot(fogged(projection(w, 0), 0)).some((u) => u.entity === hidden));
+  assert.ok(snapshot(projection(w, 0)).some((u) => u.entity === hidden), 'the unfogged plan has it');
 });

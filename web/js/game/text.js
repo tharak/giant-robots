@@ -381,6 +381,8 @@ function eventLine(e, name = defaultName) {
       return `step ${e.step + 1}`;
     case 'Phase':
       return `-- ${e.phase} phase --`;
+    case 'Stopped':
+      return `A unit is stopped at ${e.to.q},${e.to.r}: its way was blocked`;
     case 'Jumped':
       return `A unit jumps to ${e.to.q},${e.to.r}`;
     case 'Attacked':
