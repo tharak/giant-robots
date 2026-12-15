@@ -3,14 +3,18 @@
 // which changes nothing, so the answers can never disagree with what the rules allow.
 
 import { compareHex, sameHex, key, within } from '../core/hex.js';
-import { snapshot, checkMove, checkBuy } from '../sim/rules.js';
+import { snapshot, unitSnapshot, checkMove, checkBuy } from '../sim/rules.js';
 import { TIERS, ALL_TIERS } from '../sim/tier.js';
 import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
 
 /** The unit standing on `h`, if any. */
 export function unitOn(world, h) {
-  return snapshot(world).find((u) => sameHex(u.hex, h)) ?? null;
+  for (const id of world.query('HexPos', 'Unit')) {
+    const u = sameHex(world.get(id, 'HexPos').hex, h) ? unitSnapshot(world, id) : null;
+    if (u) return u;
+  }
+  return null;
 }
 
 /** The most coins any one of your provinces holds: the most a single unit can cost. */

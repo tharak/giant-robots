@@ -3,7 +3,7 @@
 // functions here. Nothing in this file touches the page.
 
 import { applyCommand, outcome } from '../sim/world.js';
-import { snapshot, defendersOf, checkMove, checkBuy } from '../sim/rules.js';
+import { defendersOf, checkMove, checkBuy } from '../sim/rules.js';
 import { startWorld } from '../sim/scenario.js';
 import { nextCommand } from '../sim/ai.js';
 import { CommandError } from '../sim/errors.js';
@@ -13,6 +13,7 @@ import { describe, explain, unitText } from './text.js';
 import { placementSpots, placementFrom, unitOn, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 import * as territory from '../sim/territory.js';
+import { freeLandHexes } from '../sim/sample.js';
 
 /** Milliseconds between rival actions, so the player can follow them. */
 export const AI_STEP_MS = 350;
@@ -92,19 +93,24 @@ export function playerTurn(s) {
  * pointer over the hexes it can go to (`targets`), and a click on one of them puts it there.
  */
 export function held(s) {
-  // A sandbox (the sample map) lets any unit be held at any time.
-  if (!s.freeTargets && !playerTurn(s)) return null;
+  // A sandbox world (the sample map) lets any unit be held at any time.
+  if (!isSandbox(s.world) && !playerTurn(s)) return null;
   if (s.placing !== null) return { unit: null, tier: s.placing, from: null };
-  if (s.selected === null) return null;
-  const u = snapshot(s.world).find((x) => x.entity === s.selected);
-  return u ? { unit: u.entity, tier: u.tier, from: u.hex } : null;
+  const id = s.selected;
+  if (id === null || !s.world.has(id, 'Unit') || !s.world.has(id, 'HexPos')) return null;
+  return { unit: id, tier: s.world.get(id, 'Unit').tier, from: s.world.get(id, 'HexPos').hex };
+}
+
+/** Whether `world` is a sandbox, where any unit goes to any free land hex (sim/sample.js). */
+function isSandbox(world) {
+  return world.resource('Sandbox') === true;
 }
 
 /** The hexes the held unit can go to: where a moved unit can go, or where a bought one can be placed. */
 export function heldTargets(s) {
   const h = held(s);
   if (!h) return [];
-  if (h.unit !== null && s.freeTargets) return s.freeTargets(s.world, h.unit);
+  if (h.unit !== null && isSandbox(s.world)) return freeLandHexes(s.world);
   return h.unit === null ? placementSpots(s.world, h.tier) : reachTargets(s.world, h.unit);
 }
 

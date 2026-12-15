@@ -6,7 +6,7 @@
 // screen (app.js) lets you move any unit anywhere and change its stats (moveSampleUnit,
 // bumpSampleStat).
 
-import { within, distance, sameHex } from '../core/hex.js';
+import { within, distance, sameHex, key } from '../core/hex.js';
 import { openWorld } from './world.js';
 import { spawnUnit, spawnBase, spawnRebelBase, placeUnit } from './rules.js';
 import { markFence } from './fence.js';
@@ -59,6 +59,8 @@ export function sampleWorld() {
     terrain: distance(hex, centre) > MAP_RADIUS ? TERRAIN.ABOVE_LAND : TERRAIN.LAND,
   }));
   const world = openWorld(tiles, 2);
+  // A sandbox: any unit can be picked up at any time and put on any free land hex (session.js held).
+  world.setResource('Sandbox', true);
   for (const t of tiles) {
     if (t.terrain === TERRAIN.LAND) territory.setOwner(world, t.hex, ownerAt(t.hex));
   }
@@ -76,12 +78,19 @@ export function unitAt(world, h) {
   return world.query('HexPos', 'Unit').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
 }
 
-/** Where the sample's unit `id` can go: any free land hex (moveSampleUnit). */
-export function sampleTargets(world, id) {
+/** Whether `h` is a land hex with no unit on it: where a sandbox unit may be put. */
+export function isFreeLand(world, h) {
+  const tile = territory.tileEntity(world, h);
+  return tile !== undefined && world.get(tile, 'TileTerrain').terrain === TERRAIN.LAND && unitAt(world, h) === undefined;
+}
+
+/** Every free land hex (isFreeLand): where a unit of a sandbox world can go (moveSampleUnit). */
+export function freeLandHexes(world) {
+  const taken = new Set(world.query('HexPos', 'Unit').map((id) => key(world.get(id, 'HexPos').hex)));
   const out = [];
   for (const t of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(t, 'HexPos').hex;
-    if (world.get(t, 'TileTerrain').terrain === TERRAIN.LAND && unitAt(world, h) === undefined) out.push(h);
+    if (world.get(t, 'TileTerrain').terrain === TERRAIN.LAND && !taken.has(key(h))) out.push(h);
   }
   return out;
 }
@@ -91,8 +100,7 @@ export function sampleTargets(world, id) {
  * the hex for its side, so its province grows with it. Returns whether it moved.
  */
 export function moveSampleUnit(world, id, h) {
-  const tile = territory.tileEntity(world, h);
-  if (tile === undefined || world.get(tile, 'TileTerrain').terrain !== TERRAIN.LAND || unitAt(world, h) !== undefined) return false;
+  if (!isFreeLand(world, h)) return false;
   const side = world.get(id, 'Side').side;
   if (side < FACTIONS) territory.setOwner(world, h, side);
   placeUnit(world, id, h);
@@ -102,7 +110,8 @@ export function moveSampleUnit(world, id, h) {
 /**
  * Raises the unit `id`'s `stat` ('attack', 'defense' or 'defenseRange') by one, back to its
  * lowest after the most a unit may have, so the sample shows each step of its guns and shields.
- * Returns the new value.
+ * Returns the new value. It changes the components directly, not through applyCommand: the
+ * sample is a sandbox with no turns, history or replay, so its edits are not commands.
  */
 export function bumpSampleStat(world, id, stat) {
   const component = stat === 'attack' ? world.get(id, 'Attack') : world.get(id, 'Defense');

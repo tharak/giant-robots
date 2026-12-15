@@ -12,34 +12,45 @@ import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
 import * as relations from './relations.js';
 
+/** The components every unit has; snapshot reads them. */
+const UNIT_PARTS = ['HexPos', 'Side', 'Unit', 'Acted', 'Attack', 'Defense', 'Upkeep'];
+
 /** Every unit on the map, in entity order. */
 export function snapshot(world) {
-  return world.query('HexPos', 'Side', 'Unit', 'Acted', 'Attack', 'Defense', 'Upkeep').map((id) => {
-    const attack = world.get(id, 'Attack');
-    const defense = world.get(id, 'Defense');
-    return {
-      entity: id,
-      hex: world.get(id, 'HexPos').hex,
-      side: world.get(id, 'Side').side,
-      tier: world.get(id, 'Unit').tier,
-      acted: world.get(id, 'Acted').acted,
-      moved: world.get(id, 'Acted').moved ?? false,
-      attack: attack.value,
-      attackRange: attack.range,
-      attackType: attack.type,
-      defense: defense.value,
-      defenseRange: defense.range,
-      armor: defense.armor,
-      upkeep: world.get(id, 'Upkeep').coins,
-      coins: treasury.coinsOf(world, id),
-      unitName: world.get(id, 'Unit').unitName,
-      mergeInto: world.get(id, 'Unit').mergeInto,
-      fenced: world.get(id, 'Unit').fenced,
-      canMove: world.get(id, 'Unit').canMove,
-      rebelsAs: world.get(id, 'Unit').rebelsAs,
-      resistances: world.get(id, 'Unit').resistances,
-    };
-  });
+  return world.query(...UNIT_PARTS).map((id) => unitView(world, id));
+}
+
+/** The unit `id` as snapshot gives it, or null when `id` is not a unit. */
+export function unitSnapshot(world, id) {
+  return UNIT_PARTS.every((name) => world.has(id, name)) ? unitView(world, id) : null;
+}
+
+/** The unit `id` read into one plain object. */
+function unitView(world, id) {
+  const attack = world.get(id, 'Attack');
+  const defense = world.get(id, 'Defense');
+  return {
+    entity: id,
+    hex: world.get(id, 'HexPos').hex,
+    side: world.get(id, 'Side').side,
+    tier: world.get(id, 'Unit').tier,
+    acted: world.get(id, 'Acted').acted,
+    moved: world.get(id, 'Acted').moved ?? false,
+    attack: attack.value,
+    attackRange: attack.range,
+    attackType: attack.type,
+    defense: defense.value,
+    defenseRange: defense.range,
+    armor: defense.armor,
+    upkeep: world.get(id, 'Upkeep').coins,
+    coins: treasury.coinsOf(world, id),
+    unitName: world.get(id, 'Unit').unitName,
+    mergeInto: world.get(id, 'Unit').mergeInto,
+    fenced: world.get(id, 'Unit').fenced,
+    canMove: world.get(id, 'Unit').canMove,
+    rebelsAs: world.get(id, 'Unit').rebelsAs,
+    resistances: world.get(id, 'Unit').resistances,
+  };
 }
 
 /**

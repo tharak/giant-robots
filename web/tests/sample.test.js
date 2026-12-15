@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sampleWorld, unitAt, moveSampleUnit, bumpSampleStat, SAMPLE_FACTION } from '../js/sim/sample.js';
+import { sampleWorld, unitAt, moveSampleUnit, bumpSampleStat, freeLandHexes, isFreeLand, SAMPLE_FACTION } from '../js/sim/sample.js';
 import { ALL_TIERS, UnitType } from '../js/sim/tier.js';
 import { ownerAt } from '../js/sim/territory.js';
 
@@ -46,4 +46,16 @@ test('any unit of the sample is held as in a battle: it floats and its free hexe
   const rings = selectionMarks(s).rings;
   assert.ok(rings.length > 0);
   for (const h of rings) assert.equal(unitAt(s.world, h), undefined);
+});
+
+test('the sample is a sandbox, and its rings are the hexes a unit can be moved to', async () => {
+  const { within } = await import('../js/core/hex.js');
+  const world = sampleWorld();
+  assert.equal(world.resource('Sandbox'), true);
+  const free = new Set(freeLandHexes(world).map((h) => `${h.q},${h.r}`));
+  for (const h of within({ q: 0, r: 0 }, 9)) assert.equal(isFreeLand(world, h), free.has(`${h.q},${h.r}`), `${h.q},${h.r}`);
+  const unit = unitAt(world, { q: 1, r: 0 });
+  const [to] = freeLandHexes(world);
+  assert.ok(moveSampleUnit(world, unit, to));
+  assert.ok(!freeLandHexes(world).some((h) => h.q === to.q && h.r === to.r));
 });
