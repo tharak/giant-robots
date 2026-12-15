@@ -122,11 +122,10 @@ politics, swamps and the campaign are not in this version yet.
   up from the board, one belt for each point of defence, the back walls under the pieces and the
   front ones over them. Every unit of a faction has a shield round the hexes it defends,
   whole: its side's own hexes within its defence range; rebels have none. One code draws them
-  all (`ascii/shields.js`, traced by marching squares): a side's shielded hexes that touch are
-  belts with rounded corners, one for each point of defence: the first just inside their rim,
-  each next one a ring further in, so a hex shows as many rings as the strongest shield covering
-  it; each hex has its own rings, so the edges between shielded hexes show (`JOIN_HEXES` in
-  `render.js` joins them into one belt instead). Every hex map (the battle,
+  all (`ascii/shields.js`, traced by marching squares): each unit's shield is belts with rounded
+  corners round all the hexes it covers, one for each point of defence: the first just inside
+  their rim, each next one a ring further in. Each unit has its own rings, so where shields
+  overlap both show. Every hex map (the battle,
   the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
   code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
   the small maps have + − ⟲ buttons in their corner. The shields that stop a move or a

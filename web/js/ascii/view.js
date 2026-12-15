@@ -123,7 +123,7 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: belts of small hexagons round the hexes a unit defends, its side\'s own within its defence range, in its side\'s colour: one belt for each point of its defence, the first at the hexes\' rim, each next one a ring further in. Each hex has its own rings, so the edges between hexes show, as many as the strongest shield covering it. It blinks when it stops a move. Rebels have none' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: belts of small hexagons round the hexes a unit defends, its side\'s own within its defence range, in its side\'s colour: one belt for each point of its defence, the first at the hexes\' rim, each next one a ring further in. A unit\'s rings go round all the hexes it covers; each unit has its own, so overlapping shields show both. It blinks when it stops a move. Rebels have none' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
   { emoji: '✦4', label: "After a necromancers' mothership's minerals: its mana; at 6 it summons a dread knight (✦✦: its knight is out)" },

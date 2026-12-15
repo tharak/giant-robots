@@ -357,8 +357,8 @@ function insetEdge(W, Ht) {
  * the pieces, and `front`, the near walls, drawn over them. Every unit with a shield covers the
  * hexes it defends, whole, with belts of small hexagons like a honeycomb in its side's colour: one
  * belt for each point of its defence, the first just inside the hexes' rim, each next one a ring
- * further in. Each hex has its own rings (JOIN_HEXES), so the edges between shielded hexes show,
- * as many as the strongest shield covering it (shields.js). A belt holds a whole number of hexagons,
+ * further in. A unit's rings go round all the hexes it covers together; each unit has its own,
+ * so where two units' shields overlap, both sets of rings show (shields.js). A belt holds a whole number of hexagons,
  * so it closes without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
@@ -388,34 +388,33 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   // Every unit's shield, but the held unit's, covers the hexes it defends: its side's within its
   // defence range (a unit that fences, none in a nebula).
   const units = [];
-  const shieldOf = new Map(); // side -> the shield over each hex its units cover, by key
-  const blinkOf = new Map(); // hex key -> when a blinking unit's shield over it began to blink
   const key = (c) => `${c.row},${half(c)}`;
+  // Each unit's rings: one round the hexes it covers for each point of its defence, the first just
+  // inside their rim, each next one a step further in. Its own hexes share its rings; another
+  // unit's rings are its own, over or across them. Two units covering the same hexes as strongly
+  // draw them once.
+  const shielded = [];
+  const drawn = new Map(); // the hexes and level of a ring drawn -> its index in `shielded`
   for (const c of cells) {
     if (c.held || !(c.shield > 0) || c.side === undefined || !c.h) continue;
     units.push({ mid: midOf(c), side: c.side, rows: c.shield, colour: css(beltColour(c.side)), blink: c.blink });
-    if (!shieldOf.has(c.side)) shieldOf.set(c.side, new Map());
-    const over = shieldOf.get(c.side);
+    const keys = [];
     for (const o of cells) {
       if (o.owner !== c.side || !o.h || hexDistance(c.h, o.h) > (c.range ?? 0)) continue;
       if (c.fenced && o.feature === 'nebula' && o !== c) continue;
-      over.set(key(o), Math.max(over.get(key(o)) ?? 0, c.shield));
-      if (c.blink) blinkOf.set(key(o), c.blink);
+      keys.push(key(o));
     }
-  }
-  // Each level of each side's shields: a ring round each hex it shields with at least that much
-  // (or, with JOIN_HEXES, round each group of them), the first just inside the rim, each next one
-  // a step further in.
-  const shielded = [];
-  for (const [side, over] of shieldOf) {
-    for (let level = 1; level <= Math.max(...over.values()); level++) {
-      const keys = [...over].filter(([, v]) => v >= level).map(([k]) => k);
-      const groups = JOIN_HEXES ? [keys] : keys.map((k) => [k]);
-      for (const group of groups) {
-        const outline = hexOutline(new Set(group));
-        const blink = JOIN_HEXES ? undefined : (blinkOf.get(group[0]) ?? null);
-        shielded.push({ side, level, ...outline, inset: outline.inset + (level - 1) * W * RING_STEP, blink });
+    if (keys.length === 0) continue;
+    const outline = hexOutline(new Set(keys));
+    const id = `${c.side}|${keys.sort().join(';')}`;
+    for (let level = 1; level <= c.shield; level++) {
+      const seen = drawn.get(`${id}|${level}`);
+      if (seen !== undefined) {
+        shielded[seen].blink ||= c.blink ?? null;
+        continue;
       }
+      drawn.set(`${id}|${level}`, shielded.length);
+      shielded.push({ side: c.side, level, ...outline, inset: outline.inset + (level - 1) * W * RING_STEP, blink: c.blink ?? null });
     }
   }
   const loops = cachedOutlines(units, W, shielded);
@@ -553,12 +552,6 @@ function drawWalls(loops, W, tilt) {
   };
   return { back: layer(false), front: layer(true) };
 }
-
-/**
- * Whether a shield's hexes share their belts (one ring round each group of them) or each hex has
- * its own, so the edges between them show: two walls back to back.
- */
-const JOIN_HEXES = false;
 
 /** How far in each ring of a shield stands from the one outside it, as a share of the hex width. */
 const RING_STEP = 0.08;
