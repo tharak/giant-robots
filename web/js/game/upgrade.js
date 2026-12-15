@@ -21,7 +21,7 @@ export function upgradeTarget(s) {
 /** Whether `stat` (or `resist`) may be bought for `id` now, and if not, why: a refusal code. */
 function refusal(s, id, stat, resist) {
   try {
-    checkUpgrade(s.world, 0, id, stat, resist);
+    checkUpgrade(s.world, s.me ?? 0, id, stat, resist);
     return null;
   } catch (e) {
     if (!(e instanceof CommandError)) throw e;

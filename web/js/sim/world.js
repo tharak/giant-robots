@@ -11,6 +11,7 @@ import { beginFaction, rebelsAct } from './economy.js';
 import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
 import { newRelations } from './relations.js';
+import { isHuman } from './players.js';
 
 /**
  * A world holding the map's tiles and the resources every system needs. Callers place
@@ -71,14 +72,17 @@ export function beginTurn(world) {
 function endTurn(world) {
   const turn = world.resource('Turn');
   const events = [{ type: 'TurnEnded', side: turn.side, round: turn.round }];
-  // The next faction still in the game: a faction with no base and no units has no turn. The
-  // player always gets theirs (with nothing left, they have lost).
-  let next = (turn.side + 1) % FACTIONS;
-  while (next !== 0 && !inGame(world, next)) next = (next + 1) % FACTIONS;
-  const round = next === 0 ? turn.round + 1 : turn.round;
-  world.setResource('Turn', { side: next, round });
-  if (next === 0) {
-    // Rebels, then zombies, then the spawners, act once per round, before the player's economy runs.
+  // The next faction still in the game: a faction with no base and no units has no turn.
+  let next = turn.side;
+  for (let i = 0; i < FACTIONS; i++) {
+    next = (next + 1) % FACTIONS;
+    if (inGame(world, next)) break;
+  }
+  // Coming back round to an earlier faction (or the same one) starts a new round.
+  const wrapped = next <= turn.side;
+  world.setResource('Turn', { side: next, round: wrapped ? turn.round + 1 : turn.round });
+  if (wrapped) {
+    // Rebels, then zombies, then the spawners, act once per round, before the first faction's economy runs.
     events.push(...rebelsAct(world));
     events.push(...zombiesAct(world));
     events.push(...spawnersAct(world));
@@ -112,16 +116,24 @@ export function inGame(world, faction) {
 }
 
 /**
- * The player wins when no rival faction has a unit left, and loses when they have none. Past the
- * round limit it is a draw.
+ * The game's result, for the people playing it (sim/players.js): 'lost' when none of them has a
+ * unit left, 'won' when one faction alone has units (then it is a person's), 'draw' past the round
+ * limit, else 'ongoing'. With one person this is their win or loss; with more, winner() says who.
  */
 export function outcome(world) {
   const units = unitsPerFaction(world);
   const round = world.resource('Turn').round;
-  if (units[0] === 0) return 'lost';
-  if (units.every((n, f) => f === 0 || n === 0)) return 'won';
+  const alive = units.flatMap((n, f) => (n > 0 ? [f] : []));
+  if (!alive.some((f) => isHuman(world, f))) return 'lost';
+  if (alive.length === 1) return 'won';
   if (round > MAX_ROUNDS) return 'draw';
   return 'ongoing';
+}
+
+/** The faction that won (the only one with units left), or null while none has. */
+export function winner(world) {
+  const alive = unitsPerFaction(world).flatMap((n, f) => (n > 0 ? [f] : []));
+  return alive.length === 1 ? alive[0] : null;
 }
 
 /** Plays a game to the end with the AI on every faction. */

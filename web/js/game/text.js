@@ -9,7 +9,8 @@ import { unitNameOf, attackOf, defenseOf } from '../sim/tier.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
-import { basesPerFaction, inGame } from '../sim/world.js';
+import { basesPerFaction, inGame, winner } from '../sim/world.js';
+import { humans } from '../sim/players.js';
 import { weakestTaker } from './targets.js';
 import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
 
@@ -97,8 +98,11 @@ const FEATURE_TEXT = {
   derelict: (coins, captured) => `Derelict mothership${coins ? ` holding ${coins} minerals` : ''}: ${captured ? 'captured; restored as its owner\'s mothership at the start of their turn, if nothing stands on it' : 'conquer it to restore it as your mothership'}`,
 };
 
-/** Everything about the hex `h`: its terrain, owner, base, rebel base, the units on it and its protection. */
-export function hexDetails(world, h) {
+/**
+ * Everything about the hex `h`: its terrain, owner, base, rebel base, the units on it and its
+ * protection, as seen by the side `me` (what is its is "yours").
+ */
+export function hexDetails(world, h, me = 0) {
   const tile = territory.tileEntity(world, h);
   const lines = [`Hex ${h.q},${h.r}`];
   if (tile === undefined) return [...lines, 'Off the map'].join('\n');
@@ -109,7 +113,7 @@ export function hexDetails(world, h) {
   const loose = territory.lootAt(world, h);
   if (loose) lines.push(`${loose} minerals lie here: the first unit to stand here picks them up`);
   const owner = territory.ownerAt(world, h);
-  lines.push(`Owner: ${owner === null ? 'neutral' : owner === 0 ? 'yours' : `faction ${owner}${isUndead(world, owner) ? ' (necromancers: no minerals, no upkeep)' : ''}`}`);
+  lines.push(`Owner: ${owner === null ? 'neutral' : owner === me ? 'yours' : `faction ${owner}${isUndead(world, owner) ? ' (necromancers: no minerals, no upkeep)' : ''}`}`);
   const holder = treasury.holderOf(world, h);
   if (holder !== null) {
     const at = world.get(holder, 'HexPos').hex;
@@ -137,7 +141,7 @@ export function hexDetails(world, h) {
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
   for (const u of units) {
-    const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'zombie' : u.side === NATURE ? 'nature' : u.side === 0 ? 'yours' : `faction ${u.side}`;
+    const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'zombie' : u.side === NATURE ? 'nature' : u.side === me ? 'yours' : `faction ${u.side}`;
     lines.push(
       `Unit: ${u.unitName} (${side}${u.acted ? ', acted' : ''})`,
       `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
@@ -153,21 +157,21 @@ export function hexDetails(world, h) {
   return lines.join('\n');
 }
 
-/** One line about the hex under the cursor. */
-function tileLine(world, h) {
+/** One line about the hex under the cursor, as `me` sees it. */
+function tileLine(world, h, me) {
   const owner = territory.ownerAt(world, h);
-  const ownerText = owner === 0 ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
+  const ownerText = owner === me ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
   const baseText = treasury.isBase(world, h) ? ', mothership' : '';
   const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
   const base = rebelBase !== undefined ? `, rebel base with ${treasury.coinsOf(world, rebelBase)} minerals` : '';
   return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}${base}, ${ownerText}`;
 }
 
-/** Your money across all provinces. */
-export function finance(world) {
+/** The money of the side `me` across all its provinces. */
+export function finance(world, me = 0) {
   const f = { coins: 0, upkeep: 0, next: 0, short: 0 };
   let income = 0;
-  for (const p of territory.provinces(world, 0).filter((p) => treasury.isAlive(world, p))) {
+  for (const p of territory.provinces(world, me).filter((p) => treasury.isAlive(world, p))) {
     const held = treasury.treasuryOf(world, p);
     const units = provinceUpkeep(world, p);
     const earn = p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0);
@@ -182,17 +186,32 @@ export function finance(world) {
 
 export function header(s) {
   const turn = s.world.resource('Turn');
+  const seats = humans(s.world);
+  const name = (side) => (seats.length > 1 && seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `Faction ${side}`);
   let whose;
-  if (s.outcome !== 'ongoing') whose = outcomeLabel(s.outcome);
-  else if (turn.side === 0) whose = 'Your turn';
-  else whose = `Faction ${turn.side} is playing`;
+  if (s.outcome !== 'ongoing') whose = outcomeText(s.world, s.outcome);
+  else if (seats.length === 1 && turn.side === seats[0]) whose = 'Your turn';
+  else if (seats.includes(turn.side)) whose = `${name(turn.side)}'s turn`;
+  else whose = `${name(turn.side)} is playing`;
   const controls = 'E end turn  Esc clear  right click: let go of the held unit, or undo  Replay  scroll/+/- zoom  B shields 3D/flat';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 
-/** The panel's line for the hovered hex: the weakest of your ready units that can go there this turn. */
-function takerLine(world, h) {
-  const id = weakestTaker(world, h, 0);
+/**
+ * The game's result in words: with one person the plain label (outcomeLabel), with more who won
+ * ("Player 2 wins") or that the AI did.
+ */
+export function outcomeText(world, outcome) {
+  const seats = humans(world);
+  if (seats.length === 1 || outcome === 'draw' || outcome === 'ongoing') return outcomeLabel(outcome);
+  const w = winner(world);
+  if (outcome === 'won' && seats.includes(w)) return `Player ${seats.indexOf(w) + 1} wins`;
+  return 'Every player is out';
+}
+
+/** The panel's line for the hovered hex: the weakest of `me`'s ready units that can go there this turn. */
+function takerLine(world, h, me) {
+  const id = weakestTaker(world, h, me);
   if (id === null) return 'No unit of yours can go there this turn';
   const u = snapshot(world).find((x) => x.entity === id);
   return `Weakest unit that can go there: ${unitText(u.tier)}`;
@@ -206,10 +225,11 @@ export function unitText(tier) {
 /** Side panel: the hovered tile, then the selected unit, the base, or the overview. */
 export function panel(s) {
   const world = s.world;
+  const me = s.me ?? 0;
   const lines = [];
   if (s.hover) {
-    lines.push(tileLine(world, s.hover));
-    lines.push(takerLine(world, s.hover));
+    lines.push(tileLine(world, s.hover, me));
+    lines.push(takerLine(world, s.hover, me));
     lines.push('');
   }
 
@@ -226,19 +246,19 @@ export function panel(s) {
       provinceLines(world, p, lines);
     }
   } else {
-    const mine = snapshot(world).filter((u) => u.side === 0 && u.upkeep > 0).length;
-    const bases = basesPerFaction(world)[0];
+    const mine = snapshot(world).filter((u) => u.side === me && u.upkeep > 0).length;
+    const bases = basesPerFaction(world)[me];
     lines.push('Your squad');
     lines.push(`${mine} units, ${bases} motherships`);
     lines.push('Regard for you (starts at 100):');
     // Only the factions still in the game.
-    for (let f = 1; f < FACTIONS; f++) if (inGame(world, f)) lines.push(`  Faction ${f}: ${regard(world, f, 0)}`);
+    for (let f = 0; f < FACTIONS; f++) if (f !== me && inGame(world, f)) lines.push(`  Faction ${f}: ${regard(world, f, me)}`);
     lines.push('');
     lines.push('Click one of your units or motherships.');
   }
 
   const record = s.history
-    .filter((r) => r.side === 0)
+    .filter((r) => r.side === me)
     .slice(-8)
     .reverse()
     .map((r) => r.text);
@@ -268,12 +288,17 @@ function provinceLines(world, p, lines) {
 /** How an Upgraded event names each stat. */
 const STAT_WORDS = { attack: 'attack', defense: 'defence', attackRange: 'attack range', defenseRange: 'defence range' };
 
-/** The events of one command, as one line for the record. */
-export function describe(events) {
-  return events.map(eventLine).join('; ');
+/** The events of one command, as one line for the record. `name` says what a faction is called. */
+export function describe(events, name = defaultName) {
+  return events.map((e) => eventLine(e, name)).join('; ');
 }
 
-function eventLine(e) {
+/** A faction's name in the record of a one-player game: you are faction 0. */
+function defaultName(side) {
+  return side === 0 ? 'you' : `side ${side}`;
+}
+
+function eventLine(e, name = defaultName) {
   switch (e.type) {
     case 'Moved':
       return `A unit moves to ${e.to.q},${e.to.r}`;
@@ -336,7 +361,7 @@ function eventLine(e) {
     case 'Income':
       return `Faction ${e.faction} collects ${e.coins} minerals`;
     case 'TurnEnded':
-      return `-- side ${e.side === 0 ? 'you' : e.side} ends turn ${e.round} --`;
+      return `-- ${name(e.side)} ends turn ${e.round} --`;
     default:
       return e.type;
   }
@@ -345,6 +370,8 @@ function eventLine(e) {
 /** The most recent events, newest last. */
 export function log(world) {
   const events = world.resource('EventLog');
-  const lines = events.slice(-8).map(eventLine);
+  const seats = humans(world);
+  const name = seats.length > 1 ? (side) => (seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `side ${side}`) : defaultName;
+  const lines = events.slice(-8).map((e) => eventLine(e, name));
   return lines.length > 0 ? lines.join('\n') : 'The game begins.';
 }

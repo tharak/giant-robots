@@ -17,44 +17,47 @@ export function unitOn(world, h) {
   return null;
 }
 
-/** The most coins any one of your provinces holds: the most a single unit can cost. */
-export function bestTreasury(world) {
-  return Math.max(0, ...territory.provinces(world, 0).map((p) => treasury.treasuryOf(world, p)));
+/** The side playing: whose provinces the questions below ask about when no side is given. */
+const playing = (world) => world.resource('Turn').side;
+
+/** The most coins any one of `side`'s provinces holds: the most a single unit can cost. */
+export function bestTreasury(world, side = playing(world)) {
+  return Math.max(0, ...territory.provinces(world, side).map((p) => treasury.treasuryOf(world, p)));
 }
 
-/** Your provinces that have a unit of yours in them: those that hold coins, in hex order. */
-function yourProvinces(world) {
-  return territory.provinces(world, 0).filter((p) => treasury.isAlive(world, p));
+/** `side`'s provinces that have a unit of its own in them: those that hold coins, in hex order. */
+function yourProvinces(world, side) {
+  return territory.provinces(world, side).filter((p) => treasury.isAlive(world, p));
 }
 
 /**
- * A hex of the province that would pay for a unit of `tier` placed on `h`: the first of your
+ * A hex of the province that would pay for a unit of `tier` placed on `h`: the first of `side`'s
  * provinces that may place it there (on its own tiles, or on any hex it can take in the unit's
  * reach), or null when none may.
  */
-export function placementFrom(world, h, tier) {
-  for (const p of yourProvinces(world)) {
-    if (allowed(() => checkBuy(world, 0, p.tiles[0], tier, h))) return p.tiles[0];
+export function placementFrom(world, h, tier, side = playing(world)) {
+  for (const p of yourProvinces(world, side)) {
+    if (allowed(() => checkBuy(world, side, p.tiles[0], tier, h))) return p.tiles[0];
   }
   return null;
 }
 
-/** Whether you could buy a unit of `tier` and place it on `h`. */
-export function canPlace(world, h, tier) {
-  return placementFrom(world, h, tier) !== null;
+/** Whether `side` could buy a unit of `tier` and place it on `h`. */
+export function canPlace(world, h, tier, side = playing(world)) {
+  return placementFrom(world, h, tier, side) !== null;
 }
 
 /**
- * Every hex a unit of `tier` can be placed on: tiles of your provinces, and every hex within the
- * unit's reach of them that it can take, neutral or a rival's.
+ * Every hex a unit of `tier` can be placed on by `side`: tiles of its provinces, and every hex
+ * within the unit's reach of them that it can take, neutral or a rival's.
  */
-export function placementSpots(world, tier) {
+export function placementSpots(world, tier, side = playing(world)) {
   const reach = Math.max(1, TIERS[tier].attackRange);
   const candidates = new Map();
-  for (const p of yourProvinces(world)) {
+  for (const p of yourProvinces(world, side)) {
     for (const t of p.tiles) for (const h of within(t, reach)) candidates.set(key(h), h);
   }
-  return [...candidates.values()].sort(compareHex).filter((h) => canPlace(world, h, tier));
+  return [...candidates.values()].sort(compareHex).filter((h) => canPlace(world, h, tier, side));
 }
 
 /**

@@ -75,7 +75,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   pieces.className = 'hexmap-pieces';
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
-  const beacon = beaconElement(W);
+  const beacon = beaconElement(W, map.viewer ?? 0);
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
@@ -225,12 +225,12 @@ const sameCell = (a, b) => a.q === b.q && a.r === b.r;
 let beaconHex = null;
 
 /**
- * The beacon shown on the hovered hex, in the player's colour: a ring lying flat on the hex
+ * The beacon shown on the hovered hex, in the colour of the side playing (`side`): a ring lying flat on the hex
  * (squashed by TILT) and a beam of light standing up from its middle. Hidden until the pointer is
  * over a hex; it never takes the pointer. Over ground no unit can enter it shows only the beam.
  */
-function beaconElement(W) {
-  const colour = css(FACTION_COLOURS[0]);
+function beaconElement(W, side) {
+  const colour = css(FACTION_COLOURS[side] ?? FACTION_COLOURS[0]);
   const rx = W * 0.34;
   const ry = rx * TILT;
   const beam = W * 0.95;

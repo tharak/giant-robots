@@ -501,7 +501,27 @@ with `RebelBase` (`coins`): the rebels' minerals. `spawnUnit`, `spawnBase` and
 
 Resources hold the rest: `Rng` (a seeded Mulberry32), `Turn` (`side`, `round`),
 `EventLog`, `Relations` (the 3 by 3 regard table in `sim/relations.js`) and
-`TileIndex` (hex key to tile entity).
+`TileIndex` (hex key to tile entity), and `Players` (`humans`: the factions
+people play, in seat order; `sim/players.js`). A world with no `Players` is played by faction 0
+alone. A sandbox world (the sample map) also holds `Sandbox`.
+
+### Players
+
+People play the factions in `Players`; the AI plays every other. The turn goes round the
+factions still in the game, skipping any with no unit, and a new round starts when it comes
+back round (the rebels, zombies and spawners act then). The game is lost when no person has a
+unit left, and won when a single faction has (`winner` says which); past the round limit it is
+a draw. With one person, faction 0, this is the single-player game.
+
+The session (`game/session.js`) says which people sit at this screen (`local`) and whose eyes the
+screen shows (`me`, following the turn round them). Today all of them do: several people take
+turns at one screen. A player undoes only their own actions, never past another person's.
+Choose how many play with Players on the islands menu (P).
+
+The game is made only of its seed, `Players` and the list of commands, and the same commands on
+the same seed make the same game everywhere (a test checks it; map making compares squared
+distances so no browser rounds differently). A network game needs only to send each command to
+the other players and give `local` this browser's seat.
 
 ### Commands and turns
 

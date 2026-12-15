@@ -1,8 +1,16 @@
-// One live game and everything the player can do in it. The session holds the sim
+// One live game and everything the players can do in it. The session holds the sim
 // world and the record of commands; the view reads it, and the input handlers call the
 // functions here. Nothing in this file touches the page.
+//
+// Players. The world says which factions people play (its Players resource, sim/players.js); the
+// session says which of those sit at this screen (`local`) and through whose eyes it is shown
+// (`me`). Every other faction is the AI's, and aiStep plays it. Today every person is local (one
+// screen passed round); a network game would give `local` only this browser's seat, send each
+// command it records (act) to the others, and apply theirs through the same applyCommand: the
+// seed, the Players resource and the command list are the whole game.
 
 import { applyCommand, outcome } from '../sim/world.js';
+import { humans, setHumans, factionsInGame } from '../sim/players.js';
 import { defendersOf, checkMove, checkBuy } from '../sim/rules.js';
 import { startWorld } from '../sim/scenario.js';
 import { nextCommand } from '../sim/ai.js';
@@ -18,13 +26,23 @@ import { freeLandHexes } from '../sim/sample.js';
 /** Milliseconds between rival actions, so the player can follow them. */
 export const AI_STEP_MS = 350;
 
-/** A new game on `island` when it is given (see sim/scenario.js islandGame), else on the map of `seed`. */
-export function newSession(seed, island = null) {
+/**
+ * A new game on `island` when it is given (see sim/scenario.js islandGame), else on the map of
+ * `seed`, for `players` people at this screen: they take the first factions of the map, in turn
+ * order, and the AI plays the rest. A map with fewer factions seats fewer people.
+ */
+export function newSession(seed, island = null, players = 1) {
   const world = startWorld(seed, island);
+  const seats = players <= 1 ? [0] : factionsInGame(world).slice(0, players);
+  setHumans(world, seats);
   return {
     seed,
     island,
     world,
+    // The factions people play here (all of them, one screen passed round), and the one whose turn
+    // it is or was last: the side the screen shows money, units and undo for.
+    local: [...seats],
+    me: seats[0],
     selected: null,
     // Whether the selection was made by hovering a hex to take (see hoverAt), not by a click.
     autoSelected: false,
@@ -44,6 +62,38 @@ export function newSession(seed, island = null) {
     // In the tutorial: { index, done, failed } for the lesson being played (see game/tutorial.js).
     tutorial: null,
   };
+}
+
+/** The world at the start of a game: the map of `seed` or `island`, people at the factions `seats`. */
+function startGame(seed, island, seats) {
+  const world = startWorld(seed, island);
+  setHumans(world, seats);
+  return world;
+}
+
+/** Whether `side` is played at this screen. */
+export function isLocal(s, side) {
+  return (s.local ?? [0]).includes(side);
+}
+
+/**
+ * Hands the screen to the side playing when it is played here: `me` follows the turn round the
+ * people at this screen, and the message says whose turn it is when it passes between them.
+ */
+function followTurn(s) {
+  const side = s.world.resource('Turn').side;
+  if (!isLocal(s, side) || side === s.me) return;
+  s.me = side;
+  if ((s.local?.length ?? 1) > 1) s.message = `${seatName(s, side)}'s turn.`;
+  s.selected = null;
+  s.autoSelected = false;
+  s.placing = null;
+}
+
+/** What a side is called: "Player 2" for the second person, "faction 3" for one the AI plays. */
+export function seatName(s, side) {
+  const seats = humans(s.world);
+  return seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `Faction ${side}`;
 }
 
 /**
@@ -82,9 +132,9 @@ export function hexPixels(scale) {
   return Math.sqrt(3) * HEX_SIZE * ZOOM / scale;
 }
 
-/** Whether the player may act now: their turn, not replaying, and the game still on. */
+/** Whether a player at this screen may act now: their turn, not replaying, and the game still on. */
 export function playerTurn(s) {
-  return s.replay === null && s.world.resource('Turn').side === 0 && s.outcome === 'ongoing';
+  return s.replay === null && isLocal(s, s.world.resource('Turn').side) && s.outcome === 'ongoing';
 }
 
 /**
@@ -111,13 +161,13 @@ export function heldTargets(s) {
   const h = held(s);
   if (!h) return [];
   if (h.unit !== null && isSandbox(s.world)) return freeLandHexes(s.world);
-  return h.unit === null ? placementSpots(s.world, h.tier) : reachTargets(s.world, h.unit);
+  return h.unit === null ? placementSpots(s.world, h.tier, s.me) : reachTargets(s.world, h.unit);
 }
 
 /** The command that puts the held unit on `h`: a move, or a buy paid by a province that may place it there. */
 function dropCommand(s, hold, h) {
   if (hold.unit !== null) return { type: 'Move', unit: hold.unit, to: h };
-  return { type: 'Buy', from: placementFrom(s.world, h, hold.tier), tier: hold.tier, at: h };
+  return { type: 'Buy', from: placementFrom(s.world, h, hold.tier, s.me), tier: hold.tier, at: h };
 }
 
 /**
@@ -161,7 +211,7 @@ const GUARDED = new Set(['Protected', 'Resists']);
 function guarded(s, hold, h) {
   const side = s.world.resource('Turn').side;
   // A buy is placed from a province of yours beside the hex, if none may place it there.
-  const from = hold.unit === null ? (placementFrom(s.world, h, hold.tier) ?? neighbors(h).find((n) => territory.ownerAt(s.world, n) === side) ?? null) : null;
+  const from = hold.unit === null ? (placementFrom(s.world, h, hold.tier, side) ?? neighbors(h).find((n) => territory.ownerAt(s.world, n) === side) ?? null) : null;
   const cmd = hold.unit !== null ? dropCommand(s, hold, h) : { type: 'Buy', from, tier: hold.tier, at: h };
   if (cmd.type === 'Buy' && !cmd.from) return false;
   try {
@@ -193,9 +243,10 @@ export function act(s, cmd) {
   const side = s.world.resource('Turn').side;
   try {
     const events = applyCommand(s.world, cmd);
-    s.history.push({ side, cmd, text: describe(events) });
+    s.history.push({ side, cmd, text: describe(events, (f) => seatName(s, f)) });
     s.message = '';
     s.placing = null;
+    followTurn(s);
     s.dirty = true;
     return true;
   } catch (e) {
@@ -207,10 +258,14 @@ export function act(s, cmd) {
   }
 }
 
-/** Undoes the player's last action, which may be ending a turn: everything the rivals did after it is undone too. */
+/**
+ * Undoes the last action of the side playing, which may be ending a turn: everything the AI did
+ * after it is undone too. Never past another person's action: that is theirs to keep.
+ */
 export function undoLast(s) {
-  const idx = lastIndex(s.history, (r) => r.side === 0);
-  if (idx < 0) {
+  const idx = lastIndex(s.history, (r) => r.side === s.me);
+  const people = humans(s.world);
+  if (idx < 0 || s.history.slice(idx + 1).some((r) => r.side !== s.me && people.includes(r.side))) {
     s.message = 'Nothing to undo.';
     s.dirty = true;
     return;
@@ -231,7 +286,7 @@ function lastIndex(list, pred) {
 
 /** The game as it stands after `history`, rebuilt from the session's start. */
 function rebuild(s, history) {
-  const world = startWorld(s.seed, s.island);
+  const world = startGame(s.seed, s.island, humans(s.world));
   // Every command in the record was legal when it ran, and the rebuild starts from the same world.
   for (const r of history) {
     try {
@@ -243,9 +298,9 @@ function rebuild(s, history) {
   return world;
 }
 
-/** Starts replaying the rivals' last turn, from the state where the player ended theirs. */
+/** Starts replaying the other sides' last turns, from the state where the side playing ended its own. */
 export function startReplay(s) {
-  const end = lastIndex(s.history, (r) => r.side === 0 && r.cmd.type === 'EndTurn');
+  const end = lastIndex(s.history, (r) => r.side === s.me && r.cmd.type === 'EndTurn');
   if (end < 0) {
     s.message = 'Nothing to replay yet.';
     s.dirty = true;
@@ -265,7 +320,7 @@ export function startReplay(s) {
   s.dirty = true;
 }
 
-/** One step of the AI: a rival command, or one step of a replay. */
+/** One step of the AI: a command of a side no person plays, or one step of a replay. */
 export function aiStep(s) {
   if (s.replay) {
     const cmd = s.replay.queue.shift();
@@ -284,7 +339,8 @@ export function aiStep(s) {
     return;
   }
   const side = s.world.resource('Turn').side;
-  if (s.outcome !== 'ongoing' || side === 0) return;
+  // A person's side waits for them: here, or (in a network game) their command arriving.
+  if (s.outcome !== 'ongoing' || humans(s.world).includes(side)) return;
   act(s, nextCommand(s.world, side) ?? { type: 'EndTurn' });
 }
 
@@ -302,9 +358,9 @@ export function checkOutcome(s) {
 export function buyTier(s, tier) {
   const name = unitText(tier);
   const price = priceOf(tier);
-  if (bestTreasury(s.world) < price) {
+  if (bestTreasury(s.world, s.me) < price) {
     s.message = `Not enough minerals for a ${name} (${price} needed).`;
-  } else if (placementSpots(s.world, tier).length === 0) {
+  } else if (placementSpots(s.world, tier, s.me).length === 0) {
     s.message = `Nowhere to place a ${name}: no free tile or hex it can take in reach of a province that can pay.`;
   } else {
     s.selected = null;
@@ -329,7 +385,7 @@ export function click(s, h) {
     // A hex its shields keep the held unit out of: they blink, and the unit stays held.
   } else {
     const here = unitOn(s.world, h);
-    const pick = here && here.side === 0 && here.entity !== hold?.unit ? here.entity : null;
+    const pick = here && here.side === s.me && here.entity !== hold?.unit ? here.entity : null;
     clearSelection(s);
     // Any unit of yours, the base included: a fixed one is picked up but has nowhere to go.
     s.selected = pick;
@@ -342,7 +398,7 @@ export function click(s, h) {
 export function draggable(s, h) {
   if (!playerTurn(s) || !h) return false;
   const u = unitOn(s.world, h);
-  return Boolean(u && u.side === 0 && !u.acted && u.canMove.length > 0);
+  return Boolean(u && u.side === s.me && !u.acted && u.canMove.length > 0);
 }
 
 /**
@@ -351,7 +407,7 @@ export function draggable(s, h) {
  */
 export function grab(s, h) {
   const here = unitOn(s.world, h);
-  if (!here || here.side !== 0) return;
+  if (!here || here.side !== s.me) return;
   if (s.selected === here.entity && !s.autoSelected && s.placing === null) return;
   clearSelection(s);
   s.selected = here.entity;
@@ -402,7 +458,8 @@ export function clearSelection(s) {
 
 /** Starts the same map again from its seed. */
 export function restart(s) {
-  s.world = startWorld(s.seed, s.island);
+  s.world = startGame(s.seed, s.island, humans(s.world));
+  s.me = humans(s.world)[0];
   s.history = [];
   s.replay = null;
   s.placing = null;

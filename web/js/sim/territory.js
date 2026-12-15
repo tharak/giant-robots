@@ -237,9 +237,14 @@ export function homeRegions(map) {
   return [left.region, right.region, third.region];
 }
 
-/** Euclidean distance between two pixel points. */
+/**
+ * Squared distance between two pixel points: only ever compared, and exact in every browser (Math.hypot
+ * may round differently from one engine to another, and the map must be the same on every machine).
+ */
 function distance2(a, b) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return dx * dx + dy * dy;
 }
 
 /** The land hex of `region` nearest its centre: where a base goes. */

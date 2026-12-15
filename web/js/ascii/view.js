@@ -233,7 +233,8 @@ export function emojiHexes(s, faction = null) {
     const cell = cells.get(`${hex.q},${hex.r}`);
     if (cell) cell.defense = count;
   }
-  return { ...layout([...cells.values()]), floating: floater };
+  // `viewer`: the side the screen is shown for (session.js `me`), whose colour the beacon takes.
+  return { ...layout([...cells.values()]), floating: floater, viewer: s.me ?? 0 };
 }
 
 /** The side of the unit held (`hold`): its own, or, for one being bought, the side playing. */

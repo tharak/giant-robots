@@ -15,7 +15,7 @@ import { LESSONS, lessonIsland, checkLesson } from './game/tutorial.js';
 import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
 import { konkrTextToIsland } from './game/konkr-map.js';
 import { islandProblems } from './map/islands.js';
-import { finance, header, panel, hexDetails, log, outcomeLabel } from './game/text.js';
+import { finance, header, panel, hexDetails, log, outcomeText } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawEmojiMap, renderEmojiLegend } from './ascii/render.js';
@@ -63,6 +63,10 @@ let seed = 1 + Math.floor(Math.random() * 1e6);
 let screen = 'menu';
 /** The island picked on the menu: an index into menuChoices(). */
 let picked = 0;
+/** How many people play the next game at this screen, taking turns (P on the menu). */
+let players = 1;
+/** The most people a game seats: one for each faction a map can have. */
+const MAX_PLAYERS = 6;
 /** The live game, while on the battle screen. */
 let s = newSession(STARTER_SEED, ISLANDS[0]);
 let last = performance.now();
@@ -145,6 +149,13 @@ function showIslandInfo(choice) {
   el('island-info').textContent = `${choice.name} — ${choice.blurb}`;
 }
 
+/** Sets how many people play the next game, and shows it on the menu's button. */
+function setPlayers(n) {
+  players = n;
+  el('players').textContent = `Players: ${n}`;
+}
+el('players').addEventListener('click', () => setPlayers(players % MAX_PLAYERS + 1));
+
 /** A new seed for the random island. */
 function rollSeed() {
   seed = 1 + Math.floor(Math.random() * 1e6);
@@ -178,6 +189,7 @@ function movePick(step) {
 }
 
 function overText() {
+  if (s.local.length > 1) return `${outcomeText(s.world, s.outcome)}.\n\nPress Enter to pick an island.`;
   const headline = {
     won: 'Victory: every rival mothership is yours.',
     lost: 'Defeat: you have lost every mothership.',
@@ -188,12 +200,14 @@ function overText() {
 
 function showOver() {
   el('over-text').textContent = overText();
-  el('over-title').textContent = outcomeLabel(s.outcome);
+  el('over-title').textContent = outcomeText(s.world, s.outcome);
 }
 
 function startBattle() {
   const choice = menuChoices()[picked];
-  s = choice.island ? newSession(STARTER_SEED, choice.island) : newSession(choice.seed);
+  s = choice.island ? newSession(STARTER_SEED, choice.island, players) : newSession(choice.seed, null, players);
+  // A map with fewer factions seats fewer people.
+  if (s.local.length < players) s.message = `This map has ${s.local.length} faction(s): ${s.local.length} player(s) play it.`;
   showRollInBattle();
   setScreen('battle');
 }
@@ -270,7 +284,7 @@ function render() {
   s.dirty = false;
   renderBattleEmoji();
   el('header').textContent = header(s);
-  const f = finance(s.world);
+  const f = finance(s.world, s.me);
   el('coins').textContent = `Minerals ${f.coins}`;
   el('upkeep').textContent = `Upkeep -${f.upkeep}`;
   el('next').textContent = `After upkeep ${f.next}`;
@@ -279,7 +293,7 @@ function render() {
   const mine = playerTurn(s);
   el('act-end').disabled = !mine;
   el('act-drop').disabled = !mine || (s.placing === null && (s.selected === null || s.autoSelected));
-  el('act-undo').disabled = !mine || !s.history.some((r) => r.side === 0);
+  el('act-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   renderUpgrade(el('upgrade'), s);
   el('panel-text').textContent = panel(s);
   renderLesson();
@@ -471,7 +485,9 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (screen === 'menu') {
-    if (event.code === 'KeyR') {
+    if (event.code === 'KeyP') {
+      setPlayers(players % MAX_PLAYERS + 1);
+    } else if (event.code === 'KeyR') {
       rollSeed();
       picked = menuChoices().findIndex((c) => c.seed !== undefined);
       showMenu();

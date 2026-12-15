@@ -18,7 +18,7 @@ const COLUMNS = [
 
 /** Fills `root` with the buy table for the session `s`. */
 export function renderBuy(root, s) {
-  const affordable = bestTreasury(s.world);
+  const affordable = bestTreasury(s.world, s.me ?? 0);
   root.replaceChildren();
 
   const table = document.createElement('table');
