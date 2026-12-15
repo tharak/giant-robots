@@ -436,9 +436,9 @@ dragToScroll(stage);
 window.addEventListener('keydown', (event) => {
   // Typing in a text box (the Konkr import) is not a game key.
   if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return;
-  // V shows the sample map, and goes back to the battle.
-  if (event.code === 'KeyV' && (screen === 'battle' || screen === 'sample')) {
-    setScreen(screen === 'battle' ? 'sample' : 'battle');
+  // V shows the sample map from the islands, and goes back to them.
+  if (event.code === 'KeyV' && (screen === 'menu' || screen === 'sample')) {
+    setScreen(screen === 'menu' ? 'sample' : 'menu');
     return;
   }
   if (screen === 'menu') {
@@ -504,7 +504,7 @@ el('buy').addEventListener('click', (event) => {
   if (screen === 'battle' && row && playerTurn(s)) buyTier(s, row.dataset.tier);
 });
 el('to-sample').addEventListener('click', () => setScreen('sample'));
-el('sample-back').addEventListener('click', () => setScreen('battle'));
+el('sample-back').addEventListener('click', () => setScreen('menu'));
 el('over-menu').addEventListener('click', () => setScreen('menu'));
 el('over-again').addEventListener('click', () => {
   restart(s);

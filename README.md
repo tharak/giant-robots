@@ -24,7 +24,7 @@ either way the unit is held the same way: the hexes it can go to are ringed, it
 follows the pointer over them, and a click on one moves, merges, conquers or
 places it. The hexes your units can take are outlined at all times. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
-nothing is held), and scroll or +/- zooms. V shows the sample map.
+nothing is held), and scroll or +/- zooms. The islands screen links to the sample map (V there too).
 
 ## Rules in this version
 
