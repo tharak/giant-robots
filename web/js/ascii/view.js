@@ -104,7 +104,7 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a wall of small hexagons each unit projects over the hexes it defends, out to the middle of the farthest, one row for each point of its defence, in its side\'s colour. It stays on its side\'s own hexes; a side\'s shields that meet are one belt round them all, as high as the strongest; one that meets nothing is a dome. It blinks when it stops a move. Rebels have none' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a wall of small hexagons round the hexes a unit defends, its side\'s own within its defence range, one row for each point of its defence, in its side\'s colour. A side\'s shields that meet are one belt round them all, as high as the strongest. It blinks when it stops a move. Rebels have none' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
   { emoji: '✦4', label: "After a necromancers' mothership's minerals: its mana; at 6 it summons a dread knight (✦✦: its knight is out)" },
@@ -146,7 +146,8 @@ const UNKNOWN = '❓';
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there.
  * `shield` is the unit's shield, `range` how many hexes round it it reaches: its defence, for a
- * faction's unit; the rebels and nature have none.
+ * faction's unit; the rebels and nature have none. `fenced` marks a unit that fences (a
+ * mothership, a tower), whose shield leaves out nebulas.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -177,7 +178,7 @@ export function emojiHexes(s, faction = null) {
     // Nature's things (a chest, a spawner) show no shield: they don't fight.
     // A shield that guards a hex a refused move went for blinks (session act): when it began.
     const blink = s.blink?.units.includes(u.entity) ? s.blink.start : null;
-    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, label, rebel: u.side >= FACTIONS, acted: u.acted, blink });
+    put(u.hex, { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink });
   }
   const marks = selectionMarks(s);
   // The reach skips the playing side's own hexes: it marks only where the unit would take ground.

@@ -11,6 +11,7 @@ import { EMOJI_LEGEND, isPaintedShip } from './view.js';
 import { spriteElement, spriteUrl } from './sprites.js';
 import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, BELOW_LAND, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
+import { distance as hexDistance } from '../core/hex.js';
 import { shieldOutlines } from './shields.js';
 
 
@@ -363,10 +364,10 @@ function insetEdge(W, Ht) {
  * The shield belts, as two SVG layers: `back`, the walls on the far side of each belt, drawn under
  * the pieces, and `front`, the near walls, drawn over them. Every unit with a shield projects one
  * over the hexes it defends, out to the middle of the farthest, built of small hexagons like a
- * honeycomb, one row for each point of its defence, in its side's colour. A side's shields stay on
- * its own hexes, just inside its provinces' rims, and those that meet are one belt round their
- * union, as high as the strongest of them (shields.js). A dome that meets nothing and fits on its
- * side's hexes stays a dome. A belt holds a whole number of hexagons, so it closes without a seam.
+ * honeycomb, one row for each point of its defence, in its side's colour. A shield covers the
+ * hexes it defends whole, just inside their rim, and a side's shields that meet are one belt round
+ * them all, as high as the strongest of them (shields.js). A belt holds a whole number of
+ * hexagons, so it closes without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
   const tilt = Ht / ((W * 2) / Math.sqrt(3));
@@ -392,36 +393,43 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
     }
     return bestD <= H / 2 ? best : null;
   };
-  // Every unit's shield, but the held unit's: the hexes round it it defends are drawn under it.
-  const domes = [];
+  // Every unit's shield, but the held unit's, covers the hexes it defends: its side's within its
+  // defence range (a unit that fences, none in a nebula).
+  const units = [];
+  const shieldedBy = new Map(); // side -> keys of the hexes its shields cover
+  const key = (c) => `${c.row},${half(c)}`;
   for (const c of cells) {
-    if (c.held || !(c.shield > 0) || c.side === undefined) continue;
-    domes.push({ mid: midOf(c), radius: W * Math.max(0.36, c.range ?? 1), side: c.side, rows: c.shield, colour: css(beltColour(c.side)), blink: c.blink });
+    if (c.held || !(c.shield > 0) || c.side === undefined || !c.h) continue;
+    units.push({ mid: midOf(c), side: c.side, rows: c.shield, colour: css(beltColour(c.side)), blink: c.blink });
+    if (!shieldedBy.has(c.side)) shieldedBy.set(c.side, new Set());
+    for (const o of cells) {
+      if (o.owner !== c.side || !o.h || hexDistance(c.h, o.h) > (c.range ?? 0)) continue;
+      if (c.fenced && o.feature === 'nebula' && o !== c) continue;
+      shieldedBy.get(c.side).add(key(o));
+    }
   }
-  // Each side's hexes, which its shields stay on.
-  const ownerAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, c.owner]));
-  const territories = new Map();
-  for (const side of new Set(domes.map((d) => d.side))) {
+  const shielded = new Map();
+  for (const [side, keys] of shieldedBy) {
     const edges = [];
     for (const c of cells) {
-      if (c.owner !== side) continue;
+      if (!keys.has(key(c))) continue;
       const x = c.col * W + (c.odd ? W / 2 : 0);
       const y = (top + c.row * rowStep) / tilt;
       for (const e of EDGES) {
-        if (ownerAt.get(`${c.row + e.row},${half(c) + e.half}`) !== side) edges.push([[x + e.from[0] * W, y + e.from[1] * H], [x + e.to[0] * W, y + e.to[1] * H]]);
+        if (!keys.has(`${c.row + e.row},${half(c) + e.half}`)) edges.push([[x + e.from[0] * W, y + e.from[1] * H], [x + e.to[0] * W, y + e.to[1] * H]]);
       }
     }
-    territories.set(side, { edges, inside: (p) => cellAt(p)?.owner === side, inset: rimInset(W) * 1.6 });
+    shielded.set(side, { edges, inside: (p) => { const c = cellAt(p); return Boolean(c) && keys.has(key(c)); }, inset: rimInset(W) * 1.6 });
   }
-  const outlines = cachedOutlines(domes, W, territories);
-  return drawWalls(outlines.domes, outlines.loops, W, tilt);
+  const loops = cachedOutlines(units, W, shielded);
+  return drawWalls(loops, W, tilt);
 }
 
 /** The last shields worked out, by what they were worked out from: a redraw often has the same. */
 let outlineCache = { key: null, value: null };
-function cachedOutlines(domes, W, territories) {
-  const key = JSON.stringify([W, domes, [...territories].map(([side, { edges }]) => [side, edges])]);
-  if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(domes, W, territories) };
+function cachedOutlines(units, W, shielded) {
+  const key = JSON.stringify([W, units, [...shielded].map(([side, { edges }]) => [side, edges])]);
+  if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(units, W, shielded) };
   return outlineCache.value;
 }
 
@@ -432,12 +440,11 @@ function inward(a, b) {
 }
 
 /**
- * The domes `domes` and the belts `loops` (shields.js) drawn as SVG: { back, front }, each a layer
- * of the hex map. A belt's loop runs clockwise, its inside on the right. A dome ({ mid, radius, rows, colour }) is rows of hexagons round a ship, each row higher and
- * narrower than the one under it, as on a sphere round the ship's foot; its far half goes at the
- * back, its near half in front.
+ * The belts `loops` (shields.js) drawn as SVG: { back, front }, each a layer of the hex map. A
+ * belt's loop runs clockwise, its inside on the right; its far walls go at the back, its near
+ * walls in front.
  */
-function drawWalls(domes, loops, W, tilt) {
+function drawWalls(loops, W, tilt) {
   const ns = 'http://www.w3.org/2000/svg';
   const r = Math.max(2.5, W * 0.05); // a hexagon's radius, up the wall
   const rowGap = 1.5 * r;
@@ -502,40 +509,6 @@ function drawWalls(domes, loops, W, tilt) {
         const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
           .map(([ds, dh]) => at(s + ds * shrink, h + dh * shrink));
         add(stepAt(s).st.front, tag(loop), 'cells', `M${shape.map(pt).join('L')}Z`);
-      }
-    }
-  }
-  for (const d of domes) {
-    const R = d.radius;
-    // A point of the dome: at `phi` round it (0 east, down the screen positive), `theta` up.
-    const at = (phi, theta) => [d.mid[0] + R * Math.cos(theta) * Math.cos(phi), (d.mid[1] + R * Math.cos(theta) * Math.sin(phi)) * tilt - R * Math.sin(theta)];
-    const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
-    const thetaTop = Math.min(Math.PI / 2, (2 * r + rowGap * (d.rows - 1)) / R);
-    // The dome's sheet and top rim, each half on its own layer: the far half (phi from pi to
-    // 2 pi, up the screen) at the back.
-    for (const front of [false, true]) {
-      const a0 = front ? 0 : Math.PI;
-      const arc = (theta, from, to) => Array.from({ length: 25 }, (_, i) => at(from + ((to - from) * i) / 24, theta));
-      const base = arc(0, a0, a0 + Math.PI);
-      const rim = arc(thetaTop, a0 + Math.PI, a0);
-      add(front, tag(d), 'sheet', `M${[...base, ...rim].map(pt).join('L')}Z`);
-      add(front, tag(d), 'top', `M${arc(thetaTop, a0, a0 + Math.PI).map(pt).join('L')}`);
-    }
-    for (let k = 0; k < d.rows; k++) {
-      const theta = (r + k * rowGap) / R;
-      if (theta > Math.PI / 2) break;
-      const around = 2 * Math.PI * R * Math.cos(theta);
-      const n = Math.max(6, Math.round(around / (Math.sqrt(3) * r)));
-      const step = around / n;
-      for (let j = 0; j < n; j++) {
-        const phi = ((j + (k % 2) * 0.5) * 2 * Math.PI) / n;
-        // The hexagon in the dome's surface: `s` px round it, `h` px up it.
-        const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
-          .map(([s, h]) => {
-            const th = theta + (h * shrink) / R;
-            return at(phi + (s * shrink) / (R * Math.cos(theta)), Math.max(0, th));
-          });
-        add(Math.sin(phi) > 0, tag(d), 'cells', `M${shape.map(pt).join('L')}Z`);
       }
     }
   }

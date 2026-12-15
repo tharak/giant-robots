@@ -1,100 +1,63 @@
 // The outlines of the shields, worked out on the board seen from above (render.js draws them).
 //
-// Every unit with a shield projects a dome over the hexes it defends: a circle round it, out to
-// the middle of the farthest. A hex has one owner and a unit defends only its own side's hexes,
-// so each side's shields are cut to the hexes it holds, just inside its provinces' rims; and a
-// side's shields that touch or overlap are one shield, their union, with a single belt round it
-// as high as the strongest of them. A dome that meets nothing and fits on its side's hexes stays
-// a dome.
+// Every unit with a shield covers the hexes it defends, whole: its own side's hexes within its
+// defence range. A side's shielded hexes that touch are one shield, with a single belt round them
+// just inside their rim, its corners rounded, as high as the strongest unit's shield in it. A hex
+// has one owner, so two sides' shields never meet.
 //
-// Each dome gives a depth at every point: how far inside it the point is (negative outside). A
-// side's depth is the smooth maximum of its domes' depths, so a union is rounded where its domes
-// join, cut by the depth into the side's hexes. The outlines are where that depth is 0, traced on
-// a grid by marching squares.
+// The belt is where the depth into a side's shielded hexes (how far inside them a point is, less
+// the inset) is 0, traced on a grid by marching squares.
 
 /**
- * The shields' outlines. `domes` are the units' shields, each { mid, radius, side, rows, colour,
- * blink }. `territories` maps each side to the hexes it holds: { edges, inside, inset }, `edges`
- * their outline ([from, to] each), `inside(p)` whether a point is on them, the shields stopping
- * `inset` inside the outline. Points are [x, y] in px seen from above; `W` is a hex's width.
- * Returns { domes, loops }: `domes` those drawn as domes, alone and whole; `loops` every other
- * outline, each { points, rows, colour, blink, side }, its points round it with the inside on
- * their right (clockwise, y pointing down).
+ * The shields' outlines. `units` are the units with shields, each { mid, side, rows, colour,
+ * blink }. `shielded` maps each side to the hexes its units cover: { edges, inside, inset },
+ * `edges` their outline ([from, to] each), `inside(p)` whether a point is on them, the belt
+ * standing `inset` inside the outline. Points are [x, y] in px seen from above; `W` is a hex's
+ * width. Returns the belts, each { points, rows, colour, blink, side }, its points round it with
+ * the inside on their right (clockwise, y pointing down).
  */
-export function shieldOutlines(domes, W, territories) {
-  if (domes.length === 0) return { domes: [], loops: [] };
+export function shieldOutlines(units, W, shielded) {
   const step = W / 9; // the grid's spacing
-  const k = W * 0.1; // how round the joins of a union are
-  const margin = W * 0.6; // how far outside a dome its depth is worked out
-  // The grid: over every dome, a margin round it.
-  const x0 = Math.min(...domes.map((d) => d.mid[0] - d.radius)) - margin - 2 * step;
-  const y0 = Math.min(...domes.map((d) => d.mid[1] - d.radius)) - margin - 2 * step;
-  const nx = Math.ceil((Math.max(...domes.map((d) => d.mid[0] + d.radius)) + margin + 2 * step - x0) / step) + 1;
-  const ny = Math.ceil((Math.max(...domes.map((d) => d.mid[1] + d.radius)) + margin + 2 * step - y0) / step) + 1;
-  const drawn = [];
   const loops = [];
-  for (const side of new Set(domes.map((d) => d.side))) {
-    const mine = domes.filter((d) => d.side === side);
-    // The side's depth: the smooth maximum of its domes', as the sum of exp(depth / k).
-    const sum = new Float64Array(nx * ny);
-    for (const d of mine) {
-      const i0 = Math.max(0, Math.floor((d.mid[0] - d.radius - margin - x0) / step));
-      const i1 = Math.min(nx - 1, Math.ceil((d.mid[0] + d.radius + margin - x0) / step));
-      const j0 = Math.max(0, Math.floor((d.mid[1] - d.radius - margin - y0) / step));
-      const j1 = Math.min(ny - 1, Math.ceil((d.mid[1] + d.radius + margin - y0) / step));
-      for (let j = j0; j <= j1; j++) {
-        for (let i = i0; i <= i1; i++) {
-          const depth = d.radius - Math.hypot(x0 + i * step - d.mid[0], y0 + j * step - d.mid[1]);
-          if (depth > -margin) sum[j * nx + i] += Math.exp(depth / k);
-        }
-      }
-    }
-    // Cut to the side's own hexes.
-    const held = territories.get(side);
-    const into = held ? territoryDepth(held, W) : () => -margin;
+  for (const [side, held] of shielded) {
+    const mine = units.filter((u) => u.side === side);
+    if (mine.length === 0 || held.edges.length === 0) continue;
+    // The grid: over the side's shielded hexes, a margin round them.
+    const xs = held.edges.map(([p]) => p[0]);
+    const ys = held.edges.map(([p]) => p[1]);
+    const x0 = Math.min(...xs) - 3 * step;
+    const y0 = Math.min(...ys) - 3 * step;
+    const nx = Math.ceil((Math.max(...xs) + 3 * step - x0) / step) + 1;
+    const ny = Math.ceil((Math.max(...ys) + 3 * step - y0) / step) + 1;
+    const into = territoryDepth(held, W);
     const field = new Float64Array(nx * ny);
     for (let j = 0; j < ny; j++) {
-      for (let i = 0; i < nx; i++) {
-        const n = j * nx + i;
-        field[n] = sum[n] > 0 ? Math.min(k * Math.log(sum[n]), into([x0 + i * step, y0 + j * step])) : -margin;
-      }
+      for (let i = 0; i < nx; i++) field[j * nx + i] = into([x0 + i * step, y0 + j * step]);
     }
     // The border of the grid is outside, so every outline closes.
     for (let i = 0; i < nx; i++) field[i] = field[(ny - 1) * nx + i] = -1;
     for (let j = 0; j < ny; j++) field[j * nx] = field[j * nx + nx - 1] = -1;
     const grid = { field, nx, ny, x0, y0, step };
     const label = components(grid);
-    // The domes in each piece of the region.
+    // The units in each shield.
     const members = new Map();
-    for (const d of mine) {
-      const l = labelAt(grid, label, d.mid);
+    for (const u of mine) {
+      const l = labelAt(grid, label, u.mid);
       if (!l) continue;
       if (!members.has(l)) members.set(l, []);
-      members.get(l).push(d);
+      members.get(l).push(u);
     }
-    const byPiece = new Map();
     for (const raw of trace(grid)) {
       const points = smooth(orient(grid, raw), 2);
       const inside = insidePoint(points, step);
-      const l = inside ? labelAt(grid, label, inside) : 0;
-      if (!byPiece.has(l)) byPiece.set(l, []);
-      byPiece.get(l).push(points);
-    }
-    for (const [l, outlines] of byPiece) {
-      const group = members.get(l) ?? [];
-      // A dome alone, cut by nothing, stays a dome.
-      const lone = group.length === 1 && outlines.length === 1 ? group[0] : null;
-      if (lone && outlines[0].every(([px, py]) => Math.abs(Math.hypot(px - lone.mid[0], py - lone.mid[1]) - lone.radius) < step)) {
-        drawn.push(lone);
-        continue;
-      }
-      // The union takes the strongest shield's height and colour; it blinks if any of them does.
+      const group = members.get(inside ? labelAt(grid, label, inside) : 0) ?? [];
+      // The shield takes the strongest unit's height and colour; it blinks if any of them does.
       const strongest = group.reduce((a, b) => (b.rows > a.rows ? b : a), group[0] ?? { rows: 1, colour: mine[0].colour });
       const blink = group.find((g) => g.blink)?.blink ?? null;
-      for (const points of outlines) loops.push({ points, rows: strongest.rows, colour: strongest.colour, blink, side });
+      loops.push({ points, rows: strongest.rows, colour: strongest.colour, blink, side });
     }
   }
-  return { domes: drawn, loops };
+  return loops;
 }
 
 /**
