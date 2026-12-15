@@ -124,8 +124,8 @@ politics, swamps and the campaign are not in this version yet.
   such as the mothership or a tower, shows none of its own). Shields never cross
   (`ascii/shields.js`, worked out as depth fields and traced by marching squares): a side's
   shields that meet are one belt round their union, as high as the strongest, and two sides'
-  shields that meet stop halfway and stand against each other; a dome that meets nothing stays a
-  dome. The small maps of `rules.html` and `hex-views.html` zoom (`ascii/zoom.js`): + and −
+  shields that meet stop halfway and stand against each other; like fences, they stay on their
+  side's own hexes, just inside its provinces' rims; a dome that meets nothing stays a dome. The small maps of `rules.html` and `hex-views.html` zoom (`ascii/zoom.js`): + and −
   in their corner or Ctrl and the wheel, and drag to look round. The shields that stop a move or a
   buy blink (`session.js` `blinkGuards`). A unit that attacks shows one gun (`gunElement`), the
   bigger the stronger its attack. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A

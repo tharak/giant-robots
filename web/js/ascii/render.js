@@ -371,7 +371,8 @@ function insetEdge(W, Ht) {
  * - any other unit that can't move has a wall on its hex.
  * Shields never cross: a side's shields that meet are one belt round their union, as high as the
  * strongest of them, and two sides' shields that meet stand against each other along the line
- * between them. A dome that meets nothing stays a dome.
+ * between them. Like fences, they stay on the side's own hexes, just inside its provinces' rims.
+ * A dome that meets nothing and stays on its side's hexes stays a dome.
  * A belt holds a whole number of hexagons, so it closes on itself without a seam.
  */
 function beltLayers(cells, { W, Ht, rowStep, top }) {
@@ -430,15 +431,32 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
     // Any other fixed unit: a wall on its hex, just inside its edge.
     else shapes.push({ kind: 'hex', mid, radius: (H / 2) * 0.9, ...style });
   }
-  const { domes, loops } = cachedOutlines(shapes, W);
+  // Each side's shields stay on the hexes it holds, stopping where a fence would.
+  const ownerAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, c.owner]));
+  const territories = new Map();
+  for (const side of new Set(shapes.map((sh) => sh.side))) {
+    const mine = cells.filter((c) => c.owner === side);
+    if (mine.length === 0) continue;
+    const edges = [];
+    for (const c of mine) {
+      const x = c.col * W + (c.odd ? W / 2 : 0);
+      const y = (top + c.row * rowStep) / tilt;
+      for (const e of EDGES) {
+        if (ownerAt.get(`${c.row + e.row},${half(c) + e.half}`) !== side) edges.push([[x + e.from[0] * W, y + e.from[1] * H], [x + e.to[0] * W, y + e.to[1] * H]]);
+      }
+    }
+    territories.set(side, { kind: 'fence', side, edges, anchors: [], inside: (p) => cellAt(p)?.owner === side, inset: rimInset(W) * 1.6 });
+  }
+  const { domes, loops } = cachedOutlines(shapes, W, territories);
   return drawWalls(domes, loops, W, tilt);
 }
 
 /** The last shields worked out, by what they were worked out from: a redraw often has the same. */
 let outlineCache = { key: null, value: null };
-function cachedOutlines(shapes, W) {
-  const key = JSON.stringify([W, shapes.map(({ inside, ...rest }) => rest)]);
-  if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(shapes, W) };
+function cachedOutlines(shapes, W, territories) {
+  const plain = ({ inside, ...rest }) => rest;
+  const key = JSON.stringify([W, shapes.map(plain), [...territories].map(([side, t]) => [side, plain(t)])]);
+  if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(shapes, W, territories) };
   return outlineCache.value;
 }
 

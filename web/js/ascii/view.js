@@ -104,7 +104,7 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a dome of small hexagons a ship projects over the hexes it defends, out to the middle of the farthest, one row for each point of its defence, in its side\'s colour. It blinks when it stops a move. Shields never cross: a side\'s shields that meet are one belt round them all, as high as the strongest; two sides\' shields that meet stand against each other' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: a dome of small hexagons a ship projects over the hexes it defends, out to the middle of the farthest, one row for each point of its defence, in its side\'s colour. It blinks when it stops a move. Shields never cross: a side\'s shields that meet are one belt round them all, as high as the strongest; two sides\' shields that meet stand against each other. Like fences, shields stay on their side\'s own hexes' },
   { swatch: c.FACTION_ACTED[0], belt: true, label: 'Fence: a darker belt with rounded corners round the hexes a tower, mothership or rebel base defends, as high as the strongest defence in it. It is the shield of everything inside; other owners\' units can\'t step in' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },

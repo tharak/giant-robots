@@ -5,7 +5,8 @@
 // - a side's shields that touch or overlap are one shield, their union, with a single belt round
 //   it as high as the strongest of them (and in its colour);
 // - where two sides' shields meet, neither goes into the other: each stops at the line halfway
-//   between them, so the two stand against each other, back to back.
+//   between them, so the two stand against each other, back to back;
+// - a side's shields stay on its own hexes, just inside its provinces' rims, as fences do.
 //
 // Each shape gives a depth at every point: how far inside it the point is (negative outside). A
 // side's depth is the smooth maximum of its shapes' depths, so a union is rounded where its shapes
@@ -19,12 +20,14 @@
  * - { kind: 'fence', edges, inside, anchors, inset }: the hexes whose outline `edges` ([from, to]
  *   each) is, `inside(p)` saying whether a point is in them, `anchors` some points inside, the
  *   belt standing `inset` inside the outline.
+ * `territories` maps a side to the hexes it holds, as a fence shape: that side's shields reach no
+ * farther than them, stopping where a fence would. A side not in it is not held back.
  * Points are [x, y] in px seen from above. `W` is a hex's width. Returns { domes, loops }: `domes`
  * the shapes of `shapes` that are domes alone, touching nothing, drawn as domes; `loops` every
  * other outline, each { points, rows, colour, blink }, its points round it with the inside on
  * their right (clockwise, y pointing down).
  */
-export function shieldOutlines(shapes, W) {
+export function shieldOutlines(shapes, W, territories = new Map()) {
   if (shapes.length === 0) return { domes: [], loops: [] };
   const step = W / 9; // the grid's spacing
   const k = W * 0.1; // how round the joins of a union are
@@ -78,6 +81,17 @@ export function shieldOutlines(shapes, W) {
       let other = -margin;
       for (const [s, d] of depths) if (s !== side) other = Math.max(other, d[i]);
       field[i] = Math.min(own[i], (own[i] - other) / 2 - gap);
+    }
+    // Only over the side's own hexes.
+    const held = territories.get(side);
+    if (held) {
+      const depth = depthOf(held, W);
+      for (let j = 0; j < ny; j++) {
+        for (let i = 0; i < nx; i++) {
+          const n = j * nx + i;
+          if (field[n] > -margin) field[n] = Math.min(field[n], depth([x0 + i * step, y0 + j * step]));
+        }
+      }
     }
     // The border of the grid is outside, so every outline closes.
     for (let i = 0; i < nx; i++) field[i] = field[(ny - 1) * nx + i] = -1;
