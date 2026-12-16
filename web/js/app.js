@@ -300,7 +300,7 @@ function render() {
   el('act-drop').disabled = !mine || (s.placing === null && (s.selected === null || s.autoSelected));
   el('act-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   renderUpgrade(el('upgrade'), s);
-  el('panel-text').textContent = panel(s);
+  el('panel-text').textContent = panel(s, sight(s));
   renderLesson();
   // The log tells only of what happened in sight.
   const seen = sight(s);

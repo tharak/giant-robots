@@ -91,8 +91,9 @@ with no units left (no base either) is out: the round no longer waits for it.
 - The fog lifts **once a round, after the damage phase**: what a faction sees then is what it
   sees until the next damage phase. A unit that jumps to the edge of its province and walks out
   sees what is there only next round. Your own units always show.
-- Elsewhere the map is under a haze: its hexes, their terrain and their owners still show, but
-  not the units on them, their shields or the minerals lying there, and the log tells only of
+- Elsewhere the map is under a haze: only the ground shows, its terrain and its fixed features
+  (mines, derelicts, nebulas). Not who holds the hexes, the units on them, their shields or the
+  minerals lying there, and the log tells only of
   what happens in sight.
 - Every faction plans on that view, the AI and the players alike: the units of other sides it
   cannot see are not on its plan, so the hexes offered and the orders allowed never depend on

@@ -188,7 +188,9 @@ export function emojiHexes(s, faction = null) {
     const owner = world.get(id, 'Owner').owner;
     const terrain = world.get(id, 'TileTerrain').terrain;
     const fog = !visible(h);
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog });
+    // Under the fog only the ground shows (its terrain and its fixed features: mines, derelicts,
+    // nebulas): not who holds the hex, nor what lies or stands on it.
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner: fog ? null : owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog });
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;

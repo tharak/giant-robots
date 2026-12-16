@@ -161,8 +161,9 @@ export function hexDetails(world, h, me = 0) {
   return lines.join('\n');
 }
 
-/** One line about the hex under the cursor, as `me` sees it. */
-function tileLine(world, h, me) {
+/** One line about the hex under the cursor, as `me` sees it: under the fog, only its terrain. */
+function tileLine(world, h, me, fog = false) {
+  if (fog) return `Hex ${h.q},${h.r}: ${terrainName(world, h)}, in the fog`;
   const owner = territory.ownerAt(world, h);
   const ownerText = owner === me ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
   const baseText = treasury.isBase(world, h) ? ', mothership' : '';
@@ -233,13 +234,16 @@ export function unitText(tier) {
   return `${unitNameOf(tier)} ${attackOf(tier)}/${defenseOf(tier)}`;
 }
 
-/** Side panel: the hovered tile, then the selected unit, the base, or the overview. */
-export function panel(s) {
+/**
+ * Side panel: the hovered tile, then the selected unit, the base, or the overview. `seen`: the
+ * hexes in sight (session.js sight), or null for all; a hex out of sight shows only its terrain.
+ */
+export function panel(s, seen = null) {
   const world = s.world;
   const me = s.me ?? 0;
   const lines = [];
   if (s.hover) {
-    lines.push(tileLine(world, s.hover, me));
+    lines.push(tileLine(world, s.hover, me, seen !== null && !seen.has(`${s.hover.q},${s.hover.r}`)));
     lines.push(takerLine(world, s.hover, me));
     lines.push('');
   }

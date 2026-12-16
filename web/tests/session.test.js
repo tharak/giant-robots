@@ -344,3 +344,22 @@ test('a unit with move 0 cannot be dragged, on the battle map or the sample', as
   const free = [...sample.world.resource('TileIndex').values()].map((t) => sample.world.get(t, 'HexPos').hex).find((h) => territory.isLand(sample.world, h) && !snapshot(sample.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
   assert.equal(moveSampleUnit(sample.world, tower.entity, free), false, 'the sample will not move it either');
 });
+
+test('under the fog only the terrain shows: not who holds the hex', async () => {
+  const { emojiHexes } = await import('../js/ascii/view.js');
+  const { panel } = await import('../js/game/text.js');
+  const s = newSession(1);
+  const seen = sight(s);
+  const rival = s.world
+    .query('HexPos', 'Owner')
+    .map((id) => ({ h: s.world.get(id, 'HexPos').hex, owner: s.world.get(id, 'Owner').owner }))
+    .find(({ h, owner }) => owner !== null && owner !== s.me && !seen.has(`${h.q},${h.r}`));
+  assert.ok(rival, 'a rival hex in the fog');
+  const cell = emojiHexes(s).cells.find((c) => c.h.q === rival.h.q && c.h.r === rival.h.r);
+  assert.equal(cell.fog, true);
+  assert.equal(cell.owner, null, 'its owner is not drawn');
+  s.hover = rival.h;
+  const text = panel(s, seen);
+  assert.match(text, /in the fog/);
+  assert.doesNotMatch(text.split('\n')[0], /faction/);
+});
