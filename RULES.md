@@ -323,11 +323,15 @@ dashed where it jumps, solid where it walks, with an arrow at its end. The unit 
   Heroes, towers and bases can't merge. The unit that stays keeps its acted status,
   and the minerals of both.
 
-**Crossing paths.** Two of your moves cross when the later one enters a hex the earlier one
-entered, or the earlier one went through the hex where the later unit stands. Moving into a
-hex an ally has just left is no crossing. A crossing path is drawn as a warning (orange,
-with a ⚠) and the panel warns you when you give it: its unit is **held back**, it does not
-move that round, so your ships never collide. The AI never gives a crossing order.
+**Your units never collide.** A move takes one tick a hex (a jump is one tick too), and all
+of a round's moves happen at once: two of your units collide only if they would be on the same
+hex at the same tick, or swap hexes. Following an ally into the hex it has just left is fine, so
+two ships in a line can move on behind each other. A unit's path keeps clear of the moves you
+have already ordered (a hex one of them ends on is out of reach), and your moves play out in an
+order where they never meet, whichever you gave first. A unit given no order stays where it is,
+and a unit walking into it stops before it. A move that would still collide (after an undo, say)
+is drawn as a warning (orange, with a ⚠) and its unit is **held back**: it does not move that
+round. The AI never gives one.
 
 Moving onto your own unit that isn't a valid merge is refused.
 

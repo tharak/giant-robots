@@ -24,7 +24,7 @@
 
 import { FACTIONS, NATURE } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, walkAsFar, settle, takePassed, spawnersAct, snapshot, removeUnit } from './rules.js';
+import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, walkAsFar, settle, takePassed, tickAt, spawnersAct, snapshot, removeUnit } from './rules.js';
 import { incomePhase, upkeepPhase, rebelsAct } from './economy.js';
 import { attackPhase, damagePhase } from './combat.js';
 import { refreshSight, sightOf } from './vision.js';
@@ -73,11 +73,21 @@ export function isReady(world, side) {
  * the other, as if no one else moved. What it may order next is checked here, and the screen
  * shows a player their own plan this way.
  */
-export function projection(world, side) {
+/**
+ * The faction `side`'s plan as it gives its next order: its projection, its paths keeping clear of
+ * the moves it has already ordered (rules.js moveReach). The screen shows a player this.
+ */
+export function planView(world, side, orders = ordersOf(world, side), given = ordersOf(world, side)) {
+  const view = projection(world, side, given);
+  view.setResource('PlanAround', { side, orders });
+  return view;
+}
+
+export function projection(world, side, orders = ordersOf(world, side)) {
   // The faction plans on what it can see: the units the fog hides are taken off first, so its
   // orders play out on its plan as it would expect, and the plan gives nothing hidden away.
   const view = fogged(world.clone(), side);
-  for (const order of ordersOf(world, side)) {
+  for (const order of playOrder(orders)) {
     try {
       carryOut(view, order);
     } catch (e) {
@@ -93,15 +103,15 @@ export function projection(world, side) {
  * it is kept: a Buy notes the entity its unit has in the plan (`makes`), so a later order for that
  * unit finds it in the move phase, where it gets another (unitFor).
  */
-function planOrder(view, order) {
+function planOrder(view, order, earlier = []) {
   const before = view.nextId;
   // A walk keeps its path: if the rules refuse it when it plays out (it meets what the fog hid),
   // the unit goes along it as far as it can and stops (walkAsFar).
   if (order.type === 'Move') {
     const plan = checkMove(view, unitFor(view, order), order.to);
     order = { ...order, from: plan.u.hex, path: plan.path, jump: plan.jump };
-    // Its path crosses one its faction's units take before it this round: it will be held back.
-    if (crosses(view, order)) order = { ...order, crosses: true };
+    // Its unit would meet one of its faction's on the way: it will be held back.
+    if (earlier.some((e) => collide(e, order))) order = { ...order, crosses: true };
   }
   carryOut(view, order);
   if (order.type !== 'Buy') return order;
@@ -115,7 +125,7 @@ export function giveOrder(world, side, order) {
   if (isReady(world, side)) throw new CommandError('Ready');
   if (!ORDER_TYPES.includes(order?.type)) throw new CommandError('NoSuchCommand');
   // Checked against what the faction knows: its plan, less the units the fog hides from it.
-  const mine = planOrder(fogged(projection(world, side), side), { ...order, side });
+  const mine = planOrder(planView(world, side), { ...order, side }, ordersOf(world, side));
   world.resource('Orders')[side].push(mine);
   return [{ type: 'Ordered', side, order: mine }];
 }
@@ -139,44 +149,81 @@ function carryOut(world, order) {
   return [...events, ...takeArrivals(world, events)];
 }
 
-/**
- * The paths the faction `order.side`'s units took this round (the Paths resource: side -> list of
- * { start, entered }), as their moves were carried out.
- */
-function pathsOf(world, side) {
-  if (!world.resource('Paths')) world.setResource('Paths', {});
-  const paths = world.resource('Paths');
-  paths[side] ??= [];
-  return paths[side];
-}
-
 const sameKey = (a, b) => a.q === b.q && a.r === b.r;
 
 /**
- * Whether the move `order` (with its planned `path`) crosses the path of a unit of its faction that
- * moved before it this round: it would enter a hex that unit entered, or that unit went through
- * the hex where it stands. Moving into a hex an ally has left is no crossing.
+ * Whether the units of two moves of one faction would collide: be on the same hex at the same tick,
+ * or swap hexes between two ticks. Following an ally into the hex it has just left is no collision.
  */
-export function crosses(world, order) {
-  if (order.type !== 'Move' || !order.path || !world.has(order.unit, 'HexPos')) return false;
-  const start = world.get(order.unit, 'HexPos').hex;
-  return pathsOf(world, order.side).some((p) => p.unit !== order.unit && p.entered.some((h) => sameKey(h, start) || order.path.some((e) => sameKey(e, h))));
+export function collide(a, b) {
+  if (a.type !== 'Move' || b.type !== 'Move' || !a.from || !b.from || a.unit === b.unit) return false;
+  const ticks = Math.max(a.crosses ? 0 : a.path?.length ?? 0, b.crosses ? 0 : b.path?.length ?? 0);
+  for (let t = 1; t <= ticks; t++) {
+    if (sameKey(tickAt(a, t), tickAt(b, t))) return true;
+    if (sameKey(tickAt(a, t - 1), tickAt(b, t)) && sameKey(tickAt(b, t - 1), tickAt(a, t))) return true;
+  }
+  return false;
 }
 
 /**
- * When the move `order` crosses an earlier one of its faction (crosses), its unit is held back: it
- * does not move this round, so it never collides with its ally. Returns the events, or null when
- * it is not held back.
+ * The order a faction's orders play out in, one after the other: as given, except that a move goes
+ * after one whose unit must first leave a hex it enters, and before one whose unit settles on a hex
+ * it passes through, so moves that never meet in time (collide) never meet when they play out. A
+ * move that starts with a jump, a buy and an upgrade keep their place after the orders given before
+ * them: what they may do can rest on the hexes those take. A move waits for a buy or an upgrade
+ * given before it only when it is of that unit, or walks onto the hex it is bought on.
  */
-function holdBack(world, order) {
-  if (!crosses(world, order) || !world.has(order.unit, 'Acted')) return null;
-  world.get(order.unit, 'Acted').acted = true;
-  return [{ type: 'HeldBack', unit: order.unit, side: order.side, hex: world.get(order.unit, 'HexPos').hex }];
+export function playOrder(orders) {
+  const n = orders.length;
+  const moving = (o) => o.type === 'Move' && o.from && !o.crosses && o.path?.length;
+  const before = Array.from({ length: n }, () => new Set()); // i -> the orders that must go before it
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const [x, y] = [orders[i], orders[j]];
+      const enters = (m, h) => m.path.some((e) => sameKey(e, h));
+      // A move given after a buy or an upgrade waits for it only when it moves that unit, or walks
+      // onto the hex the bought unit stands on; anything else keeps its place after what came first.
+      if (!moving(x) && moving(y)) {
+        const unit = x.type === 'Buy' ? x.makes : x.unit;
+        if (y.unit === unit || (x.type === 'Buy' && enters(y, x.at))) before[j].add(i);
+        continue;
+      }
+      if (!moving(x) || !moving(y)) {
+        before[j].add(i);
+        continue;
+      }
+      const passes = (m, h) => m.path.slice(0, -1).some((e) => sameKey(e, h));
+      // y jumps: its province may be what x makes it (x takes hexes on its way, and may join two
+      // provinces), so x goes first, as it was given.
+      const needs = y.jump;
+      // y must leave its hex before x enters it, or pass x's end before x settles there: y first.
+      if (!needs && (enters(x, y.from) || passes(y, x.path.at(-1)))) before[i].add(j);
+      else if (needs || enters(y, x.from) || passes(x, y.path.at(-1))) before[j].add(i);
+      // Moves that never meet keep the order they were given in, unless another needs them moved.
+    }
+  }
+  const out = [];
+  const done = new Set();
+  while (out.length < n) {
+    let next = -1;
+    for (let i = 0; i < n && next < 0; i++) if (!done.has(i) && [...before[i]].every((k) => done.has(k))) next = i;
+    // Moves that wait on each other in a ring: the first given goes first.
+    if (next < 0) next = [...Array(n).keys()].find((i) => !done.has(i));
+    done.add(next);
+    out.push(orders[next]);
+  }
+  return out;
 }
 
-/** Notes the path the move `order` took, for the moves after it this round (crosses). */
-function notePath(world, order, start) {
-  if (order.type === 'Move' && order.path) pathsOf(world, order.side).push({ unit: order.unit, start, entered: order.path });
+/**
+ * When the move `order` would collide with one of its faction's given before it (`crosses`), its
+ * unit is held back: it does not move this round. Returns the events, or null when it is not held
+ * back.
+ */
+function holdBack(world, order) {
+  if (!order.crosses || !world.has(order.unit, 'Acted')) return null;
+  world.get(order.unit, 'Acted').acted = true;
+  return [{ type: 'HeldBack', unit: order.unit, side: order.side, hex: world.get(order.unit, 'HexPos').hex }];
 }
 
 /**
@@ -208,6 +255,9 @@ export function markReady(world, side) {
   if (factionsPlaying(world).every((f) => turn.ready.includes(f))) {
     turn.phase = 'move';
     turn.step = 0;
+    // Each faction's moves play out in an order where its units never meet (playOrder).
+    const all = world.resource('Orders');
+    for (let f = 0; f < all.length; f++) all[f] = playOrder(all[f] ?? []);
     world.setResource('Initiative', []);
     events.push({ type: 'Resolving', round: turn.round });
   }
@@ -255,7 +305,6 @@ export function step(world) {
       world.setResource('Orders', noOrders());
       world.setResource('Bought', {});
       world.setResource('Initiative', []);
-      world.setResource('Paths', {});
       return events;
     }
     default:
@@ -289,7 +338,6 @@ function moveStep(world) {
     const at = order.type === 'Move' ? walkAsFar(world, order.unit, order.side, order.path, order.jump) : null;
     if (at) {
       world.resource('Initiative')?.push(order.unit);
-      notePath(world, order, from);
       events.push({ type: 'Stopped', unit: order.unit, from, to: at, side: order.side, path: order.path });
     } else events.push({ type: 'OrderSkipped', side: order.side, order });
     return false;
@@ -348,11 +396,12 @@ function perform(world, order, plan) {
   }
   initiative.push(order.unit);
   const from = world.get(order.unit, 'HexPos').hex;
-  notePath(world, order, from);
   if (plan.kind !== 'advance') return moveUnit(world, order.unit, order.to);
-  const at = walk(world, order.unit, plan.path, plan.jump);
-  const jumped = plan.jump ? [{ type: 'Jumped', unit: order.unit, from, to: plan.path[0] }] : [];
-  return [...jumped, { type: 'Moved', unit: order.unit, from, to: at, path: plan.path, jump: plan.jump }];
+  // It takes the path it was given (kept clear of its faction's other moves), else the rules' own.
+  const [path, jump] = order.path?.length ? [order.path, Boolean(order.jump)] : [plan.path, plan.jump];
+  const at = walk(world, order.unit, path, jump);
+  const jumped = jump ? [{ type: 'Jumped', unit: order.unit, from, to: path[0] }] : [];
+  return [...jumped, { type: 'Moved', unit: order.unit, from, to: at, path, jump }];
 }
 
 /**
@@ -360,16 +409,24 @@ function perform(world, order, plan) {
  * side's own plan (projection), until it has nothing worth doing.
  */
 export function aiOrders(world, side) {
-  const view = fogged(projection(world, side), side);
   const orders = [];
+  let view = planView(world, side, orders);
   for (let i = 0; i < 64; i++) {
     const cmd = nextCommand(view, side);
     if (!cmd || !ORDER_TYPES.includes(cmd.type)) break;
     try {
       // An order that would be held back (its path crosses an earlier one) is not given: its unit
       // stays where it is, and is done for the round in the plan.
-      const order = planOrder(view, { ...cmd, side });
+      const order = planOrder(view, { ...cmd, side }, orders);
+      // Its later moves keep clear of this one (planView).
       if (!order.crosses) orders.push(order);
+      // A walk stopped short in the plan by one of the side's units that has not moved yet goes on
+      // when the orders play out (playOrder): the plan is made again in that order.
+      // So is a plan whose orders play out in another order than they were given.
+      const all = [...ordersOf(world, side), ...orders];
+      const now = order.type === 'Move' && view.has(order.unit, 'HexPos') ? view.get(order.unit, 'HexPos').hex : null;
+      const short = now && !order.crosses && (now.q !== order.to.q || now.r !== order.to.r);
+      if (short || playOrder(all).some((o, k) => o !== all[k])) view = planView(world, side, orders, all);
     } catch (e) {
       if (!(e instanceof CommandError)) throw e;
       break;

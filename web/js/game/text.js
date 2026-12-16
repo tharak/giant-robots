@@ -386,7 +386,7 @@ function eventLine(e, name = defaultName) {
     case 'Phase':
       return `-- ${e.phase} phase --`;
     case 'HeldBack':
-      return `A unit at ${e.hex.q},${e.hex.r} holds back: its path crosses an ally's`;
+      return `A unit at ${e.hex.q},${e.hex.r} holds back: it would collide with an ally`;
     case 'Stopped':
       return `A unit is stopped at ${e.to.q},${e.to.r}: its way was blocked`;
     case 'Jumped':

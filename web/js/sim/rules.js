@@ -145,7 +145,31 @@ export const JUMP_COST = 1;
 export function moveReach(world, u) {
   const reach = new Map();
   if (!canMoveAtAll(u)) return reach;
-  return reachFrom(world, u, [{ hex: u.hex, path: [], jump: false, cost: 0 }], homeTiles(world, u));
+  return reachFrom(world, u, [{ hex: u.hex, path: [], jump: false, cost: 0 }], homeTiles(world, u), alliesInTheWay(world, u));
+}
+
+/**
+ * Where the unit of the move `order` ({from, path, crosses}) is at tick `t` of the round: where it
+ * stands at 0, then one hex of its path a tick (a jump is one tick, like a hex walked), then where
+ * it ends. A unit held back (`crosses`) stays where it is.
+ */
+export function tickAt(order, t) {
+  const path = order.crosses ? [] : order.path ?? [];
+  return t === 0 || path.length === 0 ? order.from : path[Math.min(t, path.length) - 1];
+}
+
+/**
+ * On a faction's plan, what keeps `u`'s path clear of the moves the faction has already ordered
+ * (the PlanAround resource, `{side, orders}`, set where the next order is chosen): a test
+ * `(hex, tick, from)` that is true when entering `hex` from `from` at `tick` would meet one of those
+ * units there, or swap hexes with it. Null when there is nothing to keep clear of.
+ */
+function alliesInTheWay(world, u) {
+  const around = world.resource('PlanAround');
+  if (!around || around.side !== u.side) return null;
+  const moves = around.orders.filter((o) => o.type === 'Move' && o.from && o.unit !== u.entity);
+  if (moves.length === 0) return null;
+  return (h, t, from) => moves.some((o) => sameHex(tickAt(o, t), h) || (sameHex(tickAt(o, t - 1), h) && sameHex(tickAt(o, t), from)));
 }
 
 /** The tiles `u` may jump to: its own live province's, when it stands in it. */
@@ -158,7 +182,7 @@ function homeTiles(world, u) {
  * The reach of `u` from the `starts` ({hex, path, jump, cost}), able to jump to `home` (the tiles
  * of its province) for JUMP_COST, then walking: a search by cost, walking before jumping at a cost.
  */
-function reachFrom(world, u, starts, home) {
+function reachFrom(world, u, starts, home, inTheWay = null) {
   const enterable = (h) => territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
   const best = new Map(starts.map((st) => [key(st.hex), st]));
   let level = starts;
@@ -170,9 +194,9 @@ function reachFrom(world, u, starts, home) {
       next.push(entry);
     };
     for (const from of level) {
-      for (const n of neighbors(from.hex).sort(compareHex)) if (enterable(n)) reachAt({ hex: n, path: [...from.path, n], jump: from.jump, cost });
+      for (const n of neighbors(from.hex).sort(compareHex)) if (enterable(n) && !inTheWay?.(n, cost, from.hex)) reachAt({ hex: n, path: [...from.path, n], jump: from.jump, cost });
     }
-    if (cost === JUMP_COST) for (const t of home) if (enterable(t)) reachAt({ hex: t, path: [t], jump: true, cost });
+    if (cost === JUMP_COST) for (const t of home) if (enterable(t) && !inTheWay?.(t, cost, starts[0].hex)) reachAt({ hex: t, path: [t], jump: true, cost });
     level = next;
   }
   for (const st of starts) best.delete(key(st.hex));

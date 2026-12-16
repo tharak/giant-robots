@@ -17,7 +17,7 @@
 // one sees through another's fog of war (sight).
 
 import { applyCommand, outcome, inGame } from '../sim/world.js';
-import { projection, fogged, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
+import { projection, planView, fogged, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
 import { sightOf } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
 import { defendersOf, checkMove, checkBuy, canMoveAtAll, unitSnapshot } from '../sim/rules.js';
@@ -97,7 +97,7 @@ function refreshView(s) {
   const plan = planning(s.game) && isLocal(s, s.me) && s.outcome === 'ongoing' && s.replay === null;
   // The plan as the player knows it: the units the fog hides are not on it, so what the screen
   // offers (the rings, the hover) is worked out from what they can see.
-  s.world = plan ? fogged(projection(s.game, s.me), s.me) : s.game;
+  s.world = plan ? planView(s.game, s.me) : s.game;
   s.dirty = true;
 }
 
@@ -324,7 +324,7 @@ export function act(s, cmd) {
     record(s, command);
     // A move whose path crosses an earlier one of yours: its unit will be held back.
     const given = command.type === 'Order' ? s.game.resource('Orders')[s.me]?.at(-1) : null;
-    s.message = given?.crosses ? 'Warning: this path crosses one of your earlier moves, so this unit will not move. Undo to plan it another way.' : '';
+    s.message = given?.crosses ? "Warning: this unit would collide with one of yours on the way, so it will not move. Undo to plan it another way." : "";
     s.placing = null;
     s.dirty = true;
     return true;

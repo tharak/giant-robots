@@ -249,19 +249,13 @@ test('a plan grows the province: a unit that walks out alone takes the hex, and 
   assert.deepEqual(unitsAt(w, 4, 4).map((u) => u.entity), [b], 'the second order played as planned');
 });
 
-test('two paths of one faction that cross: the later unit is held back, in the plan and when the orders play out', () => {
+test('a path keeps clear of the moves of its faction given before it: a hex an ally ends on is out of reach', () => {
   const w = facing();
   const a = spawnUnit(w, 0, H(3, 3), 'villager', false);
   const b = spawnUnit(w, 0, H(2, 3), 'villager', false);
-  // a walks to (4,3); b then walks to (4,3)'s far side through it: their paths cross on (4,3).
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
-  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: b, to: H(4, 3) } });
-  const [, second] = ordersOf(w, 0);
-  assert.equal(second.crosses, true, 'the plan warns of the crossing');
-  assert.deepEqual(unitsAt(projection(w, 0), 2, 3).map((u) => u.entity), [b], 'in the plan b stays where it is');
-  playRound(w, { 0: [], 1: [] });
-  assert.deepEqual(unitsAt(w, 2, 3).map((u) => u.entity), [b], 'b did not move');
-  assert.ok(w.resource('EventLog').some((e) => e.type === 'HeldBack' && e.unit === b));
+  assert.throws(() => applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: b, to: H(4, 3) } }), (e) => e.code === 'TooFar');
+  assert.equal(ordersOf(w, 0).length, 1);
 });
 
 test('moving into the hex an ally just left is no crossing', () => {
@@ -286,4 +280,36 @@ test('a unit takes every hex it walks through, not only the one it ends on', () 
   playRound(w, { 0: [], 1: [] });
   assert.equal(territory.ownerAt(w, through), 0, 'the hex it passed is its side\'s');
   assert.equal(territory.ownerAt(w, H(5, 3)), 0);
+});
+
+for (const backFirst of [false, true]) {
+  test(`two ships in a line move on behind each other, whichever is ordered first (${backFirst ? 'back' : 'front'} ship first)`, () => {
+    const w = facing();
+    // front on (3,3), back on (2,3): front walks (4,3), (5,3); back follows to (3,3), (4,3).
+    const front = spawnUnit(w, 0, H(3, 3), 'villager', false);
+    const back = spawnUnit(w, 0, H(2, 3), 'villager', false);
+    const orders = [
+      { type: 'Move', unit: front, to: H(5, 3) },
+      { type: 'Move', unit: back, to: H(4, 3) },
+    ];
+    for (const order of backFirst ? orders.reverse() : orders) applyCommand(w, { type: 'Order', side: 0, order });
+    const given = ordersOf(w, 0);
+    assert.ok(given.every((o) => !o.crosses), `no collision: each enters a hex the other has left ${JSON.stringify(given)}`);
+    const plan = projection(w, 0);
+    assert.deepEqual(unitsAt(plan, 5, 3).map((u) => u.entity), [front], 'the plan shows the front ship at (5,3)');
+    assert.deepEqual(unitsAt(plan, 4, 3).map((u) => u.entity), [back], 'and the back ship behind it');
+    playRound(w, { 0: [], 1: [] });
+    assert.deepEqual(unitsAt(w, 5, 3).map((u) => u.entity), [front]);
+    assert.deepEqual(unitsAt(w, 4, 3).map((u) => u.entity), [back]);
+  });
+}
+
+test('two ships that would swap hexes, or meet on one at the same time, collide', async () => {
+  const { collide } = await import('../js/sim/orders.js');
+  const move = (unit, from, path) => ({ type: 'Move', unit, from, path, to: path.at(-1) });
+  const [a, b, c, d] = [H(1, 1), H(2, 1), H(3, 1), H(4, 1)];
+  assert.ok(collide(move(1, a, [b]), move(2, b, [a])), 'a swap');
+  assert.ok(collide(move(1, a, [b, c]), move(2, d, [c])), 'both on c: one passing, one ending there');
+  assert.ok(!collide(move(1, b, [c, d]), move(2, a, [b, c])), 'following on behind');
+  assert.ok(collide(move(1, b, [c]), move(2, a, [b, c])), 'running into the back of one that stopped');
 });
