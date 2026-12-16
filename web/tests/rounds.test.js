@@ -229,8 +229,8 @@ test('a plan is checked against what the faction can see: units in the fog are n
   refreshSight(w);
   const hidden = spawnUnit(w, 1, H(7, 1), 'villager', false);
   assert.ok(!sightOf(w, [0]).has(key(H(7, 1))));
-  assert.ok(!snapshot(fogged(projection(w, 0), 0)).some((u) => u.entity === hidden));
-  assert.ok(snapshot(projection(w, 0)).some((u) => u.entity === hidden), 'the unfogged plan has it');
+  assert.ok(!snapshot(projection(w, 0)).some((u) => u.entity === hidden), 'the plan leaves it out');
+  assert.ok(snapshot(w).some((u) => u.entity === hidden), 'the game has it');
 });
 
 test('a plan grows the province: a unit that walks out alone takes the hex, and a later order jumps to it', () => {

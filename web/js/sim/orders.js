@@ -74,7 +74,9 @@ export function isReady(world, side) {
  * shows a player their own plan this way.
  */
 export function projection(world, side) {
-  const view = world.clone();
+  // The faction plans on what it can see: the units the fog hides are taken off first, so its
+  // orders play out on its plan as it would expect, and the plan gives nothing hidden away.
+  const view = fogged(world.clone(), side);
   for (const order of ordersOf(world, side)) {
     try {
       carryOut(view, order);
