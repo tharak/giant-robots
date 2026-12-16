@@ -135,27 +135,27 @@ test('a pikeman takes ground guarded by a villager', () => {
   assert.equal(territory.ownerAt(world, target), 0, '2 beats 1');
 });
 
-test('two villagers merge into a pikeman', () => {
+test('a unit is upgraded to the next tier for the price of its own tier', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  base(world, home, 0, 30);
+  owned(world, next, 0);
+  const u = unit(world, 0, next, 'villager');
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'tier' });
+  assert.equal(world.get(u, 'Unit').tier, 'pikeman');
+  assert.equal(army(world).length, 1);
+  assert.equal(treasury.treasuryOf(world, territory.provinceOf(world, next)), 20, 'paid 10, a villager\'s price');
+});
+
+test('a unit never moves onto one of its own, and a hero has no upgrade', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   baseBeside(world, home, next, 0);
   owned(world, next, 0);
   const mover = unit(world, 0, home, 'villager');
-  unit(world, 0, next, 'villager');
-  applyCommand(world, { type: 'Move', unit: mover, to: next });
-  const units = army(world);
-  assert.equal(units.length, 1);
-  assert.equal(units[0].tier, 'pikeman');
-});
-
-test('heroes do not merge', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 0);
-  const mover = unit(world, 0, home, 'hero');
-  unit(world, 0, next, 'hero');
+  const hero = unit(world, 0, next, 'hero');
   assert.throws(() => applyCommand(world, { type: 'Move', unit: mover, to: next }), (e) => e.code === 'Blocked');
+  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: hero, stat: 'tier' }), (e) => e.code === 'NotUpgradable');
 });
 
 test('a unit moves once a round, even inside its province', () => {
@@ -179,18 +179,17 @@ test('a conquest spends the action: no move after it', () => {
   assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: home }), (e) => e.code === 'Acted');
 });
 
-test('a merged unit can act in the round it is created', () => {
+test('an upgraded unit can still act in the round it is upgraded', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
+  base(world, home, 0, 30);
   owned(world, next, 0);
-  // A third tile of the province to move to: the base holds its own hex, so nothing can go there.
   const third = landNeighbour(world, next, home, home);
   owned(world, third, 0);
-  const stay = unit(world, 0, next, 'villager');
-  const mover = unit(world, 0, home, 'villager');
-  applyCommand(world, { type: 'Move', unit: mover, to: next });
-  applyCommand(world, { type: 'Move', unit: stay, to: third });
+  const u = unit(world, 0, next, 'villager');
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'tier' });
+  applyCommand(world, { type: 'Move', unit: u, to: third });
+  assert.equal(world.get(u, 'Unit').tier, 'pikeman');
 });
 
 test('a bought unit can act in the round it is created', () => {
@@ -495,15 +494,14 @@ test('a hero can attack a hero', () => {
 });
 
 
-test('buying onto your own same-tier unit merges them', () => {
+test('buying onto your own unit is refused', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 30);
   owned(world, next, 0);
   const standing = unit(world, 0, next, 'villager');
-  applyCommand(world, { type: 'Buy', from: home, tier: 'villager', at: next });
-  assert.equal(world.get(standing, 'Unit').tier, 'pikeman');
-  assert.equal(army(world).length, 1);
+  assert.throws(() => applyCommand(world, { type: 'Buy', from: home, tier: 'villager', at: next }), (e) => e.code === 'Occupied');
+  assert.equal(world.get(standing, 'Unit').tier, 'villager');
 });
 
 test('a tower cannot move', () => {

@@ -55,7 +55,7 @@ export function explain(e) {
     case 'Resists':
       return 'the unit on that tile resists that attack';
     case 'Blocked':
-      return "that tile is held by a unit that can't merge with yours";
+      return 'one of your units stands there';
     case 'NoBase':
       return 'no mothership there';
     case 'NoProvince':
@@ -317,8 +317,8 @@ function eventLine(e, name = defaultName) {
   switch (e.type) {
     case 'Moved':
       return `A unit moves to ${e.to.q},${e.to.r}`;
-    case 'Merged':
-      return `Units merge into a ${unitText(e.tier)} at ${e.hex.q},${e.hex.r}`;
+    case 'Promoted':
+      return `The unit at ${e.hex.q},${e.hex.r} is upgraded to a ${unitText(e.tier)} for ${e.price} minerals`;
     case 'Conquered':
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'BaseDestroyed':

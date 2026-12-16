@@ -396,7 +396,6 @@ function perform(world, order, plan) {
   }
   initiative.push(order.unit);
   const from = world.get(order.unit, 'HexPos').hex;
-  if (plan.kind !== 'advance') return moveUnit(world, order.unit, order.to);
   // It takes the path it was given (kept clear of its faction's other moves), else the rules' own.
   const [path, jump] = order.path?.length ? [order.path, Boolean(order.jump)] : [plan.path, plan.jump];
   const at = walk(world, order.unit, path, jump);

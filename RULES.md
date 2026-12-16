@@ -188,13 +188,13 @@ so only a unit with attack 2 or more can take it. It is a unit, so taking its he
 
 ## Units
 
-| Unit  | Attack | Defence | Price | Upkeep | Merges into | Key |
-|-------|-------:|--------:|------:|-------:|-------------|----:|
-| Unit  |      1 |       1 |    10 |      2 | Unit 2/2    |   1 |
-| Unit  |      2 |       2 |    20 |      6 | Unit 3/3    |   2 |
-| Unit  |      3 |       3 |    40 |     18 | Unit 4/3    |   3 |
-| Unit  |      4 |       3 |    80 |     54 | (none)      |   4 |
-| Tower |      0 |       2 |    20 |      2 | (none)      |   5 |
+| Unit  | Attack | Defence | Price | Upkeep | Upgrades to      | Key |
+|-------|-------:|--------:|------:|-------:|------------------|----:|
+| Unit  |      1 |       1 |    10 |      2 | Unit 2/2, for 10 |   1 |
+| Unit  |      2 |       2 |    20 |      6 | Unit 3/3, for 20 |   2 |
+| Unit  |      3 |       3 |    40 |     18 | Unit 4/3, for 40 |   3 |
+| Unit  |      4 |       3 |    80 |     54 | (none)           |   4 |
+| Tower |      0 |       2 |    20 |      2 | (none)           |   5 |
 
 The base (0/1, defence range 1) and the rebel base (0/1, defence range 0) are units too,
 but they are never bought.
@@ -210,15 +210,16 @@ but they are never bought.
   The archer (sample map only, not bought yet) has attack 2 at range 4, defence 1 at
   range 1. Both are drawn as icons: a sword for
   attack and a shield for defence, each with its number.
-- **Towers** are buildings. They never move, merge or attack. They defend
+- **Towers** are buildings. They never move, upgrade or attack. They defend
   with 2 at range 1. Rivals don't move their towers either.
 - **Types:** every attack has a type (`crush`, `slash`, `puncture`, `siege` or `zombie`) and every
   defence an armor (`unarmored`, `light`, `medium`, `heavy` or `fortified`). Units default
   to slash and unarmored. The zombies attack with `zombie`. Towers and bases are fortified. Only `resistances` reads them.
 - **UnitType:** every kind of unit is a value of the `UnitType` enum (`sim/tier.js`),
   and `NONE` stands for no unit. **unitName** is the name the player sees.
-- **mergeInto:** the UnitType two equal units merge into, or `NONE`. Only the 1/1, 2/2
-  and 3/3 units merge; heroes, towers, archers, bases and rebels have `NONE`. Any
+- **mergeInto:** the UnitType a unit is upgraded to, or `NONE` (the name is from Konkr,
+  where two equal units merged). Only the 1/1, 2/2 and 3/3 units upgrade; heroes, towers,
+  archers, bases and rebels have `NONE`. Any
   attack/defence pair is a valid unit; the table lists only the ones the game has now.
 - **fenced:** every unit says whether it fences the hexes it defends (see Rebels).
   Towers, bases and rebel bases do; the other units and rebels don't.
@@ -262,10 +263,7 @@ Rules for buying:
 - Or place a unit (not a tower) on any hex it could walk to from the province (its move
   amount beyond it), whoever holds it or stands there. It arrives as a walking unit does,
   having used its action for the round; alone on a hex, it takes it.
-- If you place it on your own unit of the same tier, the two merge into the
-  next tier, and you pay the price of the bought unit. A villager placed on a
-  villager makes a pikeman. Towers and heroes have no next tier, so they can't
-  merge.
+- It can't be placed on one of your own units.
 - A bought unit placed in the province can act in the round it is bought.
 
 ## Buying stats
@@ -296,8 +294,8 @@ from the units nearest it first. A unit that has acted can still buy stats.
 Only units for sale (the ladder and the tower) can buy stats, not bases. A unit that
 can't move can't buy attack or attack range.
 
-When two units merge, the new unit keeps the best of each stat (the new tier's, or
-either unit's) and all their immunities. Its upkeep is the new tier's plus what the
+When a unit is upgraded to the next tier, it keeps the best of each stat (the new tier's,
+or the ones it bought) and all its immunities. Its upkeep is the new tier's plus what the
 kept stats add. Killing a unit costs regard by its worth from its stats.
 
 ## Acting
@@ -319,10 +317,11 @@ dashed where it jumps, solid where it walks, with an arrow at its end. The unit 
   from where it stands. On the map a walk is one smooth glide from hex centre to hex centre
   (a walk through the fog is not shown so). Every land hex it walks through becomes yours too, as the hex it
   ends on does (unless another side's unit stands there).
-- **Merge** into one of your own units of the same tier by moving onto it. The
-  moving unit is removed, and the unit it landed on becomes the next tier.
-  Heroes, towers and bases can't merge. The unit that stays keeps its acted status,
-  and the minerals of both.
+- **Upgrade** to the next tier: click the unit, and the panel shows the upgrade and its
+  price. It costs what merging two units used to: the price of a second unit of its tier
+  (10 for a 1/1 to a 2/2, 20 for a 2/2 to a 3/3, 40 for a 3/3 to a 4/3), paid by the province
+  it stands in, nearest it first. It is an order like any other, and the unit can still move
+  that round. Heroes, towers and bases have no upgrade.
 
 **Your units never collide.** A move takes one tick a hex (a jump is one tick too), and all
 of a round's moves happen at once: two of your units collide only if they would be on the same
@@ -334,7 +333,7 @@ and a unit walking into it stops before it. A move that would still collide (aft
 is drawn as a warning (orange, with a ⚠) and its unit is **held back**: it does not move that
 round. The AI never gives one.
 
-Moving onto your own unit that isn't a valid merge is refused.
+Moving onto your own unit is refused (`Blocked`): your units never share a hex.
 
 A shortcut: hover any hex, and your ready unit with the lowest attack that can go
 there this round is selected, so one click sends it there. A hex with one of your own
@@ -413,9 +412,10 @@ effect on play yet.
 On its turn, a rival looks at every action open to it, and scores each one.
 The actions are:
 - a conquest with a unit that hasn't acted,
-- a move inside its province, killing a rebel or zombie, or merging two units,
-- a purchase, placed inside its province (merging onto a twin if it lands on
-  one) or on a hex it conquers.
+- a move inside its province, or killing a rebel or zombie,
+- a purchase, placed on a free hex inside its province or on a hex it conquers,
+- an upgrade of a unit to the next tier, for the conquests it opens up or the danger it
+  takes the unit out of.
 
 It plays the best action, then looks again. It ends its turn when no action
 scores above zero. Each score adds up:
@@ -430,16 +430,16 @@ scores above zero. Each score adds up:
   - two of its own provinces joined.
   A unit standing on a derelict it captured moves off, so the derelict can be restored.
 - **Defence.** A hex of the rival's is exposed when another faction could take
-  it next turn: with a unit it has, with two of them merged, or with a unit it
-  can afford to buy. An exposed base counts far more than other hexes, and a gold
+  it next turn: with a unit it has, one it can afford to upgrade, or one it can
+  afford to buy. An exposed base counts far more than other hexes, and a gold
   mine more than a bare hex. Motherships and towers don't protect nebulas. Moving a
   unit away can expose hexes, and that counts against the move.
 - **Income.** The minerals the hexes brought into, or taken out of, a unit's
   collecting range make (8 for a mineral mine, none for a nebula).
-- **Cost.** The price and upkeep of what it buys, or the upkeep a merge adds.
+- **Cost.** The price and upkeep of what it buys or upgrades.
 
 Necromancers pay no upkeep, so only their minerals limit them. Otherwise it never buys
-or merges when the province couldn't then pay its upkeep next turn, or the turn after if it is losing minerals. Ties go to the first action in a
+or upgrades when the province couldn't then pay its upkeep next turn, or the turn after if it is losing minerals. Ties go to the first action in a
 fixed order, so the same position always gets the same reply. Each rival has a
 personality that weighs these scores. All rivals use `competitive` for now.
 
@@ -461,7 +461,8 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 
 Everything can be done with the mouse alone; the keys are shortcuts.
 
-- Click a unit (or drag it), then a lit hex, to move, merge or conquer. The unit you hold
+- Click a unit (or drag it), then a lit hex, to move or conquer. A clicked unit shows its
+  upgrade price in the panel. The unit you hold
   floats under the pointer. Clicking a hex shields keep it out of makes those shields blink.
 - Click a row of the Key (bottom left), or press 1 to 5, to buy a unit or tower, then click
   a ringed tile to place it.
@@ -491,7 +492,7 @@ Everything can be done with the mouse alone; the keys are shortcuts.
 A land hex can hold a **feature** (`territory.featureAt`), imported from Konkr's pawns:
 
 - **Nebula** (Konkr's swamp): the hex makes no minerals; knights and dread knights can't
-  move, be bought or be merged into it; motherships, towers and rebel bases neither
+  move, be bought or be upgraded into it; motherships, towers and rebel bases neither
   protect nor fence it (a ship's own defence still counts).
 - **Mineral mine** (Konkr's gold mine): the hex makes 8 minerals a turn for its owner instead of 1. It draws bandits:
   a rebel beside a mineral mine someone holds goes onto it (if it can), and a rebel on one
@@ -604,8 +605,7 @@ the world as it was.
   phase becomes `move`.
 - `Step` carries out the next piece of the round. In `move`, one step: every faction's next
   order is checked (`checkMove`, `checkBuy`, `checkUpgrade`) and carried out; a jump inside the
-  province (`kind: 'move'`) or a merge happens at once, a walk beyond it (`kind: 'advance'`)
-  goes along its path with `walk`, stopping on the first hex where another side stands, and
+  province and a walk beyond it (`kind: 'advance'`) go along the path the order was given with `walk`, stopping on the first hex where another side stands, and
   a bought unit arrives with `buy(…, arriving)`; once the step's orders are all done,
   `takeArrivals` settles each hex a faction reached alone (`settle`: `claimHex`). Plans play
   orders the same way (`carryOut`), so a plan's province grows as the move phase's will. Each unit that moves or is bought
@@ -687,22 +687,21 @@ through the rebels in creation order, and for each one does two things.
 Then each rebel base in hex order with more than 2 minerals (at least `SPAWN_COST`, 3) spawns a
 villager on the first free land neighbour that isn't a base.
 
-### Buying, merging and moving
+### Buying, upgrading and moving
 
 `sim/rules.js`.
 
 - `buy` asks `checkBuy`, which changes nothing and checks, in order: there is a base, it is yours, its province holds
-  enough minerals (`coinsIn`), and the hex is free land or a merge target in that
+  enough minerals (`coinsIn`), and the hex is free land in that
   province, or a hex in the bought tier's `moveReach` from the province. `spend` takes the
-  price from the province's bases in order. A bought unit starts with `acted` false. A merge
-  keeps the occupant's `acted`.
+  price from the province's bases in order. A bought unit starts with `acted` false.
 - `moveReach` is a unit's reach: every hex of its province (path `[]`, a jump), then a
   breadth-first walk out to its `Move.amount` over the terrains in `Move.terrains`, never
   past a hex where another side stands. A unit outside its province walks from its own hex.
 - `moveUnit` asks `checkMove`, which changes nothing and checks, in order: the unit can move
   (`CantMove`), has not acted (`NoMove`), the terrain (`Terrain`), the hex is in its reach
-  (`TooFar`), and your own unit there is a merge (`Blocked` otherwise). It says whether the
-  order is a `move` (a jump, `Jumped`), a `merge` or an `advance` (a walk, `Moved`). The
+  (`TooFar`), and no unit of yours stands there (`Blocked`). The order is an `advance`
+  (`Jumped` for a jump, `Moved` for the whole move). The
   player's lit hexes (`game/targets.js`) ask the same `checkMove` and `checkBuy`, so they
   always match the rules.
 - `claimHex` takes a hex for the faction alone on it: the other sides' units there are
@@ -729,8 +728,10 @@ changes nothing and refuses with:
 
 `upgrade` spends the price nearest the unit, raises the component (`Attack`,
 `Defense` or `Unit.resistances`), and adds the upkeep to `Upkeep`. A new defence
-range re-marks its fence. A merge calls `keepUpgrades` after `setTier`. The UI is
-`game/upgrade.js`. The AI doesn't buy stats.
+range re-marks its fence. The stat `tier` upgrades the unit to its `mergeInto` for
+`promoteCost` (`sim/cost.js`: the price of its own tier, as a merge consumed a second unit):
+`setTier`, then `keepUpgrades`, keeping its `acted`; the event is `Promoted`. The UI is
+`game/upgrade.js`. The AI upgrades tiers (`promoteCandidates`) but doesn't buy stats.
 
 ### Regard
 
@@ -750,18 +751,18 @@ time, or null to end the turn.
   - every hex's protection,
   - the side's live provinces,
   - `threat`: the strongest attack any other faction can bring onto each hex
-    next turn. That is its best unit, a merge of two of its units, or a unit it
-    can buy with its minerals plus about one turn's income.
+    next turn. That is its best unit, one it can upgrade, or a unit it can buy with its
+    minerals plus about one turn's income.
 - `moveCandidates` lists the conquests on the province border and the moves
-  inside it (repositioning, pest kills, merges). `buyCandidates` lists each
-  buyable tier on each free hex, twin or border hex.
+  inside it (repositioning, pest kills). `buyCandidates` lists each buyable tier on each
+  free or border hex. `promoteCandidates` lists each unit worth upgrading.
 - Each candidate is scored as gain + defence + income − cost:
   - `takeGain` gives the gain, with `cutGain` for rival units cut off from their
     base.
   - `effect` measures the change in `exposure` and `covered` (collecting) over
     the hexes the action touches. The unit moves are simulated in a `placed`
     map.
-  - `affordable` rejects buys and merges the province couldn't pay for.
+  - `affordable` rejects buys and upgrades the province couldn't pay for.
 - Candidates sort by score, best first. The first legal one (checked with
   `checkMove`/`checkBuy`) above `THRESHOLD` is played. `PERSONALITIES` sets the
   weights: `daring` lowers defence, `thrifty` raises cost, `ambitious` raises
@@ -814,4 +815,4 @@ round 40 has ended.
 ### Where the code differs from the rules
 
 - **Rival AI.** The rules say rivals move to the best hex. The code only conquers.
-  Rival units don't move inside their province or merge.
+  Rival units don't move inside their province.

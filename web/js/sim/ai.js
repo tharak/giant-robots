@@ -18,7 +18,7 @@
 
 import { compareHex, distance, key, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
-import { snapshot, checkMove, checkBuy, isUndead } from './rules.js';
+import { snapshot, checkMove, checkBuy, checkUpgrade, isUndead } from './rules.js';
 import { CommandError } from './errors.js';
 import { TIERS, UnitType, priceOf, upkeepOf } from './tier.js';
 import * as territory from './territory.js';
@@ -51,13 +51,14 @@ export function nextCommand(world, side, personality = PERSONALITIES.competitive
 /** Every candidate for `side`, scored, in a fixed order. For tools that show why the AI chose. */
 export function scoredCandidates(world, side, personality = PERSONALITIES.competitive) {
   const ctx = context(world, side, personality);
-  return [...moveCandidates(ctx), ...buyCandidates(ctx)];
+  return [...moveCandidates(ctx), ...buyCandidates(ctx), ...promoteCandidates(ctx)];
 }
 
 /** Whether the rules allow `cmd` now. */
 function legal(world, side, cmd) {
   try {
     if (cmd.type === 'Move') checkMove(world, cmd.unit, cmd.to);
+    else if (cmd.type === 'Upgrade') checkUpgrade(world, side, cmd.unit, cmd.stat, cmd.resist ?? null);
     else checkBuy(world, side, cmd.from, cmd.tier, cmd.at);
     return true;
   } catch (e) {
@@ -109,14 +110,13 @@ function context(world, side, personality) {
       const inside = new Set(p.tiles.map(key));
       const army = units.filter((u) => u.side === f && inside.has(key(u.hex)) && u.canMove.length > 0);
       let attack = Math.max(0, ...army.map((u) => u.attack));
-      // Two units of a tier can merge into the next.
-      const tiers = army.map((u) => u.tier);
-      for (const t of new Set(tiers)) {
-        const into = TIERS[t].mergeInto;
-        if (into !== UnitType.NONE && tiers.filter((x) => x === t).length >= 2) attack = Math.max(attack, TIERS[into].attack);
-      }
-      // A unit it can buy with its coins (and one turn's income, roughly a coin a hex).
+      // A unit it can buy with its coins (and one turn's income, roughly a coin a hex), or a unit
+      // it can upgrade to the next tier for the price of its own.
       const coins = treasury.treasuryOf(world, p) + Math.floor(p.tiles.length * 0.6);
+      for (const u of army) {
+        const into = TIERS[u.tier]?.mergeInto;
+        if (into && into !== UnitType.NONE && priceOf(u.tier) <= coins) attack = Math.max(attack, TIERS[into].attack);
+      }
       for (const t of BUYABLE) if (TIERS[t].attack > 0 && priceOf(t) <= coins) attack = Math.max(attack, TIERS[t].attack);
       if (attack === 0) continue;
       const reach = new Set();
@@ -405,15 +405,14 @@ function moveCandidates(ctx) {
       const score = takeGain(ctx, h, u.hex) + defenceWeight * fx.defence + 0.4 * fx.income + frontline(ctx, h) * 0.5 - risk;
       out.push({ score, cmd: { type: 'Move', unit: u.entity, to: h } });
     }
-    // Moves inside the province: reposition, kill a pest, merge. Repositioning is free, so a unit
-    // repositions once a turn at most: it can't wander back and forth.
+    // Moves inside the province: reposition or kill a pest.
     for (const h of p.tiles) {
       if (sameHex(h, u.hex) || !territory.canEnter(ctx.world, h, u.canMove)) continue;
       const other = ctx.unitAt.get(key(h));
       // Leaving a derelict we captured lets it be restored; standing on one keeps it a wreck.
       const leaving = ourDerelict(ctx, u.hex) ? 8 : 0;
       const looting = (ctx.loot.get(key(h)) ?? 0) * 0.4;
-      if (!other && u.moved && !leaving && !looting) continue;
+
       let gain = leaving + looting - (ourDerelict(ctx, h) ? 8 : 0);
       let defense = u.defense;
       let upkeepAdded = 0;
@@ -421,23 +420,41 @@ function moveCandidates(ctx) {
         if (other.side >= FACTIONS) {
           if (u.attack <= other.defense) continue;
           gain += 2.5 + other.coins * 0.4;
-        } else if (other.side === ctx.side && other.tier === u.tier && u.mergeInto !== UnitType.NONE && other.mergeInto === u.mergeInto) {
-          const into = TIERS[u.mergeInto];
-          upkeepAdded = upkeepOf(u.mergeInto) - u.upkeep - other.upkeep;
-          if (!affordable(ctx, p, 0, upkeepAdded)) continue;
-          defense = into.defense;
-          // A merge is worth the conquests its stronger attack opens up.
-          const opened = border(ctx, p).filter((b) => canTake(ctx, b, into.attack, into.attackType) && !canTake(ctx, b, u.attack, u.attackType));
-          gain += Math.min(4, opened.length) * 0.6 - upkeepAdded * 0.15 * (0.5 + ctx.personality.thrifty);
         } else continue;
       }
       const placed = new Map([[u.entity, { hex: h, defense, range: u.defenseRange }]]);
-      if (other && other.side === ctx.side) placed.set(other.entity, null);
       const fx = effect(ctx, placed, [u.hex, h], null);
       const risk = danger(ctx, h, defense, priceOf(u.tier)) - danger(ctx, u.hex, u.defense, priceOf(u.tier));
       const score = gain + defenceWeight * fx.defence + 0.4 * fx.income + frontline(ctx, h) - frontline(ctx, u.hex) - risk;
       out.push({ score, cmd: { type: 'Move', unit: u.entity, to: h } });
     }
+  }
+  return out;
+}
+
+/**
+ * Every unit worth upgrading to the next tier (rules.js checkUpgrade 'tier'), scored as merging
+ * was: for the conquests its stronger attack opens up and the danger it is taken out of, less what
+ * it costs.
+ */
+function promoteCandidates(ctx) {
+  const { daring, thrifty } = ctx.personality;
+  const defenceWeight = 1.5 - daring;
+  const out = [];
+  for (const u of ctx.units.filter((x) => x.side === ctx.side && x.mergeInto && x.mergeInto !== UnitType.NONE)) {
+    const p = ctx.provinceOfKey.get(key(u.hex));
+    if (!p) continue;
+    const into = TIERS[u.mergeInto];
+    const price = priceOf(u.tier);
+    const upkeepAdded = upkeepOf(u.mergeInto) - upkeepOf(u.tier);
+    if (!affordable(ctx, p, price, upkeepAdded)) continue;
+    const opened = u.acted || u.canMove.length === 0 ? 0 : border(ctx, p).filter((b) => canTake(ctx, b, into.attack, into.attackType) && !canTake(ctx, b, u.attack, u.attackType)).length;
+    const cost = price * 0.05 * (0.5 + thrifty) + upkeepAdded * 0.15 * (0.5 + thrifty);
+    const safer = danger(ctx, u.hex, u.defense, price) - danger(ctx, u.hex, into.defense, price);
+    // Worth it only for the conquests it opens up or the danger it takes the unit out of.
+    if (opened === 0 && safer <= 0) continue;
+    const score = Math.min(4, opened) * 0.6 + safer - cost;
+    out.push({ score, cmd: { type: 'Upgrade', unit: u.entity, stat: 'tier' } });
   }
   return out;
 }
@@ -457,27 +474,21 @@ function buyCandidates(ctx) {
       const k = key(t);
       if (!ctx.landOf.get(k)) return false;
       const other = ctx.unitAt.get(k);
-      return !other || (other.side === ctx.side && other.mergeInto !== UnitType.NONE);
+      return !other;
     });
     for (const tier of BUYABLE) {
       const stats = TIERS[tier];
       const price = priceOf(tier);
       if (price > coins) continue;
       const cost = price * 0.05 * (0.5 + thrifty) + upkeepOf(tier) * 0.15 * (0.5 + thrifty);
-      // Placed inside the province: for defence and collecting, or onto a twin to merge.
+      // Placed inside the province: for defence and collecting.
       for (const t of spots) {
-        const other = ctx.unitAt.get(key(t));
-        if (other && other.tier !== tier) continue;
-        const into = other ? TIERS[other.mergeInto] : null;
-        const upkeep = other ? upkeepOf(other.mergeInto) - other.upkeep : upkeepOf(tier);
-        if (!affordable(ctx, p, price, upkeep)) continue;
-        const placed = new Map([['new', { hex: t, defense: into ? into.defense : stats.defense, range: stats.defenseRange, price }]]);
-        if (other) placed.set(other.entity, null);
+        if (!affordable(ctx, p, price, upkeepOf(tier))) continue;
+        const placed = new Map([['new', { hex: t, defense: stats.defense, range: stats.defenseRange, price }]]);
         const fx = effect(ctx, placed, [t], null);
         // A unit that can still act this turn is worth the conquests it can then make.
-        const attack = into ? into.attack : stats.attack;
-        const reach = stats.move.terrains.length > 0 ? edge.filter((b) => canTake(ctx, b, attack, stats.attackType)).length : 0;
-        const score = defenceWeight * fx.defence + 0.4 * fx.income + Math.min(reach, 2) * 0.45 - cost - danger(ctx, t, into ? into.defense : stats.defense, price);
+        const reach = stats.move.terrains.length > 0 ? edge.filter((b) => canTake(ctx, b, stats.attack, stats.attackType)).length : 0;
+        const score = defenceWeight * fx.defence + 0.4 * fx.income + Math.min(reach, 2) * 0.45 - cost - danger(ctx, t, stats.defense, price);
         out.push({ score, cmd: { type: 'Buy', from, tier, at: t } });
       }
       // Placed on a hex outside, which it conquers.

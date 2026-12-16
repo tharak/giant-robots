@@ -21,7 +21,7 @@ module-loading restrictions.
 
 Controls: click a unit to pick it up, or press 1 to 5 to buy a unit or tower;
 either way the unit is held the same way: the hexes it can go to are ringed, it
-follows the pointer over them, and a click on one moves, merges, conquers or
+follows the pointer over them, and a click on one moves, conquers or
 places it. The hexes your units can take are outlined at all times. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
 nothing is held), S (or Skip) plays the rest of the round out within a second, and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
@@ -49,7 +49,7 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   rebel base with more than 2 minerals creates one rebel on a free hex beside it, at most
   once per round.
 - **Towers:** a building that can't move (key 5, costs 20, upkeep 2, 0 attack, 2 defence at range 1). It
-  defends the tile it stands on and the tiles beside it, and never moves or merges.
+  defends the tile it stands on and the tiles beside it, and never moves or upgrades.
 - **Units:** every unit has an attack and a defence; any pair is valid, the
   ones on sale now are on keys 1 to 4. Press a
   number to buy a unit; it is held like a unit you clicked: the tiles it can go
@@ -64,7 +64,7 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
 - **Acting:** each unit moves once a round, with 2 moves: a jump anywhere in its province (a
   hyperjump) costs 1, each hex walked 1, onto any hex: there is no protection. It stops on the
   first unit of another side it meets. Its path shows on the map; your units never collide:
-  paths keep clear of each other tick by tick, so ships can move on in a line. Every hex a unit walks through becomes its side's. Merge with an equal unit (not heroes) to get the next tier. A
+  paths keep clear of each other tick by tick, so ships can move on in a line. Every hex a unit walks through becomes its side's. Click a unit to see its upgrade to the next tier and its price (a second unit of its tier, as merging cost; not heroes). A
   faction alone on a hex it reached takes it.
 - **Zombies:** a side of their own, as in Konkr. Each round every zombie steps
   toward the nearest base, turning a unit it reaches into a zombie and a base into
@@ -101,7 +101,7 @@ politics, swamps and the campaign are not in this version yet.
 - `web/js/map/`: the map. `voronoi.js` makes the land from relaxed Voronoi
   regions; `mapgen.js` assigns each hex a terrain (below land, land or above land: -1, 0, 1) from a seed.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
-  unit tiers, `rules.js` moving, merging and buying, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
+  unit tiers, `rules.js` moving, buying and upgrading, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold, `cost.js` a unit's price and upkeep from its stats,
   `fence.js` the fences units mark, `players.js` which factions people play, `orders.js` the round (every faction plans, then the orders play out together), `vision.js` the fog of war, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
@@ -118,7 +118,7 @@ politics, swamps and the campaign are not in this version yet.
   bigger tiers), the mothership the largest of them, with a flight deck; they are rendered in 12
   headings (`3d/ships/<name>-g<guns>-<k>`, k × 30° from east towards north); each faces the way it last
   moved, its deck plates, bridge and fins painted its faction's colour (a mask, `<ship>-paint.png`, multiplied in): its `Heading`, the vector from the hex it started on to the hex it ended on
-  (`headingBetween`, set by `placeUnit` and by a merge). The board is open neon outlines over a
+  (`headingBetween`, set by `placeUnit` and by a move). The board is open neon outlines over a
   starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a beacon in the player's colour, a ring on the hex and a
   beam standing up from it (`beaconElement` in `render.js`). Nothing is drawn below land, so
   the space behind shows; above land, outlined in silver, holds a small cluster of asteroids on

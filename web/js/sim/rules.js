@@ -6,7 +6,7 @@ import { compareHex, distance, sameHex, within, key, neighbors, toPixel } from '
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS, ZOMBIES, NATURE } from './constants.js';
 import { priceOf, unitComponents, UnitType, TIERS, ALL_TIERS, ATTACK_TYPES, isHeavy } from './tier.js';
-import { costOf, statsOf, unitCost, canRaise, upgradeCost, STATS } from './cost.js';
+import { costOf, statsOf, unitCost, canRaise, upgradeCost, promoteCost, STATS } from './cost.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
@@ -218,9 +218,9 @@ export function canMoveAtAll(u) {
 
 /**
  * Throws unless `unit` may move onto `to` now, and changes nothing. A unit moves once a round, along
- * a path in its reach (moveReach). Returns what the move would be, with the unit `u`: `{kind:
- * 'merge', other, tier, path, jump}` onto its own unit of the same tier, or `{kind: 'advance', path,
- * jump}` anywhere else. Nothing guards a hex: the fighting is done in the attack phase
+ * a path in its reach (moveReach), never onto a hex where one of its side's units stands. Returns
+ * what the move would be, with the unit `u`: `{kind: 'advance', path,
+ * jump}`. Nothing guards a hex: the fighting is done in the attack phase
  * (sim/combat.js). `moveUnit` and the player's reach both ask this, so the rules live in one place.
  */
 export function checkMove(world, unit, to) {
@@ -233,16 +233,8 @@ export function checkMove(world, unit, to) {
   if (isHeavy(u.tier) && nebula) throw new CommandError('Terrain');
   const reach = moveReach(world, u).get(key(to));
   if (!reach) throw new CommandError('TooFar');
-  const there = snapshot(world).filter((o) => sameHex(o.hex, to) && o.entity !== unit);
-  const own = there.find((o) => o.side === u.side);
-  if (own) {
-    // Two of your units of the same tier merge into their mergeInto, unless it is NONE.
-    if (own.tier === u.tier && u.mergeInto !== UnitType.NONE && own.mergeInto === u.mergeInto) {
-      if (isHeavy(u.mergeInto) && nebula) throw new CommandError('Terrain');
-      return { u, kind: 'merge', other: own, tier: u.mergeInto, path: reach.path, jump: reach.jump };
-    }
-    throw new CommandError('Blocked');
-  }
+  // Your own units never share a hex: a unit is made stronger by an upgrade (checkUpgrade 'tier').
+  if (snapshot(world).some((o) => sameHex(o.hex, to) && o.entity !== unit && o.side === u.side)) throw new CommandError('Blocked');
   return { u, kind: 'advance', path: reach.path, jump: reach.jump };
 }
 
@@ -291,24 +283,13 @@ export function walkAsFar(world, unit, side, path, jump = false) {
 
 /**
  * Moves `unit` to `to` along its path (a jump inside its province, then a walk, or only one of the
- * two), or merges it into its own unit there; either way it has acted for the round. Returns the
+ * two); it has acted for the round. Returns the
  * events: `Jumped` for the hyperjump, `Moved` for the whole move.
  */
 export function moveUnit(world, unit, to) {
   const plan = checkMove(world, unit, to);
   const u = plan.u;
   const jumped = plan.jump ? [{ type: 'Jumped', unit, from: u.hex, to: plan.path[0] }] : [];
-  if (plan.kind === 'merge') {
-    // The merged unit keeps the coins of both, and the stats either of them bought.
-    world.get(plan.other.entity, 'Coins').coins += treasury.coinsOf(world, unit);
-    // The merged unit faces the way the moving one came.
-    faceAlong(world, plan.other.entity, plan.path.length > 1 ? plan.path[plan.path.length - 2] : u.hex, to);
-    const bought = [statsOf(world, unit), statsOf(world, plan.other.entity)];
-    removeUnit(world, unit);
-    setTier(world, plan.other.entity, plan.tier);
-    keepUpgrades(world, plan.other.entity, bought);
-    return [...jumped, { type: 'Merged', hex: to, tier: plan.tier }, ...takePassed(world, u.side, plan.path, to)];
-  }
   // It goes along its path, and stops on the first unit of another side it meets. Played on its
   // own (a rule example), a hex it ends on alone is taken at once; in a round, after the step
   // (sim/orders.js takeArrivals).
@@ -659,11 +640,6 @@ export function checkBuy(world, side, from, tier, at) {
   if (feature === 'nebula' && isHeavy(tier)) throw new CommandError('Terrain');
   const occupant = snapshot(world).find((u) => sameHex(u.hex, at));
   if (!occupant) return { province, mergeInto: null };
-  // Placed on your own unit of the same tier: the two merge into the next tier.
-  if (occupant.side === side && occupant.tier === tier && occupant.mergeInto !== UnitType.NONE) {
-    if (feature === 'nebula' && isHeavy(occupant.mergeInto)) throw new CommandError('Terrain');
-    return { province, mergeInto: occupant, tier: occupant.mergeInto };
-  }
   throw new CommandError('Occupied');
 }
 
@@ -688,15 +664,9 @@ export function buy(world, from, tier, at, side = world.resource('Turn').side, a
     const alone = othersOn(world, at, side).every((o) => o.side === NATURE);
     return [{ type: 'Bought', hex: at, tier }, ...(alone ? settle(world, at) : [])];
   }
-  if (!plan.mergeInto) {
-    const id = spawnUnit(world, side, at, tier, false);
-    pickUpLoot(world, id, at);
-    return [{ type: 'Bought', hex: at, tier }];
-  }
-  const bought = [statsOf(world, plan.mergeInto.entity)];
-  setTier(world, plan.mergeInto.entity, plan.tier);
-  keepUpgrades(world, plan.mergeInto.entity, bought);
-  return [{ type: 'Merged', hex: at, tier: plan.tier }];
+  const id = spawnUnit(world, side, at, tier, false);
+  pickUpLoot(world, id, at);
+  return [{ type: 'Bought', hex: at, tier }];
 }
 
 /**
@@ -732,6 +702,7 @@ export function checkUpgrade(world, side, unit, stat, resist = null) {
   if (!world.has(unit, 'Unit')) throw new CommandError('NoSuchUnit');
   if (world.get(unit, 'Side').side !== side) throw new CommandError('NotUpgradable');
   if (world.has(unit, 'Base') || !ALL_TIERS.includes(world.get(unit, 'Unit').tier)) throw new CommandError('NotUpgradable');
+  if (stat === 'tier') return checkPromote(world, side, unit);
   if (stat !== 'resist' && !STATS.includes(stat)) throw new CommandError('NotUpgradable');
   if (stat === 'resist' && !ATTACK_TYPES.includes(resist)) throw new CommandError('NotUpgradable');
   const stats = statsOf(world, unit);
@@ -748,12 +719,42 @@ export function checkUpgrade(world, side, unit, stat, resist = null) {
 }
 
 /**
+ * Throws unless `side` may upgrade its unit `unit` to the next tier (its mergeInto: 1/1 to 2/2, 2/2
+ * to 3/3, 3/3 to 4/3), and changes nothing. It costs what merging did: the price of a second unit of
+ * its tier (cost.js promoteCost), paid by the province it stands in. Returns the province, the
+ * cost and the new tier.
+ */
+function checkPromote(world, side, unit) {
+  const tier = world.get(unit, 'Unit').tier;
+  const next = world.get(unit, 'Unit').mergeInto;
+  if (next === undefined || next === UnitType.NONE) throw new CommandError('NotUpgradable');
+  const at = world.get(unit, 'HexPos').hex;
+  if (isHeavy(next) && !isHeavy(tier) && territory.featureAt(world, at) === 'nebula') throw new CommandError('Terrain');
+  if (territory.ownerAt(world, at) !== side) throw new CommandError('NotOwned');
+  const province = territory.provinceOf(world, at);
+  if (!treasury.isAlive(world, province)) throw new CommandError('NoProvince');
+  const cost = promoteCost(world, unit);
+  const have = treasury.treasuryOf(world, province);
+  if (have < cost.price) throw new CommandError('Cannot', { need: cost.price, have });
+  return { province, at, cost, tier: next };
+}
+
+/**
  * Buys one point of `stat` (or the immunity `resist`) for the unit `unit`, paid from the coins
  * of its province nearest it. Its upkeep grows by what the stat adds (see cost.js upgradeCost).
  */
 export function upgrade(world, unit, stat, resist = null, side = world.resource('Turn').side) {
   const plan = checkUpgrade(world, side, unit, stat, resist);
   treasury.spend(world, plan.province, plan.cost.price, plan.at);
+  if (stat === 'tier') {
+    // It becomes the next tier, keeping whatever stats it bought (keepUpgrades), and its round.
+    const before = [statsOf(world, unit)];
+    const acted = world.get(unit, 'Acted')?.acted;
+    setTier(world, unit, plan.tier);
+    keepUpgrades(world, unit, before);
+    if (acted !== undefined) world.get(unit, 'Acted').acted = acted;
+    return [{ type: 'Promoted', unit, hex: plan.at, tier: plan.tier, price: plan.cost.price }];
+  }
   if (stat === 'attack') world.get(unit, 'Attack').value += 1;
   else if (stat === 'attackRange') world.get(unit, 'Attack').range += 1;
   else if (stat === 'defense') world.get(unit, 'Defense').value += 1;

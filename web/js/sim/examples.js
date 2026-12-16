@@ -415,24 +415,23 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'merge-keeps-coins',
-    rule: 'Units and Acting (merge)',
-    title: 'Two units that merge keep the minerals of both',
-    expect: 'Your 1/1 on (2,3) holds 3 minerals and your 1/1 on (3,3) holds 4. They merge into a 2/2 on (3,3) that holds 7.',
+    id: 'upgrade-pays-nearest',
+    rule: 'Units and Acting (upgrade)',
+    title: 'An upgrade is paid with the minerals nearest the unit first',
+    expect: 'Your 1/1 on (2,3) holds 3 minerals and the base 10. Upgrading it to a 2/2 costs 10: its own 3 first, then 7 from the base, which keeps 3.',
     setup(w) {
       base(w, [1, 3], 0, 10);
-      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      own(w, [2, 3], 0);
       unit(w, 0, [2, 3], 'villager');
-      unit(w, 0, [3, 3], 'villager');
       setCoins(w, [2, 3], 3);
-      setCoins(w, [3, 3], 4);
     },
     act(w) {
-      return [move(w, [2, 3], [3, 3])];
+      return [upgrade(w, [2, 3], 'tier')];
     },
     check(w) {
-      const u = unitsAt(w, [3, 3])[0];
-      must(u?.tier === 'pikeman' && u.coins === 7, `a 2/2 holding 7 should stand on (3,3), got ${u?.tier} ${u?.coins}`);
+      const u = unitsAt(w, [2, 3])[0];
+      must(u?.tier === 'pikeman' && u.coins === 0, `a 2/2 holding nothing should stand on (2,3), got ${u?.tier} ${u?.coins}`);
+      must(coinsOf(w, [1, 3]) === 3, `the province should keep 3, got ${coinsOf(w, [1, 3])}`);
     },
   },
 
@@ -540,22 +539,21 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'merge-keeps-upgrades',
+    id: 'upgrade-keeps-stats',
     rule: 'Buying stats',
-    title: 'A merge keeps the stats either unit bought',
-    expect: 'Your 1/1 on (2,3) bought defence range 2. It merges with the 1/1 on (3,3) into a 2/2 that keeps defence range 2, and its upkeep is 6 + 2.',
+    title: 'An upgrade to the next tier keeps the stats the unit bought',
+    expect: 'Your 1/1 on (2,3) bought defence range 2. Upgraded to a 2/2, it keeps defence range 2, and its upkeep is 6 + 2.',
     setup(w) {
-      base(w, [1, 3], 0, 10);
-      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      base(w, [1, 3], 0, 30);
+      own(w, [2, 3], 0);
       unit(w, 0, [2, 3], 'villager');
-      unit(w, 0, [3, 3], 'villager');
     },
     act(w) {
-      return [upgrade(w, [2, 3], 'defenseRange'), move(w, [2, 3], [3, 3])];
+      return [upgrade(w, [2, 3], 'defenseRange'), upgrade(w, [2, 3], 'tier')];
     },
     check(w) {
-      const u = unitsAt(w, [3, 3])[0];
-      must(statsOf(u) === '2/2' && u.defenseRange === 2, `a 2/2 with defence range 2 should stand on (3,3), got ${statsOf(u)} range ${u.defenseRange}`);
+      const u = unitsAt(w, [2, 3])[0];
+      must(statsOf(u) === '2/2' && u.defenseRange === 2, `a 2/2 with defence range 2 should stand on (2,3), got ${statsOf(u)} range ${u.defenseRange}`);
       must(u.upkeep === 8, `its upkeep should be 8, got ${u.upkeep}`);
     },
   },
@@ -1019,68 +1017,55 @@ export const EXAMPLES = [
 
   // ---------------------------------------------------------------- Merging and towers
   {
-    id: 'all-merges',
-    rule: 'Units and Acting (merge)',
-    title: 'Every merge: 1/1 + 1/1 = 2/2, 2/2 + 2/2 = 3/3, 3/3 + 3/3 = 4/3',
+    id: 'all-upgrades',
+    rule: 'Units and Acting (upgrade)',
+    title: 'Every upgrade: 1/1 to 2/2 for 10, 2/2 to 3/3 for 20, 3/3 to 4/3 for 40',
     expect:
-      'Two units of one kind merge into the kind they merge into. Three pairs, one of each step; each left one moves onto the right one: two 1/1 make a 2/2 on (3,2), two 2/2 make a 3/3 on (3,3), and two 3/3 make a 4/3 on (3,4).',
+      'A unit is upgraded to the kind two of its kind used to merge into, for the price of a second unit of its kind. A 1/1, a 2/2 and a 3/3 are upgraded: 10 + 20 + 40 = 70 of the base\'s 100 minerals.',
     setup(w) {
-      base(w, [1, 1], 0, 10);
+      base(w, [1, 1], 0, 100);
       for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
-      unit(w, 0, [2, 2], 'villager');
       unit(w, 0, [3, 2], 'villager');
-      unit(w, 0, [2, 3], 'pikeman');
       unit(w, 0, [3, 3], 'pikeman');
-      unit(w, 0, [2, 4], 'knight');
       unit(w, 0, [3, 4], 'knight');
     },
     act(w) {
-      return [
-        move(w, [2, 2], [3, 2]),
-        move(w, [2, 3], [3, 3]),
-        move(w, [2, 4], [3, 4]),
-      ];
+      return [upgrade(w, [3, 2], 'tier'), upgrade(w, [3, 3], 'tier'), upgrade(w, [3, 4], 'tier')];
     },
     check(w) {
-      must(unitsAt(w, [3, 2])[0]?.tier === 'pikeman', 'two villagers should make a pikeman');
-      must(unitsAt(w, [3, 3])[0]?.tier === 'knight', 'two pikemen should make a knight');
-      must(unitsAt(w, [3, 4])[0]?.tier === 'hero', 'two knights should make a hero');
-      for (const p of [[2, 2], [2, 3], [2, 4]]) must(unitsAt(w, p).length === 0, `the mover on ${p} should be gone`);
+      must(unitsAt(w, [3, 2])[0]?.tier === 'pikeman', 'the villager should be a pikeman');
+      must(unitsAt(w, [3, 3])[0]?.tier === 'knight', 'the pikeman should be a knight');
+      must(unitsAt(w, [3, 4])[0]?.tier === 'hero', 'the knight should be a hero');
+      must(coinsOf(w, [1, 1]) === 30, `the base should hold 30, got ${coinsOf(w, [1, 1])}`);
     },
   },
   {
-    id: 'no-merge',
-    rule: 'Units and Acting (merge)',
-    title: 'A unit that merges into nothing, or cannot move, does not merge',
+    id: 'no-upgrade',
+    rule: 'Units and Acting (upgrade)',
+    title: 'Units never share a hex, and the top of the ladder has no upgrade',
     expect:
-      'A 4/3 onto a 4/3 is refused as Blocked: the 4/3 merges into nothing. A 0/2 and the base cannot move at all, so each is refused as CantMove. A 1/1 onto the base is refused as Blocked: the base is a unit of another kind.',
+      'A 4/3 cannot be upgraded: it is the top of the ladder (NotUpgradable), and neither can a 0/2 tower. A 4/3 moving onto another of yours is refused as Blocked, and so is a 1/1 onto the base.',
     setup(w) {
-      base(w, [1, 1], 0, 10);
+      base(w, [1, 1], 0, 100);
       for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
       unit(w, 0, [2, 3], 'hero');
       unit(w, 0, [3, 3], 'hero');
       unit(w, 0, [2, 4], 'tower');
-      unit(w, 0, [3, 4], 'tower');
       unit(w, 0, [2, 1], 'villager');
     },
     act(w) {
-      return [
-        move(w, [2, 3], [3, 3]),
-        move(w, [2, 4], [3, 4]),
-        move(w, [1, 1], [1, 2]),
-        move(w, [2, 1], [1, 1]),
-      ];
+      return [upgrade(w, [3, 3], 'tier'), upgrade(w, [2, 4], 'tier'), move(w, [2, 3], [3, 3]), move(w, [2, 1], [1, 1])];
     },
     check(w) {
-      for (const p of [[2, 3], [3, 3], [2, 4], [3, 4], [1, 1], [2, 1]]) must(unitsAt(w, p).length === 1, `${p} should keep its unit`);
-      must(unitsAt(w, [3, 3])[0].tier === 'hero' && unitsAt(w, [3, 4])[0].tier === 'tower', 'nothing should merge');
-      must(unitsAt(w, [1, 1])[0].tier === 'base', 'the base should stay');
+      for (const p of [[2, 3], [3, 3], [2, 4], [1, 1], [2, 1]]) must(unitsAt(w, p).length === 1, `${p} should keep its unit`);
+      must(unitsAt(w, [3, 3])[0].tier === 'hero' && unitsAt(w, [2, 4])[0].tier === 'tower', 'nothing should change tier');
+      must(coinsOf(w, [1, 1]) === 100, 'nothing should be paid');
     },
   },
   {
     id: 'tower-fixed',
-    rule: 'Units and Acting (merge)',
-    title: 'A unit that cannot move never moves, and nothing merges into it',
+    rule: 'Units and Acting (upgrade)',
+    title: 'A unit that cannot move never moves, and nothing moves onto it',
     expect: 'The 0/2 on (2,3) cannot move, so its move to (3,3) is refused as CantMove. A 1/1 moving onto it from (2,2) is refused as Blocked.',
     setup(w) {
       base(w, [1, 3], 0, 10);
@@ -1240,10 +1225,10 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'buy-merges',
+    id: 'buy-onto-own',
     rule: 'Buying',
-    title: 'Buying onto your own unit of the same kind merges them',
-    expect: 'Your 1/1 stands on (2,3). Buying a 1/1 there merges them into a 2/2, and you pay the 1/1 price, 10.',
+    title: 'A unit cannot be bought onto one of yours',
+    expect: 'Your 1/1 stands on (2,3). Buying a 1/1 there is refused as Occupied, and nothing is paid.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1253,8 +1238,8 @@ export const EXAMPLES = [
       return [buy(w, [1, 3], UnitType.VILLAGER, [2, 3])];
     },
     check(w) {
-      must(unitsAt(w, [2, 3]).length === 1 && unitsAt(w, [2, 3])[0].tier === 'pikeman', 'a pikeman should stand there');
-      must(coinsOf(w, [1, 3]) === 0, 'the base should pay 10');
+      must(unitsAt(w, [2, 3]).length === 1 && unitsAt(w, [2, 3])[0].tier === 'villager', 'the villager should stand alone');
+      must(coinsOf(w, [1, 3]) === 10, 'the base should keep its 10');
     },
   },
   {

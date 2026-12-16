@@ -6,6 +6,8 @@
 // The tier table (tier.js) agrees with this for every unit for sale (see the tests); buying
 // stats for a unit (rules.js upgrade) charges the difference this makes.
 
+import { UnitType, unitComponents, priceOf, upkeepOf } from './tier.js';
+
 /** The attack range that costs nothing: every unit that attacks reaches this far (tier.js). */
 export const FREE_ATTACK_RANGE = 2;
 /** The price and upkeep of one range point beyond the free one (FREE_ATTACK_RANGE for attack, 1 for defence). */
@@ -74,6 +76,33 @@ export function canRaise(stats, stat, resist = null) {
   if (stat === 'attackRange') return stats[stat] < RANGE_MAX + 1;
   if (stat === 'defenseRange') return stats[stat] < RANGE_MAX;
   return false;
+}
+
+/**
+ * What upgrading the unit `id` to the next tier (its mergeInto) costs, worked out from merging, which
+ * it replaces: two units of a tier made one of the next, so the price is a second unit of its tier,
+ * and the upkeep it adds is the new tier's, less the old, keeping the stats it bought. Null when it
+ * has no next tier.
+ */
+export function promoteCost(world, id) {
+  const unit = world.get(id, 'Unit');
+  if (!unit.mergeInto || unit.mergeInto === UnitType.NONE) return null;
+  const base = (tier) => {
+    const p = unitComponents(tier);
+    return { attack: p.Attack.value, defense: p.Defense.value, attackRange: p.Attack.range, defenseRange: p.Defense.range, resistances: p.Unit.resistances, canMove: p.Move.terrains };
+  };
+  const now = statsOf(world, id);
+  const plain = base(unit.mergeInto);
+  const after = {
+    ...plain,
+    attack: Math.max(plain.attack, now.attack),
+    defense: Math.max(plain.defense, now.defense),
+    attackRange: Math.max(plain.attackRange, now.attackRange),
+    defenseRange: Math.max(plain.defenseRange, now.defenseRange),
+    resistances: [...new Set([...plain.resistances, ...now.resistances])],
+  };
+  const upkeep = upkeepOf(unit.mergeInto) + Math.max(0, costOf(after).upkeep - costOf(plain).upkeep);
+  return { price: priceOf(unit.tier), upkeep: upkeep - world.get(id, 'Upkeep').coins, tier: unit.mergeInto };
 }
 
 /**

@@ -1,10 +1,13 @@
-// The upgrade panel in the side panel: when you have clicked one of your units, one row for each
+// The upgrade panel in the side panel: when you have clicked one of your units, first the price
+// to upgrade it to the next tier (what merging two of its kind cost: a second unit of its tier),
+// then one row for each
 // stat it can buy (attack, defence, their ranges) and a button for each immunity it lacks, with
 // what it costs now and the upkeep it adds. A row you cannot afford or a stat at its cap is
 // dimmed. The buttons carry data-stat (and data-resist); app.js sends a click to session.upgradeStat.
 
 import { ATTACK_TYPES } from '../sim/tier.js';
-import { STATS, statsOf, upgradeCost } from '../sim/cost.js';
+import { STATS, statsOf, upgradeCost, promoteCost } from '../sim/cost.js';
+import { TIERS } from '../sim/tier.js';
 import { checkUpgrade } from '../sim/rules.js';
 import { CommandError } from '../sim/errors.js';
 import { playerTurn } from './session.js';
@@ -41,10 +44,23 @@ function button(s, id, stat, resist, label) {
   return `<tr${dim}><td>${label}</td><td><button type="button" ${data}${why ? ' disabled' : ''}>${text}</button></td></tr>`;
 }
 
+/** The row that upgrades unit `id` to the next tier, with its price and the upkeep it adds; empty when it has none. */
+function promoteRow(s, id) {
+  const cost = promoteCost(s.world, id);
+  if (!cost) return '';
+  const why = refusal(s, id, 'tier', null);
+  if (why === 'NotUpgradable') return '';
+  const next = TIERS[cost.tier];
+  const dim = why ? ' class="short"' : '';
+  const upkeep = cost.upkeep >= 0 ? `+${cost.upkeep}` : String(cost.upkeep);
+  return `<tr${dim}><td>To ${next.attack}/${next.defense}</td><td><button type="button" data-stat="tier"${why ? ' disabled' : ''}>Upgrade for ${cost.price}, upkeep ${upkeep}</button></td></tr>`;
+}
+
 /** The panel's HTML for session `s`, empty when no unit of yours is clicked or it can buy nothing. */
 export function upgradeHtml(s) {
   const id = upgradeTarget(s);
   if (id === null) return '';
+  const promote = promoteRow(s, id);
   const stats = statsOf(s.world, id);
   const rows = STATS.map((stat) => button(s, id, stat, null, `${LABELS[stat]} ${stats[stat]}`));
   for (const type of ATTACK_TYPES) {
@@ -52,9 +68,10 @@ export function upgradeHtml(s) {
     rows.push(button(s, id, 'resist', type, `Immune to ${type}`).replace(/\+1 for/, 'for'));
   }
   const body = rows.join('');
-  if (body === '') return '';
   const resists = stats.resistances.length > 0 ? `<div class="resists">Immune to ${stats.resistances.join(', ')}</div>` : '';
-  return `<h3>Buy stats</h3>${resists}<table>${body}</table>`;
+  const tier = promote ? `<h3>Upgrade</h3><table>${promote}</table>` : '';
+  const buy = body ? `<h3>Buy stats</h3>${resists}<table>${body}</table>` : '';
+  return tier + buy;
 }
 
 /**

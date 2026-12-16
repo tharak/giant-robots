@@ -36,7 +36,9 @@ function fight(world) {
 /** Ends your turn, lets the AI play every other side until it is your turn again, then everyone fights. */
 function endRound(world) {
   applyCommand(world, { type: 'EndTurn' });
-  while (world.resource('Turn').side !== 0) {
+  // Your side out of the game never gets its turn back: the round loop would never end.
+  for (let guard = 0; world.resource('Turn').side !== 0; guard++) {
+    if (guard > 20) throw new Error('your side is out of the game');
     const side = world.resource('Turn').side;
     for (let i = 0; i < 64; i++) {
       const cmd = nextCommand(world, side);
@@ -60,7 +62,10 @@ const SOLUTIONS = {
     }
   },
   buy: (w, l) => buy(w, l, [3, 3], 'villager', [4, 3]),
-  merge: (w, l) => move(w, l, [3, 2], [5, 3]),
+  upgrade: (w) => {
+    const [u] = snapshot(w).filter((x) => x.side === 0 && x.tier === 'villager');
+    applyCommand(w, { type: 'Upgrade', unit: u.entity, stat: 'tier' });
+  },
   attack: (w, l) => move(w, l, [4, 3], [5, 3]),
   tower: (w, l) => buy(w, l, [2, 3], 'tower', [4, 3]),
   rebels: (w, l) => {
