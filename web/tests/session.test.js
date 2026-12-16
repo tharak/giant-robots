@@ -363,3 +363,16 @@ test('under the fog only the terrain shows: not who holds the hex', async () => 
   assert.match(text, /in the fog/);
   assert.doesNotMatch(text.split('\n')[0], /faction/);
 });
+
+test('while planning, a unit is drawn where it is, and a placeholder where its order sends it', async () => {
+  const { emojiHexes } = await import('../js/ascii/view.js');
+  const s = newSession(1);
+  const unit = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0 && !s.world.has(u.entity, 'Base'));
+  const to = reachTargets(s.world, unit.entity).find((h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
+  assert.ok(act(s, { type: 'Move', unit: unit.entity, to }));
+  const cellAt = (h) => emojiHexes(s).cells.find((c) => c.h.q === h.q && c.h.r === h.r);
+  assert.equal(cellAt(unit.hex).attack, unit.attack, 'the unit still shows where it stands');
+  assert.ok(!cellAt(unit.hex).lifted);
+  assert.equal(cellAt(to).lifted, true, 'a placeholder where it will go');
+  assert.equal(cellAt(to).planned, true);
+});

@@ -10,6 +10,7 @@ import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { featureAt, lootAt } from '../sim/territory.js';
 import { selectionMarks, heldPreview, floating, sight, watchers } from '../game/session.js';
+import { planning } from '../sim/orders.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { UnitType, attackOf } from '../sim/tier.js';
@@ -192,29 +193,53 @@ export function emojiHexes(s, faction = null) {
     // nebulas): not who holds the hex, nor what lies or stands on it.
     put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner: fog ? null : owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog });
   }
-  for (const u of snapshot(world)) {
-    if (faction !== null && u.side !== faction) continue;
-    // A unit hidden by the fog is not drawn, but your own always is: one planned into the fog
-    // stands there in your plan, while the hex stays fogged until it arrives.
-    if (!visible(u.hex) && !ours.includes(u.side)) continue;
+  /** What drawing the unit `u` of world `w` puts on its hex. */
+  const unitFields = (w, u) => {
     // A necromancers' lair shows its mana after its coins: ✦ and the count, or ✦✦ when its knight is out.
-    const mana = world.get(u.entity, 'Mana')?.count;
+    const mana = w.get(u.entity, 'Mana')?.count;
     const manaMark = mana === undefined ? '' : mana > MANA_TO_SUMMON ? ' ✦✦' : ` ✦${mana}`;
-    const label = world.has(u.entity, 'Base')
-      ? (mana === undefined ? baseLabel(world, u.entity) : String(u.coins)) + manaMark
-      : world.has(u.entity, 'RebelBase') || world.has(u.entity, 'HauntedBase') || (u.side === NATURE && u.coins > 0)
+    const label = w.has(u.entity, 'Base')
+      ? (mana === undefined ? baseLabel(w, u.entity) : String(u.coins)) + manaMark
+      : w.has(u.entity, 'RebelBase') || w.has(u.entity, 'HauntedBase') || (u.side === NATURE && u.coins > 0)
         ? String(u.coins)
         : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
-    const heading = world.has(u.entity, 'Heading') ? world.get(u.entity, 'Heading').degrees : null;
+    const heading = w.has(u.entity, 'Heading') ? w.get(u.entity, 'Heading').degrees : null;
     // Nature's things (a chest, a spawner) show no shield: they don't fight.
     // A shield that guards a hex a refused move went for blinks (session act): when it began.
     const blink = s.blink?.units.includes(u.entity) ? s.blink.start : null;
-    const fields = { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink };
+    return { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink };
+  };
+  // While a player plans, their units are drawn where they really are (the game), and where a
+  // plan sends one (a move, a buy, a merge) a placeholder shows, as a dragged unit leaves one: the
+  // move phase then shows the unit going there.
+  const planView = Boolean(s.game) && world !== s.game && planning(s.game);
+  const drawn = planView
+    ? [
+        ...snapshot(world).filter((u) => !ours.includes(u.side)).map((u) => ({ w: world, u })),
+        ...snapshot(s.game).filter((u) => ours.includes(u.side)).map((u) => ({ w: s.game, u })),
+      ]
+    : snapshot(world).map((u) => ({ w: world, u }));
+  for (const { w, u } of drawn) {
+    if (faction !== null && u.side !== faction) continue;
+    // A unit hidden by the fog is not drawn, but your own always is.
+    if (!visible(u.hex) && !ours.includes(u.side)) continue;
+    const fields = unitFields(w, u);
     // A second faction on the hex: the two share it, contested, and both show.
     const first = cells.get(`${u.hex.q},${u.hex.r}`);
     if (first?.side !== undefined && first.side < FACTIONS && u.side < FACTIONS && first.side !== u.side) put(u.hex, { also: fields, contested: [first.side, u.side] });
     else put(u.hex, fields);
+  }
+  if (planView) {
+    const real = new Map(snapshot(s.game).map((u) => [u.entity, u]));
+    for (const u of snapshot(world)) {
+      if (!ours.includes(u.side) || (faction !== null && u.side !== faction)) continue;
+      const was = real.get(u.entity);
+      if (was && sameHex(was.hex, u.hex) && was.tier === u.tier) continue;
+      // A hex where one of your units really stands keeps it: the placeholder goes on free hexes.
+      if (cells.get(`${u.hex.q},${u.hex.r}`)?.side !== undefined) continue;
+      put(u.hex, { ...unitFields(world, u), lifted: true, planned: true });
+    }
   }
   const marks = selectionMarks(s);
   // The reach skips the playing side's own hexes: it marks only where the unit would take ground.

@@ -46,8 +46,9 @@ A round has six phases, in order:
    the faction's units in it is skipped.
 3. **Plan.** Every faction gives its orders at the same time: moves, buys and stat upgrades,
    as many as the rules allow, each checked against its own plan (the map with its earlier
-   orders already carried out, as if no one else moved). Your plan shows on the map as you
-   give it; nothing has happened yet. A move may go into the fog: it is checked only against
+   orders already carried out, as if no one else moved). Your units stay drawn where they are;
+   where an order sends one, a placeholder shows (as a dragged unit leaves one), and the move
+   phase shows it going there. Nothing has happened yet. A move may go into the fog: it is checked only against
    what you can see, and is refused, or stopped short, only when it plays out in the move phase.
    Planning it lifts no fog: the hex stays fogged (your unit shows there, greyed) until
    the unit really arrives. Right click with nothing held (or Undo) takes back your
