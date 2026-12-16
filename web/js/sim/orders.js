@@ -24,7 +24,7 @@
 
 import { FACTIONS, NATURE } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, walkAsFar, settle, spawnersAct, snapshot, removeUnit } from './rules.js';
+import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, walkAsFar, settle, takePassed, spawnersAct, snapshot, removeUnit } from './rules.js';
 import { incomePhase, upkeepPhase, rebelsAct } from './economy.js';
 import { attackPhase, damagePhase } from './combat.js';
 import { refreshSight, sightOf } from './vision.js';
@@ -188,6 +188,8 @@ function takeArrivals(world, events) {
   const out = [];
   const seen = new Set();
   for (const e of events) {
+    // The hexes a unit walked through are its side's too (rules.js takePassed).
+    if ((e.type === 'Moved' || e.type === 'Stopped') && e.path && world.has(e.unit, 'Side')) out.push(...takePassed(world, world.get(e.unit, 'Side').side, e.path, e.to));
     const h = e.type === 'Moved' || e.type === 'Stopped' ? e.to : e.type === 'Bought' ? e.hex : null;
     if (!h || seen.has(`${h.q},${h.r}`)) continue;
     seen.add(`${h.q},${h.r}`);
@@ -288,7 +290,7 @@ function moveStep(world) {
     if (at) {
       world.resource('Initiative')?.push(order.unit);
       notePath(world, order, from);
-      events.push({ type: 'Stopped', unit: order.unit, from, to: at, side: order.side });
+      events.push({ type: 'Stopped', unit: order.unit, from, to: at, side: order.side, path: order.path });
     } else events.push({ type: 'OrderSkipped', side: order.side, order });
     return false;
   });

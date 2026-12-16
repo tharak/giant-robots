@@ -274,3 +274,16 @@ test('moving into the hex an ally just left is no crossing', () => {
   playRound(w, { 0: [], 1: [] });
   assert.deepEqual(unitsAt(w, 3, 3).map((u) => u.entity), [b]);
 });
+
+test('a unit takes every hex it walks through, not only the one it ends on', () => {
+  const w = facing();
+  const a = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(5, 3) } });
+  const [order] = ordersOf(w, 0);
+  assert.equal(order.path.length, 2, 'it walks two hexes');
+  const through = order.path[0];
+  assert.equal(territory.ownerAt(projection(w, 0), through), 0, 'the plan shows the hex it passes as taken');
+  playRound(w, { 0: [], 1: [] });
+  assert.equal(territory.ownerAt(w, through), 0, 'the hex it passed is its side\'s');
+  assert.equal(territory.ownerAt(w, H(5, 3)), 0);
+});

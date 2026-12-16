@@ -283,14 +283,36 @@ export function moveUnit(world, unit, to) {
     removeUnit(world, unit);
     setTier(world, plan.other.entity, plan.tier);
     keepUpgrades(world, plan.other.entity, bought);
-    return [...jumped, { type: 'Merged', hex: to, tier: plan.tier }];
+    return [...jumped, { type: 'Merged', hex: to, tier: plan.tier }, ...takePassed(world, u.side, plan.path, to)];
   }
   // It goes along its path, and stops on the first unit of another side it meets. Played on its
   // own (a rule example), a hex it ends on alone is taken at once; in a round, after the step
   // (sim/orders.js takeArrivals).
   const at = walk(world, unit, plan.path, plan.jump);
-  const events = [...jumped, { type: 'Moved', unit, from: u.hex, to: at, path: plan.path, jump: plan.jump }];
+  const events = [...jumped, { type: 'Moved', unit, from: u.hex, to: at, path: plan.path, jump: plan.jump }, ...takePassed(world, u.side, plan.path, at)];
   if (othersOn(world, at, u.side).every((o) => o.side === NATURE)) events.push(...settle(world, at));
+  return events;
+}
+
+/**
+ * The hexes `side`'s unit walked through on `path` before it stopped on `at` become its side's: a
+ * moving unit takes every land hex it passes, as it takes the one it ends on. A hex where another
+ * side's unit stands is left as it is (the unit stops there anyway, see walk). A jump's hex is in
+ * its province already. Returns the events.
+ */
+export function takePassed(world, side, path, at) {
+  if (!path?.length || side >= FACTIONS) return [];
+  const end = path.findIndex((h) => sameHex(h, at));
+  const events = [];
+  for (const h of end < 0 ? [] : path.slice(0, end)) {
+    if (!territory.isLand(world, h) || territory.ownerAt(world, h) === side) continue;
+    if (snapshot(world).some((o) => sameHex(o.hex, h) && o.side !== side && fights(o.side))) continue;
+    const from = territory.ownerAt(world, h);
+    if (territory.featureAt(world, h) === 'derelict') territory.markCaptured(world, h);
+    if (from !== null) relations.penalise(world, from, side, 1);
+    territory.setOwner(world, h, side);
+    events.push({ type: 'Conquered', hex: h, from });
+  }
   return events;
 }
 

@@ -64,7 +64,7 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
 - **Acting:** each unit moves once a round, with 2 moves: a jump anywhere in its province (a
   hyperjump) costs 1, each hex walked 1, onto any hex: there is no protection. It stops on the
   first unit of another side it meets. Its path shows on the map; two of your paths that cross
-  hold the later unit back. Merge with an equal unit (not heroes) to get the next tier. A
+  hold the later unit back. Every hex a unit walks through becomes its side's. Merge with an equal unit (not heroes) to get the next tier. A
   faction alone on a hex it reached takes it.
 - **Zombies:** a side of their own, as in Konkr. Each round every zombie steps
   toward the nearest base, turning a unit it reaches into a zombie and a base into
