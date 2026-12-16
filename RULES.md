@@ -47,7 +47,10 @@ A round has six phases, in order:
 3. **Plan.** Every faction gives its orders at the same time: moves, buys and stat upgrades,
    as many as the rules allow, each checked against its own plan (the map with its earlier
    orders already carried out, as if no one else moved). Your plan shows on the map as you
-   give it; nothing has happened yet. Right click with nothing held (or Undo) takes back your
+   give it; nothing has happened yet. A move may go into the fog: it is checked only against
+   what you can see, and is refused, or stopped short, only when it plays out in the move phase.
+   Planning it lifts no fog: the hex stays fogged (your unit shows there under the mist) until
+   the unit really arrives. Right click with nothing held (or Undo) takes back your
    last order. Press E to end your turn when your orders are given.
 4. **Move.** When every faction still in the game has ended its turn, the orders play out
    together, one step at a time: step 1 carries out every faction's first order at once, step 2

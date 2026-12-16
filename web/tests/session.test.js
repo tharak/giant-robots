@@ -22,6 +22,7 @@ import {
   heldPreview,
   floating,
   selectionMarks,
+  sight,
 } from '../js/game/session.js';
 import { placementSpots, reachTargets } from '../js/game/targets.js';
 import { snapshot, checkMove, defendersOf, spawnUnit } from '../js/sim/rules.js';
@@ -308,4 +309,22 @@ test("the log keeps a rival's income and failed orders to itself", async () => {
   assert.doesNotMatch(text, /collects 9/);
   assert.equal(text.split('\n').filter((l) => /no longer be carried out/.test(l)).length, 1, 'only your own failed order');
   assert.match(log(s.game), /collects 9/, 'with no one watching (a finished game), everything shows');
+});
+
+test('a move planned into the fog is allowed, and the hex stays fogged until the unit arrives', async () => {
+  const { emojiHexes } = await import('../js/ascii/view.js');
+  const { key } = await import('../js/core/hex.js');
+  const s = newSession(1);
+  const unit = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0 && !s.world.has(u.entity, 'Base'));
+  const to = reachTargets(s.world, unit.entity).find((h) => territory.ownerAt(s.world, h) !== s.me);
+  assert.ok(to, 'a hex beyond the province');
+  // Fog it: take it out of what the player saw at the last damage phase.
+  const sights = s.game.resource('Sight');
+  sights[s.me] = sights[s.me].filter((k) => k !== key(to));
+  assert.ok(!sight(s).has(key(to)), 'the hex is in the fog');
+  assert.ok(act(s, { type: 'Move', unit: unit.entity, to }), 'moving into the fog is allowed while planning');
+  assert.ok(!sight(s).has(key(to)), 'planning the move gives no sight of the hex');
+  const cell = emojiHexes(s).cells.find((c) => c.h.q === to.q && c.h.r === to.r);
+  assert.equal(cell.fog, true);
+  assert.equal(cell.attack, unit.attack, 'your planned unit is still drawn there');
 });

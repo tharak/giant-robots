@@ -141,15 +141,19 @@ export function watchers(s) {
  * only a view (the sample map, the rule examples) or a finished game shows all. While planning it is
  * the player's own sight; while orders play out, that of every player at this screen; while the
  * screen is being handed over, nothing. Sight is what the fog lifted from at the last damage phase
- * (sim/vision.js sightOf), and wherever the watching sides' own units stand now.
+ * (sim/vision.js sightOf), and wherever the watching sides' own units really stand: not where a
+ * plan puts them.
  */
 export function sight(s) {
   if (!s.game || s.outcome !== 'ongoing') return null;
   if (s.handover !== null) return new Set();
   const sides = watchers(s);
-  const seen = sightOf(s.replay ? s.world : s.game, sides);
-  for (const id of s.world.query('HexPos', 'Unit', 'Side')) {
-    if (sides.includes(s.world.get(id, 'Side').side)) seen.add(key(s.world.get(id, 'HexPos').hex));
+  const real = s.replay ? s.world : s.game;
+  const seen = sightOf(real, sides);
+  // Where the watching sides' units really stand: a move planned into the fog does not lift it,
+  // only the unit's arrival in the move phase does (the planned unit still shows, emojiHexes).
+  for (const id of real.query('HexPos', 'Unit', 'Side')) {
+    if (sides.includes(real.get(id, 'Side').side)) seen.add(key(real.get(id, 'HexPos').hex));
   }
   return seen;
 }

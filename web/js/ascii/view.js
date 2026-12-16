@@ -9,7 +9,7 @@ import { toOffset, sameHex } from '../core/hex.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { featureAt, lootAt } from '../sim/territory.js';
-import { selectionMarks, heldPreview, floating, sight } from '../game/session.js';
+import { selectionMarks, heldPreview, floating, sight, watchers } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { UnitType, attackOf } from '../sim/tier.js';
@@ -177,6 +177,7 @@ export function emojiHexes(s, faction = null) {
   const world = s.world;
   const seen = sight(s);
   const visible = (h) => seen === null || seen.has(`${h.q},${h.r}`);
+  const ours = seen === null || !s.game ? [] : watchers(s);
   const cells = new Map();
   const put = (h, fields) => {
     const k = `${h.q},${h.r}`;
@@ -191,7 +192,9 @@ export function emojiHexes(s, faction = null) {
   }
   for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
-    if (!visible(u.hex)) continue;
+    // A unit hidden by the fog is not drawn, but your own always is: one planned into the fog
+    // stands there in your plan, while the hex stays fogged until it arrives.
+    if (!visible(u.hex) && !ours.includes(u.side)) continue;
     // A necromancers' lair shows its mana after its coins: ✦ and the count, or ✦✦ when its knight is out.
     const mana = world.get(u.entity, 'Mana')?.count;
     const manaMark = mana === undefined ? '' : mana > MANA_TO_SUMMON ? ' ✦✦' : ` ✦${mana}`;
