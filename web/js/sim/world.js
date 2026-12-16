@@ -20,6 +20,7 @@ import { planningTurn, noOrders, giveOrder, markReady, step, aiOrders, planning,
  */
 export function openWorld(tiles, seed) {
   const world = new World();
+  world.setResource('Seed', seed >>> 0);
   world.setResource('Rng', new Mulberry32(Math.imul(seed >>> 0, 2654435761) + 1));
   // The perks a rank offers are drawn from their own generator, so ranks leave the game's other
   // chances (the rebels' steps, a bunny's flight) as they were.

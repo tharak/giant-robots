@@ -17,7 +17,8 @@
 // one sees through another's fog of war (sight).
 
 import { applyCommand, outcome, inGame, winner } from '../sim/world.js';
-import { gameRosters, toppedUp, debrief, rosterRng, isRostered, reserveRecruit, recruitPrice } from '../sim/roster.js';
+import { gameRosters, debrief, rosterRng, isRostered, reserveRecruit, recruitPrice } from '../sim/roster.js';
+import { offerOf } from '../sim/perks.js';
 import { projection, planView, fogged, planning, isReady, factionsPlaying, aiOrders, scoutSight } from '../sim/orders.js';
 import { sightOf } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
@@ -40,17 +41,16 @@ export const AI_STEP_MS = 350;
  * `seed`, for `players` people at this screen: they take the first factions of the map, in turn
  * order, and the AI plays the rest. A map with fewer factions seats fewer people.
  */
-export function newSession(seed, island = null, players = 1, roster = null) {
+export function newSession(seed, island = null, players = 1, mine = null) {
   const seats = players <= 1 ? [0] : factionsInGame(startWorld(seed, island)).slice(0, players);
-  // With a roster (sim/roster.js), the first person calls in their recruits instead of buying
-  // units, and every other faction gets a new roster drawn from the seed. A lesson has none.
-  const mine = roster && !island?.build ? toppedUp(roster, rosterRng()) : null;
-  const rosters = mine ? gameRosters(seed, seats, mine) : null;
+  // With rosters (sim/roster.js): `mine[i]` is the kept roster of the person at seats[i]; every unit
+  // bought joins its faction's roster, and a faction calls in its recruits. A lesson has none.
+  const rosters = mine && !island?.build ? gameRosters(seats, mine) : null;
   const game = startGame(seed, island, seats, rosters);
   const s = {
     seed,
     island,
-    // The rosters the game started with, and whether the first person's has been updated after it (debriefSession).
+    // The rosters the game started with, and whether the people's have been updated after it (debriefSession).
     rosters,
     debriefed: false,
     game,
@@ -95,19 +95,17 @@ function startGame(seed, island, seats, rosters = null) {
 }
 
 /**
- * The first person's roster after this game (sim/roster.js debrief): the recruits that came back,
- * as they are now, less the fallen; a new recruit when they won. Once per game, and only once the
- * game has been played (a round has played out) or is over. Returns {roster, fallen}, or null.
+ * Each person's roster after this game (sim/roster.js debrief): every unit of theirs still standing,
+ * as it is now (bought this game or called in), with the recruits never called in; less the fallen;
+ * a new recruit for the winner. Once per game, and only once the game has been played (a round has
+ * played out) or is over. Returns a list in seat order of {roster, fallen}, or null.
  */
 export function debriefSession(s) {
   if (!s.rosters || s.debriefed || s.tutorial) return null;
   const played = s.outcome !== 'ongoing' || s.history.some((r) => r.cmd.type === 'Step');
   if (!played) return null;
-  const side = humans(s.game)[0];
-  const won = s.outcome === 'won' && winner(s.game) === side;
-  const result = debrief(s.game, side, s.rosters[side], won, rosterRng());
   s.debriefed = true;
-  return result;
+  return humans(s.game).map((side) => debrief(s.game, side, s.outcome === 'won' && winner(s.game) === side, rosterRng()));
 }
 
 /** Whether `side` is played at this screen. */
@@ -639,10 +637,7 @@ export function checkOutcome(s) {
 export function buyTier(s, tier) {
   const name = unitText(tier);
   const price = priceOf(tier);
-  // With a roster, units are called in from it (callRecruit); only towers are built.
-  if (isRostered(s.world, s.me) && TIERS[tier]?.move.terrains.length > 0) {
-    s.message = 'New units are not for sale: call in a recruit of your roster.';
-  } else if (bestTreasury(s.world, s.me) < price) {
+  if (bestTreasury(s.world, s.me) < price) {
     s.message = `Not enough minerals for a ${name} (${price} needed).`;
   } else if (placementSpots(s.world, tier, s.me).length === 0) {
     s.message = `Nowhere to place a ${name}: no free tile or hex it can take in reach of a province that can pay.`;
@@ -651,7 +646,8 @@ export function buyTier(s, tier) {
     s.autoSelected = false;
     s.placing = tier;
     s.recruit = null;
-    s.message = `Click a ringed hex to place the ${name}: in your province, or a hex in reach it takes. Esc cancels.`;
+    const joins = isRostered(s.world, s.me) && TIERS[tier]?.move.terrains.length > 0 ? ' It joins your roster, and picks its first perk.' : '';
+    s.message = `Click a ringed hex to place the ${name}: in your province, or a hex in reach it takes.${joins} Esc cancels.`;
   }
   s.dirty = true;
 }
@@ -687,7 +683,11 @@ export function click(s, h) {
   const hold = held(s);
   if (hold && heldTargets(s).some((t) => sameHex(t, h))) {
     // A refused command keeps the unit held.
-    if (act(s, dropCommand(s, hold, h))) clearSelection(s);
+    const cmd = dropCommand(s, hold, h);
+    if (act(s, cmd)) {
+      clearSelection(s);
+      if (cmd.type === 'Buy') pickPerkOf(s);
+    }
   } else if (hold && guarded(s, hold, h)) {
     // A hex its shields keep the held unit out of: they blink, and the unit stays held.
   } else {
@@ -755,6 +755,18 @@ export function upgradeStat(s, stat, resist = null) {
   act(s, { type: 'Upgrade', unit: s.selected, stat, resist });
 }
 
+/**
+ * A new recruit just bought picks its first perk: it is selected, so the panel shows the three it
+ * may pick from (game/upgrade.js).
+ */
+function pickPerkOf(s) {
+  const made = s.game.resource('Orders')[s.me]?.at(-1)?.makes;
+  if (made !== undefined && offerOf(s.world, made).length) {
+    s.selected = made;
+    s.message = 'A new recruit: pick its first perk on the right.';
+  }
+}
+
 /** Clears the selection and any unit being placed. */
 export function clearSelection(s) {
   s.selected = null;
@@ -769,10 +781,9 @@ export function clearSelection(s) {
  * (debriefSession: its fallen stay fallen), and the new one starts from the roster as it now is,
  * `roster` when given.
  */
-export function restart(s, roster = null) {
-  if (s.rosters && roster) {
-    const side = humans(s.game)[0];
-    s.rosters = s.rosters.map((r, f) => (f === side ? toppedUp(roster, rosterRng()) : r));
+export function restart(s, mine = null) {
+  if (s.rosters && mine) {
+    s.rosters = gameRosters(humans(s.game), mine);
     s.debriefed = false;
   }
   s.game = startGame(s.seed, s.island, humans(s.game), s.rosters);

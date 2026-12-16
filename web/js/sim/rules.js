@@ -12,7 +12,7 @@ import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
 import * as relations from './relations.js';
 import { hasPerk, perksOf, perkImmunities, rankOf, RANK_UPKEEP, RANK_REGARD, offerOf, choosePerk, isPerk, grantPerk, freshService } from './perks.js';
-import { isRostered, reserveRecruit, recruitPrice } from './roster.js';
+import { isRostered, reserveRecruit, recruitPrice, freshRecruit } from './roster.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** The components every unit has; snapshot reads them. */
@@ -709,11 +709,11 @@ export function spawnRebelBase(world, h, coins) {
  * into. `buy` and the player's placement spots both ask this.
  */
 export function checkBuy(world, side, from, tier, at, recruit = null) {
-  // A faction with a roster (roster.js) buys no new units: it calls in a recruit of its reserve, at
-  // the price of the recruit's stats. Towers it still builds.
+  // A faction with a roster (roster.js) may call in a recruit of its reserve, at the price of the
+  // recruit's stats; a unit it buys new joins its roster as a new recruit (buy).
   let price = priceOf(tier);
   let called = null;
-  if (isRostered(world, side) && TIERS[tier]?.move.terrains.length > 0) {
+  if (recruit !== null && isRostered(world, side)) {
     called = reserveRecruit(world, side, recruit);
     if (!called) throw new CommandError('NoRecruit');
     tier = called.tier;
@@ -757,6 +757,11 @@ export function buy(world, from, tier, at, side = world.resource('Turn').side, a
   const plan = checkBuy(world, side, from, tier, at, recruit);
   tier = plan.tier;
   treasury.spend(world, plan.province, plan.price, at);
+  // A new unit of a faction with a roster joins it, a recruit with three perks to pick its first from.
+  if (!plan.recruit && isRostered(world, side) && TIERS[tier].move.terrains.length > 0) {
+    plan.recruit = freshRecruit(world, side, tier, at);
+    world.resource('Roster')[side].push(plan.recruit);
+  }
   const bought = { type: 'Bought', hex: at, tier, ...(plan.recruit ? { name: plan.recruit.name } : {}) };
   if (plan.conquer && arriving) {
     // Placed with every faction's orders playing out together: it only arrives, and the hex is

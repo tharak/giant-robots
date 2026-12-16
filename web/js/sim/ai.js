@@ -72,14 +72,14 @@ function perkChoice(world, side) {
 }
 
 /**
- * What `side` may buy: each tier of BUYABLE, or, with a roster (roster.js), the recruits of its
- * reserve and the tower. Each as {tier, recruit, price, upkeep, attack, defense, defenseRange,
+ * What `side` may buy: each tier of BUYABLE and, with a roster (roster.js), the recruits of its
+ * reserve. Each as {tier, recruit, price, upkeep, attack, defense, defenseRange,
  * attackType, moves}.
  */
 function buyOptions(world, side) {
   const plain = (tier) => ({ tier, recruit: null, price: priceOf(tier), upkeep: upkeepOf(tier), attack: TIERS[tier].attack, defense: TIERS[tier].defense, defenseRange: TIERS[tier].defenseRange, attackType: TIERS[tier].attackType, moves: TIERS[tier].move.terrains.length > 0 });
   if (!isRostered(world, side)) return BUYABLE.map(plain);
-  const fixed = BUYABLE.filter((t) => TIERS[t].move.terrains.length === 0).map(plain);
+  const fixed = BUYABLE.map(plain);
   const called = reserves(world, side).map((r) => {
     const st = recruitStats(r);
     return { tier: r.tier, recruit: r.id, price: recruitPrice(r), upkeep: recruitUpkeep(r), attack: st.attack, defense: st.defense, defenseRange: st.defenseRange, attackType: TIERS[r.tier].attackType, moves: true };

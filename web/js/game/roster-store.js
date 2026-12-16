@@ -1,27 +1,30 @@
-// Your roster, kept in this browser between games (sim/roster.js): the recruits you call in, with
-// their ranks, perks and records. A first visit draws a new roster of ROSTER_SIZE recruits.
+// The people's rosters, kept in this browser between games (sim/roster.js): every unit they had at
+// the end of a game, with its rank, perks and record. One roster per seat at this screen: player
+// 1's, player 2's and so on. A roster starts empty: units bought join it.
 
-import { newRoster, rosterRng } from '../sim/roster.js';
+/** Where seat `seat` (0 for player 1) keeps its roster. */
+const keyOf = (seat) => (seat === 0 ? 'giant-robots.roster' : `giant-robots.roster.p${seat + 1}`);
 
-const KEY = 'giant-robots.roster';
-
-/** Your roster as this browser keeps it; a new one, kept from now on, when there is none. */
-export function loadRoster(storage = globalThis.localStorage) {
+/** The roster of seat `seat` as this browser keeps it, or an empty one. */
+export function loadRoster(seat = 0, storage = globalThis.localStorage) {
   try {
-    const kept = JSON.parse(storage?.getItem(KEY) ?? 'null');
+    const kept = JSON.parse(storage?.getItem(keyOf(seat)) ?? 'null');
     if (Array.isArray(kept)) return kept;
   } catch {
-    // A roster that no longer reads is replaced by a new one.
+    // A roster that no longer reads starts again empty.
   }
-  const roster = newRoster(rosterRng());
-  saveRoster(roster, storage);
-  return roster;
+  return [];
 }
 
-/** Keeps `roster` in this browser. */
-export function saveRoster(roster, storage = globalThis.localStorage) {
+/** The rosters of the first `count` seats. */
+export function loadRosters(count = 6, storage = globalThis.localStorage) {
+  return Array.from({ length: count }, (_, seat) => loadRoster(seat, storage));
+}
+
+/** Keeps `roster` in this browser for seat `seat`. */
+export function saveRoster(roster, seat = 0, storage = globalThis.localStorage) {
   try {
-    storage?.setItem(KEY, JSON.stringify(roster));
+    storage?.setItem(keyOf(seat), JSON.stringify(roster));
   } catch {
     // No storage (a private window): the roster lasts as long as the page.
   }

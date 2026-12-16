@@ -250,29 +250,27 @@ but they are never bought.
 
 ## Roster
 
-A faction no longer buys new units: it calls in the **recruits** of its roster (`sim/roster.js`).
-A recruit is a unit with a name and a past: its tier, the stats it bought, its perks and its
-service record (see Ranks and perks).
+Every unit a faction buys is a **recruit** of its roster (`sim/roster.js`): a unit with a name
+and a past, its tier, the stats it bought, its perks and its service record (see Ranks and perks).
 
-- **Calling in** works as buying did (below), with the recruit in place of the tier: it costs the
-  price of its stats, and it arrives with its stats, perks and record. Each recruit can be called
-  in once a game. Towers are still built (key 5): they are not recruits.
-- **First units:** a faction's first units are its first two recruits, in roster order.
-- **Your roster** is kept in this browser between games. A new one has 6 random recruits: 7 in 10
-  are 1/1s, the others 2/2s, and half of them have a perk. A roster with fewer than 4 recruits is
-  made up to 4 with new ones before a game.
-- **Permadeath:** after a game, a recruit called in that is still yours comes back as it is then
-  (its tier, bought stats, perks, record and the perk choices it has not made). One that died, or
-  rebelled, is gone for good. A won game brings a new recruit. A game left before its end (Restart,
-  Menu) counts as played once a round has played out.
-- **Rivals** each get a new roster for every game, drawn from the seed the same way.
-- With several people at one screen, the first plays their kept roster; the others get new ones.
-- The tutorial and the rule examples play without rosters: they buy units as below.
+- **Start:** a game with rosters starts with each faction's mothership alone; it holds the price
+  of the units it used to start with (two 1/1s: 20 more minerals).
+- **New recruits:** a unit bought (keys 1 to 4) joins the roster with a name, and picks its first
+  perk from three drawn for it (from the seed, the side, the round, its hex and the roster's size,
+  so the plan and the move phase draw the same). The panel shows the three as soon as it is
+  placed; the pick is an order like a rank's. Towers are bought as before and are not recruits.
+- **Calling in:** the recruits of your roster from earlier games are listed in the Key below the
+  units for sale; a click calls one in, as buying does, at the price of its stats. It arrives with
+  its stats, perks and record (and any perk choices it has not made), and gets no new pick. Each
+  recruit is called in once a game.
+- **Your roster** is kept in this browser between games, one per player at the screen, and starts
+  empty. After a game every recruit of yours still standing comes back as it is then; one that
+  died, or rebelled, is gone for good; a won game brings a random new recruit. A game left before
+  its end (Restart, Menu) counts as played once a round has played out.
+- **Rivals** start every game with an empty roster, and buy as you do.
+- The tutorial and the rule examples play without rosters: they buy plain units.
 
 ## Buying
-
-In a game with rosters, keys 1 to 4 (and the rows of the Key) call in the first four recruits of
-your reserve, and key 5 builds a tower. Without a roster:
 
 1. Press a key from 1 to 5. The unit or tower is held on the cursor, and the
    tiles it can go on are ringed.
@@ -836,12 +834,14 @@ it.
   them. `earn`, `noteBattle` and `noteKill` (from `damagePhase`) add experience; a new rank draws an
   offer from the `PerkRng` resource. `choosePerk` takes one (`upgrade` with stat `perk`).
 - `sim/roster.js`: the `Roster` resource (a list of recruits per side, or null), `reserves`,
-  `recruitPrice`, `gameRosters` (yours, and the rivals' from the seed) and `debrief`. `checkBuy`
-  and `buy` take a `recruit`; `enlist` (`sim/rules.js`) makes a unit the recruit, with a `Recruit`
-  component `{id, name}`. `withRosters` (`sim/scenario.js`) sets the rosters and enlists each
-  faction's first units (the `Starters` resource).
-- `game/roster-store.js` keeps your roster in localStorage; `session.js` `debriefSession` works out
-  the roster after a game, once.
+  `recruitPrice`, `freshRecruit` (a new recruit and its perk offer, drawn from the `Seed`
+  resource), `gameRosters` (the people's kept rosters, empty ones for the rest) and `debrief`.
+  `checkBuy` and `buy` take a `recruit` to call in; without one, `buy` makes a fresh recruit of the
+  new unit. `enlist` (`sim/rules.js`) makes a unit the recruit, with a `Recruit` component `{id,
+  name}`. `withRosters` (`sim/scenario.js`) sets the rosters, takes each faction's first units off
+  (the `Starters` resource) and puts their price on its mothership.
+- `game/roster-store.js` keeps each seat's roster in localStorage; `session.js` `debriefSession`
+  works out every person's roster after a game, once.
 
 ### Rival AI
 

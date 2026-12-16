@@ -37,7 +37,8 @@ function serviceHtml(s, id) {
   const offer = offerOf(s.world, id);
   if (offer.length) {
     const pending = (record?.offers.length ?? 1) - 1;
-    lines.push(`<h3>Promoted: choose a perk${pending ? ` (${pending} more to come)` : ''}</h3><table>`);
+    const why = rank === 0 && xp === 0 ? 'New recruit: pick its first perk' : 'Promoted: choose a perk';
+    lines.push(`<h3>${why}${pending ? ` (${pending} more to come)` : ''}</h3><table>`);
     for (const p of offer) lines.push(`<tr><td><button type="button" data-stat="perk" data-resist="${esc(p)}" title="${esc(perkText(p))}">${esc(perkName(p))}</button></td><td>${esc(perkText(p))}</td></tr>`);
     lines.push('</table>');
   }

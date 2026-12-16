@@ -12,7 +12,7 @@ import { projection, collide, aiOrders } from '../js/sim/orders.js';
 import { visionRange, seenBy, refreshSight } from '../js/sim/vision.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import { grantPerk, hasPerk, earn, noteKill, rankOf, serviceOf, offerOf, drawOffer, RANKS, RANK_UPKEEP, PERKS, isPerk, perkName } from '../js/sim/perks.js';
-import { newRoster, rosterRng, recruitPrice, debrief, reserves, gameRosters, ROSTER_SIZE } from '../js/sim/roster.js';
+import { newRoster, rosterRng, recruitPrice, debrief, reserves, gameRosters } from '../js/sim/roster.js';
 import { skirmish, withRosters } from '../js/sim/scenario.js';
 import { beginFaction } from '../js/sim/economy.js';
 import { holderOf } from '../js/sim/treasury.js';
@@ -402,41 +402,88 @@ test('the AI takes the perk it values most', () => {
   assert.deepEqual(orders[0], { type: 'Upgrade', unit: theirs, stat: 'perk', resist: 'swift', side: 1 });
 });
 
-test('a roster game: first units are recruits, units are called in, never bought', () => {
-  const seed = 9;
-  const mine = newRoster(rosterRng(4));
-  const w = withRosters(skirmish(seed), gameRosters(seed, [0], mine));
-  const named = snapshot(w).filter((u) => u.side === 0 && u.name);
-  assert.equal(named.length, 2);
-  assert.deepEqual(named.map((u) => u.name), mine.slice(0, 2).map((r) => r.name));
-  assert.equal(reserves(w, 0).length, ROSTER_SIZE - 2);
+/** A game on `seed` with rosters: `mine` for you, empty ones for the rivals. */
+function rosterGame(seed, mine = []) {
+  return withRosters(skirmish(seed), gameRosters([0], [mine]));
+}
+
+/** Your base, the hex it stands on, and a free hex of its province. */
+function home(w) {
   const base = w.query('Base', 'Side').find((id) => w.get(id, 'Side').side === 0);
   const from = at(w, base);
   const spot = territory.provinceOf(w, from).tiles.find((t) => !snapshot(w).some((u) => same(u.hex, t)));
-  assert.throws(() => applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: spot } }), (e) => e.code === 'NoRecruit');
-  const r = reserves(w, 0).find((x) => recruitPrice(x) <= 20);
-  if (r) {
-    applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: r.tier, at: spot, recruit: r.id } });
-    assert.ok(!reserves(projection(w, 0), 0).some((x) => x.id === r.id), 'out of the reserve in the plan');
+  return { base, from, spot };
+}
+
+test('a roster game starts with the motherships alone, holding the price of the first units', () => {
+  const plain = skirmish(9);
+  const w = rosterGame(9);
+  for (let f = 0; f < 3; f++) {
+    assert.equal(snapshot(w).filter((u) => u.side === f && !w.has(u.entity, 'Base')).length, 0);
+    const coins = (world) => world.get(world.query('Base', 'Side').find((id) => world.get(id, 'Side').side === f), 'Coins').coins;
+    const firstUnits = snapshot(plain).filter((u) => u.side === f && !plain.has(u.entity, 'Base')).length;
+    assert.equal(coins(w), coins(plain) + 10 * firstUnits);
   }
 });
 
-test('after a game the fallen leave the roster for good, the rest come back as they are', () => {
-  const seed = 9;
-  const mine = newRoster(rosterRng(4));
-  const w = withRosters(skirmish(seed), gameRosters(seed, [0], mine));
-  const [a, b] = snapshot(w).filter((u) => u.side === 0 && u.name);
-  earn(w, a.entity, 5);
-  w.despawn(b.entity);
-  const { roster, fallen } = debrief(w, 0, mine, true, rosterRng(1));
-  assert.deepEqual(fallen, [b.name]);
-  assert.equal(roster.length, mine.length - 1 + 1, 'one fallen, one new recruit for the win');
-  assert.equal(roster.find((r) => r.name === a.name && r.id === mine[0].id).service.xp, 5);
+test('a unit bought joins the roster as a recruit, and picks its first perk of three', () => {
+  const w = rosterGame(9);
+  const { from, spot } = home(w);
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: spot } });
+  const made = w.resource('Orders')[0][0].makes;
+  const plan = projection(w, 0);
+  const offer = offerOf(plan, made);
+  assert.equal(offer.length, 3);
+  assert.ok(plan.get(made, 'Recruit').name);
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Upgrade', unit: made, stat: 'perk', resist: offer[2] } });
+  playRound(w, { 0: [], 1: [], 2: [] });
+  // The move phase drew the same recruit as the plan did: its pick is taken.
+  const unit = w.query('Recruit', 'Side').find((id) => w.get(id, 'Side').side === 0);
+  assert.equal(w.get(unit, 'Recruit').name, plan.get(made, 'Recruit').name);
+  assert.ok(hasPerk(w, unit, offer[2]));
+  assert.equal(w.resource('Roster')[0].length, 1);
 });
 
-test('an AI game with rosters plays to its end', () => {
-  const w = withRosters(skirmish(21), gameRosters(21, [0], newRoster(rosterRng(2))));
+test('a recruit of your roster is called in at the price of its stats, once', () => {
+  const vet = { ...newRoster(rosterRng(4), 1)[0], tier: 'pikeman', perks: ['swift'] };
+  const w = rosterGame(9, [vet]);
+  const { from, spot } = home(w);
+  assert.equal(reserves(w, 0).length, 1);
+  assert.equal(recruitPrice(vet), 20);
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: spot, recruit: vet.id } });
+  const plan = projection(w, 0);
+  const called = plan.query('Recruit').find((id) => plan.get(id, 'Recruit').id === vet.id);
+  assert.equal(plan.get(called, 'Unit').tier, 'pikeman');
+  assert.ok(hasPerk(plan, called, 'swift'));
+  assert.equal(offerOf(plan, called).length, 0, 'a veteran comes as it is');
+  assert.equal(reserves(plan, 0).length, 0);
+  assert.throws(() => applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: spot, recruit: vet.id } }), (e) => ['NoRecruit', 'Occupied'].includes(e.code));
+});
+
+test('after a game every unit of yours comes back as it is; the fallen are gone for good', () => {
+  const kept = newRoster(rosterRng(4), 2);
+  const w = rosterGame(9, kept);
+  const { from, spot } = home(w);
+  const other = territory.provinceOf(w, from).tiles.find((t) => !same(t, spot) && !snapshot(w).some((u) => same(u.hex, t)));
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: spot } });
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: other, recruit: kept[0].id } });
+  playRound(w, { 0: [], 1: [], 2: [] });
+  const units = w.query('Recruit', 'Side').filter((id) => w.get(id, 'Side').side === 0);
+  const fresh = units.find((id) => w.get(id, 'Recruit').id !== kept[0].id);
+  const vet = units.find((id) => w.get(id, 'Recruit').id === kept[0].id);
+  if (vet !== undefined) w.despawn(vet);
+  earn(w, fresh, 5);
+  const { roster, fallen } = debrief(w, 0, false, rosterRng(1));
+  assert.deepEqual(fallen, vet === undefined ? [] : [kept[0].name]);
+  assert.ok(roster.some((r) => r.id === kept[1].id), 'never called in: as it was');
+  const back = roster.find((r) => r.id === w.get(fresh, 'Recruit').id);
+  assert.equal(back.service.xp, 5, 'the new recruit, with its record');
+  assert.ok(!('out' in back));
+});
+
+test('an AI game with rosters plays to its end, and the rivals\' units join their rosters', () => {
+  const w = rosterGame(21);
   const result = playOut(w);
   assert.notEqual(result.outcome, 'ongoing');
-  for (let f = 0; f < 3; f++) assert.ok(reserves(w, f).length < ROSTER_SIZE);
+  for (let f = 1; f < 3; f++) assert.ok(w.resource('Roster')[f].length > 0, `faction ${f} bought recruits`);
 });

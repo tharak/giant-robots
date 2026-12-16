@@ -50,16 +50,16 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   once per round.
 - **Towers:** a building that can't move (key 5, costs 20, upkeep 2, 0 attack, 2 defence at range 1). It
   defends the tile it stands on and the tiles beside it, and never moves or upgrades.
-- **Roster:** you no longer buy new units: you call in the recruits of your roster, each with
-  a name, a tier, the stats it bought, its perks and its service record, at the price of its
-  stats. The Key lists your recruits in reserve: press 1 to 4 (or click a row) to call one in;
+- **Roster:** a game starts with your mothership alone, holding 20 more minerals (the price of
+  the two units it used to start with). Press 1 to 5 (or click a row of the Key) to buy a unit;
   it is held like a unit you clicked: the tiles it can go on are ringed, a click places it, and
-  right click or Esc cancels. Your first two units are your first two recruits. The roster is
-  kept in this browser between games: a new one has 6 random recruits (mostly 1/1s, some with a
-  perk), a recruit that dies (or rebels) is gone for good, the others come back as they are,
-  and a won game brings a new recruit. A roster with fewer than 4 is made up to 4 for the next
-  game. Each rival gets a new roster drawn from the seed. Towers are still built (key 5). The
-  tutorial plays without rosters.
+  right click or Esc cancels. Every unit you buy is a recruit: it gets a name, joins your roster
+  and picks its first perk of three (the panel shows them as soon as it is placed). Below the
+  units for sale the Key lists the recruits of your roster from earlier games: click one to call
+  it in, at the price of its stats, with its rank, perks and record. Each player's roster is kept
+  in this browser and starts empty: after a game every unit of yours still standing is saved as
+  it is, a unit that died (or rebelled) is gone for good, and a won game brings a random new
+  recruit. Rivals start each game with an empty roster too. The tutorial plays without rosters.
 - **Ranks:** a unit earns experience: 1 for each round it fights (shoots or is shot at), 1 more
   if it lived through fire, and for each kill the victim's might (half for a rebel or zombie).
   Ranks: Recruit, Private (3), Corporal (8), Sergeant (15), Lieutenant (25), Captain (40), shown

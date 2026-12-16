@@ -16,9 +16,8 @@ import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
 import { konkrTextToIsland } from './game/konkr-map.js';
 import { islandProblems } from './map/islands.js';
 import { finance, header, panel, hexDetails, log, outcomeText } from './game/text.js';
-import { renderBuy, RECRUIT_KEYS } from './game/buy.js';
-import { loadRoster, saveRoster } from './game/roster-store.js';
-import { isRostered, reserves } from './sim/roster.js';
+import { renderBuy } from './game/buy.js';
+import { loadRosters, saveRoster } from './game/roster-store.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawEmojiMap, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
@@ -220,17 +219,17 @@ let lastDebrief = null;
 function finishRoster() {
   const d = debriefSession(s);
   if (!d) return;
-  saveRoster(d.roster);
+  d.forEach((seat, i) => saveRoster(seat.roster, i));
   lastDebrief = d;
 }
 
-/** The roster's news for the game-over card. */
+/** The rosters' news for the game-over card: player 1's (yours, alone at the screen). */
 function debriefText() {
-  if (!lastDebrief) return '';
-  const { fallen, roster } = lastDebrief;
+  if (!lastDebrief?.[0]) return '';
+  const { fallen, roster } = lastDebrief[0];
   const lost = fallen.length ? `\n\nFallen, and gone from your roster for good: ${fallen.join(', ')}.` : '\n\nNo one of your roster fell.';
   const joined = s.outcome === 'won' ? `\n${roster.at(-1).name} joins your roster.` : '';
-  return lost + joined;
+  return `${lost}${joined}\nYour roster: ${roster.length} unit${roster.length === 1 ? '' : 's'}.`;
 }
 
 function showOver() {
@@ -242,8 +241,8 @@ function startBattle() {
   const choice = menuChoices()[picked];
   finishRoster();
   lastDebrief = null;
-  const roster = loadRoster();
-  s = choice.island ? newSession(STARTER_SEED, choice.island, players, roster) : newSession(choice.seed, null, players, roster);
+  const rosters = loadRosters();
+  s = choice.island ? newSession(STARTER_SEED, choice.island, players, rosters) : newSession(choice.seed, null, players, rosters);
   // A map with fewer factions seats fewer people.
   if (s.local.length < players) s.message = `This map has ${s.local.length} faction(s): ${s.local.length} player(s) play it.`;
   showRollInBattle();
@@ -605,19 +604,8 @@ window.addEventListener('keydown', (event) => {
   if (!playerTurn(s)) return;
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
-  else if (DIGIT_TIERS[event.code]) buyKey(DIGIT_TIERS[event.code]);
+  else if (DIGIT_TIERS[event.code]) buyTier(s, DIGIT_TIERS[event.code]);
 });
-
-/**
- * A buy key: with a roster, keys 1 to RECRUIT_KEYS call in the recruits of your reserve in order
- * (the Key's rows), and the tower's key builds a tower; else the key buys its tier.
- */
-function buyKey(tier) {
-  const i = ALL_TIERS.indexOf(tier);
-  if (!isRostered(s.world, s.me) || i >= RECRUIT_KEYS) return buyTier(s, tier);
-  const r = reserves(s.world, s.me)[i];
-  if (r) callRecruit(s, r.id);
-}
 
 // The mouse can do all the keys do: the action bar, a click on a row of the Key to buy that unit.
 el('act-end').addEventListener('click', () => {
@@ -645,7 +633,7 @@ el('sample-back').addEventListener('click', () => setScreen('menu'));
 el('over-menu').addEventListener('click', () => setScreen('menu'));
 el('over-again').addEventListener('click', () => {
   finishRoster();
-  restart(s, loadRoster());
+  restart(s, loadRosters());
   setScreen('battle');
 });
 
@@ -663,7 +651,7 @@ el('restart').addEventListener('click', () => {
   if (screen !== 'battle') return;
   // A game left counts: its fallen stay fallen.
   finishRoster();
-  restart(s, loadRoster());
+  restart(s, loadRosters());
 });
 
 el('to-menu').addEventListener('click', () => {
@@ -676,7 +664,7 @@ el('new-seed').addEventListener('click', () => {
   rollSeed();
   picked = menuChoices().findIndex((c) => c.seed !== undefined);
   finishRoster();
-  s = newSession(seed, null, 1, loadRoster());
+  s = newSession(seed, null, 1, loadRosters());
   setScreen('battle');
 });
 el('lesson-next').addEventListener('click', () => {

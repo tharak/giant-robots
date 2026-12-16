@@ -7,7 +7,7 @@ import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES, REBEL_PATCH } from '../m
 import { islandMap } from '../map/islands.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES, NATURE } from './constants.js';
 import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESENT_COINS, MANA_TO_SUMMON, isUndead, enlist, removeUnit } from './rules.js';
-import { UnitType } from './tier.js';
+import { UnitType, priceOf } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
 import { factionsPlaying } from './orders.js';
@@ -123,20 +123,20 @@ function setUp(map, homes) {
 
 /**
  * The game is played with rosters (roster.js): `rosters` holds a list of recruits for each side, or
- * null for a side that buys its units. Each faction's first units become its first recruits, in
- * roster order; a first unit with no recruit left for it is taken off. A Konkr island's units stay
- * as Konkr placed them. Changes `world` and returns it.
+ * null for a side that buys plain units. A faction with a roster starts with no units but its
+ * mothership, which holds the price of the first units it no longer gets: it buys them, or calls in
+ * its recruits. A Konkr island's units stay as Konkr placed them. Changes `world` and returns it.
  */
 export function withRosters(world, rosters) {
   world.setResource('Roster', rosters.map((list) => (list ? list.map((r) => ({ ...structuredClone(r), out: false })) : null)));
   const roster = world.resource('Roster');
-  for (let side = 0; side < roster.length; side++) {
+  for (const id of world.resource('Starters') ?? []) {
+    if (!world.has(id, 'Unit')) continue;
+    const side = world.get(id, 'Side').side;
     if (!roster[side]) continue;
-    const first = (world.resource('Starters') ?? []).filter((id) => world.has(id, 'Unit') && world.get(id, 'Side').side === side);
-    first.forEach((id, i) => {
-      if (i < roster[side].length) enlist(world, id, roster[side][i]);
-      else removeUnit(world, id);
-    });
+    const base = world.query('Base', 'Side').find((b) => world.get(b, 'Side').side === side);
+    if (base !== undefined) world.get(base, 'Coins').coins += priceOf(world.get(id, 'Unit').tier);
+    removeUnit(world, id);
   }
   refreshSight(world);
   return world;
