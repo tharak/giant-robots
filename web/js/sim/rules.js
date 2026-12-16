@@ -140,7 +140,7 @@ function ensureActive(world, unit) {
  */
 export function moveReach(world, u) {
   const reach = new Map();
-  if (u.canMove.length === 0) return reach;
+  if (!canMoveAtAll(u)) return reach;
   const province = territory.provinceOf(world, u.hex);
   const home = province && territory.ownerAt(world, u.hex) === u.side && treasury.isAlive(world, province) ? [...province.tiles].sort(compareHex) : [u.hex];
   const enterable = (h) => territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
@@ -162,6 +162,14 @@ export function moveReach(world, u) {
   return reach;
 }
 
+/**
+ * Whether the unit `u` (a snapshot) can move at all: it has terrains to move on and a move amount.
+ * A unit with move 0 (a tower, a mothership, a rebel base) never moves, nor is dragged or held to move.
+ */
+export function canMoveAtAll(u) {
+  return u.canMove.length > 0 && (u.moveAmount ?? 1) > 0;
+}
+
 /** The units of other sides than `side` on `h` (nature too): what a unit walking in runs into. */
 function othersOn(world, h, side) {
   return snapshot(world).filter((o) => sameHex(o.hex, h) && o.side !== side);
@@ -177,7 +185,7 @@ function othersOn(world, h, side) {
  */
 export function checkMove(world, unit, to) {
   const u = ensureActive(world, unit);
-  if (u.canMove.length === 0) throw new CommandError('CantMove');
+  if (!canMoveAtAll(u)) throw new CommandError('CantMove');
   if (sameHex(to, u.hex)) throw new CommandError('NoMove');
   // A unit moves only onto the terrains in its canMove, and a heavy one never into a nebula.
   if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
@@ -226,7 +234,7 @@ export function walk(world, unit, path) {
  */
 export function walkAsFar(world, unit, side, path) {
   const u = unitSnapshot(world, unit);
-  if (!u || u.side !== side || u.acted || u.canMove.length === 0 || !path?.length) return null;
+  if (!u || u.side !== side || u.acted || !canMoveAtAll(u) || !path?.length) return null;
   const start = path[0];
   if (!sameHex(start, u.hex) && moveReach(world, u).get(key(start))?.path.length !== 0) return null;
   const enterable = (h) => territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');

@@ -60,7 +60,9 @@ A round has six phases, in order:
    stops, on the first unit of another side it meets or before a hex it can no longer enter.
    Any other order that can no longer be carried out is skipped. The order the
    units move in (or are bought in) is their **initiative**. A unit that walks onto another
-   side's unit stops there; no hex changes hands during the move phase.
+   side's unit stops there. After each step, a faction whose units arrived alone on a hex takes
+   it, so its province grows for its next orders, exactly as its plan showed. A hex where
+   another side stands too waits for the damage phase.
 5. **Attack.** Every faction's unit with an attack shoots once: first the units that did not
    move (holding their ground, they are ready to fire), then the ones that moved, in initiative
    order. It shoots the **nearest enemy** within its attack range that it has a **line of
@@ -581,7 +583,9 @@ the world as it was.
   order is checked (`checkMove`, `checkBuy`, `checkUpgrade`) and carried out; a jump inside the
   province (`kind: 'move'`) or a merge happens at once, a walk beyond it (`kind: 'advance'`)
   goes along its path with `walk`, stopping on the first hex where another side stands, and
-  takes no hex; a bought unit arrives with `buy(…, arriving)`. Each unit that moves or is bought
+  a bought unit arrives with `buy(…, arriving)`; once the step's orders are all done,
+  `takeArrivals` settles each hex a faction reached alone (`settle`: `claimHex`). Plans play
+  orders the same way (`carryOut`), so a plan's province grows as the move phase's will. Each unit that moves or is bought
   joins the `Initiative` resource. With no order left, it runs `attack` (`attackPhase` in
   `sim/combat.js`, which keeps the shots in `Attacks`). The next `Step` runs `damage`
   (`damagePhase`: the dead are removed, then `settle` every unsettled hex: `claimHex` for a

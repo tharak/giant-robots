@@ -22,6 +22,7 @@ import { drawEmojiMap, renderEmojiLegend } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
 import { zoomable } from './ascii/zoom.js';
 import { unitAt, moveSampleUnit, bumpSampleStat } from './sim/sample.js';
+import { canMoveAtAll, unitSnapshot } from './sim/rules.js';
 import { BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
 import {
   newSession,
@@ -392,7 +393,7 @@ function renderAscii() {
       else samplePress(h);
       samplePanelText = null;
     },
-    canDrag: (h) => unitAt(sample.world, h) !== undefined,
+    canDrag: (h) => unitAt(sample.world, h) !== undefined && canMoveAtAll(unitSnapshot(sample.world, unitAt(sample.world, h))),
     onGrab: (h) => {
       sample.selected = unitAt(sample.world, h) ?? null;
     },

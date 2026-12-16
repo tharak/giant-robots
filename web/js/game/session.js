@@ -20,7 +20,7 @@ import { applyCommand, outcome, inGame } from '../sim/world.js';
 import { projection, fogged, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
 import { sightOf } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
-import { defendersOf, checkMove, checkBuy } from '../sim/rules.js';
+import { defendersOf, checkMove, checkBuy, canMoveAtAll, unitSnapshot } from '../sim/rules.js';
 import { startWorld } from '../sim/scenario.js';
 import { CommandError } from '../sim/errors.js';
 import { priceOf } from '../sim/tier.js';
@@ -233,7 +233,7 @@ function isSandbox(world) {
 export function heldTargets(s) {
   const h = held(s);
   if (!h) return [];
-  if (h.unit !== null && isSandbox(s.world)) return freeLandHexes(s.world);
+  if (h.unit !== null && isSandbox(s.world)) return canMoveAtAll(unitSnapshot(s.world, h.unit)) ? freeLandHexes(s.world) : [];
   return h.unit === null ? placementSpots(s.world, h.tier, s.me) : reachTargets(s.world, h.unit);
 }
 
@@ -506,7 +506,7 @@ export function click(s, h) {
 export function draggable(s, h) {
   if (!playerTurn(s) || !h) return false;
   const u = unitOf(s.world, h, s.me);
-  return Boolean(u && !u.acted && u.canMove.length > 0);
+  return Boolean(u && !u.acted && canMoveAtAll(u));
 }
 
 /**

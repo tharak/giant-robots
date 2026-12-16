@@ -8,7 +8,7 @@
 
 import { within, distance, sameHex, key } from '../core/hex.js';
 import { openWorld } from './world.js';
-import { spawnUnit, spawnBase, spawnRebelBase, placeUnit } from './rules.js';
+import { spawnUnit, spawnBase, spawnRebelBase, placeUnit, canMoveAtAll, unitSnapshot } from './rules.js';
 import { markFence } from './fence.js';
 import * as territory from './territory.js';
 import { UnitType } from './tier.js';
@@ -100,7 +100,8 @@ export function freeLandHexes(world) {
  * the hex for its side, so its province grows with it. Returns whether it moved.
  */
 export function moveSampleUnit(world, id, h) {
-  if (!isFreeLand(world, h)) return false;
+  // A unit with move 0 (a tower, a mothership) stays put: it may be picked for its stats only.
+  if (!isFreeLand(world, h) || !canMoveAtAll(unitSnapshot(world, id))) return false;
   const side = world.get(id, 'Side').side;
   if (side < FACTIONS) territory.setOwner(world, h, side);
   placeUnit(world, id, h);

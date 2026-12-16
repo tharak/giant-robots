@@ -9,7 +9,10 @@
 //               faction's k-th order together, each checked again as its step begins (an order that
 //               can no longer be carried out is skipped). A unit jumps anywhere in its province and
 //               walks beyond it, stopping on the first unit it meets (rules.js moveReach, walk).
-//               The order units move in is their initiative (the Initiative resource).
+//               The order units move in is their initiative (the Initiative resource). After
+//               each step, a faction alone on a hex its units arrived on takes it: the province
+//               grows as it does in the faction's plan. Hexes shared with another side wait for
+//               the damage phase.
 //   5. attack   every unit with an attack shoots the nearest enemy in range, in initiative order
 //               (combat.js).
 //   6. damage   the shots land, the dead are removed, and hexes are settled: a faction alone on a hex
@@ -19,9 +22,9 @@
 // A game starts in the planning of round 1, its first income and upkeep already run. Every phase
 // but planning is carried out by Step commands, so the seed and the command list are the whole game.
 
-import { FACTIONS } from './constants.js';
+import { FACTIONS, NATURE } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, walkAsFar, spawnersAct, snapshot, removeUnit } from './rules.js';
+import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, walkAsFar, settle, spawnersAct, snapshot, removeUnit } from './rules.js';
 import { incomePhase, upkeepPhase, rebelsAct } from './economy.js';
 import { attackPhase, damagePhase } from './combat.js';
 import { refreshSight, sightOf } from './vision.js';
@@ -84,7 +87,7 @@ export function projection(world, side) {
 
 /**
  * Plays `order` (of `order.side`) on `view`, a faction's plan, as the move phase will: a unit that
- * walks out takes no hex yet. Throws a CommandError when the rules refuse it. Returns the order as
+ * walks out alone onto a hex takes it, and the province grows. Throws a CommandError when the rules refuse it. Returns the order as
  * it is kept: a Buy notes the entity its unit has in the plan (`makes`), so a later order for that
  * unit finds it in the move phase, where it gets another (unitFor).
  */
@@ -126,7 +129,26 @@ function carryOut(world, order) {
   const resolved = order.unit === undefined ? order : { ...order, unit: unitFor(world, order) };
   if (!allowed(world, resolved, true)) throw new CommandError('OrderSkipped');
   const plan = resolved.type === 'Move' ? checkMove(world, resolved.unit, resolved.to) : null;
-  return perform(world, resolved, plan);
+  const events = perform(world, resolved, plan);
+  return [...events, ...takeArrivals(world, events)];
+}
+
+/**
+ * The hexes units walked or were bought onto, in `events`, taken by the faction that stands alone
+ * on each (rules.js settle): the province grows as the units arrive, in the plan as in the move
+ * phase. Where another side stands too, the hex stays as it is until the damage phase.
+ */
+function takeArrivals(world, events) {
+  const out = [];
+  const seen = new Set();
+  for (const e of events) {
+    const h = e.type === 'Moved' || e.type === 'Stopped' ? e.to : e.type === 'Bought' ? e.hex : null;
+    if (!h || seen.has(`${h.q},${h.r}`)) continue;
+    seen.add(`${h.q},${h.r}`);
+    const sides = new Set(snapshot(world).filter((u) => u.hex.q === h.q && u.hex.r === h.r && u.side < NATURE).map((u) => u.side));
+    if (sides.size === 1 && [...sides][0] < FACTIONS) out.push(...settle(world, h));
+  }
+  return out;
 }
 
 /** `side` has given all its orders. When every faction in the game has, they start playing out. */
@@ -226,6 +248,9 @@ function moveStep(world) {
       events.push({ type: 'OrderSkipped', side: order.side, order });
     }
   }
+  // Every faction's order of the step has happened: a faction alone where its units arrived takes
+  // the hex now, so no faction's order comes first, and its province grows for its next orders.
+  events.push(...takeArrivals(world, events));
   return events;
 }
 
@@ -247,8 +272,9 @@ function allowed(world, order, rethrow = false) {
 
 /**
  * Carries out `order`, its move planned as `plan` when the step began. A unit that walks beyond its
- * province stops on the first unit it meets, and takes no hex yet: hexes are settled in the damage
- * phase, so no faction's order comes first. Units join the initiative as they move or are bought.
+ * province stops on the first unit it meets, and takes no hex here: the hexes units arrive on are
+ * taken once the whole step has happened (takeArrivals), so no faction's order comes first. Units
+ * join the initiative as they move or are bought.
  */
 function perform(world, order, plan) {
   if (order.type === 'Upgrade') return upgrade(world, order.unit, order.stat, order.resist ?? null, order.side);

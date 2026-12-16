@@ -232,3 +232,19 @@ test('a plan is checked against what the faction can see: units in the fog are n
   assert.ok(!snapshot(fogged(projection(w, 0), 0)).some((u) => u.entity === hidden));
   assert.ok(snapshot(projection(w, 0)).some((u) => u.entity === hidden), 'the unfogged plan has it');
 });
+
+test('a plan grows the province: a unit that walks out alone takes the hex, and a later order jumps to it', () => {
+  const w = facing();
+  const a = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  const b = spawnUnit(w, 0, H(2, 3), 'villager', false);
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
+  assert.equal(territory.ownerAt(projection(w, 0), H(4, 3)), 0, 'the plan shows (4,3) yours');
+  // (4,4) is next to (4,3) but not to the old province: b can only reach it from the grown one.
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: b, to: H(4, 4) } });
+  applyCommand(w, { type: 'Ready', side: 0 });
+  applyCommand(w, { type: 'Ready', side: 1 });
+  applyCommand(w, { type: 'Step' });
+  assert.equal(territory.ownerAt(w, H(4, 3)), 0, 'taken in the move phase, after the step');
+  applyCommand(w, { type: 'Step' });
+  assert.deepEqual(unitsAt(w, 4, 4).map((u) => u.entity), [b], 'the second order played as planned');
+});

@@ -184,7 +184,7 @@ test('a refused command reports why, and records nothing', () => {
   assert.equal(s.history.length, 0);
 });
 
-test('a bought unit can be placed on a hex next to your province; the plan shows it there, the hex taken after the fight', () => {
+test('a bought unit can be placed on a hex next to your province, and the plan shows the province grown', () => {
   const s = newSession(1);
   const province = territory.provinces(s.world, 0)[0];
   const spots = placementSpots(s.world, 'villager');
@@ -193,11 +193,11 @@ test('a bought unit can be placed on a hex next to your province; the plan shows
   buyTier(s, 'villager');
   placeAt(s, outside);
   assert.equal(s.history.length, 1);
-  assert.equal(territory.ownerAt(s.world, outside), null, 'no hex changes hands in the plan');
+  assert.equal(territory.ownerAt(s.world, outside), 0, 'the plan shows the hex yours');
   const u = snapshot(s.world).find((x) => x.hex.q === outside.q && x.hex.r === outside.r);
   assert.equal(u.tier, 'villager');
   assert.equal(u.acted, true, 'it has used its action');
-  assert.equal(province.tiles.length, territory.provinces(s.world, 0)[0].tiles.length);
+  assert.ok(province.tiles.length < territory.provinces(s.world, 0)[0].tiles.length, 'the province grew');
 });
 
 test('hovering a neutral hex selects your weakest unit that can take it, and leaving lets it go', () => {
@@ -327,4 +327,20 @@ test('a move planned into the fog is allowed, and the hex stays fogged until the
   const cell = emojiHexes(s).cells.find((c) => c.h.q === to.q && c.h.r === to.r);
   assert.equal(cell.fog, true);
   assert.equal(cell.attack, unit.attack, 'your planned unit is still drawn there');
+});
+
+test('a unit with move 0 cannot be dragged, on the battle map or the sample', async () => {
+  const { draggable } = await import('../js/game/session.js');
+  const { sampleSession } = await import('../js/game/sample.js');
+  const { moveSampleUnit } = await import('../js/sim/sample.js');
+  const s = newSession(1);
+  const base = snapshot(s.world).find((u) => u.side === s.me && s.world.has(u.entity, 'Base'));
+  const ship = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0);
+  assert.equal(draggable(s, base.hex), false, 'the mothership stays put');
+  assert.equal(draggable(s, ship.hex), true);
+  const sample = sampleSession();
+  const tower = snapshot(sample.world).find((u) => u.canMove.length === 0 && u.side < 6);
+  assert.ok(tower);
+  const free = [...sample.world.resource('TileIndex').values()].map((t) => sample.world.get(t, 'HexPos').hex).find((h) => territory.isLand(sample.world, h) && !snapshot(sample.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
+  assert.equal(moveSampleUnit(sample.world, tower.entity, free), false, 'the sample will not move it either');
 });
