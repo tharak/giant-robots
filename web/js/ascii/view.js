@@ -5,7 +5,7 @@
 // app draws the hexes (ascii/render.js).
 
 import { snapshot, defenceMap, headingBetween, MANA_TO_SUMMON } from '../sim/rules.js';
-import { toOffset, sameHex } from '../core/hex.js';
+import { toOffset, sameHex, distance } from '../core/hex.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { featureAt, lootAt } from '../sim/territory.js';
@@ -208,7 +208,7 @@ export function emojiHexes(s, faction = null) {
     // Nature's things (a chest, a spawner) show no shield: they don't fight.
     // A shield that guards a hex a refused move went for blinks (session act): when it began.
     const blink = s.blink?.units.includes(u.entity) ? s.blink.start : null;
-    return { entity: u.entity, emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink };
+    return { entity: u.entity, emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink, rank: u.rank ?? 0 };
   };
   // While a player plans, their units are drawn where they really are (the game), and where a
   // plan sends one (a move, a buy, a merge) a placeholder shows, as a dragged unit leaves one: the
@@ -220,10 +220,13 @@ export function emojiHexes(s, faction = null) {
         ...snapshot(s.game).filter((u) => ours.includes(u.side)).map((u) => ({ w: s.game, u })),
       ]
     : snapshot(world).map((u) => ({ w: world, u }));
+  const ourUnits = seen === null || !s.game ? [] : snapshot(s.game).filter((m) => ours.includes(m.side));
   for (const { w, u } of drawn) {
     if (faction !== null && u.side !== faction) continue;
-    // A unit hidden by the fog is not drawn, but your own always is.
+    // A unit hidden by the fog is not drawn, but your own always is. A Cloaked unit shows only
+    // beside one of yours (sim/perks.js).
     if (!visible(u.hex) && !ours.includes(u.side)) continue;
+    if (seen !== null && !ours.includes(u.side) && u.perks?.includes('cloak') && !ourUnits.some((m) => distance(m.hex, u.hex) <= 1)) continue;
     const fields = unitFields(w, u);
     // A second faction on the hex: the two share it, contested, and both show.
     const first = cells.get(`${u.hex.q},${u.hex.r}`);

@@ -11,6 +11,9 @@ import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
 import * as relations from './relations.js';
+import { hasPerk, perksOf, perkImmunities, rankOf, RANK_UPKEEP, RANK_REGARD, offerOf, choosePerk, isPerk, grantPerk, freshService } from './perks.js';
+import { isRostered, reserveRecruit, recruitPrice } from './roster.js';
+import { TERRAIN } from '../map/mapgen.js';
 
 /** The components every unit has; snapshot reads them. */
 const UNIT_PARTS = ['HexPos', 'Side', 'Unit', 'Move', 'Acted', 'Attack', 'Defense', 'Upkeep'];
@@ -29,6 +32,15 @@ export function unitSnapshot(world, id) {
 function unitView(world, id) {
   const attack = world.get(id, 'Attack');
   const defense = world.get(id, 'Defense');
+  const unit = world.get(id, 'Unit');
+  const move = world.get(id, 'Move');
+  // What its perks change (perks.js): the snapshot is what the rules read, so they see the unit as
+  // its perks make it. Its components keep what it is without them (what it costs: cost.js).
+  const perks = perksOf(world, id);
+  const has = (p) => perks.includes(p);
+  const rank = rankOf(world, id);
+  const upkeep = world.get(id, 'Upkeep').coins + rank * RANK_UPKEEP;
+  const immune = perkImmunities(world, id);
   return {
     entity: id,
     hex: world.get(id, 'HexPos').hex,
@@ -42,16 +54,19 @@ function unitView(world, id) {
     defense: defense.value,
     defenseRange: defense.range,
     armor: defense.armor,
-    upkeep: world.get(id, 'Upkeep').coins,
+    upkeep: has('frugal') ? Math.ceil(upkeep / 2) : upkeep,
     coins: treasury.coinsOf(world, id),
-    unitName: world.get(id, 'Unit').unitName,
-    mergeInto: world.get(id, 'Unit').mergeInto,
-    fenced: world.get(id, 'Unit').fenced,
-    canMove: world.get(id, 'Move').terrains,
-    moveAmount: world.get(id, 'Move').amount,
-    vision: world.get(id, 'Vision')?.range ?? world.get(id, 'Defense').range + 2,
-    rebelsAs: world.get(id, 'Unit').rebelsAs,
-    resistances: world.get(id, 'Unit').resistances,
+    unitName: unit.unitName,
+    mergeInto: unit.mergeInto,
+    fenced: unit.fenced || has('warden'),
+    canMove: has('jetpack') && move.terrains.length > 0 ? [...new Set([...move.terrains, TERRAIN.BELOW_LAND, TERRAIN.ABOVE_LAND])] : move.terrains,
+    moveAmount: move.amount + (has('swift') && move.amount > 0 ? 1 : 0),
+    vision: (world.get(id, 'Vision')?.range ?? world.get(id, 'Defense').range + 2) + (has('eagleEye') ? 1 : 0),
+    rebelsAs: unit.rebelsAs,
+    resistances: immune.length ? [...new Set([...unit.resistances, ...immune])] : unit.resistances,
+    perks,
+    rank,
+    name: world.get(id, 'Recruit')?.name ?? null,
   };
 }
 
@@ -145,7 +160,19 @@ export const JUMP_COST = 1;
 export function moveReach(world, u) {
   const reach = new Map();
   if (!canMoveAtAll(u)) return reach;
-  return reachFrom(world, u, [{ hex: u.hex, path: [], jump: false, cost: 0 }], homeTiles(world, u), alliesInTheWay(world, u));
+  const origin = { hex: u.hex, path: [], jump: false, cost: 0 };
+  const inTheWay = alliesInTheWay(world, u);
+  if (!hasPerk(world, u.entity, 'blink')) return reachFrom(world, u, [origin], homeTiles(world, u), inTheWay);
+  // Blink: its jump costs no move, so it walks its whole amount from where it lands.
+  const jumps = homeTiles(world, u)
+    .filter((t) => !sameHex(t, u.hex) && canStep(world, u, t) && !inTheWay?.(t, 1, u.hex))
+    .map((t) => ({ hex: t, path: [t], jump: true, cost: 0 }));
+  return reachFrom(world, u, [origin, ...jumps], [], inTheWay);
+}
+
+/** Whether `u` may step onto `h`: a terrain it moves on, and no nebula for a heavy unit. */
+function canStep(world, u, h) {
+  return territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
 }
 
 /**
@@ -167,7 +194,9 @@ export function tickAt(order, t) {
 function alliesInTheWay(world, u) {
   const around = world.resource('PlanAround');
   if (!around || around.side !== u.side) return null;
-  const moves = around.orders.filter((o) => o.type === 'Move' && o.from && o.unit !== u.entity);
+  // Nimble passes through its allies, and they through it.
+  if (hasPerk(world, u.entity, 'nimble')) return null;
+  const moves = around.orders.filter((o) => o.type === 'Move' && o.from && o.unit !== u.entity && !o.nimble);
   if (moves.length === 0) return null;
   return (h, t, from) => moves.some((o) => sameHex(tickAt(o, t), h) || (sameHex(tickAt(o, t - 1), h) && sameHex(tickAt(o, t), from)));
 }
@@ -183,7 +212,7 @@ function homeTiles(world, u) {
  * of its province) for JUMP_COST, then walking: a search by cost, walking before jumping at a cost.
  */
 function reachFrom(world, u, starts, home, inTheWay = null) {
-  const enterable = (h) => territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
+  const enterable = (h) => canStep(world, u, h);
   const best = new Map(starts.map((st) => [key(st.hex), st]));
   let level = starts;
   for (let cost = Math.min(...starts.map((st) => st.cost)) + 1; cost <= u.moveAmount; cost++) {
@@ -194,12 +223,14 @@ function reachFrom(world, u, starts, home, inTheWay = null) {
       next.push(entry);
     };
     for (const from of level) {
-      for (const n of neighbors(from.hex).sort(compareHex)) if (enterable(n) && !inTheWay?.(n, cost, from.hex)) reachAt({ hex: n, path: [...from.path, n], jump: from.jump, cost });
+      // The tick a hex is entered at is its place on the path (a jump is one tick, as a hex walked).
+      for (const n of neighbors(from.hex).sort(compareHex)) if (enterable(n) && !inTheWay?.(n, from.path.length + 1, from.hex)) reachAt({ hex: n, path: [...from.path, n], jump: from.jump, cost });
     }
-    if (cost === JUMP_COST) for (const t of home) if (enterable(t) && !inTheWay?.(t, cost, starts[0].hex)) reachAt({ hex: t, path: [t], jump: true, cost });
+    if (cost === JUMP_COST) for (const t of home) if (enterable(t) && !inTheWay?.(t, 1, starts[0].hex)) reachAt({ hex: t, path: [t], jump: true, cost });
     level = next;
   }
-  for (const st of starts) best.delete(key(st.hex));
+  // Where it stands is no move; a start it jumps to (Blink) is.
+  for (const st of starts) if (st.path.length === 0) best.delete(key(st.hex));
   return best;
 }
 
@@ -234,8 +265,10 @@ export function checkMove(world, unit, to) {
   const reach = moveReach(world, u).get(key(to));
   if (!reach) throw new CommandError('TooFar');
   // Your own units never share a hex: a unit is made stronger by an upgrade (checkUpgrade 'tier').
-  if (snapshot(world).some((o) => sameHex(o.hex, to) && o.entity !== unit && o.side === u.side)) throw new CommandError('Blocked');
-  return { u, kind: 'advance', path: reach.path, jump: reach.jump };
+  // A Guard trades places with the one standing there, if it can stand where the Guard stood.
+  const ally = snapshot(world).find((o) => sameHex(o.hex, to) && o.entity !== unit && o.side === u.side);
+  if (ally && !(hasPerk(world, unit, 'guard') && canMoveAtAll(ally) && canStep(world, ally, u.hex))) throw new CommandError('Blocked');
+  return { u, kind: 'advance', path: reach.path, jump: reach.jump, swap: ally?.entity ?? null };
 }
 
 /**
@@ -244,16 +277,52 @@ export function checkMove(world, unit, to) {
  * before a hex where one of its own stands. It has acted. Returns the hex it stopped on.
  */
 export function walk(world, unit, path, jump = false) {
-  const side = world.get(unit, 'Side').side;
-  const from = world.get(unit, 'HexPos').hex;
-  let at = from;
-  for (const h of path) {
-    if (snapshot(world).some((o) => sameHex(o.hex, h) && o.side === side && o.entity !== unit) && !sameHex(h, path[path.length - 1])) break;
-    at = h;
-    if (othersOn(world, h, side).length > 0) break;
-  }
+  const at = stepAlong(world, unit, path, () => true);
   setPosition(world, unit, at);
   return at;
+}
+
+/**
+ * Where `unit` gets to along `path`, each hex `may` allows (else it stops before it): it stops
+ * before a hex where one of its own stands (not the last: a Guard trades places there; a Nimble unit
+ * passes through), and on the first where another side's unit stands, unless it Charges through a
+ * unit it would kill. Stopped short so, a unit that can Retreat steps back one hex.
+ */
+function stepAlong(world, unit, path, may) {
+  const side = world.get(unit, 'Side').side;
+  const from = world.get(unit, 'HexPos').hex;
+  const nimble = hasPerk(world, unit, 'nimble');
+  const ownOn = (h) => snapshot(world).some((o) => sameHex(o.hex, h) && o.side === side && o.entity !== unit);
+  let at = from;
+  for (let i = 0; i < path.length; i++) {
+    const h = path[i];
+    const last = i === path.length - 1;
+    if (!may(h, i) || (ownOn(h) && !last && !nimble)) break;
+    const others = othersOn(world, h, side);
+    if (others.length === 0 || (!last && chargesThrough(world, unit, others))) {
+      at = h;
+      continue;
+    }
+    // Stopped short by a unit it meets: Retreat steps back to the hex it came from.
+    at = !last && hasPerk(world, unit, 'retreat') ? at : h;
+    break;
+  }
+  // A Nimble unit never stops on one of its own.
+  if (nimble && !sameHex(at, from) && ownOn(at) && !sameHex(at, path[path.length - 1])) {
+    const k = path.findIndex((h) => sameHex(h, at));
+    for (let i = k - 1; i >= -1; i--) {
+      const h = i < 0 ? from : path[i];
+      if (i < 0 || !ownOn(h)) return h;
+    }
+  }
+  return at;
+}
+
+/** Whether `unit` Charges on through the units `others` on a hex: it has the perk and would kill them all. */
+function chargesThrough(world, unit, others) {
+  if (!hasPerk(world, unit, 'charge')) return false;
+  const attack = world.get(unit, 'Attack').value;
+  return others.every((o) => !o.resistances.includes(world.get(unit, 'Attack').type) && attack > shieldOf(world, o, o.hex));
 }
 
 /**
@@ -266,16 +335,11 @@ export function walk(world, unit, path, jump = false) {
 export function walkAsFar(world, unit, side, path, jump = false) {
   const u = unitSnapshot(world, unit);
   if (!u || u.side !== side || u.acted || !canMoveAtAll(u) || !path?.length) return null;
-  const enterable = (h) => territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
+  const home = jump ? homeTiles(world, u) : [];
   const ownOn = (h) => snapshot(world).some((o) => sameHex(o.hex, h) && o.side === side && o.entity !== unit);
-  let at = u.hex;
-  for (let i = 0; i < path.length; i++) {
-    const h = path[i];
-    if (i === 0 && jump && !homeTiles(world, u).some((t) => sameHex(t, h))) break;
-    if (!enterable(h) || ownOn(h)) break;
-    at = h;
-    if (othersOn(world, h, side).length > 0) break;
-  }
+  // Refused, it never trades places: it stops before one of its own, even on its last hex.
+  const may = (h, i) => !(i === 0 && jump && !home.some((t) => sameHex(t, h))) && canStep(world, u, h) && !(ownOn(h) && i === path.length - 1);
+  const at = stepAlong(world, unit, path, may);
   if (sameHex(at, u.hex)) return null;
   setPosition(world, unit, at);
   return at;
@@ -294,9 +358,22 @@ export function moveUnit(world, unit, to) {
   // own (a rule example), a hex it ends on alone is taken at once; in a round, after the step
   // (sim/orders.js takeArrivals).
   const at = walk(world, unit, plan.path, plan.jump);
-  const events = [...jumped, { type: 'Moved', unit, from: u.hex, to: at, path: plan.path, jump: plan.jump }, ...takePassed(world, u.side, plan.path, at)];
+  const events = [...jumped, { type: 'Moved', unit, from: u.hex, to: at, path: plan.path, jump: plan.jump }, ...guardSwap(world, unit, u.hex), ...takePassed(world, u.side, plan.path, at)];
   if (othersOn(world, at, u.side).every((o) => o.side === NATURE)) events.push(...settle(world, at));
   return events;
+}
+
+/**
+ * A Guard that ended its move on one of its side's units trades places with it: that unit goes to
+ * `from`, where the Guard stood, keeping its round. Returns the events.
+ */
+export function guardSwap(world, unit, from) {
+  const side = world.get(unit, 'Side').side;
+  const at = world.get(unit, 'HexPos').hex;
+  const ally = world.query('HexPos', 'Unit', 'Side').find((id) => id !== unit && world.get(id, 'Side').side === side && sameHex(world.get(id, 'HexPos').hex, at));
+  if (ally === undefined || sameHex(at, from)) return [];
+  placeUnit(world, ally, from);
+  return [{ type: 'Swapped', unit: ally, guard: unit, from: at, to: from }];
 }
 
 /**
@@ -339,7 +416,7 @@ function claimHex(world, unit, to, fromOwner = territory.ownerAt(world, to)) {
       continue;
     }
     // Killing a faction's unit costs its coin price in regard. Rebels and zombies hold no regard.
-    if (other.side < FACTIONS) relations.penalise(world, other.side, attacker, unitCost(world, other.entity).price);
+    if (other.side < FACTIONS && !hasPerk(world, unit, 'discreet')) relations.penalise(world, other.side, attacker, killWorth(world, other.entity));
     loot += other.coins;
     if (world.has(other.entity, 'Base') || world.has(other.entity, 'HauntedBase')) {
       events.push({ type: 'BaseDestroyed', hex: to, coins: other.coins });
@@ -360,18 +437,26 @@ function claimHex(world, unit, to, fromOwner = territory.ownerAt(world, to)) {
   return events;
 }
 
+/** The regard killing the unit `id` costs: its worth from its stats, and more for each rank. */
+export function killWorth(world, id) {
+  return unitCost(world, id).price + rankOf(world, id) * RANK_REGARD;
+}
+
 /**
  * A unit's defence on `h` in the damage phase: its own, or the strongest of its side's shields that
  * reach `h` (a mothership's and a tower's stop at a nebula), whichever is more.
  */
 export function shieldOf(world, x, h) {
   const nebula = territory.featureAt(world, h) === 'nebula';
-  let best = x.defense;
+  let shield = 0;
   for (const o of snapshot(world)) {
-    if (o.side !== x.side || (nebula && o.fenced)) continue;
-    if (distance(o.hex, h) <= o.defenseRange) best = Math.max(best, o.defense);
+    if (o.side !== x.side || o.entity === x.entity || (nebula && o.fenced)) continue;
+    // A Guardian's shield reaches one hex further.
+    const range = o.defenseRange + (hasPerk(world, o.entity, 'guardian') ? 1 : 0);
+    if (distance(o.hex, h) <= range) shield = Math.max(shield, o.defense);
   }
-  return best;
+  // Bulwark: the shields over it add to its own defence.
+  return hasPerk(world, x.entity, 'bulwark') ? x.defense + shield : Math.max(x.defense, shield);
 }
 
 /** The sides that fight for a hex: the factions, the rebels and the zombies (not nature). */
@@ -394,7 +479,17 @@ export function isContested(world, h) {
 export function settle(world, h) {
   const here = snapshot(world).filter((u) => sameHex(u.hex, h) && fights(u.side));
   const sides = [...new Set(here.map((u) => u.side))];
-  if (sides.length > 1) return [{ type: 'Contested', hex: h, sides }];
+  if (sides.length > 1) {
+    // A Banner takes the contested hex for its side (when only one side's banner flies there).
+    const banners = [...new Set(here.filter((u) => u.side < FACTIONS && hasPerk(world, u.entity, 'banner')).map((u) => u.side))];
+    const owner = territory.ownerAt(world, h);
+    if (banners.length === 1 && territory.isLand(world, h) && owner !== banners[0]) {
+      if (owner !== null) relations.penalise(world, owner, banners[0], 1);
+      territory.setOwner(world, h, banners[0]);
+      return [{ type: 'Contested', hex: h, sides, banner: banners[0] }];
+    }
+    return [{ type: 'Contested', hex: h, sides }];
+  }
   if (sides.length === 1 && sides[0] < FACTIONS && territory.isLand(world, h) && territory.ownerAt(world, h) !== sides[0]) return claimHex(world, here[0].entity, h);
   return [];
 }
@@ -613,12 +708,22 @@ export function spawnRebelBase(world, h, coins) {
  * place it on `at`, and changes nothing. Returns the province and, when the unit lands on its twin, the unit it merges
  * into. `buy` and the player's placement spots both ask this.
  */
-export function checkBuy(world, side, from, tier, at) {
+export function checkBuy(world, side, from, tier, at, recruit = null) {
+  // A faction with a roster (roster.js) buys no new units: it calls in a recruit of its reserve, at
+  // the price of the recruit's stats. Towers it still builds.
+  let price = priceOf(tier);
+  let called = null;
+  if (isRostered(world, side) && TIERS[tier]?.move.terrains.length > 0) {
+    called = reserveRecruit(world, side, recruit);
+    if (!called) throw new CommandError('NoRecruit');
+    tier = called.tier;
+    price = recruitPrice(called);
+  }
   if (territory.ownerAt(world, from) !== side) throw new CommandError('NotOwned');
   const province = territory.provinceOf(world, from);
   if (!treasury.isAlive(world, province)) throw new CommandError('NoProvince');
   const have = treasury.treasuryOf(world, province);
-  if (have < priceOf(tier)) throw new CommandError('Cannot', { need: priceOf(tier), have });
+  if (have < price) throw new CommandError('Cannot', { need: price, have });
   const inProvince = province.tiles.some((t) => sameHex(t, at));
   if (!inProvince) {
     // A unit that can move may be placed on any hex it could walk to from the province (moveReach),
@@ -631,7 +736,7 @@ export function checkBuy(world, side, from, tier, at) {
     const reach = u.moveAmount < JUMP_COST ? new Map() : reachFrom(world, u, starts, []);
     if (!reach.has(key(at))) throw new CommandError('TooFar');
     if (snapshot(world).some((u) => sameHex(u.hex, at) && u.side === side)) throw new CommandError('Occupied');
-    return { province, mergeInto: null, conquer: true };
+    return { province, mergeInto: null, conquer: true, tier, price, recruit: called };
   }
   if (!territory.isLand(world, at)) throw new CommandError('Occupied');
   // Nothing is built on a nebula, a gold mine or a derelict, and no heavy unit goes into a nebula.
@@ -639,7 +744,7 @@ export function checkBuy(world, side, from, tier, at) {
   if (feature !== null && TIERS[tier].move.terrains.length === 0) throw new CommandError('Terrain');
   if (feature === 'nebula' && isHeavy(tier)) throw new CommandError('Terrain');
   const occupant = snapshot(world).find((u) => sameHex(u.hex, at));
-  if (!occupant) return { province, mergeInto: null };
+  if (!occupant) return { province, mergeInto: null, tier, price, recruit: called };
   throw new CommandError('Occupied');
 }
 
@@ -648,25 +753,48 @@ export function checkBuy(world, side, from, tier, at) {
  * nearest `at`, placed on a free tile of the province, or on any hex in its reach outside it,
  * which it conquers (or, `arriving`, only stands on until the hex is settled).
  */
-export function buy(world, from, tier, at, side = world.resource('Turn').side, arriving = false) {
-  const plan = checkBuy(world, side, from, tier, at);
-  treasury.spend(world, plan.province, priceOf(tier), at);
+export function buy(world, from, tier, at, side = world.resource('Turn').side, arriving = false, recruit = null) {
+  const plan = checkBuy(world, side, from, tier, at, recruit);
+  tier = plan.tier;
+  treasury.spend(world, plan.province, plan.price, at);
+  const bought = { type: 'Bought', hex: at, tier, ...(plan.recruit ? { name: plan.recruit.name } : {}) };
   if (plan.conquer && arriving) {
     // Placed with every faction's orders playing out together: it only arrives, and the hex is
     // settled with the others (sim/orders.js).
-    addUnit(world, side, at, tier, true);
-    return [{ type: 'Bought', hex: at, tier }];
+    enlistIf(world, addUnit(world, side, at, tier, true), plan.recruit);
+    return [bought];
   }
   if (plan.conquer) {
     // The unit lands among the hex's occupants, if any, having acted; alone there, it takes the hex
     // at once, as a walking unit would (moveUnit).
-    addUnit(world, side, at, tier, true);
+    enlistIf(world, addUnit(world, side, at, tier, true), plan.recruit);
     const alone = othersOn(world, at, side).every((o) => o.side === NATURE);
-    return [{ type: 'Bought', hex: at, tier }, ...(alone ? settle(world, at) : [])];
+    return [bought, ...(alone ? settle(world, at) : [])];
   }
   const id = spawnUnit(world, side, at, tier, false);
+  enlistIf(world, id, plan.recruit);
   pickUpLoot(world, id, at);
-  return [{ type: 'Bought', hex: at, tier }];
+  return [bought];
+}
+
+function enlistIf(world, id, recruit) {
+  if (recruit) enlist(world, id, recruit);
+}
+
+/**
+ * The unit `id` becomes the recruit `recruit` of its side's roster (roster.js): its tier, the stats
+ * it bought, its perks and its record, and its name. The recruit is out of the reserve.
+ */
+export function enlist(world, id, recruit) {
+  const acted = world.get(id, 'Acted').acted;
+  if (world.get(id, 'Unit').tier !== recruit.tier) setTier(world, id, recruit.tier);
+  if (recruit.stats) keepUpgrades(world, id, [{ ...recruit.stats, resistances: recruit.stats.resistances ?? [] }]);
+  world.get(id, 'Acted').acted = acted;
+  for (const p of recruit.perks ?? []) grantPerk(world, id, p);
+  world.insert(id, 'Service', structuredClone(recruit.service ?? freshService()));
+  world.insert(id, 'Recruit', { id: recruit.id, name: recruit.name });
+  markFence(world, id);
+  recruit.out = true;
 }
 
 /**
@@ -674,7 +802,7 @@ export function buy(world, from, tier, at, side = world.resource('Turn').side, a
  * those in `before` (the merged units' stats), and the immunities are all of theirs. The upkeep
  * is the new tier's plus what the kept stats add.
  */
-function keepUpgrades(world, id, before) {
+export function keepUpgrades(world, id, before) {
   const plain = statsOf(world, id);
   const attack = world.get(id, 'Attack');
   const defense = world.get(id, 'Defense');
@@ -694,6 +822,7 @@ function keepUpgrades(world, id, before) {
 /**
  * Throws unless `side` may buy one point of `stat` for its unit `unit` (one of cost.js STATS, or
  * 'resist' with the attack type `resist`), paid by the province it stands in, and changes nothing.
+ * With `stat` 'perk', `resist` is the perk it takes from those its rank offers (perks.js): free.
  * Returns the province and the cost. Only units for sale can be upgraded, not bases; a unit that
  * cannot move has no use for attack, so it cannot buy attack or attack range. A unit that has
  * acted may still be upgraded.
@@ -701,6 +830,11 @@ function keepUpgrades(world, id, before) {
 export function checkUpgrade(world, side, unit, stat, resist = null) {
   if (!world.has(unit, 'Unit')) throw new CommandError('NoSuchUnit');
   if (world.get(unit, 'Side').side !== side) throw new CommandError('NotUpgradable');
+  // A perk its rank offers it: free, and its to take wherever it stands.
+  if (stat === 'perk') {
+    if (!isPerk(resist) || !offerOf(world, unit).includes(resist)) throw new CommandError('NoOffer');
+    return { at: world.get(unit, 'HexPos').hex, cost: { price: 0, upkeep: 0 } };
+  }
   if (world.has(unit, 'Base') || !ALL_TIERS.includes(world.get(unit, 'Unit').tier)) throw new CommandError('NotUpgradable');
   if (stat === 'tier') return checkPromote(world, side, unit);
   if (stat !== 'resist' && !STATS.includes(stat)) throw new CommandError('NotUpgradable');
@@ -745,6 +879,12 @@ function checkPromote(world, side, unit) {
  */
 export function upgrade(world, unit, stat, resist = null, side = world.resource('Turn').side) {
   const plan = checkUpgrade(world, side, unit, stat, resist);
+  if (stat === 'perk') {
+    choosePerk(world, unit, resist);
+    // A Warden fences from now on.
+    markFence(world, unit);
+    return [{ type: 'PerkChosen', unit, hex: plan.at, perk: resist, side }];
+  }
   treasury.spend(world, plan.province, plan.cost.price, plan.at);
   if (stat === 'tier') {
     // It becomes the next tier, keeping whatever stats it bought (keepUpgrades), and its round.

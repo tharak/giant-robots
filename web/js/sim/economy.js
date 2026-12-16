@@ -16,6 +16,7 @@ import { isContested, snapshot, spawnUnit, spawnBase, spawnRebelBase, setTier, s
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
+import { hasPerk } from './perks.js';
 
 /**
  * The upkeep a province pays each turn: the Upkeep of every unit of its owner standing in it.
@@ -41,12 +42,18 @@ function zombieOn(world, h) {
   return snapshot(world).some((u) => u.side === ZOMBIES && sameHex(u.hex, h));
 }
 
-/** Each hex `faction` owns makes its coins (territory.tileIncome); a hex with a zombie on it makes none. */
+/**
+ * Each hex `faction` owns makes its coins (territory.tileIncome); a hex with a zombie on it makes
+ * none, nor does a contested one, unless an Occupier of the faction stands on it. A Prospector's hex
+ * makes one more (perks.js).
+ */
 function makeCoins(world, faction) {
+  const perked = (h, perk) => world.query('HexPos', 'Perks', 'Side').some((id) => world.get(id, 'Side').side === faction && sameHex(world.get(id, 'HexPos').hex, h) && hasPerk(world, id, perk));
   for (const id of world.resource('TileIndex').values()) {
     if (world.get(id, 'Owner').owner !== faction) continue;
     const h = world.get(id, 'HexPos').hex;
-    treasury.setHexCoins(world, h, zombieOn(world, h) || isContested(world, h) ? 0 : territory.tileIncome(world, h));
+    const idle = zombieOn(world, h) || (isContested(world, h) && !perked(h, 'occupier'));
+    treasury.setHexCoins(world, h, idle ? 0 : territory.tileIncome(world, h) + (perked(h, 'prospector') ? 1 : 0));
   }
 }
 
@@ -100,6 +107,8 @@ export function incomePhase(world, faction) {
 export function upkeepPhase(world, faction) {
   const events = [];
   for (const u of snapshot(world).filter((u) => u.side === faction)) {
+    // A Forager lives off the land; a unit with a Jetpack hovering off the land holds no tile to lose.
+    if (hasPerk(world, u.entity, 'forager') || !territory.isLand(world, u.hex)) continue;
     if (territory.ownerAt(world, u.hex) !== faction && !isContested(world, u.hex)) rebel(world, u, events, 'CutOff');
   }
   for (const province of isUndead(world, faction) ? [] : territory.provinces(world, faction)) {
@@ -110,8 +119,10 @@ export function upkeepPhase(world, faction) {
     if (treasury.treasuryOf(world, province) < provinceUpkeep(world, province, units)) {
       // Can't pay: every unit in the province rebels, each as its rebelsAs says. The coins of the
       // units that rebel stay in the province, with the nearest unit that doesn't (the base).
-      const lost = paying.filter((u) => u.rebelsAs !== UnitType.NONE).map((u) => ({ hex: u.hex, coins: treasury.coinsOf(world, u.entity) }));
-      for (const u of paying) rebel(world, u, events, 'Unpaid');
+      // A Loyal unit stays (perks.js), and pays nothing.
+      const rebels = paying.filter((u) => !hasPerk(world, u.entity, 'loyal'));
+      const lost = rebels.filter((u) => u.rebelsAs !== UnitType.NONE).map((u) => ({ hex: u.hex, coins: treasury.coinsOf(world, u.entity) }));
+      for (const u of rebels) rebel(world, u, events, 'Unpaid');
       for (const { hex, coins } of lost) treasury.give(world, province, coins, hex);
     } else {
       // Each unit's upkeep comes from the coins nearest it.

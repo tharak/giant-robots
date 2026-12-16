@@ -6,7 +6,7 @@ import { generate, TERRAIN } from '../map/mapgen.js';
 import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES, REBEL_PATCH } from '../map/starter.js';
 import { islandMap } from '../map/islands.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES, NATURE } from './constants.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESENT_COINS, MANA_TO_SUMMON, isUndead } from './rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESENT_COINS, MANA_TO_SUMMON, isUndead, enlist, removeUnit } from './rules.js';
 import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
@@ -72,6 +72,9 @@ export function starter() {
  */
 function setUp(map, homes) {
   const world = openWorld(map.tiles, map.seed);
+  // Each faction's first units: with a roster, they are its first recruits (withRosters).
+  const starters = [];
+  world.setResource('Starters', starters);
   // Konkr's necromancers: these homes' factions are undead (rules.js isUndead), set before their
   // motherships are made, which makes those lairs that gather mana.
   for (const home of map.undead ?? []) {
@@ -91,7 +94,7 @@ function setUp(map, homes) {
     if (map.units) return;
     const base = bases[0];
     for (const spot of unitSpots(world, base, faction, START_UNITS)) {
-      spawnUnit(world, faction, spot, UnitType.VILLAGER, false);
+      starters.push(spawnUnit(world, faction, spot, UnitType.VILLAGER, false));
     }
   });
   // A Konkr island's units: each on its hex, its home's.
@@ -114,6 +117,27 @@ function setUp(map, homes) {
   // Every faction plays at once, so every faction's first turn begins together.
   if (!map.units) for (const f of factionsPlaying(world)) beginFaction(world, f);
   // What each faction sees in its first round.
+  refreshSight(world);
+  return world;
+}
+
+/**
+ * The game is played with rosters (roster.js): `rosters` holds a list of recruits for each side, or
+ * null for a side that buys its units. Each faction's first units become its first recruits, in
+ * roster order; a first unit with no recruit left for it is taken off. A Konkr island's units stay
+ * as Konkr placed them. Changes `world` and returns it.
+ */
+export function withRosters(world, rosters) {
+  world.setResource('Roster', rosters.map((list) => (list ? list.map((r) => ({ ...structuredClone(r), out: false })) : null)));
+  const roster = world.resource('Roster');
+  for (let side = 0; side < roster.length; side++) {
+    if (!roster[side]) continue;
+    const first = (world.resource('Starters') ?? []).filter((id) => world.has(id, 'Unit') && world.get(id, 'Side').side === side);
+    first.forEach((id, i) => {
+      if (i < roster[side].length) enlist(world, id, roster[side][i]);
+      else removeUnit(world, id);
+    });
+  }
   refreshSight(world);
   return world;
 }

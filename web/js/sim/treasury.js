@@ -9,6 +9,7 @@
 
 import { compareHex, distance, key, sameHex } from '../core/hex.js';
 import * as territory from './territory.js';
+import { hasPerk } from './perks.js';
 
 /** The coins unit `id` holds: 0 for none. */
 export function coinsOf(world, id) {
@@ -79,8 +80,14 @@ function occupiedByOther(world, h, side) {
  */
 export function holderOf(world, h) {
   const province = territory.provinceOf(world, h);
-  if (!province || occupiedByOther(world, h, province.owner)) return null;
-  const reach = holdersIn(world, province).filter((id) => distance(world.get(id, 'HexPos').hex, h) <= world.get(id, 'Defense').range);
+  if (!province) return null;
+  if (occupiedByOther(world, h, province.owner)) {
+    // An Occupier collects the contested hex it stands on (perks.js).
+    return holdersIn(world, province).find((id) => sameHex(world.get(id, 'HexPos').hex, h) && hasPerk(world, id, 'occupier')) ?? null;
+  }
+  // A Collector collects one hex further.
+  const range = (id) => world.get(id, 'Defense').range + (hasPerk(world, id, 'collector') ? 1 : 0);
+  const reach = holdersIn(world, province).filter((id) => distance(world.get(id, 'HexPos').hex, h) <= range(id));
   return nearest(world, reach, h)[0] ?? null;
 }
 

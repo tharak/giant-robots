@@ -917,7 +917,19 @@ export function hexMarks(c, { W, Ht }) {
     label.style.top = `${H * 0.62 + W * 0.36}px`;
     label.style.fontSize = `${Math.max(9, W * 0.15)}px`;
     marks.push(label);
-  } else if (c.loot) {
+  }
+  if (c.rank > 0) {
+    // A unit's rank (sim/perks.js): a chevron for each, at the top left of the hex.
+    const rank = document.createElement('span');
+    rank.className = 'rank';
+    rank.textContent = '\u2303'.repeat(c.rank);
+    rank.title = `Rank ${c.rank}`;
+    rank.style.left = `${W * 0.3}px`;
+    rank.style.top = `${H * 0.2}px`;
+    rank.style.fontSize = `${Math.max(9, W * 0.16)}px`;
+    marks.push(rank);
+  }
+  if (!c.label && c.loot) {
     // Minerals lying loose on the hex.
     const loot = document.createElement('span');
     loot.className = 'label';

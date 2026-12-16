@@ -16,14 +16,15 @@
 // several people at one screen, the screen is handed over (`handover`) between their plans, so no
 // one sees through another's fog of war (sight).
 
-import { applyCommand, outcome, inGame } from '../sim/world.js';
-import { projection, planView, fogged, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
+import { applyCommand, outcome, inGame, winner } from '../sim/world.js';
+import { gameRosters, toppedUp, debrief, rosterRng, isRostered, reserveRecruit, recruitPrice } from '../sim/roster.js';
+import { projection, planView, fogged, planning, isReady, factionsPlaying, aiOrders, scoutSight } from '../sim/orders.js';
 import { sightOf } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
 import { defendersOf, checkMove, checkBuy, canMoveAtAll, unitSnapshot } from '../sim/rules.js';
-import { startWorld } from '../sim/scenario.js';
+import { startWorld, withRosters } from '../sim/scenario.js';
 import { CommandError } from '../sim/errors.js';
-import { priceOf } from '../sim/tier.js';
+import { priceOf, TIERS } from '../sim/tier.js';
 import { sameHex, toPixel, neighbors, key } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
 import { placementSpots, placementFrom, unitOn, unitOf, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
@@ -39,13 +40,19 @@ export const AI_STEP_MS = 350;
  * `seed`, for `players` people at this screen: they take the first factions of the map, in turn
  * order, and the AI plays the rest. A map with fewer factions seats fewer people.
  */
-export function newSession(seed, island = null, players = 1) {
-  const game = startWorld(seed, island);
-  const seats = players <= 1 ? [0] : factionsInGame(game).slice(0, players);
-  setHumans(game, seats);
+export function newSession(seed, island = null, players = 1, roster = null) {
+  const seats = players <= 1 ? [0] : factionsInGame(startWorld(seed, island)).slice(0, players);
+  // With a roster (sim/roster.js), the first person calls in their recruits instead of buying
+  // units, and every other faction gets a new roster drawn from the seed. A lesson has none.
+  const mine = roster && !island?.build ? toppedUp(roster, rosterRng()) : null;
+  const rosters = mine ? gameRosters(seed, seats, mine) : null;
+  const game = startGame(seed, island, seats, rosters);
   const s = {
     seed,
     island,
+    // The rosters the game started with, and whether the first person's has been updated after it (debriefSession).
+    rosters,
+    debriefed: false,
     game,
     world: game,
     // With several people at this screen: the one the screen waits to be handed to (takeOver).
@@ -58,6 +65,8 @@ export function newSession(seed, island = null, players = 1) {
     // Whether the selection was made by hovering a hex to take (see hoverAt), not by a click.
     autoSelected: false,
     placing: null,
+    // The recruit of your roster being called in (placing is its tier), or null.
+    recruit: null,
     history: [],
     replay: null,
     hover: null,
@@ -79,10 +88,26 @@ export function newSession(seed, island = null, players = 1) {
 }
 
 /** The world at the start of a game: the map of `seed` or `island`, people at the factions `seats`. */
-function startGame(seed, island, seats) {
+function startGame(seed, island, seats, rosters = null) {
   const world = startWorld(seed, island);
   setHumans(world, seats);
-  return world;
+  return rosters ? withRosters(world, rosters) : world;
+}
+
+/**
+ * The first person's roster after this game (sim/roster.js debrief): the recruits that came back,
+ * as they are now, less the fallen; a new recruit when they won. Once per game, and only once the
+ * game has been played (a round has played out) or is over. Returns {roster, fallen}, or null.
+ */
+export function debriefSession(s) {
+  if (!s.rosters || s.debriefed || s.tutorial) return null;
+  const played = s.outcome !== 'ongoing' || s.history.some((r) => r.cmd.type === 'Step');
+  if (!played) return null;
+  const side = humans(s.game)[0];
+  const won = s.outcome === 'won' && winner(s.game) === side;
+  const result = debrief(s.game, side, s.rosters[side], won, rosterRng());
+  s.debriefed = true;
+  return result;
 }
 
 /** Whether `side` is played at this screen. */
@@ -116,6 +141,7 @@ function handTo(s, side) {
   s.selected = null;
   s.autoSelected = false;
   s.placing = null;
+  s.recruit = null;
   if (s.local.length > 1) s.handover = side;
   refreshView(s);
 }
@@ -151,6 +177,8 @@ export function sight(s) {
   const sides = watchers(s);
   const real = s.replay ? s.world : s.game;
   const seen = sightOf(real, sides);
+  // While you plan, your Scouts see round the hexes they are ordered to (sim/perks.js).
+  if (planning(s.game) && !s.replay) for (const k of scoutSight(s.game, s.me)) seen.add(k);
   // Where the watching sides' units really stand: a move planned into the fog does not lift it,
   // only the unit's arrival in the move phase does (the planned unit still shows, emojiHexes).
   for (const id of real.query('HexPos', 'Unit', 'Side')) {
@@ -219,7 +247,7 @@ export function playerTurn(s) {
 export function held(s) {
   // A sandbox world (the sample map) lets any unit be held at any time.
   if (!isSandbox(s.world) && !playerTurn(s)) return null;
-  if (s.placing !== null) return { unit: null, tier: s.placing, from: null };
+  if (s.placing !== null) return { unit: null, tier: s.placing, from: null, recruit: s.recruit };
   const id = s.selected;
   if (id === null || !s.world.has(id, 'Unit') || !s.world.has(id, 'HexPos')) return null;
   return { unit: id, tier: s.world.get(id, 'Unit').tier, from: s.world.get(id, 'HexPos').hex };
@@ -235,13 +263,14 @@ export function heldTargets(s) {
   const h = held(s);
   if (!h) return [];
   if (h.unit !== null && isSandbox(s.world)) return canMoveAtAll(unitSnapshot(s.world, h.unit)) ? freeLandHexes(s.world) : [];
-  return h.unit === null ? placementSpots(s.world, h.tier, s.me) : reachTargets(s.world, h.unit);
+  return h.unit === null ? placementSpots(s.world, h.tier, s.me, h.recruit) : reachTargets(s.world, h.unit);
 }
 
 /** The command that puts the held unit on `h`: a move, or a buy paid by a province that may place it there. */
 function dropCommand(s, hold, h) {
   if (hold.unit !== null) return { type: 'Move', unit: hold.unit, to: h };
-  return { type: 'Buy', from: placementFrom(s.world, h, hold.tier, s.me), tier: hold.tier, at: h };
+  const recruit = hold.recruit ? { recruit: hold.recruit } : {};
+  return { type: 'Buy', from: placementFrom(s.world, h, hold.tier, s.me, hold.recruit), tier: hold.tier, at: h, ...recruit };
 }
 
 /**
@@ -285,12 +314,12 @@ const GUARDED = new Set(['Protected', 'Resists']);
 function guarded(s, hold, h) {
   const side = s.me;
   // A buy is placed from a province of yours beside the hex, if none may place it there.
-  const from = hold.unit === null ? (placementFrom(s.world, h, hold.tier, side) ?? neighbors(h).find((n) => territory.ownerAt(s.world, n) === side) ?? null) : null;
+  const from = hold.unit === null ? (placementFrom(s.world, h, hold.tier, side, hold.recruit) ?? neighbors(h).find((n) => territory.ownerAt(s.world, n) === side) ?? null) : null;
   const cmd = hold.unit !== null ? dropCommand(s, hold, h) : { type: 'Buy', from, tier: hold.tier, at: h };
   if (cmd.type === 'Buy' && !cmd.from) return false;
   try {
     if (cmd.type === 'Move') checkMove(s.world, cmd.unit, h);
-    else checkBuy(s.world, side, cmd.from, cmd.tier, h);
+    else checkBuy(s.world, side, cmd.from, cmd.tier, h, hold.recruit ?? null);
     return false;
   } catch (e) {
     if (!(e instanceof CommandError) || !GUARDED.has(e.code)) return false;
@@ -327,6 +356,7 @@ export function act(s, cmd) {
     const given = command.type === 'Order' ? s.game.resource('Orders')[s.me]?.at(-1) : null;
     s.message = given?.crosses ? "Warning: this unit would collide with one of yours on the way, so it will not move. Undo to plan it another way." : "";
     s.placing = null;
+    s.recruit = null;
     s.dirty = true;
     return true;
   } catch (e) {
@@ -419,7 +449,7 @@ function withdraw(s, idx) {
   const mine = myOrderEntries(s);
   const before = s.game.resource('Orders')[s.me] ?? [];
   const planOf = new Map(mine.map((i, k) => [i, before[k]]));
-  const world = startGame(s.seed, s.island, humans(s.game));
+  const world = startGame(s.seed, s.island, humans(s.game), s.rosters);
   const remap = new Map(); // a bought unit's entity in the old plan -> its entity now, or null
   const kept = [];
   const dropped = [];
@@ -470,7 +500,7 @@ function lastIndex(list, pred) {
 
 /** The game as it stands after `history`, rebuilt from the session's start. */
 function rebuild(s, history) {
-  const world = startGame(s.seed, s.island, humans(s.game));
+  const world = startGame(s.seed, s.island, humans(s.game), s.rosters);
   // Every command in the record was legal when it ran, and the rebuild starts from the same world.
   for (const r of history) {
     try {
@@ -609,7 +639,10 @@ export function checkOutcome(s) {
 export function buyTier(s, tier) {
   const name = unitText(tier);
   const price = priceOf(tier);
-  if (bestTreasury(s.world, s.me) < price) {
+  // With a roster, units are called in from it (callRecruit); only towers are built.
+  if (isRostered(s.world, s.me) && TIERS[tier]?.move.terrains.length > 0) {
+    s.message = 'New units are not for sale: call in a recruit of your roster.';
+  } else if (bestTreasury(s.world, s.me) < price) {
     s.message = `Not enough minerals for a ${name} (${price} needed).`;
   } else if (placementSpots(s.world, tier, s.me).length === 0) {
     s.message = `Nowhere to place a ${name}: no free tile or hex it can take in reach of a province that can pay.`;
@@ -617,7 +650,30 @@ export function buyTier(s, tier) {
     s.selected = null;
     s.autoSelected = false;
     s.placing = tier;
+    s.recruit = null;
     s.message = `Click a ringed hex to place the ${name}: in your province, or a hex in reach it takes. Esc cancels.`;
+  }
+  s.dirty = true;
+}
+
+/**
+ * Calls in the recruit `id` of your roster (sim/roster.js): it is held like a bought unit, at the
+ * price of its stats, until a click places it on a ringed hex.
+ */
+export function callRecruit(s, id) {
+  const r = reserveRecruit(s.world, s.me, id);
+  if (!r) {
+    s.message = 'That recruit is already in the field.';
+  } else if (bestTreasury(s.world, s.me) < recruitPrice(r)) {
+    s.message = `Not enough minerals to call in ${r.name} (${recruitPrice(r)} needed).`;
+  } else if (placementSpots(s.world, r.tier, s.me, id).length === 0) {
+    s.message = `Nowhere to place ${r.name}: no free tile or hex it can take in reach of a province that can pay.`;
+  } else {
+    s.selected = null;
+    s.autoSelected = false;
+    s.placing = r.tier;
+    s.recruit = id;
+    s.message = `Click a ringed hex to call in ${r.name}: in your province, or a hex in reach it takes. Esc cancels.`;
   }
   s.dirty = true;
 }
@@ -704,12 +760,22 @@ export function clearSelection(s) {
   s.selected = null;
   s.autoSelected = false;
   s.placing = null;
+  s.recruit = null;
   s.dirty = true;
 }
 
-/** Starts the same map again from its seed. */
-export function restart(s) {
-  s.game = startGame(s.seed, s.island, humans(s.game));
+/**
+ * Starts the same map again from its seed. With a roster, the game left counts as played
+ * (debriefSession: its fallen stay fallen), and the new one starts from the roster as it now is,
+ * `roster` when given.
+ */
+export function restart(s, roster = null) {
+  if (s.rosters && roster) {
+    const side = humans(s.game)[0];
+    s.rosters = s.rosters.map((r, f) => (f === side ? toppedUp(roster, rosterRng()) : r));
+    s.debriefed = false;
+  }
+  s.game = startGame(s.seed, s.island, humans(s.game), s.rosters);
   s.history = [];
   s.replay = null;
   s.placing = null;

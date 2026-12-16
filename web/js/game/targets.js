@@ -45,29 +45,29 @@ function yourProvinces(world, side) {
  * provinces that may place it there (on its own tiles, or on any hex it can take in the unit's
  * reach), or null when none may.
  */
-export function placementFrom(world, h, tier, side = playing(world)) {
+export function placementFrom(world, h, tier, side = playing(world), recruit = null) {
   for (const p of yourProvinces(world, side)) {
-    if (allowed(() => checkBuy(world, side, p.tiles[0], tier, h))) return p.tiles[0];
+    if (allowed(() => checkBuy(world, side, p.tiles[0], tier, h, recruit))) return p.tiles[0];
   }
   return null;
 }
 
 /** Whether `side` could buy a unit of `tier` and place it on `h`. */
-export function canPlace(world, h, tier, side = playing(world)) {
-  return placementFrom(world, h, tier, side) !== null;
+export function canPlace(world, h, tier, side = playing(world), recruit = null) {
+  return placementFrom(world, h, tier, side, recruit) !== null;
 }
 
 /**
  * Every hex a unit of `tier` can be placed on by `side`: tiles of its provinces, and every hex
  * within the unit's reach of them that it can take, neutral or a rival's.
  */
-export function placementSpots(world, tier, side = playing(world)) {
+export function placementSpots(world, tier, side = playing(world), recruit = null) {
   const reach = Math.max(1, TIERS[tier].move.amount);
   const candidates = new Map();
   for (const p of yourProvinces(world, side)) {
     for (const t of p.tiles) for (const h of within(t, reach)) candidates.set(key(h), h);
   }
-  return [...candidates.values()].sort(compareHex).filter((h) => canPlace(world, h, tier, side));
+  return [...candidates.values()].sort(compareHex).filter((h) => canPlace(world, h, tier, side, recruit));
 }
 
 /**

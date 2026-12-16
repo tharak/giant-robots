@@ -11,6 +11,7 @@ import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
 import { basesPerFaction, inGame, winner } from '../sim/world.js';
 import { humans } from '../sim/players.js';
+import { RANKS, perkName, perkText } from '../sim/perks.js';
 import { weakestTaker } from './targets.js';
 import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
 
@@ -72,6 +73,10 @@ export function explain(e) {
       return "that unit can't buy that";
     case 'Maxed':
       return 'that stat is already at its most';
+    case 'NoRecruit':
+      return 'new units are not for sale: call in a recruit of your roster';
+    case 'NoOffer':
+      return "that unit's rank offers no such perk";
     default:
       return e.code;
   }
@@ -147,12 +152,13 @@ export function hexDetails(world, h, me = 0) {
   for (const u of units) {
     const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'zombie' : u.side === NATURE ? 'nature' : u.side === me ? 'yours' : `faction ${u.side}`;
     lines.push(
-      `Unit: ${u.unitName} (${side}${u.acted ? ', acted' : ''})`,
+      `Unit: ${u.name ? `${u.name}, ` : ''}${u.unitName} (${side}${u.acted ? ', acted' : ''})${u.rank ? `, ${RANKS[u.rank].name}` : ''}`,
       `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
       `  defence ${u.defense} ${u.armor}, range ${u.defenseRange}`,
       `  upkeep ${u.upkeep}${u.canMove.length > 0 ? '' : ", can't move"}, holds ${u.coins} minerals`,
     );
     if (u.resistances.length > 0) lines.push(`  immune to ${u.resistances.join(', ')}`);
+    for (const p of u.perks) lines.push(`  ${perkName(p)}: ${perkText(p)}`);
   }
 
   lines.push(`Protection: ${protectionAt(world, h)}`);
@@ -251,7 +257,8 @@ export function panel(s, seen = null) {
   if (s.selected !== null) {
     const u = snapshot(world).find((x) => x.entity === s.selected);
     if (u) {
-      lines.push(`${unitText(u.tier)} (yours)`);
+      lines.push(`${u.name ? `${u.name}, ` : ''}${unitText(u.tier)} (yours)${u.rank ? `, ${RANKS[u.rank].name}` : ''}`);
+      if (u.perks.length) lines.push(`Perks: ${u.perks.map(perkName).join(', ')}`);
       lines.push(`Attack ${u.attack}  Defense ${u.defense}  Upkeep ${u.upkeep}/turn`);
       lines.push(`Holds ${u.coins} minerals`);
       if (u.canMove.length === 0) lines.push("It can't move: it defends the tiles in its defence range");
@@ -356,7 +363,17 @@ function eventLine(e, name = defaultName) {
     case 'Restored':
       return `A derelict mothership is restored at ${e.hex.q},${e.hex.r}${e.coins ? `, holding ${e.coins} minerals` : ''}`;
     case 'Bought':
-      return `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
+      return e.name ? `${e.name} (${unitText(e.tier)}) is called in at ${e.hex.q},${e.hex.r}` : `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
+    case 'RankedUp':
+      return `The unit at ${e.hex.q},${e.hex.r} is promoted to ${RANKS[e.rank]?.name ?? `rank ${e.rank}`}: it may choose a perk`;
+    case 'PerkChosen':
+      return `The unit at ${e.hex.q},${e.hex.r} takes the perk ${perkName(e.perk)}`;
+    case 'LastStand':
+      return `The unit at ${e.hex.q},${e.hex.r} makes a last stand and lives`;
+    case 'Evaded':
+      return `The unit at ${e.from.q},${e.from.r} evades the killing blow, to ${e.to.q},${e.to.r}`;
+    case 'Swapped':
+      return `A guard trades places with the unit at ${e.from.q},${e.from.r}`;
     case 'Upgraded': {
       const what = e.stat === 'resist' ? `immunity to ${e.resist}` : `+1 ${STAT_WORDS[e.stat]}`;
       return `The unit at ${e.hex.q},${e.hex.r} buys ${what} for ${e.price} minerals`;
@@ -412,7 +429,7 @@ function eventLine(e, name = defaultName) {
 const eventHex = (e) => e.hex ?? e.to ?? null;
 
 /** The faction an event is the private business of: whose income it is, or whose order failed. */
-const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' ? e.side : null);
+const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' || e.type === 'PerkChosen' ? e.side : null);
 
 /**
  * The most recent events, newest last: those `shows` accepts the hex of (the ones in sight), and

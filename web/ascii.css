@@ -95,6 +95,17 @@ body:not(.flat-shields) .hexmap-shield-floor, body.flat-shields .hexmap-belts { 
   color: #f9c22b;
   text-shadow: 0 0 2px #2e222f, 0 0 2px #2e222f;
 }
+/* A unit's rank: a gold chevron for each (sim/perks.js). */
+.hexmap-marks > .rank {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  line-height: 0.6;
+  letter-spacing: -0.1em;
+  font-weight: 900;
+  color: #f9c22b;
+  text-shadow: 0 0 2px #2e222f, 0 0 2px #2e222f;
+  pointer-events: none;
+}
 .legend-emoji { flex: none; width: 2.2em; text-align: center; font-size: 14px; white-space: nowrap; }
 /* A legend swatch: a little hex, a neon outline round a faint tint of its colour, glowing. */
 .legend-emoji.legend-swatch {

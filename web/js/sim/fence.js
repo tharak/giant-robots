@@ -7,6 +7,10 @@
 
 import { within, key } from '../core/hex.js';
 import { tileEntity } from './territory.js';
+import { hasPerk } from './perks.js';
+
+/** Whether unit `id` fences: its kind does (Unit.fenced), or it is a Warden (perks.js). */
+const fences = (world, id) => Boolean(world.get(id, 'Unit')?.fenced) || hasPerk(world, id, 'warden');
 
 /** Takes back every mark unit `id` made. */
 export function clearFence(world, id) {
@@ -22,8 +26,7 @@ export function clearFence(world, id) {
 /** Marks again the tiles unit `id` fences from where it stands now: none if it doesn't fence. */
 export function markFence(world, id) {
   clearFence(world, id);
-  const unit = world.get(id, 'Unit');
-  if (!unit?.fenced) return;
+  if (!fences(world, id)) return;
   const side = world.get(id, 'Side').side;
   const hexes = within(world.get(id, 'HexPos').hex, world.get(id, 'Defense').range).filter((h) => tileEntity(world, h) !== undefined);
   for (const h of hexes) world.get(tileEntity(world, h), 'Fenced').by.push({ unit: id, side });
@@ -37,7 +40,7 @@ export function markFence(world, id) {
 export function expectedMarks(world) {
   const out = new Map();
   for (const id of world.query('HexPos', 'Unit', 'Defense', 'Side')) {
-    if (!world.get(id, 'Unit').fenced) continue;
+    if (!fences(world, id)) continue;
     for (const h of within(world.get(id, 'HexPos').hex, world.get(id, 'Defense').range)) {
       if (tileEntity(world, h) === undefined) continue;
       if (!out.has(key(h))) out.set(key(h), []);

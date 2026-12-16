@@ -50,12 +50,36 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   once per round.
 - **Towers:** a building that can't move (key 5, costs 20, upkeep 2, 0 attack, 2 defence at range 1). It
   defends the tile it stands on and the tiles beside it, and never moves or upgrades.
-- **Units:** every unit has an attack and a defence; any pair is valid, the
-  ones on sale now are on keys 1 to 4. Press a
-  number to buy a unit; it is held like a unit you clicked: the tiles it can go
-  on are ringed, it follows the pointer over them, a click places it, and right
-  click or Esc cancels. A bought unit can
-  act in the round it is bought.
+- **Roster:** you no longer buy new units: you call in the recruits of your roster, each with
+  a name, a tier, the stats it bought, its perks and its service record, at the price of its
+  stats. The Key lists your recruits in reserve: press 1 to 4 (or click a row) to call one in;
+  it is held like a unit you clicked: the tiles it can go on are ringed, a click places it, and
+  right click or Esc cancels. Your first two units are your first two recruits. The roster is
+  kept in this browser between games: a new one has 6 random recruits (mostly 1/1s, some with a
+  perk), a recruit that dies (or rebels) is gone for good, the others come back as they are,
+  and a won game brings a new recruit. A roster with fewer than 4 is made up to 4 for the next
+  game. Each rival gets a new roster drawn from the seed. Towers are still built (key 5). The
+  tutorial plays without rosters.
+- **Ranks:** a unit earns experience: 1 for each round it fights (shoots or is shot at), 1 more
+  if it lived through fire, and for each kill the victim's might (half for a rebel or zombie).
+  Ranks: Recruit, Private (3), Corporal (8), Sergeant (15), Lieutenant (25), Captain (40), shown
+  as gold chevrons. Each rank offers three perks; click the unit and pick one (an order, free).
+  A rank adds 1 upkeep and 10 to the regard its death costs. A unit keeps its rank and perks
+  when upgraded and when it rebels. Its record also counts its kills by unit type, for bonuses
+  to come.
+- **Perks:** each breaks one rule: Swift (walks a hex further), Blink (free jump), Jetpack
+  (below and above land), Retreat (stopped short, steps back), Scout (sees round its ordered hex
+  while planning), Spotter (what it sees while moving shows at once), Charge (walks through a
+  unit it would kill), Nimble (never collides with allies), Guard (trades places with an ally),
+  Double shot (twice when it held still), Marksman (strongest enemy it can kill), Artillery (an
+  ally's sight is enough), Run and gun (shoots first even after moving), Sneak attack (its shots
+  land first), Last stand and Evasive (cheat death once a game), Armored (ignores the smallest
+  shot), Bulwark (shields add to its defence), Guardian (shield a hex further), Salvager (minerals
+  of every kill it helped), Ambush (+1 attack when it held still), Eagle eye (+1 vision), Sensor
+  array (sees over high ground), Cloak (seen only from beside it), Banner (takes contested hexes),
+  Occupier (contested hex still pays), Collector (collects a hex further), Prospector (+1 mineral
+  on its hex), Frugal (half upkeep), Loyal (never rebels unpaid), Forager (never rebels cut off),
+  Warden (fences), Immunity to an attack type, Discreet (kills cost no regard).
 - **Rounds:** income, upkeep, plan (everyone at once), move, attack, damage. In the move
   phase the orders play out a step at a time; then every unit shoots the nearest enemy in
   range and in sight, preferring one already shot at: the units that held still first, then

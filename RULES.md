@@ -248,7 +248,31 @@ but they are never bought.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.
 
+## Roster
+
+A faction no longer buys new units: it calls in the **recruits** of its roster (`sim/roster.js`).
+A recruit is a unit with a name and a past: its tier, the stats it bought, its perks and its
+service record (see Ranks and perks).
+
+- **Calling in** works as buying did (below), with the recruit in place of the tier: it costs the
+  price of its stats, and it arrives with its stats, perks and record. Each recruit can be called
+  in once a game. Towers are still built (key 5): they are not recruits.
+- **First units:** a faction's first units are its first two recruits, in roster order.
+- **Your roster** is kept in this browser between games. A new one has 6 random recruits: 7 in 10
+  are 1/1s, the others 2/2s, and half of them have a perk. A roster with fewer than 4 recruits is
+  made up to 4 with new ones before a game.
+- **Permadeath:** after a game, a recruit called in that is still yours comes back as it is then
+  (its tier, bought stats, perks, record and the perk choices it has not made). One that died, or
+  rebelled, is gone for good. A won game brings a new recruit. A game left before its end (Restart,
+  Menu) counts as played once a round has played out.
+- **Rivals** each get a new roster for every game, drawn from the seed the same way.
+- With several people at one screen, the first plays their kept roster; the others get new ones.
+- The tutorial and the rule examples play without rosters: they buy units as below.
+
 ## Buying
+
+In a game with rosters, keys 1 to 4 (and the rows of the Key) call in the first four recruits of
+your reserve, and key 5 builds a tower. Without a roster:
 
 1. Press a key from 1 to 5. The unit or tower is held on the cursor, and the
    tiles it can go on are ringed.
@@ -333,7 +357,8 @@ and a unit walking into it stops before it. A move that would still collide (aft
 is drawn as a warning (orange, with a ⚠) and its unit is **held back**: it does not move that
 round. The AI never gives one.
 
-Moving onto your own unit is refused (`Blocked`): your units never share a hex.
+Moving onto your own unit is refused (`Blocked`): your units never share a hex (a Guard trades
+places with it instead; see Ranks and perks).
 
 A shortcut: hover any hex, and your ready unit with the lowest attack that can go
 there this round is selected, so one click sends it there. A hex with one of your own
@@ -385,7 +410,8 @@ guards only its own hex, and whoever takes it loots its minerals.
   it keeps its owner and makes nothing, both units' shields cover it (the belts and the hex's
   colour mix both sides' colours), and neither side's unit rebels for standing on it. It
   stays so until one leaves or dies.
-- There is no retreat: a unit destroyed dies, inside its fence or not.
+- There is no retreat: a unit destroyed dies, inside its fence or not (unless a perk says
+  otherwise: Last stand, Evasive; see Ranks and perks).
 - Taking a hex destroys the rebels, zombies and nature left on it (a bunny flees if it can).
   The rest of a province lives on while one of its units stands in it; tiles left with none
   keep their owner, but are cut off and earn nothing.
@@ -393,6 +419,64 @@ guards only its own hex, and whoever takes it loots its minerals.
   cost none.
 - Only the factions' units shoot. Rebels and zombies act by their own rules after the
   damage phase.
+
+## Ranks and perks
+
+`sim/perks.js`. Every faction unit that moves keeps a **service record**: the rounds it fought,
+its kills, how often it lived through fire, and its kills by the victim's unit type (for bonuses to
+come, not used yet).
+
+- **Experience:** in each damage phase, 1 for a unit that shot or was shot at, 1 more if it was
+  shot at and lived, and for each unit it helped kill the victim's might (the larger of its attack
+  and defence; half, at least 1, for a rebel or a zombie).
+- **Ranks:** Recruit (0), Private (3), Corporal (8), Sergeant (15), Lieutenant (25), Captain (40).
+  The map shows a gold chevron for each rank above Recruit.
+- **Perks:** each rank offers three perks the unit lacks, drawn from the game's own generator for
+  perks (so ranks change no other chance in the game). Click the unit: the panel shows its rank,
+  record and perks, and the offer. Choosing one is an order (an `Upgrade` with stat `perk`): free,
+  given in the plan, taken back like any order. Offers wait until chosen, oldest first. The AI
+  takes the perk it values most at once.
+- **Cost of rank:** each rank adds 1 upkeep, and 10 to the regard its death costs its killer.
+- A unit keeps its rank and perks when it is upgraded and when it rebels.
+
+Each perk breaks one rule:
+
+| Perk | Rule it breaks |
+|------|----------------|
+| Swift | Walks one hex further each round (its move amount +1; the jump still costs 1). |
+| Blink | Its jump in the province costs no move: it walks its whole amount from where it lands. |
+| Jetpack | Moves onto below-land and above-land hexes too, and doesn't rebel standing there (no tile to hold). |
+| Retreat | Stopped short by a unit it meets, it steps back to the hex it came from instead of stopping on it. |
+| Scout | While you plan, it sees round the hex it is ordered to, as from there. |
+| Spotter | What it sees after each step of the move phase is added to your sight at once. |
+| Charge | Walks on through a hex whose units its attack would kill (more than their defence with shields). |
+| Nimble | Never collides with your units: its moves never cross, it passes through allies, never held back. |
+| Guard | Moving onto one of your units, it trades places: that unit goes to where the Guard stood. |
+| Double shot | Shoots twice in a round it did not move. |
+| Marksman | Shoots the most valuable enemy in range it can kill (with the fire already aimed there), else the nearest. |
+| Artillery | Needs no line of sight: a unit of its side that sees the target is enough. |
+| Run and gun | Shoots with the units that held their ground, even after moving. |
+| Sneak attack | Its shots land first: a unit they kill fires no shot. |
+| Last stand | Lives through the first deadly hit, once a game. |
+| Armored | The smallest shot at it does nothing. |
+| Bulwark | The best shield over it adds to its own defence instead of replacing it. |
+| Guardian | Its shield reaches one hex further. (Every unit already lends its defence to allies in range.) |
+| Evasive | Killed, it steps to a free hex beside it instead, once a game. |
+| Salvager | Gets the minerals of a unit it helped kill, even when it didn't shoot first. |
+| Ambush | +1 attack in a round it did not move. |
+| Eagle eye | +1 vision. |
+| Sensor array | Sees over higher ground. |
+| Cloak | Seen, and shot, only by enemies with a unit beside it. |
+| Banner | Takes a contested hex it stands on for its side (when only one side's Banner is there). |
+| Occupier | A contested hex of its side it stands on still makes minerals, and it collects them. |
+| Collector | Collects minerals one hex further. |
+| Prospector | The hex it stands on makes one more mineral. |
+| Frugal | Half upkeep, rounded up. |
+| Loyal | Never rebels when its province can't pay: it stays, and pays nothing. |
+| Forager | Never rebels for standing on a tile its side doesn't hold. |
+| Warden | Fences the hexes it defends, as a tower does. |
+| Immunity to X | Takes no damage from attacks of type X (crush, slash, puncture, siege or zombie), at no upkeep. |
+| Discreet | Its kills cost no regard. |
 
 ## Regard
 
@@ -741,6 +825,23 @@ attacker rises by `ceil(coins / 2)`, to a cap of 100. `moveUnit` calls it with 1
 plus the base's treasury for a tile, and with the unit's worth (`unitCost`, from its
 stats) for each non-rebel unit killed. The regard is shown in the info text (`game/text.js`). No rule reads
 it.
+
+### Perks, ranks and rosters
+
+- `sim/perks.js` reads components only, so every rule can ask it. `Perks {list}` holds a unit's
+  perks (an immunity is `immunity:<type>`), `Service {xp, rank, battles, kills, survived, killsOf,
+  offers, spent}` its record. `hasPerk` is asked where each rule is decided. Perks that change a
+  number are in `unitView` (`sim/rules.js`): move amount, vision, terrains, fencing, immunities,
+  upkeep (rank and Frugal); the components keep the unit as bought, so `cost.js` prices it without
+  them. `earn`, `noteBattle` and `noteKill` (from `damagePhase`) add experience; a new rank draws an
+  offer from the `PerkRng` resource. `choosePerk` takes one (`upgrade` with stat `perk`).
+- `sim/roster.js`: the `Roster` resource (a list of recruits per side, or null), `reserves`,
+  `recruitPrice`, `gameRosters` (yours, and the rivals' from the seed) and `debrief`. `checkBuy`
+  and `buy` take a `recruit`; `enlist` (`sim/rules.js`) makes a unit the recruit, with a `Recruit`
+  component `{id, name}`. `withRosters` (`sim/scenario.js`) sets the rosters and enlists each
+  faction's first units (the `Starters` resource).
+- `game/roster-store.js` keeps your roster in localStorage; `session.js` `debriefSession` works out
+  the roster after a game, once.
 
 ### Rival AI
 

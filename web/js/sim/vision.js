@@ -13,13 +13,16 @@ import { within, line, key } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
 import * as territory from './territory.js';
 import { moveReach, unitSnapshot } from './rules.js';
+import { hasPerk } from './perks.js';
 
 /** How much further than its shield a unit sees: for now every unit sees its defence range plus this. */
 export const VISION_BEYOND_SHIELD = 2;
 
 /** How far the unit `id` sees: its Vision (tier.js), or for a unit made without one, its defence range plus VISION_BEYOND_SHIELD. */
 export function visionRange(world, id) {
-  return world.get(id, 'Vision')?.range ?? (world.get(id, 'Defense')?.range ?? 0) + VISION_BEYOND_SHIELD;
+  const base = world.get(id, 'Vision')?.range ?? (world.get(id, 'Defense')?.range ?? 0) + VISION_BEYOND_SHIELD;
+  // Eagle eye sees one hex further (perks.js).
+  return base + (hasPerk(world, id, 'eagleEye') ? 1 : 0);
 }
 
 /** The terrain level of `h`, or null off the map. */
@@ -44,12 +47,34 @@ export function lineOfSight(world, from, to) {
 
 /** The hexes the unit `id` sees, as keys. */
 export function seenBy(world, id) {
-  const from = world.get(id, 'HexPos').hex;
+  return seenFrom(world, id, world.get(id, 'HexPos').hex);
+}
+
+/** The hexes the unit `id` would see from `from`, as keys. A Sensor array sees over higher ground. */
+export function seenFrom(world, id, from) {
+  const over = hasPerk(world, id, 'sensorArray');
   const out = new Set();
   for (const h of within(from, visionRange(world, id))) {
-    if (level(world, h) !== null && lineOfSight(world, from, h)) out.add(key(h));
+    if (level(world, h) !== null && (over || lineOfSight(world, from, h))) out.add(key(h));
   }
   return out;
+}
+
+/**
+ * The Spotters (perks.js) show what they see as they move: what each sees from where it stands now
+ * is added to its faction's kept sight (the Sight resource), without waiting for the damage phase.
+ */
+export function spotterSight(world) {
+  const kept = world.resource('Sight');
+  if (!kept) return;
+  for (const id of world.query('HexPos', 'Unit', 'Side', 'Perks')) {
+    const side = world.get(id, 'Side').side;
+    if (side >= FACTIONS || !hasPerk(world, id, 'spotter')) continue;
+    const seen = new Set(kept[side] ?? []);
+    const before = seen.size;
+    for (const k of seenBy(world, id)) seen.add(k);
+    if (seen.size !== before) kept[side] = [...seen].sort();
+  }
 }
 
 /** The hexes the factions `sides` see now, as keys: the hexes they hold, and all their units see or could move to. */

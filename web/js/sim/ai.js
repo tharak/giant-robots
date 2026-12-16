@@ -23,6 +23,8 @@ import { CommandError } from './errors.js';
 import { TIERS, UnitType, priceOf, upkeepOf } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
+import { offerOf, perkValue } from './perks.js';
+import { isRostered, reserves, recruitPrice, recruitUpkeep, recruitStats } from './roster.js';
 
 /** Personalities: how bold, how careful with coins and how eager to grow a rival is, each 0 to 1. */
 export const PERSONALITIES = {
@@ -39,6 +41,9 @@ const THRESHOLD = 0.05;
 
 /** The next command for `side`, or null when it has nothing worth doing. */
 export function nextCommand(world, side, personality = PERSONALITIES.competitive) {
+  // A perk its rank offers a unit is free: it takes the one it values most at once.
+  const perk = perkChoice(world, side);
+  if (perk) return perk;
   const candidates = scoredCandidates(world, side, personality).filter((c) => c.score > THRESHOLD);
   // Best first; a stable sort keeps the fixed order of equal scores.
   candidates.sort((a, b) => b.score - a.score);
@@ -54,12 +59,40 @@ export function scoredCandidates(world, side, personality = PERSONALITIES.compet
   return [...moveCandidates(ctx), ...buyCandidates(ctx), ...promoteCandidates(ctx)];
 }
 
+/** The perk one of `side`'s units takes from what its rank offers (perks.js perkValue), or null. */
+function perkChoice(world, side) {
+  for (const u of snapshot(world)) {
+    if (u.side !== side) continue;
+    const offer = offerOf(world, u.entity);
+    if (!offer.length) continue;
+    const best = [...offer].sort((a, b) => perkValue(b) - perkValue(a) || offer.indexOf(a) - offer.indexOf(b))[0];
+    return { type: 'Upgrade', unit: u.entity, stat: 'perk', resist: best };
+  }
+  return null;
+}
+
+/**
+ * What `side` may buy: each tier of BUYABLE, or, with a roster (roster.js), the recruits of its
+ * reserve and the tower. Each as {tier, recruit, price, upkeep, attack, defense, defenseRange,
+ * attackType, moves}.
+ */
+function buyOptions(world, side) {
+  const plain = (tier) => ({ tier, recruit: null, price: priceOf(tier), upkeep: upkeepOf(tier), attack: TIERS[tier].attack, defense: TIERS[tier].defense, defenseRange: TIERS[tier].defenseRange, attackType: TIERS[tier].attackType, moves: TIERS[tier].move.terrains.length > 0 });
+  if (!isRostered(world, side)) return BUYABLE.map(plain);
+  const fixed = BUYABLE.filter((t) => TIERS[t].move.terrains.length === 0).map(plain);
+  const called = reserves(world, side).map((r) => {
+    const st = recruitStats(r);
+    return { tier: r.tier, recruit: r.id, price: recruitPrice(r), upkeep: recruitUpkeep(r), attack: st.attack, defense: st.defense, defenseRange: st.defenseRange, attackType: TIERS[r.tier].attackType, moves: true };
+  });
+  return [...called, ...fixed];
+}
+
 /** Whether the rules allow `cmd` now. */
 function legal(world, side, cmd) {
   try {
     if (cmd.type === 'Move') checkMove(world, cmd.unit, cmd.to);
     else if (cmd.type === 'Upgrade') checkUpgrade(world, side, cmd.unit, cmd.stat, cmd.resist ?? null);
-    else checkBuy(world, side, cmd.from, cmd.tier, cmd.at);
+    else checkBuy(world, side, cmd.from, cmd.tier, cmd.at, cmd.recruit ?? null);
     return true;
   } catch (e) {
     if (e instanceof CommandError) return false;
@@ -464,9 +497,10 @@ function buyCandidates(ctx) {
   const { daring, thrifty } = ctx.personality;
   const defenceWeight = 1.5 - daring;
   const out = [];
+  const options = buyOptions(ctx.world, ctx.side);
   for (const p of ctx.provinces) {
     const coins = ctx.purse.get(p).coins;
-    if (coins < priceOf(UnitType.VILLAGER)) continue;
+    if (coins < Math.min(...options.map((o) => o.price))) continue;
     const from = p.tiles[0];
     const edge = border(ctx, p);
     // Where a bought unit may stand inside: free hexes that are exposed, on the border, or near a base.
@@ -476,30 +510,30 @@ function buyCandidates(ctx) {
       const other = ctx.unitAt.get(k);
       return !other;
     });
-    for (const tier of BUYABLE) {
-      const stats = TIERS[tier];
-      const price = priceOf(tier);
+    for (const stats of options) {
+      const { tier, price, upkeep } = stats;
       if (price > coins) continue;
-      const cost = price * 0.05 * (0.5 + thrifty) + upkeepOf(tier) * 0.15 * (0.5 + thrifty);
+      const cost = price * 0.05 * (0.5 + thrifty) + upkeep * 0.15 * (0.5 + thrifty);
+      const buy = (at) => ({ type: 'Buy', from, tier, at, ...(stats.recruit ? { recruit: stats.recruit } : {}) });
       // Placed inside the province: for defence and collecting.
       for (const t of spots) {
-        if (!affordable(ctx, p, price, upkeepOf(tier))) continue;
+        if (!affordable(ctx, p, price, upkeep)) continue;
         const placed = new Map([['new', { hex: t, defense: stats.defense, range: stats.defenseRange, price }]]);
         const fx = effect(ctx, placed, [t], null);
         // A unit that can still act this turn is worth the conquests it can then make.
-        const reach = stats.move.terrains.length > 0 ? edge.filter((b) => canTake(ctx, b, stats.attack, stats.attackType)).length : 0;
+        const reach = stats.moves ? edge.filter((b) => canTake(ctx, b, stats.attack, stats.attackType)).length : 0;
         const score = defenceWeight * fx.defence + 0.4 * fx.income + Math.min(reach, 2) * 0.45 - cost - danger(ctx, t, stats.defense, price);
-        out.push({ score, cmd: { type: 'Buy', from, tier, at: t } });
+        out.push({ score, cmd: buy(t) });
       }
       // Placed on a hex outside, which it conquers.
-      if (stats.move.terrains.length === 0 || stats.attack === 0) continue;
+      if (!stats.moves || stats.attack === 0) continue;
       for (const h of edge) {
         if (!canTake(ctx, h, stats.attack, stats.attackType)) continue;
-        if (!affordable(ctx, p, price, upkeepOf(tier), 1)) continue;
+        if (!affordable(ctx, p, price, upkeep, 1)) continue;
         const placed = new Map([['new', { hex: h, defense: stats.defense, range: stats.defenseRange, price }]]);
         const fx = effect(ctx, placed, [h], h);
         const score = takeGain(ctx, h, from) + defenceWeight * fx.defence + 0.4 * fx.income - cost - danger(ctx, h, stats.defense, price);
-        out.push({ score, cmd: { type: 'Buy', from, tier, at: h } });
+        out.push({ score, cmd: buy(h) });
       }
     }
   }

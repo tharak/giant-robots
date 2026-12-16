@@ -11,6 +11,38 @@ import { TIERS } from '../sim/tier.js';
 import { checkUpgrade } from '../sim/rules.js';
 import { CommandError } from '../sim/errors.js';
 import { playerTurn } from './session.js';
+import { RANKS, perksOf, perkName, perkText, offerOf, serviceOf } from '../sim/perks.js';
+import { unitNameOf } from '../sim/tier.js';
+
+/** Escapes text for the panel's HTML. */
+const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+
+/**
+ * The unit's name, rank and record (sim/perks.js), its perks, and the perks its rank offers it to
+ * choose from: a button each (data-stat="perk", data-resist the perk).
+ */
+function serviceHtml(s, id) {
+  const record = serviceOf(s.world, id);
+  const name = s.world.get(id, 'Recruit')?.name;
+  if (!record && !name) return '';
+  const rank = record?.rank ?? 0;
+  const next = RANKS[rank + 1];
+  const xp = record?.xp ?? 0;
+  const lines = [`<h3>${esc(name ?? 'Unit')} · ${RANKS[rank].name}</h3>`];
+  lines.push(`<div class="service">${xp} XP${next ? `, ${next.xp - xp} to ${next.name}` : ''} · ${record?.battles ?? 0} battles, ${record?.kills ?? 0} kills, ${record?.survived ?? 0} times under fire</div>`);
+  const killsOf = Object.entries(record?.killsOf ?? {});
+  if (killsOf.length) lines.push(`<div class="service">Killed: ${killsOf.map(([t, n]) => `${n} ${esc(unitNameOf(t))}`).join(', ')}</div>`);
+  const perks = perksOf(s.world, id);
+  if (perks.length) lines.push(`<ul class="perks">${perks.map((p) => `<li title="${esc(perkText(p))}"><b>${esc(perkName(p))}</b>: ${esc(perkText(p))}</li>`).join('')}</ul>`);
+  const offer = offerOf(s.world, id);
+  if (offer.length) {
+    const pending = (record?.offers.length ?? 1) - 1;
+    lines.push(`<h3>Promoted: choose a perk${pending ? ` (${pending} more to come)` : ''}</h3><table>`);
+    for (const p of offer) lines.push(`<tr><td><button type="button" data-stat="perk" data-resist="${esc(p)}" title="${esc(perkText(p))}">${esc(perkName(p))}</button></td><td>${esc(perkText(p))}</td></tr>`);
+    lines.push('</table>');
+  }
+  return lines.join('');
+}
 
 const LABELS = { attack: 'Attack', defense: 'Defence', attackRange: 'Attack range', defenseRange: 'Defence range' };
 
@@ -71,7 +103,7 @@ export function upgradeHtml(s) {
   const resists = stats.resistances.length > 0 ? `<div class="resists">Immune to ${stats.resistances.join(', ')}</div>` : '';
   const tier = promote ? `<h3>Upgrade</h3><table>${promote}</table>` : '';
   const buy = body ? `<h3>Buy stats</h3>${resists}<table>${body}</table>` : '';
-  return tier + buy;
+  return serviceHtml(s, id) + tier + buy;
 }
 
 /**

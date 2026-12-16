@@ -24,10 +24,12 @@
 
 import { FACTIONS, NATURE } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, walkAsFar, settle, takePassed, tickAt, spawnersAct, snapshot, removeUnit } from './rules.js';
+import { checkMove, checkBuy, checkUpgrade, moveUnit, buy, upgrade, walk, walkAsFar, settle, takePassed, tickAt, spawnersAct, snapshot, removeUnit, guardSwap } from './rules.js';
+import { hasPerk } from './perks.js';
+import { distance } from '../core/hex.js';
 import { incomePhase, upkeepPhase, rebelsAct } from './economy.js';
 import { attackPhase, damagePhase } from './combat.js';
-import { refreshSight, sightOf } from './vision.js';
+import { refreshSight, sightOf, seenFrom, spotterSight } from './vision.js';
 import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
 import { applyCommand, inGame } from './world.js';
@@ -86,7 +88,7 @@ export function planView(world, side, orders = ordersOf(world, side), given = or
 export function projection(world, side, orders = ordersOf(world, side)) {
   // The faction plans on what it can see: the units the fog hides are taken off first, so its
   // orders play out on its plan as it would expect, and the plan gives nothing hidden away.
-  const view = fogged(world.clone(), side);
+  const view = fogged(world.clone(), side, scoutSight(world, side, orders));
   for (const order of playOrder(orders)) {
     try {
       carryOut(view, order);
@@ -110,6 +112,8 @@ function planOrder(view, order, earlier = []) {
   if (order.type === 'Move') {
     const plan = checkMove(view, unitFor(view, order), order.to);
     order = { ...order, from: plan.u.hex, path: plan.path, jump: plan.jump };
+    // A Nimble unit's move never collides with its faction's (collide).
+    if (hasPerk(view, plan.u.entity, 'nimble')) order.nimble = true;
     // Its unit would meet one of its faction's on the way: it will be held back.
     if (earlier.some((e) => collide(e, order))) order = { ...order, crosses: true };
   }
@@ -157,6 +161,7 @@ const sameKey = (a, b) => a.q === b.q && a.r === b.r;
  */
 export function collide(a, b) {
   if (a.type !== 'Move' || b.type !== 'Move' || !a.from || !b.from || a.unit === b.unit) return false;
+  if (a.nimble || b.nimble) return false;
   const ticks = Math.max(a.crosses ? 0 : a.path?.length ?? 0, b.crosses ? 0 : b.path?.length ?? 0);
   for (let t = 1; t <= ticks; t++) {
     if (sameKey(tickAt(a, t), tickAt(b, t))) return true;
@@ -354,6 +359,8 @@ function moveStep(world) {
   // Every faction's order of the step has happened: a faction alone where its units arrived takes
   // the hex now, so no faction's order comes first, and its province grows for its next orders.
   events.push(...takeArrivals(world, events));
+  // A Spotter shows what it sees as it goes.
+  spotterSight(world);
   return events;
 }
 
@@ -364,7 +371,7 @@ function allowed(world, order, rethrow = false) {
       if (!world.has(order.unit, 'Unit')) throw new CommandError('NoSuchUnit');
       if (world.get(order.unit, 'Side').side !== order.side) throw new CommandError('NotYours');
       checkMove(world, order.unit, order.to);
-    } else if (order.type === 'Buy') checkBuy(world, order.side, order.from, order.tier, order.at);
+    } else if (order.type === 'Buy') checkBuy(world, order.side, order.from, order.tier, order.at, order.recruit ?? null);
     else checkUpgrade(world, order.side, order.unit, order.stat, order.resist ?? null);
     return true;
   } catch (e) {
@@ -385,7 +392,7 @@ function perform(world, order, plan) {
   const initiative = world.resource('Initiative');
   if (order.type === 'Buy') {
     const before = new Set(world.query('Unit'));
-    const events = buy(world, order.from, order.tier, order.at, order.side, true);
+    const events = buy(world, order.from, order.tier, order.at, order.side, true, order.recruit ?? null);
     const made = world.query('Unit').filter((id) => !before.has(id));
     initiative.push(...made);
     if (order.makes !== undefined && made.length) {
@@ -400,7 +407,7 @@ function perform(world, order, plan) {
   const [path, jump] = order.path?.length ? [order.path, Boolean(order.jump)] : [plan.path, plan.jump];
   const at = walk(world, order.unit, path, jump);
   const jumped = jump ? [{ type: 'Jumped', unit: order.unit, from, to: path[0] }] : [];
-  return [...jumped, { type: 'Moved', unit: order.unit, from, to: at, path, jump }];
+  return [...jumped, { type: 'Moved', unit: order.unit, from, to: at, path, jump }, ...guardSwap(world, order.unit, from)];
 }
 
 /**
@@ -438,10 +445,29 @@ export function aiOrders(world, side) {
  * `view` as `side` knows it: the units of other sides it cannot see (vision.js sightOf) taken off
  * the map. The AI plans on this, so it respects the fog of war as a player does.
  */
-export function fogged(view, side) {
+export function fogged(view, side, extra = null) {
   const seen = sightOf(view, [side]);
-  for (const u of snapshot(view)) {
-    if (u.side !== side && !seen.has(`${u.hex.q},${u.hex.r}`)) removeUnit(view, u.entity);
+  for (const k of extra ?? []) seen.add(k);
+  const units = snapshot(view);
+  const mine = units.filter((u) => u.side === side);
+  for (const u of units) {
+    if (u.side === side) continue;
+    // A Cloaked unit is seen only from beside it (perks.js).
+    const cloaked = hasPerk(view, u.entity, 'cloak') && !mine.some((m) => distance(m.hex, u.hex) <= 1);
+    if (cloaked || !seen.has(`${u.hex.q},${u.hex.r}`)) removeUnit(view, u.entity);
   }
   return view;
+}
+
+/**
+ * What `side`'s Scouts see while it plans (perks.js): round the hex each is ordered to, as it would
+ * see from there. As keys.
+ */
+export function scoutSight(world, side, orders = ordersOf(world, side)) {
+  const out = new Set();
+  for (const o of orders) {
+    if (o.type !== 'Move' || !o.to || !world.has(o.unit, 'HexPos') || !hasPerk(world, o.unit, 'scout')) continue;
+    for (const k of seenFrom(world, o.unit, o.to)) out.add(k);
+  }
+  return out;
 }
