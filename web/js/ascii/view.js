@@ -208,7 +208,7 @@ export function emojiHexes(s, faction = null) {
     // Nature's things (a chest, a spawner) show no shield: they don't fight.
     // A shield that guards a hex a refused move went for blinks (session act): when it began.
     const blink = s.blink?.units.includes(u.entity) ? s.blink.start : null;
-    return { emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink };
+    return { entity: u.entity, emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink };
   };
   // While a player plans, their units are drawn where they really are (the game), and where a
   // plan sends one (a move, a buy, a merge) a placeholder shows, as a dragged unit leaves one: the
@@ -285,6 +285,18 @@ export function emojiHexes(s, faction = null) {
     if (e.type !== 'Jumped') continue;
     if (cells.has(`${e.to.q},${e.to.r}`) && visible(e.to)) put(e.to, { jumped: true });
     if (cells.has(`${e.from.q},${e.from.r}`) && visible(e.from)) put(e.from, { jumpedFrom: true });
+  }
+  // A unit that just walked glides along its path, hex centre to hex centre, rather than appearing
+  // on its new hex (render.js): from where it stood, or from where it jumped to. Only a walk seen
+  // all the way is shown so: one that went through the fog gives nothing away.
+  for (const e of s.lastEvents ?? []) {
+    if ((e.type !== 'Moved' && e.type !== 'Stopped') || !e.path?.length || !e.from) continue;
+    const end = e.path.findIndex((h) => h.q === e.to.q && h.r === e.to.r);
+    if (end < 0) continue;
+    const walked = e.jump ? e.path.slice(0, end + 1) : [e.from, ...e.path.slice(0, end + 1)];
+    if (walked.length < 2 || !walked.every((h) => visible(h) && cells.has(`${h.q},${h.r}`))) continue;
+    const cell = cells.get(`${e.to.q},${e.to.r}`);
+    cell.glides = [...(cell.glides ?? []), { unit: e.unit, points: walked, event: e }];
   }
   // Between the attack and the damage phase, every unit shot at is marked with how many shots it took.
   for (const a of world.resource('Attacks') ?? []) {

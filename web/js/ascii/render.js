@@ -80,6 +80,8 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   fog.className = 'hexmap-fog';
   const beacon = beaconElement(W, map.viewer ?? 0);
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
+  // Each hex's cell by its coordinates: where a walking unit glides through (glideAlong).
+  const cellAt = new Map(cells.filter((c) => c.h).map((c) => [`${c.h.q},${c.h.r}`, c]));
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = top + c.row * rowStep;
@@ -150,10 +152,12 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     for (const [who, dx] of shares) {
       const piece = pieceElement(who, W);
       if (!piece) continue;
-      if (who.jumped) piece.classList.add('jumping');
       // It stands with its foot a little below the tile's middle.
       piece.style.left = `${x + W / 2 + dx * W}px`;
       piece.style.top = `${y + Ht * 0.62}px`;
+      const glide = (c.glides ?? []).find((g) => g.unit === who.entity);
+      if (glide) glideAlong(piece, glide, cellAt, geo, dx);
+      else if (who.jumped) piece.classList.add('jumping');
       listen(piece);
       pieces.append(piece);
     }
@@ -330,6 +334,29 @@ function lineColour(c) {
  * a little inside its hex, so where two regions meet both their lines show, side by side. A
  * selected hex gets a yellow ring inside its outline.
  */
+/** How long a walking unit takes to cross one hex, in ms: a step of the move phase is 350 ms. */
+const GLIDE_MS_PER_HEX = 160;
+/** When each walk began to be shown (its Moved event -> time), so a redraw carries it on. */
+const glideStarts = new WeakMap();
+
+/**
+ * Moves `piece` smoothly along `glide.points` (hexes), centre to centre at a steady speed, ending
+ * where it stands: a walk is shown as one continuous movement, not a hop from hex to hex. A redraw
+ * in the middle of it picks it up where it was.
+ */
+function glideAlong(piece, glide, cellAt, { W, Ht, rowStep, top }, dx) {
+  const spots = glide.points.map((h) => cellAt.get(`${h.q},${h.r}`)).filter(Boolean);
+  if (spots.length < 2) return;
+  const frames = spots.map((c) => ({ left: `${c.col * W + (c.odd ? W / 2 : 0) + W / 2 + dx * W}px`, top: `${top + c.row * rowStep + Ht * 0.62}px` }));
+  const duration = GLIDE_MS_PER_HEX * (spots.length - 1);
+  const now = performance.now();
+  if (!glideStarts.has(glide.event)) glideStarts.set(glide.event, now);
+  const elapsed = now - glideStarts.get(glide.event);
+  if (elapsed >= duration) return;
+  const run = piece.animate(frames, { duration, easing: 'linear', fill: 'backwards' });
+  run.currentTime = elapsed;
+}
+
 /**
  * The planned paths (view.js `paths`): a line through the centres of the hexes each move enters,
  * from where its unit stands, an arrow at its end. A jump inside the province is dashed (a

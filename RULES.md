@@ -316,7 +316,8 @@ dashed where it jumps, solid where it walks, with an arrow at its end. The unit 
   and it stops before a hex where one of its own stands. Alone on a hex nobody else stands
   on, it takes it; sharing one with another side, the fight decides (see Turns and rounds).
   So a unit can jump to the edge of its province and walk one hex out, or walk two hexes
-  from where it stands. Every land hex it walks through becomes yours too, as the hex it
+  from where it stands. On the map a walk is one smooth glide from hex centre to hex centre
+  (a walk through the fog is not shown so). Every land hex it walks through becomes yours too, as the hex it
   ends on does (unless another side's unit stands there).
 - **Merge** into one of your own units of the same tier by moving onto it. The
   moving unit is removed, and the unit it landed on becomes the next tier.
