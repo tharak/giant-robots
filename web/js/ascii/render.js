@@ -335,7 +335,12 @@ function lineColour(c) {
  * selected hex gets a yellow ring inside its outline.
  */
 /** How long a walking unit takes to cross one hex, in ms: a step of the move phase is 350 ms. */
-const GLIDE_MS_PER_HEX = 160;
+export const GLIDE_MS_PER_HEX = 160;
+let glideMs = GLIDE_MS_PER_HEX;
+/** Sets how long a walking unit takes to cross a hex: shorter while a Skip speeds the round up. */
+export function setGlideMs(ms) {
+  glideMs = ms;
+}
 /** When each walk began to be shown (its Moved event -> time), so a redraw carries it on. */
 const glideStarts = new WeakMap();
 
@@ -348,7 +353,7 @@ function glideAlong(piece, glide, cellAt, { W, Ht, rowStep, top }, dx) {
   const spots = glide.points.map((h) => cellAt.get(`${h.q},${h.r}`)).filter(Boolean);
   if (spots.length < 2) return;
   const frames = spots.map((c) => ({ left: `${c.col * W + (c.odd ? W / 2 : 0) + W / 2 + dx * W}px`, top: `${top + c.row * rowStep + Ht * 0.62}px` }));
-  const duration = GLIDE_MS_PER_HEX * (spots.length - 1);
+  const duration = glideMs * (spots.length - 1);
   const now = performance.now();
   if (!glideStarts.has(glide.event)) glideStarts.set(glide.event, now);
   const elapsed = now - glideStarts.get(glide.event);

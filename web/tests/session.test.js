@@ -428,3 +428,22 @@ test('taking back an earlier buy keeps a later buy, and the orders for the unit 
   assert.deepEqual(orders.map((o) => o.type), ['Buy', 'Move'], 'the later buy and its move are kept');
   assert.ok(snapshot(s.world).some((u) => u.side === s.me && u.hex.q === away.q && u.hex.r === away.r), 'its unit still goes where it was sent');
 });
+
+test('skip plays everything out until the player\'s turn within a second', async () => {
+  const { skip, stepsLeft, skipDone, SKIP_MS } = await import('../js/game/session.js');
+  const s = newSession(1);
+  // Let the rivals plan, then end the turn: the round is to play out.
+  while (!playerTurn(s)) aiStep(s);
+  endTurn(s);
+  const n = stepsLeft(s);
+  assert.ok(n > 4, `the rivals plan and the round has steps left: ${n} ${JSON.stringify(s.game.resource('Turn'))}`);
+  skip(s);
+  assert.ok(Math.abs(s.fast.stepMs * n - SKIP_MS) < 1e-6, 'its steps share the second');
+  let steps = 0;
+  while (!skipDone(s) && steps < 1000) {
+    aiStep(s);
+    steps++;
+  }
+  assert.equal(steps, n, 'it takes exactly the steps counted');
+  assert.ok(playerTurn(s), "then it is the player's turn");
+});

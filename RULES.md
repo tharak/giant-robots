@@ -466,7 +466,9 @@ Everything can be done with the mouse alone; the keys are shortcuts.
 - Click a row of the Key (bottom left), or press 1 to 5, to buy a unit or tower, then click
   a ringed tile to place it.
 - Click one of your units, then a button in the side panel, to buy it a stat.
-- The action bar above the minerals: End turn (E), Let go (Esc), Undo, and zoom − and +.
+- The action bar above the minerals: End turn (E), Let go (Esc), Undo, Skip (S), and zoom −
+  and +. Skip, while the rivals plan and the round plays out (or a replay runs), speeds it all
+  up so it is over within a second and it is your turn again.
 - Right click lets go of the unit you hold, or undoes your planned order on that hex, or
   your last action.
 - Scroll the wheel, or press + or -, to zoom.

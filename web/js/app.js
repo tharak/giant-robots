@@ -18,7 +18,7 @@ import { islandProblems } from './map/islands.js';
 import { finance, header, panel, hexDetails, log, outcomeText } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { emojiHexes } from './ascii/view.js';
-import { drawEmojiMap, renderEmojiLegend } from './ascii/render.js';
+import { drawEmojiMap, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
 import { zoomable } from './ascii/zoom.js';
 import { unitAt, moveSampleUnit, bumpSampleStat } from './sim/sample.js';
@@ -48,6 +48,8 @@ import {
   sight,
   watchers,
   AI_STEP_MS,
+  skip,
+  skipDone,
 } from './game/session.js';
 import { renderUpgrade } from './game/upgrade.js';
 import { sameHex } from './core/hex.js';
@@ -300,6 +302,7 @@ function render() {
   el('act-end').disabled = !mine;
   el('act-drop').disabled = !mine || (s.placing === null && (s.selected === null || s.autoSelected));
   el('act-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
+  el('act-skip').disabled = mine || Boolean(s.fast) || s.handover !== null || (s.outcome !== 'ongoing' && !s.replay);
   renderUpgrade(el('upgrade'), s);
   el('panel-text').textContent = panel(s, sight(s));
   renderLesson();
@@ -432,10 +435,20 @@ function frame(now) {
   last = now;
   if (screen === 'battle' || screen === 'over') {
     s.aiClock += dt;
-    if (s.aiClock >= AI_STEP_MS) {
-      s.aiClock -= AI_STEP_MS;
+    // After a Skip the steps come faster, several in a frame if need be, to end within a second.
+    if (skipDone(s)) s.fast = null;
+    const stepMs = s.fast?.stepMs ?? AI_STEP_MS;
+    setGlideMs(s.fast ? Math.min(GLIDE_MS_PER_HEX, stepMs * 0.45) : GLIDE_MS_PER_HEX);
+    for (let n = 0; s.aiClock >= stepMs && n < 60; n++) {
+      s.aiClock -= stepMs;
       aiStep(s);
+      if (skipDone(s)) {
+        s.fast = null;
+        s.aiClock = 0;
+        break;
+      }
     }
+    if (!s.fast && s.aiClock > AI_STEP_MS) s.aiClock = AI_STEP_MS;
     if (screen === 'battle' && checkOutcome(s)) setScreen('over');
     if (screen === 'battle') checkLesson(s);
     if (s.dirty) render();
@@ -552,6 +565,10 @@ window.addEventListener('keydown', (event) => {
     takeOver(s);
     return;
   }
+  if (event.code === 'KeyS' && !playerTurn(s)) {
+    skip(s);
+    return;
+  }
   if (!playerTurn(s)) return;
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
@@ -564,6 +581,9 @@ el('act-end').addEventListener('click', () => {
 });
 el('act-drop').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) clearSelection(s);
+});
+el('act-skip').addEventListener('click', () => {
+  if (screen === 'battle') skip(s);
 });
 el('act-undo').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) undoLast(s);

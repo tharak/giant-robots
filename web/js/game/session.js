@@ -69,6 +69,7 @@ export function newSession(seed, island = null, players = 1) {
     message: '',
     dirty: true,
     aiClock: 0,
+    fast: null,
     outcome: 'ongoing',
     // In the tutorial: { index, done, failed } for the lesson being played (see game/tutorial.js).
     tutorial: null,
@@ -542,6 +543,56 @@ export function aiStep(s) {
     const planner = nextPlanner(s);
     if (planner !== null) handTo(s, planner);
   }
+}
+
+/** How long a Skip takes to play out everything until the player's turn, in ms. */
+export const SKIP_MS = 1000;
+
+/**
+ * How many steps (aiStep) are left before it is a person's turn again: the replay's commands, or
+ * the rival factions' plans and the round's steps, counted by playing them out on a copy.
+ */
+export function stepsLeft(s) {
+  if (s.replay) return s.replay.queue.length + 1;
+  if (s.outcome !== 'ongoing' || s.tutorial?.done) return 0;
+  const w = s.game.clone();
+  let n = 0;
+  while (n < 500 && outcome(w) === 'ongoing') {
+    if (planning(w)) {
+      // A person has orders to give: their turn (the rivals plan meanwhile).
+      if (humans(w).some((h) => factionsPlaying(w).includes(h) && !isReady(w, h))) break;
+      const side = factionsPlaying(w).find((f) => !isReady(w, f) && !humans(w).includes(f));
+      if (side === undefined) break;
+      for (const order of aiOrders(w, side)) {
+        try {
+          applyCommand(w, { type: 'Order', side, order });
+        } catch (e) {
+          if (!(e instanceof CommandError)) throw e;
+        }
+      }
+      applyCommand(w, { type: 'Ready', side });
+    } else applyCommand(w, { type: 'Step' });
+    n += 1;
+  }
+  return n;
+}
+
+/**
+ * Skip: everything still to play out before the player's turn (the rivals' plans and the round's
+ * steps, or a replay) is sped up to finish in SKIP_MS. Until then each step takes `s.fast.stepMs`.
+ */
+export function skip(s) {
+  if (playerTurn(s) || s.fast) return;
+  const n = stepsLeft(s);
+  if (n === 0) return;
+  s.fast = { stepMs: SKIP_MS / n, replay: Boolean(s.replay) };
+  s.aiClock = s.fast.stepMs;
+  s.dirty = true;
+}
+
+/** Whether a Skip has played everything out: it is the player's turn, the game is over, or the replay ended. */
+export function skipDone(s) {
+  return Boolean(s.fast) && (playerTurn(s) || s.outcome !== 'ongoing' || (s.fast.replay && !s.replay) || Boolean(s.handover));
 }
 
 /** Records the game's result once it is decided. Returns true when the game has just ended. */

@@ -24,7 +24,7 @@ either way the unit is held the same way: the hexes it can go to are ringed, it
 follows the pointer over them, and a click on one moves, merges, conquers or
 places it. The hexes your units can take are outlined at all times. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
-nothing is held), and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
+nothing is held), S (or Skip) plays the rest of the round out within a second, and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province, rebels and aliens. Click or drag a unit to move it to any free land hex
 (its side takes the hex), and with a unit picked, A, D and S raise its attack, defence and defence
 range, to see its guns and shield change; zoom with the wheel and drag to look round.
