@@ -75,7 +75,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   pieces.className = 'hexmap-pieces';
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
-  // The fog of war over the hexes out of sight: a haze that lets the ground show through.
+  // The fog of war over the hexes out of sight: each looks disabled, its ground grey and dim.
   const fog = document.createElement('div');
   fog.className = 'hexmap-fog';
   const beacon = beaconElement(W, map.viewer ?? 0);

@@ -49,7 +49,7 @@ A round has six phases, in order:
    orders already carried out, as if no one else moved). Your plan shows on the map as you
    give it; nothing has happened yet. A move may go into the fog: it is checked only against
    what you can see, and is refused, or stopped short, only when it plays out in the move phase.
-   Planning it lifts no fog: the hex stays fogged (your unit shows there under the mist) until
+   Planning it lifts no fog: the hex stays fogged (your unit shows there, greyed) until
    the unit really arrives. Right click with nothing held (or Undo) takes back your
    last order. Press E to end your turn when your orders are given.
 4. **Move.** When every faction still in the game has ended its turn, the orders play out
@@ -91,7 +91,7 @@ with no units left (no base either) is out: the round no longer waits for it.
 - The fog lifts **once a round, after the damage phase**: what a faction sees then is what it
   sees until the next damage phase. A unit that jumps to the edge of its province and walks out
   sees what is there only next round. Your own units always show.
-- Elsewhere the map is under a haze: only the ground shows, its terrain and its fixed features
+- Elsewhere the hexes look disabled, grey and dim: only the ground shows, its terrain and its fixed features
   (mines, derelicts, nebulas). Not who holds the hexes, the units on them, their shields or the
   minerals lying there, and the log tells only of
   what happens in sight.
