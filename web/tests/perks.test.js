@@ -13,7 +13,10 @@ import { visionRange, seenBy, refreshSight } from '../js/sim/vision.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import { grantPerk, hasPerk, earn, noteKill, rankOf, serviceOf, offerOf, drawOffer, RANKS, RANK_UPKEEP, PERKS, isPerk, perkName } from '../js/sim/perks.js';
 import { newRoster, rosterRng, recruitPrice, debrief, reserves, gameRosters } from '../js/sim/roster.js';
-import { skirmish, withRosters } from '../js/sim/scenario.js';
+import { skirmish, withRosters, startWorld } from '../js/sim/scenario.js';
+import { KONKR_ISLANDS } from '../js/map/konkr-islands.js';
+import { STARTER_SEED } from '../js/map/starter.js';
+import { LADDER, priceOf } from '../js/sim/tier.js';
 import { beginFaction } from '../js/sim/economy.js';
 import { holderOf } from '../js/sim/treasury.js';
 import { isFenced } from '../js/sim/territory.js';
@@ -426,6 +429,22 @@ test('a roster game starts with the motherships alone, holding the price of the 
   }
 });
 
+test('on a Konkr island every first unit the map gives, one or several, turns into its price; towers stay', () => {
+  const island = KONKR_ISLANDS.find((i) => i.name === 'Reckoning');
+  const plain = startWorld(STARTER_SEED, island);
+  const w = withRosters(startWorld(STARTER_SEED, island), gameRosters([0], [[]]));
+  for (let f = 0; f < 6; f++) {
+    const bases = (world) => world.query('Base', 'Side').filter((id) => world.get(id, 'Side').side === f);
+    if (!bases(plain).length) continue;
+    const coins = (world) => bases(world).reduce((sum, id) => sum + world.get(id, 'Coins').coins, 0);
+    const ladder = snapshot(plain).filter((u) => u.side === f && LADDER.includes(u.tier));
+    const towers = snapshot(plain).filter((u) => u.side === f && u.tier === 'tower').length;
+    assert.equal(coins(w), coins(plain) + ladder.reduce((sum, u) => sum + priceOf(u.tier), 0), `faction ${f}`);
+    assert.equal(snapshot(w).filter((u) => u.side === f && LADDER.includes(u.tier)).length, 0);
+    assert.equal(snapshot(w).filter((u) => u.side === f && u.tier === 'tower').length, towers);
+  }
+});
+
 test('a unit bought joins the roster as a recruit, and picks its first perk of three', () => {
   const w = rosterGame(9);
   const { from, spot } = home(w);
@@ -473,7 +492,7 @@ test('after a game every unit of yours comes back as it is; the fallen are gone 
   const vet = units.find((id) => w.get(id, 'Recruit').id === kept[0].id);
   if (vet !== undefined) w.despawn(vet);
   earn(w, fresh, 5);
-  const { roster, fallen } = debrief(w, 0, false, rosterRng(1));
+  const { roster, fallen } = debrief(w, 0);
   assert.deepEqual(fallen, vet === undefined ? [] : [kept[0].name]);
   assert.ok(roster.some((r) => r.id === kept[1].id), 'never called in: as it was');
   const back = roster.find((r) => r.id === w.get(fresh, 'Recruit').id);

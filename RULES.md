@@ -253,8 +253,11 @@ but they are never bought.
 Every unit a faction buys is a **recruit** of its roster (`sim/roster.js`): a unit with a name
 and a past, its tier, the stats it bought, its perks and its service record (see Ranks and perks).
 
-- **Start:** a game with rosters starts with each faction's mothership alone; it holds the price
-  of the units it used to start with (two 1/1s: 20 more minerals).
+- **Start:** a game with rosters starts with each faction's motherships alone: every first unit
+  the map gives a faction, however many, is taken off and its price goes to the faction's
+  mothership nearest it. On our maps that is two 1/1s (20 minerals); on a Konkr island it is each
+  1/1 to 4/3 Konkr places (Reckoning's knights are 40 each). Towers, and Konkr's unique heroes and
+  dread knights, stay. A faction with no mothership keeps its units.
 - **New recruits:** a unit bought (keys 1 to 4) joins the roster with a name, and picks its first
   perk from three drawn for it (from the seed, the side, the round, its hex and the roster's size,
   so the plan and the move phase draw the same). The panel shows the three as soon as it is
@@ -265,7 +268,8 @@ and a past, its tier, the stats it bought, its perks and its service record (see
   recruit is called in once a game.
 - **Your roster** is kept in this browser between games, one per player at the screen, and starts
   empty. After a game every recruit of yours still standing comes back as it is then; one that
-  died, or rebelled, is gone for good; a won game brings a random new recruit. A game left before
+  died, or rebelled, is gone for good. A win brings no recruit: you buy new ones, or call in those
+  you have. A game left before
   its end (Restart, Menu) counts as played once a round has played out.
 - **Rivals** start every game with an empty roster, and buy as you do.
 - The tutorial and the rule examples play without rosters: they buy plain units.

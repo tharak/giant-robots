@@ -7,7 +7,7 @@ import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES, REBEL_PATCH } from '../m
 import { islandMap } from '../map/islands.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES, NATURE } from './constants.js';
 import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESENT_COINS, MANA_TO_SUMMON, isUndead, enlist, removeUnit } from './rules.js';
-import { UnitType, priceOf } from './tier.js';
+import { UnitType, priceOf, LADDER } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
 import { factionsPlaying } from './orders.js';
@@ -101,7 +101,9 @@ function setUp(map, homes) {
   for (const { hex, pawn } of map.units ?? []) {
     const owner = territory.ownerAt(world, hex);
     if (owner === null || !territory.isLand(world, hex) || snapshot(world).some((u) => sameHex(u.hex, hex))) continue;
-    spawnUnit(world, owner, hex, UNIT_OF_PAWN[pawn], false);
+    const id = spawnUnit(world, owner, hex, UNIT_OF_PAWN[pawn], false);
+    // A unit of the ladder Konkr gives a faction is one of its first units too (withRosters).
+    if (LADDER.includes(UNIT_OF_PAWN[pawn])) starters.push(id);
   }
   bindNecromancers(world, map);
   // And what belongs to no one: chests, presents, bunnies, spawners and refuges, with their coins
@@ -124,8 +126,10 @@ function setUp(map, homes) {
 /**
  * The game is played with rosters (roster.js): `rosters` holds a list of recruits for each side, or
  * null for a side that buys plain units. A faction with a roster starts with no units but its
- * mothership, which holds the price of the first units it no longer gets: it buys them, or calls in
- * its recruits. A Konkr island's units stay as Konkr placed them. Changes `world` and returns it.
+ * motherships (and its towers, and Konkr's unique heroes and dread knights): each of its first
+ * units, however many the map gives it (two on our maps; on a Konkr island the 1/1s to 4/3s Konkr
+ * places), is taken off, and its price goes to the faction's mothership nearest it, to buy it back
+ * or call in a recruit. A faction with no mothership keeps its units. Changes `world` and returns it.
  */
 export function withRosters(world, rosters) {
   world.setResource('Roster', rosters.map((list) => (list ? list.map((r) => ({ ...structuredClone(r), out: false })) : null)));
@@ -134,8 +138,13 @@ export function withRosters(world, rosters) {
     if (!world.has(id, 'Unit')) continue;
     const side = world.get(id, 'Side').side;
     if (!roster[side]) continue;
-    const base = world.query('Base', 'Side').find((b) => world.get(b, 'Side').side === side);
-    if (base !== undefined) world.get(base, 'Coins').coins += priceOf(world.get(id, 'Unit').tier);
+    const h = world.get(id, 'HexPos').hex;
+    const base = world
+      .query('Base', 'Side')
+      .filter((b) => world.get(b, 'Side').side === side)
+      .sort((a, b) => distance(world.get(a, 'HexPos').hex, h) - distance(world.get(b, 'HexPos').hex, h) || compareHex(world.get(a, 'HexPos').hex, world.get(b, 'HexPos').hex))[0];
+    if (base === undefined) continue;
+    world.get(base, 'Coins').coins += priceOf(world.get(id, 'Unit').tier);
     removeUnit(world, id);
   }
   refreshSight(world);

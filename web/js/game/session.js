@@ -16,8 +16,8 @@
 // several people at one screen, the screen is handed over (`handover`) between their plans, so no
 // one sees through another's fog of war (sight).
 
-import { applyCommand, outcome, inGame, winner } from '../sim/world.js';
-import { gameRosters, debrief, rosterRng, isRostered, reserveRecruit, recruitPrice } from '../sim/roster.js';
+import { applyCommand, outcome, inGame } from '../sim/world.js';
+import { gameRosters, debrief, isRostered, reserveRecruit, recruitPrice } from '../sim/roster.js';
 import { offerOf } from '../sim/perks.js';
 import { projection, planView, fogged, planning, isReady, factionsPlaying, aiOrders, scoutSight } from '../sim/orders.js';
 import { sightOf } from '../sim/vision.js';
@@ -96,8 +96,8 @@ function startGame(seed, island, seats, rosters = null) {
 
 /**
  * Each person's roster after this game (sim/roster.js debrief): every unit of theirs still standing,
- * as it is now (bought this game or called in), with the recruits never called in; less the fallen;
- * a new recruit for the winner. Once per game, and only once the game has been played (a round has
+ * as it is now (bought this game or called in), with the recruits never called in; less the fallen.
+ * Once per game, and only once the game has been played (a round has
  * played out) or is over. Returns a list in seat order of {roster, fallen}, or null.
  */
 export function debriefSession(s) {
@@ -105,7 +105,7 @@ export function debriefSession(s) {
   const played = s.outcome !== 'ongoing' || s.history.some((r) => r.cmd.type === 'Step');
   if (!played) return null;
   s.debriefed = true;
-  return humans(s.game).map((side) => debrief(s.game, side, s.outcome === 'won' && winner(s.game) === side, rosterRng()));
+  return humans(s.game).map((side) => debrief(s.game, side));
 }
 
 /** Whether `side` is played at this screen. */

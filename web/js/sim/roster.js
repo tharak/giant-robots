@@ -10,7 +10,7 @@
 // it would have started with (scenario.js withRosters). Each recruit called in is `out`; its unit
 // carries a Recruit component {id, name}. After the game (debrief) every recruit of the faction's
 // that is still its own comes back as it is, the new ones with them; one that died, or rebelled,
-// is gone for good: death is permanent.
+// is gone for good: death is permanent. Nothing is given for a win.
 //
 // The people's rosters are kept between games (game/roster-store.js), each starting empty; a
 // rival's starts empty in each game.
@@ -137,10 +137,11 @@ export function recruitUpkeep(recruit) {
 /**
  * `side`'s roster after the game the world `world` holds at its end: a recruit never called in is as
  * it was; one called in or bought this game and still `side`'s comes back as it is now (its tier,
- * the stats it bought, its perks and record); one that died or rebelled is gone. With `won`, a new
- * recruit joins, drawn with `rng`. Returns the new roster and the names of the fallen.
+ * the stats it bought, its perks and record); one that died or rebelled is gone. A win brings no
+ * recruit: a faction buys new ones, or calls in those it has. Returns the new roster and the names
+ * of the fallen.
  */
-export function debrief(world, side, won, rng) {
+export function debrief(world, side) {
   const units = new Map();
   for (const id of world.query('Recruit', 'Side', 'Unit')) {
     if (world.get(id, 'Side').side === side) units.set(world.get(id, 'Recruit').id, id);
@@ -168,6 +169,5 @@ export function debrief(world, side, won, rng) {
       service: { ...structuredClone(world.get(id, 'Service') ?? r.service ?? freshService()), spent: [] },
     });
   }
-  if (won) out.push(newRecruit(rng, out.map((r) => r.name)));
   return { roster: out, fallen };
 }

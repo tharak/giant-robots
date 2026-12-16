@@ -213,8 +213,8 @@ function overText() {
 let lastDebrief = null;
 
 /**
- * Your roster after the game being left or just ended: the fallen are gone for good, and a won game
- * brings a new recruit. Kept in this browser. Once per game (session.js debriefSession).
+ * Your roster after the game being left or just ended: the fallen are gone for good, the rest come
+ * back as they are. Kept in this browser. Once per game (session.js debriefSession).
  */
 function finishRoster() {
   const d = debriefSession(s);
@@ -228,8 +228,7 @@ function debriefText() {
   if (!lastDebrief?.[0]) return '';
   const { fallen, roster } = lastDebrief[0];
   const lost = fallen.length ? `\n\nFallen, and gone from your roster for good: ${fallen.join(', ')}.` : '\n\nNo one of your roster fell.';
-  const joined = s.outcome === 'won' ? `\n${roster.at(-1).name} joins your roster.` : '';
-  return `${lost}${joined}\nYour roster: ${roster.length} unit${roster.length === 1 ? '' : 's'}.`;
+  return `${lost}\nYour roster: ${roster.length} unit${roster.length === 1 ? '' : 's'}.`;
 }
 
 function showOver() {
