@@ -67,6 +67,11 @@ export function newSession(seed, island = null, players = 1, mine = null) {
     placing: null,
     // The recruit of your roster being called in (placing is its tier), or null.
     recruit: null,
+    // The units whose perk choice you put off this round (choosePerkLater), and that round.
+    perkLater: new Set(),
+    perkLaterRound: null,
+    // The unit whose details are open (app.js), or null.
+    detail: null,
     history: [],
     replay: null,
     hover: null,
@@ -756,15 +761,47 @@ export function upgradeStat(s, stat, resist = null) {
 }
 
 /**
- * A new recruit just bought picks its first perk: it is selected, so the panel shows the three it
- * may pick from (game/upgrade.js).
+ * A new recruit just bought picks its first perk: it is selected, and the perk pop-up (app.js)
+ * shows the three it may pick from.
  */
 function pickPerkOf(s) {
   const made = s.game.resource('Orders')[s.me]?.at(-1)?.makes;
   if (made !== undefined && offerOf(s.world, made).length) {
     s.selected = made;
-    s.message = 'A new recruit: pick its first perk on the right.';
+    s.perkLater.delete(made);
+    s.message = 'A new recruit: pick its first perk.';
   }
+}
+
+/** Unit `unit` of yours picks `perk`, one of those its rank (or its enlisting) offers it. */
+export function pickPerk(s, unit, perk) {
+  if (!playerTurn(s)) return;
+  act(s, { type: 'Upgrade', unit, stat: 'perk', resist: perk });
+}
+
+/**
+ * The unit of yours whose perk choice the pop-up shows now, or null: when you may act and hold
+ * nothing, the one selected if it has a choice to make, else the first that has one and was not
+ * put off (`later`) this round.
+ */
+export function perkToChoose(s) {
+  if (!playerTurn(s) || s.placing !== null) return null;
+  const round = s.game.resource('Turn')?.round ?? 0;
+  if (s.perkLaterRound !== round) {
+    s.perkLater.clear();
+    s.perkLaterRound = round;
+  }
+  const waiting = s.world
+    .query('Service', 'Side')
+    .filter((id) => s.world.get(id, 'Side').side === s.me && offerOf(s.world, id).length > 0 && !s.perkLater.has(id));
+  if (s.selected !== null && waiting.includes(s.selected)) return s.selected;
+  return waiting[0] ?? null;
+}
+
+/** Puts off unit `unit`'s perk choice until the next round (or until it is chosen in its details). */
+export function choosePerkLater(s, unit) {
+  s.perkLater.add(unit);
+  s.dirty = true;
 }
 
 /** Clears the selection and any unit being placed. */
@@ -786,6 +823,8 @@ export function restart(s, mine = null) {
     s.rosters = gameRosters(humans(s.game), mine);
     s.debriefed = false;
   }
+  s.perkLater.clear();
+  s.detail = null;
   s.game = startGame(s.seed, s.island, humans(s.game), s.rosters);
   s.history = [];
   s.replay = null;

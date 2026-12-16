@@ -53,8 +53,12 @@ import {
   AI_STEP_MS,
   skip,
   skipDone,
+  pickPerk,
+  perkToChoose,
+  choosePerkLater,
 } from './game/session.js';
 import { renderUpgrade } from './game/upgrade.js';
+import { cardOfUnit, cardOfRecruit, cardHtml } from './game/unit-card.js';
 import { sameHex } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
@@ -159,6 +163,76 @@ function showIslandInfo(choice) {
   if (!choice) return;
   el('island-info').textContent = `${choice.name} — ${choice.blurb}`;
 }
+
+/**
+ * The roster view on the islands page: each player's roster kept in this browser (one tab per
+ * player at the screen), its units as cards, best first, and the one clicked in full beside them.
+ */
+const rosterView = { seat: 0, pick: null };
+
+function openRosterView() {
+  rosterView.seat = Math.min(rosterView.seat, players - 1);
+  rosterView.pick = null;
+  el('roster-view').hidden = false;
+  renderRosterView();
+}
+
+function closeRosterView() {
+  el('roster-view').hidden = true;
+}
+
+/** The roster of `seat`, best first: highest rank, then most experience, then by name. */
+function sortedRoster(seat) {
+  return [...loadRosters(players)[seat]].sort((a, b) => (b.service?.rank ?? 0) - (a.service?.rank ?? 0) || (b.service?.xp ?? 0) - (a.service?.xp ?? 0) || a.name.localeCompare(b.name));
+}
+
+function renderRosterView() {
+  const seats = Array.from({ length: players }, (_, i) => i);
+  el('roster-seats').replaceChildren(
+    ...(players > 1
+      ? seats.map((i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = `Player ${i + 1}`;
+          b.className = i === rosterView.seat ? 'on' : '';
+          b.setAttribute('role', 'tab');
+          b.addEventListener('click', () => {
+            rosterView.seat = i;
+            rosterView.pick = null;
+            renderRosterView();
+          });
+          return b;
+        })
+      : []),
+  );
+  const roster = sortedRoster(rosterView.seat);
+  const cards = roster.map((r) => cardOfRecruit(r));
+  const sum = (f) => cards.reduce((n, c) => n + f(c), 0);
+  const waiting = cards.filter((c) => c.offer.length).length;
+  el('roster-summary').textContent = roster.length
+    ? `${roster.length} unit${roster.length === 1 ? '' : 's'} · worth ${sum((c) => c.worth)} minerals · upkeep ${sum((c) => c.upkeep)} a round · ${sum((c) => c.service?.kills ?? 0)} kills, ${sum((c) => c.service?.battles ?? 0)} battles${waiting ? ` · ${waiting} with a perk to choose in their next game` : ''}`
+    : '';
+  if (!roster.length) {
+    el('roster-list').innerHTML = `<p class="empty">No units yet. Every unit you buy in a game joins your roster with a name and picks a perk; the ones still standing at the end of the game are kept here, with their ranks, perks and records, to call in again. The fallen are gone for good.</p>`;
+    el('roster-detail').innerHTML = '';
+    return;
+  }
+  if (!roster.some((r) => r.id === rosterView.pick)) rosterView.pick = roster[0].id;
+  el('roster-list').innerHTML = roster
+    .map((r, i) => `<button type="button" class="roster-item${r.id === rosterView.pick ? ' on' : ''}" data-id="${r.id}">${cardHtml(cards[i], { compact: true })}</button>`)
+    .join('');
+  const i = roster.findIndex((r) => r.id === rosterView.pick);
+  el('roster-detail').innerHTML = cardHtml(cards[i]);
+}
+
+el('roster-open').addEventListener('click', openRosterView);
+el('roster-close').addEventListener('click', closeRosterView);
+el('roster-list').addEventListener('click', (event) => {
+  const item = event.target.closest('.roster-item');
+  if (!item) return;
+  rosterView.pick = item.dataset.id;
+  renderRosterView();
+});
 
 /** Sets how many people play the next game, and shows it on the menu's button. */
 function setPlayers(n) {
@@ -332,6 +406,7 @@ function render() {
   el('act-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   el('act-skip').disabled = mine || Boolean(s.fast) || s.handover !== null || (s.outcome !== 'ongoing' && !s.replay);
   renderUpgrade(el('upgrade'), s);
+  renderPopups();
   el('panel-text').textContent = panel(s, sight(s));
   renderLesson();
   // The log tells only of what happened in sight.
@@ -352,6 +427,54 @@ function renderHandover() {
   el('handover-title').textContent = `${seatName(s, s.handover)}'s orders`;
   el('handover-text').textContent = `Pass the screen to ${seatName(s, s.handover)}. The others look away: the map shows what ${seatName(s, s.handover)} can see.`;
 }
+/** Sets `root`'s HTML only when it changes, so a click is not lost to a redraw between press and release. */
+function setHtml(root, html) {
+  if (root.dataset.html === html) return;
+  root.innerHTML = html;
+  root.dataset.html = html;
+}
+
+/**
+ * The pop-ups over the map: a unit of yours with a perk to choose (a new recruit, or one promoted)
+ * shows its card and the perks it may pick (session.perkToChoose); the details of a unit (I, or
+ * the side panel's Details) show its whole card. The details come first: they can pick a perk too.
+ */
+function renderPopups() {
+  if (s.detail !== null && (!s.world.has(s.detail, 'Unit') || screen !== 'battle' || s.handover !== null)) s.detail = null;
+  const detail = s.detail !== null ? cardOfUnit(s.world, s.detail) : null;
+  el('detail-pop').hidden = !detail;
+  if (detail) setHtml(el('detail-body'), cardHtml(detail, { pick: playerTurn(s) && s.world.get(s.detail, 'Side')?.side === s.me }));
+  const unit = detail || screen !== 'battle' ? null : perkToChoose(s);
+  const card = unit !== null ? cardOfUnit(s.world, unit) : null;
+  el('perk-pop').hidden = !card;
+  if (!card) return;
+  el('perk-pop').dataset.unit = String(unit);
+  const promoted = (card.service?.rank ?? 0) > 0;
+  el('perk-pop-title').textContent = promoted ? `${card.name} is promoted: choose a perk` : `New recruit ${card.name}: pick its first perk`;
+  setHtml(el('perk-pop-body'), cardHtml(card, { pick: true, compact: true }));
+}
+
+el('perk-pop').addEventListener('click', (event) => {
+  const b = event.target.closest('button[data-perk]');
+  if (screen === 'battle' && b) pickPerk(s, Number(el('perk-pop').dataset.unit), b.dataset.perk);
+});
+el('perk-later').addEventListener('click', () => choosePerkLater(s, Number(el('perk-pop').dataset.unit)));
+el('detail-pop').addEventListener('click', (event) => {
+  const b = event.target.closest('button[data-perk]');
+  if (screen === 'battle' && b && s.detail !== null) pickPerk(s, s.detail, b.dataset.perk);
+});
+el('detail-close').addEventListener('click', () => {
+  s.detail = null;
+  s.dirty = true;
+});
+
+/** Opens the details of the unit you clicked, if any. */
+function openDetail() {
+  if (s.selected === null || !s.world.has(s.selected, 'Unit')) return;
+  s.detail = s.selected;
+  s.dirty = true;
+}
+
 el('handover-go').addEventListener('click', () => {
   takeOver(s);
   render();
@@ -554,8 +677,14 @@ window.addEventListener('keydown', (event) => {
     samplePanelText = null;
     return;
   }
+  if (screen === 'menu' && !el('roster-view').hidden) {
+    if (event.code === 'Escape' || event.code === 'KeyU') closeRosterView();
+    return;
+  }
   if (screen === 'menu') {
-    if (event.code === 'KeyP') {
+    if (event.code === 'KeyU') {
+      openRosterView();
+    } else if (event.code === 'KeyP') {
       setPlayers(players % MAX_PLAYERS + 1);
     } else if (event.code === 'KeyR') {
       rollSeed();
@@ -600,6 +729,17 @@ window.addEventListener('keydown', (event) => {
     skip(s);
     return;
   }
+  if (s.detail !== null && event.code === 'Escape') {
+    s.detail = null;
+    s.dirty = true;
+    return;
+  }
+  if (event.code === 'KeyI' && s.handover === null) {
+    if (s.detail !== null) s.detail = null;
+    else openDetail();
+    s.dirty = true;
+    return;
+  }
   if (!playerTurn(s)) return;
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
@@ -638,6 +778,13 @@ el('over-again').addEventListener('click', () => {
 
 // A button in the upgrade panel buys that stat for the unit you clicked.
 el('upgrade').addEventListener('click', (event) => {
+  if (screen !== 'battle') return;
+  if (event.target.closest('button[data-detail]')) return openDetail();
+  if (event.target.closest('button[data-choose]') && s.selected !== null) {
+    s.perkLater.delete(s.selected);
+    s.dirty = true;
+    return;
+  }
   const b = event.target.closest('button[data-stat]');
   if (screen === 'battle' && b) upgradeStat(s, b.dataset.stat, b.dataset.resist ?? null);
 });

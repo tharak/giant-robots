@@ -302,3 +302,53 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .lesson-goal.done { color: var(--leaf); }
 .lesson button { width: auto; padding: 0 12px; }
 .lesson button.ready { background: var(--blue); outline: 2px solid var(--highlight); }
+
+/* A unit's card (game/unit-card.js): in the perk pop-up, the details pop-up and the roster view. */
+.popup { z-index: 15; width: min(520px, 92vw); max-height: 88vh; overflow: auto; box-shadow: 0 0 0 100vmax rgba(4, 3, 12, 0.55), 0 8px 32px rgba(0, 0, 0, .6); }
+.popup[hidden] { display: none; }
+.popup h2 { font: 600 18px ui-monospace, monospace; }
+.popup .over-buttons button { width: auto; padding: 0 14px; }
+.unit-card { font: 13px/1.4 system-ui, sans-serif; color: var(--pale); }
+.unit-card-head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.unit-card-icon { width: 80px; height: auto; image-rendering: auto; filter: drop-shadow(0 0 6px rgba(77, 155, 230, .6)); }
+.unit-card.compact .unit-card-icon { width: 52px; }
+.unit-card-name { font: 600 18px ui-monospace, monospace; color: var(--highlight); }
+.unit-card.compact .unit-card-name { font-size: 15px; }
+.unit-card-rank { color: var(--gold); font-weight: 600; }
+.unit-card-xp { color: var(--mist); font-size: 12px; }
+.unit-card .xp { width: 160px; height: 6px; margin: 3px 0; background: var(--ink); border: 1px solid var(--slate); }
+.unit-card .xp i { display: block; height: 100%; background: var(--gold); }
+.unit-card-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+.unit-card-stats .stat { background: var(--ink); border: 1px solid var(--slate); padding: 3px 6px; display: flex; justify-content: space-between; gap: 6px; }
+.unit-card-stats .stat span { color: var(--mist); font-size: 11px; }
+.unit-card-stats .stat b { color: var(--white); }
+.unit-card-line { margin: 4px 0; }
+.unit-card-line.dim { color: var(--mist); }
+.unit-card-line.pending { color: var(--gold); }
+.unit-card-perks { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.unit-card-perks li b { color: var(--leaf); margin-right: 6px; }
+.unit-card.compact .unit-card-perks { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; }
+.unit-card-offer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.perk-choice { width: auto; height: auto; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 10px; min-height: 96px; white-space: normal; cursor: pointer; font: 12px/1.35 system-ui, sans-serif; }
+.perk-choice b { font: 600 14px ui-monospace, monospace; color: var(--highlight); }
+.perk-choice:hover, .perk-choice:focus-visible { border-color: var(--highlight); }
+.service-buttons { display: flex; gap: 6px; margin: 6px 0 8px; }
+.service-buttons button { width: auto; height: auto; font: inherit; padding: 2px 8px; cursor: pointer; }
+.service-buttons .choose { border-color: var(--gold); color: var(--gold); }
+
+/* The roster view on the islands page. */
+.roster-view { position: absolute; inset: 24px 24px calc(var(--menu-bar) + 8px); z-index: 4; display: flex; flex-direction: column; padding: 14px 18px; background: var(--night); border: 2px solid var(--slate); box-shadow: 0 6px 24px rgba(0, 0, 0, .6); color: var(--pale); }
+.roster-view[hidden] { display: none; }
+.roster-top { display: flex; align-items: center; gap: 16px; }
+.roster-top h2 { margin: 0; font: 600 20px ui-monospace, monospace; color: var(--highlight); }
+.roster-top button { width: auto; padding: 0 12px; }
+#roster-close { margin-left: auto; }
+.roster-seats { display: flex; gap: 6px; }
+.roster-seats button.on { border-color: var(--highlight); color: var(--highlight); }
+.roster-summary { margin: 8px 0; color: var(--mist); font-size: 13px; }
+.roster-main { flex: 1; min-height: 0; display: flex; gap: 16px; }
+.roster-list { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; align-content: start; }
+.roster-list .roster-item { width: auto; height: auto; display: block; color: inherit; text-align: left; padding: 8px 10px; background: var(--ink); border: 2px solid var(--slate); cursor: pointer; white-space: normal; }
+.roster-list .roster-item.on, .roster-list .roster-item:hover { border-color: var(--highlight); }
+.roster-list .empty { grid-column: 1 / -1; color: var(--mist); font-size: 14px; line-height: 1.5; }
+.roster-detail { width: min(440px, 45%); overflow: auto; padding: 4px 4px 4px 16px; border-left: 1px solid var(--slate); }

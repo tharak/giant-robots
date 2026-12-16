@@ -43,6 +43,17 @@
           <pre id="handover-text"></pre>
           <div class="over-buttons"><button id="handover-go" type="button">Show me the map (Enter)</button></div>
         </section>
+        <!-- A unit of yours with a perk to choose: its card, and the perks it may pick (game/unit-card.js). -->
+        <section id="perk-pop" class="card popup" hidden aria-live="polite" aria-label="Choose a perk">
+          <h2 id="perk-pop-title"></h2>
+          <div id="perk-pop-body"></div>
+          <div class="over-buttons"><button id="perk-later" type="button" title="Choose later: the side panel's Choose a perk button brings this back">Later</button></div>
+        </section>
+        <!-- The details of the unit you clicked (I). -->
+        <section id="detail-pop" class="card popup" hidden aria-label="Unit details">
+          <div id="detail-body"></div>
+          <div class="over-buttons"><button id="detail-close" type="button">Close (Esc)</button></div>
+        </section>
         <div id="build" class="hud build"></div>
       </div>
       <aside id="panel">
@@ -79,8 +90,21 @@
       </div>
       <div class="menu-bottom">
         <p id="island-info" class="island-info" aria-live="polite"></p>
-        <p class="menu-keys">Drag to move round the world, scroll or + and − to zoom, 0 to see it all. Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. <button id="players" class="link" type="button" title="How many people play, taking turns at this screen; the AI plays the other factions (P)">Players: 1</button> · <button id="konkr-open" class="link" type="button">Import a Konkr map</button> · <button id="to-sample" class="link" type="button" title="The sample map, with every kind of hex and unit (V)">Sample map</button> · <a href="index.html">All pages</a></p>
+        <p class="menu-keys">Drag to move round the world, scroll or + and − to zoom, 0 to see it all. Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island, U shows your roster. <button id="players" class="link" type="button" title="How many people play, taking turns at this screen; the AI plays the other factions (P)">Players: 1</button> · <button id="roster-open" class="link" type="button" title="The units of your roster: their ranks, perks and records (U)">Your roster</button> · <button id="konkr-open" class="link" type="button">Import a Konkr map</button> · <button id="to-sample" class="link" type="button" title="The sample map, with every kind of hex and unit (V)">Sample map</button> · <a href="index.html">All pages</a></p>
       </div>
+      <!-- The rosters kept in this browser, one per player at the screen (game/roster-store.js). -->
+      <section id="roster-view" class="roster-view" hidden aria-label="Your roster">
+        <div class="roster-top">
+          <h2>Roster</h2>
+          <div id="roster-seats" class="roster-seats" role="tablist"></div>
+          <button id="roster-close" type="button" title="Back to the islands (Esc)">Close</button>
+        </div>
+        <p id="roster-summary" class="roster-summary"></p>
+        <div class="roster-main">
+          <div id="roster-list" class="roster-list"></div>
+          <div id="roster-detail" class="roster-detail"></div>
+        </div>
+      </section>
       <div id="konkr-import" class="konkr-import" hidden>
         <p>Make a map in Konkr's map editor, copy it (the text starts <code>konkrmap.</code>), and paste it here. It shows on this menu as your map.</p>
         <textarea id="konkr-text" spellcheck="false" aria-label="Konkr map text"></textarea>

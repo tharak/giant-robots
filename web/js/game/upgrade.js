@@ -12,36 +12,27 @@ import { checkUpgrade } from '../sim/rules.js';
 import { CommandError } from '../sim/errors.js';
 import { playerTurn } from './session.js';
 import { RANKS, perksOf, perkName, perkText, offerOf, serviceOf } from '../sim/perks.js';
-import { unitNameOf } from '../sim/tier.js';
 
 /** Escapes text for the panel's HTML. */
 const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 
 /**
- * The unit's name, rank and record (sim/perks.js), its perks, and the perks its rank offers it to
- * choose from: a button each (data-stat="perk", data-resist the perk).
+ * The unit's name, rank and experience (sim/perks.js) and its perks' names, with a button that opens
+ * its details (data-detail) and, while it has a perk to choose, one that shows the choice
+ * (data-choose): both in pop-ups (app.js, game/unit-card.js).
  */
 function serviceHtml(s, id) {
   const record = serviceOf(s.world, id);
   const name = s.world.get(id, 'Recruit')?.name;
-  if (!record && !name) return '';
   const rank = record?.rank ?? 0;
   const next = RANKS[rank + 1];
   const xp = record?.xp ?? 0;
-  const lines = [`<h3>${esc(name ?? 'Unit')} · ${RANKS[rank].name}</h3>`];
-  lines.push(`<div class="service">${xp} XP${next ? `, ${next.xp - xp} to ${next.name}` : ''} · ${record?.battles ?? 0} battles, ${record?.kills ?? 0} kills, ${record?.survived ?? 0} times under fire</div>`);
-  const killsOf = Object.entries(record?.killsOf ?? {});
-  if (killsOf.length) lines.push(`<div class="service">Killed: ${killsOf.map(([t, n]) => `${n} ${esc(unitNameOf(t))}`).join(', ')}</div>`);
+  const lines = [`<h3>${esc(name ?? 'Unit')}${record ? ` · ${RANKS[rank].name}` : ''}</h3>`];
+  if (record) lines.push(`<div class="service">${xp} XP${next ? `, ${next.xp - xp} to ${next.name}` : ''} · ${record.kills} kills</div>`);
   const perks = perksOf(s.world, id);
-  if (perks.length) lines.push(`<ul class="perks">${perks.map((p) => `<li title="${esc(perkText(p))}"><b>${esc(perkName(p))}</b>: ${esc(perkText(p))}</li>`).join('')}</ul>`);
+  if (perks.length) lines.push(`<div class="service">Perks: ${perks.map((p) => `<span title="${esc(perkText(p))}">${esc(perkName(p))}</span>`).join(', ')}</div>`);
   const offer = offerOf(s.world, id);
-  if (offer.length) {
-    const pending = (record?.offers.length ?? 1) - 1;
-    const why = rank === 0 && xp === 0 ? 'New recruit: pick its first perk' : 'Promoted: choose a perk';
-    lines.push(`<h3>${why}${pending ? ` (${pending} more to come)` : ''}</h3><table>`);
-    for (const p of offer) lines.push(`<tr><td><button type="button" data-stat="perk" data-resist="${esc(p)}" title="${esc(perkText(p))}">${esc(perkName(p))}</button></td><td>${esc(perkText(p))}</td></tr>`);
-    lines.push('</table>');
-  }
+  lines.push(`<div class="service-buttons"><button type="button" data-detail>Details (I)</button>${offer.length ? '<button type="button" data-choose class="choose">Choose a perk</button>' : ''}</div>`);
   return lines.join('');
 }
 

@@ -55,7 +55,7 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   Konkr places, while its towers stay). Press 1 to 5 (or click a row of the Key) to buy a unit;
   it is held like a unit you clicked: the tiles it can go on are ringed, a click places it, and
   right click or Esc cancels. Every unit you buy is a recruit: it gets a name, joins your roster
-  and picks its first perk of three (the panel shows them as soon as it is placed). Below the
+  and picks its first perk of three (a pop-up shows them as soon as it is placed). Below the
   units for sale the Key lists the recruits of your roster from earlier games: click one to call
   it in, at the price of its stats, with its rank, perks and record. Each player's roster is kept
   in this browser and starts empty: after a game every unit of yours still standing is saved as
@@ -64,7 +64,11 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
 - **Ranks:** a unit earns experience: 1 for each round it fights (shoots or is shot at), 1 more
   if it lived through fire, and for each kill the victim's might (half for a rebel or zombie).
   Ranks: Recruit, Private (3), Corporal (8), Sergeant (15), Lieutenant (25), Captain (40), shown
-  as gold chevrons. Each rank offers three perks; click the unit and pick one (an order, free).
+  as gold chevrons. Each rank offers three perks: a pop-up shows the unit's card and the three to
+  pick from (an order, free); Later puts it off to the next round, and the side panel's Choose a
+  perk brings it back. Click a unit and press I (or Details) for its card: stats, rank and
+  experience, record, kills by type and perks. On the islands page, Your roster (U) shows each
+  player's kept units as cards, best first, with their worth, upkeep and records.
   A rank adds 1 upkeep and 10 to the regard its death costs. A unit keeps its rank and perks
   when upgraded and when it rebels. Its record also counts its kills by unit type, for bonuses
   to come.
