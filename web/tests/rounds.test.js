@@ -210,9 +210,9 @@ test('a walk the rules refuse when it plays out goes as far as it can and stops'
   const w = facing();
   const walker = spawnUnit(w, 0, H(1, 2), 'villager', false);
   own(w, 1, 2, 0);
-  w.get(walker, 'Move').amount = 2;
+  w.get(walker, 'Move').amount = 3;
   const to = H(5, 3);
-  // Planned: jump to (3,3), the edge of the province, then walk (4,3), (5,3).
+  // Planned: jump to (3,3), the edge of the province (1 move), then walk (4,3), (5,3) (2 more).
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: walker, to } });
   // Before the walk plays out, a tower of yours appears on (5,3): the move is now Blocked.
   spawnUnit(w, 0, to, 'tower', false);
@@ -247,4 +247,30 @@ test('a plan grows the province: a unit that walks out alone takes the hex, and 
   assert.equal(territory.ownerAt(w, H(4, 3)), 0, 'taken in the move phase, after the step');
   applyCommand(w, { type: 'Step' });
   assert.deepEqual(unitsAt(w, 4, 4).map((u) => u.entity), [b], 'the second order played as planned');
+});
+
+test('two paths of one faction that cross: the later unit is held back, in the plan and when the orders play out', () => {
+  const w = facing();
+  const a = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  const b = spawnUnit(w, 0, H(2, 3), 'villager', false);
+  // a walks to (4,3); b then walks to (4,3)'s far side through it: their paths cross on (4,3).
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: b, to: H(4, 3) } });
+  const [, second] = ordersOf(w, 0);
+  assert.equal(second.crosses, true, 'the plan warns of the crossing');
+  assert.deepEqual(unitsAt(projection(w, 0), 2, 3).map((u) => u.entity), [b], 'in the plan b stays where it is');
+  playRound(w, { 0: [], 1: [] });
+  assert.deepEqual(unitsAt(w, 2, 3).map((u) => u.entity), [b], 'b did not move');
+  assert.ok(w.resource('EventLog').some((e) => e.type === 'HeldBack' && e.unit === b));
+});
+
+test('moving into the hex an ally just left is no crossing', () => {
+  const w = facing();
+  const a = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  const b = spawnUnit(w, 0, H(2, 3), 'villager', false);
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: b, to: H(3, 3) } });
+  assert.ok(!ordersOf(w, 0)[1].crosses);
+  playRound(w, { 0: [], 1: [] });
+  assert.deepEqual(unitsAt(w, 3, 3).map((u) => u.entity), [b]);
 });

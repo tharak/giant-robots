@@ -15,8 +15,8 @@
 //   fenced     the unit fences the hexes it defends (see fence.js).
 //   move       how the unit moves: `terrains`, the terrains it can move onto (land by default;
 //              the tower, the base and the rebel base have none, so they never move), and
-//              `amount`, how many hexes beyond its province it can go in a round (inside its
-//              province it jumps anywhere, sim/rules.js moveReach).
+//              `amount`, its moves a round: 2 for every unit that moves. A jump anywhere in
+//              its own province costs 1, each hex walked 1 (sim/rules.js moveReach).
 //   attackRange  how far it shoots in the attack phase (sim/combat.js): every unit with an attack
 //              reaches one hex further than Konkr's, so 2 for most.
 //   vision       how far it sees (sim/vision.js): 3 for most units, 2 for the rebel base and the
@@ -71,19 +71,19 @@ export const ATTACK_TYPES = Object.freeze(['crush', 'slash', 'puncture', 'siege'
 const T = UnitType;
 
 export const TIERS = {
-  [T.VILLAGER]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 2, defense: 1, defenseRange: 1, vision: 3, price: 10, upkeep: 2, mergeInto: T.PIKEMAN, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.REBEL, resistances: [] },
-  [T.PIKEMAN]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 2, defense: 2, defenseRange: 1, vision: 3, price: 20, upkeep: 6, mergeInto: T.KNIGHT, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.REBEL, resistances: [] },
-  [T.KNIGHT]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 2, defense: 3, defenseRange: 1, vision: 3, price: 40, upkeep: 18, mergeInto: T.HERO, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.REBEL, resistances: [] },
-  [T.HERO]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 2, defense: 3, defenseRange: 1, vision: 3, price: 80, upkeep: 54, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.REBEL, resistances: [] },
+  [T.VILLAGER]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 2, defense: 1, defenseRange: 1, vision: 3, price: 10, upkeep: 2, mergeInto: T.PIKEMAN, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.REBEL, resistances: [] },
+  [T.PIKEMAN]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 2, defense: 2, defenseRange: 1, vision: 3, price: 20, upkeep: 6, mergeInto: T.KNIGHT, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.REBEL, resistances: [] },
+  [T.KNIGHT]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 2, defense: 3, defenseRange: 1, vision: 3, price: 40, upkeep: 18, mergeInto: T.HERO, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.REBEL, resistances: [] },
+  [T.HERO]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 2, defense: 3, defenseRange: 1, vision: 3, price: 80, upkeep: 54, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.REBEL, resistances: [] },
   [T.TOWER]: { unitName: 'Tower', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 2, defenseRange: 1, vision: 3, price: 20, upkeep: 2, mergeInto: T.NONE, fenced: true, move: { terrains: [], amount: 0 }, rebelsAs: T.REBEL_BASE, resistances: ['zombie'] },
   // A unit with reach: attack 2 at range 3, defence 1 at range 2. It is not bought yet, so it is
   // not in ALL_TIERS, and it has no price. It is placed on the sample map.
-  [T.ARCHER]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 4, defense: 1, defenseRange: 1, vision: 4, price: 0, upkeep: 20, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.REBEL, resistances: [] },
+  [T.ARCHER]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 2, attackRange: 4, defense: 1, defenseRange: 1, vision: 4, price: 0, upkeep: 20, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.REBEL, resistances: [] },
   // The base: a unit that never moves and never rebels (marked with a Base component). Like every
   // unit it holds coins; it starts with the faction's. It defends the tiles beside it. It is never bought.
   [T.BASE]: { unitName: 'Mothership', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 1, vision: 3, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: true, move: { terrains: [], amount: 0 }, rebelsAs: T.NONE, resistances: [] },
   // The rebel: what a unit becomes when it rebels. It is never bought.
-  [T.REBEL]: { unitName: 'Rebel', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 2, defense: 0, defenseRange: 1, vision: 3, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.NONE, resistances: [] },
+  [T.REBEL]: { unitName: 'Rebel', attackType: 'slash', defenseType: 'unarmored', attack: 1, attackRange: 2, defense: 0, defenseRange: 1, vision: 3, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
   // The rebel base: a rebel unit that never moves and holds the rebels' coins (marked with a
   // RebelBase component). It defends and fences only its own hex (range 0). It is never bought.
   [T.REBEL_BASE]: { unitName: 'Rebel base', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 0, vision: 2, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: true, move: { terrains: [], amount: 0 }, rebelsAs: T.NONE, resistances: [] },
@@ -96,14 +96,14 @@ export const TIERS = {
   // Konkr's villager, pikeman, knight, hero, town, castle, camp and bandit are the rows above
   // (villager to hero, base, tower, rebel base, rebel).
   // Loyal: never rebels, so rebelsAs is NONE. Resists zombies.
-  [T.UNIQUE_HERO]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 2, defense: 3, defenseRange: 1, vision: 3, price: 0, upkeep: 54, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.NONE, resistances: ['zombie'] },
+  [T.UNIQUE_HERO]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 4, attackRange: 2, defense: 3, defenseRange: 1, vision: 3, price: 0, upkeep: 54, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: ['zombie'] },
   // Undead, heavy, resists zombies.
-  [T.DREAD_KNIGHT]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 2, defense: 3, defenseRange: 1, vision: 3, price: 0, upkeep: 18, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.REBEL, resistances: ['zombie'] },
+  [T.DREAD_KNIGHT]: { unitName: 'Unit', attackType: 'slash', defenseType: 'unarmored', attack: 3, attackRange: 2, defense: 3, defenseRange: 1, vision: 3, price: 0, upkeep: 18, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.REBEL, resistances: ['zombie'] },
   // A base taken by the zombies: it keeps the base's coins (marked with a HauntedBase component) for whoever takes
   // it, turns a hex beside it each round, and resists zombies. Guards only its own hex.
   [T.HAUNTED_BASE]: { unitName: 'Haunted base', attackType: 'siege', defenseType: 'fortified', attack: 0, attackRange: 0, defense: 1, defenseRange: 0, vision: 2, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: [], amount: 0 }, rebelsAs: T.NONE, resistances: ['zombie'] },
   // A pest that flees (elusive) and drops 10 coins of loot when caught.
-  [T.BUNNY]: { unitName: 'Bunny', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, vision: 2, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.NONE, resistances: [] },
+  [T.BUNNY]: { unitName: 'Bunny', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, vision: 2, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
   // Treasure: holds coins, draws bandits.
   [T.CHEST]: { unitName: 'Big mineral cluster', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, vision: 2, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: [], amount: 0 }, rebelsAs: T.NONE, resistances: [] },
   // Treasure a faction can buy (10) and give to a neighbour: 10 coins of loot, draws bandits.
@@ -111,11 +111,11 @@ export const TIERS = {
   // Undead, on the zombies' side: its tile earns nothing, and it acts each round (sim/zombies.js),
   // turning the units it reaches into zombies whatever their defence. Its attack is not used: a
   // zombie enters any hex but those of the units that resist zombies.
-  [T.ZOMBIE]: { unitName: 'Zombie', attackType: 'zombie', defenseType: 'unarmored', attack: 4, attackRange: 2, defense: 0, defenseRange: 1, vision: 3, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.NONE, resistances: [] },
+  [T.ZOMBIE]: { unitName: 'Zombie', attackType: 'zombie', defenseType: 'unarmored', attack: 4, attackRange: 2, defense: 0, defenseRange: 1, vision: 3, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
   // A zombie that climbs: it crosses one fence, then is a zombie again.
-  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', attackType: 'zombie', defenseType: 'unarmored', attack: 4, attackRange: 2, defense: 0, defenseRange: 1, vision: 3, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.NONE, resistances: [] },
+  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', attackType: 'zombie', defenseType: 'unarmored', attack: 4, attackRange: 2, defense: 0, defenseRange: 1, vision: 3, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
   // Pest: its tile earns nothing.
-  [T.GHOST]: { unitName: 'Ghost', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, vision: 2, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 1 }, rebelsAs: T.NONE, resistances: [] },
+  [T.GHOST]: { unitName: 'Ghost', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, vision: 2, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
   // Pest that stays put: its tile earns nothing, 5 coins of loot.
   [T.GRAVE]: { unitName: 'Grave', attackType: 'crush', defenseType: 'unarmored', attack: 0, attackRange: 0, defense: 0, defenseRange: 0, vision: 2, price: 0, upkeep: 0, mergeInto: T.NONE, fenced: false, move: { terrains: [], amount: 0 }, rebelsAs: T.NONE, resistances: [] },
   // Impenetrable (Konkr's might 99): no unit can take its hex, and its tile earns nothing. Spawns pests.

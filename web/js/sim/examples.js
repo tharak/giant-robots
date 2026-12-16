@@ -978,27 +978,29 @@ export const EXAMPLES = [
   {
     id: 'move-only-in-province',
     rule: 'Acting',
-    title: 'A unit moves only inside its own province',
-    expect: 'The 1/1 on (2,3) belongs to the province of base (1,3). The tile (4,3) belongs to the province of base (5,3), so the move is refused.',
+    title: 'A unit has 2 moves: a jump inside its province costs 1, each hex walked 1',
+    expect: 'The 1/1 on (2,3) can walk two hexes, to (4,3), but not three: (5,3) is refused as TooFar. Jumping in its province to (1,2) and walking one on reaches (1,1).',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
-      base(w, [5, 3], 0, 10);
-      own(w, [4, 3], 0);
+      own(w, [1, 2], 0);
       unit(w, 0, [2, 3], 'villager');
+      unit(w, 0, [1, 4], 'villager');
+      own(w, [1, 4], 0);
     },
     act(w) {
-      return [move(w, [2, 3], [4, 3])];
+      return [move(w, [2, 3], [5, 3]), move(w, [2, 3], [4, 3]), move(w, [1, 4], [1, 1])];
     },
     check(w) {
-      must(unitsAt(w, [2, 3])[0].side === 0 && unitsAt(w, [4, 3]).length === 0, 'the villager should not have moved');
+      must(unitsAt(w, [4, 3])[0]?.side === 0 && unitsAt(w, [5, 3]).length === 0, 'two hexes walked, not three');
+      must(unitsAt(w, [1, 1])[0]?.side === 0, 'a jump and one hex walked');
     },
   },
   {
     id: 'acts-once',
     rule: 'Acting',
-    title: 'A unit moves freely inside its province, and acts once per turn',
-    expect: 'The 1/1 moves from (2,3) to (3,3) and back: moves inside its province are free. It then takes the neutral (4,3), which spends its action, so a last move back to (3,3) is refused as Acted.',
+    title: 'A unit moves once a round',
+    expect: 'The 1/1 moves from (2,3) to (3,3). That was its move for the round: moving on to the neutral (4,3), or back to (2,3), is refused as Acted.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1006,16 +1008,11 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      return [
-        move(w, [2, 3], [3, 3]),
-        move(w, [3, 3], [2, 3]),
-        move(w, [2, 3], [4, 3]),
-        move(w, [4, 3], [3, 3]),
-      ];
+      return [move(w, [2, 3], [3, 3]), move(w, [3, 3], [4, 3]), move(w, [3, 3], [2, 3])];
     },
     check(w) {
-      must(unitsAt(w, [4, 3]).length === 1, 'the moves inside the province and the conquest should succeed');
-      must(unitsAt(w, [3, 3]).length === 0, 'the move after the conquest should be refused');
+      must(unitsAt(w, [3, 3]).length === 1, 'the first move should succeed');
+      must(unitsAt(w, [4, 3]).length === 0 && unitsAt(w, [2, 3]).length === 0, 'the moves after it should be refused');
     },
   },
 

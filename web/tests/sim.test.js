@@ -158,17 +158,15 @@ test('heroes do not merge', () => {
   assert.throws(() => applyCommand(world, { type: 'Move', unit: mover, to: next }), (e) => e.code === 'Blocked');
 });
 
-test('a unit moves freely inside its province: the moves spend no action', () => {
+test('a unit moves once a round, even inside its province', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   baseBeside(world, home, next, 0);
   owned(world, next, 0);
   const u = unit(world, 0, home, 'villager');
   applyCommand(world, { type: 'Move', unit: u, to: next });
-  applyCommand(world, { type: 'Move', unit: u, to: home });
-  applyCommand(world, { type: 'Move', unit: u, to: next });
-  assert.equal(world.get(u, 'Acted').acted, false);
-  assert.equal(world.get(u, 'Acted').moved, true);
+  assert.equal(world.get(u, 'Acted').acted, true);
+  assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: home }), (e) => e.code === 'Acted');
 });
 
 test('a conquest spends the action: no move after it', () => {
@@ -542,7 +540,7 @@ test('a refused command throws a CommandError with a code', () => {
   assert.throws(() => applyCommand(world, { type: 'Move', unit: 999999, to: { q: 0, r: 0 } }), (e) => e instanceof CommandError && e.code === 'NoSuchUnit');
 })
 
-test('the reach the player is shown is the province and one step beyond it', () => {
+test('the reach the player is shown is what 2 moves pay for: the province (a jump) and a hex beyond, or two hexes walked', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
@@ -551,7 +549,8 @@ test('the reach the player is shown is the province and one step beyond it', () 
   const reach = reachTargets(world, archer);
   const tiles = [home, next];
   assert.ok(reach.length > 0);
-  assert.ok(reach.every((h) => tiles.some((t) => distance(t, h) <= 1)), 'one step beyond the province at most');
+  assert.ok(reach.every((h) => tiles.some((t) => distance(t, h) <= 1) || distance(next, h) <= 2), 'a jump and a hex, or two hexes from where it stands');
+  assert.ok(reach.some((h) => distance(next, h) === 2 && tiles.every((t) => distance(t, h) > 1)), 'two hexes walked from where it stands');
   assert.ok(reach.some((h) => territory.ownerAt(world, h) === null), 'unowned land beside it is in reach');
   assert.ok(!reach.some((h) => sameHex(h, home)), 'nothing moves onto its own base');
 });

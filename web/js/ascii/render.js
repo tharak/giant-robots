@@ -194,7 +194,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   // The shield belts stand up from the board: the walls at the back of a belt go under the
   // pieces, those at the front over them, so a unit stands inside its belt.
   const belts = beltLayers(cells, geo);
-  inner.append(ground, neonLines(cells, geo), belts.floor, belts.back, beacon, pieces, belts.front, fog, marks);
+  inner.append(ground, neonLines(cells, geo), belts.floor, belts.back, beacon, pieces, belts.front, fog, pathLines(cells, map.paths ?? [], geo), marks);
   // The unit you hold floats under the pointer, over everything, with its shadow on the board.
   const floater = map.floating ? floaterElement(map.floating, W) : null;
   if (floater) inner.append(floater);
@@ -330,6 +330,58 @@ function lineColour(c) {
  * a little inside its hex, so where two regions meet both their lines show, side by side. A
  * selected hex gets a yellow ring inside its outline.
  */
+/**
+ * The planned paths (view.js `paths`): a line through the centres of the hexes each move enters,
+ * from where its unit stands, an arrow at its end. A jump inside the province is dashed (a
+ * hyperjump), a walk solid; a path that crosses an earlier one (its unit will be held back) is
+ * drawn as a warning, with a ⚠ at its end.
+ */
+function pathLines(cells, paths, { W, Ht, rowStep, top }) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'hexmap-paths');
+  const centre = new Map(cells.map((c) => [`${c.h.q},${c.h.r}`, { x: c.col * W + (c.odd ? W / 2 : 0) + W / 2, y: top + c.row * rowStep + Ht / 2 }]));
+  const width = Math.max(2, W * 0.05);
+  for (const p of paths) {
+    const pts = p.points.map((h) => centre.get(`${h.q},${h.r}`)).filter(Boolean);
+    if (pts.length < 2) continue;
+    const colour = p.warn ? '#ff9a3c' : css(FACTION_COLOURS[p.side] ?? FACTION_COLOURS[0]);
+    const line = (a, b, dashed) => {
+      const l = document.createElementNS(ns, 'line');
+      l.setAttribute('x1', a.x);
+      l.setAttribute('y1', a.y);
+      l.setAttribute('x2', b.x);
+      l.setAttribute('y2', b.y);
+      l.setAttribute('stroke', colour);
+      l.setAttribute('stroke-width', width);
+      l.setAttribute('stroke-linecap', 'round');
+      if (dashed) l.setAttribute('stroke-dasharray', `${width * 1.5} ${width * 2.5}`);
+      svg.append(l);
+    };
+    for (let i = 1; i < pts.length; i++) line(pts[i - 1], pts[i], p.jump && i === 1);
+    // An arrowhead at the end, pointing the way the path goes.
+    const [a, b] = [pts[pts.length - 2], pts[pts.length - 1]];
+    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    const size = W * 0.16;
+    const tip = { x: b.x - Math.cos(angle) * W * 0.12, y: b.y - Math.sin(angle) * W * 0.12 };
+    const head = document.createElementNS(ns, 'polygon');
+    const corner = (turn) => `${tip.x - Math.cos(angle + turn) * size},${tip.y - Math.sin(angle + turn) * size}`;
+    head.setAttribute('points', `${tip.x},${tip.y} ${corner(0.5)} ${corner(-0.5)}`);
+    head.setAttribute('fill', colour);
+    svg.append(head);
+    if (p.warn) {
+      const t = document.createElementNS(ns, 'text');
+      t.setAttribute('x', b.x);
+      t.setAttribute('y', b.y - W * 0.22);
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('font-size', W * 0.3);
+      t.textContent = '⚠';
+      svg.append(t);
+    }
+  }
+  return svg;
+}
+
 function neonLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');

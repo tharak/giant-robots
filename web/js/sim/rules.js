@@ -129,37 +129,59 @@ function ensureActive(world, unit) {
   return u;
 }
 
+/** The move a jump inside the province costs, wherever in it the unit jumps to (a hyperjump). */
+export const JUMP_COST = 1;
+
 /**
  * Where a unit with the stats of `u` (side, hex, tier, canMove, moveAmount) can go this round, as a
- * Map from hex key to { hex, path }. Inside its own province it jumps (a hyperjump: `path` is
- * empty); beyond it, it walks up to `moveAmount` hexes over terrains it can enter (a heavy unit never
- * into a nebula), starting from the province's edge: `path` is the province tile it leaves from and
- * every hex it walks through, the last the hex it goes to. Any hex can be entered, whoever stands on
- * it or holds it: a unit that runs into another stops there (walk). A unit standing outside its
- * province walks from its own hex.
+ * Map from hex key to { hex, path, jump, cost }. It has `moveAmount` moves: a jump to any hex of its
+ * own province (a hyperjump) costs JUMP_COST, and each hex walked from where it stands or lands
+ * costs 1, over terrains it can enter (a heavy unit never into a nebula). `path` is every hex it
+ * enters, in order, the last the hex it goes to; `jump` says its first hex is a jump, the rest
+ * walked. Walking is preferred to jumping at the same cost. Any hex can be entered, whoever stands
+ * on it or holds it: a unit that runs into another side's stops there (walk). A unit standing
+ * outside its province only walks.
  */
 export function moveReach(world, u) {
   const reach = new Map();
   if (!canMoveAtAll(u)) return reach;
+  return reachFrom(world, u, [{ hex: u.hex, path: [], jump: false, cost: 0 }], homeTiles(world, u));
+}
+
+/** The tiles `u` may jump to: its own live province's, when it stands in it. */
+function homeTiles(world, u) {
   const province = territory.provinceOf(world, u.hex);
-  const home = province && territory.ownerAt(world, u.hex) === u.side && treasury.isAlive(world, province) ? [...province.tiles].sort(compareHex) : [u.hex];
+  return province && territory.ownerAt(world, u.hex) === u.side && treasury.isAlive(world, province) ? [...province.tiles].sort(compareHex) : [];
+}
+
+/**
+ * The reach of `u` from the `starts` ({hex, path, jump, cost}), able to jump to `home` (the tiles
+ * of its province) for JUMP_COST, then walking: a search by cost, walking before jumping at a cost.
+ */
+function reachFrom(world, u, starts, home) {
   const enterable = (h) => territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
-  for (const t of home) if (enterable(t) || sameHex(t, u.hex)) reach.set(key(t), { hex: t, path: [] });
-  let frontier = home.map((t) => ({ hex: t, path: [t] }));
-  for (let step = 0; step < u.moveAmount; step++) {
+  const best = new Map(starts.map((st) => [key(st.hex), st]));
+  let level = starts;
+  for (let cost = Math.min(...starts.map((st) => st.cost)) + 1; cost <= u.moveAmount; cost++) {
     const next = [];
-    for (const { hex, path } of frontier) {
-      for (const n of neighbors(hex)) {
-        if (reach.has(key(n)) || !enterable(n)) continue;
-        const walked = { hex: n, path: [...path, n] };
-        reach.set(key(n), walked);
-        next.push(walked);
-      }
+    const reachAt = (entry) => {
+      if (best.has(key(entry.hex))) return;
+      best.set(key(entry.hex), entry);
+      next.push(entry);
+    };
+    for (const from of level) {
+      for (const n of neighbors(from.hex).sort(compareHex)) if (enterable(n)) reachAt({ hex: n, path: [...from.path, n], jump: from.jump, cost });
     }
-    frontier = next;
+    if (cost === JUMP_COST) for (const t of home) if (enterable(t)) reachAt({ hex: t, path: [t], jump: true, cost });
+    level = next;
   }
-  reach.delete(key(u.hex));
-  return reach;
+  for (const st of starts) best.delete(key(st.hex));
+  return best;
+}
+
+/** The units of other sides than `side` on `h` (nature too): what a unit walking in runs into. */
+function othersOn(world, h, side) {
+  return snapshot(world).filter((o) => sameHex(o.hex, h) && o.side !== side);
 }
 
 /**
@@ -170,18 +192,12 @@ export function canMoveAtAll(u) {
   return u.canMove.length > 0 && (u.moveAmount ?? 1) > 0;
 }
 
-/** The units of other sides than `side` on `h` (nature too): what a unit walking in runs into. */
-function othersOn(world, h, side) {
-  return snapshot(world).filter((o) => sameHex(o.hex, h) && o.side !== side);
-}
-
 /**
- * Throws unless `unit` may move onto `to` now, and changes nothing. Returns what the move would be,
- * with the unit `u`: `{kind: 'move'}` a jump to a free hex of its province (free: it may act again),
- * `{kind: 'merge', other, tier}` onto its own unit of the same tier, or `{kind: 'advance', path}`
- * anywhere else in its reach (moveReach), which spends its action. Nothing guards a hex: the
- * fighting is done in the attack phase (sim/combat.js).
- * `moveUnit` and the player's reach both ask this, so the rules live in one place.
+ * Throws unless `unit` may move onto `to` now, and changes nothing. A unit moves once a round, along
+ * a path in its reach (moveReach). Returns what the move would be, with the unit `u`: `{kind:
+ * 'merge', other, tier, path, jump}` onto its own unit of the same tier, or `{kind: 'advance', path,
+ * jump}` anywhere else. Nothing guards a hex: the fighting is done in the attack phase
+ * (sim/combat.js). `moveUnit` and the player's reach both ask this, so the rules live in one place.
  */
 export function checkMove(world, unit, to) {
   const u = ensureActive(world, unit);
@@ -199,52 +215,50 @@ export function checkMove(world, unit, to) {
     // Two of your units of the same tier merge into their mergeInto, unless it is NONE.
     if (own.tier === u.tier && u.mergeInto !== UnitType.NONE && own.mergeInto === u.mergeInto) {
       if (isHeavy(u.mergeInto) && nebula) throw new CommandError('Terrain');
-      return { u, kind: 'merge', other: own, tier: u.mergeInto };
+      return { u, kind: 'merge', other: own, tier: u.mergeInto, path: reach.path, jump: reach.jump };
     }
     throw new CommandError('Blocked');
   }
-  if (reach.path.length === 0 && there.length === 0) return { u, kind: 'move' };
-  return { u, kind: 'advance', path: reach.path.length ? reach.path : [u.hex, to] };
+  return { u, kind: 'advance', path: reach.path, jump: reach.jump };
 }
 
 /**
- * Walks `unit` along `path` (moveReach): it jumps to the path's first hex, the edge of its province,
- * and steps on, stopping on the first hex where another side's unit stands. It has acted. Returns the
- * hex it stopped on.
+ * Moves `unit` along `path` (moveReach: the hexes it enters; with `jump`, the first is a jump inside
+ * its province): it stops on the first hex where another side's unit stands, or, with `own` false,
+ * before a hex where one of its own stands. It has acted. Returns the hex it stopped on.
  */
-export function walk(world, unit, path) {
+export function walk(world, unit, path, jump = false) {
   const side = world.get(unit, 'Side').side;
-  let at = path[path.length - 1];
-  for (let i = 1; i < path.length; i++) {
-    if (othersOn(world, path[i], side).length > 0) {
-      at = path[i];
-      break;
-    }
+  const from = world.get(unit, 'HexPos').hex;
+  let at = from;
+  for (const h of path) {
+    if (snapshot(world).some((o) => sameHex(o.hex, h) && o.side === side && o.entity !== unit) && !sameHex(h, path[path.length - 1])) break;
+    at = h;
+    if (othersOn(world, h, side).length > 0) break;
   }
   setPosition(world, unit, at);
   return at;
 }
 
 /**
- * A walk the rules now refuse, made as far as it goes: `unit` follows `path` (the walk it was
- * ordered on, as moveReach gave it then) from its first hex, and stops on the first hex where
- * another side's unit stands, or before the first it can no longer enter. Only a unit of `side`
- * that has not acted, and that can still reach the path's first hex, sets out. Returns the hex it
- * stopped on, or null when it could not set out or got nowhere; it has acted if it moved.
+ * A move the rules now refuse, made as far as it goes: `unit` follows `path` (as it was ordered,
+ * `jump` saying its first hex is a jump), and stops on the first hex where another side's unit
+ * stands, or before the first it can no longer enter or one of its own stands on. A jump needs the
+ * hex still in its province. Only a unit of `side` that has not acted sets out. Returns the hex it
+ * stopped on, or null when it got nowhere; it has acted if it moved.
  */
-export function walkAsFar(world, unit, side, path) {
+export function walkAsFar(world, unit, side, path, jump = false) {
   const u = unitSnapshot(world, unit);
   if (!u || u.side !== side || u.acted || !canMoveAtAll(u) || !path?.length) return null;
-  const start = path[0];
-  if (!sameHex(start, u.hex) && moveReach(world, u).get(key(start))?.path.length !== 0) return null;
   const enterable = (h) => territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
-  let at = start;
-  if (othersOn(world, start, side).length === 0) {
-    for (const h of path.slice(1)) {
-      if (!enterable(h) || snapshot(world).some((o) => sameHex(o.hex, h) && o.side === side && o.entity !== unit)) break;
-      at = h;
-      if (othersOn(world, h, side).length > 0) break;
-    }
+  const ownOn = (h) => snapshot(world).some((o) => sameHex(o.hex, h) && o.side === side && o.entity !== unit);
+  let at = u.hex;
+  for (let i = 0; i < path.length; i++) {
+    const h = path[i];
+    if (i === 0 && jump && !homeTiles(world, u).some((t) => sameHex(t, h))) break;
+    if (!enterable(h) || ownOn(h)) break;
+    at = h;
+    if (othersOn(world, h, side).length > 0) break;
   }
   if (sameHex(at, u.hex)) return null;
   setPosition(world, unit, at);
@@ -252,34 +266,30 @@ export function walkAsFar(world, unit, side, path) {
 }
 
 /**
- * Moves `unit` to `to`: a jump inside its province (free, marked `moved`), a merge, or a walk
- * beyond it, which spends its action. Returns the events.
+ * Moves `unit` to `to` along its path (a jump inside its province, then a walk, or only one of the
+ * two), or merges it into its own unit there; either way it has acted for the round. Returns the
+ * events: `Jumped` for the hyperjump, `Moved` for the whole move.
  */
 export function moveUnit(world, unit, to) {
   const plan = checkMove(world, unit, to);
   const u = plan.u;
-  if (plan.kind === 'move') {
-    // A jump inside the unit's own province is free: the unit can still act after it.
-    placeUnit(world, unit, to);
-    world.get(unit, 'Acted').moved = true;
-    return [{ type: 'Jumped', unit, from: u.hex, to }];
-  }
+  const jumped = plan.jump ? [{ type: 'Jumped', unit, from: u.hex, to: plan.path[0] }] : [];
   if (plan.kind === 'merge') {
     // The merged unit keeps the coins of both, and the stats either of them bought.
     world.get(plan.other.entity, 'Coins').coins += treasury.coinsOf(world, unit);
     // The merged unit faces the way the moving one came.
-    faceAlong(world, plan.other.entity, u.hex, to);
+    faceAlong(world, plan.other.entity, plan.path.length > 1 ? plan.path[plan.path.length - 2] : u.hex, to);
     const bought = [statsOf(world, unit), statsOf(world, plan.other.entity)];
     removeUnit(world, unit);
     setTier(world, plan.other.entity, plan.tier);
     keepUpgrades(world, plan.other.entity, bought);
-    return [{ type: 'Merged', hex: to, tier: plan.tier }];
+    return [...jumped, { type: 'Merged', hex: to, tier: plan.tier }];
   }
-  // Out of the province, or onto another side's unit: it walks, and stops on the first unit it
-  // meets. Played on its own (a plan, a rule example), a hex it ends on alone is taken at once;
-  // in a round, hexes are settled after the attack phase (sim/combat.js).
-  const at = walk(world, unit, plan.path);
-  const events = [{ type: 'Moved', unit, from: u.hex, to: at, path: plan.path }];
+  // It goes along its path, and stops on the first unit of another side it meets. Played on its
+  // own (a rule example), a hex it ends on alone is taken at once; in a round, after the step
+  // (sim/orders.js takeArrivals).
+  const at = walk(world, unit, plan.path, plan.jump);
+  const events = [...jumped, { type: 'Moved', unit, from: u.hex, to: at, path: plan.path, jump: plan.jump }];
   if (othersOn(world, at, u.side).every((o) => o.side === NATURE)) events.push(...settle(world, at));
   return events;
 }
@@ -588,7 +598,10 @@ export function checkBuy(world, side, from, tier, at) {
     // whoever holds it or stands on it: it arrives there as a walking unit would, having acted.
     const stats = TIERS[tier];
     if (stats.move.terrains.length === 0 || stats.attack === 0) throw new CommandError('Occupied');
-    const reach = moveReach(world, { side, tier, hex: province.tiles[0], canMove: stats.move.terrains, moveAmount: stats.move.amount });
+    // It arrives as if it had jumped into the province, walking the rest of its moves from there.
+    const u = { side, tier, canMove: stats.move.terrains, moveAmount: stats.move.amount };
+    const starts = province.tiles.map((t) => ({ hex: t, path: [t], jump: true, cost: JUMP_COST }));
+    const reach = u.moveAmount < JUMP_COST ? new Map() : reachFrom(world, u, starts, []);
     if (!reach.has(key(at))) throw new CommandError('TooFar');
     if (snapshot(world).some((u) => sameHex(u.hex, at) && u.side === side)) throw new CommandError('Occupied');
     return { province, mergeInto: null, conquer: true };

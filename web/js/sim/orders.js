@@ -97,7 +97,9 @@ function planOrder(view, order) {
   // the unit goes along it as far as it can and stops (walkAsFar).
   if (order.type === 'Move') {
     const plan = checkMove(view, unitFor(view, order), order.to);
-    if (plan.kind === 'advance') order = { ...order, path: plan.path };
+    order = { ...order, from: plan.u.hex, path: plan.path, jump: plan.jump };
+    // Its path crosses one its faction's units take before it this round: it will be held back.
+    if (crosses(view, order)) order = { ...order, crosses: true };
   }
   carryOut(view, order);
   if (order.type !== 'Buy') return order;
@@ -127,10 +129,52 @@ function unitFor(world, order) {
 /** Checks `order` against `world` as it stands and carries it out (perform). Throws a CommandError when refused. */
 function carryOut(world, order) {
   const resolved = order.unit === undefined ? order : { ...order, unit: unitFor(world, order) };
+  const held = holdBack(world, resolved);
+  if (held) return held;
   if (!allowed(world, resolved, true)) throw new CommandError('OrderSkipped');
   const plan = resolved.type === 'Move' ? checkMove(world, resolved.unit, resolved.to) : null;
   const events = perform(world, resolved, plan);
   return [...events, ...takeArrivals(world, events)];
+}
+
+/**
+ * The paths the faction `order.side`'s units took this round (the Paths resource: side -> list of
+ * { start, entered }), as their moves were carried out.
+ */
+function pathsOf(world, side) {
+  if (!world.resource('Paths')) world.setResource('Paths', {});
+  const paths = world.resource('Paths');
+  paths[side] ??= [];
+  return paths[side];
+}
+
+const sameKey = (a, b) => a.q === b.q && a.r === b.r;
+
+/**
+ * Whether the move `order` (with its planned `path`) crosses the path of a unit of its faction that
+ * moved before it this round: it would enter a hex that unit entered, or that unit went through
+ * the hex where it stands. Moving into a hex an ally has left is no crossing.
+ */
+export function crosses(world, order) {
+  if (order.type !== 'Move' || !order.path || !world.has(order.unit, 'HexPos')) return false;
+  const start = world.get(order.unit, 'HexPos').hex;
+  return pathsOf(world, order.side).some((p) => p.unit !== order.unit && p.entered.some((h) => sameKey(h, start) || order.path.some((e) => sameKey(e, h))));
+}
+
+/**
+ * When the move `order` crosses an earlier one of its faction (crosses), its unit is held back: it
+ * does not move this round, so it never collides with its ally. Returns the events, or null when
+ * it is not held back.
+ */
+function holdBack(world, order) {
+  if (!crosses(world, order) || !world.has(order.unit, 'Acted')) return null;
+  world.get(order.unit, 'Acted').acted = true;
+  return [{ type: 'HeldBack', unit: order.unit, side: order.side, hex: world.get(order.unit, 'HexPos').hex }];
+}
+
+/** Notes the path the move `order` took, for the moves after it this round (crosses). */
+function notePath(world, order, start) {
+  if (order.type === 'Move' && order.path) pathsOf(world, order.side).push({ unit: order.unit, start, entered: order.path });
 }
 
 /**
@@ -207,6 +251,7 @@ export function step(world) {
       world.setResource('Orders', noOrders());
       world.setResource('Bought', {});
       world.setResource('Initiative', []);
+      world.setResource('Paths', {});
       return events;
     }
     default:
@@ -227,14 +272,20 @@ function moveStep(world) {
   turn.step += 1;
   const events = [{ type: 'Step', step: k }];
   // Every order is checked against the map as the step begins, then they all happen.
-  // A walk the rules now refuse goes as far as it can along its path and stops; any other refused
-  // order is skipped.
+  // A move that crosses an earlier one of its faction is held back. A move the rules now refuse
+  // goes as far as it can along its path and stops; any other refused order is skipped.
   const valid = orders.filter((order) => {
+    const held = holdBack(world, order);
+    if (held) {
+      events.push(...held);
+      return false;
+    }
     if (allowed(world, order)) return true;
     const from = order.type === 'Move' && world.has(order.unit, 'HexPos') ? world.get(order.unit, 'HexPos').hex : null;
-    const at = order.type === 'Move' ? walkAsFar(world, order.unit, order.side, order.path) : null;
+    const at = order.type === 'Move' ? walkAsFar(world, order.unit, order.side, order.path, order.jump) : null;
     if (at) {
       world.resource('Initiative')?.push(order.unit);
+      notePath(world, order, from);
       events.push({ type: 'Stopped', unit: order.unit, from, to: at, side: order.side });
     } else events.push({ type: 'OrderSkipped', side: order.side, order });
     return false;
@@ -292,10 +343,12 @@ function perform(world, order, plan) {
     return events;
   }
   initiative.push(order.unit);
-  if (plan.kind !== 'advance') return moveUnit(world, order.unit, order.to);
   const from = world.get(order.unit, 'HexPos').hex;
-  const at = walk(world, order.unit, plan.path);
-  return [{ type: 'Moved', unit: order.unit, from, to: at, path: plan.path }];
+  notePath(world, order, from);
+  if (plan.kind !== 'advance') return moveUnit(world, order.unit, order.to);
+  const at = walk(world, order.unit, plan.path, plan.jump);
+  const jumped = plan.jump ? [{ type: 'Jumped', unit: order.unit, from, to: plan.path[0] }] : [];
+  return [...jumped, { type: 'Moved', unit: order.unit, from, to: at, path: plan.path, jump: plan.jump }];
 }
 
 /**
@@ -309,7 +362,10 @@ export function aiOrders(world, side) {
     const cmd = nextCommand(view, side);
     if (!cmd || !ORDER_TYPES.includes(cmd.type)) break;
     try {
-      orders.push(planOrder(view, { ...cmd, side }));
+      // An order that would be held back (its path crosses an earlier one) is not given: its unit
+      // stays where it is, and is done for the round in the plan.
+      const order = planOrder(view, { ...cmd, side });
+      if (!order.crosses) orders.push(order);
     } catch (e) {
       if (!(e instanceof CommandError)) throw e;
       break;

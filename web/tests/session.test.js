@@ -232,8 +232,8 @@ test('hovering a rival hex selects your weakest unit that can go there', async (
     .query('HexPos', 'Owner')
     .filter((id) => s.world.get(id, 'Owner').owner === 1)
     .map((id) => s.world.get(id, 'HexPos').hex)
-    .find((h) => snapshot(s.world).some((u) => u.side === 0 && reachTargets(s.world, u.entity).some((t) => t.q === h.q && t.r === h.r)));
-  assert.ok(red, 'a red hex in reach');
+    .find((h) => snapshot(s.world).filter((u) => u.side === 0 && u.attack > 0).every((u) => reachTargets(s.world, u.entity).some((t) => t.q === h.q && t.r === h.r)));
+  assert.ok(red, 'a red hex both units reach');
   hoverAt(s, red);
   const picked = snapshot(s.world).find((u) => u.entity === s.selected);
   assert.equal(picked.tier, 'villager', 'any unit may enter any hex: the weakest goes');

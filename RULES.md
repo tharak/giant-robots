@@ -224,7 +224,8 @@ but they are never bought.
   Towers, bases and rebel bases do; the other units and rebels don't.
 - **vision:** how far a unit sees (see Fog of war), a stat of its own, not bought yet.
 - **move:** every unit has a `Move` with the terrains it can move onto and an **amount**,
-  how many hexes it can walk beyond its province. The default is land and 1; towers, bases
+  its moves a round: 2 for every unit that moves (a jump in its province costs 1, each hex
+  walked 1). The default is land and 2; towers, bases
   and rebel bases have no terrains and 0, so they never move, and a move with one is refused
   as CantMove. A move onto a terrain not in the list is refused as Terrain.
 - **rebelsAs:** the UnitType a unit becomes when it rebels: a rebel, a rebel base
@@ -301,24 +302,31 @@ kept stats add. Killing a unit costs regard by its worth from its stats.
 
 ## Acting
 
-Each unit acts once per round. Click a unit, then a lit hex, or drag the unit onto the
-hex: a drag does exactly what the two clicks do. The lit hexes are its **reach**: every
-hex of its province, and the hexes it can walk to beyond it, up to its move amount. The
-unit can:
+Each unit moves once per round. Click a unit, then a lit hex, or drag the unit onto the
+hex: a drag does exactly what the two clicks do. The lit hexes are its **reach**: what its
+**moves** (2 for every unit that moves) can pay for. Its planned path is drawn on the map,
+dashed where it jumps, solid where it walks, with an arrow at its end. The unit can:
 
-- **Jump** to any empty hex of its own province: inside the province a unit moves
-  instantly, a hyperjump (a streak of light), whatever lies between. This spends no
-  action: it can jump again and still walk out afterwards. The mothership holds its own
-  hex, so no unit can stand on it. Towers and motherships can't move.
-- **Walk** beyond the province, from any of its hexes, up to its move amount (1 for now),
-  onto any hex of a terrain it can move on: neutral, a rival's, guarded or not. There is no
-  protection: any hex can be entered. A unit that meets another side's unit on its way
-  stops there. Walking out spends its action. Alone on a hex nobody else stands on, it takes
-  it; sharing one with another side, the fight decides (see Turns and rounds).
+- **Jump** to any hex of its own province, for 1 move: inside the province a unit moves
+  instantly, a hyperjump (a streak of light), whatever lies between. The mothership holds
+  its own hex, so no unit can stand on it. Towers and motherships can't move.
+- **Walk**, for 1 move a hex, from where it stands or where it jumped to, onto any hex of
+  a terrain it can move on: neutral, a rival's, guarded or not. There is no protection:
+  any hex can be entered. A unit that meets another side's unit on its way stops there,
+  and it stops before a hex where one of its own stands. Alone on a hex nobody else stands
+  on, it takes it; sharing one with another side, the fight decides (see Turns and rounds).
+  So a unit can jump to the edge of its province and walk one hex out, or walk two hexes
+  from where it stands.
 - **Merge** into one of your own units of the same tier by moving onto it. The
   moving unit is removed, and the unit it landed on becomes the next tier.
   Heroes, towers and bases can't merge. The unit that stays keeps its acted status,
   and the minerals of both.
+
+**Crossing paths.** Two of your moves cross when the later one enters a hex the earlier one
+entered, or the earlier one went through the hex where the later unit stands. Moving into a
+hex an ally has just left is no crossing. A crossing path is drawn as a warning (orange,
+with a ⚠) and the panel warns you when you give it: its unit is **held back**, it does not
+move that round, so your ships never collide. The AI never gives a crossing order.
 
 Moving onto your own unit that isn't a valid merge is refused.
 

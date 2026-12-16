@@ -230,6 +230,17 @@ export function emojiHexes(s, faction = null) {
     if (first?.side !== undefined && first.side < FACTIONS && u.side < FACTIONS && first.side !== u.side) put(u.hex, { also: fields, contested: [first.side, u.side] });
     else put(u.hex, fields);
   }
+  // The path of each move planned this round: where it jumps, where it walks, and whether it
+  // crosses an earlier one of its faction (so its unit will be held back).
+  const paths = [];
+  if (s.game && planning(s.game) && seen !== null) {
+    for (const side of ours) {
+      for (const o of s.game.resource('Orders')?.[side] ?? []) {
+        if (o.type !== 'Move' || !o.path?.length || !o.from) continue;
+        paths.push({ points: [o.from, ...o.path], jump: Boolean(o.jump), warn: Boolean(o.crosses), side });
+      }
+    }
+  }
   if (planView) {
     const real = new Map(snapshot(s.game).map((u) => [u.entity, u]));
     for (const u of snapshot(world)) {
@@ -288,7 +299,7 @@ export function emojiHexes(s, faction = null) {
     if (cell) cell.defense = count;
   }
   // `viewer`: the side the screen is shown for (session.js `me`), whose colour the beacon takes.
-  return { ...layout([...cells.values()]), floating: floater, viewer: s.me ?? 0 };
+  return { ...layout([...cells.values()]), floating: floater, viewer: s.me ?? 0, paths };
 }
 
 /** The side of the unit held (`hold`): its own, or, for one being bought, the side playing. */
