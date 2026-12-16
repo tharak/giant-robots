@@ -77,7 +77,8 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
 - **Winning:** no rival has a unit left. You lose when you have none. Past 40
   rounds it is a draw. A unit that destroys another takes its minerals.
 - **Undo and replay:** every command by every faction is recorded. Right click takes
-  back your last action, ending a turn included, rebuilding the game from the
+  back the planned order on the hex (and the later ones it makes impossible), or your
+  last action, ending a turn included, rebuilding the game from the
   seed. Replay plays back the rivals' last turn from the state where you ended
   yours.
 - **Regard:** each faction starts at 100 for every other. When one faction

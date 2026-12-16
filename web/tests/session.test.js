@@ -376,3 +376,55 @@ test('while planning, a unit is drawn where it is, and a placeholder where its o
   assert.equal(cellAt(to).lifted, true, 'a placeholder where it will go');
   assert.equal(cellAt(to).planned, true);
 });
+
+test('right-clicking a planned move takes that order back, not the last one', async () => {
+  const { undoAt } = await import('../js/game/session.js');
+  const s = newSession(1);
+  const [a, b] = snapshot(s.world).filter((u) => u.side === s.me && u.canMove.length > 0 && !s.world.has(u.entity, 'Base'));
+  const free = (h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);
+  const toA = reachTargets(s.world, a.entity).find(free);
+  assert.ok(act(s, { type: 'Move', unit: a.entity, to: toA }));
+  const toB = reachTargets(s.world, b.entity).find((h) => free(h) && !(h.q === a.hex.q && h.r === a.hex.r));
+  assert.ok(act(s, { type: 'Move', unit: b.entity, to: toB }));
+  undoAt(s, toA);
+  const orders = s.game.resource('Orders')[s.me];
+  assert.deepEqual(orders.map((o) => o.unit), [b.entity], "a's move is gone, b's kept");
+  assert.match(s.message, /^Undone/);
+});
+
+test('taking back a buy takes back the orders for the unit it bought, and a later buy keeps its orders', async () => {
+  const { undoAt } = await import('../js/game/session.js');
+  const s = newSession(1);
+  const spots = placementSpots(s.world, 'villager').filter((h) => territory.ownerAt(s.world, h) === s.me && !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
+  assert.ok(spots.length >= 2);
+  const [one, two] = spots;
+  buyTier(s, 'villager');
+  placeAt(s, one);
+  const first = snapshot(s.world).find((u) => u.hex.q === one.q && u.hex.r === one.r).entity;
+  const away = reachTargets(s.world, first).find((h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r) && !(h.q === two.q && h.r === two.r));
+  assert.ok(act(s, { type: 'Move', unit: first, to: away }));
+  assert.equal(s.game.resource('Orders')[s.me].length, 2);
+  undoAt(s, one);
+  assert.equal(s.game.resource('Orders')[s.me].length, 0, 'the buy and the move of the unit it bought are gone');
+  assert.match(s.message, /1 later order no longer possible/);
+});
+
+test('taking back an earlier buy keeps a later buy, and the orders for the unit it bought follow it', async () => {
+  const { undoAt } = await import('../js/game/session.js');
+  const s = newSession(1);
+  const free = (h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);
+  const spots = placementSpots(s.world, 'villager').filter((h) => territory.ownerAt(s.world, h) === s.me && free(h));
+  const [one, two] = spots;
+  buyTier(s, 'villager');
+  placeAt(s, one);
+  buyTier(s, 'villager');
+  placeAt(s, two);
+  if (s.game.resource('Orders')[s.me].length < 2) return; // not enough minerals on this map for two
+  const second = snapshot(s.world).find((u) => u.hex.q === two.q && u.hex.r === two.r).entity;
+  const away = reachTargets(s.world, second).find((h) => free(h));
+  assert.ok(act(s, { type: 'Move', unit: second, to: away }));
+  undoAt(s, one);
+  const orders = s.game.resource('Orders')[s.me];
+  assert.deepEqual(orders.map((o) => o.type), ['Buy', 'Move'], 'the later buy and its move are kept');
+  assert.ok(snapshot(s.world).some((u) => u.side === s.me && u.hex.q === away.q && u.hex.r === away.r), 'its unit still goes where it was sent');
+});

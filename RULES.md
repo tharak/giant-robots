@@ -443,6 +443,10 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 
 - **Right click** undoes your last action. This includes ending your turn, and
   every rival action after it. The game is rebuilt from the seed.
+- **Right click on a hex with one of your planned orders** takes back that order instead:
+  a move that ends there (or starts there), a buy placed there, an upgrade of the unit
+  there. Every order you gave after it is checked again, and one that is no longer
+  possible (it moved the unit you bought, say, or needs the minerals) is taken back too.
 - **Replay** plays back the rivals' last turn from the state where you ended
   yours.
 - **Restart** starts the same map again from its seed.
@@ -457,7 +461,8 @@ Everything can be done with the mouse alone; the keys are shortcuts.
   a ringed tile to place it.
 - Click one of your units, then a button in the side panel, to buy it a stat.
 - The action bar above the minerals: End turn (E), Let go (Esc), Undo, and zoom − and +.
-- Right click lets go of the unit you hold, or undoes your last action.
+- Right click lets go of the unit you hold, or undoes your planned order on that hex, or
+  your last action.
 - Scroll the wheel, or press + or -, to zoom.
 - Sample map (V) shows every kind of hex and unit; Back to the battle returns.
 - When the game is over: Play again, or Islands.

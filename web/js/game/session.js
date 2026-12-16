@@ -363,12 +363,102 @@ export function undoLast(s) {
     s.dirty = true;
     return;
   }
+  if (kind === 'Order') return withdraw(s, idx);
   const undone = s.history[idx].text;
   s.history.splice(idx, 1);
   s.game = rebuild(s, s.history);
   s.selected = null;
   s.placing = null;
   s.message = `Undone: ${undone}`;
+  refreshView(s);
+}
+
+/**
+ * Takes back the player's order this round for the hex `h`: the latest whose move ends there or
+ * starts there (from where its unit really stands), whose buy is placed there, or whose upgrade is
+ * for the unit planned there. With none,
+ * their last order (undoLast). The orders given after it are checked again (withdraw).
+ */
+export function undoAt(s, h) {
+  if (!h || !planning(s.game) || isReady(s.game, s.me)) return undoLast(s);
+  const orders = s.game.resource('Orders')[s.me] ?? [];
+  const at = (x) => x && x.q === h.q && x.r === h.r;
+  const unitHex = (o) => (s.world.has(o.unit, 'HexPos') ? s.world.get(o.unit, 'HexPos').hex : null);
+  let k = -1;
+  for (let i = orders.length - 1; i >= 0 && k < 0; i--) {
+    const o = orders[i];
+    // A move matches where it ends, and where it starts when its unit really stands there (a unit
+    // bought in the plan stands nowhere yet: its buy matches that hex).
+    const startsHere = o.type === 'Move' && at(o.from) && s.game.has(o.unit, 'Unit');
+    if ((o.type === 'Move' && (at(o.to) || startsHere)) || (o.type === 'Buy' && at(o.at)) || (o.type === 'Upgrade' && at(unitHex(o)))) k = i;
+  }
+  if (k < 0) return undoLast(s);
+  const mine = myOrderEntries(s);
+  return withdraw(s, mine[k]);
+}
+
+/** The places in the record of the player's orders this round, in the order they were given. */
+function myOrderEntries(s) {
+  const lastStep = lastIndex(s.history, (r) => r.cmd.type === 'Step');
+  const out = [];
+  s.history.forEach((r, i) => {
+    if (i > lastStep && r.side === s.me && r.cmd.type === 'Order') out.push(i);
+  });
+  return out;
+}
+
+/**
+ * Takes back the order recorded at `idx` in the record, and checks again every order of the
+ * player's given after it: the game is rebuilt without it, and each later order is given again;
+ * one the rules now refuse is taken back too. A unit bought in the plan is known by the entity it
+ * has there, which changes when an earlier buy is taken back: its orders follow it to its new one,
+ * and are taken back with it when it is no longer bought.
+ */
+function withdraw(s, idx) {
+  const mine = myOrderEntries(s);
+  const before = s.game.resource('Orders')[s.me] ?? [];
+  const planOf = new Map(mine.map((i, k) => [i, before[k]]));
+  const world = startGame(s.seed, s.island, humans(s.game));
+  const remap = new Map(); // a bought unit's entity in the old plan -> its entity now, or null
+  const kept = [];
+  const dropped = [];
+  const lose = (r, old) => {
+    dropped.push(r);
+    if (old?.type === 'Buy' && old.makes !== undefined) remap.set(old.makes, null);
+  };
+  s.history.forEach((r, i) => {
+    if (!planOf.has(i)) {
+      try {
+        applyCommand(world, r.cmd);
+      } catch (e) {
+        if (!(e instanceof CommandError)) throw e;
+      }
+      kept.push(r);
+      return;
+    }
+    const old = planOf.get(i);
+    if (i === idx) return lose(r, old);
+    let cmd = r.cmd;
+    const unit = cmd.order.unit;
+    if (unit !== undefined && remap.has(unit)) {
+      if (remap.get(unit) === null) return lose(r, old);
+      cmd = { ...cmd, order: { ...cmd.order, unit: remap.get(unit) } };
+    }
+    try {
+      applyCommand(world, cmd);
+    } catch (e) {
+      if (!(e instanceof CommandError)) throw e;
+      return lose(r, old);
+    }
+    if (old?.type === 'Buy' && old.makes !== undefined) remap.set(old.makes, world.resource('Orders')[s.me].at(-1).makes ?? null);
+    kept.push({ ...r, cmd });
+  });
+  s.history = kept;
+  s.game = world;
+  s.selected = null;
+  s.placing = null;
+  const [first, ...rest] = dropped;
+  s.message = `Undone: ${first.text}${rest.length ? `, and ${rest.length} later order${rest.length > 1 ? 's' : ''} no longer possible` : ''}`;
   refreshView(s);
 }
 

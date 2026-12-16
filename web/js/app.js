@@ -38,6 +38,7 @@ import {
   hoverAt,
   clearSelection,
   undoLast,
+  undoAt,
   startReplay,
   restart,
   endTurn,
@@ -475,7 +476,8 @@ function pressHex(h, button) {
       clearSelection(s);
       s.message = '';
     } else {
-      undoLast(s);
+      // On a hex with one of your planned orders, that order is taken back; elsewhere the last.
+      undoAt(s, h);
     }
     return;
   }
