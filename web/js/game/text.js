@@ -71,6 +71,12 @@ export function explain(e) {
       return "that unit can't move";
     case 'NotUpgradable':
       return "that unit can't buy that";
+    case 'NoFreePoint':
+      return 'that unit has no free point to place: buy one, or take one off another stat';
+    case 'NoMoveLeft':
+      return 'changing a stat takes a move: that unit has moved, or has no move left this round';
+    case 'Least':
+      return 'that stat is already at its least';
     case 'Maxed':
       return 'that stat is already at its most';
     case 'Stranded':
@@ -263,7 +269,7 @@ export function panel(s, seen = null) {
     if (u) {
       lines.push(`${u.name ? `${u.name}, ` : ''}${unitText(u.tier)} (yours)${u.rank ? `, ${RANKS[u.rank].name}` : ''}`);
       if (u.perks.length) lines.push(`Perks: ${u.perks.map(perkName).join(', ')}`);
-      lines.push(`Attack ${u.attack}  Defense ${u.defense}  Upkeep ${u.upkeep}/turn`);
+      lines.push(`HP ${u.hp}/${u.maxHp}  Melee ${u.melee}  Ranged ${u.attack} (range ${u.attackRange})  Armor ${u.defense}  Upkeep ${u.upkeep}/turn`);
       lines.push(`Holds ${u.coins} minerals`);
       if (u.canMove.length === 0) lines.push("It can't move: it defends the tiles in its defence range");
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
@@ -312,7 +318,6 @@ function provinceLines(world, p, lines) {
 }
 
 /** How an Upgraded event names each stat. */
-const STAT_WORDS = { attack: 'attack', defense: 'defence', attackRange: 'attack range', defenseRange: 'defence range' };
 
 /** The events of one command, as one line for the record. `name` says what a faction is called. */
 export function describe(events, name = defaultName) {
@@ -379,7 +384,7 @@ function eventLine(e, name = defaultName) {
     case 'Swapped':
       return `A guard trades places with the unit at ${e.from.q},${e.from.r}`;
     case 'Upgraded': {
-      const what = e.stat === 'resist' ? `immunity to ${e.resist}` : `+1 ${STAT_WORDS[e.stat]}`;
+      const what = e.stat === 'resist' ? `immunity to ${e.resist}` : 'a free point';
       return `The unit at ${e.hex.q},${e.hex.r} buys ${what} for ${e.price} minerals`;
     }
     case 'Stole':
@@ -413,9 +418,11 @@ function eventLine(e, name = defaultName) {
     case 'Jumped':
       return `A unit jumps to ${e.to.q},${e.to.r}`;
     case 'Attacked':
-      return `A unit shoots at ${e.hex.q},${e.hex.r}`;
+      return e.melee ? `A unit fights in melee at ${e.hex.q},${e.hex.r}` : `A unit shoots at ${e.hex.q},${e.hex.r}`;
     case 'Damaged':
-      return `${e.hex.q},${e.hex.r} takes ${e.damage} against defence ${e.defence}${e.damage > e.defence ? ': destroyed' : ''}`;
+      return `${e.hex.q},${e.hex.r} takes ${e.damage} damage through armor ${e.defence}: ${e.hp > 0 ? `${e.hp} HP left` : 'destroyed'}`;
+    case 'Retuned':
+      return `The unit at ${e.hex.q},${e.hex.r} ${e.by > 0 ? 'places a point on' : 'takes a point off'} ${e.stat}`;
     case 'OrderSkipped':
       return `${name(e.side)}: an order can no longer be carried out`;
     case 'Contested':

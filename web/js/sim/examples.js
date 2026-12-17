@@ -89,7 +89,7 @@ const rebelBaseAt = (w, p) => {
 // The rebels that move: the rebel base is a rebel unit too, but it never moves.
 const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && u.canMove.length > 0).length;
 
-// Units are named by their numbers, attack/defence: a 1/1, a 0/2. The page names no unit kind.
+// Units are named by their numbers, ranged attack/armor: a 2/2, a 0/2. The page names no unit kind.
 const statsOf = (u) => `${u.attack}/${u.defense}`;
 const at = ([c, r]) => `(${c},${r})`;
 /** Moves the unit on `from` to `to`, logged by the numbers of the units on both. */
@@ -104,8 +104,8 @@ function buy(w, basePos, tier, to) {
 
 /** Buys one point of `stat` (or the immunity `resist`) for the unit on `p`. */
 function upgrade(w, p, stat, resist = null) {
-  const name = stat === 'resist' ? `immunity to ${resist}` : `+1 ${stat}`;
-  return attempt(w, `${statsOf(unitsAt(w, p)[0])} ${at(p)} buys ${name}`, { type: 'Upgrade', unit: unitIdAt(w, p), stat, resist });
+  const name = stat === 'resist' ? `buys immunity to ${resist}` : stat === 'point' ? 'buys a free point' : stat === 'raise' ? `places a point on ${resist}` : stat === 'lower' ? `takes a point off ${resist}` : `buys +1 ${stat}`;
+  return attempt(w, `${statsOf(unitsAt(w, p)[0])} ${at(p)} ${name}`, { type: 'Upgrade', unit: unitIdAt(w, p), stat, resist });
 }
 
 function must(ok, message) {
@@ -166,7 +166,7 @@ export const EXAMPLES = [
     rule: 'Provinces',
     title: 'Taking a bridge tile cuts off the tiles beyond it',
     expect:
-      'A rival 3/3 takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles hold none of your units: they stay yours, as a province that earns nothing. Your base keeps (1,3).',
+      'A rival 4/4 takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles hold none of your units: they stay yours, as a province that earns nothing. Your base keeps (1,3).',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3]]) own(w, p, 0);
@@ -195,7 +195,7 @@ export const EXAMPLES = [
     rule: 'Zombies',
     title: 'A zombie turns the unit it reaches into a zombie',
     expect:
-      'The zombie on (2,3) steps to its best hex: your 1/1 on (3,3), a fighting unit, outside any fence. The 1/1 turns into a zombie and the zombie stays where it was. The tile stays yours, but a tile with a zombie on it earns nothing.',
+      'The zombie on (2,3) steps to its best hex: your 2/2 on (3,3), a fighting unit, outside any fence. The 2/2 turns into a zombie and the zombie stays where it was. The tile stays yours, but a tile with a zombie on it earns nothing.',
     setup(w) {
       base(w, [6, 3], 0, 10);
       for (const p of [[3, 3], [4, 3], [5, 3]]) own(w, p, 0);
@@ -207,7 +207,7 @@ export const EXAMPLES = [
       return ['The zombies act.'];
     },
     check(w) {
-      must(unitsAt(w, [3, 3])[0]?.side === ZOMBIES, 'the 1/1 should be a zombie');
+      must(unitsAt(w, [3, 3])[0]?.side === ZOMBIES, 'the 2/2 should be a zombie');
       must(unitsAt(w, [2, 3])[0]?.tier === 'zombie', 'the zombie should stay on (2,3)');
       must(ownerOf(w, [3, 3]) === 0, 'the tile stays yours');
     },
@@ -259,7 +259,7 @@ export const EXAMPLES = [
     id: 'haunted-base-spreads',
     rule: 'Zombies',
     title: 'A haunted base turns a hex beside it each round',
-    expect: 'The haunted base on (3,3) reaches for your 1/1 on (4,3), its best hex, and turns it into a zombie.',
+    expect: 'The haunted base on (3,3) reaches for your 2/2 on (4,3), its best hex, and turns it into a zombie.',
     setup(w) {
       spawnHauntedBase(w, H([3, 3]), 0);
       base(w, [7, 3], 0, 10);
@@ -271,7 +271,7 @@ export const EXAMPLES = [
       return ['The zombies act.'];
     },
     check(w) {
-      must(unitsAt(w, [4, 3])[0]?.side === ZOMBIES, 'the 1/1 should be a zombie');
+      must(unitsAt(w, [4, 3])[0]?.side === ZOMBIES, 'the 2/2 should be a zombie');
     },
   },
   {
@@ -334,7 +334,7 @@ export const EXAMPLES = [
     id: 'upkeep-paid',
     rule: 'Income, upkeep and rebellion',
     title: 'Upkeep is paid from the budget',
-    expect: 'Budget is 10 + 4 = 14. The 2/2 on (2,2) costs 6 upkeep, so the base keeps 8 and the unit stays loyal.',
+    expect: 'Budget is 10 + 4 = 14. The 3/3 on (2,2) costs 6 upkeep, so the base keeps 8 and the unit stays loyal.',
     setup(w) {
       base(w, [2, 3], 0, 10);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
@@ -354,7 +354,7 @@ export const EXAMPLES = [
     rule: 'Income, upkeep and rebellion',
     title: 'A province that cannot pay rebels',
     expect:
-      'Budget is 0 + 4 = 4 and the 2/2 costs 6 upkeep, so it cannot pay. The 2/2 turns rebel, and the minerals it held go to the base: the province keeps the whole budget, 4 minerals.',
+      'Budget is 0 + 4 = 4 and the 3/3 costs 6 upkeep, so it cannot pay. The 3/3 turns rebel, and the minerals it held go to the base: the province keeps the whole budget, 4 minerals.',
     setup(w) {
       base(w, [2, 3], 0, 0);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
@@ -398,7 +398,7 @@ export const EXAMPLES = [
     rule: 'Buying',
     title: 'A purchase is paid by the units nearest where it is placed',
     expect:
-      'Your base on (1,3) holds 10 minerals and your 1/1 on (5,3) holds 10. The province pools them: 20. A 1/1 bought onto (6,3) costs 10, taken from the 1/1 beside it; the base keeps its 10.',
+      'Your base on (1,3) holds 10 minerals and your 2/2 on (5,3) holds 10. The province pools them: 20. A 2/2 bought onto (6,3) costs 10, taken from the 2/2 beside it; the base keeps its 10.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3]]) own(w, p, 0);
@@ -409,16 +409,16 @@ export const EXAMPLES = [
       return [buy(w, [1, 3], 'villager', [6, 3])];
     },
     check(w) {
-      must(unitsAt(w, [6, 3])[0]?.side === 0, 'a 1/1 should stand on (6,3)');
-      must(unitsAt(w, [5, 3])[0].coins === 0, 'the 1/1 on (5,3) paid');
+      must(unitsAt(w, [6, 3])[0]?.side === 0, 'a 2/2 should stand on (6,3)');
+      must(unitsAt(w, [5, 3])[0].coins === 0, 'the 2/2 on (5,3) paid');
       must(unitsAt(w, [1, 3])[0].coins === 10, 'the base keeps its 10');
     },
   },
   {
     id: 'upgrade-pays-nearest',
-    rule: 'Units and Acting (upgrade)',
-    title: 'An upgrade is paid with the minerals nearest the unit first',
-    expect: 'Your 1/1 on (2,3) holds 3 minerals and the base 10. Upgrading it to a 2/2 costs 10: its own 3 first, then 7 from the base, which keeps 3.',
+    rule: 'Buying stats',
+    title: 'A bought point is paid with the minerals nearest the unit first',
+    expect: 'Your robot on (2,3) holds 3 minerals and the base 10. A free point costs 10: its own 3 first, then 7 from the base, which keeps 3.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -426,11 +426,11 @@ export const EXAMPLES = [
       setCoins(w, [2, 3], 3);
     },
     act(w) {
-      return [upgrade(w, [2, 3], 'tier')];
+      return [upgrade(w, [2, 3], 'point')];
     },
     check(w) {
       const u = unitsAt(w, [2, 3])[0];
-      must(u?.tier === 'pikeman' && u.coins === 0, `a 2/2 holding nothing should stand on (2,3), got ${u?.tier} ${u?.coins}`);
+      must(u.free === 1 && u.coins === 0, `a robot with a free point, holding nothing, should stand on (2,3), got ${u.free} ${u.coins}`);
       must(coinsOf(w, [1, 3]) === 3, `the province should keep 3, got ${coinsOf(w, [1, 3])}`);
     },
   },
@@ -439,43 +439,43 @@ export const EXAMPLES = [
   {
     id: 'upgrade-attack',
     rule: 'Buying stats',
-    title: 'Buying a point of attack costs what it adds to the unit\'s worth',
+    title: 'A point moved between stats costs nothing but a move; a bought point costs what it adds',
     expect:
-      'Your 1/1 on (2,3) is worth 10 with upkeep 2. A 2/1 is worth 20 with upkeep 6, so +1 attack costs 10 minerals and raises its upkeep by 4. The base pays: 20 becomes 10.',
+      'Your robot on (2,3) has every stat at 2 (14 points, worth 10, upkeep 2). It takes a point off melee and places it on ranged, a 1 melee, 3 ranged robot still worth 10, with one move left. Then it buys a point: 15 points are worth 12, but a point costs at least 10 minerals; its upkeep rises by 1.',
     setup(w) {
       base(w, [1, 3], 0, 20);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
       unit(w, 0, [2, 3], 'villager');
     },
     act(w) {
-      return [upgrade(w, [2, 3], 'attack')];
+      return [upgrade(w, [2, 3], 'lower', 'melee'), upgrade(w, [2, 3], 'raise', 'ranged'), upgrade(w, [2, 3], 'point')];
     },
     check(w) {
       const u = unitsAt(w, [2, 3])[0];
-      must(u.attack === 2 && u.defense === 1, `the unit should be a 2/1, got ${statsOf(u)}`);
-      must(u.upkeep === 6, `its upkeep should be 6, got ${u.upkeep}`);
+      must(u.melee === 1 && u.attack === 3, `the robot should have melee 1 and ranged 3, got ${u.melee} and ${u.attack}`);
+      must(u.moveAmount === 1, `it should have one move left, got ${u.moveAmount}`);
+      must(u.free === 1, 'it should hold the point it bought');
+      must(u.upkeep === 3, `its upkeep should be 3, got ${u.upkeep}`);
       must(coinsOf(w, [1, 3]) === 10, `the province should hold 10, got ${coinsOf(w, [1, 3])}`);
     },
   },
   {
     id: 'upgrade-lesser-stat',
     rule: 'Buying stats',
-    title: 'Raising the lesser of attack and defence still costs a point\'s floor',
-    expect:
-      'A 2/2 bought +1 attack is a 3/2, worth 40 with upkeep 18. Raising its defence to 3 makes no change to its might, but a point never costs less than 10 minerals and 2 upkeep.',
+    title: 'Placing a point takes a move: a robot that has moved cannot',
+    expect: 'Your robot on (2,3) holds a free point. It moves to (3,3) first; placing the point after is refused (NoMoveLeft).',
     setup(w) {
-      base(w, [1, 3], 0, 100);
+      base(w, [1, 3], 0, 20);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [2, 3], 'pikeman');
+      unit(w, 0, [2, 3], 'villager');
+      w.insert(unitIdAt(w, [2, 3]), 'Points', { free: 1 });
     },
     act(w) {
-      return [upgrade(w, [2, 3], 'attack'), upgrade(w, [2, 3], 'defense')];
+      return [move(w, [2, 3], [3, 3]), upgrade(w, [3, 3], 'raise', 'armor')];
     },
     check(w) {
-      const u = unitsAt(w, [2, 3])[0];
-      must(statsOf(u) === '3/3', `the unit should be a 3/3, got ${statsOf(u)}`);
-      must(u.upkeep === 20, `upkeep should be 6 + 12 + 2 = 20, got ${u.upkeep}`);
-      must(coinsOf(w, [1, 3]) === 100 - 20 - 10, `the province should hold 70, got ${coinsOf(w, [1, 3])}`);
+      const u = unitsAt(w, [3, 3])[0];
+      must(u.defense === 2 && u.free === 1, `the point should still be free, got armor ${u.defense}, ${u.free} free`);
     },
   },
   {
@@ -483,7 +483,7 @@ export const EXAMPLES = [
     rule: 'Buying stats',
     title: 'A unit with a bought immunity takes no damage from that attack',
     expect:
-      'Your 1/1 on (3,3) buys immunity to slash for 20 minerals. The rival 3/3 on (4,3) shoots it with slash, which does nothing.',
+      'Your 2/2 on (3,3) buys immunity to slash for 20 minerals. The rival 4/4 on (4,3) shoots it with slash, which does nothing.',
     setup(w) {
       base(w, [1, 3], 0, 20);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -496,7 +496,7 @@ export const EXAMPLES = [
       return [upgrade(w, [3, 3], 'resist', 'slash'), ...fight(w)];
     },
     check(w) {
-      must(unitsAt(w, [3, 3])[0]?.side === 0, 'your 1/1 should still hold (3,3)');
+      must(unitsAt(w, [3, 3])[0]?.side === 0, 'your 2/2 should still hold (3,3)');
       must(unitsAt(w, [3, 3])[0].resistances.includes('slash'), 'it should resist slash');
       must(coinsOf(w, [1, 3]) === 0, 'the immunity cost 20');
     },
@@ -504,76 +504,21 @@ export const EXAMPLES = [
   {
     id: 'upgrade-capped',
     rule: 'Buying stats',
-    title: 'A stat at its cap cannot be raised',
-    expect: 'Attack range stops at 4. Your 1/1 shoots 2 hexes, buys attack range 3, then 4; a third point is refused (Maxed).',
+    title: 'A stat stops at its most, and at its least',
+    expect: 'Range stops at 5. Your robot shoots 2 hexes and holds 4 free points: it places range 3, then 4 (each a move: it has 2), and a third is refused (NoMoveLeft). Next round it places 5, and a sixth would be refused as Maxed. Vision cannot go below 1.',
     setup(w) {
       base(w, [1, 3], 0, 100);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
       unit(w, 0, [2, 3], 'villager');
+      w.insert(unitIdAt(w, [2, 3]), 'Points', { free: 4 });
+      w.get(unitIdAt(w, [2, 3]), 'Vision').range = 1;
     },
     act(w) {
-      return [upgrade(w, [2, 3], 'attackRange'), upgrade(w, [2, 3], 'attackRange'), upgrade(w, [2, 3], 'attackRange')];
+      return [upgrade(w, [2, 3], 'raise', 'range'), upgrade(w, [2, 3], 'raise', 'range'), upgrade(w, [2, 3], 'raise', 'range'), upgrade(w, [2, 3], 'lower', 'vision')];
     },
     check(w) {
-      must(unitsAt(w, [2, 3])[0].attackRange === 4, 'attack range should be 4');
-      must(coinsOf(w, [1, 3]) === 80, `two points of range cost 20, got ${100 - coinsOf(w, [1, 3])}`);
-    },
-  },
-  {
-    id: 'upgrade-paid-nearest',
-    rule: 'Buying stats',
-    title: 'A bought stat is paid by the minerals nearest the unit',
-    expect: 'Your base on (1,3) holds 10 and your 1/1 on (5,3) holds 10. The 1/1 buys +1 defence for 10: it pays from its own minerals, and the base keeps its 10.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
-      unit(w, 0, [5, 3], 'villager');
-      setCoins(w, [5, 3], 10);
-    },
-    act(w) {
-      return [upgrade(w, [5, 3], 'defense')];
-    },
-    check(w) {
-      must(unitsAt(w, [5, 3])[0].coins === 0, 'the 1/1 paid');
-      must(unitsAt(w, [1, 3])[0].coins === 10, 'the base keeps its 10');
-    },
-  },
-  {
-    id: 'upgrade-keeps-stats',
-    rule: 'Buying stats',
-    title: 'An upgrade to the next tier keeps the stats the unit bought',
-    expect: 'Your 1/1 on (2,3) bought defence range 2. Upgraded to a 2/2, it keeps defence range 2, and its upkeep is 6 + 2.',
-    setup(w) {
-      base(w, [1, 3], 0, 30);
-      own(w, [2, 3], 0);
-      unit(w, 0, [2, 3], 'villager');
-    },
-    act(w) {
-      return [upgrade(w, [2, 3], 'defenseRange'), upgrade(w, [2, 3], 'tier')];
-    },
-    check(w) {
-      const u = unitsAt(w, [2, 3])[0];
-      must(statsOf(u) === '2/2' && u.defenseRange === 2, `a 2/2 with defence range 2 should stand on (2,3), got ${statsOf(u)} range ${u.defenseRange}`);
-      must(u.upkeep === 8, `its upkeep should be 8, got ${u.upkeep}`);
-    },
-  },
-  {
-    id: 'upgrade-tower-range',
-    rule: 'Buying stats',
-    title: 'A tower that buys defence range fences more of your land',
-    expect: 'Your tower on (3,3) fences the hexes beside it. With defence range 2 it fences (5,3) too.',
-    setup(w) {
-      base(w, [1, 3], 0, 20);
-      for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'tower');
-    },
-    act(w) {
-      const before = territory.isFenced(w, H([5, 3]));
-      return [`(5,3) fenced before: ${before}`, upgrade(w, [3, 3], 'defenseRange')];
-    },
-    check(w) {
-      must(territory.isFenced(w, H([5, 3])), '(5,3) should be fenced');
-      must(unitsAt(w, [3, 3])[0].upkeep === 4, `the tower's upkeep should be 2 + 2, got ${unitsAt(w, [3, 3])[0].upkeep}`);
+      must(unitsAt(w, [2, 3])[0].attackRange === 4, 'range should be 4');
+      must(unitsAt(w, [2, 3])[0].vision === 1, 'vision should stay 1');
     },
   },
 
@@ -582,7 +527,7 @@ export const EXAMPLES = [
     id: 'cut-off-unit-rebels',
     rule: 'Rebels',
     title: 'A unit in a province with no base lives on its own tiles',
-    expect: 'The 1/1 on (5,3) is in a province of 3 tiles with no base. It holds the province\'s minerals: it earns 3, pays its 2 upkeep and keeps 1. It does not rebel.',
+    expect: 'The 2/2 on (5,3) is in a province of 3 tiles with no base. It holds the province\'s minerals: it earns 3, pays its 2 upkeep and keeps 1. It does not rebel.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -591,7 +536,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `The 1/1 holds ${unitsAt(w, [5, 3])[0].coins} minerals`];
+      return ['Your turn begins.', `The 2/2 holds ${unitsAt(w, [5, 3])[0].coins} minerals`];
     },
     check(w) {
       must(unitsAt(w, [5, 3])[0].side === 0, 'the villager should still be yours');
@@ -624,7 +569,7 @@ export const EXAMPLES = [
     rule: 'Rebels',
     title: 'A unit that rebels as a rebel base, unpaid, becomes one',
     expect:
-      'Budget is 0 + 3 = 3. Upkeep is 2 for the 1/1 plus 2 for the 0/2, 4 in all, so it cannot pay. The 1/1 turns rebel and the 0/2, which rebels as a rebel base, becomes a rebel base on (3,2).',
+      'Budget is 0 + 3 = 3. Upkeep is 2 for the 2/2 plus 2 for the 0/2, 4 in all, so it cannot pay. The 2/2 turns rebel and the 0/2, which rebels as a rebel base, becomes a rebel base on (3,2).',
     setup(w) {
       base(w, [2, 3], 0, 0);
       for (const p of [[3, 3], [3, 2]]) own(w, p, 0);
@@ -953,7 +898,7 @@ export const EXAMPLES = [
     id: 'water-and-mountain-block',
     rule: 'Map and setup',
     title: 'Water and mountains cannot be entered or taken',
-    expect: 'The 1/1 on (2,3) moves only onto land, so it is refused on water (3,3) and on mountain (3,2). Those tiles stay as they are.',
+    expect: 'The 2/2 on (2,3) moves only onto land, so it is refused on water (3,3) and on mountain (3,2). Those tiles stay as they are.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -977,7 +922,7 @@ export const EXAMPLES = [
     id: 'move-only-in-province',
     rule: 'Acting',
     title: 'A unit has 2 moves: a jump inside its province costs 1, each hex walked 1',
-    expect: 'The 1/1 on (2,3) can walk two hexes, to (4,3), but not three: (5,3) is refused as TooFar. Jumping in its province to (1,2) and walking one on reaches (1,1).',
+    expect: 'The 2/2 on (2,3) can walk two hexes, to (4,3), but not three: (5,3) is refused as TooFar. Jumping in its province to (1,2) and walking one on reaches (1,1).',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -998,7 +943,7 @@ export const EXAMPLES = [
     id: 'acts-once',
     rule: 'Acting',
     title: 'A unit moves once a round',
-    expect: 'The 1/1 moves from (2,3) to (3,3). That was its move for the round: moving on to the neutral (4,3), or back to (2,3), is refused as Acted.',
+    expect: 'The 2/2 moves from (2,3) to (3,3). That was its move for the round: moving on to the neutral (4,3), or back to (2,3), is refused as Acted.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1017,34 +962,11 @@ export const EXAMPLES = [
 
   // ---------------------------------------------------------------- Merging and towers
   {
-    id: 'all-upgrades',
-    rule: 'Units and Acting (upgrade)',
-    title: 'Every upgrade: 1/1 to 2/2 for 10, 2/2 to 3/3 for 20, 3/3 to 4/3 for 40',
-    expect:
-      'A unit is upgraded to the kind two of its kind used to merge into, for the price of a second unit of its kind. A 1/1, a 2/2 and a 3/3 are upgraded: 10 + 20 + 40 = 70 of the base\'s 100 minerals.',
-    setup(w) {
-      base(w, [1, 1], 0, 100);
-      for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
-      unit(w, 0, [3, 2], 'villager');
-      unit(w, 0, [3, 3], 'pikeman');
-      unit(w, 0, [3, 4], 'knight');
-    },
-    act(w) {
-      return [upgrade(w, [3, 2], 'tier'), upgrade(w, [3, 3], 'tier'), upgrade(w, [3, 4], 'tier')];
-    },
-    check(w) {
-      must(unitsAt(w, [3, 2])[0]?.tier === 'pikeman', 'the villager should be a pikeman');
-      must(unitsAt(w, [3, 3])[0]?.tier === 'knight', 'the pikeman should be a knight');
-      must(unitsAt(w, [3, 4])[0]?.tier === 'hero', 'the knight should be a hero');
-      must(coinsOf(w, [1, 1]) === 30, `the base should hold 30, got ${coinsOf(w, [1, 1])}`);
-    },
-  },
-  {
     id: 'no-upgrade',
     rule: 'Units and Acting (upgrade)',
-    title: 'Units never share a hex, and the top of the ladder has no upgrade',
+    title: 'Units never share a hex, and there is no upgrade to the next tier',
     expect:
-      'A 4/3 cannot be upgraded: it is the top of the ladder (NotUpgradable), and neither can a 0/2 tower. A 4/3 moving onto another of yours is refused as Blocked, and so is a 1/1 onto the base.',
+      'A 5/5 cannot be upgraded to a next tier (NotUpgradable), and neither can a tower. A robot moving onto another of yours is refused as Blocked, and so is one onto the base.',
     setup(w) {
       base(w, [1, 1], 0, 100);
       for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
@@ -1066,7 +988,7 @@ export const EXAMPLES = [
     id: 'tower-fixed',
     rule: 'Units and Acting (upgrade)',
     title: 'A unit that cannot move never moves, and nothing moves onto it',
-    expect: 'The 0/2 on (2,3) cannot move, so its move to (3,3) is refused as CantMove. A 1/1 moving onto it from (2,2) is refused as Blocked.',
+    expect: 'The 0/2 on (2,3) cannot move, so its move to (3,3) is refused as CantMove. A 2/2 moving onto it from (2,2) is refused as Blocked.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1093,7 +1015,7 @@ export const EXAMPLES = [
     id: 'walk-takes-hex',
     rule: 'Combat',
     title: 'A unit walks beyond its province and takes the free hex it stops on',
-    expect: 'Your 1/1 jumps to the edge of its province and walks one hex on, onto the neutral (3,3). No one stands there, so it is yours.',
+    expect: 'Your 2/2 jumps to the edge of its province and walks one hex on, onto the neutral (3,3). No one stands there, so it is yours.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1111,8 +1033,8 @@ export const EXAMPLES = [
   {
     id: 'shoot-nearest',
     rule: 'Combat',
-    title: 'Every unit shoots the nearest enemy in its range; a hit above the defence destroys it',
-    expect: 'Your 3/3 on (3,3) shoots 2 hexes: the rival 1/1 on (5,3) is in range, and 3 is more than its defence 1, so it is destroyed. It shoots back with 1, which does not beat 3.',
+    title: 'Every unit shoots the nearest enemy in its range; a hit does its attack less the armor',
+    expect: 'Your 4/4 on (3,3) shoots 2 hexes: the rival 2/2 on (5,3) is in range, and 4 through its armor 2 takes both its HP, so it is destroyed. It shoots back with 2 through armor 4: still at least 1, so your 4/4 is left with 3 of its 4 HP.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -1123,15 +1045,15 @@ export const EXAMPLES = [
     },
     act: fight,
     check(w) {
-      must(unitsAt(w, [5, 3]).length === 0, 'the rival 1/1 should be destroyed');
-      must(unitsAt(w, [3, 3])[0]?.tier === 'knight', 'your 3/3 lives');
+      must(unitsAt(w, [5, 3]).length === 0, 'the rival 2/2 should be destroyed');
+      must(unitsAt(w, [3, 3])[0]?.tier === 'knight', 'your 4/4 lives');
     },
   },
   {
     id: 'fire-gathers',
     rule: 'Combat',
     title: 'Shots add up: units prefer a target already shot at',
-    expect: 'The rival 2/2 on (4,3) is shot by your three 1/1s: 1 + 1 + 1 = 3, more than its defence 2, so it is destroyed. One 1/1 alone would not have done it. It shoots the nearest of them with 2 and destroys it.',
+    expect: 'The rival 3/3 robot on (4,3) (armor 3, 3 HP) is shot by your three robots: 2 through armor 3 does 1 each, 3 in all, its every HP, so it is destroyed. One alone would only have dented it. It shoots the nearest of them with 3: 1 through armor 2, so that one lives with 1 HP.',
     setup(w) {
       base(w, [1, 2], 0, 30);
       for (const p of [[2, 3], [3, 2], [3, 4], [2, 2], [2, 4]]) own(w, p, 0);
@@ -1142,15 +1064,16 @@ export const EXAMPLES = [
     },
     act: fight,
     check(w) {
-      must(unitsAt(w, [4, 3]).length === 0, 'the rival 2/2 should be destroyed');
-      must(units(w).filter((u) => u.side === 0 && u.tier === 'villager').length === 2, 'one of your 1/1s is destroyed');
+      must(unitsAt(w, [4, 3]).length === 0, 'the rival 3/3 should be destroyed');
+      const mine = units(w).filter((u) => u.side === 0 && u.tier === 'villager');
+      must(mine.length === 3 && mine.some((u) => u.hp === 1), 'all yours live, one with 1 HP');
     },
   },
   {
     id: 'shield-lends-defence',
     rule: 'Combat',
-    title: 'A tower lends its defence to the units under its shield',
-    expect: 'The rival 1/1 on (5,3) stands beside its tower (defence 2). Your 2/2 shoots it for 2: not more than the tower\'s 2, so it lives.',
+    title: 'A tower lends its armor to the units under its shield',
+    expect: 'The rival 3/3 on (5,3) stands beside its tower (armor 2). Your 4/4 shoots it for 3: through armor 2 that is 1 of its 2 HP, so it lives.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -1162,14 +1085,14 @@ export const EXAMPLES = [
     },
     act: fight,
     check(w) {
-      must(unitsAt(w, [5, 3])[0]?.side === 1, 'the rival 1/1 lives under the tower\'s shield');
+      must(unitsAt(w, [5, 3])[0]?.side === 1, 'the rival 2/2 lives under the tower\'s shield');
     },
   },
   {
     id: 'contested-hex',
     rule: 'Combat',
     title: 'Units that cannot beat each other share the hex, contested',
-    expect: 'Your 3/3 walks onto the neutral (4,3) and takes it; the rival 3/3 walks in after it and stops there. Each shoots the other for 3, no more than its defence 3: both live, and the hex is contested, earning nothing.',
+    expect: 'Your 4/4 walks onto the neutral (4,3) and takes it; the rival 4/4 walks in after it and stops there. On one hex they fight in melee, 4 through armor 4: 1 of each one\'s 4 HP. Both live, and the hex is contested, earning nothing.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -1194,7 +1117,7 @@ export const EXAMPLES = [
     id: 'buy-villager',
     rule: 'Buying',
     title: 'Buy a unit at a base and place it in the province',
-    expect: 'The base (1,3) has 10 minerals. A 1/1 costs 10 and is placed on (2,3), which is in the province. The minerals go to 0.',
+    expect: 'The base (1,3) has 10 minerals. A 2/2 costs 10 and is placed on (2,3), which is in the province. The minerals go to 0.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1211,7 +1134,7 @@ export const EXAMPLES = [
     id: 'buy-too-expensive',
     rule: 'Buying',
     title: 'A base cannot buy what the province cannot pay for',
-    expect: 'The base has 10 minerals and a 2/2 costs 20, so the buy is refused as Cannot.',
+    expect: 'The base has 10 minerals and a 3/3 costs 20, so the buy is refused as Cannot.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1228,7 +1151,7 @@ export const EXAMPLES = [
     id: 'buy-onto-own',
     rule: 'Buying',
     title: 'A unit cannot be bought onto one of yours',
-    expect: 'Your 1/1 stands on (2,3). Buying a 1/1 there is refused as Occupied, and nothing is paid.',
+    expect: 'Your 2/2 stands on (2,3). Buying a 2/2 there is refused as Occupied, and nothing is paid.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1246,7 +1169,7 @@ export const EXAMPLES = [
     id: 'buy-onto-neutral',
     rule: 'Buying',
     title: 'A bought unit can be placed on a neutral hex in its reach, and takes it',
-    expect: 'The province is (1,3) and (2,3). The neutral hex (3,3) is next to it, so a 1/1 bought there conquers it: (3,3) becomes yours, and the 1/1 has used its action.',
+    expect: 'The province is (1,3) and (2,3). The neutral hex (3,3) is next to it, so a 2/2 bought there conquers it: (3,3) becomes yours, and the 2/2 has used its action.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1266,7 +1189,7 @@ export const EXAMPLES = [
     id: 'buy-onto-rival',
     rule: 'Buying',
     title: 'A bought unit can be placed on a rival hex in its reach, and takes it',
-    expect: 'Faction 1 holds (3,3), one hex beyond your province, with no unit on it. A 2/2 bought onto (3,3) lands there and takes it.',
+    expect: 'Faction 1 holds (3,3), one hex beyond your province, with no unit on it. A 3/3 bought onto (3,3) lands there and takes it.',
     setup(w) {
       base(w, [1, 3], 0, 20);
       own(w, [2, 3], 0);
@@ -1286,7 +1209,7 @@ export const EXAMPLES = [
     id: 'buy-outside-province',
     rule: 'Buying',
     title: 'A unit cannot be bought out of its reach of the province',
-    expect: 'The neutral hex (4,3) is two hexes from the province and a 1/1 walks one, so the buy is refused as TooFar.',
+    expect: 'The neutral hex (4,3) is two hexes from the province and a 2/2 walks one, so the buy is refused as TooFar.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -1336,7 +1259,7 @@ export const EXAMPLES = [
     id: 'no-base-still-playing',
     rule: 'Goal',
     title: 'A rival with no base but a unit is still in the game',
-    expect: 'The rival has lost its base, but its 1/1 on (5,3) stands on its own land, so the game goes on.',
+    expect: 'The rival has lost its base, but its 2/2 on (5,3) stands on its own land, so the game goes on.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[5, 3], [6, 3]]) own(w, p, 1);

@@ -283,16 +283,18 @@ test('the upgrade panel offers stats for a clicked unit, and a button buys one',
   assert.equal(upgradeHtml(s), '', 'nothing selected: no panel');
   s.selected = mine.entity;
   const html = upgradeHtml(s);
-  assert.match(html, /data-stat="attack"/);
+  for (const p of ['melee', 'ranged', 'range', 'armor', 'hp', 'move', 'vision']) assert.match(html, new RegExp(`data-stat="raise" data-resist="${p}"`));
+  assert.match(html, /data-stat="point"/);
   assert.match(html, /data-stat="resist" data-resist="zombie"/);
   const province = territory.provinceOf(s.world, mine.hex);
   const before = treasuryOf(s.world, province);
-  upgradeStat(s, 'defenseRange');
-  const after = snapshot(s.world).find((u) => u.entity === mine.entity);
+  upgradeStat(s, 'point');
   if (before >= 10) {
-    assert.equal(after.defenseRange, mine.defenseRange + 1, s.message);
+    assert.equal(snapshot(s.world).find((u) => u.entity === mine.entity).free, 1, s.message);
     assert.equal(treasuryOf(s.world, province), before - 10);
     assert.equal(s.selected, mine.entity, 'the unit stays selected');
+    upgradeStat(s, 'raise', 'armor');
+    assert.equal(snapshot(s.world).find((u) => u.entity === mine.entity).defense, mine.defense + 1, s.message);
   } else {
     assert.match(s.message, /needs 10 minerals/);
   }

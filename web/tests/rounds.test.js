@@ -8,7 +8,7 @@ import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot, isContested } from '../js/sim/rules.js';
 import { projection, planning, ordersOf, fogged } from '../js/sim/orders.js';
-import { visibleHexes, lineOfSight, visionRange, refreshSight, sightOf, shadowHexes } from '../js/sim/vision.js';
+import { seenBy, visibleHexes, lineOfSight, visionRange, refreshSight, sightOf, shadowHexes } from '../js/sim/vision.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import * as territory from '../js/sim/territory.js';
 import { fromOffset, key, line } from '../js/core/hex.js';
@@ -80,10 +80,11 @@ test('the stronger of two units that meet on a hex kills the other and takes it'
   assert.equal(territory.ownerAt(w, H(4, 3)), 0);
 });
 
-test('units that both beat the other\'s defence both die', () => {
+test('units that meet on a hex fight in melee: two that kill each other both die', () => {
   const w = facing();
-  const mine = spawnUnit(w, 0, H(3, 3), 'hero', false);
-  const theirs = spawnUnit(w, 1, H(5, 3), 'hero', false);
+  const mine = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
+  for (const id of [mine, theirs]) w.get(id, 'Health').hp = 1;
   playRound(w, { 0: [{ type: 'Move', unit: mine, to: H(4, 3) }], 1: [{ type: 'Move', unit: theirs, to: H(4, 3) }] });
   assert.equal(unitsAt(w, 4, 3).length, 0);
   assert.equal(territory.ownerAt(w, H(4, 3)), null);
@@ -141,6 +142,7 @@ test('there is no fog: a unit out of shadow is seen from anywhere', () => {
 test('a hex beside above land is in shadow: a unit there is hidden until one of yours sees it, after the damage phase', () => {
   const w = facing();
   const mine = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  w.get(mine, 'Vision').range = 3;
   spawnUnit(w, 1, H(7, 2), 'villager', false);
   shade(w, H(7, 2));
   refreshSight(w);
@@ -160,12 +162,44 @@ test('a faction sees every hex it holds', () => {
   assert.ok(visibleHexes(w, [0]).has(key(H(3, 3))), 'a held hex with no unit near');
 });
 
-test('a unit sees its defence range plus 2', () => {
+test('a robot sees as far as its vision: 2 at the start', () => {
   const w = facing();
   const id = spawnUnit(w, 0, H(3, 3), 'villager', false);
-  assert.equal(visionRange(w, id), 3);
-  const seen = visibleHexes(w, [0]);
-  assert.ok(seen.has(key(H(6, 3))), 'three hexes away');
+  assert.equal(visionRange(w, id), 2);
+  assert.ok(seenBy(w, id).has(key(H(5, 3))), 'two hexes away');
+});
+
+test('melee strikes only an enemy on the same hex; ranged from 1 hex away to its range, never its own hex', () => {
+  const w = facing();
+  const mine = spawnUnit(w, 0, H(4, 3), 'villager', false);
+  const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
+  const strikes = () => attackPhase(w).filter((e) => e.type === 'Attacked' && e.unit === mine);
+  assert.deepEqual(strikes().map((e) => e.melee), [false], 'a hex away: it shoots');
+  w.get(mine, 'Attack').value = 0;
+  assert.deepEqual(strikes(), [], 'with no ranged attack it cannot reach a hex away');
+  w.get(theirs, 'HexPos').hex = H(4, 3);
+  assert.deepEqual(strikes().map((e) => e.melee), [true], 'on its own hex: melee');
+  w.get(mine, 'Attack').melee = 0;
+  w.get(mine, 'Attack').value = 2;
+  assert.deepEqual(strikes(), [], 'its ranged attack never reaches its own hex');
+});
+
+test('a hit does its attack less the armor, at least 1, off the HP, and the damage stays', () => {
+  const w = facing();
+  spawnUnit(w, 0, H(4, 3), 'knight', false);
+  const theirs = spawnUnit(w, 1, H(6, 3), 'pikeman', false);
+  w.get(theirs, 'Attack').value = 0;
+  attackPhase(w);
+  damagePhase(w);
+  // Ranged 4 through armor 3: 1 of its 3 HP.
+  assert.equal(w.get(theirs, 'Health').hp, 2);
+  attackPhase(w);
+  damagePhase(w);
+  assert.equal(w.get(theirs, 'Health').hp, 1, 'the damage stays from round to round');
+  w.get(theirs, 'Defense').value = 9;
+  attackPhase(w);
+  damagePhase(w);
+  assert.ok(!w.has(theirs, 'Unit'), 'a hit always does at least 1');
 });
 
 test('a hex higher than a unit blocks its sight of what lies beyond, but not of the hex itself', () => {

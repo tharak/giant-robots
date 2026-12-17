@@ -117,7 +117,7 @@ export function moveSampleUnit(world, id, h) {
 export function bumpSampleStat(world, id, stat) {
   const component = stat === 'attack' ? world.get(id, 'Attack') : world.get(id, 'Defense');
   const field = stat === 'defenseRange' ? 'range' : 'value';
-  const [low, high] = stat === 'defenseRange' ? [0, RANGE_MAX] : [stat === 'attack' ? 1 : 0, STAT_MAX];
+  const [low, high] = stat === 'defenseRange' ? [0, RANGE_MAX] : [stat === 'attack' ? 1 : 0, stat === 'attack' ? STAT_MAX.ranged : STAT_MAX.armor];
   component[field] = component[field] >= high ? low : component[field] + 1;
   markFence(world, id);
   return component[field];

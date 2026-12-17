@@ -6,7 +6,7 @@ import { compareHex, distance, sameHex, within, key, neighbors, toPixel } from '
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS, ZOMBIES, NATURE } from './constants.js';
 import { priceOf, unitComponents, UnitType, TIERS, ALL_TIERS, ATTACK_TYPES, isHeavy } from './tier.js';
-import { costOf, statsOf, unitCost, canRaise, upgradeCost, promoteCost, STATS } from './cost.js';
+import { costOf, statsOf, unitCost, canRaise, upgradeCost, STATS, POINTS, STAT_MIN, STAT_MAX } from './cost.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
@@ -48,10 +48,16 @@ function unitView(world, id) {
     tier: world.get(id, 'Unit').tier,
     acted: world.get(id, 'Acted').acted,
     moved: world.get(id, 'Acted').moved ?? false,
+    // attack: its ranged attack, from 1 hex away to attackRange; melee: on its own hex.
     attack: attack.value,
+    melee: attack.melee ?? 0,
     attackRange: attack.range,
     attackType: attack.type,
+    // defense: its armor, taken off each hit; hp: what it has left of its most, maxHp.
     defense: defense.value,
+    hp: world.get(id, 'Health')?.hp ?? 1,
+    maxHp: world.get(id, 'Health')?.max ?? 1,
+    free: world.get(id, 'Points')?.free ?? 0,
     defenseRange: defense.range,
     armor: defense.armor,
     upkeep: has('frugal') ? Math.ceil(upkeep / 2) : upkeep,
@@ -60,7 +66,8 @@ function unitView(world, id) {
     mergeInto: unit.mergeInto,
     fenced: unit.fenced || has('warden'),
     canMove: has('jetpack') && move.terrains.length > 0 ? [...new Set([...move.terrains, TERRAIN.BELOW_LAND, TERRAIN.ABOVE_LAND])] : move.terrains,
-    moveAmount: move.amount + (has('swift') && move.amount > 0 ? 1 : 0),
+    // Less the moves it spent this round changing its stats (upgrade 'raise').
+    moveAmount: Math.max(0, move.amount + (has('swift') && move.amount > 0 ? 1 : 0) - (world.get(id, 'Acted').tuned ?? 0)),
     vision: (world.get(id, 'Vision')?.range ?? world.get(id, 'Defense').range + 2) + (has('eagleEye') ? 1 : 0),
     rebelsAs: unit.rebelsAs,
     resistances: immune.length ? [...new Set([...unit.resistances, ...immune])] : unit.resistances,
@@ -337,11 +344,16 @@ function stepAlong(world, unit, path, may) {
   return at;
 }
 
-/** Whether `unit` Charges on through the units `others` on a hex: it has the perk and would kill them all. */
+/** Whether `unit` Charges on through the units `others` on a hex: it has the perk and its melee would kill them all. */
 function chargesThrough(world, unit, others) {
   if (!hasPerk(world, unit, 'charge')) return false;
-  const attack = world.get(unit, 'Attack').value;
-  return others.every((o) => !o.resistances.includes(world.get(unit, 'Attack').type) && attack > shieldOf(world, o, o.hex));
+  const { melee = 0, type } = world.get(unit, 'Attack');
+  return melee > 0 && others.every((o) => !o.resistances.includes(type) && hitDamage(melee, shieldOf(world, o, o.hex)) >= o.hp);
+}
+
+/** The damage one hit of `power` does through `armor`: the difference, at least 1 (none without power). */
+export function hitDamage(power, armor) {
+  return power > 0 ? Math.max(1, power - armor) : 0;
 }
 
 /**
@@ -818,7 +830,7 @@ function enlistIf(world, id, recruit) {
 export function enlist(world, id, recruit) {
   const acted = world.get(id, 'Acted').acted;
   if (world.get(id, 'Unit').tier !== recruit.tier) setTier(world, id, recruit.tier);
-  if (recruit.stats) keepUpgrades(world, id, [{ ...recruit.stats, resistances: recruit.stats.resistances ?? [] }]);
+  if (recruit.stats) setStats(world, id, recruit.stats);
   world.get(id, 'Acted').acted = acted;
   for (const p of recruit.perks ?? []) grantPerk(world, id, p);
   world.insert(id, 'Service', structuredClone(recruit.service ?? freshService()));
@@ -828,51 +840,96 @@ export function enlist(world, id, recruit) {
 }
 
 /**
- * After a merge has set unit `id` to its new tier: each stat is the larger of the new tier's and
- * those in `before` (the merged units' stats), and the immunities are all of theirs. The upkeep
- * is the new tier's plus what the kept stats add.
+ * The unit `id` takes the stats `stats` (cost.js statsOf, a recruit's kept stats): each of its seven,
+ * its free points and its immunities, at full HP. Its upkeep is what those stats cost.
  */
-export function keepUpgrades(world, id, before) {
-  const plain = statsOf(world, id);
-  const attack = world.get(id, 'Attack');
-  const defense = world.get(id, 'Defense');
+export function setStats(world, id, stats) {
+  for (const p of POINTS) if (stats[p] !== undefined) setStat(world, id, p, stats[p]);
+  if (world.has(id, 'Health')) world.get(id, 'Health').hp = world.get(id, 'Health').max;
+  if (stats.free) giveFreePoints(world, id, stats.free - freePoints(world, id));
   const unit = world.get(id, 'Unit');
-  for (const b of before) {
-    attack.value = Math.max(attack.value, b.attack);
-    attack.range = Math.max(attack.range, b.attackRange);
-    defense.value = Math.max(defense.value, b.defense);
-    defense.range = Math.max(defense.range, b.defenseRange);
-    for (const r of b.resistances) if (!unit.resistances.includes(r)) unit.resistances.push(r);
-  }
-  const added = costOf(statsOf(world, id)).upkeep - costOf(plain).upkeep;
-  world.get(id, 'Upkeep').coins += Math.max(0, added);
+  for (const r of stats.resistances ?? []) if (!unit.resistances.includes(r)) unit.resistances.push(r);
+  world.get(id, 'Upkeep').coins = costOf(statsOf(world, id)).upkeep;
   markFence(world, id);
 }
 
+/** Where each of a robot's seven stats (cost.js POINTS) lives: its component and field. */
+const STAT_FIELDS = Object.freeze({
+  melee: ['Attack', 'melee'],
+  ranged: ['Attack', 'value'],
+  range: ['Attack', 'range'],
+  armor: ['Defense', 'value'],
+  hp: ['Health', 'max'],
+  move: ['Move', 'amount'],
+  vision: ['Vision', 'range'],
+});
+
+/** The value of the stat `stat` (one of cost.js POINTS) of the unit `id`, its perks left out. */
+export function statOf(world, id, stat) {
+  const [part, field] = STAT_FIELDS[stat];
+  return world.get(id, part)?.[field] ?? 0;
+}
+
+/** Sets the stat `stat` of the unit `id` to `value`; its HP follows its most HP, never above it. */
+function setStat(world, id, stat, value) {
+  const [part, field] = STAT_FIELDS[stat];
+  if (!world.has(id, part)) world.insert(id, part, part === 'Health' ? { hp: 0, max: 0 } : { [field]: 0 });
+  const before = world.get(id, part)[field];
+  world.get(id, part)[field] = value;
+  if (stat === 'hp') {
+    const health = world.get(id, 'Health');
+    health.hp = Math.max(1, Math.min(value, health.hp + Math.max(0, value - before)));
+  }
+}
+
+/** The free points of the unit `id`: points it has bought or earned and not yet placed. */
+export const freePoints = (world, id) => world.get(id, 'Points')?.free ?? 0;
+
+/** Gives the unit `id` `n` more free points. */
+export function giveFreePoints(world, id, n = 1) {
+  if (!world.has(id, 'Points')) world.insert(id, 'Points', { free: 0 });
+  world.get(id, 'Points').free += n;
+}
+
 /**
- * Throws unless `side` may buy one point of `stat` for its unit `unit` (one of cost.js STATS, or
- * 'resist' with the attack type `resist`), paid by the province it stands in, and changes nothing.
- * With `stat` 'perk', `resist` is the perk it takes from those its rank offers (perks.js): free.
- * Returns the province and the cost. Only units for sale can be upgraded, not bases; a unit that
- * cannot move has no use for attack, so it cannot buy attack or attack range. A unit that has
- * acted may still be upgraded.
+ * Throws unless `side` may upgrade its unit `unit` this way, and changes nothing. `stat` is:
+ *
+ * - 'perk': it takes the perk `resist` its rank offers it (perks.js): free, wherever it stands;
+ * - 'point': it buys a free point, paid by the province it stands in (cost.js upgradeCost);
+ * - 'raise': it places a free point on the stat `resist` (one of cost.js POINTS), up to its most.
+ *   Changing its stats takes one of its moves this round, so it must not have moved yet and must
+ *   have a move left (its Acted `tuned` counts the moves so spent);
+ * - 'lower': it takes a point off the stat `resist`, down to its least, and keeps it free;
+ * - 'resist': it buys the immunity to the attack type `resist`, paid as a point is.
+ *
+ * Returns what upgrade needs: the hex, and for a purchase the province and the cost. Only the
+ * robots (the units that move and are for sale) have points; a unit that has acted may still be upgraded.
  */
 export function checkUpgrade(world, side, unit, stat, resist = null) {
   if (!world.has(unit, 'Unit')) throw new CommandError('NoSuchUnit');
   if (world.get(unit, 'Side').side !== side) throw new CommandError('NotUpgradable');
-  // A perk its rank offers it: free, and its to take wherever it stands.
+  const at = world.get(unit, 'HexPos').hex;
   if (stat === 'perk') {
     if (!isPerk(resist) || !offerOf(world, unit).includes(resist)) throw new CommandError('NoOffer');
-    return { at: world.get(unit, 'HexPos').hex, cost: { price: 0, upkeep: 0 } };
+    return { at, cost: { price: 0, upkeep: 0 } };
   }
-  if (world.has(unit, 'Base') || !ALL_TIERS.includes(world.get(unit, 'Unit').tier)) throw new CommandError('NotUpgradable');
-  if (stat === 'tier') return checkPromote(world, side, unit);
+  if (world.has(unit, 'Base') || world.get(unit, 'Move').terrains.length === 0) throw new CommandError('NotUpgradable');
+  if (stat === 'raise' || stat === 'lower') {
+    if (!POINTS.includes(resist)) throw new CommandError('NotUpgradable');
+    const value = statOf(world, unit, resist);
+    if (stat === 'lower') {
+      if (value <= STAT_MIN[resist]) throw new CommandError('Least');
+      return { at, cost: { price: 0, upkeep: 0 } };
+    }
+    if (freePoints(world, unit) < 1) throw new CommandError('NoFreePoint');
+    if (value >= STAT_MAX[resist]) throw new CommandError('Maxed');
+    const u = unitSnapshot(world, unit);
+    if (u.acted || u.moved || u.moveAmount < 1) throw new CommandError('NoMoveLeft');
+    return { at, cost: { price: 0, upkeep: 0 } };
+  }
   if (stat !== 'resist' && !STATS.includes(stat)) throw new CommandError('NotUpgradable');
   if (stat === 'resist' && !ATTACK_TYPES.includes(resist)) throw new CommandError('NotUpgradable');
-  const stats = statsOf(world, unit);
-  if ((stat === 'attack' || stat === 'attackRange') && stats.canMove.length === 0) throw new CommandError('NotUpgradable');
-  if (!canRaise(stats, stat, resist)) throw new CommandError('Maxed');
-  const at = world.get(unit, 'HexPos').hex;
+  if (!canRaise(statsOf(world, unit), stat, resist)) throw new CommandError('Maxed');
   if (territory.ownerAt(world, at) !== side) throw new CommandError('NotOwned');
   const province = territory.provinceOf(world, at);
   if (!treasury.isAlive(world, province)) throw new CommandError('NoProvince');
@@ -883,29 +940,8 @@ export function checkUpgrade(world, side, unit, stat, resist = null) {
 }
 
 /**
- * Throws unless `side` may upgrade its unit `unit` to the next tier (its mergeInto: 1/1 to 2/2, 2/2
- * to 3/3, 3/3 to 4/3), and changes nothing. It costs what merging did: the price of a second unit of
- * its tier (cost.js promoteCost), paid by the province it stands in. Returns the province, the
- * cost and the new tier.
- */
-function checkPromote(world, side, unit) {
-  const tier = world.get(unit, 'Unit').tier;
-  const next = world.get(unit, 'Unit').mergeInto;
-  if (next === undefined || next === UnitType.NONE) throw new CommandError('NotUpgradable');
-  const at = world.get(unit, 'HexPos').hex;
-  if (isHeavy(next) && !isHeavy(tier) && territory.featureAt(world, at) === 'nebula') throw new CommandError('Terrain');
-  if (territory.ownerAt(world, at) !== side) throw new CommandError('NotOwned');
-  const province = territory.provinceOf(world, at);
-  if (!treasury.isAlive(world, province)) throw new CommandError('NoProvince');
-  const cost = promoteCost(world, unit);
-  const have = treasury.treasuryOf(world, province);
-  if (have < cost.price) throw new CommandError('Cannot', { need: cost.price, have });
-  return { province, at, cost, tier: next };
-}
-
-/**
- * Buys one point of `stat` (or the immunity `resist`) for the unit `unit`, paid from the coins
- * of its province nearest it. Its upkeep grows by what the stat adds (see cost.js upgradeCost).
+ * Upgrades the unit `unit` as checkUpgrade allows: a perk, a free point bought (its upkeep grows by
+ * what the point adds, cost.js upgradeCost), a point placed (using a move) or taken off, or an immunity.
  */
 export function upgrade(world, unit, stat, resist = null, side = world.resource('Turn').side) {
   const plan = checkUpgrade(world, side, unit, stat, resist);
@@ -915,22 +951,16 @@ export function upgrade(world, unit, stat, resist = null, side = world.resource(
     markFence(world, unit);
     return [{ type: 'PerkChosen', unit, hex: plan.at, perk: resist, side }];
   }
-  treasury.spend(world, plan.province, plan.cost.price, plan.at);
-  if (stat === 'tier') {
-    // It becomes the next tier, keeping whatever stats it bought (keepUpgrades), and its round.
-    const before = [statsOf(world, unit)];
-    const acted = world.get(unit, 'Acted')?.acted;
-    setTier(world, unit, plan.tier);
-    keepUpgrades(world, unit, before);
-    if (acted !== undefined) world.get(unit, 'Acted').acted = acted;
-    return [{ type: 'Promoted', unit, hex: plan.at, tier: plan.tier, price: plan.cost.price }];
+  if (stat === 'raise' || stat === 'lower') {
+    const by = stat === 'raise' ? 1 : -1;
+    setStat(world, unit, resist, statOf(world, unit, resist) + by);
+    giveFreePoints(world, unit, -by);
+    if (stat === 'raise') world.get(unit, 'Acted').tuned = (world.get(unit, 'Acted').tuned ?? 0) + 1;
+    return [{ type: 'Retuned', unit, hex: plan.at, stat: resist, by, side }];
   }
-  if (stat === 'attack') world.get(unit, 'Attack').value += 1;
-  else if (stat === 'attackRange') world.get(unit, 'Attack').range += 1;
-  else if (stat === 'defense') world.get(unit, 'Defense').value += 1;
-  else if (stat === 'defenseRange') world.get(unit, 'Defense').range += 1;
+  treasury.spend(world, plan.province, plan.cost.price, plan.at);
+  if (stat === 'point') giveFreePoints(world, unit, 1);
   else world.get(unit, 'Unit').resistances.push(resist);
   world.get(unit, 'Upkeep').coins += plan.cost.upkeep;
-  if (stat === 'defenseRange') markFence(world, unit);
   return [{ type: 'Upgraded', unit, hex: plan.at, stat, resist, price: plan.cost.price }];
 }

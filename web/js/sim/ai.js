@@ -19,7 +19,8 @@
 
 import { compareHex, distance, key, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
-import { snapshot, checkMove, checkBuy, checkUpgrade, isUndead, isPacifist } from './rules.js';
+import { snapshot, checkMove, checkBuy, checkUpgrade, isUndead, isPacifist, statOf } from './rules.js';
+import { upgradeCost } from './cost.js';
 import { CommandError } from './errors.js';
 import { TIERS, UnitType, priceOf, upkeepOf } from './tier.js';
 import * as territory from './territory.js';
@@ -92,7 +93,7 @@ function peaceful(world, side, cmd) {
 /** Every candidate for `side`, scored, in a fixed order. For tools that show why the AI chose. */
 export function scoredCandidates(world, side, personality = PERSONALITIES.competitive) {
   const ctx = context(world, side, personality);
-  return [...moveCandidates(ctx), ...buyCandidates(ctx), ...promoteCandidates(ctx)];
+  return [...moveCandidates(ctx), ...buyCandidates(ctx), ...pointCandidates(ctx)];
 }
 
 /** The perk one of `side`'s units takes from what its rank offers (perks.js perkValue), or null. */
@@ -117,7 +118,7 @@ function buyOptions(world, side) {
   if (!isRostered(world, side)) return BUYABLE.map(plain);
   const called = reserves(world, side).map((r) => {
     const st = recruitStats(r);
-    return { tier: r.tier, recruit: r.id, price: recruitPrice(r), upkeep: recruitUpkeep(r), attack: st.attack, defense: st.defense, defenseRange: st.defenseRange, attackType: TIERS[r.tier].attackType, moves: true };
+    return { tier: r.tier, recruit: r.id, price: recruitPrice(r), upkeep: recruitUpkeep(r), attack: Math.max(st.ranged, st.melee), defense: st.armor, defenseRange: st.defenseRange, attackType: TIERS[r.tier].attackType, moves: true };
   });
   // A faction with a roster deploys its recruits, and buys nothing else.
   return called;
@@ -501,29 +502,30 @@ function moveCandidates(ctx) {
   return out;
 }
 
+/** The stats the AI places its robots' free points on, weakest first: it keeps them even. */
+const AI_POINTS = ['armor', 'hp', 'ranged', 'melee'];
+
 /**
- * Every unit worth upgrading to the next tier (rules.js checkUpgrade 'tier'), scored as merging
- * was: for the conquests its stronger attack opens up and the danger it is taken out of, less what
- * it costs.
+ * The AI's points (rules.js upgrade 'point' and 'raise'): a robot with a free point places it on
+ * the weakest of AI_POINTS before it moves, when it has a move to spare (placing one takes a move);
+ * and a province with minerals to spare buys points for its robots, the most when its pool is out.
  */
-function promoteCandidates(ctx) {
-  const { daring, thrifty } = ctx.personality;
-  const defenceWeight = 1.5 - daring;
+function pointCandidates(ctx) {
+  const { thrifty } = ctx.personality;
   const out = [];
-  for (const u of ctx.units.filter((x) => x.side === ctx.side && x.mergeInto && x.mergeInto !== UnitType.NONE)) {
+  const poolLeft = reserves(ctx.world, ctx.side).length;
+  for (const u of ctx.units.filter((x) => x.side === ctx.side && x.canMove.length > 0 && !ctx.world.has(x.entity, 'Base'))) {
+    if (u.free > 0 && !u.moved && u.moveAmount >= 2) {
+      const stat = [...AI_POINTS].sort((a, b) => statOf(ctx.world, u.entity, a) - statOf(ctx.world, u.entity, b) || AI_POINTS.indexOf(a) - AI_POINTS.indexOf(b))[0];
+      out.push({ score: 3, cmd: { type: 'Upgrade', unit: u.entity, stat: 'raise', resist: stat } });
+    }
     const p = ctx.provinceOfKey.get(key(u.hex));
     if (!p) continue;
-    const into = TIERS[u.mergeInto];
-    const price = priceOf(u.tier);
-    const upkeepAdded = upkeepOf(u.mergeInto) - upkeepOf(u.tier);
-    if (!affordable(ctx, p, price, upkeepAdded)) continue;
-    const opened = u.acted || u.canMove.length === 0 ? 0 : border(ctx, p).filter((b) => canTake(ctx, b, into.attack, into.attackType) && !canTake(ctx, b, u.attack, u.attackType)).length;
-    const cost = price * 0.05 * (0.5 + thrifty) + upkeepAdded * 0.15 * (0.5 + thrifty);
-    const safer = danger(ctx, u.hex, u.defense, price) - danger(ctx, u.hex, into.defense, price);
-    // Worth it only for the conquests it opens up or the danger it takes the unit out of.
-    if (opened === 0 && safer <= 0) continue;
-    const score = Math.min(4, opened) * 0.6 + safer - cost;
-    out.push({ score, cmd: { type: 'Upgrade', unit: u.entity, stat: 'tier' } });
+    const cost = upgradeCost(ctx.world, u.entity, 'point');
+    if (!affordable(ctx, p, cost.price, cost.upkeep)) continue;
+    // Worth more at the front, and more once there are no recruits left to deploy.
+    const score = (poolLeft ? 0.3 : 0.9) + frontline(ctx, u.hex) - cost.price * 0.02 * (0.5 + thrifty) - cost.upkeep * 0.1 * (0.5 + thrifty);
+    out.push({ score, cmd: { type: 'Upgrade', unit: u.entity, stat: 'point' } });
   }
   return out;
 }

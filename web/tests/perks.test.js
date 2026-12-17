@@ -52,6 +52,12 @@ function field() {
 }
 
 /** Puts every unit's shots of an attack phase into a damage phase, and returns the events. */
+/** Sets the HP (and its most) of the unit `id`. */
+function hp(w, id, n) {
+  w.get(id, 'Health').hp = n;
+  w.get(id, 'Health').max = Math.max(n, w.get(id, 'Health').max);
+}
+
 function fight(w) {
   attackPhase(w);
   return damagePhase(w);
@@ -117,7 +123,7 @@ test('Retreat: stopped short by a unit it meets, it steps back a hex', () => {
   assert.ok(same(run('retreat'), H(2, 3)), 'it steps back to where it was');
 });
 
-test('Charge walks on through a unit its attack would kill', () => {
+test('Charge walks on through a unit its melee would kill', () => {
   const run = (perk) => {
     const w = field();
     own(w, 2, 3, 0);
@@ -125,7 +131,8 @@ test('Charge walks on through a unit its attack would kill', () => {
     if (perk) grantPerk(w, u, perk);
     w.setResource('Sight', Array.from({ length: 6 }, () => []));
     applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: u, to: H(4, 3) } });
-    spawnUnit(w, 1, H(3, 3), 'villager', false);
+    // Its melee 3 through armor 2 does 1: the villager's last HP.
+    hp(w, spawnUnit(w, 1, H(3, 3), 'villager', false), 1);
     for (const side of [0, 1]) applyCommand(w, { type: 'Ready', side });
     applyCommand(w, { type: 'Step' });
     return at(w, u);
@@ -150,11 +157,14 @@ test('Double shot and Ambush: a unit that held its ground shoots twice, and hard
   const w = field();
   const mine = spawnUnit(w, 0, H(4, 3), 'villager', false);
   const theirs = spawnUnit(w, 1, H(5, 3), 'pikeman', false);
+  w.get(theirs, 'Defense').value = 1;
   grantPerk(w, mine, 'doubleShot');
   const shots = attackPhase(w).filter((e) => e.type === 'Attacked' && e.unit === mine);
   assert.equal(shots.length, 2);
-  // 1 + 1 is not more than its 2 defence; with Ambush each shot is 2: dead.
-  assert.ok(unitSnapshot(w, theirs));
+  // Two shots of 2 through armor 1 do 1 each: 1 of its 3 HP is left. With Ambush each does 2: dead.
+  damagePhase(w);
+  assert.equal(unitSnapshot(w, theirs).hp, 1);
+  hp(w, theirs, 3);
   grantPerk(w, mine, 'ambush');
   fight(w);
   assert.equal(unitSnapshot(w, theirs), null);
@@ -165,6 +175,7 @@ test('Marksman shoots the strongest enemy it can kill, not the nearest', () => {
   const mine = spawnUnit(w, 0, H(4, 3), 'knight', false);
   const near = spawnUnit(w, 1, H(5, 3), 'villager', false);
   const strong = spawnUnit(w, 1, H(6, 3), 'pikeman', false);
+  hp(w, strong, 1);
   assert.equal(attackPhase(w).find((e) => e.unit === mine).target, near);
   grantPerk(w, mine, 'marksman');
   assert.equal(attackPhase(w).find((e) => e.unit === mine).target, strong);
@@ -187,7 +198,9 @@ test('Sneak attack: a unit it kills fires no shot', () => {
     const w = field();
     const mine = spawnUnit(w, 0, H(4, 3), 'pikeman', false);
     w.get(mine, 'Defense').value = 0;
-    spawnUnit(w, 1, H(5, 3), 'villager', false);
+    hp(w, mine, 2);
+    w.get(mine, 'Health').max = 2;
+    hp(w, spawnUnit(w, 1, H(5, 3), 'villager', false), 1);
     if (perk) grantPerk(w, mine, perk);
     fight(w);
     return unitSnapshot(w, mine);
@@ -200,6 +213,7 @@ test('Last stand and Evasive cheat death once; Armored ignores the smallest shot
   const setup = (perk) => {
     const w = field();
     const mine = spawnUnit(w, 0, H(4, 3), 'villager', false);
+    hp(w, mine, 1);
     spawnUnit(w, 1, H(5, 3), 'pikeman', false);
     if (perk) grantPerk(w, mine, perk);
     return { w, mine };
@@ -207,7 +221,7 @@ test('Last stand and Evasive cheat death once; Armored ignores the smallest shot
   {
     const { w, mine } = setup('lastStand');
     assert.ok(fight(w).some((e) => e.type === 'LastStand'));
-    assert.ok(unitSnapshot(w, mine));
+    assert.equal(unitSnapshot(w, mine).hp, 1, 'it lives on with 1 HP');
     fight(w);
     assert.equal(unitSnapshot(w, mine), null, 'only once a game');
   }
@@ -223,16 +237,16 @@ test('Last stand and Evasive cheat death once; Armored ignores the smallest shot
   }
 });
 
-test('Bulwark adds the shield over it to its defence; a Guardian shields a hex further', () => {
+test('Bulwark adds the shield over it to its armor; a Guardian shields a hex further', () => {
   const w = field();
   const mine = spawnUnit(w, 0, H(4, 3), 'villager', false);
   const friend = spawnUnit(w, 0, H(6, 3), 'pikeman', false);
   const me = () => unitSnapshot(w, mine);
-  assert.equal(shieldOf(w, me(), me().hex), 1, 'the pikeman two hexes off does not reach');
+  assert.equal(shieldOf(w, me(), me().hex), 2, 'the pikeman two hexes off does not reach');
   grantPerk(w, friend, 'guardian');
-  assert.equal(shieldOf(w, me(), me().hex), 2);
-  grantPerk(w, mine, 'bulwark');
   assert.equal(shieldOf(w, me(), me().hex), 3);
+  grantPerk(w, mine, 'bulwark');
+  assert.equal(shieldOf(w, me(), me().hex), 5);
 });
 
 test('Salvager takes the minerals of a unit it helped kill', () => {
@@ -371,24 +385,26 @@ test('Discreet kills cost no regard; a ranked unit\'s death costs more', () => {
   };
   const plain = run(null, 0);
   assert.ok(plain > 0);
-  assert.equal(run(null, 2), plain + 20);
+  // Each rank costs 20 regard more, and its free point adds to what the unit is worth.
+  assert.ok(run(null, 2) >= plain + 20);
   assert.equal(run('discreet', 0), 0);
 });
 
 test('a fight earns experience; a rank offers perks, taken by an order', () => {
   const w = field();
   const mine = spawnUnit(w, 0, H(4, 3), 'knight', false);
-  spawnUnit(w, 1, H(5, 3), 'pikeman', false);
+  hp(w, spawnUnit(w, 1, H(5, 3), 'pikeman', false), 1);
   w.setResource('PerkRng', new Mulberry32(3));
   const events = fight(w);
   const s = serviceOf(w, mine);
   assert.equal(s.battles, 1);
   assert.equal(s.kills, 1);
   assert.equal(s.killsOf.pikeman, 1);
-  // A battle (1), under fire and lived (1), and a kill of might 2 (2): 4 XP, a Private.
+  // A battle (1), under fire and lived (1), and a kill of might 3 (3): 5 XP, a Private, with a free point.
   assert.equal(s.survived, 1);
-  assert.equal(s.xp, 4);
+  assert.equal(s.xp, 5);
   assert.equal(rankOf(w, mine), 1);
+  assert.equal(unitSnapshot(w, mine).free, 1);
   assert.ok(events.some((e) => e.type === 'RankedUp' && e.unit === mine));
   const offer = offerOf(w, mine);
   assert.equal(offer.length, 3);

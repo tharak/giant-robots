@@ -7,6 +7,7 @@
 // front overlaps the ones behind. A piece's image can be a 3D render: it is only anchored by its
 // foot. Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
 
+import { FACTIONS } from '../sim/constants.js';
 import { EMOJI_LEGEND, isPaintedShip } from './view.js';
 import { spriteElement, spriteUrl } from './sprites.js';
 import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, BELOW_LAND, css } from '../game/colours.js';
@@ -933,6 +934,22 @@ export function hexMarks(c, { W, Ht }) {
     rank.style.top = `${H * 0.2}px`;
     rank.style.fontSize = `${Math.max(9, W * 0.16)}px`;
     marks.push(rank);
+  }
+  if (c.maxHp > 0 && c.side < FACTIONS && c.emoji) {
+    // A unit's HP: a bar under it, one segment for each point, the lost ones dark.
+    const bar = document.createElement('span');
+    bar.className = 'hp-bar';
+    bar.title = `${c.hp}/${c.maxHp} HP`;
+    bar.style.left = `${W / 2}px`;
+    bar.style.top = `${H * 0.62 + W * (c.label ? 0.24 : 0.3)}px`;
+    bar.style.width = `${W * Math.min(0.6, 0.12 * c.maxHp)}px`;
+    bar.style.height = `${Math.max(3, W * 0.05)}px`;
+    for (let i = 0; i < c.maxHp; i++) {
+      const seg = document.createElement('i');
+      if (i >= c.hp) seg.className = 'lost';
+      bar.append(seg);
+    }
+    marks.push(bar);
   }
   if (!c.label && c.loot) {
     // Minerals lying loose on the hex.

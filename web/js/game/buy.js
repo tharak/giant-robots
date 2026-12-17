@@ -90,8 +90,8 @@ function reserveRows(body, s, affordable) {
     row.cells[1].title = RANKS[rank].name;
     cell(row, (r.perks ?? []).map(perkName).join(', ') || '—');
     row.cells[2].title = (r.perks ?? []).map(perkText).join(' ');
-    cell(row, String(st.attack));
-    cell(row, String(st.defense));
+    cell(row, String(Math.max(st.ranged, st.melee)));
+    cell(row, String(st.armor));
     cell(row, String(price));
     cell(row, String(recruitUpkeep(r)));
   });

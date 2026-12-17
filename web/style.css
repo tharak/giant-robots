@@ -145,6 +145,13 @@ body[data-screen="sample"] #sample { display: flex; }
 .upgrade { margin: 0 0 10px; font: 13px/1.4 system-ui, sans-serif; color: var(--pale); }
 .upgrade h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
 .upgrade .resists { color: var(--mist); margin-bottom: 4px; }
+/* A robot's seven stats, each with − and +, its free points and immunities (game/upgrade.js). */
+.upgrade table.points td { padding: 1px 6px 1px 0; }
+.upgrade table.points td.num { text-align: right; min-width: 3ch; color: var(--highlight); }
+.upgrade table.points button { width: 24px; padding: 0; margin-left: 2px; }
+.upgrade .free-points, .upgrade .immunities { margin-top: 6px; }
+.upgrade .immunities button { font-size: 12px; margin: 2px 2px 0 0; }
+.upgrade button:disabled { opacity: .35; cursor: default; }
 .upgrade table { border-collapse: collapse; }
 .upgrade td { padding: 2px 8px 2px 0; white-space: nowrap; }
 .upgrade button { font: inherit; cursor: pointer; }

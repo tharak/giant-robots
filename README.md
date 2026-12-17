@@ -27,8 +27,8 @@ places it. The hexes your units can take are outlined at all times. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
 nothing is held), S (or Skip) plays the rest of the round out within a second, and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province, rebels and aliens. Click or drag a unit to move it to any free land hex
-(its side takes the hex), and with a unit picked, A, D and S raise its attack, defence and defence
-range, to see its guns and shield change; zoom with the wheel and drag to look round.
+(its side takes the hex), and with a unit picked, A, D and S raise its ranged attack, armor and
+shield range, to see its guns and shield change; zoom with the wheel and drag to look round.
 
 ## Rules in this version
 
@@ -93,10 +93,16 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   on its hex), Frugal (half upkeep), Loyal (never rebels unpaid), Relay (can still be moved when cut off),
   Warden (fences), Immunity to an attack type, Discreet (kills cost no regard).
 - **Rounds:** income, upkeep, plan (everyone at once), move, attack, damage. In the move
-  phase the orders play out a step at a time; then every unit shoots the nearest enemy in
-  range and in sight, preferring one already shot at: the units that held still first, then
-  the others in the order they moved; then the shots land: a
-  unit dies when the attacks on it add up to more than its defence (or its side's shield).
+  phase the orders play out a step at a time; then every unit strikes once: in melee an enemy
+  on its own hex, else it shoots the nearest enemy from 1 hex away to its range, in sight,
+  preferring one already struck: the units that held still first, then the others in the order
+  they moved; then the strikes land: each does its attack less the target's armor (or its side's
+  shield), at least 1, off the target's HP, and a unit at 0 HP dies.
+- **Stats and points:** a robot has seven stats, melee, ranged, range, armor, HP, move and
+  vision, each starting at 2 (14 points). In the side panel − takes a point off a stat (kept
+  free) and + places a free point (using one move this round); minerals buy more free points,
+  and each rank-up gives one. A robot's worth follows its points: 14 cost 10 minerals, and every
+  4 more double the price and triple the upkeep. Units are no longer upgraded to the next tier.
 - **Acting:** each unit moves once a round, with 2 moves: a jump anywhere in its province (a
   hyperjump) costs 1, each hex walked 1, onto any hex: there is no protection. It stops on the
   first unit of another side it meets. Its path shows on the map; your units pass through one

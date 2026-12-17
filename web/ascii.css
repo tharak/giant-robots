@@ -100,6 +100,15 @@ body:not(.flat-shields) .hexmap-shield-floor, body.flat-shields .hexmap-belts { 
   text-shadow: 0 0 2px #2e222f, 0 0 2px #2e222f;
 }
 /* A unit's rank: a gold chevron for each (sim/perks.js). */
+.hexmap-marks > .hp-bar {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1px;
+  pointer-events: none;
+}
+.hp-bar > i { flex: 1; background: #5df27a; border-radius: 1px; box-shadow: 0 0 2px #000; }
+.hp-bar > i.lost { background: #3b2232; }
 .hexmap-marks > .rank {
   position: absolute;
   transform: translate(-50%, -50%);

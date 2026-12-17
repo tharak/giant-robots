@@ -16,7 +16,7 @@
 // rival's starts empty in each game.
 
 import { UnitType, TIERS } from './tier.js';
-import { costOf } from './cost.js';
+import { costOf, tierStats, statsOf } from './cost.js';
 import { freshService, drawOffer, RANK_UPKEEP } from './perks.js';
 import { Mulberry32 } from '../core/rng.js';
 import { FACTIONS } from './constants.js';
@@ -102,18 +102,11 @@ export function reserveRecruit(world, side, id) {
   return reserves(world, side).find((r) => r.id === id) ?? null;
 }
 
-/** The stats of `recruit`: its tier's, raised by what it bought. */
+/** The stats of `recruit` (as cost.js statsOf gives them): its tier's, or those it kept from a game. */
 export function recruitStats(recruit) {
-  const t = TIERS[recruit.tier];
+  const plain = tierStats(recruit.tier);
   const s = recruit.stats ?? {};
-  return {
-    attack: Math.max(t.attack, s.attack ?? 0),
-    defense: Math.max(t.defense, s.defense ?? 0),
-    attackRange: Math.max(t.attackRange, s.attackRange ?? 0),
-    defenseRange: Math.max(t.defenseRange, s.defenseRange ?? 0),
-    resistances: [...new Set([...t.resistances, ...(s.resistances ?? [])])],
-    canMove: t.move.terrains,
-  };
+  return { ...plain, ...s, resistances: [...new Set([...plain.resistances, ...(s.resistances ?? [])])], canMove: plain.canMove };
 }
 
 /** What calling in `recruit` costs: the price of its stats (cost.js costOf). */
@@ -150,12 +143,11 @@ export function debrief(world, side) {
       fallen.push(r.name);
       continue;
     }
-    const attack = world.get(id, 'Attack');
-    const defense = world.get(id, 'Defense');
+    const { canMove, defenseRange, ...stats } = statsOf(world, id);
     out.push({
       ...r,
       tier: world.get(id, 'Unit').tier,
-      stats: { attack: attack.value, defense: defense.value, attackRange: attack.range, defenseRange: defense.range, resistances: [...world.get(id, 'Unit').resistances] },
+      stats,
       perks: [...(world.get(id, 'Perks')?.list ?? [])],
       // A once-a-game perk (Last stand, Evasive) is ready again next game.
       service: { ...structuredClone(world.get(id, 'Service') ?? r.service ?? freshService()), spent: [] },

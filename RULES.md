@@ -191,28 +191,44 @@ so only a unit with attack 2 or more can take it. It is a unit, so taking its he
 
 ## Units
 
-| Unit  | Attack | Defence | Price | Upkeep | Upgrades to      | Key |
-|-------|-------:|--------:|------:|-------:|------------------|----:|
-| Unit  |      1 |       1 |    10 |      2 | Unit 2/2, for 10 |   1 |
-| Unit  |      2 |       2 |    20 |      6 | Unit 3/3, for 20 |   2 |
-| Unit  |      3 |       3 |    40 |     18 | Unit 4/3, for 40 |   3 |
-| Unit  |      4 |       3 |    80 |     54 | (none)           |   4 |
-| Tower |      0 |       2 |    20 |      2 | (none)           |   5 |
+A robot (every unit that moves) has seven **stats**, and **points** spread over them: each stat
+starts at 2, so a fresh robot has 14 (`sim/cost.js` `POINTS`).
 
-The base (0/1, defence range 1) and the rebel base (0/1, defence range 0) are units too,
-but they are never bought.
+| Stat   | What it does                                                         | Least | Most |
+|--------|----------------------------------------------------------------------|------:|-----:|
+| Melee  | Its attack on an enemy on its own hex                                |     0 |    9 |
+| Ranged | Its attack on an enemy from 1 hex away out to its range              |     0 |    9 |
+| Range  | How far its ranged attack reaches                                    |     0 |    5 |
+| Armor  | Taken off each hit it takes (a hit always does at least 1)           |     0 |    9 |
+| HP     | The damage it can take; it dies at 0                                 |     1 |   12 |
+| Move   | How many hexes it moves beyond its province in a round               |     1 |    4 |
+| Vision | How far it sees into shadow                                          |     1 |    6 |
 
-- **Attack** is what a unit shoots with in the attack phase, out to its attack range.
-  **Defence** is what it takes before it dies, and the shield it lends its side's units within
-  its defence range. Every unit with an attack shoots 2 hexes (the archer 4, the zombies 2).
-  Every unit that doesn't fence defends at range 1 (its hex and the six beside it).
-  The tower has an attack range of 0 and a defence range of 1. The base is a
-  unit that can't move, with attack 0 at range 0 and defence 1 at range 1. It starts with
-  the faction's minerals, never rebels, and is never bought. Like every unit it takes a whole hex: no other unit
-  can stand on it, and nothing can be bought onto it.
-  The archer (sample map only, not bought yet) has attack 2 at range 4, defence 1 at
-  range 1. Both are drawn as icons: a sword for
-  attack and a shield for defence, each with its number.
+- **Changing stats:** in the side panel, − takes a point off a stat and keeps it **free**; +
+  places a free point on a stat. Placing a point takes one of the robot's moves this round, so
+  it must not have moved yet and must have a move left. Taking a point off HP takes it off its HP
+  left too, never below 1.
+- **More points:** a free point is bought for minerals from the province the robot stands in,
+  at what it adds to the robot's worth (at least 10 minerals and 1 upkeep), and each rank-up
+  gives one. There is no upgrading to the next tier any more.
+- **Worth:** a robot's price and upkeep follow its points: 14 points cost 10 minerals and 2
+  upkeep, and every 4 points more double the price and triple the upkeep (the old 2/2, 3/3, 4/4
+  units at 18, 22, 26 points cost 20, 40, 80). Immunities add 20 and 4 each.
+
+| Unit (tutorial, Konkr maps) | Melee | Ranged | Range | Armor | HP | Move | Vision | Price | Upkeep | Key |
+|-------|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Unit  |  2 |  2 |  2 |  2 |  2 |  2 |  2 | 10 |  2 | 1 |
+| Unit  |  3 |  3 |  2 |  3 |  3 |  2 |  2 | 20 |  6 | 2 |
+| Unit  |  4 |  4 |  2 |  4 |  4 |  2 |  2 | 40 | 18 | 3 |
+| Unit  |  5 |  5 |  2 |  5 |  5 |  2 |  2 | 80 | 54 | 4 |
+| Tower |  0 |  0 |  0 |  2 |  3 |  0 |  3 | 20 |  2 | 5 |
+
+The base (armor 1, 4 HP, shield range 1) and the rebel base (armor 1, 2 HP, shield range 0) are
+units too, but they are never bought. Rebels are 1 melee, 1 ranged at range 2, armor 0, 1 HP.
+
+- **Fighting:** see Combat. A unit that can't move is priced by its might, the larger of its
+  armor and ranged attack, as before, and lends its armor as a **shield** to its side's units
+  within its defence range.
 - **Towers** are buildings. They never move, upgrade or attack. They defend
   with 2 at range 1. Rivals don't move their towers either.
 - **Types:** every attack has a type (`crush`, `slash`, `puncture`, `siege` or `zombie`) and every
@@ -289,35 +305,12 @@ Rules for buying:
 
 ## Buying stats
 
-A unit's price and upkeep come from its stats (`sim/cost.js`):
-
-- Its **might** is the larger of its attack and defence. Might 1 to 4 costs 10, 20,
-  40, 80 minerals with upkeep 2, 6, 18, 54: each step doubles the price and triples the
-  upkeep. This gives the table above.
-- Each point of attack range beyond 2, and of defence range beyond 1, adds 10 minerals and 2 upkeep.
-- Each immunity to an attack type adds 20 minerals and 4 upkeep.
-- A unit that can't move pays a third of the upkeep, rounded up, and resists
-  zombies for free. So the tower (defence 2, immune to zombies) costs 20 with upkeep 2.
-
-Click one of your units, and the side panel offers its stats. Each button buys one
-point:
-
-- attack and defence, up to 6
-- attack range up to 4, defence range up to 3
-- an immunity to one attack type: crush, slash, puncture, siege or zombie. The unit
-  takes no damage from that attack.
-
-A point costs what it adds to the unit's price, and its upkeep grows by what it adds
-to the upkeep. A point never costs less than 10 minerals and 2 upkeep, so raising the
-lesser of attack and defence isn't free. The minerals come from the unit's province,
-from the units nearest it first. A unit that has acted can still buy stats.
-
-Only units for sale (the ladder and the tower) can buy stats, not bases. A unit that
-can't move can't buy attack or attack range.
-
-When a unit is upgraded to the next tier, it keeps the best of each stat (the new tier's,
-or the ones it bought) and all its immunities. Its upkeep is the new tier's plus what the
-kept stats add. Killing a unit costs regard by its worth from its stats.
+Click one of your robots, and the side panel shows its HP and seven stats (see Units): − and +
+move points between them, and a button buys a free point for minerals. The minerals come from
+the robot's province, from the units nearest it first; a robot that has acted can still buy
+one. An immunity to one attack type (crush, slash, puncture, siege or zombie) is bought the same
+way: the unit takes no damage from that attack. Only robots have points: towers and bases
+don't. Killing a unit costs regard by its worth from its stats.
 
 ## Acting
 
@@ -394,10 +387,14 @@ guards only its own hex, and whoever takes it loots its minerals.
 
 ## Combat
 
-- There is no protection any more: any unit can enter any hex (see Acting), and fights are
-  decided by the attack and damage phases (see Turns and rounds).
-- A unit's **defence** in a fight is the stronger of its own defence and its side's shields
-  over its hex: a tower or a base lends its defence to the units within its defence range.
+- In the attack phase each unit strikes once. A unit sharing its hex with an enemy fights it
+  in **melee**, with its melee attack, if it has any; otherwise it **shoots** the nearest enemy
+  from 1 hex away out to its range, with its ranged attack (line of sight needed). A ranged
+  attack never reaches its own hex: to fight an enemy standing with you, you need melee.
+- A hit does its attack less the target's **armor**, at least 1. A unit's armor is its own, or
+  its side's strongest shield over its hex: a tower or a base lends its armor to the units
+  within its defence range.
+- The damage comes off its **HP** and stays from round to round; a unit at 0 HP dies.
 - Units of different sides on one hex that cannot destroy each other share it, **contested**:
   it keeps its owner and makes nothing, both units' shields cover it (the belts and the hex's
   colour mix both sides' colours), and neither side's unit rebels for standing on it. It
@@ -423,6 +420,7 @@ come, not used yet).
   and defence; half, at least 1, for a rebel or a zombie).
 - **Ranks:** Recruit (0), Private (3), Corporal (8), Sergeant (15), Lieutenant (25), Captain (40).
   The map shows a gold chevron for each rank above Recruit.
+- **Points:** each rank gives the robot a free point to place on a stat (see Units).
 - **Perks:** each rank offers three perks the unit lacks, drawn from the game's own generator for
   perks (so ranks change no other chance in the game). Click the unit: the panel shows its rank,
   record and perks, and the offer. Choosing one is an order (an `Upgrade` with stat `perk`): free,

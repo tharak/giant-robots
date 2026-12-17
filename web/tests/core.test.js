@@ -116,7 +116,7 @@ test("Konkr's units are rows of the table, none for sale but the present, and on
   assert.deepEqual(KONKR_UNITS.filter((t) => TIERS[t].price > 0), [UnitType.PRESENT]);
   assert.equal(rebelsAsTier(UnitType.UNIQUE_HERO), UnitType.NONE, 'the loyal hero never rebels');
   assert.equal(rebelsAsTier(UnitType.DREAD_KNIGHT), UnitType.REBEL);
-  assert.deepEqual([attackOf(UnitType.UNIQUE_HERO), defenseOf(UnitType.UNIQUE_HERO)], [4, 3]);
+  assert.deepEqual([attackOf(UnitType.UNIQUE_HERO), defenseOf(UnitType.UNIQUE_HERO)], [5, 5]);
   assert.equal(defenseOf(UnitType.REFUGE), 99, 'impenetrable');
   assert.deepEqual([attackTypeOf(UnitType.ZOMBIE), attackTypeOf(UnitType.LADDER_ZOMBIE)], ['zombie', 'zombie'], 'the zombies attack with the zombie type');
   for (const t of Object.keys(TIERS)) for (const r of TIERS[t].resistances) assert.ok(ATTACK_TYPES.includes(r), `${t} resists ${r}, an attack type`);
@@ -159,13 +159,11 @@ test('only the tower, the base and the rebel base fence; a rebel does not', () =
   assert.deepEqual(TIERS.rebelBase.move.terrains, []);
 });
 
-test('merging stops at the hero', () => {
-  assert.equal(mergeIntoOf('villager'), UnitType.PIKEMAN);
-  assert.equal(mergeIntoOf('knight'), UnitType.HERO);
-  assert.equal(mergeIntoOf('hero'), UnitType.NONE);
-  assert.deepEqual([TIERS.villager.attack, TIERS.villager.defense], [1, 1]);
-  assert.deepEqual([TIERS.pikeman.attack, TIERS.pikeman.defense], [2, 2]);
-  assert.deepEqual([TIERS.hero.attack, TIERS.hero.defense], [4, 3]);
+test('the ladder: every stat at 2 (14 points), then 4 points more for each step, on melee, ranged, armor and HP', () => {
+  const pts = (t) => TIERS[t].melee + TIERS[t].attack + TIERS[t].attackRange + TIERS[t].defense + TIERS[t].hp + TIERS[t].move.amount + TIERS[t].vision;
+  assert.deepEqual(['villager', 'pikeman', 'knight', 'hero'].map(pts), [14, 18, 22, 26]);
+  assert.deepEqual([TIERS.villager.melee, TIERS.villager.attack, TIERS.villager.defense, TIERS.villager.hp], [2, 2, 2, 2]);
+  assert.deepEqual([TIERS.hero.melee, TIERS.hero.attack, TIERS.hero.defense, TIERS.hero.hp], [5, 5, 5, 5]);
 });
 
 test('a world keeps components per entity and queries in creation order', () => {

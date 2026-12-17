@@ -29,8 +29,8 @@ test('a unit moves to any free land hex, and its side takes the hex', () => {
 test('a stat goes up by one, and back to its lowest after the most', () => {
   const world = sampleWorld();
   const villager = unitAt(world, { q: -5, r: 2 });
-  assert.equal(bumpSampleStat(world, villager, 'attack'), 2);
-  for (let i = 0; i < 4; i++) bumpSampleStat(world, villager, 'attack');
+  assert.equal(bumpSampleStat(world, villager, 'attack'), 3);
+  for (let i = 0; i < 6; i++) bumpSampleStat(world, villager, 'attack');
   assert.equal(bumpSampleStat(world, villager, 'attack'), 1);
   assert.equal(bumpSampleStat(world, villager, 'defenseRange'), 2);
 });

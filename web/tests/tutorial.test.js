@@ -64,7 +64,8 @@ const SOLUTIONS = {
   buy: (w, l) => buy(w, l, [3, 3], 'villager', [4, 3]),
   upgrade: (w) => {
     const [u] = snapshot(w).filter((x) => x.side === 0 && x.tier === 'villager');
-    applyCommand(w, { type: 'Upgrade', unit: u.entity, stat: 'tier' });
+    applyCommand(w, { type: 'Upgrade', unit: u.entity, stat: 'lower', resist: 'melee' });
+    applyCommand(w, { type: 'Upgrade', unit: u.entity, stat: 'raise', resist: 'armor' });
   },
   attack: (w, l) => move(w, l, [4, 3], [5, 3]),
   tower: (w, l) => buy(w, l, [2, 3], 'tower', [4, 3]),

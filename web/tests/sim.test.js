@@ -7,7 +7,7 @@ import { generate, TERRAIN } from '../js/map/mapgen.js';
 import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, protectionAt, checkMove, removeUnit } from '../js/sim/rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, protectionAt, checkMove, removeUnit, unitSnapshot } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import * as economy from '../js/sim/economy.js';
@@ -135,16 +135,27 @@ test('a pikeman takes ground guarded by a villager', () => {
   assert.equal(territory.ownerAt(world, target), 0, '2 beats 1');
 });
 
-test('a unit is upgraded to the next tier for the price of its own tier', () => {
+test('a free point is bought for minerals; − takes a point off a stat and + places one, and there is no next tier', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 30);
   owned(world, next, 0);
   const u = unit(world, 0, next, 'villager');
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'tier' });
-  assert.equal(world.get(u, 'Unit').tier, 'pikeman');
-  assert.equal(army(world).length, 1);
-  assert.equal(treasury.treasuryOf(world, territory.provinceOf(world, next)), 20, 'paid 10, a villager\'s price');
+  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'tier' }), (e) => e.code === 'NotUpgradable');
+  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'armor' }), (e) => e.code === 'NoFreePoint');
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'point' });
+  assert.equal(treasury.treasuryOf(world, territory.provinceOf(world, next)), 20, 'paid 10, the least a point costs');
+  assert.equal(world.get(u, 'Points').free, 1);
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'armor' });
+  assert.equal(world.get(u, 'Defense').value, 3);
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'lower', resist: 'melee' });
+  assert.equal(world.get(u, 'Attack').melee, 1);
+  assert.equal(world.get(u, 'Points').free, 1, 'the point taken off is free');
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'hp' });
+  assert.deepEqual(world.get(u, 'Health'), { hp: 3, max: 3 }, 'more HP heals by as much');
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'lower', resist: 'hp' });
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'lower', resist: 'hp' });
+  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'lower', resist: 'hp' }), (e) => e.code === 'Least');
 });
 
 test('a unit never moves onto one of its own, and a hero has no upgrade', () => {
@@ -179,7 +190,7 @@ test('a conquest spends the action: no move after it', () => {
   assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: home }), (e) => e.code === 'Acted');
 });
 
-test('an upgraded unit can still act in the round it is upgraded', () => {
+test('placing a point takes one of the unit\'s moves this round, and none after it has moved', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 30);
@@ -187,9 +198,15 @@ test('an upgraded unit can still act in the round it is upgraded', () => {
   const third = landNeighbour(world, next, home, home);
   owned(world, third, 0);
   const u = unit(world, 0, next, 'villager');
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'tier' });
+  world.insert(u, 'Points', { free: 3 });
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'ranged' });
+  assert.equal(unitSnapshot(world, u).moveAmount, 1, 'one of its 2 moves is spent');
+  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'ranged' });
+  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'ranged' }), (e) => e.code === 'NoMoveLeft');
+  assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: third }), (e) => ['TooFar', 'CantMove'].includes(e.code));
+  economy.beginFaction(world, 0);
   applyCommand(world, { type: 'Move', unit: u, to: third });
-  assert.equal(world.get(u, 'Unit').tier, 'pikeman');
+  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'ranged' }), (e) => e.code === 'NoMoveLeft', 'not after it has moved');
 });
 
 test('a bought unit can act in the round it is created', () => {
@@ -558,6 +575,7 @@ test('a base shot down in the damage phase is destroyed, and the unit on its hex
   const [home, target] = landPair(world);
   base(world, home, 0, 0);
   base(world, target, 1, 7);
+  world.get(treasury.baseAt(world, target), 'Health').hp = 1;
   // The pikeman stands on another tile of the home province, beside the base it will take.
   const from = landNeighbour(world, home, target, target);
   owned(world, from, 0);
@@ -590,6 +608,7 @@ test("each tile's coin goes to the nearest unit of its province, ties to the hig
   const from = landNeighbour(world, home, target, target);
   owned(world, from, 0);
   base(world, target, 1, 0);
+  world.get(treasury.baseAt(world, target), 'Health').hp = 1;
   const rivalTile = landNeighbour(world, target, home, from);
   owned(world, rivalTile, 1);
   assert.equal(treasury.holderOf(world, from), treasury.baseAt(world, home), 'your tile is held by your base');

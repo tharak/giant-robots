@@ -176,8 +176,8 @@ export function drawOffer(rng, owned = [], immune = []) {
 }
 
 /**
- * Unit `id` earns `xp` experience. Each rank it reaches offers it a choice of perks (drawOffer, from
- * the PerkRng resource). Returns the events: `RankedUp` for each rank.
+ * Unit `id` earns `xp` experience. Each rank it reaches gives it a free point and offers it a
+ * choice of perks (drawOffer, from the PerkRng resource). Returns the events: `RankedUp` for each rank.
  */
 export function earn(world, id, xp) {
   const s = record(world, id);
@@ -186,6 +186,9 @@ export function earn(world, id, xp) {
   const rng = world.resource('PerkRng');
   while (s.rank < rankFor(s.xp)) {
     s.rank += 1;
+    // Each rank brings a free point to place on a stat (rules.js upgrade 'raise').
+    if (!world.has(id, 'Points')) world.insert(id, 'Points', { free: 0 });
+    world.get(id, 'Points').free += 1;
     if (rng) {
       const offered = s.offers.flat();
       s.offers.push(drawOffer(rng, [...perksOf(world, id), ...offered], world.get(id, 'Unit')?.resistances ?? []));

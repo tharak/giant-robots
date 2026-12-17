@@ -23,10 +23,13 @@ export function cardOfUnit(world, id) {
   return {
     name: u.name ?? TIERS[u.tier].unitName,
     tier: u.tier,
+    melee: u.melee,
     attack: u.attack,
     defense: u.defense,
     attackRange: u.attackRange,
-    defenseRange: u.defenseRange,
+    hp: u.hp,
+    maxHp: u.maxHp,
+    free: u.free,
     move: u.moveAmount,
     vision: u.vision,
     resistances: u.resistances,
@@ -50,12 +53,15 @@ export function cardOfRecruit(recruit) {
   return {
     name: recruit.name,
     tier: recruit.tier,
-    attack: stats.attack,
-    defense: stats.defense,
-    attackRange: stats.attackRange,
-    defenseRange: stats.defenseRange,
-    move: t.move.amount + (has('swift') && t.move.amount > 0 ? 1 : 0),
-    vision: t.vision + (has('eagleEye') ? 1 : 0),
+    melee: stats.melee,
+    attack: stats.ranged,
+    defense: stats.armor,
+    attackRange: stats.range,
+    hp: stats.hp,
+    maxHp: stats.hp,
+    free: stats.free ?? 0,
+    move: stats.move + (has('swift') && stats.move > 0 ? 1 : 0),
+    vision: stats.vision + (has('eagleEye') ? 1 : 0),
     resistances: [...new Set([...stats.resistances, ...immune])],
     upkeep: has('frugal') ? Math.ceil(upkeep / 2) : upkeep,
     worth: recruitPrice(recruit),
@@ -94,12 +100,14 @@ export function cardHtml(card, { pick = false, compact = false } = {}) {
   out.push(`<div class="unit-card-xp">${xp} XP${next ? ` · ${next.xp - xp} to ${next.name}` : ' · highest rank'}</div>`);
   out.push('</div></div>');
   out.push('<div class="unit-card-stats">');
-  out.push(stat('Attack', card.attack, 'The strength of its shots'));
-  out.push(stat('Defence', card.defense, 'The strength of its shield'));
-  out.push(stat('Att. range', card.attackRange, 'How far away it can shoot'));
-  out.push(stat('Def. range', card.defenseRange, 'How far round it its shield reaches'));
+  out.push(stat('HP', `${card.hp}/${card.maxHp}`, 'The damage it can take; it dies at 0'));
+  out.push(stat('Melee', card.melee, 'Its attack on an enemy on its own hex'));
+  out.push(stat('Ranged', card.attack, 'Its attack on an enemy from 1 hex away to its range'));
+  out.push(stat('Range', card.attackRange, 'How far its ranged attack reaches'));
+  out.push(stat('Armor', card.defense, 'Taken off each hit it takes (a hit always does at least 1)'));
   out.push(stat('Move', card.move, 'Hexes it moves in a round'));
-  out.push(stat('Vision', card.vision, 'How far it sees'));
+  out.push(stat('Vision', card.vision, 'How far it sees into shadow'));
+  if (card.free) out.push(stat('Free', card.free, 'Points to place on its stats (the side panel)'));
   out.push(stat('Upkeep', card.upkeep, 'Minerals it costs each round'));
   out.push(stat('Worth', card.worth, 'What its stats cost: the price to call it in'));
   out.push('</div>');
