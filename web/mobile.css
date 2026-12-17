@@ -1,0 +1,132 @@
+/* The mobile UI (game/ui-mode.js sets body[data-ui]): portrait, for a phone held upright.
+   A top bar (the menu, the round, your minerals), the map, a bottom bar of big buttons, and sheets
+   that slide up from it: the Key to buy (Buy), the unit you tapped (its panel), the log and help.
+   Desktop keeps style.css alone: everything here is under body[data-ui="mobile"], but for hiding
+   the mobile-only parts on desktop. */
+
+.m-only { display: none !important; }
+body[data-ui="mobile"] .m-only { display: revert !important; }
+body[data-ui="mobile"] .d-only { display: none !important; }
+
+body[data-ui="mobile"] {
+  --m-top: calc(48px + env(safe-area-inset-top));
+  --m-bar: calc(64px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-ui="mobile"] #emoji-map,
+body[data-ui="mobile"] #world { touch-action: none; }
+
+/* The battle: the map between the two bars; the desktop's HUD is hidden or moved into sheets. */
+body[data-ui="mobile"] #battle { display: none; }
+body[data-ui="mobile"][data-screen="battle"] #battle,
+body[data-ui="mobile"][data-screen="over"] #battle { display: block; }
+body[data-ui="mobile"] #stage { position: absolute; inset: 0; height: auto; }
+body[data-ui="mobile"] #emoji-map { inset: var(--m-top) 0 var(--m-bar) 0; cursor: default; }
+body[data-ui="mobile"] #header,
+body[data-ui="mobile"] #readouts,
+body[data-ui="mobile"] #actions,
+body[data-ui="mobile"] #build { display: none; }
+
+.m-top {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 6; height: var(--m-top);
+  padding: env(safe-area-inset-top) 8px 0; align-items: center; gap: 10px;
+  background: rgba(30, 24, 48, .94); border-bottom: 1px solid var(--slate);
+}
+body[data-ui="mobile"] .m-top { display: flex !important; }
+.m-top #m-menu { width: 40px; height: 36px; font-size: 20px; padding: 0; flex: none; }
+.m-status { flex: 1; min-width: 0; font: 600 13px/1.25 ui-monospace, monospace; color: var(--pale); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-money { flex: none; font: 600 14px ui-monospace, monospace; color: var(--mineral); text-align: right; line-height: 1.2; }
+.m-money small { display: block; font-size: 11px; color: var(--leaf); font-weight: 500; }
+.m-money small.short { color: var(--red); }
+
+.m-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: var(--m-bar);
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 6px;
+  background: rgba(30, 24, 48, .96); border-top: 1px solid var(--slate);
+}
+body[data-ui="mobile"] .m-bar { display: flex !important; }
+.m-bar button { flex: 1; width: auto; height: 48px; padding: 0 4px; font: 600 14px system-ui, sans-serif; border-radius: 6px; }
+.m-bar button:disabled { opacity: .35; }
+.m-bar button.on { border-color: var(--highlight); color: var(--highlight); }
+.m-bar button.primary { flex: 1.5; background: var(--blue); border-color: var(--blue-lit); color: var(--white); }
+.m-bar button.primary:disabled { background: var(--night); }
+
+/* The news (the session's message) just above the bottom bar: tap it away. */
+.m-toast {
+  position: absolute; left: 8px; right: 8px; bottom: calc(var(--m-bar) + 8px); z-index: 5;
+  padding: 8px 10px; border: 1px solid var(--slate); border-radius: 6px;
+  background: rgba(30, 24, 48, .94); color: var(--cream); font: 13px/1.35 system-ui, sans-serif;
+}
+body[data-ui="mobile"] .m-toast:empty,
+body[data-ui="mobile"].m-sheet .m-toast { display: none !important; }
+
+/* The sheets: fixed over the bottom of the map, above the bar, one at a time. */
+body[data-ui="mobile"] #panel,
+body[data-ui="mobile"] #buy,
+body[data-ui="mobile"] #log {
+  position: absolute; left: 0; right: 0; bottom: var(--m-bar); top: auto; z-index: 5;
+  width: auto; height: auto; max-height: 52vh; overflow-y: auto;
+  padding: 12px 14px; background: rgba(32, 33, 60, .98); border-top: 2px solid var(--slate);
+  border-radius: 12px 12px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, .5);
+  transform: translateY(calc(100% + var(--m-bar))); transition: transform .18s ease-out; visibility: hidden;
+}
+body[data-ui="mobile"].m-panel #panel,
+body[data-ui="mobile"].m-buy #buy,
+body[data-ui="mobile"].m-log #log { transform: none; visibility: visible; }
+body[data-ui="mobile"].m-help #panel { max-height: calc(100% - var(--m-top) - var(--m-bar)); }
+body[data-ui="mobile"] #panel .legend { display: none; }
+body[data-ui="mobile"].m-help #panel .legend { display: block; }
+body[data-ui="mobile"] #log { pointer-events: auto; font-size: 12px; }
+
+/* The Key, as a sheet: big rows to tap. */
+body[data-ui="mobile"] #buy table { width: 100%; }
+body[data-ui="mobile"] #buy th, body[data-ui="mobile"] #buy td { padding: 10px 6px; font-size: 15px; }
+body[data-ui="mobile"] #buy td:first-child, body[data-ui="mobile"] #buy th:first-child { display: none; }
+
+/* The unit's panel: bigger buttons to tap. */
+body[data-ui="mobile"] .upgrade button,
+body[data-ui="mobile"] .service-buttons button { min-height: 36px; padding: 4px 10px; }
+body[data-ui="mobile"] .upgrade td { padding: 3px 8px 3px 0; }
+body[data-ui="mobile"] #panel-text { font-size: 12px; }
+
+/* The menu: the desktop's buttons, as a list dropping from the ☰. */
+body[data-ui="mobile"] #buttons {
+  top: var(--m-top); left: 8px; right: auto; z-index: 7; flex-direction: column; gap: 6px;
+  padding: 10px; background: rgba(30, 24, 48, .98); border: 1px solid var(--slate); border-radius: 0 0 8px 8px;
+  display: none;
+}
+body[data-ui="mobile"].m-menu #buttons { display: flex; }
+body[data-ui="mobile"] #buttons button:not([hidden]) { width: 210px; height: 44px; text-align: left; padding: 0 14px; font-size: 15px; display: block; }
+body[data-ui="mobile"] #buttons button[hidden] { display: none !important; }
+
+/* Cards and pop-ups: the width of the screen. */
+body[data-ui="mobile"] .card { width: calc(100vw - 16px); max-height: calc(100% - var(--m-top) - var(--m-bar) - 16px); overflow: auto; padding: 16px; }
+body[data-ui="mobile"] .card pre { font-size: 14px; }
+body[data-ui="mobile"] .popup { top: calc(var(--m-top) + 8px); transform: translateX(-50%); }
+body[data-ui="mobile"] .unit-card-offer { grid-template-columns: 1fr; }
+body[data-ui="mobile"] .perk-choice { min-height: 0; padding: 12px; }
+body[data-ui="mobile"] .unit-card-stats { grid-template-columns: repeat(2, 1fr); }
+body[data-ui="mobile"] .popup .over-buttons button { height: 44px; flex: 1; }
+body[data-ui="mobile"] #over .over-buttons button, body[data-ui="mobile"] #handover .over-buttons button { height: 48px; flex: 1; }
+body[data-ui="mobile"] .lesson button { height: 40px; }
+
+/* The islands page. */
+body[data-ui="mobile"] #menu { --menu-bar: calc(96px + env(safe-area-inset-bottom)); }
+body[data-ui="mobile"] .menu-bottom { padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+body[data-ui="mobile"] .menu-bottom .island-info { font-size: 12px; max-height: 3.2em; overflow: hidden; }
+body[data-ui="mobile"] .menu-keys { font-size: 14px; line-height: 2; }
+body[data-ui="mobile"] .world-zoom { top: calc(10px + env(safe-area-inset-top)); right: 10px; }
+body[data-ui="mobile"] .world-zoom button { width: 44px; height: 44px; }
+body[data-ui="mobile"] .konkr-import { left: 8px; right: 8px; width: auto; }
+
+/* The roster: the cards in one column; a tapped card opens over them, with Back. */
+body[data-ui="mobile"] .roster-view { inset: env(safe-area-inset-top) 0 0 0; padding: 10px 12px; border: 0; z-index: 8; }
+body[data-ui="mobile"] .roster-top { flex-wrap: wrap; gap: 8px; }
+body[data-ui="mobile"] .roster-top button { height: 40px; }
+body[data-ui="mobile"] .roster-list { grid-template-columns: 1fr; }
+body[data-ui="mobile"] .roster-detail { display: none; }
+body[data-ui="mobile"] .roster-view.open-detail .roster-detail {
+  display: block; position: absolute; inset: 0; z-index: 2; width: auto; padding: 14px;
+  border: 0; background: var(--night); overflow: auto;
+}
+body[data-ui="mobile"] .roster-back { height: 40px; width: auto; padding: 0 16px; margin-bottom: 12px; }

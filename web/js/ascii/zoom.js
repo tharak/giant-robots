@@ -5,7 +5,7 @@
 // + and − buttons in its corner and ⟲ to go back to the whole map; the battle has its own in its
 // action bar and keys (zoomBy).
 
-import { dragToScroll } from '../game/pan.js';
+import { dragToScroll, pinchToZoom } from '../game/pan.js';
 
 /**
  * Makes the map in `box` zoomable and draggable. `draw(zoom)` draws it at `zoom` times its size
@@ -84,6 +84,7 @@ export function zoomable(box, draw, { min = 1, max = 6, buttons = true } = {}) {
     { passive: false },
   );
   dragToScroll(box);
+  pinchToZoom(box, (f, x, y) => zoomBy(f, { x, y }));
   marks();
   const reset0 = () => {
     zoom = 1;

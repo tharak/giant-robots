@@ -50,6 +50,13 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   once per round.
 - **Towers:** a building that can't move (key 5, costs 20, upkeep 2, 0 attack, 2 defence at range 1). It
   defends the tile it stands on and the tiles beside it, and never moves or upgrades.
+- **Mobile:** a phone gets its own UI, held upright (`web/mobile.css`, `game/ui-mode.js`): a top
+  bar with the menu (☰), the round and your minerals; the map in between, dragged with a finger
+  and pinched to zoom, starting framed on your mothership; and a bottom bar with Buy (the Key
+  slides up), Undo, Let go, Info (the unit's card) and End turn (Skip while the round plays
+  out). A unit you tap brings up its panel as a sheet; the ☰ menu holds Replay, Restart,
+  Islands, the shields, the log and the help. The islands page's UI button picks Auto (a touch
+  screen or a narrow window gets the mobile UI), Mobile or Desktop, kept in this browser.
 - **Roster:** a game starts with your mothership alone, holding the price of the units the map
   used to give you (20 more minerals for our maps' two 1/1s; on a Konkr island, the 1/1s to 4/3s
   Konkr places, while its towers stay). Press 1 to 5 (or click a row of the Key) to buy a unit;

@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2e222f">
   <title>Dominion Isles</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="ascii.css">
 <link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="mobile.css">
 </head>
 <body data-screen="sample">
   <div id="app">
@@ -20,7 +21,25 @@
           <button id="restart" type="button">Restart</button>
           <button id="new-seed" type="button" hidden>New seed</button>
           <button id="to-menu" type="button">Islands</button>
+          <!-- The mobile UI's menu only (mobile.css): what desktop does with keys and the side panel. -->
+          <button id="m-shields" class="m-only" type="button">Shields: 3D / flat</button>
+          <button id="m-log" class="m-only" type="button">Log</button>
+          <button id="m-help" class="m-only" type="button">Help and legend</button>
         </div>
+        <!-- The mobile UI (portrait, mobile.css): a top bar, a bottom bar, and a line for the news. -->
+        <div id="m-top" class="m-only m-top">
+          <button id="m-menu" type="button" aria-label="Menu" aria-expanded="false">☰</button>
+          <div id="m-status" class="m-status"></div>
+          <div id="m-money" class="m-money"></div>
+        </div>
+        <div id="m-toast" class="m-only m-toast" aria-live="polite"></div>
+        <nav id="m-bar" class="m-only m-bar" aria-label="Actions">
+          <button id="m-buy" type="button">Buy</button>
+          <button id="m-undo" type="button">Undo</button>
+          <button id="m-drop" type="button">Let go</button>
+          <button id="m-info" type="button">Info</button>
+          <button id="m-end" class="primary" type="button">End turn</button>
+        </nav>
         <div id="readouts" class="hud readouts">
           <span id="coins" class="mineral"></span>
           <span id="upkeep" class="coral"></span>
@@ -90,7 +109,7 @@
       </div>
       <div class="menu-bottom">
         <p id="island-info" class="island-info" aria-live="polite"></p>
-        <p class="menu-keys">Drag to move round the world, scroll or + and − to zoom, 0 to see it all. Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island, U shows your roster. <button id="players" class="link" type="button" title="How many people play, taking turns at this screen; the AI plays the other factions (P)">Players: 1</button> · <button id="roster-open" class="link" type="button" title="The units of your roster: their ranks, perks and records (U)">Your roster</button> · <button id="konkr-open" class="link" type="button">Import a Konkr map</button> · <button id="to-sample" class="link" type="button" title="The sample map, with every kind of hex and unit (V)">Sample map</button> · <a href="index.html">All pages</a></p>
+        <p class="menu-keys"><span class="d-only">Drag to move round the world, scroll or + and − to zoom, 0 to see it all. Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island, U shows your roster. </span><span class="m-only">Drag to look round, pinch to zoom, tap an island to play.<br></span><button id="players" class="link" type="button" title="How many people play, taking turns at this screen; the AI plays the other factions (P)">Players: 1</button> · <button id="ui-mode" class="link" type="button" title="The desktop or the mobile UI; Auto picks from the device">UI: Auto</button> · <button id="roster-open" class="link" type="button" title="The units of your roster: their ranks, perks and records (U)">Your roster</button> · <button id="konkr-open" class="link" type="button">Import a Konkr map</button> · <button id="to-sample" class="link" type="button" title="The sample map, with every kind of hex and unit (V)">Sample map</button> · <a href="index.html">All pages</a></p>
       </div>
       <!-- The rosters kept in this browser, one per player at the screen (game/roster-store.js). -->
       <section id="roster-view" class="roster-view" hidden aria-label="Your roster">

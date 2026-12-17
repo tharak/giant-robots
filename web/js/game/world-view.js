@@ -3,7 +3,7 @@
 // view. The continents lie on one plane, `plane`, inside `viewport`; the plane is moved and scaled
 // with a CSS transform, so the islands keep their size in the layout and only the view changes.
 
-import { dragToPan } from './pan.js';
+import { dragToPan, pinchToZoom } from './pan.js';
 
 /** The closest the view goes in, as a multiple of the islands' own size. */
 const MAX_ZOOM = 2.5;
@@ -132,6 +132,10 @@ export function worldView(viewport, plane) {
     },
     { passive: false },
   );
+  pinchToZoom(viewport, (f, x, y) => {
+    const r = viewport.getBoundingClientRect();
+    zoomAt(f, x - r.left, y - r.top);
+  });
   dragToPan(viewport, (dx, dy) => {
     view.x += dx;
     view.y += dy;

@@ -28,6 +28,7 @@ import { BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry
 import {
   newSession,
   fitScale,
+  mapSize,
   hexPixels,
   playerTurn,
   aiStep,
@@ -59,6 +60,7 @@ import {
 } from './game/session.js';
 import { renderUpgrade } from './game/upgrade.js';
 import { cardOfUnit, cardOfRecruit, cardHtml } from './game/unit-card.js';
+import { watchUi, uiMode, setUiMode, currentUi, UI_MODES } from './game/ui-mode.js';
 import { sameHex } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
@@ -179,6 +181,7 @@ function openRosterView() {
 
 function closeRosterView() {
   el('roster-view').hidden = true;
+  el('roster-view').classList.remove('open-detail');
 }
 
 /** The roster of `seat`, best first: highest rank, then most experience, then by name. */
@@ -222,7 +225,7 @@ function renderRosterView() {
     .map((r, i) => `<button type="button" class="roster-item${r.id === rosterView.pick ? ' on' : ''}" data-id="${r.id}">${cardHtml(cards[i], { compact: true })}</button>`)
     .join('');
   const i = roster.findIndex((r) => r.id === rosterView.pick);
-  el('roster-detail').innerHTML = cardHtml(cards[i]);
+  el('roster-detail').innerHTML = `<button type="button" class="m-only roster-back" data-back>← Back to the roster</button>${cardHtml(cards[i])}`;
 }
 
 el('roster-open').addEventListener('click', openRosterView);
@@ -232,6 +235,11 @@ el('roster-list').addEventListener('click', (event) => {
   if (!item) return;
   rosterView.pick = item.dataset.id;
   renderRosterView();
+  // On mobile the card opens over the list (mobile.css).
+  el('roster-view').classList.add('open-detail');
+});
+el('roster-detail').addEventListener('click', (event) => {
+  if (event.target.closest('[data-back]')) el('roster-view').classList.remove('open-detail');
 });
 
 /** Sets how many people play the next game, and shows it on the menu's button. */
@@ -369,7 +377,10 @@ function fitView() {
   const W = stage.clientWidth;
   const H = stage.clientHeight;
   if (W === 0 || H === 0) return;
-  if (s.fit === null) battleZoom.reset();
+  if (s.fit === null) {
+    battleZoom.reset();
+    mobile.frame = document.body.dataset.ui === 'mobile';
+  }
   s.fit = fitScale(s.world, W, H);
   s.scale = s.fit / battleZoom.zoom();
 }
@@ -393,6 +404,7 @@ function render() {
   fitView();
   s.dirty = false;
   renderBattleEmoji();
+  if (mobile.frame) frameHome();
   el('header').textContent = header(s);
   const f = finance(s.world, s.me);
   el('coins').textContent = `Minerals ${f.coins}`;
@@ -409,6 +421,7 @@ function render() {
   renderPopups();
   el('panel-text').textContent = panel(s, sight(s));
   renderLesson();
+  renderMobile(f);
   // The log tells only of what happened in sight.
   const seen = sight(s);
   el('log').textContent = log(s.world, seen === null ? () => true : (h) => seen.has(`${h.q},${h.r}`), seen === null ? null : watchers(s));
@@ -427,6 +440,139 @@ function renderHandover() {
   el('handover-title').textContent = `${seatName(s, s.handover)}'s orders`;
   el('handover-text').textContent = `Pass the screen to ${seatName(s, s.handover)}. The others look away: the map shows what ${seatName(s, s.handover)} can see.`;
 }
+/**
+ * The mobile UI's parts (mobile.css): the top bar's round and minerals, the news line, the bottom
+ * bar's buttons, and which sheet is up. The unit's panel comes up by itself for a unit you tapped
+ * (or a lesson); Buy, the log and help come up from their buttons, one sheet at a time.
+ */
+function renderMobile(f) {
+  if (document.body.dataset.ui !== 'mobile') return;
+  el('m-status').textContent = header(s).split('\n')[0];
+  el('m-money').innerHTML = `◆ ${f.coins}<small class="${f.short > 0 ? 'short' : ''}">${f.short > 0 ? 'rebellion!' : `next ${f.next}`}</small>`;
+  el('m-toast').textContent = touchWords(s.message ?? '');
+  const mine = playerTurn(s);
+  const held = s.placing !== null || (s.selected !== null && !s.autoSelected);
+  el('m-buy').disabled = !mine;
+  el('m-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
+  el('m-drop').disabled = !mine || !held;
+  el('m-info').disabled = s.selected === null || !s.world.has(s.selected, 'Unit');
+  const skipping = !mine && s.handover === null && !s.fast && (s.outcome === 'ongoing' || s.replay);
+  el('m-end').textContent = skipping ? 'Skip' : 'End turn';
+  el('m-end').disabled = !mine && !skipping;
+  if (!mine) mobile.sheet = mobile.sheet === 'buy' ? null : mobile.sheet;
+  const unitUp = !el('lesson').hidden || (s.selected !== null && !s.autoSelected && s.placing === null);
+  const sheet = mobile.sheet ?? (unitUp ? 'panel' : null);
+  for (const name of ['panel', 'buy', 'log', 'help']) document.body.classList.toggle(`m-${name}`, sheet === name || (name === 'panel' && sheet === 'help'));
+  document.body.classList.toggle('m-sheet', sheet !== null);
+  el('m-buy').classList.toggle('on', sheet === 'buy');
+}
+
+/** The session's messages are written for the mouse and keys: on a phone, in words for touch. */
+function touchWords(text) {
+  return text
+    .replace(/\bEsc cancels\b/g, 'Let go cancels')
+    .replace(/\bright click\b/gi, 'Let go')
+    .replace(/\bClick\b/g, 'Tap')
+    .replace(/\bclick\b/g, 'tap');
+}
+
+/**
+ * The mobile UI's state: the sheet opened by a button ('buy', 'log' or 'help'), or null; and
+ * whether a new battle is still to be framed (frameHome).
+ */
+const mobile = { sheet: null, frame: false };
+
+/**
+ * On a phone held upright the whole map is a thin strip: a new battle starts zoomed in so the map
+ * fills the screen's height, your mothership in the middle. Pinch out to see it all.
+ */
+function frameHome() {
+  mobile.frame = false;
+  const size = mapSize(s.world);
+  const W = stage.clientWidth;
+  const H = stage.clientHeight;
+  const f = Math.min(s.fit / (size.h / H), s.fit / (size.w / W) * 3) * 0.9;
+  const base = s.world.query('Base', 'Side', 'HexPos').find((id) => s.world.get(id, 'Side').side === s.me);
+  const h = base !== undefined ? s.world.get(base, 'HexPos').hex : null;
+  const spot = h && stage.querySelector(`[data-hex="${h.q},${h.r}"]`)?.getBoundingClientRect();
+  const r = stage.getBoundingClientRect();
+  const at = spot ? { x: spot.left + spot.width / 2, y: spot.top + spot.height / 2 } : { x: r.left + W / 2, y: r.top + H / 2 };
+  if (f > 1.05) battleZoom.zoomBy(f, at);
+  // The mothership to the middle of the screen.
+  const now = h && stage.querySelector(`[data-hex="${h.q},${h.r}"]`)?.getBoundingClientRect();
+  if (now) {
+    stage.scrollLeft += now.left + now.width / 2 - (r.left + W / 2);
+    stage.scrollTop += now.top + now.height / 2 - (r.top + H / 2);
+  }
+}
+/** Sets body[data-ui] again (watchUi, at the end of this file). */
+let applyUi = null;
+
+/** Opens the sheet `name`, or closes it when it is up. */
+function toggleSheet(name) {
+  mobile.sheet = mobile.sheet === name ? null : name;
+  closeMobileMenu();
+  s.dirty = true;
+}
+
+function closeMobileMenu() {
+  document.body.classList.remove('m-menu');
+  el('m-menu').setAttribute('aria-expanded', 'false');
+}
+
+el('m-menu').addEventListener('click', () => {
+  const open = document.body.classList.toggle('m-menu');
+  el('m-menu').setAttribute('aria-expanded', String(open));
+});
+el('buttons').addEventListener('click', (event) => {
+  if (event.target.closest('button') && !event.target.closest('#m-log, #m-help')) closeMobileMenu();
+});
+el('m-shields').addEventListener('click', () => {
+  const flat = document.body.classList.toggle('flat-shields');
+  localStorage.setItem('flat-shields', flat ? '1' : '');
+  s.dirty = true;
+});
+el('m-log').addEventListener('click', () => toggleSheet('log'));
+el('m-help').addEventListener('click', () => toggleSheet('help'));
+el('m-buy').addEventListener('click', () => toggleSheet('buy'));
+el('m-undo').addEventListener('click', () => {
+  if (screen === 'battle' && playerTurn(s)) undoLast(s);
+});
+el('m-drop').addEventListener('click', () => {
+  if (screen === 'battle' && playerTurn(s)) clearSelection(s);
+  mobile.sheet = null;
+});
+el('m-info').addEventListener('click', () => openDetail());
+el('m-end').addEventListener('click', () => {
+  if (screen !== 'battle') return;
+  mobile.sheet = null;
+  if (playerTurn(s)) endTurn(s);
+  else skip(s);
+});
+el('m-toast').addEventListener('click', () => {
+  s.message = '';
+  s.dirty = true;
+});
+// A tap on the map closes the menu, and a sheet opened by a button (the unit's panel stays).
+stage.addEventListener('pointerdown', () => {
+  closeMobileMenu();
+  if (mobile.sheet === 'log' || mobile.sheet === 'help') {
+    mobile.sheet = null;
+    s.dirty = true;
+  }
+});
+
+/** The menu's UI button: the mode chosen, and the UI it gives here. */
+function showUiMode() {
+  const mode = uiMode();
+  el('ui-mode').textContent = `UI: ${mode === 'auto' ? `Auto (${currentUi()})` : mode[0].toUpperCase() + mode.slice(1)}`;
+}
+el('ui-mode').addEventListener('click', () => {
+  setUiMode(UI_MODES[(UI_MODES.indexOf(uiMode()) + 1) % UI_MODES.length]);
+  applyUi?.();
+  showUiMode();
+});
+
 /** Sets `root`'s HTML only when it changes, so a click is not lost to a redraw between press and release. */
 function setHtml(root, html) {
   if (root.dataset.html === html) return;
@@ -766,6 +912,8 @@ el('buy').addEventListener('click', (event) => {
   if (screen !== 'battle' || !row || !playerTurn(s)) return;
   if (row.dataset.recruit) callRecruit(s, row.dataset.recruit);
   else buyTier(s, row.dataset.tier);
+  // On mobile the Key's sheet goes down, to show where the unit can go.
+  if (mobile.sheet === 'buy') mobile.sheet = null;
 });
 el('to-sample').addEventListener('click', () => setScreen('sample'));
 el('sample-back').addEventListener('click', () => setScreen('menu'));
@@ -861,3 +1009,13 @@ el('konkr-file').addEventListener('change', async (event) => {
 
 setScreen('menu');
 requestAnimationFrame(frame);
+
+/** Sets the UI now and when the window changes: a new UI lays the maps out again (game/ui-mode.js). */
+applyUi = watchUi(() => {
+  mobile.sheet = null;
+  battleEmojiShape = '';
+  s.fit = null;
+  s.dirty = true;
+  if (screen === 'menu') requestAnimationFrame(() => world.layout());
+});
+showUiMode();

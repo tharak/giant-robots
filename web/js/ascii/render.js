@@ -825,6 +825,8 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   const closed = c.terrain === TERRAIN.BELOW_LAND ? ' below' : c.terrain === TERRAIN.ABOVE_LAND ? ' above' : '';
   // A nebula (Konkr's swamp) is a haze over the hex (ascii.css).
   hex.className = `hex${closed}${c.feature === 'nebula' ? ' nebula' : ''}${c.mark ? ` ${c.mark}` : ''}`;
+  // Its coordinates, for finding it on the board (the mobile UI frames your mothership with them).
+  if (c.h) hex.dataset.hex = `${c.h.q},${c.h.r}`;
   hex.style.left = '0px';
   hex.style.top = '0px';
   hex.style.width = `${W}px`;
