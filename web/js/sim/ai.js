@@ -14,7 +14,8 @@
 //   cost      price and upkeep of what is bought, and the upkeep a merge adds.
 // A candidate that leaves its province unable to pay its upkeep is never played. The weights come
 // from a personality (daring, thrifty, ambitious). Ties go to the first candidate in a fixed order,
-// so the same position always gives the same command.
+// so the same position always gives the same command (unless the AiNoise resource jitters the
+// scores, to vary games for testing: noiseOf).
 
 import { compareHex, distance, key, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
@@ -44,13 +45,34 @@ export function nextCommand(world, side, personality = PERSONALITIES.competitive
   // A perk its rank offers a unit is free: it takes the one it values most at once.
   const perk = perkChoice(world, side);
   if (perk) return perk;
-  const candidates = scoredCandidates(world, side, personality).filter((c) => c.score > THRESHOLD);
+  const noise = noiseOf(world, side);
+  const candidates = scoredCandidates(world, side, personality)
+    .map((c) => (noise ? { ...c, score: c.score + noise(c.cmd) } : c))
+    .filter((c) => c.score > THRESHOLD);
   // Best first; a stable sort keeps the fixed order of equal scores.
   candidates.sort((a, b) => b.score - a.score);
   for (const c of candidates) {
     if (legal(world, side, c.cmd)) return c.cmd;
   }
   return null;
+}
+
+/**
+ * With the `AiNoise` resource `{seed, amount}`, each candidate's score is moved by up to `amount`
+ * either way, drawn from the seed, the side, the round and the command: games on one map then play
+ * out differently (tools/fairness.mjs), while each stays the same for its seed. Without it, null:
+ * the AI plays as it always does.
+ */
+function noiseOf(world, side) {
+  const n = world.resource('AiNoise');
+  if (!n || !(n.amount > 0)) return null;
+  const round = world.resource('Turn')?.round ?? 0;
+  return (cmd) => {
+    // FNV-1a over the seed, side, round and command, to a number in [-1, 1).
+    let h = 0x811c9dc5;
+    for (const ch of `${n.seed}|${side}|${round}|${JSON.stringify(cmd)}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
+    return (((h >>> 0) / 2 ** 32) * 2 - 1) * n.amount;
+  };
 }
 
 /** Every candidate for `side`, scored, in a fixed order. For tools that show why the AI chose. */

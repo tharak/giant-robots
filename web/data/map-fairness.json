@@ -1,0 +1,830 @@
+{
+  "size": {
+    "maps": 213,
+    "cols": 18,
+    "rows": 20,
+    "land": 136
+  },
+  "players": 3,
+  "matches": 9,
+  "majority": 5,
+  "noise": 0.3,
+  "drawSeed": 2026,
+  "results": [
+    {
+      "seed": 961176,
+      "fair": false,
+      "favoured": 0,
+      "played": 5,
+      "wins": [
+        5,
+        0,
+        0
+      ],
+      "draws": 0,
+      "averageRounds": 29,
+      "matches": [
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 29
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 38
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 24
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 27
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 27
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 17,
+          "coins": 23,
+          "home": {
+            "col": 3,
+            "row": 10
+          }
+        },
+        {
+          "faction": 1,
+          "land": 19,
+          "coins": 23,
+          "home": {
+            "col": 16,
+            "row": 2
+          }
+        },
+        {
+          "faction": 2,
+          "land": 16,
+          "coins": 22,
+          "home": {
+            "col": 14,
+            "row": 14
+          }
+        }
+      ],
+      "seconds": 210.6,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 980859,
+      "fair": false,
+      "favoured": 0,
+      "played": 5,
+      "wins": [
+        5,
+        0,
+        0
+      ],
+      "draws": 0,
+      "averageRounds": 22.2,
+      "matches": [
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 20
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 21
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 26
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 23
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 21
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 23,
+          "coins": 23,
+          "home": {
+            "col": 1,
+            "row": 11
+          }
+        },
+        {
+          "faction": 1,
+          "land": 13,
+          "coins": 22,
+          "home": {
+            "col": 15,
+            "row": 7
+          }
+        },
+        {
+          "faction": 2,
+          "land": 8,
+          "coins": 22,
+          "home": {
+            "col": 14,
+            "row": 17
+          }
+        }
+      ],
+      "seconds": 234.6,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 649623,
+      "fair": false,
+      "favoured": 2,
+      "played": 6,
+      "wins": [
+        0,
+        0,
+        5
+      ],
+      "draws": 1,
+      "averageRounds": 31.5,
+      "matches": [
+        {
+          "winner": 2,
+          "outcome": "won",
+          "rounds": 28
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": 2,
+          "outcome": "won",
+          "rounds": 28
+        },
+        {
+          "winner": 2,
+          "outcome": "won",
+          "rounds": 26
+        },
+        {
+          "winner": 2,
+          "outcome": "won",
+          "rounds": 34
+        },
+        {
+          "winner": 2,
+          "outcome": "won",
+          "rounds": 32
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 12,
+          "coins": 22,
+          "home": {
+            "col": 3,
+            "row": 2
+          }
+        },
+        {
+          "faction": 1,
+          "land": 13,
+          "coins": 22,
+          "home": {
+            "col": 16,
+            "row": 3
+          }
+        },
+        {
+          "faction": 2,
+          "land": 16,
+          "coins": 22,
+          "home": {
+            "col": 7,
+            "row": 17
+          }
+        }
+      ],
+      "seconds": 177.7,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 330837,
+      "fair": true,
+      "favoured": null,
+      "played": 9,
+      "wins": [
+        3,
+        3,
+        0
+      ],
+      "draws": 3,
+      "averageRounds": 33.2,
+      "matches": [
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 32
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 29
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 25
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 26
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 30
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 34
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 13,
+          "coins": 23,
+          "home": {
+            "col": 4,
+            "row": 12
+          }
+        },
+        {
+          "faction": 1,
+          "land": 19,
+          "coins": 22,
+          "home": {
+            "col": 16,
+            "row": 4
+          }
+        },
+        {
+          "faction": 2,
+          "land": 8,
+          "coins": 21,
+          "home": {
+            "col": 13,
+            "row": 14
+          }
+        }
+      ],
+      "seconds": 236.8,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 38058,
+      "fair": true,
+      "favoured": null,
+      "played": 9,
+      "wins": [
+        0,
+        0,
+        0
+      ],
+      "draws": 9,
+      "averageRounds": 41,
+      "matches": [
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 9,
+          "coins": 20,
+          "home": {
+            "col": 1,
+            "row": 8
+          }
+        },
+        {
+          "faction": 1,
+          "land": 12,
+          "coins": 23,
+          "home": {
+            "col": 14,
+            "row": 13
+          }
+        },
+        {
+          "faction": 2,
+          "land": 11,
+          "coins": 22,
+          "home": {
+            "col": 9,
+            "row": 1
+          }
+        }
+      ],
+      "seconds": 223.3,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 809763,
+      "fair": true,
+      "favoured": null,
+      "played": 9,
+      "wins": [
+        0,
+        0,
+        0
+      ],
+      "draws": 9,
+      "averageRounds": 41,
+      "matches": [
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 12,
+          "coins": 22,
+          "home": {
+            "col": 1,
+            "row": 16
+          }
+        },
+        {
+          "faction": 1,
+          "land": 12,
+          "coins": 23,
+          "home": {
+            "col": 15,
+            "row": 7
+          }
+        },
+        {
+          "faction": 2,
+          "land": 11,
+          "coins": 22,
+          "home": {
+            "col": 1,
+            "row": 1
+          }
+        }
+      ],
+      "seconds": 407.1,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 860989,
+      "fair": false,
+      "favoured": 0,
+      "played": 8,
+      "wins": [
+        5,
+        2,
+        1
+      ],
+      "draws": 0,
+      "averageRounds": 30.3,
+      "matches": [
+        {
+          "winner": 2,
+          "outcome": "won",
+          "rounds": 36
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 34
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 27
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 33
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 28
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 23
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 38
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 23
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 15,
+          "coins": 23,
+          "home": {
+            "col": 1,
+            "row": 8
+          }
+        },
+        {
+          "faction": 1,
+          "land": 15,
+          "coins": 23,
+          "home": {
+            "col": 15,
+            "row": 16
+          }
+        },
+        {
+          "faction": 2,
+          "land": 12,
+          "coins": 23,
+          "home": {
+            "col": 12,
+            "row": 5
+          }
+        }
+      ],
+      "seconds": 211.1,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 24154,
+      "fair": false,
+      "favoured": 1,
+      "played": 5,
+      "wins": [
+        0,
+        5,
+        0
+      ],
+      "draws": 0,
+      "averageRounds": 29,
+      "matches": [
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 29
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 28
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 30
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 31
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 27
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 8,
+          "coins": 22,
+          "home": {
+            "col": 2,
+            "row": 4
+          }
+        },
+        {
+          "faction": 1,
+          "land": 13,
+          "coins": 23,
+          "home": {
+            "col": 15,
+            "row": 17
+          }
+        },
+        {
+          "faction": 2,
+          "land": 14,
+          "coins": 22,
+          "home": {
+            "col": 12,
+            "row": 6
+          }
+        }
+      ],
+      "seconds": 198,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 438771,
+      "fair": false,
+      "favoured": 1,
+      "played": 6,
+      "wins": [
+        0,
+        5,
+        0
+      ],
+      "draws": 1,
+      "averageRounds": 33.3,
+      "matches": [
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 30
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 38
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 23
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 35
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 33
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 14,
+          "coins": 22,
+          "home": {
+            "col": 2,
+            "row": 12
+          }
+        },
+        {
+          "faction": 1,
+          "land": 19,
+          "coins": 23,
+          "home": {
+            "col": 16,
+            "row": 9
+          }
+        },
+        {
+          "faction": 2,
+          "land": 20,
+          "coins": 22,
+          "home": {
+            "col": 3,
+            "row": 2
+          }
+        }
+      ],
+      "seconds": 245.3,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 258153,
+      "fair": false,
+      "favoured": 0,
+      "played": 9,
+      "wins": [
+        5,
+        1,
+        1
+      ],
+      "draws": 2,
+      "averageRounds": 34.9,
+      "matches": [
+        {
+          "winner": 2,
+          "outcome": "won",
+          "rounds": 27
+        },
+        {
+          "winner": 1,
+          "outcome": "won",
+          "rounds": 38
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 36
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 30
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 31
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 35
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": null,
+          "outcome": "draw",
+          "rounds": 41
+        },
+        {
+          "winner": 0,
+          "outcome": "won",
+          "rounds": 35
+        }
+      ],
+      "starts": [
+        {
+          "faction": 0,
+          "land": 10,
+          "coins": 23,
+          "home": {
+            "col": 1,
+            "row": 7
+          }
+        },
+        {
+          "faction": 1,
+          "land": 13,
+          "coins": 21,
+          "home": {
+            "col": 15,
+            "row": 17
+          }
+        },
+        {
+          "faction": 2,
+          "land": 18,
+          "coins": 23,
+          "home": {
+            "col": 15,
+            "row": 6
+          }
+        }
+      ],
+      "seconds": 246.6,
+      "tested": "2026-12-17"
+    }
+  ]
+}

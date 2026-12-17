@@ -16,11 +16,11 @@ import * as territory from './territory.js';
 
 /**
  * A fresh game for `seed`, with turn 1 of the player begun. Seed STARTER_SEED is the fixed
- * starter map; any other seed makes a random map.
+ * starter map; any other seed makes a random map, `cols` by `rows` hexes.
  */
-export function skirmish(seed) {
+export function skirmish(seed, cols = COLS, rows = ROWS) {
   if (seed === STARTER_SEED) return starter();
-  const map = generate(seed, COLS, ROWS);
+  const map = generate(seed, cols, rows);
   return setUp(map, territory.homeRegions(map));
 }
 
