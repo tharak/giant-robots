@@ -17,9 +17,9 @@ import { RANKS, perksOf, perkName, perkText, offerOf, serviceOf } from '../sim/p
 const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 
 /**
- * The unit's name, rank and experience (sim/perks.js) and its perks' names, with a button that opens
- * its details (data-detail) and, while it has a perk to choose, one that shows the choice
- * (data-choose): both in pop-ups (app.js, game/unit-card.js).
+ * The unit's name, rank and experience (sim/perks.js) and its perks' names, with, while it has a
+ * perk to choose, a button that shows the choice (data-choose) in a pop-up (app.js,
+ * game/unit-card.js). Its details are along the bottom of the map (app.js renderUnitBar).
  */
 function serviceHtml(s, id) {
   const record = serviceOf(s.world, id);
@@ -34,7 +34,7 @@ function serviceHtml(s, id) {
   // The mobile UI shows each perk with what it does: a phone has no hover for the title.
   lines.push(`<ul class="perk-list">${perks.map((p) => `<li><b>${esc(perkName(p))}</b> ${esc(perkText(p))}</li>`).join('') || '<li class="dim">No perks yet</li>'}</ul>`);
   const offer = offerOf(s.world, id);
-  lines.push(`<div class="service-buttons"><button type="button" data-detail>Details (I)</button>${offer.length ? '<button type="button" data-choose class="choose">Choose a perk</button>' : ''}</div>`);
+  if (offer.length) lines.push('<div class="service-buttons"><button type="button" data-choose class="choose">Choose a perk</button></div>');
   return lines.join('');
 }
 

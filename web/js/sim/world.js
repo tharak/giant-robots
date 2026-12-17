@@ -12,6 +12,7 @@ import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
 import { newRelations } from './relations.js';
 import { isHuman } from './players.js';
+import { chooseStartPerks, aiChooseStartPerks } from './start-perks.js';
 import { planningTurn, noOrders, giveOrder, markReady, step, aiOrders, planning, factionsPlaying, isReady } from './orders.js';
 
 /**
@@ -70,8 +71,12 @@ export function applyCommand(world, cmd) {
     case 'Ready':
       events = markReady(world, cmd.side);
       break;
+    case 'StartPerks':
+      events = chooseStartPerks(world, cmd.side, cmd.perks);
+      break;
     case 'Step':
-      events = step(world);
+      // A faction that has not picked its start perks when the first round plays out gets the AI's.
+      events = [...aiChooseStartPerks(world, true), ...step(world)];
       break;
     // One faction's turn ending, the next one's starting: the rule examples play this way, one
     // side at a time (examples.js). A game plays its rounds with Order, Ready and Step.

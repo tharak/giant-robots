@@ -298,7 +298,7 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .lesson button { width: auto; padding: 0 12px; }
 .lesson button.ready { background: var(--blue); outline: 2px solid var(--highlight); }
 
-/* A unit's card (game/unit-card.js): in the perk pop-up, the details pop-up and the roster view. */
+/* A unit's card (game/unit-card.js): in the perk pop-up and the details pop-up. */
 .popup { z-index: 15; width: min(520px, 92vw); max-height: 88vh; overflow: auto; box-shadow: 0 0 0 100vmax rgba(4, 3, 12, 0.55), 0 8px 32px rgba(0, 0, 0, .6); }
 .popup[hidden] { display: none; }
 .popup h2 { font: 600 18px ui-monospace, monospace; }
@@ -332,19 +332,27 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .service-buttons button { width: auto; height: auto; font: inherit; padding: 2px 8px; cursor: pointer; }
 .service-buttons .choose { border-color: var(--gold); color: var(--gold); }
 
-/* The roster view on the islands page. */
-.roster-view { position: absolute; inset: 24px 24px calc(var(--menu-bar) + 8px); z-index: 4; display: flex; flex-direction: column; padding: 14px 18px; background: var(--night); border: 2px solid var(--slate); box-shadow: 0 6px 24px rgba(0, 0, 0, .6); color: var(--pale); }
-.roster-view[hidden] { display: none; }
-.roster-top { display: flex; align-items: center; gap: 16px; }
-.roster-top h2 { margin: 0; font: 600 20px ui-monospace, monospace; color: var(--highlight); }
-.roster-top button { width: auto; padding: 0 12px; }
-#roster-close { margin-left: auto; }
-.roster-seats { display: flex; gap: 6px; }
-.roster-seats button.on { border-color: var(--highlight); color: var(--highlight); }
-.roster-summary { margin: 8px 0; color: var(--mist); font-size: 13px; }
-.roster-main { flex: 1; min-height: 0; display: flex; gap: 16px; }
-.roster-list { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; align-content: start; }
-.roster-list .roster-item { width: auto; height: auto; display: block; color: inherit; text-align: left; padding: 8px 10px; background: var(--ink); border: 2px solid var(--slate); cursor: pointer; white-space: normal; }
-.roster-list .roster-item.on, .roster-list .roster-item:hover { border-color: var(--highlight); }
-.roster-list .empty { grid-column: 1 / -1; color: var(--mist); font-size: 14px; line-height: 1.5; }
-.roster-detail { width: min(440px, 45%); overflow: auto; padding: 4px 4px 4px 16px; border-left: 1px solid var(--slate); }
+
+/* The start view: your first units, each with the perk picked for it, and the perks offered. */
+.start-pop { width: min(760px, 94vw); }
+.start-pop p { color: var(--mist); font-size: 13px; margin: 4px 0 10px; }
+.start-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.start-slot { display: grid; grid-template-columns: 36px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 6px 8px; border: 2px dashed var(--slate); }
+.start-slot img { grid-row: span 2; width: 36px; height: 36px; object-fit: contain; }
+.start-slot span { font: 600 13px ui-monospace, monospace; color: var(--pale); }
+.start-slot b { font: 12px system-ui, sans-serif; color: var(--mist); }
+.start-slot.full { border-style: solid; border-color: var(--highlight); }
+.start-slot.full b { color: var(--highlight); }
+.start-offer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.start-offer .perk-choice { position: relative; }
+.start-offer .perk-choice.on { border-color: var(--highlight); background: rgba(251, 255, 134, 0.08); }
+.start-offer .slot-no { position: absolute; top: 6px; right: 8px; font: 700 14px ui-monospace, monospace; font-style: normal; color: var(--highlight); }
+#start-go:disabled { opacity: 0.45; cursor: default; }
+
+/* The unit you selected, in full along the bottom of the map. */
+.unit-bar { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 12; width: min(860px, calc(100% - 24px)); max-height: 40%; overflow: auto; padding: 8px 12px; background: rgba(11, 9, 26, 0.94); border: 2px solid var(--slate); box-shadow: 0 6px 24px rgba(0, 0, 0, .5); color: var(--pale); }
+.unit-bar[hidden] { display: none; }
+.unit-bar .unit-card { display: grid; grid-template-columns: minmax(180px, 220px) 1fr; column-gap: 16px; row-gap: 4px; align-items: start; }
+.unit-bar .unit-card > :not(.unit-card-head) { grid-column: 2; }
+.unit-bar .unit-card-head { grid-row: span 6; }
+.unit-bar .unit-card-stats { grid-template-columns: repeat(8, auto); }

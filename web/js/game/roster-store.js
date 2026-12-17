@@ -29,3 +29,14 @@ export function saveRoster(roster, seat = 0, storage = globalThis.localStorage) 
     // No storage (a private window): the roster lasts as long as the page.
   }
 }
+
+/** Deletes every seat's kept roster from this browser. */
+export function clearRosters(count = 6, storage = globalThis.localStorage) {
+  for (let seat = 0; seat < count; seat++) {
+    try {
+      storage?.removeItem(keyOf(seat));
+    } catch {
+      // No storage: nothing kept.
+    }
+  }
+}

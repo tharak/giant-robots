@@ -55,28 +55,23 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   (from anywhere, your own units too: a tap picks one up) and pinched to zoom, starting framed on your mothership; and a bottom bar with Buy (the Key
   slides up), Undo, Let go and End turn (Skip while the round plays out). A unit you tap brings
   up a small sheet with its name, rank and perks (and Choose a perk when it has one), so the map
-  stays in sight; the stats and the details card are the desktop's; the ☰ menu holds Replay, Restart,
+  stays in sight; the stats and the unit's card along the bottom are the desktop's; the ☰ menu holds Replay, Restart,
   Islands, the shields, the log and the help. The islands page's UI button picks Auto (a touch
   screen or a narrow window gets the mobile UI), Mobile or Desktop, kept in this browser.
-- **Roster:** a game starts with your mothership alone, holding the price of the units the map
-  used to give you (20 more minerals for our maps' two 1/1s; on a Konkr island, the 1/1s to 4/3s
-  Konkr places, while its towers stay). Press 1 to 5 (or click a row of the Key) to buy a unit;
-  it is held like a unit you clicked: the tiles it can go on are ringed, a click places it, and
-  right click or Esc cancels. Every unit you buy is a recruit: it gets a name, joins your roster
-  and picks its first perk of three (a pop-up shows them as soon as it is placed). Below the
-  units for sale the Key lists the recruits of your roster from earlier games: click one to call
-  it in, at the price of its stats, with its rank, perks and record. Each player's roster is kept
-  in this browser and starts empty: after a game every unit of yours still standing is saved as
-  it is, and a unit that died (or rebelled) is gone for good. A win gives no recruit: you buy new
-  ones, or call in those you have. Rivals start each game with an empty roster too. The tutorial plays without rosters.
+- **Start perks:** each game is one battle: units are not kept between games (a campaign mode
+  will bring that later; the rosters this browser kept earlier are deleted). Each faction starts
+  with its mothership and three villagers. Before the first round a view offers you nine perks:
+  pick three, one for each of your first villagers, in order (click a picked one again to take it
+  back; Enter starts). Every AI gets nine of its own and takes the three it values most
+  (`web/js/sim/start-perks.js`). A faction that has not picked when the round plays out gets the
+  AI's picks. The tutorial has no start perks.
 - **Ranks:** a unit earns experience: 1 for each round it fights (shoots or is shot at), 1 more
   if it lived through fire, and for each kill the victim's might (half for a rebel or zombie).
   Ranks: Recruit, Private (3), Corporal (8), Sergeant (15), Lieutenant (25), Captain (40), shown
   as gold chevrons. Each rank offers three perks: a pop-up shows the unit's card and the three to
   pick from (an order, free); Later puts it off to the next round, and the side panel's Choose a
-  perk brings it back. Click a unit and press I (or Details) for its card: stats, rank and
-  experience, record, kills by type and perks. On the islands page, Your roster (U) shows each
-  player's kept units as cards, best first, with their worth, upkeep and records.
+  perk brings it back. A unit you select or hold shows its card along the bottom of the map:
+  stats, rank and experience, record, kills by type and perks (and the perks to pick from).
   A rank adds 1 upkeep and 10 to the regard its death costs. A unit keeps its rank and perks
   when upgraded and when it rebels. Its record also counts its kills by unit type, for bonuses
   to come.

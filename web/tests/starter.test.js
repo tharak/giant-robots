@@ -7,7 +7,7 @@ import { skirmish, starter } from '../js/sim/scenario.js';
 import { snapshot } from '../js/sim/rules.js';
 import { playOut, basesPerFaction } from '../js/sim/world.js';
 import { STARTER_SEED } from '../js/map/starter.js';
-import { REBELS } from '../js/sim/constants.js';
+import { REBELS, START_UNITS } from '../js/sim/constants.js';
 import * as territory from '../js/sim/territory.js';
 
 test('the starter seed gives the fixed starter map', () => {
@@ -16,13 +16,13 @@ test('the starter seed gives the fixed starter map', () => {
   assert.deepEqual(a, b);
 });
 
-test('each faction starts with a base and two villagers on its home region', () => {
+test('each faction starts with a base and its first villagers on its home region', () => {
   const world = starter();
   for (let faction = 0; faction < 3; faction++) {
     const bases = basesPerFaction(world)[faction];
     assert.equal(bases, 1, `faction ${faction} has one base`);
     const own = snapshot(world).filter((u) => u.side === faction && u.tier === 'villager');
-    assert.equal(own.length, 2, `faction ${faction} has two villagers`);
+    assert.equal(own.length, START_UNITS, `faction ${faction} has ${START_UNITS} villagers`);
   }
 });
 

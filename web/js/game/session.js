@@ -24,6 +24,7 @@ import { sightOf } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
 import { defendersOf, checkMove, checkBuy, canMoveAtAll, unitSnapshot } from '../sim/rules.js';
 import { startWorld, withRosters } from '../sim/scenario.js';
+import { offerStartPerks, aiChooseStartPerks, startOffer, picksOf, startersOf } from '../sim/start-perks.js';
 import { CommandError } from '../sim/errors.js';
 import { priceOf, TIERS } from '../sim/tier.js';
 import { sameHex, toPixel, neighbors, key } from '../core/hex.js';
@@ -71,7 +72,6 @@ export function newSession(seed, island = null, players = 1, mine = null) {
     perkLater: new Set(),
     perkLaterRound: null,
     // The unit whose details are open (app.js), or null.
-    detail: null,
     history: [],
     replay: null,
     hover: null,
@@ -96,7 +96,30 @@ export function newSession(seed, island = null, players = 1, mine = null) {
 function startGame(seed, island, seats, rosters = null) {
   const world = startWorld(seed, island);
   setHumans(world, seats);
-  return rosters ? withRosters(world, rosters) : world;
+  if (rosters) withRosters(world, rosters);
+  // Every faction picks the perks of its first units (sim/start-perks.js): the AI's at once, the
+  // people's on the start view. Not in a lesson.
+  if (!island?.build) {
+    offerStartPerks(world, factionsInGame(world));
+    aiChooseStartPerks(world);
+  }
+  return world;
+}
+
+/**
+ * The start view's choice for you, or null: the perks you are offered and how many to pick, while
+ * you have not picked them and may act.
+ */
+export function startPerksToPick(s) {
+  if (!playerTurn(s) || s.replay !== null) return null;
+  const offer = startOffer(s.game, s.me);
+  return offer ? { offer, picks: picksOf(s.game, s.me), starters: startersOf(s.game, s.me) } : null;
+}
+
+/** You pick `perks` on the start view: one for each of your first units, in order. */
+export function pickStartPerks(s, perks) {
+  if (!startPerksToPick(s)) return false;
+  return act(s, { type: 'StartPerks', side: s.me, perks });
 }
 
 /**
@@ -824,7 +847,6 @@ export function restart(s, mine = null) {
     s.debriefed = false;
   }
   s.perkLater.clear();
-  s.detail = null;
   s.game = startGame(s.seed, s.island, humans(s.game), s.rosters);
   s.history = [];
   s.replay = null;

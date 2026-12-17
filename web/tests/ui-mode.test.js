@@ -21,3 +21,16 @@ test('a chosen UI wins over the device, and is kept', () => {
   kept.set('giant-robots.ui', 'nonsense');
   assert.equal(uiMode(storage), 'auto');
 });
+
+test('the rosters kept in this browser are deleted, every seat\'s, and nothing else', async () => {
+  const { saveRoster, loadRoster, clearRosters } = await import('../js/game/roster-store.js');
+  const kept = new Map();
+  const storage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  saveRoster([{ id: 'a', name: 'Ada' }], 0, storage);
+  saveRoster([{ id: 'b', name: 'Bo' }], 2, storage);
+  storage.setItem('giant-robots.ui', 'mobile');
+  clearRosters(6, storage);
+  assert.deepEqual(loadRoster(0, storage), []);
+  assert.deepEqual(loadRoster(2, storage), []);
+  assert.equal(storage.getItem('giant-robots.ui'), 'mobile');
+});

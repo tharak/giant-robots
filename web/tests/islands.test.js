@@ -10,7 +10,7 @@ import { snapshot } from '../js/sim/rules.js';
 import { currentMarks, expectedMarks } from '../js/sim/fence.js';
 import { key, neighbors } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
-import { FACTIONS, ZOMBIES } from '../js/sim/constants.js';
+import { FACTIONS, ZOMBIES, START_UNITS } from '../js/sim/constants.js';
 
 /** The home regions (1 to 6) the island draws. */
 const homesOf = (island) => [...new Set(islandMap(island).tiles.map((t) => t.region).filter((r) => r > 0))].sort();
@@ -18,7 +18,7 @@ const homesOf = (island) => [...new Set(islandMap(island).tiles.map((t) => t.reg
 ISLANDS.forEach((island, i) => {
   const ours = island.source === undefined;
 
-  test(`${island.name}: each home starts with a base on each of its towns (one when it has none), and Konkr's units and coins or two villagers`, () => {
+  test(`${island.name}: each home starts with a base on each of its towns (one when it has none), and Konkr's units and coins or its first villagers`, () => {
     const world = islandGame(island);
     const homes = homesOf(island);
     const map = islandMap(island);
@@ -39,9 +39,9 @@ ISLANDS.forEach((island, i) => {
     } else {
       for (let f = 0; f < FACTIONS; f++) {
         const villagers = snapshot(world).filter((u) => u.side === f && u.tier === 'villager').length;
-        // Our islands give every home room for two.
-        if (ours) assert.equal(villagers, expected[f] * 2, `faction ${f}`);
-        else assert.ok(villagers <= expected[f] * 2, `faction ${f}`);
+        // Our islands give every home room for its START_UNITS.
+        if (ours) assert.equal(villagers, expected[f] ? START_UNITS : 0, `faction ${f}`);
+        else assert.ok(villagers <= expected[f] * START_UNITS, `faction ${f}`);
       }
     }
     if (ours) assert.deepEqual(homes, [1, 2, 3], 'our islands have three homes');

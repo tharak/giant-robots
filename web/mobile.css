@@ -89,8 +89,7 @@ body[data-ui="mobile"].m-panel:not(.m-help) #panel { max-height: 30vh; padding: 
 body[data-ui="mobile"]:not(.m-help) #panel-text,
 body[data-ui="mobile"] .stats-block,
 body[data-ui="mobile"] .perk-names,
-body[data-ui="mobile"] [data-detail],
-body[data-ui="mobile"] #detail-pop { display: none !important; }
+body[data-ui="mobile"] #unit-bar { display: none !important; }
 body[data-ui="mobile"] .upgrade { margin: 0; }
 body[data-ui="mobile"] .upgrade h3 { font-size: 16px; color: var(--highlight); }
 body[data-ui="mobile"] .perk-list { display: block; list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 1.4; }
@@ -135,16 +134,5 @@ body[data-ui="mobile"] .world-zoom { top: calc(10px + env(safe-area-inset-top));
 body[data-ui="mobile"] .world-zoom button { width: 44px; height: 44px; }
 body[data-ui="mobile"] .konkr-import { left: 8px; right: 8px; width: auto; }
 
-/* The roster: the cards in one column; a tapped card opens over them, with Back. */
-body[data-ui="mobile"] .roster-view { inset: env(safe-area-inset-top) 0 0 0; padding: 10px 12px; border: 0; z-index: 8; }
-body[data-ui="mobile"] .roster-top { flex-wrap: wrap; gap: 8px; }
-body[data-ui="mobile"] .roster-top button { height: 40px; }
-body[data-ui="mobile"] .roster-list { grid-template-columns: 1fr; }
-body[data-ui="mobile"] .roster-detail { display: none; }
-body[data-ui="mobile"] .roster-view.open-detail .roster-detail {
-  display: block; position: absolute; inset: 0; z-index: 2; width: auto; padding: 14px;
-  border: 0; background: var(--night); overflow: auto;
-}
-body[data-ui="mobile"] .roster-back { height: 40px; width: auto; padding: 0 16px; margin-bottom: 12px; }
 /* The perk pop-up: the unit and the three perks, without the stats. */
 body[data-ui="mobile"] #perk-pop .unit-card-stats { display: none; }

@@ -366,6 +366,8 @@ function eventLine(e, name = defaultName) {
       return e.name ? `${e.name} (${unitText(e.tier)}) is called in at ${e.hex.q},${e.hex.r}` : `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
     case 'RankedUp':
       return `The unit at ${e.hex.q},${e.hex.r} is promoted to ${RANKS[e.rank]?.name ?? `rank ${e.rank}`}: it may choose a perk`;
+    case 'StartPerks':
+      return `Your first units take their start perks: ${e.perks.map(perkName).join(', ')}`;
     case 'PerkChosen':
       return `The unit at ${e.hex.q},${e.hex.r} takes the perk ${perkName(e.perk)}`;
     case 'LastStand':
@@ -429,7 +431,7 @@ function eventLine(e, name = defaultName) {
 const eventHex = (e) => e.hex ?? e.to ?? null;
 
 /** The faction an event is the private business of: whose income it is, or whose order failed. */
-const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' || e.type === 'PerkChosen' ? e.side : null);
+const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' || e.type === 'PerkChosen' || e.type === 'StartPerks' ? e.side : null);
 
 /**
  * The most recent events, newest last: those `shows` accepts the hex of (the ones in sight), and
