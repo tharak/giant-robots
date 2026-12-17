@@ -8,46 +8,66 @@
   body { margin: 0; background: #2e222f; color: #c7dcd0; font: 14px system-ui, sans-serif; }
   header { padding: 14px 20px; background: #323353; }
   header h1 { margin: 0 0 6px; font-size: 18px; font-weight: 500; }
-  header p { margin: 4px 0; color: #9babb2; max-width: 980px; line-height: 1.45; }
+  header p { margin: 4px 0; color: #9babb2; max-width: 1100px; line-height: 1.45; }
   header code { color: #fbff86; }
-  .summary { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; font: 600 14px ui-monospace, monospace; }
-  .summary .fair { color: #91db69; }
-  .summary .unfair { color: #f68181; }
-  .filters { display: flex; gap: 8px; margin-top: 10px; }
-  .filters button { width: auto; height: auto; padding: 4px 12px; cursor: pointer; font: 13px system-ui, sans-serif; }
-  .filters button.on { border-color: #fbff86; color: #fbff86; }
-  main { padding: 18px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .summary { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 10px; font: 600 14px ui-monospace, monospace; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .controls button { width: auto; height: auto; padding: 4px 12px; cursor: pointer; font: 13px system-ui, sans-serif; }
+  .controls button.on { border-color: #fbff86; color: #fbff86; }
+  .controls select { padding: 4px 8px; font: 13px system-ui, sans-serif; }
+  main { padding: 18px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(500px, 1fr)); gap: 14px; }
   .seed { background: #323353; border: 2px solid #484a77; padding: 10px 12px; }
-  .seed.fair { border-color: #3d6b3a; }
-  .seed.unfair { border-color: #7a3a46; }
-  .seed canvas { display: block; width: 100%; height: 190px; margin-bottom: 8px; }
-  .seed h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 6px; font: 600 15px ui-monospace, monospace; color: #fbff86; }
+  .seed canvas { display: block; width: 100%; height: 200px; margin-bottom: 8px; }
+  .seed h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 4px; font: 600 15px ui-monospace, monospace; color: #fbff86; }
   .verdict { font: 600 12px ui-monospace, monospace; padding: 2px 8px; }
-  .fair .verdict { background: #2b4a2a; color: #91db69; }
-  .unfair .verdict { background: #4f2531; color: #f68181; }
-  .matches { font: 15px ui-monospace, monospace; letter-spacing: 3px; margin: 4px 0 8px; }
-  .matches span { display: inline-block; width: 16px; text-align: center; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { padding: 3px 6px; text-align: right; }
+  .v-fair { --v: #91db69; --vb: #2b4a2a; }
+  .v-leaning { --v: #f9c22b; --vb: #4d4021; }
+  .v-unfair { --v: #f68181; --vb: #4f2531; }
+  .v-stalemate { --v: #8fb8ff; --vb: #283a5c; }
+  .v-unclear { --v: #9babb2; --vb: #3a3f52; }
+  .seed[class*="v-"] { border-color: var(--vb); }
+  .verdict, .pill { background: var(--vb); color: var(--v); }
+  .pill { padding: 2px 8px; }
+  .matches { font: 14px ui-monospace, monospace; margin: 4px 0 8px; }
+  .matches span { display: inline-block; width: 13px; text-align: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 3px 4px; text-align: right; white-space: nowrap; }
+  .table { overflow-x: auto; }
   th { color: #9babb2; font-weight: 500; border-bottom: 1px solid #484a77; }
+  th.group { text-align: center; color: #c7dcd0; border-bottom: 0; padding-bottom: 0; }
   th:first-child, td:first-child { text-align: left; }
+  td.sep, th.sep { border-left: 1px solid #484a77; }
   .swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
-  .bar { display: inline-block; height: 8px; background: currentColor; vertical-align: 0; margin-left: 6px; }
-  .meta { color: #9babb2; font-size: 12px; margin-top: 8px; }
+  .bar { display: inline-block; height: 7px; background: currentColor; margin-left: 4px; vertical-align: 0; opacity: .8; }
+  .meta { color: #9babb2; font-size: 12px; margin-top: 8px; line-height: 1.5; }
+  .meta b { color: #c7dcd0; font-weight: 600; }
+  .agree { color: #91db69; }
+  .disagree { color: #f68181; }
   .empty { color: #9babb2; padding: 20px; }
+  details.how { margin-top: 6px; color: #9babb2; max-width: 1100px; }
+  details.how summary { cursor: pointer; color: #c7dcd0; }
+  details.how li { margin: 3px 0; line-height: 1.45; }
 </style>
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <header>
   <h1>Map fairness: are the starting positions of random maps fair?</h1>
-  <p id="how"></p>
-  <p>Add seeds with <code>node web/tools/fairness.mjs [seeds] [draw seed]</code>: new seeds are added to <code>web/data/map-fairness.json</code>, the ones already tested kept. Reload this page to see them.</p>
+  <p id="intro"></p>
+  <details class="how">
+    <summary>How a seed is rated</summary>
+    <ul id="how"></ul>
+  </details>
+  <p>Add seeds with <code>node web/tools/fairness.mjs [minutes] [draw seed]</code>: it rates new seeds until the minutes are up and adds them to <code>web/data/map-fairness.json</code>. Reload this page to see them.</p>
   <div id="summary" class="summary"></div>
-  <div class="filters" id="filters">
-    <button type="button" data-show="all" class="on">All</button>
-    <button type="button" data-show="fair">Fair</button>
-    <button type="button" data-show="unfair">Not fair</button>
+  <div class="controls">
+    <span id="filters"></span>
+    <label>Sort <select id="sort">
+      <option value="tested">as tested</option>
+      <option value="imbalance">map imbalance, worst first</option>
+      <option value="spread">placement spread, worst first</option>
+      <option value="seed">seed</option>
+    </select></label>
   </div>
 </header>
 <main id="seeds"></main>
@@ -59,7 +79,8 @@
 
   const el = (id) => document.getElementById(id);
   const colour = (f) => css(FACTION_COLOURS[f]);
-  const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+  const VERDICTS = ['fair', 'leaning', 'unfair', 'stalemate', 'unclear'];
+  const LABEL = { fair: 'FAIR', leaning: 'LEANING', unfair: 'UNFAIR', stalemate: 'STALEMATE', unclear: 'UNCLEAR' };
 
   /** The map of `seed` at `size`, its home regions coloured by the faction that starts there. */
   function mapOf(seed, size) {
@@ -74,41 +95,88 @@
     throw new Error('no results');
   }
   const data = await res.json();
-  const { size, players, matches, majority, noise } = data;
-  const results = data.results;
-  el('how').textContent = `Each seed makes a ${players}-player map of ${size.cols} x ${size.rows} hexes, the average of our ${size.maps} maps (${size.land} land hexes on average), and the same AI plays every faction, its choices jittered by up to ${noise} a match so no two matches are alike. Up to ${matches} matches a seed: a starting position that wins ${majority} marks the seed not fair, and its remaining matches are not played. A match that reaches the round limit is a draw (=).`;
-  const fair = results.filter((r) => r.fair).length;
-  const favoured = Array(players).fill(0);
-  for (const r of results) if (!r.fair) favoured[r.favoured]++;
-  el('summary').innerHTML = `<span>${results.length} seeds</span><span class="fair">${fair} fair</span><span class="unfair">${results.length - fair} not fair</span>` +
-    `<span>favoured: ${favoured.map((n, f) => `<i class="swatch" style="background:${colour(f)}"></i>start ${f}: ${n}`).join(' &nbsp;')}</span>`;
+  const { size, players, noise, rating } = data;
+  // Results of an older rating have no verdict: shown as unclear until rated again.
+  const results = data.results.map((r, i) => ({ ...r, verdict: r.verdict ?? 'unclear', order: i }));
+
+  el('intro').textContent = `Each seed makes a ${players}-player map of ${size.cols} x ${size.rows} hexes, the average of our ${size.maps} maps (${size.land} land hexes on average). It is rated twice: by measuring the map, and by matches the same AI plays on every faction, its choices jittered by up to ${noise} a match so no two are alike.`;
+  el('how').innerHTML = [
+    '<b>The map.</b> Each start\'s <i>territory</i> is the land nearer its mothership than any other\'s, walking over land (ties and land no one reaches are left out). <i>Imbalance</i> is the biggest territory over the smallest. Also: the land and minerals each starts with, how many rivals its territory touches (<i>exposure</i>), and how far, walking, the nearest rival mothership is.',
+    `<b>The matches.</b> Each match places every start: the last one standing first, the others by the round they were knocked out; starts still in at the round limit by the land they hold. First scores 2, second 1, third 0, so on a fair map each start averages 1. The land each held at rounds 10 and 20 is shown too.`,
+    `<b>Unfair:</b> from the ${rating.minMatches}th match, a start whose average placement is ${rating.sigma} standard errors from 1 (one start winning the first 5 matches is enough). <b>Fair:</b> from the ${rating.fairFrom}th match, every start within ${rating.margin} of 1. <b>Stalemate:</b> from the ${rating.fairFrom}th match, ${Math.round(rating.stalemate * 100)}% or more draws. <b>Leaning:</b> after ${rating.maxMatches} matches (or out of time), a start ${rating.lean} standard errors off. <b>Unclear:</b> none of these yet. The matches stop as soon as the verdict is clear.`,
+    '<b>Ahead or behind:</b> a verdict rests on the start furthest from 1: one placed far above the others (<i>ahead</i>), or one placed far below (<i>behind</i>, held back while the other two share the wins).',
+    '<b>The map agrees</b> when it points the same way: the start ahead has the biggest territory, or the start behind the smallest. Then the map\'s shape explains the result; when not, the AI\'s play may.',
+  ].map((t) => `<li>${t}</li>`).join('');
+
+  const count = (v) => results.filter((r) => r.verdict === v).length;
+  const decided = results.filter((r) => r.agrees !== null && r.agrees !== undefined);
+  // Which start each leaning or unfair verdict rests on, and each start's placement on average.
+  const ahead = Array(players).fill(0);
+  const behind = Array(players).fill(0);
+  for (const r of results) if (r.cause === 'ahead') ahead[r.favoured]++; else if (r.cause === 'behind') behind[r.behind]++;
+  const played = results.filter((r) => r.placement && r.played >= rating.minMatches);
+  const avgPlace = Array.from({ length: players }, (_, f) => (played.reduce((n, r) => n + r.placement[f], 0) / (played.length || 1)).toFixed(2));
+  el('summary').innerHTML = `<span>${results.length} seeds</span>` + VERDICTS.map((v) => `<span class="pill v-${v}">${count(v)} ${v}</span>`).join('') +
+    `<span>ahead: ${ahead.map((n, f) => `<i class="swatch" style="background:${colour(f)}"></i>${n}`).join(' ')}</span>` +
+    `<span>behind: ${behind.map((n, f) => `<i class="swatch" style="background:${colour(f)}"></i>${n}`).join(' ')}</span>` +
+    `<span title="over the ${played.length} seeds with ${rating.minMatches} matches or more; 1 is fair">placement on average: ${avgPlace.map((x, f) => `<i class="swatch" style="background:${colour(f)}"></i>${x}`).join(' ')}</span>` +
+    (decided.length ? `<span>the map agrees in ${decided.filter((r) => r.agrees).length} of ${decided.length}</span>` : '');
+
+  let show = 'all';
+  el('filters').innerHTML = ['all', ...VERDICTS].map((v) => `<button type="button" data-show="${v}" class="${v === 'all' ? 'on' : ''}">${v === 'all' ? 'All' : LABEL[v][0] + LABEL[v].slice(1).toLowerCase()}</button>`).join(' ');
 
   function card(r) {
     const div = document.createElement('section');
-    div.className = `seed ${r.fair ? 'fair' : 'unfair'}`;
-    div.dataset.fair = String(r.fair);
-    const seq = (r.matches ?? []).map((m) => (m.winner === null ? '<span title="draw">=</span>' : `<span style="color:${colour(m.winner)}" title="start ${m.winner} won in ${m.rounds} rounds">${m.winner}</span>`)).join('');
-    const rows = r.starts
-      .map((s) => `<tr><td><i class="swatch" style="background:${colour(s.faction)}"></i>start ${s.faction}${s.home ? ` <span style="color:#7d8aa0">(${s.home.col},${s.home.row})</span>` : ''}</td><td>${s.land}</td><td>${s.coins}</td><td style="color:${colour(s.faction)}">${r.wins[s.faction]}<i class="bar" style="width:${r.wins[s.faction] * 12}px"></i></td></tr>`)
-      .join('');
+    div.className = `seed v-${r.verdict}`;
+    const seq = (r.matches ?? []).map((m) => (m.winner === null ? '<span title="draw: the round limit">=</span>' : `<span style="color:${colour(m.winner)}" title="start ${m.winner} won in ${m.rounds} rounds">${m.winner}</span>`)).join('');
+    const map = r.map;
+    const maxT = map ? Math.max(...map.starts.map((s) => s.territory)) : 1;
+    const starts = map ? map.starts : (r.starts ?? []);
+    const rows = starts.map((s) => {
+      const f = s.faction;
+      const p = r.placement?.[f];
+      return `<tr style="color:${colour(f)}">
+        <td><i class="swatch" style="background:${colour(f)}"></i>start ${f}</td>
+        <td>${s.territory ?? ''}${s.territory !== undefined ? `<i class="bar" style="width:${Math.round((s.territory / maxT) * 40)}px"></i>` : ''}</td>
+        <td>${s.land}</td><td>${s.coins}</td><td>${s.exposure ?? ''}</td><td>${s.nearestRival ?? '—'}</td>
+        <td class="sep">${p ?? ''}${p !== undefined ? `<i class="bar" style="width:${Math.round(p * 20)}px"></i>` : ''}</td>
+        <td>${r.wins?.[f] ?? ''}</td><td>${r.land10?.[f] ?? '—'}</td><td>${r.land20?.[f] ?? '—'}</td>
+      </tr>`;
+    }).join('');
+    const which = r.cause === 'behind' ? `start ${r.behind}, held back, has the smallest territory` : `start ${r.favoured}, ahead, has the biggest territory`;
+    const agree = r.agrees === true ? `<span class="agree">the map agrees: ${which}</span>` : r.agrees === false ? `<span class="disagree">the map does not agree: ${which.replace(' has ', ' has not ')}</span>` : '';
+    const badge = r.cause === 'behind' ? ` · start ${r.behind} behind` : r.favoured !== null && r.favoured !== undefined ? ` · start ${r.favoured} ahead` : '';
     div.innerHTML = `<canvas></canvas>
-      <h2>seed ${r.seed}<span class="verdict">${r.fair ? 'FAIR' : `NOT FAIR · start ${r.favoured}`}</span></h2>
+      <h2>seed ${r.seed}<span class="verdict">${LABEL[r.verdict]}${badge}</span></h2>
       <div class="matches">${seq}</div>
-      <table><tr><th>Start</th><th>Land</th><th>Minerals</th><th>Wins</th></tr>${rows}</table>
-      <div class="meta">${r.played} of ${matches} matches played · ${r.draws} draws · ${r.averageRounds} rounds on average${r.tested ? ` · tested ${esc(r.tested)}` : ''}</div>`;
+      <div class="table"><table>
+        <tr><th></th><th class="group" colspan="5">the map</th><th class="group sep" colspan="4">the matches</th></tr>
+        <tr><th>Start</th><th>Territory</th><th>Land</th><th>Minerals</th><th>Exposure</th><th>Rival at</th><th class="sep">Placement</th><th>Wins</th><th>Land r10</th><th>Land r20</th></tr>
+        ${rows}
+      </table></div>
+      <div class="meta">${map ? `Imbalance <b>x${map.imbalance ?? '∞'}</b> · ${map.contested} land hexes contested or out of reach · ` : ''}<b>${r.played}</b> matches · ${r.draws} draws · ${r.averageRounds} rounds on average${r.tested ? ` · tested ${r.tested}` : ''}${agree ? `<br>${agree}` : ''}</div>`;
     return div;
   }
 
-  const cards = results.map(card);
-  el('seeds').replaceChildren(...cards);
-  results.forEach((r, i) => drawPreview(cards[i].querySelector('canvas'), mapOf(r.seed, size)));
+  const cards = new Map(results.map((r) => [r.seed, card(r)]));
+  const spread = (r) => (r.placement ? Math.max(...r.placement) - Math.min(...r.placement) : -1);
+  function layout() {
+    const by = el('sort').value;
+    const list = [...results].sort((a, b) =>
+      by === 'imbalance' ? (b.map?.imbalance ?? 0) - (a.map?.imbalance ?? 0) : by === 'spread' ? spread(b) - spread(a) : by === 'seed' ? a.seed - b.seed : a.order - b.order);
+    el('seeds').replaceChildren(...list.filter((r) => show === 'all' || r.verdict === show).map((r) => cards.get(r.seed)));
+  }
+  layout();
+  for (const r of results) drawPreview(cards.get(r.seed).querySelector('canvas'), mapOf(r.seed, size));
 
   el('filters').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-show]');
     if (!b) return;
+    show = b.dataset.show;
     for (const x of el('filters').children) x.classList.toggle('on', x === b);
-    for (const c of cards) c.hidden = b.dataset.show !== 'all' && (c.dataset.fair === 'true') !== (b.dataset.show === 'fair');
+    layout();
   });
+  el('sort').addEventListener('change', layout);
 </script>
 </body>
 </html>

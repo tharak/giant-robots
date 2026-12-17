@@ -1,34 +1,53 @@
-// Are a random map's starting positions fair? For each of a number of seeds, makes a 3-player map
-// at the average size of our maps (Konkr's islands, less its AI test positions, the tutorial and the
-// starter) and plays AI-only matches on it, every faction played by the same AI. Each match varies
-// the AI's choices a little (the AiNoise resource, sim/ai.js), so the matches differ. A starting
-// position that wins MAJORITY of the MATCHES marks the seed as not fair, and its remaining matches
-// are not played; otherwise the seed is fair. Then the next seed.
-// The seeds play at once, each in a worker thread of its own.
-// Run: node web/tools/fairness.mjs [new seeds = 10] [draw seed = 2026]
-// The results go to web/data/map-fairness.json, which web/fairness.html shows. A run adds to it:
-// the seeds already tested are kept and not drawn again, so each run tests new seeds. Each seed is
-// written as soon as its matches are done.
+// Are a random map's starting positions fair? Each seed makes a 3-player map at the average size of
+// our maps (Konkr's islands, less its AI test positions, the tutorial and the starter), and is rated
+// in two layers:
+//
+// 1. The map, measured before any match (mapMetrics): for each start, the land it can reach before
+//    any rival (its territory: land hexes nearer its mothership, walking over land, than any
+//    other's), the land and minerals it starts with, how many rivals its territory touches, how far
+//    the nearest rival is, and the mines, derelicts and loose minerals in its territory. The map's
+//    imbalance is its largest territory over its smallest.
+//
+// 2. Matches, played by the same AI on every faction, its choices jittered per match (the AiNoise
+//    resource, sim/ai.js) so no two are alike. Each match places every start: by the round it was
+//    knocked out, the last standing first; starts still in at the round limit by the land they hold.
+//    First scores 2, second 1, third 0, so a fair map gives each start 1 on average. The land each
+//    holds at rounds 10 and 20 is kept too.
+//    The matches stop as soon as the verdict is clear (sequential): after each match from the
+//    fifth, a start whose average placement is SIGMA standard errors from 1 makes the seed unfair;
+//    from the ninth, all starts within MARGIN of 1 make it fair, and mostly draws a stalemate. At
+//    MAX_MATCHES (or out of time) it is leaning when a start is 2 standard errors off, else unclear.
+//
+// Run: node web/tools/fairness.mjs [minutes = 10] [draw seed = 2026]
+// Re-rates the seeds of web/data/map-fairness.json not yet rated this way, then draws new seeds
+// until the minutes are up (a seed under way then stops at its next match, rated with what it
+// has). The results are added to web/data/map-fairness.json, which web/fairness.html shows. Seeds
+// run at once, each in a worker thread of its own.
 
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { ISLANDS, islandMap } from '../js/map/islands.js';
 import { TERRAIN } from '../js/map/mapgen.js';
-import { toOffset } from '../js/core/hex.js';
+import { toOffset, neighbors, key } from '../js/core/hex.js';
 import { Mulberry32 } from '../js/core/rng.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { setHumans } from '../js/sim/players.js';
-import { playOut, winner } from '../js/sim/world.js';
+import { applyCommand, outcome, unitsPerFaction } from '../js/sim/world.js';
+import { aiOrders, planning, factionsPlaying, isReady } from '../js/sim/orders.js';
+import { CommandError } from '../js/sim/errors.js';
 import { snapshot } from '../js/sim/rules.js';
+import { featureAt, lootAt } from '../js/sim/territory.js';
 
-const SEEDS = Number(process.argv[2] ?? 10);
+const MINUTES = Number(process.argv[2] ?? 10);
 const DRAW_SEED = Number(process.argv[3] ?? 2026);
-const MATCHES = 9;
-const MAJORITY = 5;
 const PLAYERS = 3;
 /** How far the AI's scores are jittered in each match (sim/ai.js noiseOf). */
 const NOISE = 0.3;
+/** The rating: its version (results of another are re-rated), and its thresholds. */
+const RATING = { version: 2, minMatches: 5, fairFrom: 9, maxMatches: 15, sigma: 2.7, lean: 2, margin: 0.2, stalemate: 2 / 3 };
+/** The spread of one start's placement (0, 1 or 2, each a third of the time) on a fair map. */
+const PLACEMENT_SD = Math.sqrt(2 / 3);
 
 /** The average width and height, in hexes, of the maps we have, and their average land. */
 function averageSize() {
@@ -42,16 +61,6 @@ function averageSize() {
   return { maps: maps.length, cols: Math.round(avg((x) => x.cols)), rows: Math.round(avg((x) => x.rows)), land: Math.round(avg((x) => x.land)) };
 }
 
-/** Each faction's start: its land, minerals and where its home lies. */
-function starts(world) {
-  return Array.from({ length: PLAYERS }, (_, f) => {
-    const tiles = world.query('HexPos', 'Owner').filter((id) => world.get(id, 'Owner').owner === f).length;
-    const base = world.query('Base', 'Side').find((id) => world.get(id, 'Side').side === f);
-    const hex = base !== undefined ? world.get(base, 'HexPos').hex : null;
-    return { faction: f, land: tiles, coins: base !== undefined ? world.get(base, 'Coins').coins : 0, home: hex && toOffset(hex) };
-  });
-}
-
 /** A 3-player map for `seed` at `size`, or null when the generator cannot seat three. */
 function makeMap(seed, size) {
   try {
@@ -63,110 +72,279 @@ function makeMap(seed, size) {
   }
 }
 
-/** Plays match `m` on the map of `seed`: every faction an AI, to one faction left or the round limit. */
+/** The hexes each faction holds. */
+function landOf(world) {
+  const land = Array(PLAYERS).fill(0);
+  for (const id of world.query('HexPos', 'Owner')) {
+    const o = world.get(id, 'Owner').owner;
+    if (o !== null && o >= 0 && o < PLAYERS) land[o]++;
+  }
+  return land;
+}
+
+/** Layer 1: the map measured for each start (see the top of this file). */
+function mapMetrics(world) {
+  const land = new Set();
+  const hexOf = new Map();
+  for (const id of world.query('HexPos', 'TileTerrain')) {
+    const h = world.get(id, 'HexPos').hex;
+    hexOf.set(key(h), h);
+    if (world.get(id, 'TileTerrain').terrain === TERRAIN.LAND) land.add(key(h));
+  }
+  const bases = Array.from({ length: PLAYERS }, (_, f) => {
+    const id = world.query('Base', 'Side').find((b) => world.get(b, 'Side').side === f);
+    return { hex: world.get(id, 'HexPos').hex, coins: world.get(id, 'Coins').coins };
+  });
+  // How far each land hex is from each mothership, walking over land.
+  const dist = bases.map((b) => {
+    const d = new Map([[key(b.hex), 0]]);
+    const queue = [b.hex];
+    for (let i = 0; i < queue.length; i++) {
+      const h = queue[i];
+      for (const n of neighbors(h)) {
+        const k = key(n);
+        if (!land.has(k) || d.has(k)) continue;
+        d.set(k, d.get(key(h)) + 1);
+        queue.push(n);
+      }
+    }
+    return d;
+  });
+  // Each land hex goes to the start nearest it; a tie, or land none can reach, to no one.
+  const territoryOf = new Map();
+  for (const k of land) {
+    const ds = dist.map((d) => d.get(k) ?? Infinity);
+    const best = Math.min(...ds);
+    if (best === Infinity || ds.filter((x) => x === best).length > 1) continue;
+    territoryOf.set(k, ds.indexOf(best));
+  }
+  const startLand = landOf(world);
+  const starts = bases.map((b, f) => {
+    const mine = [...territoryOf].filter(([, o]) => o === f).map(([k]) => k);
+    const rivals = new Set();
+    let mines = 0;
+    let derelicts = 0;
+    let loot = 0;
+    for (const k of mine) {
+      const h = hexOf.get(k);
+      for (const n of neighbors(h)) {
+        const o = territoryOf.get(key(n));
+        if (o !== undefined && o !== f) rivals.add(o);
+      }
+      const feature = featureAt(world, h);
+      if (feature === 'mine') mines++;
+      if (feature === 'derelict') derelicts++;
+      loot += lootAt(world, h);
+    }
+    const reach = bases.filter((_, g) => g !== f).map((o) => dist[f].get(key(o.hex)) ?? Infinity);
+    const nearest = Math.min(...reach);
+    return {
+      faction: f,
+      home: toOffset(b.hex),
+      territory: mine.length,
+      land: startLand[f],
+      coins: b.coins,
+      exposure: rivals.size,
+      nearestRival: nearest === Infinity ? null : nearest,
+      mines,
+      derelicts,
+      loot,
+    };
+  });
+  const t = starts.map((s) => s.territory);
+  return {
+    starts,
+    imbalance: Math.min(...t) > 0 ? Math.round((Math.max(...t) / Math.min(...t)) * 100) / 100 : null,
+    biggest: t.indexOf(Math.max(...t)),
+    smallest: t.indexOf(Math.min(...t)),
+    contested: land.size - territoryOf.size,
+  };
+}
+
+/**
+ * Plays match `m` on the map of `seed`, every faction an AI, to one faction left or the round limit
+ * (sim/world.js playOut, watched round by round). Returns each start's placement and the land each
+ * held at rounds 10 and 20.
+ */
 function playMatch(seed, size, m) {
   const w = makeMap(seed, size);
   // Every faction counts as a person's, so the game goes on until one alone is left.
   setHumans(w, [0, 1, 2]);
   w.setResource('AiNoise', { seed: seed * 100 + m, amount: NOISE });
-  const result = playOut(w);
-  return { winner: result.outcome === 'won' ? winner(w) : null, outcome: result.outcome, rounds: result.rounds };
-}
-
-/** A worker: plays the matches of one seed, stopping once a start has won MAJORITY. */
-function testSeed(seed, size) {
-  const map = makeMap(seed, size);
-  const wins = Array(PLAYERS).fill(0);
-  const matches = [];
-  let unfair = null;
-  const t0 = Date.now();
-  for (let m = 0; m < MATCHES; m++) {
-    const r = playMatch(seed, size, m);
-    matches.push(r);
-    if (r.winner !== null) wins[r.winner]++;
-    parentPort.postMessage({ progress: r.winner === null ? '=' : String(r.winner) });
-    if (wins.some((n) => n >= MAJORITY)) {
-      unfair = wins.findIndex((n) => n >= MAJORITY);
-      break;
+  const out = Array(PLAYERS).fill(null);
+  const landAt = {};
+  let round = 0;
+  const watch = () => {
+    const r = w.resource('Turn').round;
+    if (r === round) return;
+    round = r;
+    const units = unitsPerFaction(w);
+    for (let f = 0; f < PLAYERS; f++) if (units[f] === 0 && out[f] === null) out[f] = r;
+    if (r === 10 || r === 20) landAt[r] = landOf(w);
+  };
+  for (;;) {
+    watch();
+    if (outcome(w) !== 'ongoing') break;
+    if (planning(w)) {
+      for (const side of factionsPlaying(w)) {
+        if (isReady(w, side)) continue;
+        for (const order of aiOrders(w, side)) {
+          try {
+            applyCommand(w, { type: 'Order', side, order });
+          } catch (e) {
+            if (!(e instanceof CommandError)) throw e;
+          }
+        }
+        applyCommand(w, { type: 'Ready', side });
+      }
+    } else {
+      applyCommand(w, { type: 'Step' });
     }
   }
+  const units = unitsPerFaction(w);
+  const end = landOf(w);
+  const rounds = w.resource('Turn').round;
+  for (let f = 0; f < PLAYERS; f++) if (units[f] === 0 && out[f] === null) out[f] = rounds;
+  // Placed: the last standing first; the knocked out by how long they lasted; then by land.
+  const order = [0, 1, 2].sort((a, b) => (out[b] ?? Infinity) - (out[a] ?? Infinity) || end[b] - end[a] || a - b);
+  const placement = Array(PLAYERS).fill(0);
+  order.forEach((f, i) => (placement[f] = PLAYERS - 1 - i));
+  const alive = [0, 1, 2].filter((f) => units[f] > 0);
+  return { winner: alive.length === 1 ? alive[0] : null, rounds, placement, land10: landAt[10] ?? null, land20: landAt[20] ?? null };
+}
+
+/** Layer 2's verdict on `matches` so far, and whether more are needed. */
+function verdict(matches, final) {
+  const n = matches.length;
+  const means = [0, 1, 2].map((f) => matches.reduce((s, m) => s + m.placement[f], 0) / n);
+  const z = means.map((x) => (x - 1) / (PLACEMENT_SD / Math.sqrt(n)));
+  const top = z.indexOf(Math.max(...z));
+  const bottom = z.indexOf(Math.min(...z));
+  const draws = matches.filter((m) => m.winner === null).length;
+  // Favoured: the start placed best; behind: the one placed worst. `cause` says which one is further
+  // from 1, the one the verdict rests on: a start ahead of the others, or one held back.
+  const cause = Math.abs(z[bottom]) > Math.abs(z[top]) ? 'behind' : 'ahead';
+  const r = { means: means.map((x) => Math.round(x * 100) / 100), z: z.map((x) => Math.round(x * 10) / 10), draws, behind: bottom, cause };
+  if (n >= RATING.minMatches && z.some((x) => Math.abs(x) >= RATING.sigma)) return { ...r, verdict: 'unfair', favoured: top, done: true };
+  if (n >= RATING.fairFrom && draws / n >= RATING.stalemate) return { ...r, verdict: 'stalemate', favoured: null, done: true };
+  if (n >= RATING.fairFrom && means.every((x) => Math.abs(x - 1) <= RATING.margin)) return { ...r, verdict: 'fair', favoured: null, done: true };
+  if (n >= RATING.maxMatches || final) {
+    if (n >= RATING.minMatches && z.some((x) => Math.abs(x) >= RATING.lean)) return { ...r, verdict: 'leaning', favoured: top, done: true };
+    return { ...r, verdict: 'unclear', favoured: null, done: true };
+  }
+  return { ...r, verdict: null, done: false };
+}
+
+/** A worker: rates one seed, its matches stopping once the verdict is clear or the time is up. */
+function testSeed(seed, size, deadline) {
+  const metrics = mapMetrics(makeMap(seed, size));
+  const matches = [];
+  const t0 = Date.now();
+  let v = null;
+  for (let m = 0; m < RATING.maxMatches; m++) {
+    if (Date.now() > deadline && matches.length) break;
+    const r = playMatch(seed, size, m);
+    matches.push(r);
+    parentPort.postMessage({ progress: r.winner === null ? '=' : String(r.winner) });
+    v = verdict(matches, false);
+    if (v.done) break;
+  }
+  if (!v.done) v = verdict(matches, true);
+  const mean = (k) => [0, 1, 2].map((f) => {
+    const xs = matches.map((m) => m[k]).filter(Boolean);
+    return xs.length ? Math.round(xs.reduce((s, l) => s + l[f], 0) / xs.length) : null;
+  });
   return {
     seed,
-    fair: unfair === null,
-    favoured: unfair,
+    verdict: v.verdict,
+    favoured: v.favoured,
+    behind: v.verdict === 'unfair' || v.verdict === 'leaning' ? v.behind : null,
+    cause: v.verdict === 'unfair' || v.verdict === 'leaning' ? v.cause : null,
+    fair: v.verdict === 'fair',
     played: matches.length,
-    wins,
-    draws: matches.filter((r) => r.winner === null).length,
+    wins: [0, 1, 2].map((f) => matches.filter((m) => m.winner === f).length),
+    draws: v.draws,
+    placement: v.means,
+    z: v.z,
+    land10: mean('land10'),
+    land20: mean('land20'),
     averageRounds: Math.round((matches.reduce((n, r) => n + r.rounds, 0) / matches.length) * 10) / 10,
-    matches,
-    starts: starts(map),
+    map: metrics,
+    // Does the map's measure point the same way as the matches: the start held back has the
+    // smallest territory, or the one ahead the biggest?
+    agrees: v.favoured === null ? null : v.cause === 'behind' ? v.behind === metrics.smallest : v.favoured === metrics.biggest,
+    matches: matches.map((m) => ({ winner: m.winner, rounds: m.rounds, placement: m.placement })),
     seconds: Math.round((Date.now() - t0) / 100) / 10,
   };
 }
 
 if (!isMainThread) {
-  parentPort.postMessage({ result: testSeed(workerData.seed, workerData.size) });
+  parentPort.postMessage({ result: testSeed(workerData.seed, workerData.size, workerData.deadline) });
 } else {
+  const t0 = Date.now();
+  const deadline = t0 + MINUTES * 60_000;
   const size = averageSize();
   console.log(`Average of our ${size.maps} maps: ${size.cols} x ${size.rows} hexes (${size.land} land). Maps for the test: ${size.cols} x ${size.rows}, ${PLAYERS} players.`);
-  console.log(`Each seed: up to ${MATCHES} matches; a start that wins ${MAJORITY} makes it not fair.\n`);
-  // The seeds: drawn in turn, a seed the generator cannot seat three players on is passed over.
-  // What earlier runs found: kept, when they tested the same way.
+  console.log(`Rating v${RATING.version}: up to ${RATING.maxMatches} matches a seed, stopping when clear; ${MINUTES} minutes.\n`);
   const OUT = new URL('../data/map-fairness.json', import.meta.url);
-  const rules = { size, players: PLAYERS, matches: MATCHES, majority: MAJORITY, noise: NOISE };
   const earlier = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : null;
-  const same = earlier && ['players', 'matches', 'majority', 'noise'].every((k) => earlier[k] === rules[k]) && earlier.size.cols === size.cols && earlier.size.rows === size.rows;
-  if (earlier && !same) {
-    console.error('web/data/map-fairness.json was made with other settings (map size, players, matches or noise): move it away to start afresh.');
+  if (earlier && (earlier.size.cols !== size.cols || earlier.size.rows !== size.rows || earlier.players !== PLAYERS)) {
+    console.error('web/data/map-fairness.json was made for another map size or player count: move it away to start afresh.');
     process.exit(1);
   }
-  const kept = earlier?.results ?? [];
-  const tested = new Set(kept.map((r) => r.seed));
-  if (kept.length) console.log(`${kept.length} seeds already tested: adding ${SEEDS} more.\n`);
+  // Seeds rated this way are kept; the others are rated again first.
+  const kept = (earlier?.results ?? []).filter((r) => r.rating === RATING.version);
+  const again = (earlier?.results ?? []).filter((r) => r.rating !== RATING.version).map((r) => r.seed);
+  if (kept.length) console.log(`${kept.length} seeds already rated: kept.`);
+  if (again.length) console.log(`${again.length} seeds rated the old way: rated again first.\n`);
   const draw = new Mulberry32(DRAW_SEED);
-  const seeds = [];
+  const taken = new Set([...kept.map((r) => r.seed), ...again]);
   let skipped = 0;
-  while (seeds.length < SEEDS) {
-    const seed = 1 + draw.range(0, 1e6);
-    if (tested.has(seed) || seeds.includes(seed)) continue;
-    if (makeMap(seed, size)) seeds.push(seed);
-    else skipped++;
-  }
+  /** The next seed to rate: the old ones, then new ones drawn while there is time. */
+  const nextSeed = () => {
+    if (again.length) return again.shift();
+    if (Date.now() > deadline) return null;
+    for (;;) {
+      const seed = 1 + draw.range(0, 1e6);
+      if (taken.has(seed)) continue;
+      taken.add(seed);
+      if (makeMap(seed, size)) return seed;
+      skipped++;
+    }
+  };
+  const results = [];
   const save = () => {
     mkdirSync(new URL('../data/', import.meta.url), { recursive: true });
-    const done = [...kept, ...results.sort((a, b) => seeds.indexOf(a.seed) - seeds.indexOf(b.seed))];
-    writeFileSync(OUT, `${JSON.stringify({ ...rules, drawSeed: DRAW_SEED, results: done }, null, 2)}\n`);
+    writeFileSync(OUT, `${JSON.stringify({ size, players: PLAYERS, noise: NOISE, rating: RATING, drawSeed: DRAW_SEED, results: [...kept, ...results] }, null, 2)}\n`);
   };
-  const t0 = Date.now();
-  const pool = Math.max(1, Math.min(seeds.length, availableParallelism() - 1));
-  const results = [];
-  const queue = [...seeds];
   const run = () => {
-    const seed = queue.shift();
-    if (seed === undefined) return Promise.resolve();
+    const seed = nextSeed();
+    if (seed === null) return Promise.resolve();
     return new Promise((done, fail) => {
-      const worker = new Worker(new URL(import.meta.url), { workerData: { seed, size } });
+      const worker = new Worker(new URL(import.meta.url), { workerData: { seed, size, deadline } });
       let trail = '';
       worker.on('message', (msg) => {
         if (msg.progress) trail += msg.progress;
         if (!msg.result) return;
-        const r = { ...msg.result, tested: new Date().toISOString().slice(0, 10) };
+        const r = { ...msg.result, rating: RATING.version, tested: new Date().toISOString().slice(0, 10) };
         results.push(r);
         save();
-        const verdict = r.fair ? 'FAIR' : `NOT FAIR (start ${r.favoured} won ${r.wins[r.favoured]} of ${r.played})`;
-        console.log(`seed ${String(seed).padStart(6)} [${trail.padEnd(MATCHES)}] wins ${r.wins.join('/')}, draws ${r.draws}, ${r.averageRounds} rounds, ${r.seconds}s -> ${verdict}`);
+        const fav = r.favoured === null ? '' : r.cause === 'behind' ? ` start ${r.behind} behind` : ` start ${r.favoured} ahead`;
+        const elapsed = Math.round((Date.now() - t0) / 1000);
+        console.log(`${String(elapsed).padStart(4)}s seed ${String(seed).padStart(6)} [${trail.padEnd(RATING.maxMatches)}] placement ${r.placement.join('/')}, territory ${r.map.starts.map((s) => s.territory).join('/')} (x${r.map.imbalance}) -> ${r.verdict.toUpperCase()}${fav}`);
       });
       worker.on('error', fail);
       worker.on('exit', () => done());
     }).then(run);
   };
+  const pool = Math.max(1, availableParallelism() - 1);
   await Promise.all(Array.from({ length: pool }, run));
-  results.sort((a, b) => seeds.indexOf(a.seed) - seeds.indexOf(b.seed));
   save();
-  const fair = results.filter((r) => r.fair).length;
-  console.log(`\n${fair} of ${results.length} seeds fair${skipped ? ` (${skipped} seeds passed over: the generator could not seat ${PLAYERS} players)` : ''}. ${Math.round((Date.now() - t0) / 1000)}s in all.`);
-  console.log(`Fair: ${results.filter((r) => r.fair).map((r) => r.seed).join(', ') || 'none'}`);
-  console.log(`Not fair: ${results.filter((r) => !r.fair).map((r) => `${r.seed} (start ${r.favoured})`).join(', ') || 'none'}`);
   const all = [...kept, ...results];
-  console.log(`All seeds tested so far: ${all.filter((r) => r.fair).length} of ${all.length} fair. Written to web/data/map-fairness.json; see web/fairness.html.`);
+  const count = (v) => all.filter((r) => r.verdict === v).length;
+  console.log(`\n${results.length} seeds rated in ${Math.round((Date.now() - t0) / 1000)}s${skipped ? ` (${skipped} passed over: the generator could not seat ${PLAYERS} players)` : ''}.`);
+  console.log(`All ${all.length}: ${['fair', 'leaning', 'unfair', 'stalemate', 'unclear'].map((v) => `${count(v)} ${v}`).join(', ')}.`);
+  const decided = all.filter((r) => r.agrees !== null);
+  console.log(`The map's territories point the same way as the matches in ${decided.filter((r) => r.agrees).length} of ${decided.length} leaning or unfair seeds.`);
+  console.log('Written to web/data/map-fairness.json; see web/fairness.html.');
 }
