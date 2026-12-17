@@ -1,16 +1,18 @@
-// Fog of war: what each faction can see. A faction sees every hex it holds (its provinces lift the
-// fog), every hex its units could move to this round (rules.js moveReach), and every hex within a
-// unit's vision range (visionRange) that the unit has a line of sight to. Terrain stands at levels
-// (below land -1, land 0, above land 1, mapgen.js TERRAIN): a hex higher than the hex a unit stands
-// on blocks its sight of what lies beyond, and a unit standing high looks over everything lower. A
-// hex out of sight is still drawn, its terrain and owner, but not what stands on it.
+// What each faction can see. There is no fog of war: every hex is in sight, but for the hexes in
+// shadow. Above-land terrain (mapgen.js TERRAIN.ABOVE_LAND) casts a shadow over the hexes beside it
+// (shadowHexes), and what stands in a shadow is hidden from a faction unless it holds the hex or
+// one of its units sees it: within the unit's vision range (visionRange), with a line of sight to
+// it. Terrain stands at levels (below land -1, land 0, above land 1): a hex higher than the hex a
+// unit stands on blocks its sight of what lies beyond, and a unit standing high looks over
+// everything lower. A hidden hex is still drawn, its terrain and owner, but not what stands on it.
 //
-// The fog lifts once a round, after the damage phase (sim/orders.js): refreshSight keeps what each
-// faction sees in the Sight resource, and that is what it sees until the next round's damage phase.
-// A unit that walks into the fog sees what is there only then.
+// Sight is worked out once a round, after the damage phase (sim/orders.js): refreshSight keeps what
+// each faction sees in the Sight resource, and that is what it sees until the next round's damage
+// phase. A unit that walks up to a shadow sees what is in it only then.
 
 import { within, line, key } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
+import { TERRAIN } from '../map/mapgen.js';
 import * as territory from './territory.js';
 import { moveReach, unitSnapshot } from './rules.js';
 import { hasPerk } from './perks.js';
@@ -77,9 +79,37 @@ export function spotterSight(world) {
   }
 }
 
-/** The hexes the factions `sides` see now, as keys: the hexes they hold, and all their units see or could move to. */
-export function visibleHexes(world, sides) {
+/**
+ * The hexes in shadow, as keys: every hex beside an above-land hex that is not above land itself.
+ * The terrain never changes, so they are worked out once and kept (the Shadow resource).
+ */
+export function shadowHexes(world) {
+  const kept = world.resource('Shadow');
+  if (kept) return kept;
   const out = new Set();
+  const tiles = [...(world.resource('TileIndex')?.values() ?? [])];
+  for (const id of tiles) {
+    if (world.get(id, 'TileTerrain').terrain !== TERRAIN.ABOVE_LAND) continue;
+    for (const n of within(world.get(id, 'HexPos').hex, 1)) {
+      const l = level(world, n);
+      if (l !== null && l !== TERRAIN.ABOVE_LAND) out.add(key(n));
+    }
+  }
+  world.setResource('Shadow', out);
+  return out;
+}
+
+/**
+ * The hexes the factions `sides` see now, as keys: every hex out of shadow and, in shadow, the hexes
+ * they hold, and those their units see or could move to.
+ */
+export function visibleHexes(world, sides) {
+  const shadow = shadowHexes(world);
+  const out = new Set();
+  for (const id of world.resource('TileIndex')?.values() ?? []) {
+    const k = key(world.get(id, 'HexPos').hex);
+    if (!shadow.has(k)) out.add(k);
+  }
   for (const id of world.resource('TileIndex')?.values() ?? []) {
     if (sides.includes(world.get(id, 'Owner').owner)) out.add(key(world.get(id, 'HexPos').hex));
   }

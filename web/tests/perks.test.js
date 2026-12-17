@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { applyCommand, playOut } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot, unitSnapshot, moveReach, checkMove, shieldOf, settle } from '../js/sim/rules.js';
-import { projection, collide, aiOrders } from '../js/sim/orders.js';
+import { projection, aiOrders } from '../js/sim/orders.js';
 import { visionRange, seenBy, refreshSight } from '../js/sim/vision.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import { grantPerk, hasPerk, earn, noteKill, rankOf, serviceOf, offerOf, drawOffer, RANKS, RANK_UPKEEP, PERKS, isPerk, perkName } from '../js/sim/perks.js';
@@ -144,13 +144,6 @@ test('Guard trades places with the unit of yours it moves onto', () => {
   playRound(w, { 0: [{ type: 'Move', unit: guard, to: H(3, 3) }], 1: [] });
   assert.ok(same(at(w, guard), H(3, 3)));
   assert.ok(same(at(w, ally), H(2, 3)));
-});
-
-test('a Nimble move never collides with an ally', () => {
-  const a = { type: 'Move', unit: 1, from: H(1, 1), path: [H(2, 1), H(3, 1)] };
-  const b = { type: 'Move', unit: 2, from: H(3, 1), path: [H(2, 1), H(1, 1)] };
-  assert.equal(collide(a, b), true);
-  assert.equal(collide({ ...a, nimble: true }, b), false);
 });
 
 test('Double shot and Ambush: a unit that held its ground shoots twice, and harder', () => {

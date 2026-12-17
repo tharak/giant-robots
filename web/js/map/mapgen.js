@@ -1,7 +1,9 @@
 // Builds a hex battlefield from a Voronoi world. Each hex takes the biome of the
-// Voronoi region under its centre, and the biome sets the terrain of the ground.
+// Voronoi region under its centre, and the biome sets the terrain of the ground. Each inland
+// region is a section of the galaxy, and asteroid belts (above land) run along the borders
+// between sections, with passes through them (asteroidBelts).
 
-import { fromOffset, toPixel, key } from '../core/hex.js';
+import { fromOffset, toPixel, key, neighbors } from '../core/hex.js';
 import { relaxedSites, voronoiGrid, assignBiomes } from './voronoi.js';
 
 /** Circumradius of one hex, in the Voronoi pixel space. */
@@ -10,8 +12,12 @@ export const HEX_SIZE = 16;
 export const REGION_COUNT = 24;
 /** Share of the map (from each edge) where edge regions count as sea. */
 const COAST = 0.1;
-/** Share of forest and swamp hexes that are patches of mountain or water; the rest are land. */
+/** Share of swamp hexes that are patches of open space (below land); the rest are land. */
 const OBSTACLE_PERCENT = 40;
+/** A border between two sections gets one pass through its belt, and one more for each this many of its hexes. */
+const PASS_EVERY = 10;
+/** Pieces of land smaller than this are left as they lie: the belts are not opened to join them. */
+const SMALL_PIECE = 6;
 
 /**
  * The terrain of a tile, as its level against the land: BELOW_LAND (-1) is what was water, LAND
@@ -25,8 +31,8 @@ export const TERRAIN = Object.freeze({ BELOW_LAND: -1, LAND: 0, ABOVE_LAND: 1 })
 export const TERRAIN_NAMES = Object.freeze({ [TERRAIN.BELOW_LAND]: 'below land', [TERRAIN.LAND]: 'land', [TERRAIN.ABOVE_LAND]: 'above land' });
 
 /**
- * The terrain of a hex in `biome`. Forest and swamp are scattered through their regions as
- * patches; a hash decides which hexes, so the same seed always gives the same map.
+ * The terrain of a hex in `biome`. Swamp is scattered with patches of space; a hash decides which
+ * hexes, so the same seed always gives the same map. Above land comes only from the asteroid belts.
  */
 export function terrainOf(biome, h, seed) {
   const patch = hash(seed, h) % 100 < OBSTACLE_PERCENT;
@@ -35,8 +41,6 @@ export function terrainOf(biome, h, seed) {
       return TERRAIN.BELOW_LAND;
     case 'plains':
       return TERRAIN.LAND;
-    case 'forest':
-      return patch ? TERRAIN.ABOVE_LAND : TERRAIN.LAND;
     case 'swamp':
       return patch ? TERRAIN.BELOW_LAND : TERRAIN.LAND;
     default:
@@ -97,5 +101,85 @@ export function generate(seed, cols, rows) {
     index.set(key(c.hex), tile);
     tiles.push(tile);
   }
+  asteroidBelts(tiles, index, seed);
   return { seed, tiles, index };
+}
+
+/**
+ * Lays the asteroid belts between the sections of the galaxy: a land hex beside a hex of another
+ * inland region with a lower number becomes above land, so each border is one hex thick. Every
+ * border keeps passes, a hex wide, spread along it: one, and one more for each PASS_EVERY of
+ * its hexes, so each section can be reached from the ones beside it. Changes `tiles` in place.
+ */
+function asteroidBelts(tiles, index, seed) {
+  const inland = (t) => t && t.biome !== 'ocean';
+  const borders = new Map(); // "a,b" -> the belt hexes between regions a < b
+  for (const t of tiles) {
+    if (!inland(t) || t.terrain !== TERRAIN.LAND) continue;
+    const other = neighbors(t.hex).map((n) => index.get(key(n))).find((n) => inland(n) && n.region < t.region);
+    if (!other) continue;
+    const pair = `${other.region},${t.region}`;
+    if (!borders.has(pair)) borders.set(pair, []);
+    borders.get(pair).push(t);
+  }
+  for (const [pair, belt] of [...borders].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    // Along the border: by its longer extent, so the passes spread from one end to the other.
+    const px = belt.map((t) => toPixel(t.hex, 1));
+    const span = (f) => Math.max(...px.map(f)) - Math.min(...px.map(f));
+    const along = span((p) => p.x) >= span((p) => p.y) ? (t) => toPixel(t.hex, 1).x : (t) => toPixel(t.hex, 1).y;
+    belt.sort((a, b) => along(a) - along(b) || a.hex.q - b.hex.q || a.hex.r - b.hex.r);
+    const passes = 1 + Math.floor(belt.length / PASS_EVERY);
+    const open = new Set();
+    // Each pass sits in its share of the border, nudged by the seed so belts differ between maps.
+    const nudge = (hash(seed, { q: pair.length, r: belt.length }) % 1000) / 1000;
+    for (let i = 0; i < passes; i++) {
+      const at = Math.min(belt.length - 1, Math.floor(((i + 0.25 + nudge * 0.5) / passes) * belt.length));
+      open.add(at);
+    }
+    belt.forEach((t, i) => {
+      if (!open.has(i)) t.terrain = TERRAIN.ABOVE_LAND;
+    });
+  }
+  // The belts, and the swamp's patches of space: what may be opened to join the land up again.
+  const walls = [...borders.values()].flat().filter((t) => t.terrain === TERRAIN.ABOVE_LAND);
+  const holes = tiles.filter((t) => t.biome === 'swamp' && t.terrain === TERRAIN.BELOW_LAND);
+  joinSections(tiles, index, [...walls, ...holes]);
+}
+
+/**
+ * A pass can open onto another belt, and a swamp's patches of space can cut its land in two: while
+ * one of `walls` (belt hexes, swamp holes) has land of two separate pieces beside it (each of
+ * SMALL_PIECE hexes or more), it becomes land, so no section's land is cut off from the land beside it. Changes `tiles` in place.
+ */
+function joinSections(tiles, index, belts) {
+  belts.sort((a, b) => a.hex.q - b.hex.q || a.hex.r - b.hex.r);
+  for (;;) {
+    // The pieces of land: each land hex's piece number (small pieces left out).
+    const piece = new Map();
+    const small = new Set();
+    let n = 0;
+    for (const t of tiles) {
+      if (t.terrain !== TERRAIN.LAND || piece.has(key(t.hex))) continue;
+      const queue = [t.hex];
+      piece.set(key(t.hex), n);
+      for (let i = 0; i < queue.length; i++) {
+        for (const x of neighbors(queue[i])) {
+          const k = key(x);
+          if (index.get(k)?.terrain === TERRAIN.LAND && !piece.has(k)) {
+            piece.set(k, n);
+            queue.push(x);
+          }
+        }
+      }
+      if (queue.length < SMALL_PIECE) small.add(n);
+      n++;
+    }
+    const big = (x) => {
+      const p = piece.get(key(x));
+      return p === undefined || small.has(p) ? undefined : p;
+    };
+    const bridge = belts.find((t) => t.terrain !== TERRAIN.LAND && new Set(neighbors(t.hex).map(big).filter((p) => p !== undefined)).size > 1);
+    if (!bridge) return;
+    bridge.terrain = TERRAIN.LAND;
+  }
 }

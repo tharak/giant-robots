@@ -42,6 +42,7 @@ import { toOffset, neighbors, key } from '../js/core/hex.js';
 import { Mulberry32 } from '../js/core/rng.js';
 import { skirmish, formulaGame } from '../js/sim/scenario.js';
 import { FORMULAS } from '../js/map/formulas.js';
+import { COLS, ROWS } from '../js/sim/constants.js';
 import { setHumans } from '../js/sim/players.js';
 import { applyCommand, outcome, unitsPerFaction } from '../js/sim/world.js';
 import { aiOrders, planning, factionsPlaying, isReady } from '../js/sim/orders.js';
@@ -60,8 +61,8 @@ const PLAYERS = 3;
 /** How far the AI's scores are jittered in each match (sim/ai.js noiseOf). */
 const NOISE = 0.3;
 /** The rating: its version (results of another are re-rated), and its thresholds. */
-/** The map generator: results made with another are left in another file (equal starts came in 2). */
-const GENERATOR = 2;
+/** The map generator: results made with another are left in another file (equal starts came in 2, sections and asteroid belts in 3). */
+const GENERATOR = 3;
 const RATING = { version: 2, minMatches: 5, fairFrom: 9, maxMatches: 15, sigma: 2.7, lean: 2, margin: 0.2, stalemate: 2 / 3 };
 /** The spread of one start's placement (0, 1 or 2, each a third of the time) on a fair map. */
 const PLACEMENT_SD = Math.sqrt(2 / 3);
@@ -372,8 +373,9 @@ if (!isMainThread) {
 } else {
   const t0 = Date.now();
   const deadline = t0 + MINUTES * 60_000;
-  const size = averageSize();
-  console.log(`Average of our ${size.maps} maps: ${size.cols} x ${size.rows} hexes (${size.land} land). Maps for the test: ${size.cols} x ${size.rows}, ${PLAYERS} players.`);
+  // The size of the game's random maps (sim/constants.js), with the average of our islands beside it.
+  const size = { ...averageSize(), cols: COLS, rows: ROWS };
+  console.log(`Our ${size.maps} maps have ${size.land} land hexes on average. Maps for the test: the game's random size, ${size.cols} x ${size.rows}, ${PLAYERS} players.`);
   console.log(`${PEACE ? 'Peaceful races (every faction a pacifist, placed by minerals earned). ' : ''}Rating v${RATING.version}: up to ${RATING.maxMatches} matches a seed, stopping when clear; ${MINUTES} minutes.\n`);
   const OUT = new URL(PEACE ? '../data/map-fairness-peace.json' : '../data/map-fairness.json', import.meta.url);
   const earlier = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : null;

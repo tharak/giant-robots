@@ -3,7 +3,9 @@
 // so rebels and rebel bases are on the map from the first turn.
 
 import { fromOffset } from '../core/hex.js';
-import { COLS, ROWS } from '../sim/constants.js';
+/** The starter map's size, in hexes. */
+const COLS = 24;
+const ROWS = 16;
 import { TERRAIN } from './mapgen.js';
 
 /** The terrain each painted obstacle is. */

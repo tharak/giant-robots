@@ -1352,12 +1352,12 @@ export const EXAMPLES = [
   {
     id: 'draw',
     rule: 'Goal',
-    title: 'Past round 40 with no winner is a draw',
-    expect: 'Both sides still hold a base and the round is 41, so the outcome is a draw.',
+    title: 'Past round 100 with no winner is a draw',
+    expect: 'Both sides still hold a base and the round is 101, so the outcome is a draw.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       base(w, [5, 3], 1, 10);
-      w.setResource('Turn', { side: 0, round: 41 });
+      w.setResource('Turn', { side: 0, round: 101 });
     },
     act(w) {
       return [`Outcome: ${outcome(w)}`];

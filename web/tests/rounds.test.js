@@ -1,5 +1,5 @@
 // Every faction plans at once and the round plays out phase by phase (sim/orders.js): the orders
-// move the units, then every unit shoots (sim/combat.js); and the fog of war (sim/vision.js).
+// move the units, then every unit shoots (sim/combat.js); and sight, the shadows (sim/vision.js).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot, isContested } from '../js/sim/rules.js';
 import { projection, planning, ordersOf, fogged } from '../js/sim/orders.js';
-import { visibleHexes, lineOfSight, visionRange, refreshSight, sightOf } from '../js/sim/vision.js';
+import { visibleHexes, lineOfSight, visionRange, refreshSight, sightOf, shadowHexes } from '../js/sim/vision.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import * as territory from '../js/sim/territory.js';
 import { fromOffset, key, line } from '../js/core/hex.js';
@@ -122,11 +122,29 @@ test('a unit jumps anywhere in its province, and walks one hex beyond it', () =>
   assert.ok(w.resource('EventLog').some((e) => e.type === 'Moved'));
 });
 
-test('the fog lifts only after the damage phase: a unit that walks out sees what is there next round', () => {
+/** Puts `h` in shadow: the hex beyond it (away from the factions' west) becomes above land. */
+function shade(w, h) {
+  const east = { q: h.q + 1, r: h.r };
+  w.get(territory.tileEntity(w, east), 'TileTerrain').terrain = TERRAIN.ABOVE_LAND;
+  w.setResource('Shadow', null);
+}
+
+test('there is no fog: a unit out of shadow is seen from anywhere', () => {
+  const w = facing();
+  spawnUnit(w, 0, H(1, 2), 'villager', false);
+  spawnUnit(w, 1, H(7, 2), 'villager', false);
+  refreshSight(w);
+  assert.ok(sightOf(w, [0]).has(key(H(7, 2))));
+  assert.ok(shadowHexes(w).size === 0, 'no above land, no shadow');
+});
+
+test('a hex beside above land is in shadow: a unit there is hidden until one of yours sees it, after the damage phase', () => {
   const w = facing();
   const mine = spawnUnit(w, 0, H(3, 3), 'villager', false);
   spawnUnit(w, 1, H(7, 2), 'villager', false);
+  shade(w, H(7, 2));
   refreshSight(w);
+  assert.ok(shadowHexes(w).has(key(H(7, 2))));
   assert.ok(!sightOf(w, [0]).has(key(H(7, 2))), 'out of sight at first');
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: mine, to: H(4, 3) } });
   applyCommand(w, { type: 'Ready', side: 0 });
@@ -224,8 +242,9 @@ test('a walk the rules refuse when it plays out goes as far as it can and stops'
   assert.equal(w.get(walker, 'Acted').acted, true);
 });
 
-test('a plan is checked against what the faction can see: units in the fog are not on it', () => {
+test('a plan is checked against what the faction can see: units hidden in shadow are not on it', () => {
   const w = facing();
+  shade(w, H(7, 1));
   refreshSight(w);
   const hidden = spawnUnit(w, 1, H(7, 1), 'villager', false);
   assert.ok(!sightOf(w, [0]).has(key(H(7, 1))));
@@ -304,12 +323,13 @@ for (const backFirst of [false, true]) {
   });
 }
 
-test('two ships that would swap hexes, or meet on one at the same time, collide', async () => {
-  const { collide } = await import('../js/sim/orders.js');
-  const move = (unit, from, path) => ({ type: 'Move', unit, from, path, to: path.at(-1) });
-  const [a, b, c, d] = [H(1, 1), H(2, 1), H(3, 1), H(4, 1)];
-  assert.ok(collide(move(1, a, [b]), move(2, b, [a])), 'a swap');
-  assert.ok(collide(move(1, a, [b, c]), move(2, d, [c])), 'both on c: one passing, one ending there');
-  assert.ok(!collide(move(1, b, [c, d]), move(2, a, [b, c])), 'following on behind');
-  assert.ok(collide(move(1, b, [c]), move(2, a, [b, c])), 'running into the back of one that stopped');
+test('a faction\'s units pass through one another: one walks through an ally that holds its ground', () => {
+  const w = facing();
+  const a = spawnUnit(w, 0, H(2, 3), 'villager', false);
+  const b = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
+  assert.ok(ordersOf(w, 0)[0].path.some((h) => h.q === H(3, 3).q && h.r === H(3, 3).r), 'its path goes through the ally');
+  playRound(w, { 0: [], 1: [] });
+  assert.deepEqual(unitsAt(w, 4, 3).map((u) => u.entity), [a], 'it got through');
+  assert.deepEqual(unitsAt(w, 3, 3).map((u) => u.entity), [b]);
 });

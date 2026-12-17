@@ -112,10 +112,7 @@ function planOrder(view, order, earlier = []) {
   if (order.type === 'Move') {
     const plan = checkMove(view, unitFor(view, order), order.to);
     order = { ...order, from: plan.u.hex, path: plan.path, jump: plan.jump };
-    // A Nimble unit's move never collides with its faction's (collide).
-    if (hasPerk(view, plan.u.entity, 'nimble')) order.nimble = true;
-    // Its unit would meet one of its faction's on the way: it will be held back.
-    if (earlier.some((e) => collide(e, order))) order = { ...order, crosses: true };
+    // A faction's units never collide: they pass through one another, so no move is held back.
   }
   carryOut(view, order);
   if (order.type !== 'Buy') return order;
@@ -153,27 +150,10 @@ function carryOut(world, order) {
   return [...events, ...takeArrivals(world, events)];
 }
 
-const sameKey = (a, b) => a.q === b.q && a.r === b.r;
-
-/**
- * Whether the units of two moves of one faction would collide: be on the same hex at the same tick,
- * or swap hexes between two ticks. Following an ally into the hex it has just left is no collision.
- */
-export function collide(a, b) {
-  if (a.type !== 'Move' || b.type !== 'Move' || !a.from || !b.from || a.unit === b.unit) return false;
-  if (a.nimble || b.nimble) return false;
-  const ticks = Math.max(a.crosses ? 0 : a.path?.length ?? 0, b.crosses ? 0 : b.path?.length ?? 0);
-  for (let t = 1; t <= ticks; t++) {
-    if (sameKey(tickAt(a, t), tickAt(b, t))) return true;
-    if (sameKey(tickAt(a, t - 1), tickAt(b, t)) && sameKey(tickAt(b, t - 1), tickAt(a, t))) return true;
-  }
-  return false;
-}
-
 /**
  * The order a faction's orders play out in, one after the other: as given, except that a move goes
- * after one whose unit must first leave a hex it enters, and before one whose unit settles on a hex
- * it passes through, so moves that never meet in time (collide) never meet when they play out. A
+ * after one whose unit must first leave the hex it ends on (a faction's units pass through one
+ * another, but never end on one hex). A
  * move that starts with a jump, a buy and an upgrade keep their place after the orders given before
  * them: what they may do can rest on the hexes those take. A move waits for a buy or an upgrade
  * given before it only when it is of that unit, or walks onto the hex it is bought on.
@@ -197,13 +177,13 @@ export function playOrder(orders) {
         before[j].add(i);
         continue;
       }
-      const passes = (m, h) => m.path.slice(0, -1).some((e) => sameKey(e, h));
+      const endsOn = (m, h) => sameKey(m.path.at(-1), h);
       // y jumps: its province may be what x makes it (x takes hexes on its way, and may join two
       // provinces), so x goes first, as it was given.
       const needs = y.jump;
-      // y must leave its hex before x enters it, or pass x's end before x settles there: y first.
-      if (!needs && (enters(x, y.from) || passes(y, x.path.at(-1)))) before[i].add(j);
-      else if (needs || enters(y, x.from) || passes(x, y.path.at(-1))) before[j].add(i);
+      // y must leave its hex before x ends on it: y first.
+      if (!needs && endsOn(x, y.from)) before[i].add(j);
+      else if (needs || endsOn(y, x.from)) before[j].add(i);
       // Moves that never meet keep the order they were given in, unless another needs them moved.
     }
   }
@@ -219,6 +199,8 @@ export function playOrder(orders) {
   }
   return out;
 }
+
+const sameKey = (a, b) => a.q === b.q && a.r === b.r;
 
 /**
  * When the move `order` would collide with one of its faction's given before it (`crosses`), its

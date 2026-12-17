@@ -243,7 +243,8 @@ export function formulaMap(id, seed = 1) {
   const far = (h) => Math.hypot(toPixel(h, 1).x, toPixel(h, 1).y);
   const first = [...land].sort((a, b) => far(b) - far(a) || compareHex(a, b))[0] ?? hex(R - START_RADIUS - 1, 0);
   const bases = [first, turn(first), turn(turn(first))];
-  let map = evenStarts({ tiles, seed }, bases);
+  // Its own road keeps the map the same from each start (below), so evenStarts lays none.
+  let map = evenStarts({ tiles, seed }, bases, { join: false });
   // A road from each start to the centre when the land leaves them apart: one road, turned.
   if (!reach(map.tiles, bases[0]).has(key(bases[1]))) {
     const road = new Set();

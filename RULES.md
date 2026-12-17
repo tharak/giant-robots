@@ -9,7 +9,7 @@ to tune.
 
 - **Win:** no rival has a unit left (its base counts as a unit).
 - **Lose:** you have no units left.
-- **Draw:** the game passes round 40 with neither of the above.
+- **Draw:** the game passes round 100 with neither of the above.
 
 There are up to six factions: you, and up to five rivals. The random island and
 our own islands have three (you and two rivals); a map imported from Konkr has
@@ -80,19 +80,23 @@ A round has six phases, in order:
 A game starts in the plan phase of round 1, its first income and upkeep already run. A faction
 with no units left (no base either) is out: the round no longer waits for it.
 
-## Fog of war
+## Shadows (sight)
 
-- A faction sees every hex it holds: its provinces lift the fog.
-- It sees every hex its units could move to this round (see Acting).
-- Every unit also sees the hexes within its **vision**, a stat of its own (3 for most units, 4
+- There is no fog of war: every hex is in sight, but the hexes in **shadow**. Above-land
+  terrain casts a shadow over the hexes beside it, and what stands in a shadow is hidden from
+  a faction unless it sees into it, as below. The shadowed hexes are drawn darker; the ones
+  hidden from you, grey and dim.
+- A faction sees every shadowed hex it holds: its provinces light them.
+- It sees every shadowed hex its units could move to this round (see Acting).
+- Every unit also sees the shadowed hexes within its **vision**, a stat of its own (3 for most units, 4
   for the archer, 2 for the rebel base and the pests that guard only their hex), that it has a
   line of sight to. Terrain stands at levels: below land, land, above land. A hex
   **higher** than the hex a unit stands on blocks its sight of everything beyond it; a unit
   standing high looks over everything lower. Below land blocks nothing.
-- The fog lifts **once a round, after the damage phase**: what a faction sees then is what it
+- Sight is worked out **once a round, after the damage phase**: what a faction sees then is what it
   sees until the next damage phase. A unit that jumps to the edge of its province and walks out
   sees what is there only next round. Your own units always show.
-- Elsewhere the hexes look disabled, grey and dim: only the ground shows, its terrain and its fixed features
+- A shadowed hex none of yours sees looks disabled, grey and dim: only the ground shows, its terrain and its fixed features
   (mines, derelicts, nebulas). Not who holds the hexes, the units on them, their shields or the
   minerals lying there, and the log tells only of
   what happens in sight.
@@ -349,15 +353,10 @@ dashed where it jumps, solid where it walks, with an arrow at its end. The unit 
   it stands in, nearest it first. It is an order like any other, and the unit can still move
   that round. Heroes, towers and bases have no upgrade.
 
-**Your units never collide.** A move takes one tick a hex (a jump is one tick too), and all
-of a round's moves happen at once: two of your units collide only if they would be on the same
-hex at the same tick, or swap hexes. Following an ally into the hex it has just left is fine, so
-two ships in a line can move on behind each other. A unit's path keeps clear of the moves you
-have already ordered (a hex one of them ends on is out of reach), and your moves play out in an
-order where they never meet, whichever you gave first. A unit given no order stays where it is,
-and a unit walking into it stops before it. A move that would still collide (after an undo, say)
-is drawn as a warning (orange, with a ⚠) and its unit is **held back**: it does not move that
-round. The AI never gives one.
+**Your units pass through one another.** No move of yours is ever held back by another: a
+unit walks through the hexes your other units stand on or cross, and only its last hex must be
+free. A hex one of your earlier moves ends on is out of reach, and your moves play out in an
+order where each unit leaves its hex before an ally ends there, whichever you gave first.
 
 Moving onto your own unit is refused (`Blocked`): your units never share a hex (a Guard trades
 places with it instead; see Ranks and perks).
@@ -452,7 +451,6 @@ Each perk breaks one rule:
 | Scout | While you plan, it sees round the hex it is ordered to, as from there. |
 | Spotter | What it sees after each step of the move phase is added to your sight at once. |
 | Charge | Walks on through a hex whose units its attack would kill (more than their defence with shields). |
-| Nimble | Never collides with your units: its moves never cross, it passes through allies, never held back. |
 | Guard | Moving onto one of your units, it trades places: that unit goes to where the Guard stood. |
 | Double shot | Shoots twice in a round it did not move. |
 | Marksman | Shoots the most valuable enemy in range it can kill (with the fire already aimed there), else the nearest. |
@@ -904,8 +902,8 @@ on `regionCentreHex`, the land hex nearest the region's centre.
 
 `outcome` in `sim/world.js`, checked by `checkOutcome` in `session.js` after each
 command. In order: no bases for you is a loss, no bases for any rival is a win,
-and a round above 40 is a draw. So the draw comes when round 41 begins, after
-round 40 has ended.
+and a round above 100 is a draw. So the draw comes when round 101 begins, after
+round 100 has ended.
 
 ### Controls
 

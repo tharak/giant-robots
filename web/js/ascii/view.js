@@ -5,7 +5,8 @@
 // app draws the hexes (ascii/render.js).
 
 import { snapshot, defenceMap, headingBetween, MANA_TO_SUMMON } from '../sim/rules.js';
-import { toOffset, sameHex, distance } from '../core/hex.js';
+import { toOffset, sameHex, distance, key } from '../core/hex.js';
+import { shadowHexes } from '../sim/vision.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { featureAt, lootAt } from '../sim/territory.js';
@@ -169,8 +170,8 @@ const UNKNOWN = '❓';
  * `shield` is the unit's shield, `range` how many hexes round it it reaches: its defence, for a
  * faction's unit; the rebels and nature have none. `fenced` marks a unit that fences (a
  * mothership, a tower), whose shield leaves out nebulas.
- * `fog` marks a hex out of sight (session.js sight): its terrain and owner show, not what stands on
- * it. On a contested hex (two factions' units sharing it, rules.js clash) `also` is the second
+ * `fog` marks a hex out of sight (session.js sight): a hex in shadow none of yours sees; its terrain
+ * shows, not what stands on it. `shadow` marks a hex in the shadow of above-land terrain. On a contested hex (two factions' units sharing it, rules.js clash) `also` is the second
  * unit, drawn beside the first, and `contested` lists both sides.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
@@ -178,6 +179,8 @@ export function emojiHexes(s, faction = null) {
   const world = s.world;
   const seen = sight(s);
   const visible = (h) => seen === null || seen.has(`${h.q},${h.r}`);
+  // The hexes above-land terrain casts its shadow over (sim/vision.js): drawn darker.
+  const shadow = shadowHexes(world);
   const ours = seen === null || !s.game ? [] : watchers(s);
   const cells = new Map();
   const put = (h, fields) => {
@@ -191,7 +194,7 @@ export function emojiHexes(s, faction = null) {
     const fog = !visible(h);
     // Under the fog only the ground shows (its terrain and its fixed features: mines, derelicts,
     // nebulas): not who holds the hex, nor what lies or stands on it.
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner: fog ? null : owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog });
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner: fog ? null : owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog, shadow: shadow.has(key(h)) });
   }
   /** What drawing the unit `u` of world `w` puts on its hex. */
   const unitFields = (w, u) => {

@@ -27,8 +27,8 @@ export const ZOMBIES = FACTIONS + 1;
  */
 export const NATURE = FACTIONS + 2;
 
-/** Rounds before a game is a draw. */
-export const MAX_ROUNDS = 40;
+/** Rounds before a game is a draw: battles on the random maps' size run to 60 or 70 (tools/fairness.mjs). */
+export const MAX_ROUNDS = 100;
 
 
 /** Where every pair of factions starts, and the most regard can reach. */
@@ -44,5 +44,6 @@ export const SPAWN_COST = 3;
 export const START_UNITS = 3;
 export const START_COINS = 20;
 
-export const COLS = 24;
-export const ROWS = 16;
+/** The size of a random map, in hexes: big enough that battles last and units rank up. */
+export const COLS = 32;
+export const ROWS = 22;

@@ -78,7 +78,7 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
 - **Perks:** each breaks one rule: Swift (walks a hex further), Blink (free jump), Jetpack
   (below and above land), Retreat (stopped short, steps back), Scout (sees round its ordered hex
   while planning), Spotter (what it sees while moving shows at once), Charge (walks through a
-  unit it would kill), Nimble (never collides with allies), Guard (trades places with an ally),
+  unit it would kill), Guard (trades places with an ally),
   Double shot (twice when it held still), Marksman (strongest enemy it can kill), Artillery (an
   ally's sight is enough), Run and gun (shoots first even after moving), Sneak attack (its shots
   land first), Last stand and Evasive (cheat death once a game), Armored (ignores the smallest
@@ -95,18 +95,20 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   unit dies when the attacks on it add up to more than its defence (or its side's shield).
 - **Acting:** each unit moves once a round, with 2 moves: a jump anywhere in its province (a
   hyperjump) costs 1, each hex walked 1, onto any hex: there is no protection. It stops on the
-  first unit of another side it meets. Its path shows on the map; your units never collide:
-  paths keep clear of each other tick by tick, so ships can move on in a line. Every hex a unit walks through becomes its side's. Click a unit to see its upgrade to the next tier and its price (a second unit of its tier, as merging cost; not heroes). A
+  first unit of another side it meets. Its path shows on the map; your units pass through one
+  another (only the hex a unit ends on must be free of yours), so no move is ever held back. Every hex a unit walks through becomes its side's. Click a unit to see its upgrade to the next tier and its price (a second unit of its tier, as merging cost; not heroes). A
   faction alone on a hex it reached takes it.
 - **Zombies:** a side of their own, as in Konkr. Each round every zombie steps
   toward the nearest base, turning a unit it reaches into a zombie and a base into
   a haunted base, which raises more. They can't cross fences (a ladder zombie
   can, once), and never enter a tower, the unique hero, the dread knight or a
   haunted base. Units shoot zombies and rebels in range like any enemy.
-- **Fog of war:** you see the hexes you hold, the hexes your units can move to, and what they
-  see (their vision stat, blocked by higher ground). The fog lifts after the damage phase,
-  once a round. The AI plans on the same view.
-- **Winning:** no rival has a unit left. You lose when you have none. Past 40
+- **Shadows:** there is no fog of war; above-land terrain casts a shadow on the hexes beside it,
+  and a unit standing in shadow is hidden from a faction unless it holds the hex, or one of its
+  units can move there or sees it (its vision stat, blocked by higher ground). Sight is worked
+  out after the damage phase, once a round. The AI plans on the same view. Random maps are
+  32 x 22 hexes, so battles run 60 or 70 rounds and units rank up.
+- **Winning:** no rival has a unit left. You lose when you have none. Past 100
   rounds it is a draw. A unit that destroys another takes its minerals.
 - **Undo and replay:** every command by every faction is recorded. Right click takes
   back the planned order on the hex (and the later ones it makes impossible), or your
@@ -132,6 +134,9 @@ politics, swamps and the campaign are not in this version yet.
   components are plain objects keyed by name, and resources are singletons.
 - `web/js/map/`: the map. `voronoi.js` makes the land from relaxed Voronoi
   regions; `mapgen.js` assigns each hex a terrain (below land, land or above land: -1, 0, 1) from a seed.
+  Each inland region is a section of the galaxy, open plains or a swamp holed with space, drawn
+  at random; asteroid belts (above land, one hex thick) run along the borders between sections,
+  with a pass through each belt for every 10 hexes of it, and no belt or hole cuts land off.
   `even-starts.js` gives every faction of a generated map the same start: its mothership and the
   six hexes round it, always land, so every start has the same minerals and income and only the
   terrain is random. `formulas.js` draws 3-player maps from famous formulas (Vogel's sunflower and
@@ -146,7 +151,7 @@ politics, swamps and the campaign are not in this version yet.
   unit tiers, `rules.js` moving, buying and upgrading, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold, `cost.js` a unit's price and upkeep from its stats,
-  `fence.js` the fences units mark, `players.js` which factions people play, `orders.js` the round (every faction plans, then the orders play out together), `vision.js` the fog of war, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
+  `fence.js` the fences units mark, `players.js` which factions people play, `orders.js` the round (every faction plans, then the orders play out together), `vision.js` sight and the shadows, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as
   HTML hexes, with its legend. The view is isometric: the board is tilted (`TILT`), land

@@ -75,7 +75,8 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   pieces.className = 'hexmap-pieces';
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
-  // The fog of war over the hexes out of sight: each looks disabled, its ground grey and dim.
+  // The shadows of above-land terrain, darker where none of the viewer's units sees into them
+  // (sim/vision.js): a hex out of sight looks disabled, its ground grey and dim.
   const fog = document.createElement('div');
   fog.className = 'hexmap-fog';
   const beacon = beaconElement(W, map.viewer ?? 0);
@@ -182,9 +183,9 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       target.style.fontSize = `${Math.max(10, W * 0.22)}px`;
       marks.append(target);
     }
-    if (c.fog) {
+    if (c.fog || c.shadow) {
       const haze = document.createElement('div');
-      haze.className = 'fog-hex';
+      haze.className = c.fog ? 'fog-hex shadow-hex' : 'shadow-hex';
       haze.style.left = `${x}px`;
       haze.style.top = `${y}px`;
       haze.style.width = `${W}px`;

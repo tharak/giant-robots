@@ -25,7 +25,6 @@ export const PERKS = Object.freeze({
   scout: { name: 'Scout', text: 'Sees round the hex it is ordered to while you plan.', ai: 4 },
   spotter: { name: 'Spotter', text: 'What it sees while moving shows at once, not after the damage phase.', ai: 2 },
   charge: { name: 'Charge', text: 'Walks on through a unit its attack would kill.', ai: 5 },
-  nimble: { name: 'Nimble', text: 'Never collides with your units: it passes through them and is never held back.', ai: 3 },
   guard: { name: 'Guard', text: 'Moving onto one of your units, it trades places with it.', ai: 3 },
   doubleShot: { name: 'Double shot', text: 'Shoots twice in a round it did not move.', ai: 8 },
   marksman: { name: 'Marksman', text: 'Shoots the strongest enemy in range it can kill.', ai: 6 },

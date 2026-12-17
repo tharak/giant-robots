@@ -345,22 +345,26 @@ test('a unit with move 0 cannot be dragged, on the battle map or the sample', as
   assert.equal(moveSampleUnit(sample.world, tower.entity, free), false, 'the sample will not move it either');
 });
 
-test('under the fog only the terrain shows: not who holds the hex', async () => {
+test('a hidden hex (in shadow, out of sight) shows only its terrain: not who holds it', async () => {
   const { emojiHexes } = await import('../js/ascii/view.js');
   const { panel } = await import('../js/game/text.js');
   const s = newSession(1);
-  const seen = sight(s);
   const rival = s.world
     .query('HexPos', 'Owner')
     .map((id) => ({ h: s.world.get(id, 'HexPos').hex, owner: s.world.get(id, 'Owner').owner }))
-    .find(({ h, owner }) => owner !== null && owner !== s.me && !seen.has(`${h.q},${h.r}`));
-  assert.ok(rival, 'a rival hex in the fog');
+    .find(({ owner }) => owner !== null && owner !== s.me);
+  assert.ok(rival, 'a rival hex');
+  // Hide it: take it out of what the player saw at the last damage phase.
+  const sights = s.game.resource('Sight');
+  sights[s.me] = sights[s.me].filter((k) => k !== `${rival.h.q},${rival.h.r}`);
+  const seen = sight(s);
+  assert.ok(!seen.has(`${rival.h.q},${rival.h.r}`));
   const cell = emojiHexes(s).cells.find((c) => c.h.q === rival.h.q && c.h.r === rival.h.r);
   assert.equal(cell.fog, true);
   assert.equal(cell.owner, null, 'its owner is not drawn');
   s.hover = rival.h;
   const text = panel(s, seen);
-  assert.match(text, /in the fog/);
+  assert.match(text, /hidden from you/);
   assert.doesNotMatch(text.split('\n')[0], /faction/);
 });
 

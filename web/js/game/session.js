@@ -378,9 +378,7 @@ export function act(s, cmd) {
   const command = ORDERS.includes(cmd.type) ? { type: 'Order', side: s.me, order: cmd } : cmd;
   try {
     record(s, command);
-    // A move whose path crosses an earlier one of yours: its unit will be held back.
-    const given = command.type === 'Order' ? s.game.resource('Orders')[s.me]?.at(-1) : null;
-    s.message = given?.crosses ? "Warning: this unit would collide with one of yours on the way, so it will not move. Undo to plan it another way." : "";
+    s.message = '';
     s.placing = null;
     s.recruit = null;
     s.dirty = true;

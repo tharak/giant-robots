@@ -169,7 +169,7 @@ export function hexDetails(world, h, me = 0) {
 
 /** One line about the hex under the cursor, as `me` sees it: under the fog, only its terrain. */
 function tileLine(world, h, me, fog = false) {
-  if (fog) return `Hex ${h.q},${h.r}: ${terrainName(world, h)}, in the fog`;
+  if (fog) return `Hex ${h.q},${h.r}: ${terrainName(world, h)}, in shadow: hidden from you`;
   const owner = territory.ownerAt(world, h);
   const ownerText = owner === me ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
   const baseText = treasury.isBase(world, h) ? ', mothership' : '';

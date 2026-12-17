@@ -161,13 +161,18 @@ export function moveReach(world, u) {
   const reach = new Map();
   if (!canMoveAtAll(u)) return reach;
   const origin = { hex: u.hex, path: [], jump: false, cost: 0 };
-  const inTheWay = alliesInTheWay(world, u);
-  if (!hasPerk(world, u.entity, 'blink')) return reachFrom(world, u, [origin], homeTiles(world, u), inTheWay);
-  // Blink: its jump costs no move, so it walks its whole amount from where it lands.
-  const jumps = homeTiles(world, u)
-    .filter((t) => !sameHex(t, u.hex) && canStep(world, u, t) && !inTheWay?.(t, 1, u.hex))
-    .map((t) => ({ hex: t, path: [t], jump: true, cost: 0 }));
-  return reachFrom(world, u, [origin, ...jumps], [], inTheWay);
+  let out;
+  if (!hasPerk(world, u.entity, 'blink')) out = reachFrom(world, u, [origin], homeTiles(world, u));
+  else {
+    // Blink: its jump costs no move, so it walks its whole amount from where it lands.
+    const jumps = homeTiles(world, u)
+      .filter((t) => !sameHex(t, u.hex) && canStep(world, u, t))
+      .map((t) => ({ hex: t, path: [t], jump: true, cost: 0 }));
+    out = reachFrom(world, u, [origin, ...jumps], []);
+  }
+  // A faction's units pass through one another, but two never end on one hex.
+  for (const k of alliesEndOn(world, u)) out.delete(k);
+  return out;
 }
 
 /** Whether `u` may step onto `h`: a terrain it moves on, and no nebula for a heavy unit. */
@@ -192,19 +197,14 @@ export function tickAt(order, t) {
 }
 
 /**
- * On a faction's plan, what keeps `u`'s path clear of the moves the faction has already ordered
- * (the PlanAround resource, `{side, orders}`, set where the next order is chosen): a test
- * `(hex, tick, from)` that is true when entering `hex` from `from` at `tick` would meet one of those
- * units there, or swap hexes with it. Null when there is nothing to keep clear of.
+ * On a faction's plan, the hexes, as keys, where the moves it has already ordered for its other
+ * units end (the PlanAround resource, `{side, orders}`, set where the next order is chosen): `u`
+ * may pass through them but not end there.
  */
-function alliesInTheWay(world, u) {
+function alliesEndOn(world, u) {
   const around = world.resource('PlanAround');
-  if (!around || around.side !== u.side) return null;
-  // Nimble passes through its allies, and they through it.
-  if (hasPerk(world, u.entity, 'nimble')) return null;
-  const moves = around.orders.filter((o) => o.type === 'Move' && o.from && o.unit !== u.entity && !o.nimble);
-  if (moves.length === 0) return null;
-  return (h, t, from) => moves.some((o) => sameHex(tickAt(o, t), h) || (sameHex(tickAt(o, t - 1), h) && sameHex(tickAt(o, t), from)));
+  if (!around || around.side !== u.side) return [];
+  return around.orders.filter((o) => o.type === 'Move' && o.from && o.unit !== u.entity && o.path?.length).map((o) => key(o.path.at(-1)));
 }
 
 /** The tiles `u` may jump to: its own live province's, when it stands in it. */
@@ -217,7 +217,7 @@ function homeTiles(world, u) {
  * The reach of `u` from the `starts` ({hex, path, jump, cost}), able to jump to `home` (the tiles
  * of its province) for JUMP_COST, then walking: a search by cost, walking before jumping at a cost.
  */
-function reachFrom(world, u, starts, home, inTheWay = null) {
+function reachFrom(world, u, starts, home) {
   const enterable = (h) => canStep(world, u, h);
   const best = new Map(starts.map((st) => [key(st.hex), st]));
   let level = starts;
@@ -230,9 +230,9 @@ function reachFrom(world, u, starts, home, inTheWay = null) {
     };
     for (const from of level) {
       // The tick a hex is entered at is its place on the path (a jump is one tick, as a hex walked).
-      for (const n of neighbors(from.hex).sort(compareHex)) if (enterable(n) && !inTheWay?.(n, from.path.length + 1, from.hex)) reachAt({ hex: n, path: [...from.path, n], jump: from.jump, cost });
+      for (const n of neighbors(from.hex).sort(compareHex)) if (enterable(n)) reachAt({ hex: n, path: [...from.path, n], jump: from.jump, cost });
     }
-    if (cost === JUMP_COST) for (const t of home) if (enterable(t) && !inTheWay?.(t, 1, starts[0].hex)) reachAt({ hex: t, path: [t], jump: true, cost });
+    if (cost === JUMP_COST) for (const t of home) if (enterable(t)) reachAt({ hex: t, path: [t], jump: true, cost });
     level = next;
   }
   // Where it stands is no move; a start it jumps to (Blink) is.
@@ -290,14 +290,14 @@ export function walk(world, unit, path, jump = false) {
 
 /**
  * Where `unit` gets to along `path`, each hex `may` allows (else it stops before it): it stops
- * before a hex where one of its own stands (not the last: a Guard trades places there; a Nimble unit
- * passes through), and on the first where another side's unit stands, unless it Charges through a
+ * through the hexes where its own stand (on the last, a Guard trades places, else it stops before), and on the first where another side's unit stands, unless it Charges through a
  * unit it would kill. Stopped short so, a unit that can Retreat steps back one hex.
  */
 function stepAlong(world, unit, path, may) {
   const side = world.get(unit, 'Side').side;
   const from = world.get(unit, 'HexPos').hex;
-  const nimble = hasPerk(world, unit, 'nimble');
+  // A unit passes through its own (it never stops on one but its last hex).
+  const nimble = true;
   const ownOn = (h) => snapshot(world).some((o) => sameHex(o.hex, h) && o.side === side && o.entity !== unit);
   let at = from;
   for (let i = 0; i < path.length; i++) {
@@ -313,7 +313,7 @@ function stepAlong(world, unit, path, may) {
     at = !last && hasPerk(world, unit, 'retreat') ? at : h;
     break;
   }
-  // A Nimble unit never stops on one of its own.
+  // It never stops on one of its own.
   if (nimble && !sameHex(at, from) && ownOn(at) && !sameHex(at, path[path.length - 1])) {
     const k = path.findIndex((h) => sameHex(h, at));
     for (let i = k - 1; i >= -1; i--) {

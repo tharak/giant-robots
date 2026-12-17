@@ -67,12 +67,11 @@ export function relaxedSites(count, w, h, seed, rounds) {
 
 /** Biomes: 'ocean', 'forest', 'plains' or 'swamp'. Latitude sets the band, jitter mixes the edges. */
 export function biomeFromLatitude(t) {
-  if (t < 0.4) return 'forest';
-  if (t < 0.7) return 'plains';
+  if (t < 0.6) return 'plains';
   return 'swamp';
 }
 
-/** Gives each site a biome. Sites that own an edge pixel are ocean unless they lie inland. */
+/** Gives each site a biome, at random. Sites that own an edge pixel are ocean unless they lie inland. */
 export function assignBiomes(sites, grid, seed, coast) {
   const rng = new ParkMiller(seed);
   const { w, h } = grid;
@@ -84,9 +83,11 @@ export function assignBiomes(sites, grid, seed, coast) {
     ocean[o] = !inland;
   }
   return sites.map((s, i) => {
-    // Draw for every site so a site's biome does not depend on its neighbours.
-    const jitter = (rng.nextFloat() - 0.5) * 0.3;
-    return ocean[i] ? 'ocean' : biomeFromLatitude(s.y / h + jitter);
+    // Draw for every site so a site's biome does not depend on its neighbours. The draw is the
+    // biome's share (biomeFromLatitude's bands: 60% plains, 40% swamp), not where the site lies:
+    // marsh turns up anywhere on the map, not in bands across it.
+    const draw = rng.nextFloat();
+    return ocean[i] ? 'ocean' : biomeFromLatitude(draw);
   });
 }
 

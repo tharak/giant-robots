@@ -16,9 +16,9 @@ export const startHexes = (base) => within(base, START_RADIUS);
 /**
  * `map` ({ tiles, seed }) with a start on each of `bases`, in faction order: those hexes land, in
  * home region faction + 1, every other hex in region 0. Returns a new map, with `bases` and the
- * home regions to hand to setUp.
+ * home regions to hand to setUp. With `join`, a start the land leaves apart gets a road (joinStarts).
  */
-export function evenStarts(map, bases) {
+export function evenStarts(map, bases, { join = true } = {}) {
   const start = new Map();
   bases.forEach((b, f) => {
     for (const h of startHexes(b)) start.set(key(h), f + 1);
@@ -27,7 +27,59 @@ export function evenStarts(map, bases) {
     const home = start.get(key(t.hex));
     return home ? { ...t, terrain: TERRAIN.LAND, region: home } : { ...t, region: 0 };
   });
-  return { ...map, tiles, index: new Map(tiles.map((t) => [key(t.hex), t])), bases, homes: bases.map((_, f) => f + 1) };
+  const index = new Map(tiles.map((t) => [key(t.hex), t]));
+  if (join) joinStarts(tiles, index, bases);
+  return { ...map, tiles, index, bases, homes: bases.map((_, f) => f + 1) };
+}
+
+/** The land hexes, as keys, reachable over land from `from`. */
+function landFrom(index, from) {
+  const seen = new Set([key(from)]);
+  const queue = [from];
+  for (let i = 0; i < queue.length; i++) {
+    for (const n of within(queue[i], 1)) {
+      const k = key(n);
+      if (index.get(k)?.terrain === TERRAIN.LAND && !seen.has(k)) {
+        seen.add(k);
+        queue.push(n);
+      }
+    }
+  }
+  return seen;
+}
+
+/**
+ * Every start joined over land to the first: a start the land leaves apart gets a road, the fewest
+ * hexes that are not land made land, to the first start's land. Changes `tiles` in place.
+ */
+function joinStarts(tiles, index, bases) {
+  for (const b of bases.slice(1)) {
+    const main = landFrom(index, bases[0]);
+    if (main.has(key(b))) continue;
+    // The cheapest way from b's land to the main land: a land hex costs 0, any other 1.
+    const best = new Map([[key(b), { cost: 0, prev: null, hex: b }]]);
+    const queue = [[0, b]];
+    let end = null;
+    while (queue.length) {
+      queue.sort((x, y) => x[0] - y[0] || compareHex(x[1], y[1]));
+      const [cost, h] = queue.shift();
+      if (main.has(key(h))) {
+        end = h;
+        break;
+      }
+      if (cost > best.get(key(h)).cost) continue;
+      for (const n of within(h, 1)) {
+        const t = index.get(key(n));
+        if (!t) continue;
+        const c = cost + (t.terrain === TERRAIN.LAND ? 0 : 1);
+        if (c < (best.get(key(n))?.cost ?? Infinity)) {
+          best.set(key(n), { cost: c, prev: h, hex: n });
+          queue.push([c, n]);
+        }
+      }
+    }
+    for (let at = end; at; at = best.get(key(at)).prev) index.get(key(at)).terrain = TERRAIN.LAND;
+  }
 }
 
 /**

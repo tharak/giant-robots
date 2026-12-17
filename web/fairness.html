@@ -62,6 +62,7 @@
     <summary>How a seed is rated</summary>
     <ul id="how"></ul>
   </details>
+  <p>Earlier results, on maps the generator no longer makes: <code>web/data/map-fairness-v2.json</code> and <code>map-fairness-peace-v2.json</code> (equal starts, before the 32 x 22 maps of sections and asteroid belts).</p>
   <p>The maps rated before every start was made equal (each start its whole home region) are kept in <code>web/data/map-fairness-v1.json</code>: none of those 29 was fair, and the third start placed 0.39 on average.</p>
   <p>Add seeds with <code>node web/tools/fairness.mjs [minutes] [draw seed]</code>: it rates new seeds until the minutes are up and adds them to <code>web/data/map-fairness.json</code>. With <code>--peace</code> it runs peaceful races instead, into <code>web/data/map-fairness-peace.json</code>. Reload this page to see them.</p>
   <div id="summary" class="summary"></div>
@@ -105,7 +106,7 @@
   // Results of an older rating have no verdict: shown as unclear until rated again.
   const results = data.results.map((r, i) => ({ ...r, id: r.id ?? String(r.seed), verdict: r.verdict ?? 'unclear', order: i }));
 
-  el('intro').textContent = `Two kinds of ${players}-player maps: random ones, each seed a map of ${size.cols} x ${size.rows} hexes (the average of our ${size.maps} maps, ${size.land} land hexes), and the formula maps of the islands page, drawn by famous formulas the same from each start. Every start has the same land and minerals; only the terrain differs. Each map is rated twice: by measuring the map, and by matches the same AI plays on every faction, its choices jittered by up to ${noise} a match so no two are alike.` +
+  el('intro').textContent = `Two kinds of ${players}-player maps: random ones, each seed a map of ${size.cols} x ${size.rows} hexes, the size of the game's random maps, and the formula maps of the islands page, drawn by famous formulas the same from each start. Every start has the same land and minerals; only the terrain differs. Each map is rated twice: by measuring the map, and by matches the same AI plays on every faction, its choices jittered by up to ${noise} a match so no two are alike.` +
     (PEACE ? ' Here the matches are peaceful races: every AI is a pacifist that never attacks another faction, only claims free land. A race ends when all land is owned, or no one can claim more (no hex changes hands for 4 rounds), and the starts are placed by the minerals their land earned. With equal starts, a fair map lets each earn a third.' : '');
   el('how').innerHTML = [
     '<b>The map.</b> Each start\'s <i>territory</i> is the land nearer its mothership than any other\'s, walking over land (ties and land no one reaches are left out). <i>Imbalance</i> is the biggest territory over the smallest. Also: the land and minerals each starts with, how many rivals its territory touches (<i>exposure</i>), and how far, walking, the nearest rival mothership is.',
