@@ -1,6 +1,8 @@
-// Are a random map's starting positions fair? Each seed makes a 3-player map at the average size of
-// our maps (Konkr's islands, less its AI test positions, the tutorial and the starter), and is rated
-// in two layers:
+// Are a map's starting positions fair? Two kinds of 3-player maps are rated: random ones, each seed
+// a map at the average size of our maps (Konkr's islands, less its AI test positions, the tutorial
+// and the starter), and the formula maps of the islands page (map/formulas.js). Every start has the
+// same land and minerals (map/even-starts.js): only the terrain differs. Each map is rated in two
+// layers:
 //
 // 1. The map, measured before any match (mapMetrics): for each start, the land it can reach before
 //    any rival (its territory: land hexes nearer its mothership, walking over land, than any
@@ -19,8 +21,8 @@
 //    MAX_MATCHES (or out of time) it is leaning when a start is 2 standard errors off, else unclear.
 //
 // Run: node web/tools/fairness.mjs [minutes = 10] [draw seed = 2026]
-// Re-rates the seeds of web/data/map-fairness.json not yet rated this way, then draws new seeds
-// until the minutes are up (a seed under way then stops at its next match, rated with what it
+// Re-rates the maps of web/data/map-fairness.json not yet rated this way, then the formula maps not
+// yet rated, then draws new random seeds until the minutes are up (a seed under way then stops at its next match, rated with what it
 // has). The results are added to web/data/map-fairness.json, which web/fairness.html shows. Seeds
 // run at once, each in a worker thread of its own.
 
@@ -31,7 +33,8 @@ import { ISLANDS, islandMap } from '../js/map/islands.js';
 import { TERRAIN } from '../js/map/mapgen.js';
 import { toOffset, neighbors, key } from '../js/core/hex.js';
 import { Mulberry32 } from '../js/core/rng.js';
-import { skirmish } from '../js/sim/scenario.js';
+import { skirmish, formulaGame } from '../js/sim/scenario.js';
+import { FORMULAS } from '../js/map/formulas.js';
 import { setHumans } from '../js/sim/players.js';
 import { applyCommand, outcome, unitsPerFaction } from '../js/sim/world.js';
 import { aiOrders, planning, factionsPlaying, isReady } from '../js/sim/orders.js';
@@ -45,6 +48,8 @@ const PLAYERS = 3;
 /** How far the AI's scores are jittered in each match (sim/ai.js noiseOf). */
 const NOISE = 0.3;
 /** The rating: its version (results of another are re-rated), and its thresholds. */
+/** The map generator: results made with another are left in another file (equal starts came in 2). */
+const GENERATOR = 2;
 const RATING = { version: 2, minMatches: 5, fairFrom: 9, maxMatches: 15, sigma: 2.7, lean: 2, margin: 0.2, stalemate: 2 / 3 };
 /** The spread of one start's placement (0, 1 or 2, each a third of the time) on a fair map. */
 const PLACEMENT_SD = Math.sqrt(2 / 3);
@@ -61,10 +66,16 @@ function averageSize() {
   return { maps: maps.length, cols: Math.round(avg((x) => x.cols)), rows: Math.round(avg((x) => x.rows)), land: Math.round(avg((x) => x.land)) };
 }
 
-/** A 3-player map for `seed` at `size`, or null when the generator cannot seat three. */
-function makeMap(seed, size) {
+/** The map a result is for: a random seed's, or a formula's. */
+const mapId = (spec) => (spec.formula ? `${spec.formula}:${spec.seed}` : String(spec.seed));
+
+/**
+ * The 3-player map of `spec` ({ seed } for a random map at `size`, { formula, seed } for a formula
+ * map), or null when the generator cannot seat three.
+ */
+function makeMap(spec, size) {
   try {
-    const w = skirmish(seed, size.cols, size.rows);
+    const w = spec.formula ? formulaGame(spec.formula, spec.seed) : skirmish(spec.seed, size.cols, size.rows);
     const homes = new Set(snapshot(w).filter((u) => w.has(u.entity, 'Base')).map((u) => u.side));
     return homes.size === PLAYERS ? w : null;
   } catch {
@@ -166,11 +177,12 @@ function mapMetrics(world) {
  * (sim/world.js playOut, watched round by round). Returns each start's placement and the land each
  * held at rounds 10 and 20.
  */
-function playMatch(seed, size, m) {
-  const w = makeMap(seed, size);
+function playMatch(spec, size, m) {
+  const w = makeMap(spec, size);
   // Every faction counts as a person's, so the game goes on until one alone is left.
   setHumans(w, [0, 1, 2]);
-  w.setResource('AiNoise', { seed: seed * 100 + m, amount: NOISE });
+  const salt = spec.formula ? [...spec.formula].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) : 0;
+  w.setResource('AiNoise', { seed: (spec.seed + salt) * 100 + m, amount: NOISE });
   const out = Array(PLAYERS).fill(null);
   const landAt = {};
   let round = 0;
@@ -236,14 +248,14 @@ function verdict(matches, final) {
 }
 
 /** A worker: rates one seed, its matches stopping once the verdict is clear or the time is up. */
-function testSeed(seed, size, deadline) {
-  const metrics = mapMetrics(makeMap(seed, size));
+function testSeed(spec, size, deadline) {
+  const metrics = mapMetrics(makeMap(spec, size));
   const matches = [];
   const t0 = Date.now();
   let v = null;
   for (let m = 0; m < RATING.maxMatches; m++) {
     if (Date.now() > deadline && matches.length) break;
-    const r = playMatch(seed, size, m);
+    const r = playMatch(spec, size, m);
     matches.push(r);
     parentPort.postMessage({ progress: r.winner === null ? '=' : String(r.winner) });
     v = verdict(matches, false);
@@ -255,7 +267,9 @@ function testSeed(seed, size, deadline) {
     return xs.length ? Math.round(xs.reduce((s, l) => s + l[f], 0) / xs.length) : null;
   });
   return {
-    seed,
+    seed: spec.seed,
+    ...(spec.formula ? { formula: spec.formula, name: FORMULAS.find((f) => f.id === spec.formula)?.name } : {}),
+    id: mapId(spec),
     verdict: v.verdict,
     favoured: v.favoured,
     behind: v.verdict === 'unfair' || v.verdict === 'leaning' ? v.behind : null,
@@ -279,7 +293,7 @@ function testSeed(seed, size, deadline) {
 }
 
 if (!isMainThread) {
-  parentPort.postMessage({ result: testSeed(workerData.seed, workerData.size, workerData.deadline) });
+  parentPort.postMessage({ result: testSeed(workerData.spec, workerData.size, workerData.deadline) });
 } else {
   const t0 = Date.now();
   const deadline = t0 + MINUTES * 60_000;
@@ -288,19 +302,23 @@ if (!isMainThread) {
   console.log(`Rating v${RATING.version}: up to ${RATING.maxMatches} matches a seed, stopping when clear; ${MINUTES} minutes.\n`);
   const OUT = new URL('../data/map-fairness.json', import.meta.url);
   const earlier = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : null;
-  if (earlier && (earlier.size.cols !== size.cols || earlier.size.rows !== size.rows || earlier.players !== PLAYERS)) {
-    console.error('web/data/map-fairness.json was made for another map size or player count: move it away to start afresh.');
+  if (earlier && (earlier.size.cols !== size.cols || earlier.size.rows !== size.rows || earlier.players !== PLAYERS || (earlier.generator ?? 1) !== GENERATOR)) {
+    console.error('web/data/map-fairness.json was made with another map generator, size or player count: move it away to start afresh.');
     process.exit(1);
   }
   // Seeds rated this way are kept; the others are rated again first.
+  const specOf = (r) => (r.formula ? { formula: r.formula, seed: r.seed } : { seed: r.seed });
   const kept = (earlier?.results ?? []).filter((r) => r.rating === RATING.version);
-  const again = (earlier?.results ?? []).filter((r) => r.rating !== RATING.version).map((r) => r.seed);
-  if (kept.length) console.log(`${kept.length} seeds already rated: kept.`);
-  if (again.length) console.log(`${again.length} seeds rated the old way: rated again first.\n`);
+  const again = (earlier?.results ?? []).filter((r) => r.rating !== RATING.version).map(specOf);
+  // The formula maps of the islands page not rated yet: before any new random seed.
+  const rated = new Set([...kept, ...(earlier?.results ?? [])].map((r) => r.id ?? String(r.seed)));
+  for (const f of FORMULAS) if (!rated.has(mapId({ formula: f.id, seed: 1 }))) again.push({ formula: f.id, seed: 1 });
+  if (kept.length) console.log(`${kept.length} maps already rated: kept.`);
+  if (again.length) console.log(`${again.length} maps to rate first (rated the old way, or formula maps not rated yet).\n`);
   const draw = new Mulberry32(DRAW_SEED);
-  const taken = new Set([...kept.map((r) => r.seed), ...again]);
+  const taken = new Set([...kept, ...(earlier?.results ?? [])].filter((r) => !r.formula).map((r) => r.seed));
   let skipped = 0;
-  /** The next seed to rate: the old ones, then new ones drawn while there is time. */
+  /** The next map to rate: those first, then random seeds drawn while there is time. */
   const nextSeed = () => {
     if (again.length) return again.shift();
     if (Date.now() > deadline) return null;
@@ -308,20 +326,20 @@ if (!isMainThread) {
       const seed = 1 + draw.range(0, 1e6);
       if (taken.has(seed)) continue;
       taken.add(seed);
-      if (makeMap(seed, size)) return seed;
+      if (makeMap({ seed }, size)) return { seed };
       skipped++;
     }
   };
   const results = [];
   const save = () => {
     mkdirSync(new URL('../data/', import.meta.url), { recursive: true });
-    writeFileSync(OUT, `${JSON.stringify({ size, players: PLAYERS, noise: NOISE, rating: RATING, drawSeed: DRAW_SEED, results: [...kept, ...results] }, null, 2)}\n`);
+    writeFileSync(OUT, `${JSON.stringify({ generator: GENERATOR, size, players: PLAYERS, noise: NOISE, rating: RATING, drawSeed: DRAW_SEED, results: [...kept, ...results] }, null, 2)}\n`);
   };
   const run = () => {
-    const seed = nextSeed();
-    if (seed === null) return Promise.resolve();
+    const spec = nextSeed();
+    if (spec === null) return Promise.resolve();
     return new Promise((done, fail) => {
-      const worker = new Worker(new URL(import.meta.url), { workerData: { seed, size, deadline } });
+      const worker = new Worker(new URL(import.meta.url), { workerData: { spec, size, deadline } });
       let trail = '';
       worker.on('message', (msg) => {
         if (msg.progress) trail += msg.progress;
@@ -331,7 +349,7 @@ if (!isMainThread) {
         save();
         const fav = r.favoured === null ? '' : r.cause === 'behind' ? ` start ${r.behind} behind` : ` start ${r.favoured} ahead`;
         const elapsed = Math.round((Date.now() - t0) / 1000);
-        console.log(`${String(elapsed).padStart(4)}s seed ${String(seed).padStart(6)} [${trail.padEnd(RATING.maxMatches)}] placement ${r.placement.join('/')}, territory ${r.map.starts.map((s) => s.territory).join('/')} (x${r.map.imbalance}) -> ${r.verdict.toUpperCase()}${fav}`);
+        console.log(`${String(elapsed).padStart(4)}s ${(r.name ?? `seed ${r.seed}`).padEnd(19)} [${trail.padEnd(RATING.maxMatches)}] placement ${r.placement.join('/')}, territory ${r.map.starts.map((s) => s.territory).join('/')} (x${r.map.imbalance}) -> ${r.verdict.toUpperCase()}${fav}`);
       });
       worker.on('error', fail);
       worker.on('exit', () => done());
@@ -342,7 +360,11 @@ if (!isMainThread) {
   save();
   const all = [...kept, ...results];
   const count = (v) => all.filter((r) => r.verdict === v).length;
-  console.log(`\n${results.length} seeds rated in ${Math.round((Date.now() - t0) / 1000)}s${skipped ? ` (${skipped} passed over: the generator could not seat ${PLAYERS} players)` : ''}.`);
+  console.log(`\n${results.length} maps rated in ${Math.round((Date.now() - t0) / 1000)}s${skipped ? ` (${skipped} passed over: the generator could not seat ${PLAYERS} players)` : ''}.`);
+  for (const kind of ['formula', 'random']) {
+    const some = all.filter((r) => (kind === 'formula') === Boolean(r.formula));
+    if (some.length) console.log(`${kind === 'formula' ? 'Formula' : 'Random'} maps, ${some.length}: ${['fair', 'leaning', 'unfair', 'stalemate', 'unclear'].map((v) => `${some.filter((r) => r.verdict === v).length} ${v}`).join(', ')}.`);
+  }
   console.log(`All ${all.length}: ${['fair', 'leaning', 'unfair', 'stalemate', 'unclear'].map((v) => `${count(v)} ${v}`).join(', ')}.`);
   const decided = all.filter((r) => r.agrees !== null);
   console.log(`The map's territories point the same way as the matches in ${decided.filter((r) => r.agrees).length} of ${decided.length} leaning or unfair seeds.`);

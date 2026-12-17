@@ -52,12 +52,13 @@
 </head>
 <body>
 <header>
-  <h1>Map fairness: are the starting positions of random maps fair?</h1>
+  <h1>Map fairness: are the starting positions fair?</h1>
   <p id="intro"></p>
   <details class="how">
     <summary>How a seed is rated</summary>
     <ul id="how"></ul>
   </details>
+  <p>The maps rated before every start was made equal (each start its whole home region) are kept in <code>web/data/map-fairness-v1.json</code>: none of those 29 was fair, and the third start placed 0.39 on average.</p>
   <p>Add seeds with <code>node web/tools/fairness.mjs [minutes] [draw seed]</code>: it rates new seeds until the minutes are up and adds them to <code>web/data/map-fairness.json</code>. Reload this page to see them.</p>
   <div id="summary" class="summary"></div>
   <div class="controls">
@@ -66,14 +67,14 @@
       <option value="tested">as tested</option>
       <option value="imbalance">map imbalance, worst first</option>
       <option value="spread">placement spread, worst first</option>
-      <option value="seed">seed</option>
+      <option value="seed">formulas, then seed</option>
     </select></label>
   </div>
 </header>
 <main id="seeds"></main>
 <script type="module">
-  import { generate } from './js/map/mapgen.js';
-  import { homeRegions } from './js/sim/territory.js';
+  import { skirmishMap } from './js/sim/scenario.js';
+  import { formulaMap } from './js/map/formulas.js';
   import { drawPreview } from './js/game/preview.js';
   import { FACTION_COLOURS, css } from './js/game/colours.js';
 
@@ -82,11 +83,9 @@
   const VERDICTS = ['fair', 'leaning', 'unfair', 'stalemate', 'unclear'];
   const LABEL = { fair: 'FAIR', leaning: 'LEANING', unfair: 'UNFAIR', stalemate: 'STALEMATE', unclear: 'UNCLEAR' };
 
-  /** The map of `seed` at `size`, its home regions coloured by the faction that starts there. */
-  function mapOf(seed, size) {
-    const map = generate(seed, size.cols, size.rows);
-    const homes = homeRegions(map);
-    return { tiles: map.tiles.map((t) => ({ ...t, region: homes.indexOf(t.region) + 1 })), extras: [] };
+  /** The map of result `r`, each start in the colour of the faction on it (map/even-starts.js). */
+  function mapOf(r, size) {
+    return { ...(r.formula ? formulaMap(r.formula, r.seed) : skirmishMap(r.seed, size.cols, size.rows)), extras: [] };
   }
 
   const res = await fetch(`data/map-fairness.json?v=${Date.now()}`);
@@ -97,9 +96,9 @@
   const data = await res.json();
   const { size, players, noise, rating } = data;
   // Results of an older rating have no verdict: shown as unclear until rated again.
-  const results = data.results.map((r, i) => ({ ...r, verdict: r.verdict ?? 'unclear', order: i }));
+  const results = data.results.map((r, i) => ({ ...r, id: r.id ?? String(r.seed), verdict: r.verdict ?? 'unclear', order: i }));
 
-  el('intro').textContent = `Each seed makes a ${players}-player map of ${size.cols} x ${size.rows} hexes, the average of our ${size.maps} maps (${size.land} land hexes on average). It is rated twice: by measuring the map, and by matches the same AI plays on every faction, its choices jittered by up to ${noise} a match so no two are alike.`;
+  el('intro').textContent = `Two kinds of ${players}-player maps: random ones, each seed a map of ${size.cols} x ${size.rows} hexes (the average of our ${size.maps} maps, ${size.land} land hexes), and the formula maps of the islands page, drawn by famous formulas the same from each start. Every start has the same land and minerals; only the terrain differs. Each map is rated twice: by measuring the map, and by matches the same AI plays on every faction, its choices jittered by up to ${noise} a match so no two are alike.`;
   el('how').innerHTML = [
     '<b>The map.</b> Each start\'s <i>territory</i> is the land nearer its mothership than any other\'s, walking over land (ties and land no one reaches are left out). <i>Imbalance</i> is the biggest territory over the smallest. Also: the land and minerals each starts with, how many rivals its territory touches (<i>exposure</i>), and how far, walking, the nearest rival mothership is.',
     `<b>The matches.</b> Each match places every start: the last one standing first, the others by the round they were knocked out; starts still in at the round limit by the land they hold. First scores 2, second 1, third 0, so on a fair map each start averages 1. The land each held at rounds 10 and 20 is shown too.`,
@@ -116,14 +115,14 @@
   for (const r of results) if (r.cause === 'ahead') ahead[r.favoured]++; else if (r.cause === 'behind') behind[r.behind]++;
   const played = results.filter((r) => r.placement && r.played >= rating.minMatches);
   const avgPlace = Array.from({ length: players }, (_, f) => (played.reduce((n, r) => n + r.placement[f], 0) / (played.length || 1)).toFixed(2));
-  el('summary').innerHTML = `<span>${results.length} seeds</span>` + VERDICTS.map((v) => `<span class="pill v-${v}">${count(v)} ${v}</span>`).join('') +
+  el('summary').innerHTML = `<span>${results.length} maps (${results.filter((r) => r.formula).length} formulas)</span>` + VERDICTS.map((v) => `<span class="pill v-${v}">${count(v)} ${v}</span>`).join('') +
     `<span>ahead: ${ahead.map((n, f) => `<i class="swatch" style="background:${colour(f)}"></i>${n}`).join(' ')}</span>` +
     `<span>behind: ${behind.map((n, f) => `<i class="swatch" style="background:${colour(f)}"></i>${n}`).join(' ')}</span>` +
     `<span title="over the ${played.length} seeds with ${rating.minMatches} matches or more; 1 is fair">placement on average: ${avgPlace.map((x, f) => `<i class="swatch" style="background:${colour(f)}"></i>${x}`).join(' ')}</span>` +
     (decided.length ? `<span>the map agrees in ${decided.filter((r) => r.agrees).length} of ${decided.length}</span>` : '');
 
   let show = 'all';
-  el('filters').innerHTML = ['all', ...VERDICTS].map((v) => `<button type="button" data-show="${v}" class="${v === 'all' ? 'on' : ''}">${v === 'all' ? 'All' : LABEL[v][0] + LABEL[v].slice(1).toLowerCase()}</button>`).join(' ');
+  el('filters').innerHTML = ['all', 'formula', ...VERDICTS].map((v) => `<button type="button" data-show="${v}" class="${v === 'all' ? 'on' : ''}">${v === 'all' ? 'All' : v === 'formula' ? 'Formulas' : LABEL[v][0] + LABEL[v].slice(1).toLowerCase()}</button>`).join(' ');
 
   function card(r) {
     const div = document.createElement('section');
@@ -147,7 +146,7 @@
     const agree = r.agrees === true ? `<span class="agree">the map agrees: ${which}</span>` : r.agrees === false ? `<span class="disagree">the map does not agree: ${which.replace(' has ', ' has not ')}</span>` : '';
     const badge = r.cause === 'behind' ? ` · start ${r.behind} behind` : r.favoured !== null && r.favoured !== undefined ? ` · start ${r.favoured} ahead` : '';
     div.innerHTML = `<canvas></canvas>
-      <h2>seed ${r.seed}<span class="verdict">${LABEL[r.verdict]}${badge}</span></h2>
+      <h2>${r.name ? `${r.name} <span style="color:#9babb2;font-weight:400">formula</span>` : `seed ${r.seed}`}<span class="verdict">${LABEL[r.verdict]}${badge}</span></h2>
       <div class="matches">${seq}</div>
       <div class="table"><table>
         <tr><th></th><th class="group" colspan="5">the map</th><th class="group sep" colspan="4">the matches</th></tr>
@@ -158,16 +157,16 @@
     return div;
   }
 
-  const cards = new Map(results.map((r) => [r.seed, card(r)]));
+  const cards = new Map(results.map((r) => [r.id, card(r)]));
   const spread = (r) => (r.placement ? Math.max(...r.placement) - Math.min(...r.placement) : -1);
   function layout() {
     const by = el('sort').value;
     const list = [...results].sort((a, b) =>
-      by === 'imbalance' ? (b.map?.imbalance ?? 0) - (a.map?.imbalance ?? 0) : by === 'spread' ? spread(b) - spread(a) : by === 'seed' ? a.seed - b.seed : a.order - b.order);
-    el('seeds').replaceChildren(...list.filter((r) => show === 'all' || r.verdict === show).map((r) => cards.get(r.seed)));
+      by === 'imbalance' ? (b.map?.imbalance ?? 0) - (a.map?.imbalance ?? 0) : by === 'spread' ? spread(b) - spread(a) : by === 'seed' ? Boolean(b.formula) - Boolean(a.formula) || a.seed - b.seed : a.order - b.order);
+    el('seeds').replaceChildren(...list.filter((r) => show === 'all' || r.verdict === show || (show === 'formula' && r.formula)).map((r) => cards.get(r.id)));
   }
   layout();
-  for (const r of results) drawPreview(cards.get(r.seed).querySelector('canvas'), mapOf(r.seed, size));
+  for (const r of results) drawPreview(cards.get(r.id).querySelector('canvas'), mapOf(r, size));
 
   el('filters').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-show]');

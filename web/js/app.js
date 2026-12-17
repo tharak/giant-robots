@@ -6,7 +6,8 @@ import { ALL_TIERS } from './sim/tier.js';
 import { STARTER_SEED } from './map/starter.js';
 import { ISLANDS, islandMap } from './map/islands.js';
 import { KONKR_SECTIONS } from './map/konkr-islands.js';
-import { generate } from './map/mapgen.js';
+import { FORMULAS, formulaMap } from './map/formulas.js';
+import { skirmishMap } from './sim/scenario.js';
 import { COLS, ROWS } from './sim/constants.js';
 import { drawPreview } from './game/preview.js';
 import { continent, islandButton } from './game/world-map.js';
@@ -101,7 +102,8 @@ function setScreen(next) {
 /** The sections of the menu, in order: a heading for each and where its maps come from, over its cards. */
 const SECTIONS = [
   { id: 'custom', title: 'Your map', from: "The map you imported from Konkr's map editor, kept in this browser." },
-  { id: 'random', title: 'Random', from: 'Grown from a seed by the map generator (map/mapgen.js).' },
+  { id: 'random', title: 'Random', from: 'Grown from a seed by the map generator (map/mapgen.js), with equal starts.' },
+  { id: 'formula', title: 'Formulas', from: 'Drawn by famous formulas, the same from each of the three starts (map/formulas.js).' },
   // Konkr's expeditions and test maps (map/konkr-islands.js, converted by tools/konkr-islands.mjs).
   ...KONKR_SECTIONS,
 ];
@@ -116,7 +118,8 @@ function menuChoices() {
   const choices = [];
   const custom = loadCustomMap();
   if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you imported from Konkr.', section: 'custom', island: custom, custom: true });
-  choices.push({ name: `Seed ${seed}`, blurb: `A random island grown from seed ${seed}. Roll a new seed (or press R) for another.`, section: 'random', seed });
+  choices.push({ name: `Seed ${seed}`, blurb: `A random island grown from seed ${seed}, every start the same size. Roll a new seed (or press R) for another.`, section: 'random', seed });
+  for (const f of FORMULAS) choices.push({ name: f.name, blurb: `${f.blurb} Three players, each start the same.`, section: 'formula', island: { formula: f.id, seed: 1, name: f.name, blurb: f.blurb } });
   // Konkr's maps, section by section in the order of SECTIONS.
   for (const sec of KONKR_SECTIONS) choices.push(...ISLANDS.filter((i) => i.section === sec.id).map(card));
   return choices;
@@ -124,9 +127,10 @@ function menuChoices() {
 
 /** The map a choice plays on, for its picture. */
 function choiceMap(choice) {
+  if (choice.island?.formula) return { ...formulaMap(choice.island.formula, choice.island.seed), extras: [] };
   if (choice.island) return islandMap(choice.island);
-  const map = generate(choice.seed, COLS, ROWS);
-  return { tiles: map.tiles.map((t) => ({ ...t, region: 0 })), extras: [] };
+  // The starts in their factions' colours (map/even-starts.js gives them regions 1 to 3).
+  return { ...skirmishMap(choice.seed, COLS, ROWS), extras: [] };
 }
 
 function showMenu() {

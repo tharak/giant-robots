@@ -3,6 +3,8 @@
 
 import { compareHex, distance, within, sameHex } from '../core/hex.js';
 import { generate, TERRAIN } from '../map/mapgen.js';
+import { evenStarts, startIn } from '../map/even-starts.js';
+import { formulaMap } from '../map/formulas.js';
 import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES, REBEL_PATCH } from '../map/starter.js';
 import { islandMap } from '../map/islands.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES, NATURE } from './constants.js';
@@ -16,12 +18,34 @@ import * as territory from './territory.js';
 
 /**
  * A fresh game for `seed`, with turn 1 of the player begun. Seed STARTER_SEED is the fixed
- * starter map; any other seed makes a random map, `cols` by `rows` hexes.
+ * starter map; any other seed makes a random map, `cols` by `rows` hexes (skirmishMap).
  */
 export function skirmish(seed, cols = COLS, rows = ROWS) {
   if (seed === STARTER_SEED) return starter();
+  const map = skirmishMap(seed, cols, rows);
+  return setUp(map, map.homes);
+}
+
+/**
+ * The random map of `seed`: its terrain from the generator (map/mapgen.js), and three equal starts
+ * (map/even-starts.js), one in each of the home regions territory.homeRegions picks. Every start
+ * has the same land, so the same minerals and income: only the terrain is left to chance.
+ */
+export function skirmishMap(seed, cols = COLS, rows = ROWS) {
   const map = generate(seed, cols, rows);
-  return setUp(map, territory.homeRegions(map));
+  const bases = [];
+  for (const region of territory.homeRegions(map)) {
+    const b = startIn(map, region, bases);
+    if (!b) throw new Error('the map has no room for a start');
+    bases.push(b);
+  }
+  return evenStarts(map, bases);
+}
+
+/** A fresh game on the map formula `id` draws for `seed` (map/formulas.js), with turn 1 begun. */
+export function formulaGame(id, seed = 1) {
+  const map = formulaMap(id, seed);
+  return setUp(map, map.homes);
 }
 
 /**
@@ -48,6 +72,7 @@ export function islandGame(island) {
 export function startWorld(seed, island = null) {
   // A tutorial lesson builds its own world.
   if (island?.build) return island.build();
+  if (island?.formula) return formulaGame(island.formula, island.seed ?? 1);
   return island ? islandGame(island) : skirmish(seed);
 }
 

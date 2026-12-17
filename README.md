@@ -137,6 +137,13 @@ politics, swamps and the campaign are not in this version yet.
   components are plain objects keyed by name, and resources are singletons.
 - `web/js/map/`: the map. `voronoi.js` makes the land from relaxed Voronoi
   regions; `mapgen.js` assigns each hex a terrain (below land, land or above land: -1, 0, 1) from a seed.
+  `even-starts.js` gives every faction of a generated map the same start: its mothership and the
+  six hexes round it, always land, so every start has the same minerals and income and only the
+  terrain is random. `formulas.js` draws 3-player maps from famous formulas (Vogel's sunflower and
+  its Fibonacci spirals, the golden spiral, the rose r = cos 3θ, Koch's snowflake, Sierpinski's
+  triangle, the Multibrot z⁴ + c), each the same when turned 120°, so the same from every start.
+  They are the Formulas section of the islands page. `web/tools/fairness.mjs` plays AI matches
+  on random and formula maps and rates how fair their starts are (`web/fairness.html`).
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   unit tiers, `rules.js` moving, buying and upgrading, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the

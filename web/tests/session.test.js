@@ -421,7 +421,9 @@ test('taking back an earlier buy keeps a later buy, and the orders for the unit 
   placeAt(s, two);
   if (s.game.resource('Orders')[s.me].length < 2) return; // not enough minerals on this map for two
   const second = snapshot(s.world).find((u) => u.hex.q === two.q && u.hex.r === two.r).entity;
-  const away = reachTargets(s.world, second).find((h) => free(h));
+  // A move within its own land, which the plan shows at once (a conquest waits for the round).
+  const away = reachTargets(s.world, second).find((h) => free(h) && territory.ownerAt(s.world, h) === s.me);
+  if (!away) return;
   assert.ok(act(s, { type: 'Move', unit: second, to: away }));
   undoAt(s, one);
   const orders = s.game.resource('Orders')[s.me];
