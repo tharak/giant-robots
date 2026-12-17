@@ -97,6 +97,8 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       // it started from, the unit stays held.
       node.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || !hooks.canDrag?.(c.h)) return;
+        // A finger (or the mobile UI) drags the map even from a unit of yours: a tap picks it up.
+        if (e.pointerType === 'touch' || document.body.dataset.ui === 'mobile') return;
         e.stopPropagation(); // not a drag of the map
         unitDrag = { from: c.h, moved: false, grab: hooks.onGrab };
       });

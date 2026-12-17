@@ -52,7 +52,7 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   defends the tile it stands on and the tiles beside it, and never moves or upgrades.
 - **Mobile:** a phone gets its own UI, held upright (`web/mobile.css`, `game/ui-mode.js`): a top
   bar with the menu (☰), the round and your minerals; the map in between, dragged with a finger
-  and pinched to zoom, starting framed on your mothership; and a bottom bar with Buy (the Key
+  (from anywhere, your own units too: a tap picks one up) and pinched to zoom, starting framed on your mothership; and a bottom bar with Buy (the Key
   slides up), Undo, Let go and End turn (Skip while the round plays out). A unit you tap brings
   up a small sheet with its name, rank and perks (and Choose a perk when it has one), so the map
   stays in sight; the stats and the details card are the desktop's; the ☰ menu holds Replay, Restart,
