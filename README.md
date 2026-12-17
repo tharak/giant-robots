@@ -19,7 +19,8 @@ npx http-server web                    # or any static server, then open the pag
 straight from disk also works in most browsers, but a local server avoids
 module-loading restrictions.
 
-Controls: click a unit to pick it up, or press 1 to 5 to buy a unit or tower;
+Controls: click a unit to pick it up, or press 1 to 9 to deploy a recruit of your pool (in the
+tutorial, 1 to 5 buys a unit or tower);
 either way the unit is held the same way: the hexes it can go to are ringed, it
 follows the pointer over them, and a click on one moves, conquers or
 places it. The hexes your units can take are outlined at all times. E ends the
@@ -58,13 +59,16 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   stays in sight; the stats and the unit's card along the bottom are the desktop's; the ☰ menu holds Replay, Restart,
   Islands, the shields, the log and the help. The islands page's UI button picks Auto (a touch
   screen or a narrow window gets the mobile UI), Mobile or Desktop, kept in this browser.
-- **Start perks:** each game is one battle: units are not kept between games (a campaign mode
-  will bring that later; the rosters this browser kept earlier are deleted). Each faction starts
-  with its mothership and three villagers. Before the first round a view offers you nine perks:
-  pick three, one for each of your first villagers, in order (click a picked one again to take it
-  back; Enter starts). Every AI gets nine of its own and takes the three it values most
-  (`web/js/sim/start-perks.js`). A faction that has not picked when the round plays out gets the
-  AI's picks. The tutorial has no start perks.
+- **Your pool:** each game is one battle: units are not kept between games (a campaign mode
+  will bring that later; the rosters this browser kept earlier are deleted). Units are not
+  bought: each faction starts with its mothership alone, holding the minerals of its first three
+  villagers, and a pool of 12 recruits, 1/1s each with a name and one random perk
+  (`web/js/sim/roster.js` `armyPool`). The Key lists your pool: press 1 to 9 or click a row to
+  deploy that recruit for its price, as buying was. The economy is the same; once the 12 are out
+  there are no more. Every AI deploys from a pool of its own. The tutorial still buys units.
+- **Lost communication:** a unit standing on land its side doesn't hold (not a contested hex)
+  no longer rebels: it stays yours and fights, but can't be moved until you take its hex back or
+  join your land to it. The Relay perk keeps communication.
 - **Ranks:** a unit earns experience: 1 for each round it fights (shoots or is shot at), 1 more
   if it lived through fire, and for each kill the victim's might (half for a rebel or zombie).
   Ranks: Recruit, Private (3), Corporal (8), Sergeant (15), Lieutenant (25), Captain (40), shown
@@ -86,7 +90,7 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
   of every kill it helped), Ambush (+1 attack when it held still), Eagle eye (+1 vision), Sensor
   array (sees over high ground), Cloak (seen only from beside it), Banner (takes contested hexes),
   Occupier (contested hex still pays), Collector (collects a hex further), Prospector (+1 mineral
-  on its hex), Frugal (half upkeep), Loyal (never rebels unpaid), Forager (never rebels cut off),
+  on its hex), Frugal (half upkeep), Loyal (never rebels unpaid), Relay (can still be moved when cut off),
   Warden (fences), Immunity to an attack type, Discreet (kills cost no regard).
 - **Rounds:** income, upkeep, plan (everyone at once), move, attack, damage. In the move
   phase the orders play out a step at a time; then every unit shoots the nearest enemy in
@@ -159,7 +163,11 @@ politics, swamps and the campaign are not in this version yet.
   tile, back rows first, anchored by their foot. The units are 3D renders in
   `web/assets/sprites/3d/`, made by `tools/render_units_3d.py` (numpy ray marching of simple
   shapes, lit from the board's angle). All share one frame (1.4 hexes wide, the foot 64 px up
-  from the bottom of 320), so they keep their sizes; `3d/icons/` holds the legend's crops. The units that move are space warships
+  from the bottom of 320), so they keep their sizes; `3d/icons/` holds the legend's crops.
+  **Robots:** the villager, pikeman, knight, hero and unique hero are giant robots, cut from
+  `web/assets/sources/robots.png` by `tools/cut_robots.py` into `3d/robots/<tier>-l|-r` (facing
+  left or right, the way they last moved, `view.js` `shipSprite`); their blue glow is grey with a
+  paint mask, so it takes the faction's colour. The rest that move (the rebels' and dread knights) are space warships
   flying level, all built by one `warship()` in one design language (light grey armour, a wedge
   prow, a stepped bridge, twin-barrelled turrets, an engine block, and hangar sponsons on the
   bigger tiers), the mothership the largest of them, with a flight deck; they are rendered in 12

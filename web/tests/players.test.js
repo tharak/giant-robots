@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { newSession, act, click, endTurn, undoLast, aiStep, playerTurn, held, seatName, takeOver, sight } from '../js/game/session.js';
+import { newSession as startSession, act, click, endTurn, undoLast, aiStep, playerTurn, held, seatName, takeOver, sight } from '../js/game/session.js';
 import { header, finance } from '../js/game/text.js';
 import { reachTargets } from '../js/game/targets.js';
 import { humans, setHumans } from '../js/sim/players.js';
@@ -12,6 +12,9 @@ import { applyCommand, outcome, winner, playOut } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { snapshot, removeUnit } from '../js/sim/rules.js';
 import { isReady, planning } from '../js/sim/orders.js';
+
+// These tests play the unit mechanics with units bought, as the tutorial does: no pools (sim/roster.js).
+const newSession = (seed, island = null, players = 1, mine = null) => startSession(seed, island, players, mine, { pools: false });
 
 /** Runs the clock until the round is over and the next one is being planned (or the game ends). */
 function untilNextRound(s) {

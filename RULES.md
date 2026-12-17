@@ -40,8 +40,7 @@ A round has six phases, in order:
 1. **Income.** For every faction: its captured derelicts are restored and its lairs gather
    mana; each hex it owns makes a mineral (see below), replacing any left on it (a contested
    hex makes nothing); and the units of each province collect them.
-2. **Upkeep.** For every faction: its units standing on a tile it doesn't hold rebel, cut off
-   (unless the hex is contested); each province pays its units' upkeep, or they rebel; the
+2. **Upkeep.** For every faction: each province pays its units' upkeep, or they rebel; the
    minerals no one collected are gone; and all its units can act again. A province with none of
    the faction's units in it is skipped.
 3. **Plan.** Every faction gives its orders at the same time: moves, buys and stat upgrades,
@@ -252,36 +251,28 @@ but they are never bought.
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not
   cap yours.
 
-## Roster
+## Pool
 
-Every unit a faction buys is a **recruit** of its roster (`sim/roster.js`): a unit with a name
-and a past, its tier, the stats it bought, its perks and its service record (see Ranks and perks).
+Units are not bought in a battle: each faction deploys the recruits of its **pool**
+(`sim/roster.js`), units with a name and a past: a tier, the stats bought for it, its perks and its
+service record (see Ranks and perks).
 
-- **Start:** a game with rosters starts with each faction's motherships alone: every first unit
-  the map gives a faction, however many, is taken off and its price goes to the faction's
-  mothership nearest it. On our maps that is two 1/1s (20 minerals); on a Konkr island it is each
-  1/1 to 4/3 Konkr places (Reckoning's knights are 40 each). Towers, and Konkr's unique heroes and
-  dread knights, stay. A faction with no mothership keeps its units.
-- **New recruits:** a unit bought (keys 1 to 4) joins the roster with a name, and picks its first
-  perk from three drawn for it (from the seed, the side, the round, its hex and the roster's size,
-  so the plan and the move phase draw the same). The panel shows the three as soon as it is
-  placed; the pick is an order like a rank's. Towers are bought as before and are not recruits.
-- **Calling in:** the recruits of your roster from earlier games are listed in the Key below the
-  units for sale; a click calls one in, as buying does, at the price of its stats. It arrives with
-  its stats, perks and record (and any perk choices it has not made), and gets no new pick. Each
-  recruit is called in once a game.
-- **Your roster** is kept in this browser between games, one per player at the screen, and starts
-  empty. After a game every recruit of yours still standing comes back as it is then; one that
-  died, or rebelled, is gone for good. A win brings no recruit: you buy new ones, or call in those
-  you have. A game left before
-  its end (Restart, Menu) counts as played once a round has played out.
-- **Rivals** start every game with an empty roster, and buy as you do.
-- The tutorial and the rule examples play without rosters: they buy plain units.
+- **Start:** each faction starts with its motherships alone: every first unit the map gives a
+  faction, however many, is taken off and its price goes to the faction's mothership nearest it
+  (three 1/1s, 30 minerals, on our maps; on a Konkr island each 1/1 to 4/3 Konkr places). Towers,
+  and Konkr's unique heroes and dread knights, stay. A faction with no mothership keeps its units.
+- **The pool:** POOL_SIZE (12) recruits for every faction in the game, each a 1/1 with a name of
+  its own and one random perk, drawn from the seed and the side (`armyPool`).
+- **Deploying:** the Key lists your recruits not yet out; a number key (1 to 9) or a click deploys
+  one, as buying does (see Buying), at the price of its stats. Each is deployed once. Buying a plain
+  unit is refused (`NoBuying`). When the pool is out, the faction gets no more units.
+- Rivals deploy from their pools as you do. The tutorial and the rule examples play without pools:
+  they buy plain units.
 
 ## Buying
 
-1. Press a key from 1 to 5. The unit or tower is held on the cursor, and the
-   tiles it can go on are ringed.
+1. Press a key from 1 to 9 (a recruit of your pool), or 1 to 5 in the tutorial (a unit or
+   tower). It is held on the cursor, and the tiles it can go on are ringed.
 2. Click a ringed tile to place it. Right click or Esc cancels.
 
 Rules for buying:
@@ -473,7 +464,7 @@ Each perk breaks one rule:
 | Prospector | The hex it stands on makes one more mineral. |
 | Frugal | Half upkeep, rounded up. |
 | Loyal | Never rebels when its province can't pay: it stays, and pays nothing. |
-| Forager | Never rebels for standing on a tile its side doesn't hold. |
+| Relay | Keeps communication when cut off: it can still be moved from a tile its side doesn't hold. |
 | Warden | Fences the hexes it defends, as a tower does. |
 | Immunity to X | Takes no damage from attacks of type X (crush, slash, puncture, siege or zombie), at no upkeep. |
 | Discreet | Its kills cost no regard. |
@@ -704,9 +695,12 @@ the world as it was.
   `EndTurn`, which still plays one faction's turn after another for the examples' sake.
 - A unit may act if it has not acted yet; `Move` with a `side` refuses another side's unit
   (`NotYours`).
+- A unit standing on land its side doesn't hold (not a contested hex) has **lost
+  communication** (`isStranded`): it stays its side's and still fights, but it can't be moved
+  (`Stranded`) until its side takes the hex or the hex beside it joins its land. A Relay keeps
+  communication.
 - `beginFaction` in `sim/economy.js` is `incomePhase` then `upkeepPhase` for one faction
-  (the setup and the examples use it): units on a tile their side doesn't hold rebel with cause
-  `CutOff` (not on a contested hex); then each province with a unit of its side is settled (a
+  (the setup and the examples use it): each province with a unit of its side is settled (a
   cut-off one is skipped). A unit rebels as
   its `rebelsAs` says (`rebel`: a unit turns into a rebel through `setSide` and
   `setTier`, a tower into a rebel base through `createRebelBase`), and acted
@@ -836,14 +830,14 @@ it.
   them. `earn`, `noteBattle` and `noteKill` (from `damagePhase`) add experience; a new rank draws an
   offer from the `PerkRng` resource. `choosePerk` takes one (`upgrade` with stat `perk`).
 - `sim/roster.js`: the `Roster` resource (a list of recruits per side, or null), `reserves`,
-  `recruitPrice`, `freshRecruit` (a new recruit and its perk offer, drawn from the `Seed`
-  resource), `gameRosters` (the people's kept rosters, empty ones for the rest) and `debrief`.
-  `checkBuy` and `buy` take a `recruit` to call in; without one, `buy` makes a fresh recruit of the
-  new unit. `enlist` (`sim/rules.js`) makes a unit the recruit, with a `Recruit` component `{id,
+  `recruitPrice`, `armyPool` (a faction's pool for a battle, from the seed and the side),
+  `gameRosters` (kept rosters, for a campaign later) and `debrief`. `checkBuy` and `buy` take a
+  `recruit` to deploy; without one, a faction with a roster is refused (`NoBuying`). `enlist` (`sim/rules.js`) makes a unit the recruit, with a `Recruit` component `{id,
   name}`. `withRosters` (`sim/scenario.js`) sets the rosters, takes each faction's first units off
-  (the `Starters` resource) and puts their price on its mothership.
-- `game/roster-store.js` keeps each seat's roster in localStorage; `session.js` `debriefSession`
-  works out every person's roster after a game, once.
+  (the `Starters` resource) and puts their price on its mothership; `withPools` does so with every
+  playing faction's `armyPool` (`game/session.js` starts every battle that way).
+- `game/roster-store.js` kept each seat's roster in localStorage (cleared at startup now; the
+  campaign will use it again).
 
 ### Rival AI
 

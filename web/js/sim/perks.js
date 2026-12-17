@@ -47,7 +47,7 @@ export const PERKS = Object.freeze({
   prospector: { name: 'Prospector', text: 'The hex it stands on makes one more mineral.', ai: 3 },
   frugal: { name: 'Frugal', text: 'Half upkeep.', ai: 5 },
   loyal: { name: 'Loyal', text: 'Never rebels when its province cannot pay.', ai: 3 },
-  forager: { name: 'Forager', text: 'Never rebels when cut off from its side\'s land.', ai: 3 },
+  relay: { name: 'Relay', text: 'Keeps communication when cut off from its side\'s land: it can still be moved.', ai: 3 },
   warden: { name: 'Warden', text: 'Fences the hexes it defends: rebels and zombies stay out.', ai: 3 },
   immunity: { name: 'Immunity', text: 'Takes no damage from one attack type.', ai: 4 },
   discreet: { name: 'Discreet', text: 'Its kills cost no regard.', ai: 1 },

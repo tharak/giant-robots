@@ -45,7 +45,7 @@
           <span id="next" class="leaf"></span>
           <span id="short" class="red"></span>
         </div>
-        <div id="buy" class="hud buy" title="Click a row to buy that unit, then click where it goes"></div>
+        <div id="buy" class="hud buy" title="Click a row to deploy that unit, then click where it goes"></div>
         <!-- Everything the keys do, for the mouse. -->
         <div id="actions" class="hud actions" role="toolbar" aria-label="Actions">
           <button id="act-end" type="button" title="Your orders are given: end your turn (E). When every side has, they all play out at once">End turn</button>
@@ -69,14 +69,6 @@
         </section>
         <!-- The unit you selected or hold, in full, along the bottom of the map (desktop). -->
         <section id="unit-bar" class="unit-bar" hidden aria-label="The unit you selected"></section>
-        <!-- The start of a game: pick the perks of your first units (sim/start-perks.js). -->
-        <section id="start-pop" class="card popup start-pop" hidden aria-label="Choose your start perks">
-          <h2>Choose your start perks</h2>
-          <p id="start-intro"></p>
-          <div id="start-slots" class="start-slots"></div>
-          <div id="start-offer" class="start-offer"></div>
-          <div class="over-buttons"><button id="start-clear" type="button">Clear</button><button id="start-go" type="button">Start (Enter)</button></div>
-        </section>
         <div id="build" class="hud build"></div>
       </div>
       <aside id="panel">

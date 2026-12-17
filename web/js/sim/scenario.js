@@ -7,7 +7,8 @@ import { evenStarts, startIn } from '../map/even-starts.js';
 import { formulaMap } from '../map/formulas.js';
 import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES, REBEL_PATCH } from '../map/starter.js';
 import { islandMap } from '../map/islands.js';
-import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES, NATURE } from './constants.js';
+import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES, NATURE, FACTIONS } from './constants.js';
+import { armyPool } from './roster.js';
 import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESENT_COINS, MANA_TO_SUMMON, isUndead, enlist, removeUnit } from './rules.js';
 import { UnitType, priceOf, LADDER } from './tier.js';
 import { beginFaction } from './economy.js';
@@ -156,6 +157,16 @@ function setUp(map, homes) {
  * places), is taken off, and its price goes to the faction's mothership nearest it, to buy it back
  * or call in a recruit. A faction with no mothership keeps its units. Changes `world` and returns it.
  */
+/**
+ * A battle: every faction in the game deploys from its pool (sim/roster.js armyPool), its first
+ * units turned into the minerals to deploy them (withRosters). Changes `world` and returns it.
+ */
+export function withPools(world) {
+  const seed = world.resource('Seed') ?? 1;
+  const playing = factionsPlaying(world);
+  return withRosters(world, Array.from({ length: FACTIONS }, (_, side) => (playing.includes(side) ? armyPool(seed, side) : null)));
+}
+
 export function withRosters(world, rosters) {
   world.setResource('Roster', rosters.map((list) => (list ? list.map((r) => ({ ...structuredClone(r), out: false })) : null)));
   const roster = world.resource('Roster');

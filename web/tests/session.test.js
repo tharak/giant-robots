@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  newSession,
+  newSession as startSession,
   buyTier,
   placeAt,
   act,
@@ -28,6 +28,9 @@ import { placementSpots, reachTargets } from '../js/game/targets.js';
 import { snapshot, checkMove, defendersOf, spawnUnit } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 import { treasuryOf } from '../js/sim/treasury.js';
+
+// These tests play the unit mechanics with units bought, as the tutorial does: no pools (sim/roster.js).
+const newSession = (seed, island = null, players = 1, mine = null) => startSession(seed, island, players, mine, { pools: false });
 
 const coinsOf = (s) => treasuryOf(s.world, territory.provinces(s.world, 0)[0]);
 
@@ -452,4 +455,21 @@ test('skip plays everything out until the player\'s turn within a second', async
   }
   assert.equal(steps, n, 'it takes exactly the steps counted');
   assert.ok(playerTurn(s), "then it is the player's turn");
+});
+
+test('a battle starts with no units out: the number keys deploy the recruits of your pool', async () => {
+  const { reserves } = await import('../js/sim/roster.js');
+  const { buyTier, callRecruit } = await import('../js/game/session.js');
+  const s = startSession(9);
+  assert.equal(snapshot(s.world).filter((u) => u.side === s.me && !s.world.has(u.entity, 'Base')).length, 0);
+  assert.equal(reserves(s.world, s.me).length, 12);
+  buyTier(s, 'villager');
+  assert.equal(held(s), null, 'a plain unit is not bought');
+  assert.match(s.message, /deploy one of your pool/);
+  const r = reserves(s.world, s.me)[0];
+  callRecruit(s, r.id);
+  const spot = placementSpots(s.world, r.tier, s.me, r.id).find((h) => territory.ownerAt(s.world, h) === s.me);
+  click(s, spot);
+  assert.equal(reserves(s.world, s.me).length, 11, 'deployed');
+  assert.ok(snapshot(s.world).some((u) => u.side === s.me && u.hex.q === spot.q && u.hex.r === spot.r));
 });

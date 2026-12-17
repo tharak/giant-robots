@@ -12,7 +12,7 @@ import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
 import * as relations from './relations.js';
 import { hasPerk, perksOf, perkImmunities, rankOf, RANK_UPKEEP, RANK_REGARD, offerOf, choosePerk, isPerk, grantPerk, freshService } from './perks.js';
-import { isRostered, reserveRecruit, recruitPrice, freshRecruit } from './roster.js';
+import { isRostered, reserveRecruit, recruitPrice } from './roster.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** The components every unit has; snapshot reads them. */
@@ -159,7 +159,7 @@ export const JUMP_COST = 1;
  */
 export function moveReach(world, u) {
   const reach = new Map();
-  if (!canMoveAtAll(u)) return reach;
+  if (!canMoveAtAll(u) || isStranded(world, u)) return reach;
   const origin = { hex: u.hex, path: [], jump: false, cost: 0 };
   let out;
   if (!hasPerk(world, u.entity, 'blink')) out = reachFrom(world, u, [origin], homeTiles(world, u));
@@ -254,6 +254,18 @@ export function canMoveAtAll(u) {
 }
 
 /**
+ * Whether the unit `u` (a snapshot) has lost communication: it stands on land its side does not
+ * hold, cut off from its side's land, and not on a contested hex (there it is fighting for the hex).
+ * It cannot be moved until its side takes the hex or joins land to it, unless it is a Relay (perks.js).
+ * A unit hovering off the land (a Jetpack) holds no tile to lose.
+ */
+export function isStranded(world, u) {
+  if (!territory.isLand(world, u.hex) || territory.ownerAt(world, u.hex) === u.side) return false;
+  if (u.canMove.length === 0 || hasPerk(world, u.entity, 'relay')) return false;
+  return !isContested(world, u.hex);
+}
+
+/**
  * Throws unless `unit` may move onto `to` now, and changes nothing. A unit moves once a round, along
  * a path in its reach (moveReach), never onto a hex where one of its side's units stands. Returns
  * what the move would be, with the unit `u`: `{kind: 'advance', path,
@@ -263,6 +275,7 @@ export function canMoveAtAll(u) {
 export function checkMove(world, unit, to) {
   const u = ensureActive(world, unit);
   if (!canMoveAtAll(u)) throw new CommandError('CantMove');
+  if (isStranded(world, u)) throw new CommandError('Stranded');
   if (sameHex(to, u.hex)) throw new CommandError('NoMove');
   // A unit moves only onto the terrains in its canMove, and a heavy one never into a nebula.
   if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
@@ -728,6 +741,8 @@ export function checkBuy(world, side, from, tier, at, recruit = null) {
   // recruit's stats; a unit it buys new joins its roster as a new recruit (buy).
   let price = priceOf(tier);
   let called = null;
+  // A faction with a roster deploys its recruits: it buys nothing else.
+  if (recruit === null && isRostered(world, side)) throw new CommandError('NoBuying');
   if (recruit !== null && isRostered(world, side)) {
     called = reserveRecruit(world, side, recruit);
     if (!called) throw new CommandError('NoRecruit');
@@ -772,11 +787,6 @@ export function buy(world, from, tier, at, side = world.resource('Turn').side, a
   const plan = checkBuy(world, side, from, tier, at, recruit);
   tier = plan.tier;
   treasury.spend(world, plan.province, plan.price, at);
-  // A new unit of a faction with a roster joins it, a recruit with three perks to pick its first from.
-  if (!plan.recruit && isRostered(world, side) && TIERS[tier].move.terrains.length > 0) {
-    plan.recruit = freshRecruit(world, side, tier, at);
-    world.resource('Roster')[side].push(plan.recruit);
-  }
   const bought = { type: 'Bought', hex: at, tier, ...(plan.recruit ? { name: plan.recruit.name } : {}) };
   if (plan.conquer && arriving) {
     // Placed with every faction's orders playing out together: it only arrives, and the hex is

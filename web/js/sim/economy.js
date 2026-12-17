@@ -99,18 +99,13 @@ export function incomePhase(world, faction) {
 }
 
 /**
- * The upkeep phase of `faction`: its units on a hex it does not hold rebel, cut off (not on a
- * contested hex: they are fighting for it); each province pays its units' upkeep, or every unit in
+ * The upkeep phase of `faction` (a unit on a hex it does not hold is cut off: it loses communication
+ * and stays put, rules.js isStranded, but no longer rebels); each province pays its units' upkeep, or every unit in
  * it rebels; a rebel steals the mineral left under it, the rest are gone; and its units may act again.
  * The undead pay nothing.
  */
 export function upkeepPhase(world, faction) {
   const events = [];
-  for (const u of snapshot(world).filter((u) => u.side === faction)) {
-    // A Forager lives off the land; a unit with a Jetpack hovering off the land holds no tile to lose.
-    if (hasPerk(world, u.entity, 'forager') || !territory.isLand(world, u.hex)) continue;
-    if (territory.ownerAt(world, u.hex) !== faction && !isContested(world, u.hex)) rebel(world, u, events, 'CutOff');
-  }
   for (const province of isUndead(world, faction) ? [] : territory.provinces(world, faction)) {
     if (!treasury.isAlive(world, province)) continue;
     const inProvince = (u) => province.tiles.some((t) => sameHex(t, u.hex));

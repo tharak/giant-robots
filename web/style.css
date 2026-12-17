@@ -113,7 +113,10 @@ body[data-screen="sample"] #sample { display: flex; }
   pointer-events: none;
 }
 .buy {
-  bottom: 64px;
+  /* Above the action bar: the pool's twelve rows make it wide. */
+  bottom: 104px;
+  max-height: calc(100vh - 240px);
+  overflow-y: auto;
   left: 12px;
   background: var(--night);
   color: var(--pale);
@@ -138,6 +141,7 @@ body[data-screen="sample"] #sample { display: flex; }
 .buy th svg { display: block; margin-left: auto; }
 .buy tr.placing td { color: var(--highlight); }
 .buy tr.short td { color: var(--mist); }
+.buy tfoot td { color: var(--mist); text-align: left; padding-top: 4px; border-top: 1px solid var(--slate); }
 .upgrade { margin: 0 0 10px; font: 13px/1.4 system-ui, sans-serif; color: var(--pale); }
 .upgrade h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
 .upgrade .resists { color: var(--mist); margin-bottom: 4px; }
@@ -332,22 +336,6 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .service-buttons button { width: auto; height: auto; font: inherit; padding: 2px 8px; cursor: pointer; }
 .service-buttons .choose { border-color: var(--gold); color: var(--gold); }
 
-
-/* The start view: your first units, each with the perk picked for it, and the perks offered. */
-.start-pop { width: min(760px, 94vw); }
-.start-pop p { color: var(--mist); font-size: 13px; margin: 4px 0 10px; }
-.start-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-.start-slot { display: grid; grid-template-columns: 36px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 6px 8px; border: 2px dashed var(--slate); }
-.start-slot img { grid-row: span 2; width: 36px; height: 36px; object-fit: contain; }
-.start-slot span { font: 600 13px ui-monospace, monospace; color: var(--pale); }
-.start-slot b { font: 12px system-ui, sans-serif; color: var(--mist); }
-.start-slot.full { border-style: solid; border-color: var(--highlight); }
-.start-slot.full b { color: var(--highlight); }
-.start-offer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.start-offer .perk-choice { position: relative; }
-.start-offer .perk-choice.on { border-color: var(--highlight); background: rgba(251, 255, 134, 0.08); }
-.start-offer .slot-no { position: absolute; top: 6px; right: 8px; font: 700 14px ui-monospace, monospace; font-style: normal; color: var(--highlight); }
-#start-go:disabled { opacity: 0.45; cursor: default; }
 
 /* The unit you selected, in full along the bottom of the map. */
 .unit-bar { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 12; width: min(860px, calc(100% - 24px)); max-height: 40%; overflow: auto; padding: 8px 12px; background: rgba(11, 9, 26, 0.94); border: 2px solid var(--slate); box-shadow: 0 6px 24px rgba(0, 0, 0, .5); color: var(--pale); }

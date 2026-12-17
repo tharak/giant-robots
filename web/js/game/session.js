@@ -23,8 +23,7 @@ import { projection, planView, fogged, planning, isReady, factionsPlaying, aiOrd
 import { sightOf } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
 import { defendersOf, checkMove, checkBuy, canMoveAtAll, unitSnapshot } from '../sim/rules.js';
-import { startWorld, withRosters } from '../sim/scenario.js';
-import { offerStartPerks, aiChooseStartPerks, startOffer, picksOf, startersOf } from '../sim/start-perks.js';
+import { startWorld, withRosters, withPools } from '../sim/scenario.js';
 import { CommandError } from '../sim/errors.js';
 import { priceOf, TIERS } from '../sim/tier.js';
 import { sameHex, toPixel, neighbors, key } from '../core/hex.js';
@@ -42,15 +41,17 @@ export const AI_STEP_MS = 350;
  * `seed`, for `players` people at this screen: they take the first factions of the map, in turn
  * order, and the AI plays the rest. A map with fewer factions seats fewer people.
  */
-export function newSession(seed, island = null, players = 1, mine = null) {
+export function newSession(seed, island = null, players = 1, mine = null, { pools = true } = {}) {
   const seats = players <= 1 ? [0] : factionsInGame(startWorld(seed, island)).slice(0, players);
   // With rosters (sim/roster.js): `mine[i]` is the kept roster of the person at seats[i]; every unit
   // bought joins its faction's roster, and a faction calls in its recruits. A lesson has none.
   const rosters = mine && !island?.build ? gameRosters(seats, mine) : null;
-  const game = startGame(seed, island, seats, rosters);
+  const game = startGame(seed, island, seats, rosters, pools);
   const s = {
     seed,
     island,
+    // Whether every faction deploys from a pool (sim/roster.js; false: units are bought, as in the tutorial).
+    pools,
     // The rosters the game started with, and whether the people's have been updated after it (debriefSession).
     rosters,
     debriefed: false,
@@ -93,33 +94,13 @@ export function newSession(seed, island = null, players = 1, mine = null) {
 }
 
 /** The world at the start of a game: the map of `seed` or `island`, people at the factions `seats`. */
-function startGame(seed, island, seats, rosters = null) {
+function startGame(seed, island, seats, rosters = null, pools = true) {
   const world = startWorld(seed, island);
   setHumans(world, seats);
+  // A battle: every faction deploys from its pool of recruits (sim/roster.js). Not in a lesson.
   if (rosters) withRosters(world, rosters);
-  // Every faction picks the perks of its first units (sim/start-perks.js): the AI's at once, the
-  // people's on the start view. Not in a lesson.
-  if (!island?.build) {
-    offerStartPerks(world, factionsInGame(world));
-    aiChooseStartPerks(world);
-  }
+  else if (pools && !island?.build) withPools(world);
   return world;
-}
-
-/**
- * The start view's choice for you, or null: the perks you are offered and how many to pick, while
- * you have not picked them and may act.
- */
-export function startPerksToPick(s) {
-  if (!playerTurn(s) || s.replay !== null) return null;
-  const offer = startOffer(s.game, s.me);
-  return offer ? { offer, picks: picksOf(s.game, s.me), starters: startersOf(s.game, s.me) } : null;
-}
-
-/** You pick `perks` on the start view: one for each of your first units, in order. */
-export function pickStartPerks(s, perks) {
-  if (!startPerksToPick(s)) return false;
-  return act(s, { type: 'StartPerks', side: s.me, perks });
 }
 
 /**
@@ -473,7 +454,7 @@ function withdraw(s, idx) {
   const mine = myOrderEntries(s);
   const before = s.game.resource('Orders')[s.me] ?? [];
   const planOf = new Map(mine.map((i, k) => [i, before[k]]));
-  const world = startGame(s.seed, s.island, humans(s.game), s.rosters);
+  const world = startGame(s.seed, s.island, humans(s.game), s.rosters, s.pools);
   const remap = new Map(); // a bought unit's entity in the old plan -> its entity now, or null
   const kept = [];
   const dropped = [];
@@ -524,7 +505,7 @@ function lastIndex(list, pred) {
 
 /** The game as it stands after `history`, rebuilt from the session's start. */
 function rebuild(s, history) {
-  const world = startGame(s.seed, s.island, humans(s.game), s.rosters);
+  const world = startGame(s.seed, s.island, humans(s.game), s.rosters, s.pools);
   // Every command in the record was legal when it ran, and the rebuild starts from the same world.
   for (const r of history) {
     try {
@@ -663,7 +644,9 @@ export function checkOutcome(s) {
 export function buyTier(s, tier) {
   const name = unitText(tier);
   const price = priceOf(tier);
-  if (bestTreasury(s.world, s.me) < price) {
+  if (isRostered(s.world, s.me)) {
+    s.message = 'Units are not bought: deploy one of your pool (the Key lists it, 1 to 9).';
+  } else if (bestTreasury(s.world, s.me) < price) {
     s.message = `Not enough minerals for a ${name} (${price} needed).`;
   } else if (placementSpots(s.world, tier, s.me).length === 0) {
     s.message = `Nowhere to place a ${name}: no free tile or hex it can take in reach of a province that can pay.`;
@@ -679,7 +662,7 @@ export function buyTier(s, tier) {
 }
 
 /**
- * Calls in the recruit `id` of your roster (sim/roster.js): it is held like a bought unit, at the
+ * Deploys the recruit `id` of your pool (sim/roster.js): it is held like a bought unit, at the
  * price of its stats, until a click places it on a ringed hex.
  */
 export function callRecruit(s, id) {
@@ -687,7 +670,7 @@ export function callRecruit(s, id) {
   if (!r) {
     s.message = 'That recruit is already in the field.';
   } else if (bestTreasury(s.world, s.me) < recruitPrice(r)) {
-    s.message = `Not enough minerals to call in ${r.name} (${recruitPrice(r)} needed).`;
+    s.message = `Not enough minerals to deploy ${r.name} (${recruitPrice(r)} needed).`;
   } else if (placementSpots(s.world, r.tier, s.me, id).length === 0) {
     s.message = `Nowhere to place ${r.name}: no free tile or hex it can take in reach of a province that can pay.`;
   } else {
@@ -695,7 +678,7 @@ export function callRecruit(s, id) {
     s.autoSelected = false;
     s.placing = r.tier;
     s.recruit = id;
-    s.message = `Click a ringed hex to call in ${r.name}: in your province, or a hex in reach it takes. Esc cancels.`;
+    s.message = `Click a ringed hex to deploy ${r.name}: in your province, or a hex in reach it takes. Esc cancels.`;
   }
   s.dirty = true;
 }
@@ -845,7 +828,7 @@ export function restart(s, mine = null) {
     s.debriefed = false;
   }
   s.perkLater.clear();
-  s.game = startGame(s.seed, s.island, humans(s.game), s.rosters);
+  s.game = startGame(s.seed, s.island, humans(s.game), s.rosters, s.pools);
   s.history = [];
   s.replay = null;
   s.placing = null;

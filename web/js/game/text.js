@@ -73,8 +73,12 @@ export function explain(e) {
       return "that unit can't buy that";
     case 'Maxed':
       return 'that stat is already at its most';
+    case 'Stranded':
+      return 'that unit has lost communication: it is cut off from your land (a Relay is not)';
+    case 'NoBuying':
+      return 'units are not bought: deploy one of your pool';
     case 'NoRecruit':
-      return 'new units are not for sale: call in a recruit of your roster';
+      return 'that recruit is not in your pool';
     case 'NoOffer':
       return "that unit's rank offers no such perk";
     default:
@@ -366,8 +370,6 @@ function eventLine(e, name = defaultName) {
       return e.name ? `${e.name} (${unitText(e.tier)}) is called in at ${e.hex.q},${e.hex.r}` : `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
     case 'RankedUp':
       return `The unit at ${e.hex.q},${e.hex.r} is promoted to ${RANKS[e.rank]?.name ?? `rank ${e.rank}`}: it may choose a perk`;
-    case 'StartPerks':
-      return `Your first units take their start perks: ${e.perks.map(perkName).join(', ')}`;
     case 'PerkChosen':
       return `The unit at ${e.hex.q},${e.hex.r} takes the perk ${perkName(e.perk)}`;
     case 'LastStand':
@@ -431,7 +433,7 @@ function eventLine(e, name = defaultName) {
 const eventHex = (e) => e.hex ?? e.to ?? null;
 
 /** The faction an event is the private business of: whose income it is, or whose order failed. */
-const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' || e.type === 'PerkChosen' || e.type === 'StartPerks' ? e.side : null);
+const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' || e.type === 'PerkChosen' ? e.side : null);
 
 /**
  * The most recent events, newest last: those `shows` accepts the hex of (the ones in sight), and

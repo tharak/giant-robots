@@ -55,17 +55,13 @@ import {
   skip,
   skipDone,
   pickPerk,
-  pickStartPerks,
   held,
-  startPerksToPick,
   perkToChoose,
   choosePerkLater,
 } from './game/session.js';
 import { renderUpgrade } from './game/upgrade.js';
-import { cardOfUnit, cardHtml, iconOf } from './game/unit-card.js';
-import { perkName, perkText } from './sim/perks.js';
-
-const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+import { cardOfUnit, cardHtml } from './game/unit-card.js';
+import { isRostered, reserves, rosterOf } from './sim/roster.js';
 import { watchUi, uiMode, setUiMode, currentUi, UI_MODES } from './game/ui-mode.js';
 import { sameHex } from './core/hex.js';
 
@@ -494,57 +490,6 @@ function setHtml(root, html) {
  * shows its card and the perks it may pick (session.perkToChoose); the details of a unit (I, or
  * the side panel's Details) show its whole card. The details come first: they can pick a perk too.
  */
-/** The start view's picks so far: the perks, in the order of your first units. */
-let startPicks = [];
-
-/** The start view (sim/start-perks.js): your offer, the perks picked for each first unit so far. */
-function renderStartView() {
-  const pick = screen === 'battle' && s.handover === null ? startPerksToPick(s) : null;
-  el('start-pop').hidden = !pick;
-  if (!pick) {
-    startPicks = [];
-    return false;
-  }
-  startPicks = startPicks.filter((p) => pick.offer.includes(p)).slice(0, pick.picks);
-  el('start-intro').textContent = `Pick ${pick.picks} of these ${pick.offer.length} perks: each goes to one of your first units, in order. Click a picked perk again to take it back.`;
-  setHtml(el('start-slots'), pick.starters.map((id, i) => {
-    const p = startPicks[i];
-    return `<div class="start-slot${p ? ' full' : ''}"><img src="${iconOf(s.world.get(id, 'Unit').tier)}" alt=""><span>${esc(s.world.get(id, 'Recruit')?.name ?? `Unit ${i + 1}`)}</span><b>${p ? esc(perkName(p)) : '—'}</b></div>`;
-  }).join(''));
-  setHtml(el('start-offer'), pick.offer.map((p) => {
-    const at = startPicks.indexOf(p);
-    return `<button type="button" class="perk-choice${at >= 0 ? ' on' : ''}" data-start-perk="${esc(p)}">${at >= 0 ? `<i class="slot-no">${at + 1}</i>` : ''}<b>${esc(perkName(p))}</b><span>${esc(perkText(p))}</span></button>`;
-  }).join(''));
-  el('start-go').disabled = startPicks.length !== pick.picks;
-  return true;
-}
-
-/** Takes the start view's picks: the game starts. */
-function confirmStartPerks() {
-  const pick = startPerksToPick(s);
-  if (!pick || startPicks.length !== pick.picks) return;
-  pickStartPerks(s, startPicks);
-  startPicks = [];
-  s.dirty = true;
-}
-
-el('start-offer').addEventListener('click', (event) => {
-  const b = event.target.closest('button[data-start-perk]');
-  const pick = startPerksToPick(s);
-  if (!b || !pick) return;
-  const p = b.dataset.startPerk;
-  if (startPicks.includes(p)) startPicks = startPicks.filter((x) => x !== p);
-  else if (startPicks.length < pick.picks) startPicks = [...startPicks, p];
-  s.dirty = true;
-  render();
-});
-el('start-clear').addEventListener('click', () => {
-  startPicks = [];
-  s.dirty = true;
-  render();
-});
-el('start-go').addEventListener('click', confirmStartPerks);
-
 /** The unit you selected or hold, in full along the bottom of the map: any side's (desktop). */
 function renderUnitBar() {
   const h = screen === 'battle' && s.handover === null ? held(s) : null;
@@ -558,8 +503,7 @@ function renderUnitBar() {
 
 function renderPopups() {
   renderUnitBar();
-  const starting = renderStartView();
-  const unit = starting || screen !== 'battle' ? null : perkToChoose(s);
+  const unit = screen !== 'battle' ? null : perkToChoose(s);
   const card = unit !== null ? cardOfUnit(s.world, unit) : null;
   el('perk-pop').hidden = !card;
   if (!card) return;
@@ -824,15 +768,14 @@ window.addEventListener('keydown', (event) => {
     skip(s);
     return;
   }
-  // The start view takes Enter (start) and nothing else until its perks are picked.
-  if (!el('start-pop').hidden) {
-    if (event.code === 'Enter') confirmStartPerks();
-    return;
-  }
   if (!playerTurn(s)) return;
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
-  else if (DIGIT_TIERS[event.code]) buyTier(s, DIGIT_TIERS[event.code]);
+  else if (/^Digit[1-9]$/.test(event.code) && isRostered(s.world, s.me)) {
+    // In a battle the number keys deploy the recruits of your pool, as the Key lists them.
+    const r = reserves(s.world, s.me)[Number(event.code.slice(5)) - 1];
+    if (r) callRecruit(s, r.id);
+  } else if (DIGIT_TIERS[event.code]) buyTier(s, DIGIT_TIERS[event.code]);
 });
 
 // The mouse can do all the keys do: the action bar, a click on a row of the Key to buy that unit.

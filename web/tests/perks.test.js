@@ -7,13 +7,13 @@ import assert from 'node:assert/strict';
 
 import { applyCommand, playOut } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
-import { spawnUnit, spawnBase, snapshot, unitSnapshot, moveReach, checkMove, shieldOf, settle } from '../js/sim/rules.js';
+import { spawnUnit, spawnBase, snapshot, unitSnapshot, moveReach, checkMove, isStranded, shieldOf, settle } from '../js/sim/rules.js';
 import { projection, aiOrders } from '../js/sim/orders.js';
 import { visionRange, seenBy, refreshSight } from '../js/sim/vision.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import { grantPerk, hasPerk, earn, noteKill, rankOf, serviceOf, offerOf, drawOffer, RANKS, RANK_UPKEEP, PERKS, isPerk, perkName } from '../js/sim/perks.js';
-import { newRoster, rosterRng, recruitPrice, debrief, reserves, gameRosters } from '../js/sim/roster.js';
-import { skirmish, withRosters, startWorld } from '../js/sim/scenario.js';
+import { newRoster, rosterRng, recruitPrice, debrief, reserves, gameRosters, armyPool, POOL_SIZE } from '../js/sim/roster.js';
+import { skirmish, withRosters, withPools, startWorld } from '../js/sim/scenario.js';
 import { KONKR_ISLANDS } from '../js/map/konkr-islands.js';
 import { STARTER_SEED } from '../js/map/starter.js';
 import { LADDER, priceOf } from '../js/sim/tier.js';
@@ -313,18 +313,30 @@ test('Frugal halves upkeep; each rank adds to it', () => {
   assert.equal(unitSnapshot(w, u).upkeep, Math.ceil((6 + 2 * RANK_UPKEEP) / 2));
 });
 
-test('Loyal stays when its province cannot pay; a Forager stays when cut off', () => {
+test('Loyal stays when its province cannot pay', () => {
   const w = field();
   for (const c of [3, 4]) own(w, c, 3, 0);
   const loyal = spawnUnit(w, 0, H(3, 3), 'knight', false);
   const other = spawnUnit(w, 0, H(4, 3), 'knight', false);
   grantPerk(w, loyal, 'loyal');
-  const forager = spawnUnit(w, 0, H(8, 3), 'villager', false);
-  grantPerk(w, forager, 'forager');
   beginFaction(w, 0);
   assert.equal(w.get(other, 'Side').side, 6, 'the other rebels');
   assert.equal(w.get(loyal, 'Side').side, 0);
-  assert.equal(w.get(forager, 'Side').side, 0);
+});
+
+test('a cut-off unit loses communication: it stays its side\'s but cannot move, unless it is a Relay', () => {
+  const w = field();
+  own(w, 3, 3, 0);
+  const cut = spawnUnit(w, 0, H(8, 3), 'villager', false);
+  const relay = spawnUnit(w, 0, H(8, 5), 'villager', false);
+  grantPerk(w, relay, 'relay');
+  beginFaction(w, 0);
+  assert.equal(w.get(cut, 'Side').side, 0, 'it no longer rebels');
+  assert.equal(isStranded(w, unitSnapshot(w, cut)), true);
+  assert.equal(moveReach(w, unitSnapshot(w, cut)).size, 0, 'it cannot be moved');
+  assert.throws(() => checkMove(w, cut, H(9, 3)), /Stranded/);
+  assert.equal(isStranded(w, unitSnapshot(w, relay)), false);
+  assert.ok(moveReach(w, unitSnapshot(w, relay)).size > 0, 'the Relay keeps communication');
 });
 
 test('a Warden fences the hexes it defends', () => {
@@ -438,22 +450,22 @@ test('on a Konkr island every first unit the map gives, one or several, turns in
   }
 });
 
-test('a unit bought joins the roster as a recruit, and picks its first perk of three', () => {
+test('with a pool, units are not bought: only its recruits are deployed', () => {
   const w = rosterGame(9);
   const { from, spot } = home(w);
-  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: spot } });
-  const made = w.resource('Orders')[0][0].makes;
-  const plan = projection(w, 0);
-  const offer = offerOf(plan, made);
-  assert.equal(offer.length, 3);
-  assert.ok(plan.get(made, 'Recruit').name);
-  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Upgrade', unit: made, stat: 'perk', resist: offer[2] } });
-  playRound(w, { 0: [], 1: [], 2: [] });
-  // The move phase drew the same recruit as the plan did: its pick is taken.
-  const unit = w.query('Recruit', 'Side').find((id) => w.get(id, 'Side').side === 0);
-  assert.equal(w.get(unit, 'Recruit').name, plan.get(made, 'Recruit').name);
-  assert.ok(hasPerk(w, unit, offer[2]));
-  assert.equal(w.resource('Roster')[0].length, 1);
+  assert.throws(() => applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: spot } }), /NoBuying/);
+});
+
+test('every faction starts a battle with a pool of 12 recruits, each with one perk, and no units out', () => {
+  const w = withPools(skirmish(9));
+  for (let f = 0; f < 3; f++) {
+    const pool = reserves(w, f);
+    assert.equal(pool.length, POOL_SIZE);
+    assert.ok(pool.every((r) => r.perks.length === 1 && isPerk(r.perks[0])));
+    assert.equal(new Set(pool.map((r) => r.name)).size, POOL_SIZE, 'each with a name of its own');
+    assert.equal(snapshot(w).filter((u) => u.side === f && !w.has(u.entity, 'Base')).length, 0);
+  }
+  assert.deepEqual(armyPool(9, 0), armyPool(9, 0), 'the same seed, the same pool');
 });
 
 test('a recruit of your roster is called in at the price of its stats, once', () => {
@@ -477,11 +489,13 @@ test('after a game every unit of yours comes back as it is; the fallen are gone 
   const w = rosterGame(9, kept);
   const { from, spot } = home(w);
   const other = territory.provinceOf(w, from).tiles.find((t) => !same(t, spot) && !snapshot(w).some((u) => same(u.hex, t)));
-  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: spot } });
+  const kept3 = [...kept, newRoster(rosterRng(5), 1)[0]];
+  w.resource('Roster')[0].push(kept3[2]);
+  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: spot, recruit: kept3[2].id } });
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Buy', from, tier: 'villager', at: other, recruit: kept[0].id } });
   playRound(w, { 0: [], 1: [], 2: [] });
   const units = w.query('Recruit', 'Side').filter((id) => w.get(id, 'Side').side === 0);
-  const fresh = units.find((id) => w.get(id, 'Recruit').id !== kept[0].id);
+  const fresh = units.find((id) => w.get(id, 'Recruit').id === kept3[2].id);
   const vet = units.find((id) => w.get(id, 'Recruit').id === kept[0].id);
   if (vet !== undefined) w.despawn(vet);
   earn(w, fresh, 5);
@@ -489,13 +503,13 @@ test('after a game every unit of yours comes back as it is; the fallen are gone 
   assert.deepEqual(fallen, vet === undefined ? [] : [kept[0].name]);
   assert.ok(roster.some((r) => r.id === kept[1].id), 'never called in: as it was');
   const back = roster.find((r) => r.id === w.get(fresh, 'Recruit').id);
-  assert.equal(back.service.xp, 5, 'the new recruit, with its record');
+  assert.equal(back.service.xp, 5, 'a recruit deployed, with its record');
   assert.ok(!('out' in back));
 });
 
-test('an AI game with rosters plays to its end, and the rivals\' units join their rosters', () => {
-  const w = rosterGame(21);
+test('an AI battle from the pools plays to its end, the AI deploying its recruits', () => {
+  const w = withPools(skirmish(21));
   const result = playOut(w);
   assert.notEqual(result.outcome, 'ongoing');
-  for (let f = 1; f < 3; f++) assert.ok(w.resource('Roster')[f].length > 0, `faction ${f} bought recruits`);
+  for (let f = 0; f < 3; f++) assert.ok(reserves(w, f).length < POOL_SIZE, `faction ${f} deployed recruits`);
 });

@@ -115,12 +115,12 @@ function perkChoice(world, side) {
 function buyOptions(world, side) {
   const plain = (tier) => ({ tier, recruit: null, price: priceOf(tier), upkeep: upkeepOf(tier), attack: TIERS[tier].attack, defense: TIERS[tier].defense, defenseRange: TIERS[tier].defenseRange, attackType: TIERS[tier].attackType, moves: TIERS[tier].move.terrains.length > 0 });
   if (!isRostered(world, side)) return BUYABLE.map(plain);
-  const fixed = BUYABLE.map(plain);
   const called = reserves(world, side).map((r) => {
     const st = recruitStats(r);
     return { tier: r.tier, recruit: r.id, price: recruitPrice(r), upkeep: recruitUpkeep(r), attack: st.attack, defense: st.defense, defenseRange: st.defenseRange, attackType: TIERS[r.tier].attackType, moves: true };
   });
-  return [...called, ...fixed];
+  // A faction with a roster deploys its recruits, and buys nothing else.
+  return called;
 }
 
 /** Whether the rules allow `cmd` now. */

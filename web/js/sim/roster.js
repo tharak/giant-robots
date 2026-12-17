@@ -1,8 +1,8 @@
-// Rosters. Every unit a faction buys is a recruit: a unit with a name and a past (its tier, the
-// stats it bought, its perks and its service record, perks.js), kept in its faction's roster. A
-// new recruit picks its first perk from three drawn for it (freshRecruit). Besides buying new ones,
-// a faction calls in the recruits of its roster it has from earlier games, paying each one's
-// price. The game holds every faction's roster in the Roster resource (one list per side, or null
+// Rosters. A faction's army is its roster: recruits, each a unit with a name and a past (its
+// tier, the stats it bought, its perks and its service record, perks.js). In a battle every faction
+// starts with a pool of POOL_SIZE recruits, each with a random perk (armyPool), and deploys them,
+// paying each one's price in minerals: there is no buying units otherwise (rules.js checkBuy).
+// When the pool is out, the faction gets no more. The game holds every faction's roster in the Roster resource (one list per side, or null
 // for a side that buys plain units as before), so the seed, the Players, the rosters and the
 // commands are still the whole game.
 //
@@ -23,6 +23,8 @@ import { FACTIONS } from './constants.js';
 
 /** How many recruits a new roster has. */
 export const ROSTER_SIZE = 6;
+/** How many recruits each faction's pool holds at the start of a battle. */
+export const POOL_SIZE = 12;
 
 /** The names recruits are given. */
 const NAMES = [
@@ -32,27 +34,17 @@ const NAMES = [
 ];
 
 /**
- * The generator a recruit bought by `side` on `at` in `round` is drawn with: from the game's seed,
- * those and the roster's size alone, so the faction's plan and the move phase draw the same name and perks.
+ * The pool of `side` for a battle on the map of `seed`: POOL_SIZE 1/1s, each with a name of its
+ * own and one random perk. The same seed gives the same pools.
  */
-function recruitRng(world, side, at, round) {
-  let h = Math.imul((world.resource('Seed') ?? 1) ^ 0x9e3779b9, 2654435761);
-  // The roster's size too: the plan and the move phase buy the same recruits in the same order.
-  for (const n of [side, round, at.q, at.r, rosterOf(world, side).length]) h = Math.imul(h ^ (n + 0x7f4a7c15), 2246822519) >>> 0;
-  return new Mulberry32(h);
-}
-
-/**
- * A new recruit of `tier`, bought by `side` on `at` this round: a name, and three perks to pick its
- * first from (an offer, perks.js), drawn with recruitRng.
- */
-export function freshRecruit(world, side, tier, at) {
-  const rng = recruitRng(world, side, at, world.resource('Turn')?.round ?? 0);
-  const offer = drawOffer(rng);
-  const taken = rosterOf(world, side).map((r) => r.name);
-  const free = NAMES.filter((n) => !taken.includes(n));
-  const names = free.length ? free : NAMES;
-  return { id: `r${rng.range(0, 2 ** 30).toString(36)}`, name: names[rng.range(0, names.length)], tier, stats: null, perks: [], service: { ...freshService(), offers: [offer] } };
+export function armyPool(seed, side, size = POOL_SIZE) {
+  const rng = new Mulberry32(Math.imul((seed >>> 0) ^ 0x51ed270b, 2246822519) + side * 2654435761 + 11);
+  const names = [...NAMES];
+  return Array.from({ length: size }, () => {
+    const [name] = names.splice(rng.range(0, names.length), 1);
+    const [perk] = drawOffer(rng);
+    return { id: `r${rng.range(0, 2 ** 30).toString(36)}`, name, tier: UnitType.VILLAGER, stats: null, perks: [perk], service: freshService() };
+  });
 }
 
 /** A random generator for a fresh roster: from `seed`, or from the clock. */

@@ -223,7 +223,8 @@ test('the same seed plays the same game', () => {
 });
 
 test('rival games finish', () => {
-  for (let seed = 1; seed <= 10; seed++) {
+  // Three seeds: each whole AI game on a 32 x 22 map takes about a minute and a half.
+  for (let seed = 1; seed <= 3; seed++) {
     assert.notEqual(playOut(skirmish(seed)).outcome, 'ongoing');
   }
 });
@@ -311,14 +312,13 @@ test('a tower becomes a rebel base when its province cannot pay', () => {
   assert.ok(rebelBaseOn(world, next) !== undefined);
 });
 
-test('a tower cut off from its province becomes a rebel base', () => {
+test('a tower cut off from its province stays its side\'s: cut off, nothing rebels', () => {
   const world = emptyWorld();
   const [, next] = landPair(world);
   const tower = unit(world, 0, next, 'tower');
   economy.beginFaction(world, 0);
-  assert.equal(world.has(tower, 'Unit'), false, 'the tower is gone');
-  assert.ok(rebelBaseOn(world, next) !== undefined);
-  assert.deepEqual(snapshot(world).map((u) => u.tier), ['rebelBase'], 'the rebel base is the only unit left');
+  assert.equal(world.get(tower, 'Side').side, 0);
+  assert.equal(rebelBaseOn(world, next), undefined);
 });
 
 test('every hex lists the sides that fence it: a fencing unit or rebel base fences the hexes it defends', () => {

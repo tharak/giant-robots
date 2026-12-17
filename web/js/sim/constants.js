@@ -40,7 +40,7 @@ export const MAX_UNITS = 8;
 /** Coins a rebel base spends to spawn one rebel. */
 export const SPAWN_COST = 3;
 
-/** Villagers each faction starts with (each with a start perk, sim/start-perks.js), and coins in a home base. */
+/** Villagers each faction starts with (in a battle, turned into minerals to deploy its pool: scenario.js withPools), and coins in a home base. */
 export const START_UNITS = 3;
 export const START_COINS = 20;
 

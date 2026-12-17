@@ -53,7 +53,13 @@ const UNIT = {
  * attack, drawn with as many as it has (3d/ships/<name>-g<guns>-<k>, SHIP_GUNS); the rebels'
  * carries alien eyes instead (3d/ships/bandit-<k>).
  */
-const SHIPS = new Set(['villager', 'pikeman', 'knight', 'hero', 'bandit', 'unique-hero', 'dread-knight']);
+const SHIPS = new Set(['bandit', 'dread-knight']);
+/**
+ * The units that are robots (tools/cut_robots.py): drawn standing, facing left (3d/robots/<name>-l)
+ * or right (-r), the way they last moved; the plain name faces right. Their glow is painted
+ * their faction's colour through <sprite>-paint, as a ship's hull is.
+ */
+const ROBOTS = new Set(['villager', 'pikeman', 'knight', 'hero', 'unique-hero']);
 /** The gun counts each faction's ship is rendered with (tools/render_units_3d.py GUNS): [fewest, most]. */
 const SHIP_GUNS = { villager: [1, 6], pikeman: [2, 6], knight: [3, 6], hero: [4, 6], 'unique-hero': [4, 4], 'dread-knight': [3, 3] };
 const SHIP_HEADINGS = 12;
@@ -63,13 +69,14 @@ const SHIP_START = SHIP_HEADINGS - 1;
 // Every ship's every heading with its tier's guns, loaded at the start: a held ship turns as the
 // pointer moves.
 preloadSprites(['3d/mothership', '3d/mothership-paint']);
+preloadSprites([...ROBOTS].flatMap((name) => [`3d/robots/${name}`, ...['l', 'r'].flatMap((side) => [`3d/robots/${name}-${side}`, `3d/robots/${name}-${side}-paint`])]));
 preloadSprites([...SHIPS].flatMap((name) => Array.from({ length: SHIP_HEADINGS }, (_, k) => {
   const ship = name in SHIP_GUNS ? `3d/ships/${name}-g${SHIP_GUNS[name][0]}-${k}` : `3d/ships/${name}-${k}`;
   return name in SHIP_GUNS ? [ship, `${ship}-paint`] : [ship];
 }).flat()));
 
 /** Whether `sprite` is a ship a faction flies, painted its colour through `<sprite>-paint` (the rebels' is not). */
-export const isPaintedShip = (sprite) => sprite === '3d/mothership' || (Boolean(sprite?.startsWith('3d/ships/')) && !sprite.startsWith('3d/ships/bandit-'));
+export const isPaintedShip = (sprite) => sprite === '3d/mothership' || Boolean(sprite?.startsWith('3d/robots/')) || (Boolean(sprite?.startsWith('3d/ships/')) && !sprite.startsWith('3d/ships/bandit-'));
 
 /**
  * The sprite of the unit drawn as `sprite`, turned to `heading` degrees when it is a ship, with
@@ -77,6 +84,9 @@ export const isPaintedShip = (sprite) => sprite === '3d/mothership' || (Boolean(
  */
 export function shipSprite(sprite, heading, guns = null) {
   const name = sprite?.startsWith('3d/') ? sprite.slice(3) : null;
+  // A robot faces left when it heads anywhere left of straight up or down; right otherwise.
+  const robot = sprite?.startsWith('3d/robots/') ? sprite.slice('3d/robots/'.length) : null;
+  if (ROBOTS.has(robot)) return `${sprite}-${heading !== null && Math.cos((heading * Math.PI) / 180) < -1e-9 ? 'l' : 'r'}`;
   if (!SHIPS.has(name)) return sprite ?? null;
   const step = 360 / SHIP_HEADINGS;
   const k = heading === null ? SHIP_START : (((Math.round(heading / step)) % SHIP_HEADINGS) + SHIP_HEADINGS) % SHIP_HEADINGS;
@@ -94,14 +104,14 @@ function heldAttack(world, hold) {
 // The units' 3D renders (tools/render_units_3d.py), one frame and scale for all: see render.js.
 export const UNIT_SPRITE = {
   [UnitType.BASE]: '3d/mothership',
-  [UnitType.VILLAGER]: '3d/villager',
-  [UnitType.PIKEMAN]: '3d/pikeman',
-  [UnitType.KNIGHT]: '3d/knight',
-  [UnitType.HERO]: '3d/hero',
+  [UnitType.VILLAGER]: '3d/robots/villager',
+  [UnitType.PIKEMAN]: '3d/robots/pikeman',
+  [UnitType.KNIGHT]: '3d/robots/knight',
+  [UnitType.HERO]: '3d/robots/hero',
   [UnitType.TOWER]: '3d/castle',
   [UnitType.REBEL]: '3d/bandit',
   [UnitType.REBEL_BASE]: '3d/camp',
-  [UnitType.UNIQUE_HERO]: '3d/unique-hero',
+  [UnitType.UNIQUE_HERO]: '3d/robots/unique-hero',
   [UnitType.DREAD_KNIGHT]: '3d/dread-knight',
   [UnitType.HAUNTED_BASE]: '3d/haunted-town',
   [UnitType.BUNNY]: '3d/rabbit',
