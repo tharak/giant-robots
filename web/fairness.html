@@ -14,6 +14,9 @@
   .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
   .controls button { width: auto; height: auto; padding: 4px 12px; cursor: pointer; font: 13px system-ui, sans-serif; }
   .controls button.on { border-color: #fbff86; color: #fbff86; }
+  .modes { margin: 4px 0 8px; }
+  .modes a { color: #9babb2; margin-right: 12px; text-decoration: none; border-bottom: 2px solid transparent; }
+  .modes a.on { color: #fbff86; border-color: #fbff86; }
   .controls select { padding: 4px 8px; font: 13px system-ui, sans-serif; }
   main { padding: 18px 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(500px, 1fr)); gap: 14px; }
   .seed { background: #323353; border: 2px solid #484a77; padding: 10px 12px; }
@@ -53,13 +56,14 @@
 <body>
 <header>
   <h1>Map fairness: are the starting positions fair?</h1>
+  <nav class="modes"><a href="fairness.html" data-mode="war">At war</a> <a href="fairness.html?mode=peace" data-mode="peace">Peaceful race</a></nav>
   <p id="intro"></p>
   <details class="how">
     <summary>How a seed is rated</summary>
     <ul id="how"></ul>
   </details>
   <p>The maps rated before every start was made equal (each start its whole home region) are kept in <code>web/data/map-fairness-v1.json</code>: none of those 29 was fair, and the third start placed 0.39 on average.</p>
-  <p>Add seeds with <code>node web/tools/fairness.mjs [minutes] [draw seed]</code>: it rates new seeds until the minutes are up and adds them to <code>web/data/map-fairness.json</code>. Reload this page to see them.</p>
+  <p>Add seeds with <code>node web/tools/fairness.mjs [minutes] [draw seed]</code>: it rates new seeds until the minutes are up and adds them to <code>web/data/map-fairness.json</code>. With <code>--peace</code> it runs peaceful races instead, into <code>web/data/map-fairness-peace.json</code>. Reload this page to see them.</p>
   <div id="summary" class="summary"></div>
   <div class="controls">
     <span id="filters"></span>
@@ -88,9 +92,12 @@
     return { ...(r.formula ? formulaMap(r.formula, r.seed) : skirmishMap(r.seed, size.cols, size.rows)), extras: [] };
   }
 
-  const res = await fetch(`data/map-fairness.json?v=${Date.now()}`);
+  // At war (the AI fights), or the peaceful race (every faction a pacifist, placed by minerals earned).
+  const PEACE = new URLSearchParams(location.search).get('mode') === 'peace';
+  for (const a of document.querySelectorAll('.modes a')) a.classList.toggle('on', (a.dataset.mode === 'peace') === PEACE);
+  const res = await fetch(`data/map-fairness${PEACE ? '-peace' : ''}.json?v=${Date.now()}`);
   if (!res.ok) {
-    el('seeds').innerHTML = '<p class="empty">No results yet: run <code>node web/tools/fairness.mjs</code>.</p>';
+    el('seeds').innerHTML = `<p class="empty">No results yet: run <code>node web/tools/fairness.mjs${PEACE ? ' 10 2026 --peace' : ''}</code>.</p>`;
     throw new Error('no results');
   }
   const data = await res.json();
@@ -98,11 +105,13 @@
   // Results of an older rating have no verdict: shown as unclear until rated again.
   const results = data.results.map((r, i) => ({ ...r, id: r.id ?? String(r.seed), verdict: r.verdict ?? 'unclear', order: i }));
 
-  el('intro').textContent = `Two kinds of ${players}-player maps: random ones, each seed a map of ${size.cols} x ${size.rows} hexes (the average of our ${size.maps} maps, ${size.land} land hexes), and the formula maps of the islands page, drawn by famous formulas the same from each start. Every start has the same land and minerals; only the terrain differs. Each map is rated twice: by measuring the map, and by matches the same AI plays on every faction, its choices jittered by up to ${noise} a match so no two are alike.`;
+  el('intro').textContent = `Two kinds of ${players}-player maps: random ones, each seed a map of ${size.cols} x ${size.rows} hexes (the average of our ${size.maps} maps, ${size.land} land hexes), and the formula maps of the islands page, drawn by famous formulas the same from each start. Every start has the same land and minerals; only the terrain differs. Each map is rated twice: by measuring the map, and by matches the same AI plays on every faction, its choices jittered by up to ${noise} a match so no two are alike.` +
+    (PEACE ? ' Here the matches are peaceful races: every AI is a pacifist that never attacks another faction, only claims free land. A race ends when all land is owned, or no one can claim more (no hex changes hands for 4 rounds), and the starts are placed by the minerals their land earned. With equal starts, a fair map lets each earn a third.' : '');
   el('how').innerHTML = [
     '<b>The map.</b> Each start\'s <i>territory</i> is the land nearer its mothership than any other\'s, walking over land (ties and land no one reaches are left out). <i>Imbalance</i> is the biggest territory over the smallest. Also: the land and minerals each starts with, how many rivals its territory touches (<i>exposure</i>), and how far, walking, the nearest rival mothership is.',
+    PEACE ? '<b>The races.</b> Each race places every start by the minerals its land earned (income, before upkeep): the most first. Equal earnings share their places. First scores 2, second 1, third 0, so on a fair map each start averages 1. <i>Share</i> is each start\'s part of all the minerals earned, on average: a third each on a fair map.' :
     `<b>The matches.</b> Each match places every start: the last one standing first, the others by the round they were knocked out; starts still in at the round limit by the land they hold. First scores 2, second 1, third 0, so on a fair map each start averages 1. The land each held at rounds 10 and 20 is shown too.`,
-    `<b>Unfair:</b> from the ${rating.minMatches}th match, a start whose average placement is ${rating.sigma} standard errors from 1 (one start winning the first 5 matches is enough). <b>Fair:</b> from the ${rating.fairFrom}th match, every start within ${rating.margin} of 1. <b>Stalemate:</b> from the ${rating.fairFrom}th match, ${Math.round(rating.stalemate * 100)}% or more draws. <b>Leaning:</b> after ${rating.maxMatches} matches (or out of time), a start ${rating.lean} standard errors off. <b>Unclear:</b> none of these yet. The matches stop as soon as the verdict is clear.`,
+    `<b>Unfair:</b> from the ${rating.minMatches}th match, a start whose average placement is ${rating.sigma} standard errors from 1 (one start winning the first 5 matches is enough). <b>Fair:</b> from the ${rating.fairFrom}th match, every start within ${rating.margin} of 1. ${PEACE ? '' : `<b>Stalemate:</b> from the ${rating.fairFrom}th match, ${Math.round(rating.stalemate * 100)}% or more draws. `}<b>Leaning:</b> after ${rating.maxMatches} matches (or out of time), a start ${rating.lean} standard errors off. <b>Unclear:</b> none of these yet. The matches stop as soon as the verdict is clear.`,
     '<b>Ahead or behind:</b> a verdict rests on the start furthest from 1: one placed far above the others (<i>ahead</i>), or one placed far below (<i>behind</i>, held back while the other two share the wins).',
     '<b>The map agrees</b> when it points the same way: the start ahead has the biggest territory, or the start behind the smallest. Then the map\'s shape explains the result; when not, the AI\'s play may.',
   ].map((t) => `<li>${t}</li>`).join('');
@@ -127,7 +136,7 @@
   function card(r) {
     const div = document.createElement('section');
     div.className = `seed v-${r.verdict}`;
-    const seq = (r.matches ?? []).map((m) => (m.winner === null ? '<span title="draw: the round limit">=</span>' : `<span style="color:${colour(m.winner)}" title="start ${m.winner} won in ${m.rounds} rounds">${m.winner}</span>`)).join('');
+    const seq = (r.matches ?? []).map((m) => (m.winner === null ? `<span title="${PEACE ? 'a tie' : 'draw: the round limit'}">=</span>` : `<span style="color:${colour(m.winner)}" title="start ${m.winner} ${PEACE ? `earned most (${m.earned?.join(' / ')})` : 'won'} in ${m.rounds} rounds">${m.winner}</span>`)).join('');
     const map = r.map;
     const maxT = map ? Math.max(...map.starts.map((s) => s.territory)) : 1;
     const starts = map ? map.starts : (r.starts ?? []);
@@ -139,7 +148,7 @@
         <td>${s.territory ?? ''}${s.territory !== undefined ? `<i class="bar" style="width:${Math.round((s.territory / maxT) * 40)}px"></i>` : ''}</td>
         <td>${s.land}</td><td>${s.coins}</td><td>${s.exposure ?? ''}</td><td>${s.nearestRival ?? '—'}</td>
         <td class="sep">${p ?? ''}${p !== undefined ? `<i class="bar" style="width:${Math.round(p * 20)}px"></i>` : ''}</td>
-        <td>${r.wins?.[f] ?? ''}</td><td>${r.land10?.[f] ?? '—'}</td><td>${r.land20?.[f] ?? '—'}</td>
+        <td>${r.wins?.[f] ?? ''}</td>${PEACE ? `<td>${r.share?.[f] ?? '—'}%<i class="bar" style="width:${Math.round((r.share?.[f] ?? 0) * 0.6)}px"></i></td><td>${r.earned?.[f] ?? '—'}</td>` : ''}<td>${r.land10?.[f] ?? '—'}</td><td>${r.land20?.[f] ?? '—'}</td>
       </tr>`;
     }).join('');
     const which = r.cause === 'behind' ? `start ${r.behind}, held back, has the smallest territory` : `start ${r.favoured}, ahead, has the biggest territory`;
@@ -149,11 +158,11 @@
       <h2>${r.name ? `${r.name} <span style="color:#9babb2;font-weight:400">formula</span>` : `seed ${r.seed}`}<span class="verdict">${LABEL[r.verdict]}${badge}</span></h2>
       <div class="matches">${seq}</div>
       <div class="table"><table>
-        <tr><th></th><th class="group" colspan="5">the map</th><th class="group sep" colspan="4">the matches</th></tr>
-        <tr><th>Start</th><th>Territory</th><th>Land</th><th>Minerals</th><th>Exposure</th><th>Rival at</th><th class="sep">Placement</th><th>Wins</th><th>Land r10</th><th>Land r20</th></tr>
+        <tr><th></th><th class="group" colspan="5">the map</th><th class="group sep" colspan="${PEACE ? 6 : 4}">the ${PEACE ? 'races' : 'matches'}</th></tr>
+        <tr><th>Start</th><th>Territory</th><th>Land</th><th>Minerals</th><th>Exposure</th><th>Rival at</th><th class="sep">Placement</th><th>${PEACE ? 'Firsts' : 'Wins'}</th>${PEACE ? '<th title="share of the minerals earned">Share</th><th title="minerals earned a race, on average">Earned</th>' : ''}<th>Land r10</th><th>Land r20</th></tr>
         ${rows}
       </table></div>
-      <div class="meta">${map ? `Imbalance <b>x${map.imbalance ?? '∞'}</b> · ${map.contested} land hexes contested or out of reach · ` : ''}<b>${r.played}</b> matches · ${r.draws} draws · ${r.averageRounds} rounds on average${r.tested ? ` · tested ${r.tested}` : ''}${agree ? `<br>${agree}` : ''}</div>`;
+      <div class="meta">${map ? `Imbalance <b>x${map.imbalance ?? '∞'}</b> · ${map.contested} land hexes contested or out of reach · ` : ''}<b>${r.played}</b> ${PEACE ? 'races' : 'matches'} · ${r.draws} ${PEACE ? 'ties' : 'draws'} · ${r.averageRounds} rounds on average${PEACE && r.filled !== undefined ? ` · all land owned in ${r.filled}` : ''}${r.tested ? ` · tested ${r.tested}` : ''}${agree ? `<br>${agree}` : ''}</div>`;
     return div;
   }
 

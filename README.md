@@ -143,7 +143,10 @@ politics, swamps and the campaign are not in this version yet.
   its Fibonacci spirals, the golden spiral, the rose r = cos 3θ, Koch's snowflake, Sierpinski's
   triangle, the Multibrot z⁴ + c), each the same when turned 120°, so the same from every start.
   They are the Formulas section of the islands page. `web/tools/fairness.mjs` plays AI matches
-  on random and formula maps and rates how fair their starts are (`web/fairness.html`).
+  on random and formula maps and rates how fair their starts are (`web/fairness.html`). With
+  `--peace` it runs peaceful races instead: every faction a pacifist (the `Pacifists` resource:
+  its units never shoot or step onto another faction's units or land), the race over once all land
+  is owned or no one can claim more, and the starts placed by the minerals their land earned.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   unit tiers, `rules.js` moving, buying and upgrading, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the

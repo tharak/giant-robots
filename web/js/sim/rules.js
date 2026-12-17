@@ -172,7 +172,13 @@ export function moveReach(world, u) {
 
 /** Whether `u` may step onto `h`: a terrain it moves on, and no nebula for a heavy unit. */
 function canStep(world, u, h) {
-  return territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula');
+  return territory.canEnter(world, h, u.canMove) && !(isHeavy(u.tier) && territory.featureAt(world, h) === 'nebula') && !(isPacifist(world, u.side) && rivalLand(world, u.side, h));
+}
+
+/** Whether `h` is another faction's land: a pacifist's unit never steps there (isPacifist). */
+function rivalLand(world, side, h) {
+  const owner = territory.ownerAt(world, h);
+  return owner !== null && owner !== side && owner < FACTIONS;
 }
 
 /**
@@ -617,6 +623,15 @@ export function spawnBase(world, side, h, coins) {
   // An undead faction's mothership is a necromancer's lair: it gathers mana (necromancy).
   if (isUndead(world, side)) world.insert(id, 'Mana', { count: 0 });
   return id;
+}
+
+/**
+ * Whether `side` is a pacifist (the `Pacifists` resource, a list of sides; tools/fairness.mjs's
+ * peaceful race): its units never shoot another faction's (combat.js), and its AI never moves or
+ * buys onto another faction's land or unit (ai.js). Rebels and zombies it still fights.
+ */
+export function isPacifist(world, side) {
+  return world.resource('Pacifists')?.includes(side) ?? false;
 }
 
 /** Whether `side` is an undead faction (Konkr's necromancers). */

@@ -19,7 +19,7 @@
 
 import { compareHex, distance, key, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
-import { snapshot, checkMove, checkBuy, checkUpgrade, isUndead } from './rules.js';
+import { snapshot, checkMove, checkBuy, checkUpgrade, isUndead, isPacifist } from './rules.js';
 import { CommandError } from './errors.js';
 import { TIERS, UnitType, priceOf, upkeepOf } from './tier.js';
 import * as territory from './territory.js';
@@ -46,7 +46,9 @@ export function nextCommand(world, side, personality = PERSONALITIES.competitive
   const perk = perkChoice(world, side);
   if (perk) return perk;
   const noise = noiseOf(world, side);
+  const peace = isPacifist(world, side);
   const candidates = scoredCandidates(world, side, personality)
+    .filter((c) => !peace || peaceful(world, side, c.cmd))
     .map((c) => (noise ? { ...c, score: c.score + noise(c.cmd) } : c))
     .filter((c) => c.score > THRESHOLD);
   // Best first; a stable sort keeps the fixed order of equal scores.
@@ -73,6 +75,18 @@ function noiseOf(world, side) {
     for (const ch of `${n.seed}|${side}|${round}|${JSON.stringify(cmd)}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
     return (((h >>> 0) / 2 ** 32) * 2 - 1) * n.amount;
   };
+}
+
+/**
+ * Whether a pacifist (rules.js isPacifist) may give `cmd`: a move or buy whose hex is neither
+ * another faction's land nor holds another faction's unit. Rebels' and nature's it may take.
+ */
+function peaceful(world, side, cmd) {
+  const h = cmd.to ?? cmd.at;
+  if (!h) return true;
+  const owner = territory.ownerAt(world, h);
+  if (owner !== null && owner !== side && owner < FACTIONS) return false;
+  return !snapshot(world).some((u) => sameHex(u.hex, h) && u.side !== side && u.side < FACTIONS);
 }
 
 /** Every candidate for `side`, scored, in a fixed order. For tools that show why the AI chose. */

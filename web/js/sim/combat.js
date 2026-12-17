@@ -24,7 +24,7 @@
 import { distance, neighbors, compareHex, sameHex } from '../core/hex.js';
 import { lineOfSight } from './vision.js';
 import { FACTIONS, NATURE } from './constants.js';
-import { snapshot, unitSnapshot, shieldOf, removeUnit, settle, zombieFell, isZombie, killWorth, placeUnit, canMoveAtAll } from './rules.js';
+import { snapshot, unitSnapshot, shieldOf, removeUnit, settle, zombieFell, isZombie, killWorth, placeUnit, canMoveAtAll, isPacifist } from './rules.js';
 import { unitCost } from './cost.js';
 import { hasPerk, spent, spend, noteBattle, noteKill } from './perks.js';
 import * as relations from './relations.js';
@@ -71,7 +71,9 @@ export function attackPhase(world) {
     const still = !moved.has(id);
     const power = u.attack + (still && hasPerk(world, id, 'ambush') ? 1 : 0);
     const shots = still && hasPerk(world, id, 'doubleShot') ? 2 : 1;
-    const targets = units.filter((t) => enemyOf(u, t) && distance(u.hex, t.hex) <= u.attackRange && canTarget(world, units, u, t));
+    // A pacifist holds its fire at the other factions (rules.js isPacifist).
+    const peace = isPacifist(world, u.side);
+    const targets = units.filter((t) => enemyOf(u, t) && !(peace && t.side < FACTIONS) && distance(u.hex, t.hex) <= u.attackRange && canTarget(world, units, u, t));
     if (targets.length === 0) continue;
     for (let k = 0; k < shots; k++) {
       targets.sort((a, b) => (shot.has(b.entity) ? 1 : 0) - (shot.has(a.entity) ? 1 : 0) || distance(u.hex, a.hex) - distance(u.hex, b.hex) || a.entity - b.entity);

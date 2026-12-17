@@ -1,0 +1,8358 @@
+{
+  "mode": "peace",
+  "generator": 2,
+  "size": {
+    "maps": 213,
+    "cols": 18,
+    "rows": 20,
+    "land": 136
+  },
+  "players": 3,
+  "noise": 0.3,
+  "rating": {
+    "version": 2,
+    "minMatches": 5,
+    "fairFrom": 9,
+    "maxMatches": 15,
+    "sigma": 2.7,
+    "lean": 2,
+    "margin": 0.2,
+    "stalemate": 0.6666666666666666
+  },
+  "drawSeed": 2026,
+  "results": [
+    {
+      "seed": 1,
+      "formula": "sierpinski",
+      "name": "Sierpinski triangle",
+      "id": "sierpinski:1",
+      "verdict": "fair",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": true,
+      "played": 10,
+      "wins": [
+        4,
+        4,
+        2
+      ],
+      "draws": 0,
+      "placement": [
+        1,
+        1.2,
+        0.8
+      ],
+      "z": [
+        0,
+        0.8,
+        -0.8
+      ],
+      "land10": [
+        45,
+        45,
+        45
+      ],
+      "land20": [
+        null,
+        null,
+        null
+      ],
+      "earned": [
+        361,
+        358,
+        355
+      ],
+      "share": [
+        33.5,
+        33.3,
+        33.2
+      ],
+      "landEnd": [
+        46,
+        46,
+        47
+      ],
+      "filled": 8,
+      "averageRounds": 12.7,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": -8,
+              "row": 3
+            },
+            "territory": 46,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 17,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 6,
+              "row": 6
+            },
+            "territory": 46,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 17,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 1,
+              "row": -9
+            },
+            "territory": 46,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 17,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1,
+        "biggest": 0,
+        "smallest": 0,
+        "contested": 1
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 13,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            357,
+            378,
+            370
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 15,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            499,
+            457,
+            429
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 13,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            361,
+            348,
+            393
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 12,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            335,
+            323,
+            319
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 12,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            339,
+            355,
+            341
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 13,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            337,
+            383,
+            371
+          ],
+          "full": true
+        },
+        {
+          "winner": 2,
+          "rounds": 12,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            308,
+            296,
+            369
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 16,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            526,
+            509,
+            447
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 10,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            226,
+            259,
+            247
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 11,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            318,
+            271,
+            260
+          ],
+          "full": true
+        }
+      ],
+      "seconds": 57.6,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 1,
+      "formula": "golden",
+      "name": "Golden spiral",
+      "id": "golden:1",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 15,
+      "wins": [
+        4,
+        3,
+        8
+      ],
+      "draws": 0,
+      "placement": [
+        0.87,
+        0.73,
+        1.4
+      ],
+      "z": [
+        -0.6,
+        -1.3,
+        1.9
+      ],
+      "land10": [
+        39,
+        39,
+        41
+      ],
+      "land20": [
+        40,
+        42,
+        42
+      ],
+      "earned": [
+        526,
+        543,
+        568
+      ],
+      "share": [
+        32.4,
+        32.9,
+        34.7
+      ],
+      "landEnd": [
+        41,
+        41,
+        44
+      ],
+      "filled": 0,
+      "averageRounds": 18.8,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": -7,
+              "row": 0
+            },
+            "territory": 40,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 3,
+              "row": 7
+            },
+            "territory": 40,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 3,
+              "row": -7
+            },
+            "territory": 40,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1,
+        "biggest": 0,
+        "smallest": 0,
+        "contested": 28
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 2,
+          "rounds": 18,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            359,
+            546,
+            648
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 16,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            396,
+            491,
+            435
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 17,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            500,
+            481,
+            484
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 18,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            500,
+            474,
+            586
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 16,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            444,
+            450,
+            465
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 16,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            461,
+            416,
+            468
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 18,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            567,
+            465,
+            526
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1280,
+            1334,
+            1311
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 16,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            491,
+            471,
+            420
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 25,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            587,
+            840,
+            856
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 15,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            422,
+            380,
+            432
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 15,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            403,
+            416,
+            410
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 17,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            536,
+            469,
+            468
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 16,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            443,
+            426,
+            448
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 18,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            506,
+            480,
+            567
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 98.7,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 38058,
+      "id": "38058",
+      "verdict": "unfair",
+      "favoured": 1,
+      "behind": 0,
+      "cause": "behind",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        0,
+        3,
+        2
+      ],
+      "draws": 0,
+      "placement": [
+        0,
+        1.6,
+        1.4
+      ],
+      "z": [
+        -2.7,
+        1.6,
+        1.1
+      ],
+      "land10": [
+        37,
+        49,
+        53
+      ],
+      "land20": [
+        41,
+        67,
+        64
+      ],
+      "earned": [
+        779,
+        1124,
+        1062
+      ],
+      "share": [
+        26.4,
+        37.6,
+        36
+      ],
+      "landEnd": [
+        41,
+        67,
+        64
+      ],
+      "filled": 0,
+      "averageRounds": 24.8,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 8
+            },
+            "territory": 41,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": null,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 14,
+              "row": 13
+            },
+            "territory": 68,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 9,
+              "row": 1
+            },
+            "territory": 59,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.66,
+        "biggest": 1,
+        "smallest": 0,
+        "contested": 17
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 22,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            712,
+            961,
+            881
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 22,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            664,
+            895,
+            960
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 34,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1084,
+            1703,
+            1466
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 22,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            679,
+            993,
+            917
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 24,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            754,
+            1066,
+            1086
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 99.3,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 1,
+      "formula": "rose",
+      "name": "Rose curve",
+      "id": "rose:1",
+      "verdict": "fair",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": true,
+      "played": 12,
+      "wins": [
+        2,
+        5,
+        5
+      ],
+      "draws": 0,
+      "placement": [
+        0.83,
+        1,
+        1.17
+      ],
+      "z": [
+        -0.7,
+        0,
+        0.7
+      ],
+      "land10": [
+        41,
+        41,
+        42
+      ],
+      "land20": [
+        44,
+        42,
+        38
+      ],
+      "earned": [
+        637,
+        626,
+        609
+      ],
+      "share": [
+        33.5,
+        33.2,
+        33.3
+      ],
+      "landEnd": [
+        43,
+        42,
+        43
+      ],
+      "filled": 3,
+      "averageRounds": 20.8,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": -3,
+              "row": 8
+            },
+            "territory": 42,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 7,
+              "row": -1
+            },
+            "territory": 42,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": -5,
+              "row": -7
+            },
+            "territory": 42,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1,
+        "biggest": 0,
+        "smallest": 0,
+        "contested": 4
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 17,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            462,
+            542,
+            506
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 18,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            557,
+            454,
+            620
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 14,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            386,
+            401,
+            406
+          ],
+          "full": true
+        },
+        {
+          "winner": 2,
+          "rounds": 19,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            586,
+            482,
+            597
+          ],
+          "full": true
+        },
+        {
+          "winner": 2,
+          "rounds": 12,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            329,
+            306,
+            330
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 15,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            436,
+            457,
+            400
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 23,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            702,
+            840,
+            655
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1189,
+            1245,
+            1219
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 14,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            375,
+            364,
+            422
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 17,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            486,
+            534,
+            519
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 19,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            613,
+            582,
+            584
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1520,
+            1302,
+            1046
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 116.3,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 961176,
+      "id": "961176",
+      "verdict": "unfair",
+      "favoured": 0,
+      "behind": 1,
+      "cause": "ahead",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        5,
+        0,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        2,
+        0,
+        1
+      ],
+      "z": [
+        2.7,
+        -2.7,
+        0
+      ],
+      "land10": [
+        60,
+        44,
+        55
+      ],
+      "land20": [
+        93,
+        52,
+        68
+      ],
+      "earned": [
+        1449,
+        888,
+        1137
+      ],
+      "share": [
+        41.4,
+        25.4,
+        33.2
+      ],
+      "landEnd": [
+        93,
+        53,
+        67
+      ],
+      "filled": 1,
+      "averageRounds": 25,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 3,
+              "row": 10
+            },
+            "territory": 97,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 13,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 2
+            },
+            "territory": 45,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 14,
+              "row": 14
+            },
+            "territory": 65,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 2.16,
+        "biggest": 0,
+        "smallest": 1,
+        "contested": 7
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 31,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1861,
+            1285,
+            1510
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 30,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            2001,
+            1106,
+            1310
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 20,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            989,
+            640,
+            903
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 21,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1021,
+            691,
+            943
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 23,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1375,
+            719,
+            1019
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 138.4,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 1,
+      "formula": "koch",
+      "name": "Koch snowflake",
+      "id": "koch:1",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 15,
+      "wins": [
+        4,
+        8,
+        3
+      ],
+      "draws": 0,
+      "placement": [
+        0.73,
+        1.33,
+        0.93
+      ],
+      "z": [
+        -1.3,
+        1.6,
+        -0.3
+      ],
+      "land10": [
+        44,
+        43,
+        44
+      ],
+      "land20": [
+        49,
+        49,
+        50
+      ],
+      "earned": [
+        720,
+        778,
+        724
+      ],
+      "share": [
+        32.9,
+        34.6,
+        32.5
+      ],
+      "landEnd": [
+        51,
+        50,
+        48
+      ],
+      "filled": 6,
+      "averageRounds": 23.1,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": -7,
+              "row": 0
+            },
+            "territory": 45,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 3,
+              "row": 7
+            },
+            "territory": 45,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 3,
+              "row": -7
+            },
+            "territory": 45,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1,
+        "biggest": 0,
+        "smallest": 0,
+        "contested": 16
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 16,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            562,
+            439,
+            422
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 17,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            583,
+            536,
+            465
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 19,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            525,
+            672,
+            581
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 26,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            585,
+            1014,
+            816
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 38,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1204,
+            1381,
+            1220
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1262,
+            1299,
+            1587
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 18,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            493,
+            606,
+            497
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 28,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1186,
+            941,
+            681
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1203,
+            1728,
+            1306
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 18,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            503,
+            618,
+            576
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 13,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            344,
+            386,
+            362
+          ],
+          "full": true
+        },
+        {
+          "winner": 2,
+          "rounds": 19,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            618,
+            544,
+            653
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 19,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            583,
+            624,
+            572
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 20,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            710,
+            508,
+            724
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 14,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            434,
+            375,
+            395
+          ],
+          "full": true
+        }
+      ],
+      "seconds": 149.9,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 1,
+      "formula": "sunflower",
+      "name": "Sunflower",
+      "id": "sunflower:1",
+      "verdict": "fair",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": true,
+      "played": 10,
+      "wins": [
+        4,
+        1,
+        5
+      ],
+      "draws": 0,
+      "placement": [
+        1.1,
+        0.8,
+        1.1
+      ],
+      "z": [
+        0.4,
+        -0.8,
+        0.4
+      ],
+      "land10": [
+        35,
+        33,
+        37
+      ],
+      "land20": [
+        45,
+        43,
+        51
+      ],
+      "earned": [
+        1130,
+        1034,
+        1299
+      ],
+      "share": [
+        32.8,
+        30.2,
+        37
+      ],
+      "landEnd": [
+        49,
+        44,
+        55
+      ],
+      "filled": 0,
+      "averageRounds": 33.6,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": -7,
+              "row": 0
+            },
+            "territory": 48,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 3,
+              "row": 7
+            },
+            "territory": 48,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 3,
+              "row": -7
+            },
+            "territory": 48,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1,
+        "biggest": 0,
+        "smallest": 0,
+        "contested": 10
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 37,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1610,
+            1374,
+            849
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 27,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            698,
+            693,
+            1249
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 37,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1230,
+            1019,
+            1832
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1727,
+            1381,
+            908
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            956,
+            986,
+            2080
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 28,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            905,
+            959,
+            946
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 36,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            936,
+            1264,
+            1903
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 30,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1194,
+            1142,
+            836
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 36,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1148,
+            729,
+            1802
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 23,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            891,
+            797,
+            584
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 186.9,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 649623,
+      "id": "649623",
+      "verdict": "unfair",
+      "favoured": 2,
+      "behind": 0,
+      "cause": "ahead",
+      "fair": false,
+      "played": 9,
+      "wins": [
+        1,
+        0,
+        8
+      ],
+      "draws": 0,
+      "placement": [
+        0.39,
+        0.83,
+        1.78
+      ],
+      "z": [
+        -2.2,
+        -0.6,
+        2.9
+      ],
+      "land10": [
+        46,
+        42,
+        54
+      ],
+      "land20": [
+        58,
+        59,
+        69
+      ],
+      "earned": [
+        923,
+        1094,
+        1280
+      ],
+      "share": [
+        28.4,
+        33,
+        38.5
+      ],
+      "landEnd": [
+        58,
+        61,
+        70
+      ],
+      "filled": 0,
+      "averageRounds": 27.6,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 3,
+              "row": 2
+            },
+            "territory": 53,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 3
+            },
+            "territory": 49,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 17,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 7,
+              "row": 17
+            },
+            "territory": 82,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.67,
+        "biggest": 2,
+        "smallest": 1,
+        "contested": 10
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 2,
+          "rounds": 21,
+          "placement": [
+            0.5,
+            0.5,
+            2
+          ],
+          "earned": [
+            706,
+            706,
+            937
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 27,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1182,
+            1145,
+            938
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 21,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            800,
+            706,
+            876
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 32,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1098,
+            1417,
+            1486
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 22,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            764,
+            905,
+            958
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 32,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1153,
+            1372,
+            1502
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1076,
+            1348,
+            2116
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 27,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            819,
+            1277,
+            1328
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 25,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            708,
+            968,
+            1381
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 188.8,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 980859,
+      "id": "980859",
+      "verdict": "unfair",
+      "favoured": 0,
+      "behind": 2,
+      "cause": "ahead",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        5,
+        0,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        2,
+        0.8,
+        0.2
+      ],
+      "z": [
+        2.7,
+        -0.5,
+        -2.2
+      ],
+      "land10": [
+        59,
+        39,
+        33
+      ],
+      "land20": [
+        85,
+        56,
+        46
+      ],
+      "earned": [
+        2767,
+        1610,
+        1206
+      ],
+      "share": [
+        49.6,
+        28.8,
+        21.6
+      ],
+      "landEnd": [
+        88,
+        56,
+        47
+      ],
+      "filled": 0,
+      "averageRounds": 41,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 11
+            },
+            "territory": 108,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 15,
+              "row": 7
+            },
+            "territory": 57,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 14,
+              "row": 17
+            },
+            "territory": 15,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 7.2,
+        "biggest": 0,
+        "smallest": 2,
+        "contested": 19
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2732,
+            2389,
+            522
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2904,
+            1530,
+            1033
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2393,
+            1785,
+            1399
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            2925,
+            691,
+            1978
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2882,
+            1655,
+            1098
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 208,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 1,
+      "formula": "multibrot",
+      "name": "Multibrot",
+      "id": "multibrot:1",
+      "verdict": "leaning",
+      "favoured": 2,
+      "behind": 1,
+      "cause": "behind",
+      "fair": false,
+      "played": 15,
+      "wins": [
+        5,
+        2,
+        8
+      ],
+      "draws": 0,
+      "placement": [
+        1.03,
+        0.57,
+        1.4
+      ],
+      "z": [
+        0.2,
+        -2.1,
+        1.9
+      ],
+      "land10": [
+        45,
+        40,
+        44
+      ],
+      "land20": [
+        53,
+        44,
+        49
+      ],
+      "earned": [
+        907,
+        775,
+        849
+      ],
+      "share": [
+        34.9,
+        30.6,
+        34.5
+      ],
+      "landEnd": [
+        52,
+        46,
+        52
+      ],
+      "filled": 4,
+      "averageRounds": 25.7,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 3,
+              "row": -9
+            },
+            "territory": 47,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 18,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": -9,
+              "row": 1
+            },
+            "territory": 47,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 18,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 5,
+              "row": 8
+            },
+            "territory": 47,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 18,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1,
+        "biggest": 0,
+        "smallest": 0,
+        "contested": 10
+      },
+      "agrees": false,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 13,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            361,
+            315,
+            352
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1627,
+            1355,
+            1341
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1714,
+            1081,
+            928
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 19,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            639,
+            592,
+            658
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 14,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            387,
+            326,
+            409
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 17,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            546,
+            475,
+            536
+          ],
+          "full": true
+        },
+        {
+          "winner": 2,
+          "rounds": 18,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            509,
+            587,
+            600
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 21,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            783,
+            561,
+            821
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 15,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            484,
+            343,
+            520
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1217,
+            1526,
+            1440
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1871,
+            1170,
+            1256
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 20,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            567,
+            602,
+            707
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 25,
+          "placement": [
+            0.5,
+            0.5,
+            2
+          ],
+          "earned": [
+            853,
+            853,
+            951
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1504,
+            1168,
+            1544
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 19,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            546,
+            669,
+            666
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 208.9,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 438771,
+      "id": "438771",
+      "verdict": "unfair",
+      "favoured": 1,
+      "behind": 0,
+      "cause": "ahead",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        0,
+        5,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        0.4,
+        2,
+        0.6
+      ],
+      "z": [
+        -1.6,
+        2.7,
+        -1.1
+      ],
+      "land10": [
+        44,
+        59,
+        38
+      ],
+      "land20": [
+        54,
+        73,
+        48
+      ],
+      "earned": [
+        1142,
+        1662,
+        1075
+      ],
+      "share": [
+        28.4,
+        43.2,
+        28.4
+      ],
+      "landEnd": [
+        58,
+        73,
+        49
+      ],
+      "filled": 0,
+      "averageRounds": 31.6,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 12
+            },
+            "territory": 56,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 9
+            },
+            "territory": 69,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 3,
+              "row": 2
+            },
+            "territory": 48,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.44,
+        "biggest": 1,
+        "smallest": 2,
+        "contested": 15
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1611,
+            2243,
+            1500
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 23,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            625,
+            1163,
+            754
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 37,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1740,
+            1957,
+            1003
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 34,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1120,
+            1784,
+            1227
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 23,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            616,
+            1163,
+            890
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 124.9,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 330837,
+      "id": "330837",
+      "verdict": "leaning",
+      "favoured": 2,
+      "behind": 0,
+      "cause": "ahead",
+      "fair": false,
+      "played": 15,
+      "wins": [
+        2,
+        2,
+        11
+      ],
+      "draws": 0,
+      "placement": [
+        0.73,
+        0.73,
+        1.53
+      ],
+      "z": [
+        -1.3,
+        -1.3,
+        2.5
+      ],
+      "land10": [
+        48,
+        40,
+        51
+      ],
+      "land20": [
+        50,
+        55,
+        65
+      ],
+      "earned": [
+        1061,
+        1142,
+        1310
+      ],
+      "share": [
+        30.7,
+        32.6,
+        36.7
+      ],
+      "landEnd": [
+        50,
+        56,
+        65
+      ],
+      "filled": 0,
+      "averageRounds": 29.5,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 4,
+              "row": 12
+            },
+            "territory": 48,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 4
+            },
+            "territory": 56,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 13,
+              "row": 14
+            },
+            "territory": 55,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.17,
+        "biggest": 1,
+        "smallest": 0,
+        "contested": 23
+      },
+      "agrees": false,
+      "matches": [
+        {
+          "winner": 2,
+          "rounds": 34,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1180,
+            1423,
+            1700
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 23,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            952,
+            926,
+            910
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 23,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            751,
+            899,
+            922
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1430,
+            1712,
+            1898
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 23,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            945,
+            740,
+            1075
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 28,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1233,
+            1171,
+            826
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 29,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            968,
+            1234,
+            1344
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 38,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1395,
+            1254,
+            1983
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 21,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            768,
+            684,
+            977
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1364,
+            1577,
+            2050
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1236,
+            2048,
+            1230
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 21,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            717,
+            702,
+            832
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1638,
+            1297,
+            2404
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 20,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            756,
+            729,
+            768
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 19,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            585,
+            734,
+            726
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 273.7,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 860989,
+      "id": "860989",
+      "verdict": "unfair",
+      "favoured": 0,
+      "behind": 1,
+      "cause": "ahead",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        5,
+        0,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        2,
+        0.2,
+        0.8
+      ],
+      "z": [
+        2.7,
+        -2.2,
+        -0.5
+      ],
+      "land10": [
+        54,
+        41,
+        39
+      ],
+      "land20": [
+        89,
+        45,
+        48
+      ],
+      "earned": [
+        2036,
+        1056,
+        1043
+      ],
+      "share": [
+        49,
+        25.5,
+        25.5
+      ],
+      "landEnd": [
+        92,
+        47,
+        48
+      ],
+      "filled": 0,
+      "averageRounds": 32.8,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 8
+            },
+            "territory": 89,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 13,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 15,
+              "row": 16
+            },
+            "territory": 34,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 12,
+              "row": 5
+            },
+            "territory": 53,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 2.62,
+        "biggest": 0,
+        "smallest": 1,
+        "contested": 17
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 25,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1295,
+            827,
+            836
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 28,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1639,
+            846,
+            916
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 38,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2606,
+            1446,
+            939
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 32,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            2118,
+            828,
+            982
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            2521,
+            1333,
+            1542
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 177.7,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 24154,
+      "id": "24154",
+      "verdict": "unfair",
+      "favoured": 2,
+      "behind": 0,
+      "cause": "behind",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        0,
+        2,
+        3
+      ],
+      "draws": 0,
+      "placement": [
+        0,
+        1.4,
+        1.6
+      ],
+      "z": [
+        -2.7,
+        1.1,
+        1.6
+      ],
+      "land10": [
+        24,
+        47,
+        50
+      ],
+      "land20": [
+        32,
+        76,
+        82
+      ],
+      "earned": [
+        900,
+        2183,
+        2200
+      ],
+      "share": [
+        17.4,
+        41.4,
+        41.2
+      ],
+      "landEnd": [
+        33,
+        79,
+        82
+      ],
+      "filled": 0,
+      "averageRounds": 40,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 4
+            },
+            "territory": 17,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 15,
+              "row": 17
+            },
+            "territory": 56,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 12,
+              "row": 6
+            },
+            "territory": 107,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 6.29,
+        "biggest": 2,
+        "smallest": 0,
+        "contested": 23
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            573,
+            2162,
+            2874
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1353,
+            1374,
+            2265
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            793,
+            2314,
+            2468
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            737,
+            2573,
+            2254
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 36,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1046,
+            2490,
+            1139
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 185.9,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 922145,
+      "id": "922145",
+      "verdict": "unfair",
+      "favoured": 1,
+      "behind": 2,
+      "cause": "behind",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        2,
+        3,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        1.4,
+        1.6,
+        0
+      ],
+      "z": [
+        1.1,
+        1.6,
+        -2.7
+      ],
+      "land10": [
+        55,
+        58,
+        39
+      ],
+      "land20": [
+        69,
+        75,
+        49
+      ],
+      "earned": [
+        1536,
+        1575,
+        1112
+      ],
+      "share": [
+        36.5,
+        38.2,
+        25.2
+      ],
+      "landEnd": [
+        69,
+        75,
+        50
+      ],
+      "filled": 0,
+      "averageRounds": 32.6,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 3
+            },
+            "territory": 70,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 14,
+              "row": 9
+            },
+            "territory": 75,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 3,
+              "row": 17
+            },
+            "territory": 38,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.97,
+        "biggest": 1,
+        "smallest": 2,
+        "contested": 18
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 20,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            856,
+            979,
+            554
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 23,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1068,
+            1172,
+            521
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1933,
+            1855,
+            1669
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 38,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1782,
+            1955,
+            1360
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2041,
+            1915,
+            1455
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 143.7,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 258153,
+      "id": "258153",
+      "verdict": "unfair",
+      "favoured": 0,
+      "behind": 1,
+      "cause": "ahead",
+      "fair": false,
+      "played": 13,
+      "wins": [
+        8,
+        2,
+        3
+      ],
+      "draws": 0,
+      "placement": [
+        1.62,
+        0.69,
+        0.69
+      ],
+      "z": [
+        2.7,
+        -1.4,
+        -1.4
+      ],
+      "land10": [
+        38,
+        36,
+        42
+      ],
+      "land20": [
+        56,
+        47,
+        51
+      ],
+      "earned": [
+        1045,
+        901,
+        940
+      ],
+      "share": [
+        36.2,
+        31.5,
+        32.3
+      ],
+      "landEnd": [
+        58,
+        48,
+        50
+      ],
+      "filled": 0,
+      "averageRounds": 27.1,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 7
+            },
+            "territory": 53,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 15,
+              "row": 17
+            },
+            "territory": 38,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 15,
+              "row": 6
+            },
+            "territory": 54,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.42,
+        "biggest": 2,
+        "smallest": 1,
+        "contested": 17
+      },
+      "agrees": false,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 25,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            981,
+            740,
+            887
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 23,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            820,
+            825,
+            589
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 24,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            922,
+            707,
+            833
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 26,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1028,
+            918,
+            831
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 34,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1298,
+            812,
+            1580
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 23,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            828,
+            775,
+            806
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 22,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            807,
+            776,
+            744
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 21,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            681,
+            644,
+            767
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 34,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1394,
+            1403,
+            1030
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 30,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1278,
+            1128,
+            961
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1606,
+            1340,
+            1716
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 21,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            786,
+            703,
+            618
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 28,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1157,
+            941,
+            864
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 221.5,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 809763,
+      "id": "809763",
+      "verdict": "unfair",
+      "favoured": 1,
+      "behind": 2,
+      "cause": "ahead",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        0,
+        5,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        1,
+        2,
+        0
+      ],
+      "z": [
+        0,
+        2.7,
+        -2.7
+      ],
+      "land10": [
+        42,
+        54,
+        28
+      ],
+      "land20": [
+        52,
+        100,
+        33
+      ],
+      "earned": [
+        1303,
+        2503,
+        716
+      ],
+      "share": [
+        29,
+        55.1,
+        15.9
+      ],
+      "landEnd": [
+        53,
+        102,
+        34
+      ],
+      "filled": 0,
+      "averageRounds": 34.8,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 16
+            },
+            "territory": 51,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 17,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 15,
+              "row": 7
+            },
+            "territory": 114,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 19,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 1,
+              "row": 1
+            },
+            "territory": 25,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 17,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 4.56,
+        "biggest": 1,
+        "smallest": 2,
+        "contested": 5
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1263,
+            3404,
+            931
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 31,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1050,
+            2382,
+            553
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 25,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            890,
+            1484,
+            465
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 36,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1430,
+            2344,
+            988
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1883,
+            2900,
+            642
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 310.8,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 991976,
+      "id": "991976",
+      "verdict": "unfair",
+      "favoured": 2,
+      "behind": 0,
+      "cause": "ahead",
+      "fair": false,
+      "played": 12,
+      "wins": [
+        2,
+        1,
+        9
+      ],
+      "draws": 0,
+      "placement": [
+        0.58,
+        0.75,
+        1.67
+      ],
+      "z": [
+        -1.8,
+        -1.1,
+        2.8
+      ],
+      "land10": [
+        33,
+        44,
+        55
+      ],
+      "land20": [
+        57,
+        56,
+        76
+      ],
+      "earned": [
+        1061,
+        1111,
+        1454
+      ],
+      "share": [
+        29.5,
+        30.7,
+        39.9
+      ],
+      "landEnd": [
+        57,
+        56,
+        77
+      ],
+      "filled": 0,
+      "averageRounds": 28.5,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 17
+            },
+            "territory": 52,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 15,
+              "row": 3
+            },
+            "territory": 52,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 15,
+              "row": 14
+            },
+            "territory": 79,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.52,
+        "biggest": 2,
+        "smallest": 0,
+        "contested": 14
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 28,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1186,
+            1140,
+            971
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 24,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            837,
+            927,
+            1253
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 27,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1263,
+            746,
+            1252
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 25,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            854,
+            1011,
+            1029
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 29,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1073,
+            1399,
+            1304
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1576,
+            1772,
+            2267
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 34,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1314,
+            1514,
+            1830
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 22,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            762,
+            696,
+            1105
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1500,
+            1481,
+            2583
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 25,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            825,
+            852,
+            1540
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 22,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            867,
+            794,
+            1061
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 24,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            669,
+            998,
+            1247
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 290.6,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 894203,
+      "id": "894203",
+      "verdict": "unfair",
+      "favoured": 0,
+      "behind": 1,
+      "cause": "ahead",
+      "fair": false,
+      "played": 9,
+      "wins": [
+        7,
+        0,
+        2
+      ],
+      "draws": 0,
+      "placement": [
+        1.78,
+        0.44,
+        0.78
+      ],
+      "z": [
+        2.9,
+        -2,
+        -0.8
+      ],
+      "land10": [
+        56,
+        42,
+        47
+      ],
+      "land20": [
+        76,
+        50,
+        64
+      ],
+      "earned": [
+        1592,
+        1105,
+        1262
+      ],
+      "share": [
+        40.1,
+        28.3,
+        31.6
+      ],
+      "landEnd": [
+        77,
+        50,
+        65
+      ],
+      "filled": 0,
+      "averageRounds": 30.6,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 5
+            },
+            "territory": 82,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 2
+            },
+            "territory": 43,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 12,
+              "row": 16
+            },
+            "territory": 57,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.91,
+        "biggest": 0,
+        "smallest": 1,
+        "contested": 16
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 2,
+          "rounds": 31,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1413,
+            1040,
+            1572
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            2246,
+            1349,
+            2281
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 24,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1181,
+            856,
+            958
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 30,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1453,
+            1137,
+            1119
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 23,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1026,
+            925,
+            836
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2331,
+            1657,
+            1312
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 31,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1635,
+            1156,
+            1202
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 30,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1723,
+            885,
+            1211
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 24,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1319,
+            941,
+            866
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 241.3,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 436934,
+      "id": "436934",
+      "verdict": "unfair",
+      "favoured": 0,
+      "behind": 2,
+      "cause": "behind",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        3,
+        2,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        1.6,
+        1.4,
+        0
+      ],
+      "z": [
+        1.6,
+        1.1,
+        -2.7
+      ],
+      "land10": [
+        50,
+        44,
+        37
+      ],
+      "land20": [
+        66,
+        54,
+        37
+      ],
+      "earned": [
+        1811,
+        1576,
+        994
+      ],
+      "share": [
+        41,
+        36.1,
+        23
+      ],
+      "landEnd": [
+        66,
+        56,
+        39
+      ],
+      "filled": 0,
+      "averageRounds": 38.4,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 6
+            },
+            "territory": 76,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 14
+            },
+            "territory": 45,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 14,
+              "row": 2
+            },
+            "territory": 34,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 2.24,
+        "biggest": 0,
+        "smallest": 2,
+        "contested": 27
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2342,
+            1448,
+            903
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1635,
+            2024,
+            908
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2257,
+            1463,
+            1164
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 28,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1200,
+            1150,
+            887
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1622,
+            1797,
+            1108
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 132,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 766637,
+      "id": "766637",
+      "verdict": "unfair",
+      "favoured": 1,
+      "behind": 0,
+      "cause": "ahead",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        0,
+        5,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        0,
+        2,
+        1
+      ],
+      "z": [
+        -2.7,
+        2.7,
+        0
+      ],
+      "land10": [
+        45,
+        56,
+        51
+      ],
+      "land20": [
+        43,
+        90,
+        59
+      ],
+      "earned": [
+        1170,
+        2258,
+        1502
+      ],
+      "share": [
+        23.6,
+        45.7,
+        30.6
+      ],
+      "landEnd": [
+        45,
+        91,
+        58
+      ],
+      "filled": 0,
+      "averageRounds": 35,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 17
+            },
+            "territory": 44,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 11
+            },
+            "territory": 88,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 13,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 6,
+              "row": 6
+            },
+            "territory": 56,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 2,
+        "biggest": 1,
+        "smallest": 0,
+        "contested": 14
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 32,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1151,
+            2210,
+            1326
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 32,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1052,
+            1937,
+            1473
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 29,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            844,
+            1767,
+            1260
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1372,
+            2828,
+            1708
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1432,
+            2547,
+            1744
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 227.6,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 78384,
+      "id": "78384",
+      "verdict": "unfair",
+      "favoured": 0,
+      "behind": 2,
+      "cause": "behind",
+      "fair": false,
+      "played": 12,
+      "wins": [
+        8,
+        3,
+        1
+      ],
+      "draws": 0,
+      "placement": [
+        1.5,
+        1.17,
+        0.33
+      ],
+      "z": [
+        2.1,
+        0.7,
+        -2.8
+      ],
+      "land10": [
+        44,
+        52,
+        46
+      ],
+      "land20": [
+        64,
+        63,
+        57
+      ],
+      "earned": [
+        1592,
+        1564,
+        1250
+      ],
+      "share": [
+        35.5,
+        35.6,
+        28.9
+      ],
+      "landEnd": [
+        64,
+        64,
+        58
+      ],
+      "filled": 0,
+      "averageRounds": 35.3,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 10
+            },
+            "territory": 63,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 14
+            },
+            "territory": 59,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 13,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 8,
+              "row": 4
+            },
+            "territory": 52,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.21,
+        "biggest": 0,
+        "smallest": 2,
+        "contested": 18
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 30,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1290,
+            1240,
+            1102
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 34,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1831,
+            1397,
+            1168
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 32,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1260,
+            1586,
+            826
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 37,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1041,
+            2025,
+            1672
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2110,
+            1673,
+            1343
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 25,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            586,
+            1061,
+            1407
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 35,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1518,
+            1749,
+            1108
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 40,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            2074,
+            1352,
+            1411
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 35,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1656,
+            1565,
+            1308
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2086,
+            1781,
+            1319
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 33,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1577,
+            1468,
+            1087
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2069,
+            1866,
+            1252
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 320.9,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 930496,
+      "id": "930496",
+      "verdict": "unfair",
+      "favoured": 1,
+      "behind": 2,
+      "cause": "behind",
+      "fair": false,
+      "played": 7,
+      "wins": [
+        3,
+        4,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        1.29,
+        1.57,
+        0.14
+      ],
+      "z": [
+        0.9,
+        1.9,
+        -2.8
+      ],
+      "land10": [
+        58,
+        55,
+        48
+      ],
+      "land20": [
+        79,
+        83,
+        64
+      ],
+      "earned": [
+        1705,
+        1717,
+        1303
+      ],
+      "share": [
+        36,
+        36.7,
+        27.3
+      ],
+      "landEnd": [
+        81,
+        86,
+        62
+      ],
+      "filled": 4,
+      "averageRounds": 30.9,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 17
+            },
+            "territory": 89,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 7
+            },
+            "territory": 88,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 5,
+              "row": 2
+            },
+            "territory": 48,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.85,
+        "biggest": 0,
+        "smallest": 2,
+        "contested": 6
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 30,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1639,
+            1881,
+            1230
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1990,
+            2271,
+            2051
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 30,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1289,
+            1886,
+            1255
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 32,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2062,
+            1656,
+            1266
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 36,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2374,
+            1906,
+            1500
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 30,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1796,
+            1584,
+            1238
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 17,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            785,
+            834,
+            580
+          ],
+          "full": true
+        }
+      ],
+      "seconds": 319.9,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 438123,
+      "id": "438123",
+      "verdict": "unfair",
+      "favoured": 1,
+      "behind": 2,
+      "cause": "ahead",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        0,
+        5,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        0.8,
+        2,
+        0.2
+      ],
+      "z": [
+        -0.5,
+        2.7,
+        -2.2
+      ],
+      "land10": [
+        57,
+        57,
+        50
+      ],
+      "land20": [
+        80,
+        85,
+        68
+      ],
+      "earned": [
+        1294,
+        1385,
+        1064
+      ],
+      "share": [
+        34.3,
+        37,
+        28.7
+      ],
+      "landEnd": [
+        80,
+        86,
+        69
+      ],
+      "filled": 2,
+      "averageRounds": 25.2,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 13
+            },
+            "territory": 75,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 13,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 10
+            },
+            "territory": 85,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 8,
+              "row": 3
+            },
+            "territory": 64,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 11,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.33,
+        "biggest": 1,
+        "smallest": 2,
+        "contested": 12
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 20,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            798,
+            986,
+            883
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 29,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1576,
+            1644,
+            1282
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 22,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1121,
+            1159,
+            926
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 30,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1584,
+            1727,
+            1286
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 25,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1389,
+            1408,
+            943
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 164.5,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 922867,
+      "id": "922867",
+      "verdict": "unfair",
+      "favoured": 0,
+      "behind": 1,
+      "cause": "ahead",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        5,
+        0,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        2,
+        0,
+        1
+      ],
+      "z": [
+        2.7,
+        -2.7,
+        0
+      ],
+      "land10": [
+        56,
+        17,
+        48
+      ],
+      "land20": [
+        100,
+        17,
+        81
+      ],
+      "earned": [
+        2351,
+        542,
+        1644
+      ],
+      "share": [
+        50.9,
+        12,
+        37.1
+      ],
+      "landEnd": [
+        112,
+        17,
+        83
+      ],
+      "filled": 3,
+      "averageRounds": 33.4,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 12
+            },
+            "territory": 104,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 2
+            },
+            "territory": 17,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": null,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 13,
+              "row": 18
+            },
+            "territory": 77,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 6.12,
+        "biggest": 0,
+        "smallest": 1,
+        "contested": 15
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 35,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            2473,
+            571,
+            1882
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 28,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1643,
+            448,
+            1500
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 41,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            3312,
+            672,
+            1682
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 38,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            2855,
+            619,
+            1860
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 25,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1471,
+            399,
+            1297
+          ],
+          "full": true
+        }
+      ],
+      "seconds": 292.9,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 711880,
+      "id": "711880",
+      "verdict": "unfair",
+      "favoured": 0,
+      "behind": 1,
+      "cause": "ahead",
+      "fair": false,
+      "played": 5,
+      "wins": [
+        5,
+        0,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        2,
+        0,
+        1
+      ],
+      "z": [
+        2.7,
+        -2.7,
+        0
+      ],
+      "land10": [
+        53,
+        13,
+        55
+      ],
+      "land20": [
+        83,
+        13,
+        75
+      ],
+      "earned": [
+        1411,
+        317,
+        1254
+      ],
+      "share": [
+        47.3,
+        10.7,
+        42
+      ],
+      "landEnd": [
+        84,
+        13,
+        77
+      ],
+      "filled": 0,
+      "averageRounds": 25.6,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 7
+            },
+            "territory": 78,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 2
+            },
+            "territory": 13,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": null,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 13,
+              "row": 15
+            },
+            "territory": 70,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 6,
+        "biggest": 0,
+        "smallest": 1,
+        "contested": 22
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 28,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1652,
+            348,
+            1300
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 26,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1346,
+            323,
+            1341
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 30,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1727,
+            375,
+            1621
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 21,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1088,
+            255,
+            961
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 23,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1240,
+            284,
+            1047
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 140.5,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 784720,
+      "id": "784720",
+      "verdict": "unfair",
+      "favoured": 1,
+      "behind": 0,
+      "cause": "ahead",
+      "fair": false,
+      "played": 7,
+      "wins": [
+        0,
+        6,
+        1
+      ],
+      "draws": 0,
+      "placement": [
+        0.29,
+        1.86,
+        0.86
+      ],
+      "z": [
+        -2.3,
+        2.8,
+        -0.5
+      ],
+      "land10": [
+        36,
+        53,
+        47
+      ],
+      "land20": [
+        47,
+        87,
+        64
+      ],
+      "earned": [
+        1195,
+        2439,
+        1633
+      ],
+      "share": [
+        22.9,
+        46.5,
+        30.6
+      ],
+      "landEnd": [
+        46,
+        90,
+        64
+      ],
+      "filled": 0,
+      "averageRounds": 38,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 17
+            },
+            "territory": 31,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 15,
+              "row": 17
+            },
+            "territory": 92,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 17,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 7,
+              "row": 2
+            },
+            "territory": 72,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 2.97,
+        "biggest": 1,
+        "smallest": 0,
+        "contested": 12
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 32,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1103,
+            2043,
+            1080
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 39,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1071,
+            2758,
+            1649
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1010,
+            2259,
+            2478
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 35,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1523,
+            2603,
+            884
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1456,
+            2375,
+            1908
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            918,
+            2623,
+            1834
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 37,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1282,
+            2413,
+            1597
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 385.2,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 818652,
+      "id": "818652",
+      "verdict": "leaning",
+      "favoured": 0,
+      "behind": 2,
+      "cause": "ahead",
+      "fair": false,
+      "played": 10,
+      "wins": [
+        7,
+        3,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        1.6,
+        0.9,
+        0.5
+      ],
+      "z": [
+        2.3,
+        -0.4,
+        -1.9
+      ],
+      "land10": [
+        51,
+        34,
+        48
+      ],
+      "land20": [
+        68,
+        65,
+        59
+      ],
+      "earned": [
+        1281,
+        1165,
+        1079
+      ],
+      "share": [
+        36.6,
+        32.7,
+        30.7
+      ],
+      "landEnd": [
+        71,
+        68,
+        60
+      ],
+      "filled": 4,
+      "averageRounds": 29.1,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 16
+            },
+            "territory": 63,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 2
+            },
+            "territory": 41,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 6,
+              "row": 2
+            },
+            "territory": 82,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 2,
+        "biggest": 2,
+        "smallest": 1,
+        "contested": 15
+      },
+      "agrees": false,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 24,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1093,
+            873,
+            968
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 32,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1716,
+            1065,
+            1174
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1231,
+            2221,
+            1372
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 35,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1808,
+            1168,
+            1447
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 35,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1489,
+            1399,
+            1339
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 24,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1123,
+            894,
+            835
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 23,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1064,
+            767,
+            930
+          ],
+          "full": true
+        },
+        {
+          "winner": 0,
+          "rounds": 24,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1069,
+            974,
+            796
+          ],
+          "full": true
+        },
+        {
+          "winner": 1,
+          "rounds": 30,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1344,
+            1354,
+            1068
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 23,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            875,
+            935,
+            856
+          ],
+          "full": true
+        }
+      ],
+      "seconds": 231.4,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 733984,
+      "id": "733984",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 5,
+      "wins": [
+        4,
+        0,
+        1
+      ],
+      "draws": 0,
+      "placement": [
+        1.6,
+        0.8,
+        0.6
+      ],
+      "z": [
+        1.6,
+        -0.5,
+        -1.1
+      ],
+      "land10": [
+        58,
+        48,
+        50
+      ],
+      "land20": [
+        72,
+        65,
+        69
+      ],
+      "earned": [
+        1197,
+        1130,
+        1102
+      ],
+      "share": [
+        36.2,
+        32.7,
+        31.1
+      ],
+      "landEnd": [
+        73,
+        63,
+        68
+      ],
+      "filled": 0,
+      "averageRounds": 26,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 10
+            },
+            "territory": 72,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 14,
+              "row": 11
+            },
+            "territory": 60,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 8,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 9,
+              "row": 16
+            },
+            "territory": 60,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 8,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.2,
+        "biggest": 0,
+        "smallest": 1,
+        "contested": 25
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 27,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            1269,
+            1256,
+            1263
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 20,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            996,
+            804,
+            702
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1702,
+            1903,
+            2012
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 19,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            884,
+            709,
+            640
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 23,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1132,
+            978,
+            895
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 115.7,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 90979,
+      "id": "90979",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 10,
+      "wins": [
+        1,
+        6,
+        3
+      ],
+      "draws": 0,
+      "placement": [
+        0.8,
+        1.4,
+        0.8
+      ],
+      "z": [
+        -0.8,
+        1.5,
+        -0.8
+      ],
+      "land10": [
+        51,
+        52,
+        52
+      ],
+      "land20": [
+        64,
+        69,
+        66
+      ],
+      "earned": [
+        1499,
+        1644,
+        1429
+      ],
+      "share": [
+        33,
+        35.6,
+        31.4
+      ],
+      "landEnd": [
+        64,
+        69,
+        68
+      ],
+      "filled": 0,
+      "averageRounds": 33.2,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 15
+            },
+            "territory": 59,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 15,
+              "row": 17
+            },
+            "territory": 59,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 10,
+              "row": 2
+            },
+            "territory": 74,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.25,
+        "biggest": 2,
+        "smallest": 0,
+        "contested": 26
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1848,
+            2092,
+            2026
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1897,
+            2240,
+            1728
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 29,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1162,
+            1577,
+            1071
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            2020,
+            2088,
+            1707
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 37,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            1577,
+            1492,
+            1860
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 32,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1157,
+            1767,
+            1442
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 21,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1125,
+            850,
+            687
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            2092,
+            2235,
+            1465
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 22,
+          "placement": [
+            1,
+            0,
+            2
+          ],
+          "earned": [
+            912,
+            877,
+            1027
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 27,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            1198,
+            1220,
+            1276
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 326.6,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 126222,
+      "id": "126222",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 2,
+      "wins": [
+        1,
+        0,
+        1
+      ],
+      "draws": 0,
+      "placement": [
+        1,
+        0.5,
+        1.5
+      ],
+      "z": [
+        0,
+        -0.9,
+        0.9
+      ],
+      "land10": [
+        59,
+        31,
+        58
+      ],
+      "land20": [
+        86,
+        47,
+        60
+      ],
+      "earned": [
+        1903,
+        804,
+        1317
+      ],
+      "share": [
+        42.3,
+        23.9,
+        33.8
+      ],
+      "landEnd": [
+        91,
+        52,
+        60
+      ],
+      "filled": 1,
+      "averageRounds": 30.5,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 3,
+              "row": 14
+            },
+            "territory": 81,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 2
+            },
+            "territory": 48,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 20,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 3,
+              "row": 2
+            },
+            "territory": 55,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.69,
+        "biggest": 0,
+        "smallest": 1,
+        "contested": 19
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 38,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            3074,
+            616,
+            1609
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 23,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            732,
+            992,
+            1025
+          ],
+          "full": true
+        }
+      ],
+      "seconds": 98.1,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 840090,
+      "id": "840090",
+      "verdict": "leaning",
+      "favoured": 1,
+      "behind": 2,
+      "cause": "behind",
+      "fair": false,
+      "played": 6,
+      "wins": [
+        2,
+        4,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        1.17,
+        1.67,
+        0.17
+      ],
+      "z": [
+        0.5,
+        2,
+        -2.5
+      ],
+      "land10": [
+        50,
+        40,
+        42
+      ],
+      "land20": [
+        55,
+        56,
+        45
+      ],
+      "earned": [
+        1434,
+        1413,
+        1097
+      ],
+      "share": [
+        36.1,
+        35.9,
+        28
+      ],
+      "landEnd": [
+        53,
+        59,
+        46
+      ],
+      "filled": 0,
+      "averageRounds": 35.8,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 9
+            },
+            "territory": 54,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 13,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 14,
+              "row": 7
+            },
+            "territory": 56,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 10,
+              "row": 17
+            },
+            "territory": 45,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 10,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.24,
+        "biggest": 1,
+        "smallest": 2,
+        "contested": 10
+      },
+      "agrees": true,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 40,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1841,
+            1468,
+            931
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1490,
+            1704,
+            1177
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 21,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            757,
+            780,
+            676
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1631,
+            1640,
+            1430
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 36,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1072,
+            1561,
+            1167
+          ],
+          "full": false
+        },
+        {
+          "winner": 0,
+          "rounds": 36,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            1811,
+            1322,
+            1202
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 127.1,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 178133,
+      "id": "178133",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 2,
+      "wins": [
+        0,
+        0,
+        2
+      ],
+      "draws": 0,
+      "placement": [
+        0,
+        1,
+        2
+      ],
+      "z": [
+        -1.7,
+        0,
+        1.7
+      ],
+      "land10": [
+        31,
+        31,
+        53
+      ],
+      "land20": [
+        34,
+        42,
+        89
+      ],
+      "earned": [
+        688,
+        1007,
+        2145
+      ],
+      "share": [
+        18.3,
+        26.6,
+        55.1
+      ],
+      "landEnd": [
+        34,
+        46,
+        89
+      ],
+      "filled": 0,
+      "averageRounds": 34,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 4
+            },
+            "territory": 26,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 14,
+              "row": 3
+            },
+            "territory": 32,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 17,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 6,
+              "row": 17
+            },
+            "territory": 101,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 3.88,
+        "biggest": 2,
+        "smallest": 0,
+        "contested": 22
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 2,
+          "rounds": 27,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            555,
+            786,
+            1477
+          ],
+          "full": false
+        },
+        {
+          "winner": 2,
+          "rounds": 41,
+          "placement": [
+            0,
+            1,
+            2
+          ],
+          "earned": [
+            821,
+            1228,
+            2813
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 33,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 232329,
+      "id": "232329",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 3,
+      "wins": [
+        0,
+        3,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        1,
+        2,
+        0
+      ],
+      "z": [
+        0,
+        2.1,
+        -2.1
+      ],
+      "land10": [
+        49,
+        59,
+        38
+      ],
+      "land20": [
+        60,
+        91,
+        46
+      ],
+      "earned": [
+        1539,
+        2227,
+        1148
+      ],
+      "share": [
+        31.5,
+        45.2,
+        23.3
+      ],
+      "landEnd": [
+        56,
+        92,
+        49
+      ],
+      "filled": 0,
+      "averageRounds": 35.7,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 17
+            },
+            "territory": 64,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 15,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 7
+            },
+            "territory": 88,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 7,
+              "row": 2
+            },
+            "territory": 42,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 2.1,
+        "biggest": 1,
+        "smallest": 2,
+        "contested": 10
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 25,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1001,
+            1381,
+            709
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1906,
+            2445,
+            1294
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1709,
+            2855,
+            1441
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 103.1,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 909266,
+      "id": "909266",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 1,
+      "wins": [
+        0,
+        1,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        1,
+        2,
+        0
+      ],
+      "z": [
+        0,
+        1.2,
+        -1.2
+      ],
+      "land10": [
+        46,
+        51,
+        44
+      ],
+      "land20": [
+        69,
+        76,
+        52
+      ],
+      "earned": [
+        1546,
+        1866,
+        1213
+      ],
+      "share": [
+        33.4,
+        40.3,
+        26.2
+      ],
+      "landEnd": [
+        69,
+        78,
+        52
+      ],
+      "filled": 0,
+      "averageRounds": 33,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 2,
+              "row": 2
+            },
+            "territory": 67,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 19,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 15,
+              "row": 15
+            },
+            "territory": 77,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 13,
+              "row": 1
+            },
+            "territory": 45,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 14,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.71,
+        "biggest": 1,
+        "smallest": 2,
+        "contested": 21
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 33,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1546,
+            1866,
+            1213
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 31,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 327516,
+      "id": "327516",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 4,
+      "wins": [
+        0,
+        4,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        0.75,
+        2,
+        0.25
+      ],
+      "z": [
+        -0.6,
+        2.4,
+        -1.8
+      ],
+      "land10": [
+        55,
+        54,
+        43
+      ],
+      "land20": [
+        63,
+        74,
+        62
+      ],
+      "earned": [
+        1378,
+        1677,
+        1127
+      ],
+      "share": [
+        33.2,
+        39.2,
+        27.7
+      ],
+      "landEnd": [
+        62,
+        75,
+        63
+      ],
+      "filled": 0,
+      "averageRounds": 30,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 12
+            },
+            "territory": 61,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 12,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 6
+            },
+            "territory": 70,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 8,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 8,
+              "row": 5
+            },
+            "territory": 62,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 8,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 1.15,
+        "biggest": 1,
+        "smallest": 0,
+        "contested": 11
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 1,
+          "rounds": 24,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1097,
+            1120,
+            917
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 28,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1387,
+            1456,
+            1039
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 27,
+          "placement": [
+            0,
+            2,
+            1
+          ],
+          "earned": [
+            1158,
+            1473,
+            1271
+          ],
+          "full": false
+        },
+        {
+          "winner": 1,
+          "rounds": 41,
+          "placement": [
+            1,
+            2,
+            0
+          ],
+          "earned": [
+            1870,
+            2659,
+            1279
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 115.8,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 236125,
+      "id": "236125",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 1,
+      "wins": [
+        1,
+        0,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        2,
+        0,
+        1
+      ],
+      "z": [
+        1.2,
+        -1.2,
+        0
+      ],
+      "land10": [
+        52,
+        11,
+        46
+      ],
+      "land20": [
+        110,
+        11,
+        84
+      ],
+      "earned": [
+        2976,
+        391,
+        1982
+      ],
+      "share": [
+        55.6,
+        7.3,
+        37.1
+      ],
+      "landEnd": [
+        114,
+        11,
+        86
+      ],
+      "filled": 0,
+      "averageRounds": 37,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 7
+            },
+            "territory": 114,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 13
+            },
+            "territory": 11,
+            "land": 7,
+            "coins": 23,
+            "exposure": 0,
+            "nearestRival": null,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 15,
+              "row": 2
+            },
+            "territory": 79,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 16,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 10.36,
+        "biggest": 0,
+        "smallest": 1,
+        "contested": 10
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 37,
+          "placement": [
+            2,
+            0,
+            1
+          ],
+          "earned": [
+            2976,
+            391,
+            1982
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 94.3,
+      "rating": 2,
+      "tested": "2026-12-17"
+    },
+    {
+      "seed": 297942,
+      "id": "297942",
+      "verdict": "unclear",
+      "favoured": null,
+      "behind": null,
+      "cause": null,
+      "fair": false,
+      "played": 1,
+      "wins": [
+        1,
+        0,
+        0
+      ],
+      "draws": 0,
+      "placement": [
+        2,
+        1,
+        0
+      ],
+      "z": [
+        1.2,
+        0,
+        -1.2
+      ],
+      "land10": [
+        58,
+        44,
+        26
+      ],
+      "land20": [
+        106,
+        101,
+        24
+      ],
+      "earned": [
+        2045,
+        1838,
+        598
+      ],
+      "share": [
+        45.6,
+        41,
+        13.3
+      ],
+      "landEnd": [
+        107,
+        102,
+        30
+      ],
+      "filled": 0,
+      "averageRounds": 29,
+      "map": {
+        "starts": [
+          {
+            "faction": 0,
+            "home": {
+              "col": 1,
+              "row": 15
+            },
+            "territory": 91,
+            "land": 7,
+            "coins": 23,
+            "exposure": 2,
+            "nearestRival": 13,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 1,
+            "home": {
+              "col": 16,
+              "row": 17
+            },
+            "territory": 108,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 17,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          },
+          {
+            "faction": 2,
+            "home": {
+              "col": 2,
+              "row": 2
+            },
+            "territory": 32,
+            "land": 7,
+            "coins": 23,
+            "exposure": 1,
+            "nearestRival": 13,
+            "mines": 0,
+            "derelicts": 0,
+            "loot": 0
+          }
+        ],
+        "imbalance": 3.38,
+        "biggest": 1,
+        "smallest": 2,
+        "contested": 14
+      },
+      "agrees": null,
+      "matches": [
+        {
+          "winner": 0,
+          "rounds": 29,
+          "placement": [
+            2,
+            1,
+            0
+          ],
+          "earned": [
+            2045,
+            1838,
+            598
+          ],
+          "full": false
+        }
+      ],
+      "seconds": 39,
+      "rating": 2,
+      "tested": "2026-12-17"
+    }
+  ]
+}
