@@ -83,7 +83,23 @@ body[data-ui="mobile"] #buy table { width: 100%; }
 body[data-ui="mobile"] #buy th, body[data-ui="mobile"] #buy td { padding: 10px 6px; font-size: 15px; }
 body[data-ui="mobile"] #buy td:first-child, body[data-ui="mobile"] #buy th:first-child { display: none; }
 
-/* The unit's panel: bigger buttons to tap. */
+/* The unit's panel: a small sheet with its name, rank and perks, so the map stays in sight. The
+   stats, the hex's text and the details card are the desktop's. */
+body[data-ui="mobile"].m-panel:not(.m-help) #panel { max-height: 30vh; padding: 10px 14px; }
+body[data-ui="mobile"]:not(.m-help) #panel-text,
+body[data-ui="mobile"] .stats-block,
+body[data-ui="mobile"] .perk-names,
+body[data-ui="mobile"] [data-detail],
+body[data-ui="mobile"] #detail-pop { display: none !important; }
+body[data-ui="mobile"] .upgrade { margin: 0; }
+body[data-ui="mobile"] .upgrade h3 { font-size: 16px; color: var(--highlight); }
+body[data-ui="mobile"] .perk-list { display: block; list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 1.4; }
+body[data-ui="mobile"] .perk-list li { margin-bottom: 3px; }
+body[data-ui="mobile"] .perk-list b { color: var(--leaf); margin-right: 4px; }
+body[data-ui="mobile"] .perk-list .dim { color: var(--mist); }
+body[data-ui="mobile"] .service-buttons:not(:has(.choose)) { display: none; }
+
+/* Bigger buttons to tap. */
 body[data-ui="mobile"] .upgrade button,
 body[data-ui="mobile"] .service-buttons button { min-height: 36px; padding: 4px 10px; }
 body[data-ui="mobile"] .upgrade td { padding: 3px 8px 3px 0; }
@@ -130,3 +146,5 @@ body[data-ui="mobile"] .roster-view.open-detail .roster-detail {
   border: 0; background: var(--night); overflow: auto;
 }
 body[data-ui="mobile"] .roster-back { height: 40px; width: auto; padding: 0 16px; margin-bottom: 12px; }
+/* The perk pop-up: the unit and the three perks, without the stats. */
+body[data-ui="mobile"] #perk-pop .unit-card-stats { display: none; }

@@ -30,7 +30,9 @@ function serviceHtml(s, id) {
   const lines = [`<h3>${esc(name ?? 'Unit')}${record ? ` · ${RANKS[rank].name}` : ''}</h3>`];
   if (record) lines.push(`<div class="service">${xp} XP${next ? `, ${next.xp - xp} to ${next.name}` : ''} · ${record.kills} kills</div>`);
   const perks = perksOf(s.world, id);
-  if (perks.length) lines.push(`<div class="service">Perks: ${perks.map((p) => `<span title="${esc(perkText(p))}">${esc(perkName(p))}</span>`).join(', ')}</div>`);
+  if (perks.length) lines.push(`<div class="service perk-names">Perks: ${perks.map((p) => `<span title="${esc(perkText(p))}">${esc(perkName(p))}</span>`).join(', ')}</div>`);
+  // The mobile UI shows each perk with what it does: a phone has no hover for the title.
+  lines.push(`<ul class="perk-list">${perks.map((p) => `<li><b>${esc(perkName(p))}</b> ${esc(perkText(p))}</li>`).join('') || '<li class="dim">No perks yet</li>'}</ul>`);
   const offer = offerOf(s.world, id);
   lines.push(`<div class="service-buttons"><button type="button" data-detail>Details (I)</button>${offer.length ? '<button type="button" data-choose class="choose">Choose a perk</button>' : ''}</div>`);
   return lines.join('');
@@ -95,7 +97,8 @@ export function upgradeHtml(s) {
   const resists = stats.resistances.length > 0 ? `<div class="resists">Immune to ${stats.resistances.join(', ')}</div>` : '';
   const tier = promote ? `<h3>Upgrade</h3><table>${promote}</table>` : '';
   const buy = body ? `<h3>Buy stats</h3>${resists}<table>${body}</table>` : '';
-  return serviceHtml(s, id) + tier + buy;
+  // The mobile UI shows the service block alone (mobile.css): the stats stay on desktop.
+  return `<div class="service-block">${serviceHtml(s, id)}</div><div class="stats-block">${tier}${buy}</div>`;
 }
 
 /**

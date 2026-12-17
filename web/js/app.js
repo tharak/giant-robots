@@ -455,7 +455,6 @@ function renderMobile(f) {
   el('m-buy').disabled = !mine;
   el('m-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   el('m-drop').disabled = !mine || !held;
-  el('m-info').disabled = s.selected === null || !s.world.has(s.selected, 'Unit');
   const skipping = !mine && s.handover === null && !s.fast && (s.outcome === 'ongoing' || s.replay);
   el('m-end').textContent = skipping ? 'Skip' : 'End turn';
   el('m-end').disabled = !mine && !skipping;
@@ -542,7 +541,6 @@ el('m-drop').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) clearSelection(s);
   mobile.sheet = null;
 });
-el('m-info').addEventListener('click', () => openDetail());
 el('m-end').addEventListener('click', () => {
   if (screen !== 'battle') return;
   mobile.sheet = null;
@@ -616,6 +614,8 @@ el('detail-close').addEventListener('click', () => {
 
 /** Opens the details of the unit you clicked, if any. */
 function openDetail() {
+  // A desktop view: the mobile UI keeps to the unit's sheet.
+  if (document.body.dataset.ui === 'mobile') return;
   if (s.selected === null || !s.world.has(s.selected, 'Unit')) return;
   s.detail = s.selected;
   s.dirty = true;

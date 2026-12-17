@@ -327,6 +327,7 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .perk-choice { width: auto; height: auto; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 10px; min-height: 96px; white-space: normal; cursor: pointer; font: 12px/1.35 system-ui, sans-serif; }
 .perk-choice b { font: 600 14px ui-monospace, monospace; color: var(--highlight); }
 .perk-choice:hover, .perk-choice:focus-visible { border-color: var(--highlight); }
+.perk-list { display: none; }
 .service-buttons { display: flex; gap: 6px; margin: 6px 0 8px; }
 .service-buttons button { width: auto; height: auto; font: inherit; padding: 2px 8px; cursor: pointer; }
 .service-buttons .choose { border-color: var(--gold); color: var(--gold); }

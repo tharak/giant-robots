@@ -53,8 +53,9 @@ range, to see its guns and shield change; zoom with the wheel and drag to look r
 - **Mobile:** a phone gets its own UI, held upright (`web/mobile.css`, `game/ui-mode.js`): a top
   bar with the menu (☰), the round and your minerals; the map in between, dragged with a finger
   and pinched to zoom, starting framed on your mothership; and a bottom bar with Buy (the Key
-  slides up), Undo, Let go, Info (the unit's card) and End turn (Skip while the round plays
-  out). A unit you tap brings up its panel as a sheet; the ☰ menu holds Replay, Restart,
+  slides up), Undo, Let go and End turn (Skip while the round plays out). A unit you tap brings
+  up a small sheet with its name, rank and perks (and Choose a perk when it has one), so the map
+  stays in sight; the stats and the details card are the desktop's; the ☰ menu holds Replay, Restart,
   Islands, the shields, the log and the help. The islands page's UI button picks Auto (a touch
   screen or a narrow window gets the mobile UI), Mobile or Desktop, kept in this browser.
 - **Roster:** a game starts with your mothership alone, holding the price of the units the map
