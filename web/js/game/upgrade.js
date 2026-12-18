@@ -44,7 +44,7 @@ export const STAT_TEXT = Object.freeze({
   melee: 'Its attack on an enemy on its own hex.',
   ranged: 'Its attack on an enemy from 1 hex away to its range.',
   range: 'How far its ranged attack reaches.',
-  armor: 'Taken off each hit it takes (a hit always does at least 1).',
+  armor: 'Taken off each hit it takes: a hit no greater does nothing.',
   hp: 'The damage it can take; it dies at 0.',
   move: 'How many hexes it moves beyond its province in a round.',
   vision: 'How far it sees into shadow.',

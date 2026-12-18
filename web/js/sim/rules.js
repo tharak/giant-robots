@@ -351,9 +351,9 @@ function chargesThrough(world, unit, others) {
   return melee > 0 && others.every((o) => !o.resistances.includes(type) && hitDamage(melee, shieldOf(world, o, o.hex)) >= o.hp);
 }
 
-/** The damage one hit of `power` does through `armor`: the difference, at least 1 (none without power). */
+/** The damage one hit of `power` does through `armor`: the difference, none when the armor is as great. */
 export function hitDamage(power, armor) {
-  return power > 0 ? Math.max(1, power - armor) : 0;
+  return Math.max(0, power - armor);
 }
 
 /**

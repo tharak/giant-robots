@@ -196,10 +196,10 @@ starts at 2, so a fresh robot has 14 (`sim/cost.js` `POINTS`).
 
 | Stat   | What it does                                                         | Least | Most |
 |--------|----------------------------------------------------------------------|------:|-----:|
-| Melee  | Its attack on an enemy on its own hex                                |     0 |    9 |
-| Ranged | Its attack on an enemy from 1 hex away out to its range              |     0 |    9 |
-| Range  | How far its ranged attack reaches                                    |     0 |    5 |
-| Armor  | Taken off each hit it takes (a hit always does at least 1)           |     0 |    9 |
+| Melee  | Its attack on an enemy on its own hex                                |     1 |    9 |
+| Ranged | Its attack on an enemy from 1 hex away out to its range              |     1 |    9 |
+| Range  | How far its ranged attack reaches                                    |     1 |    5 |
+| Armor  | Taken off each hit it takes: a hit no greater does nothing           |     1 |    9 |
 | HP     | The damage it can take; it dies at 0                                 |     1 |   12 |
 | Move   | How many hexes it moves beyond its province in a round               |     1 |    4 |
 | Vision | How far it sees into shadow                                          |     1 |    6 |
@@ -391,7 +391,9 @@ guards only its own hex, and whoever takes it loots its minerals.
   in **melee**, with its melee attack, if it has any; otherwise it **shoots** the nearest enemy
   from 1 hex away out to its range, with its ranged attack (line of sight needed). A ranged
   attack never reaches its own hex: to fight an enemy standing with you, you need melee.
-- A hit does its attack less the target's **armor**, at least 1. A unit's armor is its own, or
+- A hit does its attack less the target's **armor**, and nothing when the armor is as great: two
+  fresh robots (2 against armor 2) cannot hurt each other until one moves points onto its
+  attack. A unit's armor is its own, or
   its side's strongest shield over its hex: a tower or a base lends its armor to the units
   within its defence range.
 - The damage comes off its **HP** and stays from round to round; a unit at 0 HP dies.

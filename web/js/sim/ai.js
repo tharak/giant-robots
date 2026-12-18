@@ -20,7 +20,7 @@
 import { compareHex, distance, key, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
 import { snapshot, checkMove, checkBuy, checkUpgrade, isUndead, isPacifist, statOf } from './rules.js';
-import { upgradeCost } from './cost.js';
+import { upgradeCost, STAT_MIN, STAT_MAX } from './cost.js';
 import { CommandError } from './errors.js';
 import { TIERS, UnitType, priceOf, upkeepOf } from './tier.js';
 import * as territory from './territory.js';
@@ -514,10 +514,18 @@ function pointCandidates(ctx) {
   const { thrifty } = ctx.personality;
   const out = [];
   const poolLeft = reserves(ctx.world, ctx.side).length;
+  // A hit no greater than the armor does nothing: a robot whose ranged attack does not beat the
+  // stoutest rival puts its points there first, and frees one from its vision to do it.
+  const rivalArmor = Math.max(0, ...ctx.units.filter((x) => x.side !== ctx.side && x.side < FACTIONS && x.canMove.length > 0).map((x) => x.defense));
   for (const u of ctx.units.filter((x) => x.side === ctx.side && x.canMove.length > 0 && !ctx.world.has(x.entity, 'Base'))) {
-    if (u.free > 0 && !u.moved && u.moveAmount >= 2) {
-      const stat = [...AI_POINTS].sort((a, b) => statOf(ctx.world, u.entity, a) - statOf(ctx.world, u.entity, b) || AI_POINTS.indexOf(a) - AI_POINTS.indexOf(b))[0];
-      out.push({ score: 3, cmd: { type: 'Upgrade', unit: u.entity, stat: 'raise', resist: stat } });
+    const outgunned = statOf(ctx.world, u.entity, 'ranged') <= rivalArmor && statOf(ctx.world, u.entity, 'ranged') < STAT_MAX.ranged;
+    if (!u.moved && u.moveAmount >= 2) {
+      if (u.free > 0) {
+        const stat = outgunned ? 'ranged' : [...AI_POINTS].sort((a, b) => statOf(ctx.world, u.entity, a) - statOf(ctx.world, u.entity, b) || AI_POINTS.indexOf(a) - AI_POINTS.indexOf(b))[0];
+        out.push({ score: 3, cmd: { type: 'Upgrade', unit: u.entity, stat: 'raise', resist: stat } });
+      } else if (outgunned && statOf(ctx.world, u.entity, 'vision') > STAT_MIN.vision) {
+        out.push({ score: 2.9, cmd: { type: 'Upgrade', unit: u.entity, stat: 'lower', resist: 'vision' } });
+      }
     }
     const p = ctx.provinceOfKey.get(key(u.hex));
     if (!p) continue;

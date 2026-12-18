@@ -129,7 +129,7 @@ export const LESSONS = [
     title: 'Fighting',
     text: [
       'Red is a rival. After the moves every robot strikes once: in melee an enemy on its own hex, else it shoots the nearest enemy from 1 hex away to its range.',
-      'A hit does its attack less the target\'s armor, at least 1, off the target\'s HP; at 0 it dies. A base or tower lends its armor to the hexes round it: the shields show it.',
+      'A hit does its attack less the target\'s armor off the target\'s HP, and nothing if the armor is as great; at 0 HP it dies. Two fresh robots (2 against armor 2) can\'t hurt each other: move points onto melee or ranged. A base or tower lends its armor to the hexes round it: the shields show it.',
       'Move onto a red hex: its robot is gone, and the hex is yours once nothing of red stands on it.',
     ],
     goal: 'Take a red hex.',

@@ -9,7 +9,7 @@
 //   enemy already struck this phase, so fire gathers. An enemy is any unit of another faction, a
 //   rebel or a zombie; nature is never struck. Nothing is hurt yet: the strikes are kept in the
 //   Attacks resource.
-// - Damage phase: each strike on a unit does its power less the unit's armor, at least 1
+// - Damage phase: each strike on a unit does its power less the unit's armor, none if the armor is as great
 //   (rules.js hitDamage; a strike of a type it is immune to does nothing). Its armor is its own, or
 //   its side's strongest shield over its hex, whichever is more (rules.js shieldOf). The damage
 //   comes off its HP, and stays from round to round; at 0 it dies. The dead are removed together,
@@ -108,7 +108,7 @@ export function attackPhase(world) {
 }
 
 /**
- * The damage `shots` do to the unit `t` through `armor`: each its power less the armor, at least 1
+ * The damage `shots` do to the unit `t` through `armor`: each its power less the armor, or none
  * (hitDamage), less the attack types it is immune to and, when it is Armored, its smallest hit.
  */
 function damageOf(world, t, shots, armor) {

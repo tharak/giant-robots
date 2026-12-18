@@ -254,6 +254,8 @@ test('Salvager takes the minerals of a unit it helped kill', () => {
   const first = spawnUnit(w, 0, H(4, 3), 'villager', false);
   const helper = spawnUnit(w, 0, H(4, 4), 'villager', false);
   const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false, 9);
+  // Each does 1 through armor 1: the two shots take its 2 HP.
+  w.get(theirs, 'Defense').value = 1;
   grantPerk(w, helper, 'salvager');
   fight(w);
   assert.equal(unitSnapshot(w, theirs), null);

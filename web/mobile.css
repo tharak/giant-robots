@@ -83,11 +83,14 @@ body[data-ui="mobile"] #buy table { width: 100%; }
 body[data-ui="mobile"] #buy th, body[data-ui="mobile"] #buy td { padding: 10px 6px; font-size: 15px; }
 body[data-ui="mobile"] #buy td:first-child, body[data-ui="mobile"] #buy th:first-child { display: none; }
 
-/* The unit's panel: a small sheet with its name, rank and perks, so the map stays in sight. The
-   stats, the hex's text and the details card are the desktop's. */
-body[data-ui="mobile"].m-panel:not(.m-help) #panel { max-height: 30vh; padding: 10px 14px; }
+/* The unit's panel: a sheet with its name, rank, perks and stats, scrolled when it is longer than
+   half the screen, so the map stays in sight. The hex's text and the details card are the desktop's. */
+body[data-ui="mobile"].m-panel:not(.m-help) #panel { max-height: 50vh; overflow-y: auto; padding: 10px 14px; }
+body[data-ui="mobile"] .stats-block h3 { font-size: 14px; margin: 8px 0 4px; }
+body[data-ui="mobile"] .stats-block table.points { width: 100%; max-width: 360px; font-size: 14px; }
+body[data-ui="mobile"] .stats-block table.points button { min-width: 40px; }
+body[data-ui="mobile"] .stats-block .immunities { font-size: 13px; line-height: 2.4; }
 body[data-ui="mobile"]:not(.m-help) #panel-text,
-body[data-ui="mobile"] .stats-block,
 body[data-ui="mobile"] .perk-names,
 body[data-ui="mobile"] #unit-bar { display: none !important; }
 body[data-ui="mobile"] .upgrade { margin: 0; }

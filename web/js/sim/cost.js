@@ -24,7 +24,7 @@ export const BASE_POINTS = POINTS.length * 2;
 /** Every this many points beyond BASE_POINTS double the price and triple the upkeep. */
 export const POINTS_TO_DOUBLE = 4;
 /** The fewest and the most points a stat can hold. */
-export const STAT_MIN = Object.freeze({ melee: 0, ranged: 0, range: 0, armor: 0, hp: 1, move: 1, vision: 1 });
+export const STAT_MIN = Object.freeze({ melee: 1, ranged: 1, range: 1, armor: 1, hp: 1, move: 1, vision: 1 });
 export const STAT_MAX = Object.freeze({ melee: 9, ranged: 9, range: 5, armor: 9, hp: 12, move: 4, vision: 6 });
 /** The price and upkeep of one immunity to an attack type. */
 export const IMMUNITY = Object.freeze({ price: 20, upkeep: 4 });

@@ -97,7 +97,7 @@ shield range, to see its guns and shield change; zoom with the wheel and drag to
   on its own hex, else it shoots the nearest enemy from 1 hex away to its range, in sight,
   preferring one already struck: the units that held still first, then the others in the order
   they moved; then the strikes land: each does its attack less the target's armor (or its side's
-  shield), at least 1, off the target's HP, and a unit at 0 HP dies.
+  shield) off the target's HP (nothing when the armor is as great), and a unit at 0 HP dies.
 - **Stats and points:** a robot has seven stats, melee, ranged, range, armor, HP, move and
   vision, each starting at 2 (14 points). In the side panel − takes a point off a stat (kept
   free) and + places a free point (using one move this round); minerals buy more free points,

@@ -1034,7 +1034,7 @@ export const EXAMPLES = [
     id: 'shoot-nearest',
     rule: 'Combat',
     title: 'Every unit shoots the nearest enemy in its range; a hit does its attack less the armor',
-    expect: 'Your 4/4 on (3,3) shoots 2 hexes: the rival 2/2 on (5,3) is in range, and 4 through its armor 2 takes both its HP, so it is destroyed. It shoots back with 2 through armor 4: still at least 1, so your 4/4 is left with 3 of its 4 HP.',
+    expect: 'Your 4/4 on (3,3) shoots 2 hexes: the rival 2/2 on (5,3) is in range, and 4 through its armor 2 takes both its HP, so it is destroyed. It shoots back with 2, which its armor 4 stops: nothing.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -1053,11 +1053,14 @@ export const EXAMPLES = [
     id: 'fire-gathers',
     rule: 'Combat',
     title: 'Shots add up: units prefer a target already shot at',
-    expect: 'The rival 3/3 robot on (4,3) (armor 3, 3 HP) is shot by your three robots: 2 through armor 3 does 1 each, 3 in all, its every HP, so it is destroyed. One alone would only have dented it. It shoots the nearest of them with 3: 1 through armor 2, so that one lives with 1 HP.',
+    expect: 'The rival 3/3 robot on (4,3) (armor 3, 3 HP) is shot by your three robots, each with ranged 4 (two points moved onto it): 4 through armor 3 does 1 each, 3 in all, its every HP, so it is destroyed. One alone would only have dented it. It shoots the nearest of them with 3: 1 through armor 2, so that one lives with 1 HP.',
     setup(w) {
       base(w, [1, 2], 0, 30);
       for (const p of [[2, 3], [3, 2], [3, 4], [2, 2], [2, 4]]) own(w, p, 0);
-      for (const p of [[3, 2], [2, 3], [3, 4]]) unit(w, 0, p, 'villager');
+      for (const p of [[3, 2], [2, 3], [3, 4]]) {
+        unit(w, 0, p, 'villager');
+        w.get(unitIdAt(w, p), 'Attack').value = 4;
+      }
       base(w, [7, 3], 1, 10);
       for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 1);
       unit(w, 1, [4, 3], 'pikeman');
@@ -1092,7 +1095,7 @@ export const EXAMPLES = [
     id: 'contested-hex',
     rule: 'Combat',
     title: 'Units that cannot beat each other share the hex, contested',
-    expect: 'Your 4/4 walks onto the neutral (4,3) and takes it; the rival 4/4 walks in after it and stops there. On one hex they fight in melee, 4 through armor 4: 1 of each one\'s 4 HP. Both live, and the hex is contested, earning nothing.',
+    expect: 'Your 4/4 walks onto the neutral (4,3) and takes it; the rival 4/4 walks in after it and stops there. On one hex they fight in melee, 4 against armor 4: nothing. Both live, and the hex is contested, earning nothing.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);

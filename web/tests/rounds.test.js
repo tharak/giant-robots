@@ -84,7 +84,10 @@ test('units that meet on a hex fight in melee: two that kill each other both die
   const w = facing();
   const mine = spawnUnit(w, 0, H(3, 3), 'villager', false);
   const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
-  for (const id of [mine, theirs]) w.get(id, 'Health').hp = 1;
+  for (const id of [mine, theirs]) {
+    w.get(id, 'Health').hp = 1;
+    w.get(id, 'Defense').value = 1;
+  }
   playRound(w, { 0: [{ type: 'Move', unit: mine, to: H(4, 3) }], 1: [{ type: 'Move', unit: theirs, to: H(4, 3) }] });
   assert.equal(unitsAt(w, 4, 3).length, 0);
   assert.equal(territory.ownerAt(w, H(4, 3)), null);
@@ -184,7 +187,7 @@ test('melee strikes only an enemy on the same hex; ranged from 1 hex away to its
   assert.deepEqual(strikes(), [], 'its ranged attack never reaches its own hex');
 });
 
-test('a hit does its attack less the armor, at least 1, off the HP, and the damage stays', () => {
+test('a hit does its attack less the armor off the HP, nothing through armor as great, and the damage stays', () => {
   const w = facing();
   spawnUnit(w, 0, H(4, 3), 'knight', false);
   const theirs = spawnUnit(w, 1, H(6, 3), 'pikeman', false);
@@ -196,10 +199,10 @@ test('a hit does its attack less the armor, at least 1, off the HP, and the dama
   attackPhase(w);
   damagePhase(w);
   assert.equal(w.get(theirs, 'Health').hp, 1, 'the damage stays from round to round');
-  w.get(theirs, 'Defense').value = 9;
+  w.get(theirs, 'Defense').value = 4;
   attackPhase(w);
   damagePhase(w);
-  assert.ok(!w.has(theirs, 'Unit'), 'a hit always does at least 1');
+  assert.equal(w.get(theirs, 'Health').hp, 1, 'armor as great as the attack takes it all');
 });
 
 test('a hex higher than a unit blocks its sight of what lies beyond, but not of the hex itself', () => {
