@@ -1,10 +1,10 @@
-// The combat lab's page (stat-lab.html): six wireframes, the orders of the robot whose turn it is, the
+// The combat lab's page (stat-lab.html): two wireframes, the orders of the robot whose turn it is, the
 // log, the critical tables, what the robots can do on the map, the list of skills, and the measures of the systems side by side and over time.
 
-import { ROBOTS, PILOTS, OWN_CREWS, man, manned, PARTS, PART_IDS, CONDITIONS, DESTROYED, weaponOf } from './robots.js';
+import { ROBOTS, duel, PARTS, PART_IDS, CONDITIONS, DESTROYED, weaponOf } from './robots.js';
 import { CRITICALS, SEVERITIES, parseCell, describe } from './criticals.js';
 import { CATEGORIES, SKILLS, USUAL } from './skills.js';
-import { build, onMap } from './percentile.js';
+import { onMap } from './percentile.js';
 import { createBattle, current, act, actAi, measure, SYSTEMS } from './battle.js';
 import { MEASURES, showMeasure } from './measures.js';
 import { wireframe, paint } from './wireframe.js';
@@ -13,16 +13,15 @@ const $ = (id) => document.getElementById(id);
 const percent = (x) => `${Math.round(100 * x)}%`;
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const SIDES = ['Blue', 'Red'];
-const FIGHTS = 300;
+const FIGHTS = 200;
 const PAUSE = 750;
 
 const asked = new URLSearchParams(location.search);
 let systemId = Object.hasOwn(SYSTEMS, asked.get('system') ?? '') ? asked.get('system') : 'percentile';
 let battle;
-/** The pilot in each robot, by number. */
-let crews = asked.get('crews')?.split('-').map(Number) ?? [];
-try { manned(crews); } catch { crews = [...OWN_CREWS]; }
-const swapped = () => crews.some((p, i) => p !== i);
+/** The numbers of the two robots: Blue's and Red's. */
+let fighters = asked.get('fight')?.split('-').map(Number) ?? [];
+if (fighters.length !== 2 || fighters[0] === fighters[1] || fighters.some((n) => !ROBOTS[n])) fighters = [0, 3];
 let order = {}; // what the player has picked for the acting robot
 let table = 'slash'; // the critical table shown
 let struck = null; // the last critical
@@ -35,8 +34,8 @@ function start() {
   clearTimeout(timer);
   const seed = Math.max(1, Math.min(999999, Math.floor(Number($('seed').value)) || 1));
   $('seed').value = seed;
-  history.replaceState(null, '', `?system=${systemId}&seed=${seed}${swapped() ? `&crews=${crews.join('-')}` : ''}`);
-  battle = createBattle(systemId, seed, manned(crews));
+  history.replaceState(null, '', `?system=${systemId}&seed=${seed}&fight=${fighters.join('-')}`);
+  battle = createBattle(systemId, seed, duel(...fighters));
   order = {};
   struck = null;
   fast = false;
@@ -45,10 +44,10 @@ function start() {
   refresh([]);
 }
 
-/** Puts `pilot` in `robot`; the pilot who sat there takes the other's seat. The fight starts over. */
-function seat(robot, pilot) {
-  crews[crews.indexOf(pilot)] = crews[robot];
-  crews[robot] = pilot;
+/** Puts the robot of number `robot` on `side`; if the other side has it, they change places. The fight starts over. */
+function field(side, robot) {
+  if (fighters[1 - side] === robot) fighters[1 - side] = fighters[side];
+  fighters[side] = robot;
   start();
 }
 
@@ -62,21 +61,20 @@ function sheet(spec) {
 function drawFrames() {
   $('frames').innerHTML = battle.robots.map((r) => `
     <article class="robot" data-robot="${r.id}" data-side="${r.spec.side}">
-      <h2>${r.spec.name}<span>${r.spec.role}</span></h2>
+      <h2><select class="field-robot" data-side="${r.spec.side}" aria-label="${SIDES[r.spec.side]}'s robot">${ROBOTS.map((o, i) => `<option value="${i}" ${fighters[r.spec.side] === i ? 'selected' : ''}>${o.name}</option>`).join('')}</select><span>${r.spec.role}</span></h2>
       <div class="kit"></div>
-      ${systemId === 'percentile' ? `<label class="pilot">Pilot <select data-seat="${r.id}">${PILOTS.map((p, i) => `<option value="${i}" ${crews[r.id] === i ? 'selected' : ''}>${p.name}, ${p.role}${i === r.id ? ' (own)' : ''}</option>`).join('')}</select></label>` : ''}
       ${wireframe(r.spec)}
       <div class="bar"><i></i></div>
       <div class="line"><span class="health"></span><span class="figures"></span></div>
       <div class="state"></div>
       <details><summary>Stats and skills</summary>${sheet(r.spec)}</details>
     </article>`).join('');
-  // The six cards open together, to compare the robots.
+  // The cards open together, to compare the robots.
   const all = [...document.querySelectorAll('.robot details')];
   for (const d of all) d.addEventListener('toggle', () => all.forEach((o) => { if (o.open !== d.open) o.open = d.open; }));
 }
 
-const FATES = { safe: 'ejected', hurt: 'ejected, hurt', lost: 'was lost' };
+const FATES = { safe: 'ejected', hurt: 'got out hurt', lost: 'was lost' };
 
 /** Shows the battle again. `events`: what has just happened, to flash. */
 function refresh(events) {
@@ -92,7 +90,7 @@ function refresh(events) {
     card.classList.toggle('foe', Boolean(mine && !r.out && r.spec.side !== actor.spec.side));
     card.classList.toggle('target', Boolean(mine && order.target === r.id));
     card.classList.toggle('out', Boolean(r.out));
-    card.dataset.out = r.out === 'breach' ? 'REACTOR BREACH' : 'OUT';
+    card.dataset.out = { breach: 'REACTOR BREACH', pilot: 'PILOT KNOCKED OUT' }[r.out] ?? 'OUT';
     card.querySelector('.kit').textContent = [battle.system.parts ? weaponOf(r).name : r.spec.main, r.spec.off === 'shield' ? 'shield' : '', `${r.spec.armor} armor`].filter(Boolean).join(', ');
     const bar = card.querySelector('.bar i');
     const share = left / most;
@@ -100,7 +98,7 @@ function refresh(events) {
     bar.style.background = `var(--l${share > 0.66 ? 0 : share > 0.4 ? 1 : share > 0.2 ? 2 : 3})`;
     card.querySelector('.health').textContent = `${label} ${left}/${most}`;
     card.querySelector('.figures').textContent = r.out ? '' : battle.system.figures(battle, r).map(([k, v]) => `${k} ${v}`).join(' · ');
-    card.querySelector('.state').textContent = r.out ? (r.fate ? `${r.spec.pilot.name} ${FATES[r.fate]}` : '') : battle.system.status(r).join(', ');
+    card.querySelector('.state').textContent = r.out ? (r.fate ? `Its pilot ${FATES[r.fate]}` : '') : battle.system.status(r).join(', ');
     for (const g of card.querySelectorAll('.part')) {
       g.classList.remove('struck');
     }
@@ -206,19 +204,12 @@ function drawMap() {
   }).join('')}<td>${today}</td></tr>`).join('')}</tbody>`;
 }
 
-const manOf = (robot, pilot) => ({ spec: man(robot, pilot), parts: {} });
-const PAIRS = {
-  ob: ['Attack (OB)', (r, p) => build(man(r, p)).main],
-  hull: ['Hull', (r, p) => build(man(r, p)).hull],
-  vision: ['Vision', (r, p) => onMap(manOf(r, p)).vision],
-  moves: ['Moves', (r, p) => onMap(manOf(r, p)).moves],
-};
-let pair = 'ob';
-/** Every pilot in every robot, for one figure. The pairs of the fight are lit; a click makes another. */
+let measured = null;
+/** How often each robot beats each other, in the system shown. The robots of the fight are lit; a click picks two others. */
 function drawPairs() {
-  $('pairs-panel').hidden = systemId !== 'percentile';
-  $('pair').innerHTML = choice('pair', Object.entries(PAIRS).map(([k, [text]]) => [k, text]), pair);
-  $('pairs').innerHTML = `<thead><tr><th>Pilot</th>${ROBOTS.map((r) => `<th>${r.name}<br>${r.main}</th>`).join('')}</tr></thead><tbody>${PILOTS.map((p, i) => `<tr><th>${p.name}, ${p.role}</th>${ROBOTS.map((r, k) => `<td class="${crews[k] === i ? 'now' : ''}"><button data-do="seat" data-robot-seat="${k}" data-pilot="${i}" aria-label="${p.name} in ${r.name}">${PAIRS[pair][1](k, i)}</button></td>`).join('')}</tr>`).join('')}</tbody>`;
+  if (!measured) return;
+  const { wins, robots } = measured[systemId];
+  $('pairs').innerHTML = `<thead><tr><th>Wins</th>${ROBOTS.map((r) => `<th>against ${r.name}</th>`).join('')}<th>In all</th></tr></thead><tbody>${ROBOTS.map((r, i) => `<tr><th>${r.name}, ${r.main}, ${r.armor} armor</th>${wins[i].map((x, k) => (x === null ? '<td></td>' : `<td class="${fighters[0] === i && fighters[1] === k ? 'now' : ''}"><button data-do="fight" data-pair="${i}-${k}" aria-label="${r.name} against ${ROBOTS[k].name}: ${percent(x)}">${percent(x)}</button></td>`)).join('')}<th>${percent(robots[i])}</th></tr>`).join('')}</tbody>`;
 }
 
 const SHOWN = { map: 'On the map', fight: 'In fights', could: 'Could work', none: 'No use', all: 'All' };
@@ -234,33 +225,35 @@ function drawSkills() {
 }
 
 let firstSeed = 1;
-/** Measures the systems, and the crews of the fight too when pilots have changed seats. */
+/** Fights every two robots in both systems. */
 function compare() {
   $('measure').disabled = true;
   $('measured').textContent = 'Fighting…';
   setTimeout(() => {
-    const columns = Object.entries(SYSTEMS).map(([id, s]) => [s.name, id]);
-    if (swapped()) { columns[0][0] += ', own pilots'; columns.splice(1, 0, ['Percentile, these crews', 'percentile', manned(crews)]); }
-    const results = columns.map(([, s, specs]) => measure(s, FIGHTS, firstSeed, specs));
-    $('compare').innerHTML = `<thead><tr><th>AI against AI</th>${columns.map(([name]) => `<th>${name}</th>`).join('')}</tr></thead><tbody>${MEASURES.map(([text, key, digits]) => `<tr><th>${text}</th>${results.map((r) => `<td>${showMeasure(r[key], digits)}</td>`).join('')}</tr>`).join('')}</tbody>`;
-    $('measured').textContent = `${FIGHTS} fights of each, seeds ${firstSeed} to ${firstSeed + FIGHTS - 1}, the same six robots. Ours has no dice, so all its fights are the same one.`;
+    measured = Object.fromEntries(Object.keys(SYSTEMS).map((s) => [s, measure(s, FIGHTS, firstSeed)]));
+    const results = Object.values(measured);
+    $('compare').innerHTML = `<thead><tr><th>AI against AI</th>${Object.values(SYSTEMS).map((s) => `<th>${s.name}</th>`).join('')}</tr></thead><tbody>${rowsOf(results)}</tbody>`;
+    $('measured').textContent = `${FIGHTS} fights of every two robots, seeds ${firstSeed} to ${firstSeed + FIGHTS - 1}, changing sides. Ours has no dice, so two robots always fight the same fight.`;
     firstSeed += FIGHTS;
     $('measure').disabled = false;
+    drawPairs();
   }, 30);
 }
+/** The measures of `results`, a row each, but those none of them has. */
+const rowsOf = (results) => MEASURES.filter(([, key]) => results.some((r) => (r[key] ?? null) !== null))
+  .map(([text, key, digits]) => `<tr><th>${text}</th>${results.map((r) => `<td>${showMeasure(r[key], digits)}</td>`).join('')}</tr>`).join('');
 
 let past = [];
 /** The system shown, over the versions kept in data/lab-history.json. */
 function drawHistory() {
   const kept = past.filter((e) => e.results[systemId]);
-  $('history').innerHTML = kept.length === 0 ? '' : `<thead><tr><th>${SYSTEMS[systemId].name}</th>${kept.map((e) => `<th>${e.date}<br>${e.note}</th>`).join('')}</tr></thead><tbody>${MEASURES.map(([text, key, digits]) => `<tr><th>${text}</th>${kept.map((e) => `<td>${showMeasure(e.results[systemId][key], digits)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('history').innerHTML = kept.length === 0 ? '' : `<thead><tr><th>${SYSTEMS[systemId].name}</th>${kept.map((e) => `<th>${e.date}<br>${e.note}</th>`).join('')}</tr></thead><tbody>${rowsOf(kept.map((e) => e.results[systemId]))}</tbody>`;
 }
 
 const play = (o) => refresh(act(battle, o));
 
 function set(name, value) {
   if (name === 'table') { table = value; drawReference(); return; }
-  if (name === 'pair') { pair = value; drawPairs(); return; }
   if (name === 'kind') { kind = value; drawSkills(); return; }
   order[name] = name === 'target' || name === 'parry' ? Number(value) : value;
   refresh([]);
@@ -278,7 +271,7 @@ document.addEventListener('click', (event) => {
   }
   if (el.dataset.do === 'attack') play(order);
   else if (el.dataset.do === 'guard') play({ guard: true });
-  else if (el.dataset.do === 'seat') { seat(Number(el.dataset.robotSeat), Number(el.dataset.pilot)); compare(); }
+  else if (el.dataset.do === 'fight') { fighters = el.dataset.pair.split('-').map(Number); start(); scrollTo({ top: 0 }); }
   else if (el.dataset.do === 'ai') refresh(actAi(battle));
   else if (el.dataset.do === 'again') { $('seed').value = battle.seed + 1; start(); }
   else if (el.dataset.do === 'finish') {
@@ -293,8 +286,8 @@ document.addEventListener('click', (event) => {
   }
 });
 document.addEventListener('change', (event) => {
-  const { seat: robot } = event.target.dataset;
-  if (robot !== undefined) { seat(Number(robot), Number(event.target.value)); compare(); document.querySelector(`select[data-seat="${robot}"]`).focus(); return; }
+  const { side } = event.target.dataset;
+  if (event.target.matches('.field-robot')) { field(Number(side), Number(event.target.value)); document.querySelector(`.field-robot[data-side="${side}"]`).focus(); return; }
   const name = event.target.dataset.pick;
   if (!name) return;
   set(name, event.target.value);

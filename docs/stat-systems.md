@@ -1,7 +1,7 @@
 # Stat systems for the robots
 
 `web/stat-lab.html` tries giving the robots stats after Rolemaster beside the game's own, on the same six
-robots, three against three, with no map. The code is in `web/js/lab/`; the game reads none of it.
+robots, one against one, with no map. The code is in `web/js/lab/`; the game reads none of it.
 
 Each robot is built by the system's own creation rules, and the tests check that it spends exactly
 what they give. Every stat, formula and table is in [combat-mechanics.md](combat-mechanics.md). The rules and costs are those of `rolemaster-fieldbook`.
@@ -31,12 +31,28 @@ The 660 points are shared out: 260 for the robot's three stats (Strength, Consti
 for the pilot's seven, who also has all the skills. So a skill's three stats say how much of it is the
 machine and how much the pilot. Any pilot can take any robot.
 
-What it shows: at level 1 a pilot is worth its weapon. In a robot whose weapon it never learnt, its attack
-falls from about 50 to near 0, and to under 20 for a weapon of the same category. Swapping only becomes a
-real choice for pilots with several weapons, or if robots can change weapons.
+What it showed, with six pilots changing seats (commit `6f4a84e`): at level 1 a pilot is worth its weapon. In a
+robot whose weapon it never learnt, its attack falls from about 50 to near 0. So the pilots wait: one test pilot
+sits in every robot until the robots are balanced.
 
-Ours, not the book's: the split, the penalty in a strange robot and Empathy's part in it, the pilot hurt with the
-head, and ejecting. Presence still has only Stun Removal: leading the units around it needs a map.
+Ours, not the book's: the split, Empathy's bonus on every skill, criticals wounding the pilot, and ejecting. Presence
+still has only Stun Removal: leading the units around it needs a map.
+
+## Balancing the robots
+
+One against one with the same pilot, heavy armor lost: Titan won 15% of its fights and Bastion 42%, the other
+four 53% to 65%. Heavy armor is easy to hit and takes Quickness away, and gave too little back. What changed, all of it ours
+rather than the book's:
+
+| | Before | Now |
+|---|---|---|
+| Heavy armor: one more hit every | 7 | 12 |
+| Heavy armor: criticals from | 108 | 117 |
+| Guns fired in medium or heavy armor | −10 | no loss |
+| Cannon, rifle: hits × | 1.4, 1.1 | 2.4, 1.6 |
+| Saber, axe: hits × | 1, 1.15 | 0.95, 0.9 |
+
+Now each wins 46% to 54%, and no pair is past 62%. A gun has no use for its range here: on a map these numbers will need another look.
 
 ## On the map
 
@@ -55,8 +71,8 @@ at commit `acb456a`; its results stay in the table below.
 ## Ours, the game's
 
 The seven stats of the game, 14 points (`game.js`), read from its code (`hitDamage`, `POINTS`), so this
-system changes when the game does. No dice, no parts, and a round's damage lands at once. Every
-fight is the same one, over in three rounds. Range, move and vision do nothing without a map.
+system changes when the game does. No dice, no parts, and a round's damage lands at once, so
+two robots always fight the same fight. Heavy armor wins there. Range, move and vision do nothing without a map.
 
 ## Which of Rolemaster's critical tables suits robots
 
@@ -79,7 +95,7 @@ almost never name the hands or the eyes, so our tables spread the wounds more ev
 
 ## How they play
 
-1000 fights of each, AI against AI, on 2026-12-21. The page keeps these for every version
+AI against AI, on 2026-12-21: 1000 fights, three against three. The page keeps these for every version
 (`web/data/lab-history.json`); `node web/tools/lab-history.mjs "what changed"` adds the next.
 
 | | Percentile, by hand | Percentile, by the book | Robots and pilots | Rings, by hand | Rings, by the book | Ours |
@@ -93,3 +109,6 @@ almost never name the hands or the eyes, so our tables spread the wounds more ev
 
 "By hand" is the first version, whose stats were set by hand. These numbers follow from our builds and
 our AI as much as from the systems.
+
+One against one, 1000 fights of every two robots: 7.3 rounds, 52% of attacks hit, 14% of the robots lost had their pilot
+knocked out, 3% went in a breach.

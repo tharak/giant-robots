@@ -24,8 +24,8 @@ export const STATS = Object.freeze({
   co: { name: 'Constitution', does: 'Most of Body Development, the hull, and part of running' },
   me: { name: 'Memory', does: 'Development points, and part of Signaling and Foraging' },
   re: { name: 'Reasoning', does: 'Development points, and part of a cannon, of Observation and of Signaling' },
-  sd: { name: 'Self discipline', does: 'Stun Removal, and part of the hull, of Observation, of hiding and of foraging' },
-  em: { name: 'Empathy', does: 'Part of Signaling; nothing in a fight' },
+  sd: { name: 'Self discipline', does: 'Stun Removal, the wounds the pilot stands, and part of the hull, of Observation, of hiding and of foraging' },
+  em: { name: 'Empathy', does: 'The bond with the robot: its bonus counts on every skill' },
   in: { name: 'Intuition', does: 'Part of a cannon, of finding, of hiding and of foraging' },
   pr: { name: 'Presence', does: 'Part of Stun Removal' },
   qu: { name: 'Quickness', does: 'Defence, 3 for each point of bonus, initiative, and part of climbing and gliding' },
@@ -50,8 +50,8 @@ const FRAME_RANKS = 4;
 const STRIKING = 'Martial Arts • Striking';
 const weaponCategory = (weapon) => (weapon === 'ram' ? STRIKING : `Weapon • ${WEAPONS[weapon].category}`);
 
-/** What a pilot loses on every skill in a robot it does not know: 10, less its bonus for Empathy. */
-export const strangeness = (spec) => (spec.own ? 0 : Math.max(0, 10 - bonus(spec.stats.em)));
+/** The bond of pilot and robot: Empathy's bonus counts on every skill. */
+export const bond = (spec) => bonus(spec.stats.em);
 
 /** The pilot's skill with `weapon` in the robot `spec`. Ranks in a category serve all its weapons; its first weapon has a rank of each from adolescence. */
 function weaponSkill(spec, weapon) {
@@ -60,7 +60,7 @@ function weaponSkill(spec, weapon) {
   const first = Object.keys(weapons)[0];
   const inCategory = Object.entries(weapons).reduce((sum, [w, [n]]) => sum + (weaponCategory(w) === category ? n : 0), 0) + (weaponCategory(first) === category ? 1 : 0);
   const inSkill = (weapons[weapon]?.[1] ?? 0) + (weapon === first ? 1 : 0);
-  return statsOf(spec, category) + categoryRanks(category, inCategory) + skillRanks(category, inSkill) - strangeness(spec);
+  return statsOf(spec, category) + categoryRanks(category, inCategory) + skillRanks(category, inSkill) + bond(spec);
 }
 const statsOf = (spec, category) => CATEGORIES[category].stats.reduce((sum, s) => sum + bonus(spec.stats[s]), 0) + CATEGORIES[category].profession;
 
@@ -86,7 +86,7 @@ export function build(spec) {
     main: weaponSkill(spec, spec.main),
     off: spec.off && spec.off !== 'shield' ? weaponSkill(spec, spec.off) : null,
     ram: weaponSkill(spec, 'ram'),
-    stun: statsOf(spec, control) + categoryRanks(control, spec.pilot.stun[0]) + skillRanks(control, spec.pilot.stun[1]) - strangeness(spec),
+    stun: statsOf(spec, control) + categoryRanks(control, spec.pilot.stun[0]) + skillRanks(control, spec.pilot.stun[1]) + bond(spec),
     hull: statsOf(spec, 'Body Development') + skillRanks('Body Development', FRAME_RANKS),
   };
 }
@@ -101,14 +101,14 @@ export function bonus(value) {
   return -5 - Math.floor((10 - value) / 2);
 }
 
-/** What wearing the armor takes off the bonus of Quickness, and off the attack with a gun (soft leather, chain and plate). */
-const BURDEN = Object.freeze({ light: { quickness: 0, gun: 0 }, medium: { quickness: 10, gun: 10 }, heavy: { quickness: 20, gun: 10 } });
+/** What wearing the armor takes off the bonus of Quickness (chain and plate). The book's penalty for archers is left out: a robot's gun is part of it. */
+const BURDEN = Object.freeze({ light: 0, medium: 10, heavy: 20 });
 
 /** Where each armor starts to be hit, how many points of total make a hit, and where criticals start. */
 export const ARMORS = Object.freeze({
   light: { from: 78, per: 6, critical: 96 },
   medium: { from: 68, per: 6, critical: 101 },
-  heavy: { from: 58, per: 7, critical: 108 },
+  heavy: { from: 58, per: 12, critical: 117 },
 });
 const SEVERITY_STEP = 12;
 /** A weapon type's shift of the point where criticals start: slash slides off plate, crush does not care. */
@@ -169,16 +169,20 @@ function oddsOf(shift, armor, weapon) {
   return oddsKept.get(key);
 }
 
-/** What a hurt pilot loses on everything it does: 5 for each step of damage to the head, where it sits. */
-export const injury = (r) => 5 * (r.parts.head ?? 0);
+/** How hard a critical shakes the pilot, by its severity: wounds, which add up. */
+export const SHAKES = Object.freeze({ A: 1, B: 2, C: 3, D: 4, E: 5 });
+/** What a wounded pilot loses on every skill: 2 a wound. */
+export const injury = (r) => 2 * (r.wounds ?? 0);
+/** The wounds that knock the pilot out, and so the robot: 10, and Self discipline's bonus. */
+export const grit = (spec) => 6 + bonus(spec.stats.sd);
 
 /** The total of a map skill of `r`, less what its armor and its lost parts take off it. */
 export function mapTotal(r, name) {
   const { armor, stats, pilot: { learnt } } = r.spec;
   const eyes = name === 'Observation' || name === 'Locate Hidden' ? 15 * blindness(r) : 0;
-  const body = ['Distance Running', 'Climbing', 'Flying/Gliding', 'Hiding'].includes(name) ? BURDEN[armor].quickness : 0;
+  const body = ['Distance Running', 'Climbing', 'Flying/Gliding', 'Hiding'].includes(name) ? BURDEN[armor] : 0;
   const legs = ['Distance Running', 'Climbing', 'Flying/Gliding'].includes(name) ? 8 * lameness(r) : 0;
-  return skillTotal(name, stats, learnt, bonus) - strangeness(r.spec) - injury(r) - eyes - body - legs;
+  return skillTotal(name, stats, learnt, bonus) + bond(r.spec) - injury(r) - eyes - body - legs;
 }
 
 /** What `r` can do on the map as it is now (skills.js explore). */
@@ -187,13 +191,13 @@ export const onMap = (r) => explore((name) => mapTotal(r, name));
 function offence(r, parry) {
   const w = weaponOf(r);
   const skill = w === WEAPONS.ram ? r.build.ram : w === WEAPONS[r.spec.main] ? r.build.main : r.build.off;
-  return skill - (w.ranged ? BURDEN[r.spec.armor].gun : 0) - r.penalty - 15 * blindness(r) - injury(r) - parry;
+  return skill - r.penalty - 15 * blindness(r) - injury(r) - parry;
 }
 
 function defence(r) {
   // Armor takes away what Quickness gives, never more.
   const quickness = 3 * bonus(r.spec.stats.qu);
-  const dodge = r.stun > 0 ? 0 : (quickness > 0 ? Math.max(0, quickness - BURDEN[r.spec.armor].quickness) : quickness) + r.parry;
+  const dodge = r.stun > 0 ? 0 : (quickness > 0 ? Math.max(0, quickness - BURDEN[r.spec.armor]) : quickness) + r.parry;
   const shield = hasShield(r) && r.stun === 0 ? 20 : 0;
   return dodge + shield - 8 * lameness(r) - (r.down ? 25 : 0);
 }
@@ -204,10 +208,9 @@ export const percentile = {
     const b = build(spec);
     const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
     const t = training(spec.pilot);
-    const strange = strangeness(spec);
     const stats = (ids) => ids.map((id) => [STATS[id].name, `${spec.stats[id]} (${signed(bonus(spec.stats[id]))})`, STATS[id].does]);
     return {
-      budget: `Robot ${pointsOf(ROBOTS.find((r) => r.name === spec.name).stats)} of ${ROBOT_POINTS} points; pilot ${t.points} of ${PILOT_POINTS}, and ${t.spent} of ${t.development} development points${strange ? `. Not the pilot's own robot: −${strange} on every skill` : ''}`,
+      budget: `Robot ${pointsOf(ROBOTS.find((r) => r.name === spec.name).stats)} of ${ROBOT_POINTS} points; pilot ${t.points} of ${PILOT_POINTS}, and ${t.spent} of ${t.development} development points`,
       groups: [
         { name: `Robot: ${spec.name}`, does: 'The body', rows: stats(ROBOT_STATS) },
         { name: `Pilot: ${spec.pilot.name}`, does: 'The mind and the hands', rows: stats(PILOT_STATS) },
@@ -227,7 +230,7 @@ export const percentile = {
   parts: true,
 
   create(r) {
-    Object.assign(r, { taken: 0, stun: 0, defend: 0, penalty: 0, leak: 0, down: false, breach: null, parry: 0, fate: null, build: build(r.spec) });
+    Object.assign(r, { taken: 0, stun: 0, defend: 0, penalty: 0, leak: 0, down: false, breach: null, parry: 0, wounds: 0, fate: null, build: build(r.spec) });
   },
 
   /** The bar under the robot: how much it can still take. */
@@ -242,7 +245,7 @@ export const percentile = {
       r.defend ? `must defend ${r.defend}` : '',
       r.down ? 'down' : '',
       r.penalty ? `−${r.penalty}` : '',
-      injury(r) ? `pilot hurt −${injury(r)}` : '',
+      r.wounds ? `pilot ${r.wounds}/${grit(r.spec)} wounds` : '',
       r.leak ? `leaking ${r.leak}` : '',
       r.breach !== null ? `breach in ${r.breach}` : '',
       r.parry ? `parry ${r.parry}` : '',
@@ -310,7 +313,7 @@ export const percentile = {
       log({ actor: r.id, target: t.id, tone: 'hit', hit: true, text: `${r.spec.name}'s ${w.name} hits ${t.spec.name}: ${hits} hits, no critical.`, detail: sum });
     } else {
       const crit = lookup(w.type, severity, d100(rng));
-      const { part, broke } = this.applyCritical(t, crit);
+      const { part, broke } = this.applyCritical(t, crit, severity);
       const said = describe(crit.effects);
       log({
         actor: r.id, target: t.id, tone: 'critical', hit: true, critical: crit, part, broke,
@@ -322,7 +325,7 @@ export const percentile = {
   },
 
   /** Applies a critical. A part already gone lets the blow through to the torso, one step weaker. */
-  applyCritical(t, crit) {
+  applyCritical(t, crit, severity) {
     const e = crit.effects;
     let part = crit.part;
     let steps = e.w;
@@ -332,6 +335,7 @@ export const percentile = {
     }
     const broke = hurtPart(t, part, steps);
     t.taken += e.h;
+    t.wounds += SHAKES[severity];
     t.stun += e.s;
     t.defend += e.m;
     t.penalty += e.p;
@@ -342,17 +346,18 @@ export const percentile = {
   },
 
   checkOut(battle, t, log) {
-    const why = t.breach === 0 || t.parts.torso >= DESTROYED ? 'breach' : t.taken >= t.build.hull ? 'hull' : null;
+    const why = t.breach === 0 || t.parts.torso >= DESTROYED ? 'breach' : t.taken >= t.build.hull ? 'hull' : t.wounds >= grit(t.spec) ? 'pilot' : null;
     if (!why || t.out) return;
     t.out = why;
-    log({ actor: t.id, tone: 'out', out: why, text: why === 'breach' ? `${t.spec.name}'s reactor blows.` : `${t.spec.name}'s hull gives out.` });
+    log({ actor: t.id, tone: 'out', out: why, text: `${t.spec.name}'s ${{ breach: 'reactor blows', hull: 'hull gives out', pilot: 'pilot is knocked out' }[why]}.` });
+    if (why === 'pilot') { t.fate = 'hurt'; return; }
     t.fate = this.eject(battle, t, why);
-    log({ actor: t.id, tone: t.fate === 'lost' ? 'out' : 'guard', text: `${t.spec.pilot.name} ${{ safe: 'ejects', hurt: 'ejects, hurt', lost: 'is lost with it' }[t.fate]}.` });
+    log({ actor: t.id, tone: t.fate === 'lost' ? 'out' : 'guard', text: `${t.spec.name}'s pilot ${{ safe: 'ejects', hurt: 'ejects, hurt', lost: 'is lost with it' }[t.fate]}.` });
   },
 
-  /** What becomes of the pilot when its robot is out: d100 + 3 × Agility's bonus, −10 for each step of damage to the head, −40 in a breach. 50 is safe, 20 is hurt. */
+  /** What becomes of the pilot when its robot is out: d100 + 3 × Agility's bonus, −3 for each of its wounds, −40 in a breach. 50 is safe, 20 is hurt. */
   eject(battle, t, why) {
-    const total = d100(battle.rng) + 3 * bonus(t.spec.stats.ag) - 10 * t.parts.head - (why === 'breach' ? 40 : 0);
+    const total = d100(battle.rng) + 3 * bonus(t.spec.stats.ag) - 3 * t.wounds - (why === 'breach' ? 40 : 0);
     return total >= 50 ? 'safe' : total >= 20 ? 'hurt' : 'lost';
   },
 

@@ -138,7 +138,7 @@ politics, swamps and the campaign are not in this version yet.
 ## Layout
 
 - `web/index.html`: the list of pages, and the main page.
-- `web/stat-lab.html`, `web/js/lab/`: the combat lab, Rolemaster's stats, skills and critical tables tried on six wireframe robots beside
+- `web/stat-lab.html`, `web/js/lab/`: the combat lab, Rolemaster's stats, skills and critical tables tried on wireframe robots one against one, beside
   the game's own rules (`docs/stat-systems.md`). After changing any of them, `node web/tools/lab-history.mjs "what changed"`
   adds their results to the page's history.
 - `web/game.html`, `web/style.css`, `web/js/app.js`: the game page. Screens, input

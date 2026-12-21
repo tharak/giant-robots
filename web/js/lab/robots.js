@@ -1,5 +1,5 @@
 // The combat lab's six robots (stat-lab.html): the parts they are made of, their weapons and armor,
-// and the six pilots, any of whom can sit in any robot. A robot and its pilot fight as one by
+// and the pilots. A robot and its pilot fight as one by
 // percentile.js (after Rolemaster); game.js (the game's own rules) has no pilots. Each build only says
 // what was bought: its system works out what that costs and what it comes to.
 
@@ -29,12 +29,12 @@ export const DESTROYED = 4;
  * Rolemaster skill category.
  */
 export const WEAPONS = Object.freeze({
-  saber: { name: 'saber', type: 'slash', hits: 1, category: '1-H Edged' },
-  axe: { name: 'axe', type: 'slash', hits: 1.15, category: '1-H Edged' },
+  saber: { name: 'saber', type: 'slash', hits: 0.95, category: '1-H Edged' },
+  axe: { name: 'axe', type: 'slash', hits: 0.9, category: '1-H Edged' },
   lance: { name: 'lance', type: 'puncture', hits: 1, category: 'Pole Arms' },
   hammer: { name: 'hammer', type: 'crush', hits: 1.3, category: '2-Handed' },
-  rifle: { name: 'rifle', type: 'puncture', ranged: true, hits: 1.1, category: 'Missile' },
-  cannon: { name: 'cannon', type: 'crush', ranged: true, hits: 1.4, category: 'Missile Artillery' },
+  rifle: { name: 'rifle', type: 'puncture', ranged: true, hits: 1.6, category: 'Missile' },
+  cannon: { name: 'cannon', type: 'crush', ranged: true, hits: 2.4, category: 'Missile Artillery' },
   knife: { name: 'knife', type: 'slash', hits: 0.7, category: '1-H Edged' },
   ram: { name: 'ram', type: 'crush', hits: 0.6, category: 'Striking' },
 });
@@ -45,39 +45,40 @@ export const WEAPONS = Object.freeze({
  */
 export const ROBOTS = Object.freeze([
   {
-    name: 'Atlas', role: 'line knight', side: 0, armor: 'medium', main: 'saber', off: 'shield',
+    name: 'Atlas', role: 'line knight', armor: 'medium', main: 'saber', off: 'shield',
     stats: { st: 92, co: 85, qu: 81 },
     game: { melee: 4, ranged: 1, range: 1, armor: 2, hp: 4, move: 1, vision: 1 },
   },
   {
-    name: 'Lancer', role: 'fast striker', side: 0, armor: 'light', main: 'lance', off: 'knife',
+    name: 'Lancer', role: 'fast striker', armor: 'light', main: 'lance', off: 'knife',
     stats: { st: 90, co: 76, qu: 92 },
     game: { melee: 5, ranged: 1, range: 1, armor: 1, hp: 3, move: 2, vision: 1 },
   },
   {
-    name: 'Bastion', role: 'siege breaker', side: 0, armor: 'heavy', main: 'hammer', off: null,
+    name: 'Bastion', role: 'siege breaker', armor: 'heavy', main: 'hammer', off: null,
     stats: { st: 94, co: 94, qu: 48 },
     game: { melee: 4, ranged: 1, range: 1, armor: 3, hp: 3, move: 1, vision: 1 },
   },
   {
-    name: 'Cinder', role: 'duelist', side: 1, armor: 'light', main: 'axe', off: 'knife',
+    name: 'Cinder', role: 'duelist', armor: 'light', main: 'axe', off: 'knife',
     stats: { st: 92, co: 72, qu: 92 },
     game: { melee: 5, ranged: 1, range: 1, armor: 1, hp: 4, move: 1, vision: 1 },
   },
   {
-    name: 'Titan', role: 'gun platform', side: 1, armor: 'heavy', main: 'cannon', off: null,
+    name: 'Titan', role: 'gun platform', armor: 'heavy', main: 'cannon', off: null,
     stats: { st: 84, co: 94, qu: 70 },
     game: { melee: 1, ranged: 4, range: 1, armor: 3, hp: 3, move: 1, vision: 1 },
   },
   {
-    name: 'Vector', role: 'marksman', side: 1, armor: 'light', main: 'rifle', off: 'knife',
+    name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: 'knife',
     stats: { st: 85, co: 85, qu: 90 },
     game: { melee: 1, ranged: 5, range: 2, armor: 1, hp: 3, move: 1, vision: 1 },
   },
 ]);
 
 /**
- * The pilots: the mind, the hands and the skills. Each knows the robot of its own number, and starts there.
+ * The pilots: the mind, the hands and the skills. They wait until the robots are balanced: every fight
+ * has TEST_PILOT in both robots. Each has learnt the weapon of the robot of its own number.
  *
  * `stats`: the other seven stats, bought from 400 points. The rest are ranks bought with development
  * points: `weapons`, as [category ranks, skill ranks], in the order the pilot learnt them; `stun`, the
@@ -122,17 +123,32 @@ export const PILOTS = Object.freeze([
   },
 ]);
 
-/** Every pilot in the robot it knows. */
-export const OWN_CREWS = Object.freeze(ROBOTS.map((_, i) => i));
+/**
+ * The pilot of every fight for now, to compare the robots alone: average, and trained the same with
+ * whatever weapons its robot holds (`weapons` is filled in by man).
+ */
+export const TEST_PILOT = Object.freeze({
+  name: 'Test pilot', role: 'the same in every robot',
+  stats: { ag: 75, sd: 70, re: 70, in: 70, me: 45, pr: 35, em: 35 },
+  weapons: null, stun: [1, 2],
+  learnt: { categories: { 'Awareness • Searching': 1, 'Athletic • Endurance': 1, 'Athletic • Gymnastics': 1 }, skills: { Observation: 1, 'Locate Hidden': 1, 'Distance Running': 1, Climbing: 1, 'Flying/Gliding': 1, Hiding: 1, Foraging: 1, Signaling: 1 } },
+});
 
-/** A robot with a pilot in it, ready to fight: all ten stats, the pilot, and whether it is the pilot's own. */
-export const man = (robot, pilot) => ({ ...ROBOTS[robot], pilot: PILOTS[pilot], own: robot === pilot, stats: { ...ROBOTS[robot].stats, ...PILOTS[pilot].stats } });
-
-/** The six robots manned: `crews` gives the number of each one's pilot. */
-export function manned(crews = OWN_CREWS) {
-  if (crews.length !== ROBOTS.length || new Set(crews).size !== ROBOTS.length || crews.some((p) => !PILOTS[p])) throw new Error('Each pilot sits in one robot');
-  return crews.map((p, i) => man(i, p));
+/** Two ranks with the main weapon and its category; two with the spare one, and one with its category if that is another. */
+function trainedFor({ main, off }) {
+  const weapons = { [main]: [2, 2] };
+  if (off && off !== 'shield') weapons[off] = [WEAPONS[off].category === WEAPONS[main].category ? 0 : 1, 2];
+  return weapons;
 }
+
+/** The robot of number `robot` with `pilot` in it, ready to fight on `side`: all ten stats, and the pilot. */
+export function man(robot, pilot = TEST_PILOT, side = 0) {
+  const r = ROBOTS[robot];
+  return { ...r, side, pilot: pilot.weapons ? pilot : { ...pilot, weapons: trainedFor(r) }, stats: { ...r.stats, ...pilot.stats } };
+}
+
+/** Two robots to fight each other, by number, the same pilot in both. */
+export const duel = (blue, red) => [man(blue), man(red, TEST_PILOT, 1)];
 
 const gone = (r, part) => r.parts[part] >= DESTROYED;
 

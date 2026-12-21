@@ -1,7 +1,7 @@
 [
  {
   "date": "2026-12-21",
-  "note": "First version: stats and skills set by hand",
+  "note": "First version: stats and skills set by hand (3 against 3)",
   "fights": 1000,
   "results": {
    "percentile": {
@@ -10,7 +10,7 @@
     "aimed": 0,
     "offTorso": 0.744,
     "broken": 2.299,
-    "disarmed": 0.991,
+    "disarmed": 0.165,
     "breaches": 0.106,
     "fresh": 0.018,
     "lost": 2.381,
@@ -24,7 +24,7 @@
     "aimed": 0.626,
     "offTorso": 0.698,
     "broken": 7.724,
-    "disarmed": 4.368,
+    "disarmed": 0.728,
     "breaches": 0,
     "fresh": 0.002,
     "lost": 2.28,
@@ -36,7 +36,7 @@
  },
  {
   "date": "2026-12-21",
-  "note": "Built by each system's own rules, with skills; the game's rules added",
+  "note": "Built by each system's own rules, with skills; the game's rules added (3 against 3)",
   "fights": 1000,
   "results": {
    "percentile": {
@@ -45,7 +45,7 @@
     "aimed": 0,
     "offTorso": 0.767,
     "broken": 0.955,
-    "disarmed": 0.494,
+    "disarmed": 0.082,
     "breaches": 0.027,
     "fresh": 0.004,
     "lost": 1.035,
@@ -59,7 +59,7 @@
     "aimed": 0.431,
     "offTorso": 0.568,
     "broken": 5.941,
-    "disarmed": 3.704,
+    "disarmed": 0.617,
     "breaches": 0,
     "fresh": 0.035,
     "lost": 2.692,
@@ -85,7 +85,7 @@
  },
  {
   "date": "2026-12-21",
-  "note": "Robots and pilots apart: 260 and 400 points; pilots hurt in the head, and ejecting",
+  "note": "Robots and pilots apart: 260 and 400 points; pilots hurt in the head, and ejecting (3 against 3)",
   "fights": 1000,
   "results": {
    "percentile": {
@@ -93,7 +93,7 @@
     "hitRate": 0.637,
     "offTorso": 0.765,
     "broken": 0.993,
-    "disarmed": 0.487,
+    "disarmed": 0.081,
     "pilots": 0.899,
     "breaches": 0.028,
     "fresh": 0.003,
@@ -115,6 +115,159 @@
     "blue": 1,
     "draws": 0,
     "comebacks": null
+   }
+  }
+ },
+ {
+  "date": "2026-12-21",
+  "note": "1 against 1, the same pilot; criticals wound the pilot; robots balanced",
+  "fights": 1000,
+  "results": {
+   "percentile": {
+    "rounds": 7.325,
+    "hitRate": 0.519,
+    "offTorso": 0.762,
+    "broken": 0.215,
+    "disarmed": 0.05,
+    "pilots": 0.749,
+    "knockouts": 0.143,
+    "breaches": 0.031,
+    "fresh": 0.029,
+    "lost": 0.447,
+    "draws": 0.002,
+    "best": 0.536,
+    "worst": 0.461,
+    "robots": [
+     0.536,
+     0.496,
+     0.497,
+     0.514,
+     0.461,
+     0.495
+    ],
+    "wins": [
+     [
+      null,
+      0.581,
+      0.442,
+      0.603,
+      0.477,
+      0.578
+     ],
+     [
+      0.419,
+      null,
+      0.526,
+      0.436,
+      0.578,
+      0.522
+     ],
+     [
+      0.558,
+      0.474,
+      null,
+      0.519,
+      0.486,
+      0.449
+     ],
+     [
+      0.397,
+      0.564,
+      0.481,
+      null,
+      0.539,
+      0.589
+     ],
+     [
+      0.522,
+      0.422,
+      0.514,
+      0.461,
+      null,
+      0.385
+     ],
+     [
+      0.422,
+      0.478,
+      0.551,
+      0.411,
+      0.615,
+      null
+     ]
+    ]
+   },
+   "game": {
+    "rounds": 1.467,
+    "hitRate": 1,
+    "offTorso": null,
+    "broken": null,
+    "disarmed": null,
+    "pilots": null,
+    "knockouts": null,
+    "breaches": 0,
+    "fresh": 0.545,
+    "lost": 0,
+    "draws": 0.467,
+    "best": 0.8,
+    "worst": 0.2,
+    "robots": [
+     0.5,
+     0.2,
+     0.8,
+     0.5,
+     0.8,
+     0.2
+    ],
+    "wins": [
+     [
+      null,
+      1,
+      0,
+      0.5,
+      0,
+      1
+     ],
+     [
+      0,
+      null,
+      0,
+      0.5,
+      0,
+      0.5
+     ],
+     [
+      1,
+      1,
+      null,
+      0.5,
+      0.5,
+      1
+     ],
+     [
+      0.5,
+      0.5,
+      0.5,
+      null,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1,
+      0.5,
+      0.5,
+      null,
+      1
+     ],
+     [
+      0,
+      0.5,
+      0,
+      0.5,
+      0,
+      null
+     ]
+    ]
    }
   }
  }

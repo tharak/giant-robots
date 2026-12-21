@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { measure, SYSTEMS } from '../js/lab/battle.js';
 
-const FIGHTS = 1000;
+const FIGHTS = 1000; // of every two robots
 const FILE = new URL('../data/lab-history.json', import.meta.url);
 const note = process.argv[2];
 if (!note) {
@@ -19,4 +19,4 @@ const round = (key, value) => (typeof value === 'number' ? Number(value.toFixed(
 const results = Object.fromEntries(Object.keys(SYSTEMS).map((s) => [s, JSON.parse(JSON.stringify(measure(s, FIGHTS), round))]));
 history.push({ date: new Date().toISOString().slice(0, 10), note, fights: FIGHTS, results });
 writeFileSync(FILE, `${JSON.stringify(history, null, 1)}\n`);
-console.log(results);
+for (const [s, r] of Object.entries(results)) console.log(s, r.robots.join(' '), r);

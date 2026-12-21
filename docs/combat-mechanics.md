@@ -6,15 +6,17 @@ What `web/stat-lab.html` plays, as the code has it on 2026-12-21 (`web/js/lab/pe
 
 ## Robots and pilots
 
-A robot is the body, a pilot the mind, the hands and the skills. Any pilot can sit in any robot.
+A robot is the body, a pilot the mind, the hands and the skills. **For now the same test pilot sits in every
+robot**, trained the same with whatever weapons it holds, so that only the robots differ.
 
 | | Robot | Pilot |
 |---|---|---|
 | Stats | Strength, Constitution, Quickness: 260 points | The other seven: 400 points |
 | Also has | Hull, armor, weapons, parts | Ranks in skills, bought with development points |
-| In a strange robot | nothing changes | Every skill at −10, less the bonus for Empathy |
-| Hurt | Part by part | −5 on every skill for each step of damage to the head, where it sits |
-| When the robot is out | Lost | Ejects: d100 + 3 × Agility's bonus − 10 a step of damage to the head − 40 in a breach. 50 is safe, 20 hurt, under it lost |
+| Their bond | | Empathy's bonus counts on every skill |
+| Hurt | Part by part | By every critical its robot takes: A 1, B 2, C 3, D 4, E 5 wounds. Each is −2 on every skill |
+| Out | Hull at 0, torso destroyed or a breach | At 6 + Self discipline's bonus in wounds, it is knocked out, and the robot stops with it |
+| When the robot is lost | | Ejects: d100 + 3 × Agility's bonus − 3 a wound − 40 in a breach. 50 is safe, 20 hurt, under it lost |
 
 Rolemaster's 660 points are shared out between the two. A skill adds its three stats, whoever has them:
 
@@ -30,11 +32,11 @@ Rolemaster's 660 points are shared out between the two. A skill adds its three s
 
 ## The fight and the parts
 
-Six robots, three a side, no map: anyone can reach anyone. Each acts once a round. A fight still going
+One robot against another, no map: each can always reach the other, and acts once a round. A fight still going
 after round 40 is a draw.
 
 **Parts** go from intact through scratched, damaged and critical to destroyed. A blow at a part already
-destroyed goes to the torso. Short of destroyed, a part's condition costs nothing, but for the head's (above). A destroyed arm takes its hand with it, a leg its foot.
+destroyed goes to the torso. Short of destroyed, a part's condition costs nothing. A destroyed arm takes its hand with it, a leg its foot.
 
 | Part destroyed | What it costs the robot | In a fight | On the map |
 |---|---|---|---|
@@ -49,12 +51,12 @@ destroyed goes to the torso. Short of destroyed, a part's condition costs nothin
 
 | Weapon | Critical | Skill category | Hits × |
 |---|---|---|---|
-| Saber | slash | 1-H Edged | 1 |
-| Axe | slash | 1-H Edged | 1.15 |
+| Saber | slash | 1-H Edged | 0.95 |
+| Axe | slash | 1-H Edged | 0.9 |
 | Lance | puncture | Pole Arms | 1 |
 | Hammer | crush | 2-Handed | 1.3 |
-| Rifle (gun) | puncture | Missile | 1.1 |
-| Cannon (gun) | crush | Missile Artillery | 1.4 |
+| Rifle (gun) | puncture | Missile | 1.6 |
+| Cannon (gun) | crush | Missile Artillery | 2.4 |
 | Knife | slash | 1-H Edged | 0.7 |
 | Ramming | crush | Striking | 0.6 |
 
@@ -66,14 +68,14 @@ destroyed goes to the torso. Short of destroyed, a part's condition costs nothin
 | Agility | The rifle (twice), melee weapons, the cannon | Climbing and Flying/Gliding (twice), Distance Running, Hiding | yes |
 | Quickness | Defence: 3 × its bonus; turn order | Climbing, Flying/Gliding | |
 | Constitution | Hull (twice) | Distance Running | |
-| Self discipline | Stun Removal (twice), hull | Observation, Locate Hidden, Hiding, Foraging | yes |
+| Self discipline | Stun Removal (twice), hull, wounds the pilot stands | Observation, Locate Hidden, Hiding, Foraging | yes |
 | Reasoning | The cannon | Observation, Locate Hidden, Signaling | yes |
 | Intuition | The cannon | Observation, Locate Hidden, Hiding, Foraging | |
 | Memory | Nothing | Signaling, Foraging | yes |
-| Empathy | Nothing | Signaling | |
+| Empathy | Its bonus counts on every skill | The same, and once more in Signaling | |
 | Presence | Stun Removal | Nothing | |
 
-Empathy also takes off what a strange robot costs. Strength, Constitution and Quickness are the robot's, the rest the pilot's.
+Strength, Constitution and Quickness are the robot's, the rest the pilot's.
 
 | Stat value | 31–69 | 70 | 75 | 80 | 85 | 90 | 92 | 94 | 96 | 98 | 100 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -102,7 +104,7 @@ knows something of a saber.
 
 1. **Roll** an open-ended d100: on 96–100 roll again and add, on 1–5 roll again and take away; either goes on while the new roll is 96 or more.
 2. **Total** = roll + OB − DB.
-   - OB = weapon skill − 10 for a gun fired in medium or heavy armor − lasting penalties − lost sensor or head − hurt pilot − what it parries with.
+   - OB = weapon skill − lasting penalties − lost sensor or head − 2 for each wound of the pilot − what it parries with.
    - DB = 3 × Quickness bonus less what the armor eats + 20 for a shield + parry − lost legs, feet or waist − 25 if knocked down.
 3. **Hits**: under the armor's first number, a miss. Else (1 + points past it ÷ the armor's step) × the weapon's hits, off the hull. A total past 175 counts as 175.
 4. **Critical**: past the armor's critical number, A; each 12 more is one letter worse, up to E.
@@ -112,7 +114,7 @@ knows something of a saber.
 |---|---|---|---|---|---|---|
 | Light | 78 | 6 | 91 | 96 | 100 | 0 |
 | Medium | 68 | 6 | 101 | 99 | 101 | 10 |
-| Heavy | 58 | 7 | 114 | 110 | 102 | 20 |
+| Heavy | 58 | 12 | 123 | 119 | 111 | 20 |
 
 ## What the effects of a critical do
 
@@ -120,6 +122,7 @@ knows something of a saber.
 |---|---|---|
 | +n hits | Off the hull at once | Constitution |
 | Wounds | Steps of the part's colour, 4 destroy it | They add up from critical to critical |
+| Any critical | Wounds the pilot too: 1 for an A to 5 for an E | Self discipline |
 | Stunned n turns | Loses those turns; no Quickness, parry or shield meanwhile | Stun Removal: each lost turn, d100 + skill past 100 takes off one more |
 | Must defend n turns | Full parry (+50 DB) in place of its turn | Comes after any stun |
 | −n | Off its OB for the rest of the fight; they add up | Nothing |
@@ -129,47 +132,31 @@ knows something of a saber.
 
 **Parrying**: 20 or 40 moves from OB to DB until its next turn. Full parry gives +50 DB and no attack.
 
-## The robots and the pilots
+## The robots
 
-| Robot | St | Co | Qu | Weapons, armor |
-|---|---|---|---|---|
-| Atlas | 92 | 85 | 81 | saber and shield, medium |
-| Lancer | 90 | 76 | 92 | lance and knife, light |
-| Bastion | 94 | 94 | 48 | hammer, heavy |
-| Cinder | 92 | 72 | 92 | axe and knife, light |
-| Titan | 84 | 94 | 70 | cannon, heavy |
-| Vector | 85 | 85 | 90 | rifle and knife, light |
+With the test pilot (Agility 75, Self discipline 70, Reasoning 70, Intuition 70, Memory 45, Presence 35, Empathy 35) in each:
 
-| Pilot | Knows | Ag | SD | Re | In | Me | Pr | Em | Weapons | Development points spent |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Mara, squad leader | Atlas | 85 | 80 | 70 | 31 | 72 | 31 | 31 | saber | 68 of 77 |
-| Juno, scout | Lancer | 90 | 75 | 70 | 31 | 72 | 31 | 31 | lance, knife | 63 of 77 |
-| Oskar, veteran searcher | Bastion | 75 | 90 | 70 | 31 | 72 | 31 | 31 | hammer | 60 of 77 |
-| Kestrel, duelist | Cinder | 92 | 75 | 70 | 31 | 68 | 31 | 31 | axe, knife | 64 of 76 |
-| Ines, gunner | Titan | 90 | 70 | 90 | 90 | 20 | 20 | 20 | cannon | 64 of 68 |
-| Wren, sniper | Vector | 96 | 70 | 36 | 75 | 31 | 31 | 31 | rifle, knife | 56 of 58 |
+| Robot | St | Co | Qu | Weapons, armor | OB | DB | Hull | Wins |
+|---|---|---|---|---|---|---|---|---|
+| Atlas | 92 | 85 | 81 | saber and shield, medium | +49 | 20 | 43 | 54% |
+| Lancer | 90 | 76 | 92 | lance and knife, light | +47 | 18 | 39 | 50% |
+| Bastion | 94 | 94 | 48 | hammer, heavy | +51 | 0 | 49 | 50% |
+| Cinder | 92 | 72 | 92 | axe and knife, light | +49 | 18 | 37 | 51% |
+| Titan | 84 | 94 | 70 | cannon, heavy | +39 | 0 | 49 | 46% |
+| Vector | 85 | 85 | 90 | rifle and knife, light | +43 | 15 | 43 | 50% |
 
-Each pilot in the robot it knows:
-
-| | OB | DB | Hull | Stun Removal |
-|---|---|---|---|---|
-| Mara in Atlas | +51 | 20 | 45 | +16 |
-| Juno in Lancer | +50 | 18 | 40 | +12 |
-| Oskar in Bastion | +51 | 0 | 53 | +20 |
-| Kestrel in Cinder | +53 | 18 | 38 | +12 |
-| Ines in Titan | +40 | 0 | 49 | +9 |
-| Wren in Vector | +55 | 15 | 43 | +10 |
-
-Every pilot's skill with every robot's main weapon (before what armor takes off a gun):
+How often the robot of the row beats the one of the column, over 1000 fights of each pair:
 
 | | Atlas | Lancer | Bastion | Cinder | Titan | Vector |
 |---|---|---|---|---|---|---|
-| Mara | +51 | −6 | −2 | +17 | −15 | −8 |
-| Juno | +14 | +50 | −1 | +14 | −14 | −6 |
-| Oskar | −6 | −8 | +51 | −6 | −17 | −12 |
-| Kestrel | +19 | −4 | +0 | +53 | −13 | −4 |
-| Ines | −6 | −8 | −4 | −6 | +50 | −9 |
-| Wren | +17 | −2 | +2 | +17 | −10 | +55 |
+| Atlas |  | 58% | 44% | 60% | 48% | 58% |
+| Lancer | 42% |  | 53% | 44% | 58% | 52% |
+| Bastion | 56% | 47% |  | 52% | 49% | 45% |
+| Cinder | 40% | 56% | 48% |  | 54% | 59% |
+| Titan | 52% | 42% | 51% | 46% |  | 39% |
+| Vector | 42% | 48% | 55% | 41% | 62% |  |
+
+Six pilots of their own (Mara, Juno, Oskar, Kestrel, Ines, Wren) wait in `robots.js` until the robots are settled.
 
 ## Critical tables
 
@@ -230,7 +217,7 @@ Eight skills say what a robot could do on the game's map. They give fixed number
 has to know what a robot sees and reaches while planning, and orders all play out at once.
 
 **Total** = three stat bonuses + 2 a category rank + 3 a skill rank (−15 for none of either) − armor (medium 10,
-heavy 20, off running, climbing, gliding and hiding) − lost parts − hurt pilot or strange robot. Ranks from adolescence count (table T-1.6).
+heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot + Empathy's bonus. Ranks from adolescence count (table T-1.6).
 
 | Skill | Under 0 | 0 to 14 | 15 to 29 | 30 and up | The game today |
 |---|---|---|---|---|---|
@@ -245,23 +232,25 @@ heavy 20, off running, climbing, gliding and hiding) − lost parts − hurt pil
 
 The steps, and what each is worth, are ours: Rolemaster rolls these skills against a difficulty.
 
+With the test pilot, who has one rank of each and of three of the categories:
+
 | | Distance Running | Climbing | Flying/Gliding | Locate Hidden | Observation | Signaling | Foraging | Hiding |
 |---|---|---|---|---|---|---|---|---|
-| Mara in Atlas | +16 | −12 | −12 | −7 | +11 | +19 | +11 | +2 |
-| Juno in Lancer | +20 | +21 | +21 | −8 | +10 | −11 | +17 | +15 |
-| Oskar in Bastion | +1 | −29 | −29 | +18 | +15 | −11 | +20 | −8 |
-| Kestrel in Cinder | +25 | +23 | +5 | −8 | +10 | −12 | −9 | +23 |
-| Ines in Titan | +0 | −22 | −22 | +20 | +23 | +16 | −8 | −4 |
-| Wren in Vector | +21 | +8 | +26 | −6 | +15 | −13 | −8 | +22 |
+| Atlas | +9 | +4 | +4 | +10 | +10 | +6 | +9 | +2 |
+| Lancer | +16 | +17 | +17 | +10 | +10 | +6 | +9 | +12 |
+| Bastion | +3 | −9 | −9 | +10 | +10 | +6 | +9 | −8 |
+| Cinder | +16 | +17 | +17 | +10 | +10 | +6 | +9 | +12 |
+| Titan | −1 | −8 | −8 | +10 | +10 | +6 | +9 | −8 |
+| Vector | +17 | +16 | +16 | +10 | +10 | +6 | +9 | +12 |
 
 | | Vision | Moves | Above land | Below land | Hides | Finds | Collects | Signals |
 |---|---|---|---|---|---|---|---|---|
-| Mara in Atlas | 3 | 3 | no | no | no | no | no | yes |
-| Juno in Lancer | 3 | 3 | 1 a hex | 1 a hex | 1 | no | 1 | no |
-| Oskar in Bastion | 4 | 2 | no | no | no | 1 | 1 | no |
-| Kestrel in Cinder | 3 | 3 | 1 a hex | 2 a hex | 1 | no | no | no |
-| Ines in Titan | 4 | 2 | no | no | no | 1 | no | yes |
-| Wren in Vector | 4 | 3 | 2 a hex | 1 a hex | 1 | no | no | no |
+| Atlas | 3 | 2 | 2 a hex | 2 a hex | no | no | no | no |
+| Lancer | 3 | 3 | 1 a hex | 1 a hex | no | no | no | no |
+| Bastion | 3 | 2 | no | no | no | no | no | no |
+| Cinder | 3 | 3 | 1 a hex | 1 a hex | no | no | no | no |
+| Titan | 3 | 1 | no | no | no | no | no | no |
+| Vector | 3 | 3 | 1 a hex | 1 a hex | no | no | no | no |
 
 # Every Rolemaster skill
 
