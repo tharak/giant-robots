@@ -57,6 +57,7 @@ test('a pilot is born with 2 more on two stat bonuses, and 5 more in a fighting 
     for (const [k, skill] of Object.entries(more)) assert.equal(a[k] - b[k], fight === skill ? 5 : 0, k);
     for (const s of MAP_SKILLS) assert.equal(mapTotal({ spec: spec(p), parts: {} }, s) - mapTotal({ spec: spec(plain), parts: {} }, s), map === s ? 5 : 0, s);
   }
+  assert.ok(!seen.has('Boxing'));
   assert.equal(seen.size, FIGHTING_SKILLS.length + MAP_SKILLS.length, 'any of them');
 });
 

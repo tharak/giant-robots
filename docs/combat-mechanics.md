@@ -94,7 +94,7 @@ frames, with pilots and parts rolled the same way. The code is `web/js/lab/hanga
 |---|---|---|
 | Start | Every stat at 20 | Ours |
 | Stat gain rolls | Two for each of the ten stats; then two stats, by chance, drop out and the other eight roll once more; then six, four and two | T-2.3; making a pilot with it is ours |
-| Born with | +2 on the bonus of two stats, by chance; +5 to one fighting skill of eight and to one map skill of nine, by chance | In place of the book's race, and of choosing a profession; ours |
+| Born with | +2 on the bonus of two stats, by chance; +5 to one fighting skill of seven (not Boxing) and to one map skill of nine, by chance | In place of the book's race, and of choosing a profession; ours |
 | Potential, the most a stat can ever be | From where it ended: at 20–24, 20 + 8d10; at 25–34, 30 + 7d10; and so on up | T-1.3 |
 | Training | Development points on ranks by chance: most often the first weapon, then Body Development | The book's costs; the chance is ours |
 

@@ -62,8 +62,8 @@ export function rollStats(rng) {
   return { stats, rolls, potential };
 }
 
-/** The skills a pilot may be born good at, one of each: +5. The weapons' are their categories. */
-export const FIGHTING_SKILLS = Object.freeze(['1-H Edged', '2-Handed', 'Pole Arms', 'Missile', 'Missile Artillery', 'Boxing', 'Body Development', 'Stun Removal']);
+/** The skills a pilot may be born good at, one of each: +5. The weapons' are their categories. Not Boxing: ramming is too rare. */
+export const FIGHTING_SKILLS = Object.freeze(['1-H Edged', '2-Handed', 'Pole Arms', 'Missile', 'Missile Artillery', 'Body Development', 'Stun Removal']);
 /** In place of the book's race and profession: two stats with 2 more bonus, a fighting skill and a map skill with 5 more. */
 export const rollGifts = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: [pick(rng, FIGHTING_SKILLS), pick(rng, MAP_SKILLS)] });
 
