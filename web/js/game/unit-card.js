@@ -9,7 +9,7 @@ import { percentile } from '../combat/percentile.js';
 import { PART_IDS, PARTS, ITEMS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { STATS } from '../combat/percentile.js';
 import { fit, turnsToHeal, xpFor } from '../combat/hangar.js';
-import { wireframe } from '../combat/wireframe.js';
+import { wireframe, baseWireframe } from '../combat/wireframe.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** Escapes text for HTML. */
@@ -24,6 +24,7 @@ export function cardOfUnit(world, id) {
     title: u.name ?? u.unitName,
     robot: u.robot,
     crewed,
+    base: world.has(id, 'Base'),
     armed: u.armed,
     move: u.moveAmount,
     costs: u.costs,
@@ -69,6 +70,7 @@ export function cardHtml(card) {
   const r = card.robot;
   const out = ['<div class="unit-card">'];
   if (r && card.crewed) out.push(`<div class="unit-card-wire">${wireframe(r.spec, r.parts)}</div>`);
+  else if (r && card.base) out.push(`<div class="unit-card-wire">${baseWireframe(r.parts)}</div>`);
   out.push('<div class="unit-card-body">', `<div class="unit-card-name">${esc(card.title)}</div>`);
   if (r && card.crewed) {
     const p = r.spec.pilot;

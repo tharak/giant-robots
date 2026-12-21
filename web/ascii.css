@@ -20,9 +20,7 @@
 }
 .hexmap-ground, .hexmap-pieces { position: absolute; inset: 0; }
 .hexmap-pieces { pointer-events: none; }
-/* A land tile's side, under its top: the same hexagon, lower and darker. */
-.hex-side { position: absolute; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-/* What stands on a tile, upright, its foot at its left/top: a unit, a base, a mountain. */
+/* What stands on a tile, its foot at its left/top: a picture (a tower, a zombie, asteroids). */
 .piece { position: absolute; transform: translate(-50%, -100%); line-height: 1; pointer-events: auto; display: block; }
 .piece > .unit-art { pointer-events: none; }
 /* A 3D render: its foot is 20% up from the bottom of the image (tools/render_units_3d.py), and it is smoothed, not pixelated. */
@@ -35,6 +33,28 @@
 .piece.held > .unit-art { filter: drop-shadow(0 0 4px #fff); }
 .piece.lifted { color: transparent; text-shadow: 0 0 0 rgba(0, 0, 0, .35); }
 .piece.lifted > .unit-art { filter: brightness(0); opacity: .35; }
+/* A wireframe (combat/wireframe.js): each part coloured by its condition, on the map, in the legend and on a unit's card. */
+.wire { --l0: #5df27a; --l1: #f9e34c; --l2: #ff9d2e; --l3: #ff4b4b; --l4: #6b5a78; }
+.wire .part { color: var(--l0); }
+.wire .part polygon, .wire .part polyline, .wire .part circle { stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; fill: currentColor; fill-opacity: .18; }
+.wire .part .thin { stroke-width: .8; fill: none; opacity: .75; }
+.wire .part[data-level="1"] { color: var(--l1); }
+.wire .part[data-level="2"] { color: var(--l2); }
+.wire .part[data-level="3"] { color: var(--l3); }
+.wire .part[data-level="4"] { color: var(--l4); }
+.wire .part[data-level="4"] polygon { stroke-dasharray: 3 3; fill-opacity: 0; }
+/* A robot or a mothership on the map: its wireframe on the hex's middle, inside a ring of its side's colour (--side), glowing. */
+.piece.piece-wire { transform: translate(-50%, -50%); }
+.piece-wire > .wire { display: block; width: 100%; height: auto; overflow: visible; position: relative; filter: drop-shadow(0 0 2px var(--side)); }
+.piece-wire > .wire .part polygon, .piece-wire > .wire .part polyline { stroke-width: 3.5; }
+.piece-wire > .wire .part .thin { stroke-width: 1.6; }
+.piece-wire::before { content: ''; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid var(--side); border-radius: 50%; background: color-mix(in srgb, var(--side) 14%, transparent); box-shadow: 0 0 6px var(--side); }
+.piece-wire.piece-base::before { width: 104%; }
+.piece-wire.acted { filter: brightness(.6); }
+.piece-wire.held > .wire { filter: drop-shadow(0 0 4px #fff); }
+.piece-wire.lifted { opacity: .3; filter: grayscale(1); }
+.legend-emoji.legend-wire { height: 22px; }
+.legend-wire > .wire { display: block; width: 100%; height: 100%; }
 .hexmap-marks { position: absolute; inset: 0; pointer-events: none; }
 /* Shadows (render.js, sim/vision.js): a hex beside above-land terrain is shaded; one no unit of
    yours sees into looks disabled, its ground grey and dim. */
@@ -142,30 +162,16 @@
 .legend-emoji.legend-swatch.open::after { background: #05040f; }
 .legend-row:has(.legend-swatch) .legend-swatch { filter: drop-shadow(0 0 3px var(--swatch)); }
 
-/* The beacon on the hovered hex (render.js beaconElement): a ring on the hex and a beam standing
-   up from it, in the player's colour, its ring pulsing. It never takes the pointer. */
+/* The beacon on the hovered hex (render.js beaconElement): a ring on the hex in the player's
+   colour, pulsing. It never takes the pointer. */
 .beacon { position: absolute; overflow: visible; pointer-events: none; filter: drop-shadow(0 0 4px var(--beacon)); }
 .beacon[hidden] { display: none; }
-.beacon.closed ellipse { display: none; }
+.beacon.closed .beacon-ring, .beacon.closed .beacon-glow { display: none; }
 .beacon-ring { animation: beacon-pulse 1.6s ease-in-out infinite; transform-origin: 0 0; }
 @keyframes beacon-pulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .45; } }
 /* The asteroids above land are scenery: they never take the pointer. */
 .piece.rocks { pointer-events: none; }
 
-/* The scenery, flat on the hexes (render.js sceneryPieces): seen from above, squashed to the tilt. */
-/* A faction's ship: its colour multiplied into the hull through the ship's paint mask. */
-.piece-3d { isolation: isolate; }
-.piece-3d > .ship-paint {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  mix-blend-mode: multiply;
-  mask-size: 100% 100%;
-  -webkit-mask-size: 100% 100%;
-}
 
 /* A small map that zooms (ascii/zoom.js): it scrolls in its box, with its buttons in the corner. */
 .zoom-frame { position: relative; min-width: 0; }

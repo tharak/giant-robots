@@ -4,10 +4,9 @@
 // and the reach and rings of the selection. This module works out what each hex shows; the
 // app draws the hexes (ascii/render.js).
 
-import { snapshot, headingBetween, MANA_TO_SUMMON } from '../sim/rules.js';
+import { snapshot, MANA_TO_SUMMON } from '../sim/rules.js';
 import { toOffset, sameHex, key } from '../core/hex.js';
 import { shadowHexes, hides } from '../sim/vision.js';
-import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { featureAt, lootAt } from '../sim/territory.js';
 import { selectionMarks, heldPreview, floating, sight, watchers } from '../game/session.js';
@@ -48,27 +47,25 @@ const UNIT = {
   [UnitType.REFUGE]: '⛰️',
 };
 
+/** The robot frames (combat/robots.js), each drawn as its own wireframe; Bastion, a heavy frame, a little larger. */
+const FRAMES = Object.freeze(['Vector', 'Cinder', 'Bastion', 'Atlas', 'Lancer', 'Titan']);
+const LARGER = Object.freeze({ Bastion: 1.15, Titan: 1.1 });
+
 /**
- * The robots' drawings (tools/cut_robots.py), by frame: each stands facing left (3d/robots/<name>-l) or right (-r),
- * the way it last moved; the plain name faces right. Its glow is painted its faction's colour through
- * <sprite>-paint; a rebel's is left as it is. Bastion, a heavy frame, has the drawing of Cinder, larger.
+ * How a unit of `tier` with the robot of `spec` (null for one with none, or not known yet) is drawn:
+ * a robot and a mothership as their wireframes (`wire`: the robot's spec, or 'base'), anything else
+ * by its picture: { wire, sprite, size }. A robot not known yet (a plain unit being bought) is drawn as an Atlas.
  */
-const FRAMES = Object.freeze({ Vector: 'villager', Cinder: 'pikeman', Bastion: 'pikeman', Atlas: 'knight', Lancer: 'hero', Titan: 'unique-hero' });
-const LARGER = Object.freeze({ Bastion: 1.25 });
+function pictureOf(tier, spec) {
+  if (spec && spec.crew !== false) return { wire: spec, sprite: null, size: LARGER[spec.name] ?? 1 };
+  if (tier === UnitType.BASE) return { wire: 'base', sprite: null, size: 1 };
+  if (UNIT_SPRITE[tier]) return { wire: null, sprite: UNIT_SPRITE[tier], size: 1 };
+  return { wire: { name: 'Atlas', main: null, off: null }, sprite: null, size: 1 };
+}
 
-preloadSprites(['3d/mothership', '3d/mothership-paint']);
-preloadSprites([...new Set(Object.values(FRAMES))].flatMap((name) => ['l', 'r'].flatMap((side) => [`3d/robots/${name}-${side}`, `3d/robots/${name}-${side}-paint`])));
-
-/** Whether `sprite` is painted its faction's colour through `<sprite>-paint`. */
-export const isPainted = (sprite) => sprite === '3d/mothership' || Boolean(sprite?.startsWith('3d/robots/'));
-
-/** The drawing of the robot `frame` heading `heading` degrees (null before it moves): left when it goes anywhere left of straight up or down, else right. */
-export const robotSprite = (frame, heading) => `3d/robots/${FRAMES[frame]}-${heading !== null && Math.cos((heading * Math.PI) / 180) < -1e-9 ? 'l' : 'r'}`;
-
-/** How a unit of `tier` with the robot of `spec` (null for one with none, or not known yet) is drawn: { sprite, size }. */
-function pictureOf(tier, spec, heading) {
-  if (spec && spec.crew !== false) return { sprite: robotSprite(spec.name, heading), size: LARGER[spec.name] ?? 1 };
-  return { sprite: UNIT_SPRITE[tier] ?? robotSprite('Atlas', heading), size: 1 };
+/** The state of the parts of the unit `hold` (session.held) picked up, or none for a recruit (all whole). */
+function heldParts(world, hold) {
+  return hold.unit !== null && hold.unit !== undefined ? world.get(hold.unit, 'Robot')?.parts : undefined;
 }
 
 /** The robot of the unit `hold` (session.held), or of the recruit being deployed. */
@@ -79,7 +76,6 @@ function heldSpec(world, hold, side) {
 
 // The 3D renders (tools/render_units_3d.py) of what is no robot, one frame and scale for all: see render.js.
 export const UNIT_SPRITE = {
-  [UnitType.BASE]: '3d/mothership',
   [UnitType.TOWER]: '3d/castle',
   [UnitType.REBEL_BASE]: '3d/camp',
   [UnitType.HAUNTED_BASE]: '3d/haunted-town',
@@ -101,18 +97,19 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons round the hexes a mothership or a tower fences, in its side\'s colour. Rebels and zombies do not cross it. Or flat (B), along the hexes\' border' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons along the border of the hexes a mothership or a tower fences, in its side\'s colour. Rebels and zombies do not cross it' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
   { emoji: '✦4', label: "After a necromancers' mothership's minerals: its mana; at 6 it summons a dread knight (✦✦: its knight is out)" },
   { emoji: '🔷10', label: 'Minerals lying loose: the first unit to stand on the hex picks them up' },
-  { emoji: UNIT[UnitType.BASE], sprite: UNIT_SPRITE[UnitType.BASE], label: 'Mothership' },
-  ...Object.entries(FRAMES).map(([frame, name]) => ({ emoji: UNIT[UnitType.VILLAGER], sprite: `3d/robots/${name}`, label: `${frame}: a robot, its pilot inside` })),
+  { emoji: UNIT[UnitType.BASE], wire: 'base', label: 'Mothership: its wireframe, each part coloured by its state' },
+  ...FRAMES.map((name) => ({ emoji: UNIT[UnitType.VILLAGER], wire: { name, main: null, off: null }, label: `${name}: a robot, its pilot inside` })),
+  { emoji: '', label: 'A part of a wireframe: green intact, yellow scratched, orange damaged, red critical, dashed grey destroyed. The ring round it is its side\'s colour' },
   { emoji: UNIT[UnitType.TOWER], sprite: UNIT_SPRITE[UnitType.TOWER], label: 'Tower' },
   { emoji: 'L3', label: 'The level of its pilot, from the second on' },
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
   { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt' },
-  { emoji: '', label: 'A grey robot: a rebel' },
+  { emoji: '', label: 'A robot in a grey ring: a rebel' },
   { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
   { emoji: UNIT[UnitType.CHEST], sprite: UNIT_SPRITE[UnitType.CHEST], label: 'Big mineral cluster: crystals breaking out of an asteroid; its minerals go to the unit that takes its hex' },
   { emoji: UNIT[UnitType.PRESENT], sprite: UNIT_SPRITE[UnitType.PRESENT], label: 'Small mineral cluster: 10 minerals for the unit that takes its hex' },
@@ -176,12 +173,11 @@ export function emojiHexes(s, faction = null) {
         ? String(u.coins)
         : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
-    const heading = w.has(u.entity, 'Heading') ? w.get(u.entity, 'Heading').degrees : null;
     const r = u.robot;
     const crewed = r && r.spec.crew !== false;
     const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}`;
     const hurt = r ? percentile.status(r).join(', ') : '';
-    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec, heading), side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, rebel: u.side >= FACTIONS, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName };
+    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, rebel: u.side >= FACTIONS, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName };
   };
   // While a player plans, their units are drawn where they really are (the game), and where a
   // plan sends one (a move, a buy, a merge) a placeholder shows, as a dragged unit leaves one: the
@@ -236,22 +232,18 @@ export function emojiHexes(s, faction = null) {
   }
   for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring' });
   // A unit picked up (clicked or dragged) or being bought floats under the pointer (drawEmojiMap
-  // places it), facing from where it was picked up towards the hovered hex; its own hex is faded.
+  // places it); its own hex is faded.
   const afloat = faction === null ? floating(s) : null;
   let floater = null;
   if (afloat) {
     if (afloat.from && cells.has(`${afloat.from.q},${afloat.from.r}`)) put(afloat.from, { lifted: true });
-    const own = afloat.unit !== null ? (world.get(afloat.unit, 'Heading')?.degrees ?? null) : null;
-    const heading = afloat.from && s.hover && !sameHex(afloat.from, s.hover) ? headingBetween(afloat.from, s.hover) : own;
-    floater = { emoji: UNIT[afloat.tier] ?? UNKNOWN, ...pictureOf(afloat.tier, heldSpec(world, afloat, side), heading), side: heldSide(world, afloat, side), held: true };
+    floater = { emoji: UNIT[afloat.tier] ?? UNKNOWN, ...pictureOf(afloat.tier, heldSpec(world, afloat, side)), parts: heldParts(world, afloat), side: heldSide(world, afloat, side), held: true };
   }
   // A unit picked by hovering is drawn on the hovered hex it would go to, and faded on its own.
   const preview = faction === null ? heldPreview(s) : null;
   if (preview && cells.has(`${preview.at.q},${preview.at.r}`)) {
     if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
-    // It faces from where it was picked up towards the hovered hex.
-    const heading = preview.from ? headingBetween(preview.from, preview.at) : null;
-    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, ...pictureOf(preview.tier, heldSpec(world, preview, side), heading), side: heldSide(world, preview, side), held: true });
+    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, ...pictureOf(preview.tier, heldSpec(world, preview, side)), parts: heldParts(world, preview), side: heldSide(world, preview, side), held: true });
   }
   // A unit that just jumped inside its province (a hyperjump) flashes in, and its old hex flashes out.
   for (const e of s.lastEvents ?? []) {

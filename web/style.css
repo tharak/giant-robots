@@ -296,16 +296,9 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 
 /* A unit's card (game/unit-card.js): along the bottom of the map, or in the mobile UI's sheet. Its robot's parts are coloured by their condition. */
 .unit-card { display: flex; gap: 14px; align-items: flex-start; font: 13px/1.4 system-ui, sans-serif; color: var(--pale); }
-.unit-card-wire { flex: none; --l0: #5df27a; --l1: #f9e34c; --l2: #ff9d2e; --l3: #ff4b4b; --l4: #6b5a78; }
+.unit-card-wire { flex: none; }
 .unit-card-wire .wire { display: block; width: 104px; height: 128px; }
-.unit-card-wire .part { color: var(--l0); }
-.unit-card-wire .part polygon, .unit-card-wire .part polyline, .unit-card-wire .part circle { stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; fill: currentColor; fill-opacity: .18; }
-.unit-card-wire .part .thin { stroke-width: .8; fill: none; opacity: .75; }
-.unit-card-wire .part[data-level="1"] { color: var(--l1); }
-.unit-card-wire .part[data-level="2"] { color: var(--l2); }
-.unit-card-wire .part[data-level="3"] { color: var(--l3); }
-.unit-card-wire .part[data-level="4"] { color: var(--l4); }
-.unit-card-wire .part[data-level="4"] polygon { stroke-dasharray: 3 3; fill-opacity: 0; }
+.unit-card-wire .wire[aria-label="Mothership"] { width: 150px; height: 60px; }
 .unit-card-body { flex: 1; min-width: 0; }
 .unit-card-name { font: 600 16px ui-monospace, monospace; color: var(--highlight); }
 .unit-card-pilot { color: var(--gold); margin-bottom: 4px; }

@@ -61,7 +61,6 @@ import { sameHex } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
 const stage = el('emoji-map');
-document.body.classList.toggle('flat-shields', localStorage.getItem('flat-shields') === '1');
 renderEmojiLegend(el('legend'));
 renderEmojiLegend(el('ascii-legend'));
 /** The world map of the islands: moved with a drag, zoomed with the wheel. */
@@ -423,11 +422,6 @@ el('m-menu').addEventListener('click', () => {
 el('buttons').addEventListener('click', (event) => {
   if (event.target.closest('button') && !event.target.closest('#m-log, #m-help')) closeMobileMenu();
 });
-el('m-shields').addEventListener('click', () => {
-  const flat = document.body.classList.toggle('flat-shields');
-  localStorage.setItem('flat-shields', flat ? '1' : '');
-  s.dirty = true;
-});
 el('m-log').addEventListener('click', () => toggleSheet('log'));
 el('m-help').addEventListener('click', () => toggleSheet('help'));
 el('m-buy').addEventListener('click', () => toggleSheet('buy'));
@@ -660,12 +654,6 @@ stage.addEventListener('contextmenu', (event) => event.preventDefault());
 window.addEventListener('keydown', (event) => {
   // Typing in a text box (the Konkr import) is not a game key.
   if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return;
-  // B shows the fences as the 3D belts or flat, as a honeycomb on the board, on every map.
-  if (event.code === 'KeyB' && (screen === 'sample' || screen === 'battle')) {
-    const flat = document.body.classList.toggle('flat-shields');
-    localStorage.setItem('flat-shields', flat ? '1' : '');
-    return;
-  }
   // V shows the sample map from the islands, and goes back to them.
   if (event.code === 'KeyV' && (screen === 'menu' || screen === 'sample')) {
     setScreen(screen === 'menu' ? 'sample' : 'menu');

@@ -133,3 +133,28 @@ export function paint(svg, r) {
   const hurt = PART_IDS.filter((p) => r.parts[p] > 0).map((p) => `${PARTS[p].name} ${CONDITIONS[r.parts[p]]}`);
   svg.setAttribute('aria-label', `${r.spec.name}: ${hurt.length ? hurt.join(', ') : 'every part intact'}`);
 }
+
+/**
+ * The mothership as a wireframe: a carrier seen from its side, its prow on our right. A base is a
+ * robot too (sim/robots.js), with the same twelve parts, so each part of the ship stands for one of
+ * them and shows its condition: the hull is its torso, the flight deck its waist, the bridge its head.
+ */
+const BASE_PARTS = Object.freeze({
+  torso: { name: 'hull', shape: poly([[-96, -2], [112, -2], [96, 14], [70, 26], [-84, 26], [-96, 16]]) + line([[-84, 10], [92, 10]]) + line([[-60, 18], [60, 18]]) },
+  waist: { name: 'flight deck', shape: poly([[-92, -10], [88, -10], [112, -2], [-96, -2]]) + line([[-70, -6], [-50, -6]]) + line([[-36, -6], [-16, -6]]) + line([[52, -6], [74, -6]]) },
+  legR: { name: 'upper engine', shape: poly([[-96, 0], [-114, 2], [-114, 12], [-96, 14]]) },
+  legL: { name: 'lower engine', shape: poly([[-88, 16], [-110, 17], [-110, 26], [-84, 26]]) },
+  footR: { name: 'upper thruster', shape: poly([[-114, 3], [-124, 0], [-124, 14], [-114, 11]]) },
+  footL: { name: 'lower thruster', shape: poly([[-110, 18], [-120, 15], [-120, 28], [-110, 25]]) },
+  armR: { name: 'fore hangar', shape: poly([[22, 26], [28, 38], [60, 38], [66, 26]]) + line([[38, 28], [38, 36]]) + line([[50, 28], [50, 36]]) },
+  armL: { name: 'aft hangar', shape: poly([[-56, 26], [-50, 38], [-14, 38], [-8, 26]]) + line([[-38, 28], [-38, 36]]) + line([[-26, 28], [-26, 36]]) },
+  head: { name: 'bridge', shape: poly([[6, -10], [10, -34], [40, -34], [46, -24], [44, -10]]) + line([[13, -27], [40, -27]]) },
+  sensor: { name: 'radar', shape: poly([[20, -34], [21, -46], [25, -46], [26, -34]]) + poly([[12, -52], [34, -52], [30, -46], [16, -46]]) },
+  handR: { name: 'fore launcher', shape: poly([[62, -10], [64, -16], [96, -16], [104, -10]]) + line([[70, -13], [96, -13]]) },
+  handL: { name: 'aft launcher', shape: poly([[-80, -10], [-78, -16], [-48, -16], [-44, -10]]) + line([[-74, -13], [-50, -13]]) },
+});
+
+/** The mothership's wireframe, as SVG markup, its parts in the conditions `parts` (a robot's parts, sim/robots.js). */
+export function baseWireframe(parts = {}) {
+  return `<svg class="wire" viewBox="-128 -56 246 98" role="img" aria-label="Mothership">${Object.entries(BASE_PARTS).map(([p, { name, shape }]) => `<g class="part" data-part="${p}" data-level="${parts[p] ?? 0}"><title>${parts[p] === undefined ? '' : `${name}: ${CONDITIONS[parts[p]]}`}</title>${shape}</g>`).join('')}</svg>`;
+}

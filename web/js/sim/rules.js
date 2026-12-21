@@ -2,7 +2,7 @@
 // from there, as far as its robot and pilot can (sim/robots.js). Nothing guards a hex but what stands on
 // it: the fighting comes after the moves (sim/combat.js).
 
-import { compareHex, distance, sameHex, within, key, neighbors, toPixel } from '../core/hex.js';
+import { compareHex, distance, sameHex, within, key, neighbors } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS, ZOMBIES, NATURE } from './constants.js';
 import { priceOf, unitComponents, UnitType, TIERS } from './tier.js';
@@ -439,27 +439,8 @@ function setPosition(world, unit, to) {
 // The only ways to change a unit's place, tier, side or existence: each lets the unit mark its
 // fence again (fence.js).
 
-/**
- * The direction from hex `from` to hex `to`, as a vector on the board between their centres: in
- * degrees from east towards north. Null when they are the same hex.
- */
-export function headingBetween(from, to) {
-  const a = toPixel(from, 1);
-  const b = toPixel(to, 1);
-  if (a.x === b.x && a.y === b.y) return null;
-  // Screen y grows down the board; north is up.
-  return (Math.atan2(a.y - b.y, b.x - a.x) * 180) / Math.PI;
-}
-
-/** Turns unit `id` to face from `from` to `to` (its Heading; only the view uses it). */
-function faceAlong(world, id, from, to) {
-  const degrees = headingBetween(from, to);
-  if (degrees !== null) world.insert(id, 'Heading', { degrees });
-}
-
-/** Moves unit `id` to `h`, facing the way it went: from the hex it started on to `h`. */
+/** Moves unit `id` to `h`. */
 export function placeUnit(world, id, h) {
-  faceAlong(world, id, world.get(id, 'HexPos').hex, h);
   world.get(id, 'HexPos').hex = h;
   markFence(world, id);
   pickUpLoot(world, id, h);

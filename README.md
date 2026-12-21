@@ -159,28 +159,22 @@ politics, swamps and the campaign are not in this version yet.
   `fence.js` the fences units mark, `players.js` which factions people play, `orders.js` the round (every faction plans, then the orders play out together), `vision.js` sight and the shadows, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as
-  HTML hexes, with its legend. The view is isometric: the board is tilted (`TILT`), land
-  tiles are raised with a darker side, and units and bases stand upright on their
-  tile, back rows first, anchored by their foot. The units are 3D renders in
-  `web/assets/sprites/3d/`, made by `tools/render_units_3d.py` (numpy ray marching of simple
-  shapes, lit from the board's angle). All share one frame (1.4 hexes wide, the foot 64 px up
-  from the bottom of 320), so they keep their sizes; `3d/icons/` holds the legend's crops.
-  **Robots:** the villager, pikeman, knight, hero and unique hero are giant robots, cut from
-  `web/assets/sources/robots.png` by `tools/cut_robots.py` into `3d/robots/<tier>-l|-r` (facing
-  left or right, the way they last moved: its `Heading`, the vector from the hex it started on to
-  the hex it ended on); their blue glow is grey with a paint mask, so it takes the faction's
-  colour. Each robot is drawn by its frame (`view.js` `FRAMES`, `robotSprite`): Vector the
-  villager, Cinder the pikeman, Bastion the pikeman a quarter larger, Atlas the knight, Lancer the
-  hero, Titan the unique hero; rebels and Konkr's robots by their level.
-  (`headingBetween`, set by `placeUnit` and by a move). The board is open neon outlines over a
-  starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a beacon in the player's colour, a ring on the hex and a
-  beam standing up from it (`beaconElement` in `render.js`). Nothing is drawn below land, so
+  HTML hexes, with its legend. The map is flat, seen from straight above. **Robots and
+  motherships** are drawn as wireframes (`combat/wireframe.js`, as on the unit's card and in the
+  combat lab): every part outlined, coloured by its condition (green intact, yellow, orange, red,
+  dashed grey destroyed), inside a ring of its side's colour (grey for a rebel). Each frame has its
+  own wireframe; the mothership's (`baseWireframe`) is a carrier seen side-on whose twelve parts
+  (hull, flight deck, bridge, radar, hangars, engines, thrusters, launchers) stand for a robot's
+  twelve, since a base is a robot too. Everything else (towers, zombies, rebel bases, mineral
+  clusters, asteroids) is a 3D render in `web/assets/sprites/3d/`, made by
+  `tools/render_units_3d.py`, its foot a little below the hex's middle; `3d/icons/` holds the
+  legend's crops. The board is open neon outlines over a
+  starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a beacon in the player's colour, a pulsing ring on the hex
+  (`beaconElement` in `render.js`). Nothing is drawn below land, so
   the space behind shows; above land, outlined in silver, holds a small cluster of asteroids on
   each hex (`3d/terrain/cluster-1` to `4`). Every page shares the look through `web/theme.css`. A province's hexes are tinted the colour of their own neon rim
-  (`lineColour`). Fences show as belts (`beltLayers`): walls of small hexagons standing up from
-  the board round the hexes a tower or a mothership fences, the back walls under the pieces and
-  the front ones over them, traced by marching squares (`ascii/shields.js`). Or flat on the board
-  (B in the game switches; `shieldFloor`), on a honeycomb of small hexes (12 across a hex). Every hex map (the battle,
+  (`lineColour`). Fences lie flat on the board (`fenceFloor`): a belt of small hexes (12 across a hex) along
+  the border of the hexes a tower or a mothership fences, in its side's colour. Every hex map (the battle,
   the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
   code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
   the small maps have + − ⟲ buttons in their corner. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
@@ -189,9 +183,8 @@ politics, swamps and the campaign are not in this version yet.
   icon is a crystal), shown as 🔷 where they lie loose. In the code they are still coins (the
   `Coins` component, `coins` fields), as are Konkr's chests (`3d/chest`, a big mineral cluster breaking out of an asteroid),
   presents (`3d/present`, a small one) and gold mines (`3d/terrain/mineral-mine`).
-  A faction's base is shown to the player as its mothership, an aircraft carrier (`3d/mothership`, painted its side's
-  colour through `3d/mothership-paint`); in the code it is still the `base` tier
-  with a `Base` component.
+  A faction's base is shown to the player as its mothership; in the code it is still the `base`
+  tier with a `Base` component.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `unit-card.js` the card of a robot and its pilot, `buy.js` the Key, `geometry.js` the zoom

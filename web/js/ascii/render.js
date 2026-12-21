@@ -2,34 +2,33 @@
 // views page. The module works out nothing: it takes the hex map from view.js and draws it at the
 // hex width it is given. Hooks, if given, are called with the hex under the pointer.
 //
-// The map is isometric: the board is tilted (squashed to TILT of its height), and what stands on a
-// tile (a unit, a base) is a piece drawn upright on the tile's middle, back rows first, so a piece in
-// front overlaps the ones behind. A piece's image can be a 3D render: it is only anchored by its
-// foot. Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
+// The map is flat, seen from straight above. What stands on a tile (a unit, a base) is a piece on
+// the tile's middle: a robot or a mothership as its wireframe (combat/wireframe.js), each part
+// coloured by its condition, inside a ring of its side's colour; anything else as its picture.
+// Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
 
 import { FACTIONS } from '../sim/constants.js';
-import { EMOJI_LEGEND, isPainted } from './view.js';
-import { spriteElement, spriteUrl } from './sprites.js';
+import { EMOJI_LEGEND } from './view.js';
+import { wireframe, baseWireframe } from '../combat/wireframe.js';
+import { spriteElement } from './sprites.js';
 import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, BELOW_LAND, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { distance as hexDistance } from '../core/hex.js';
-import { shieldOutlines } from './shields.js';
 
 
-/** How tall the tilted board is drawn, as a share of its flat height. */
-export const TILT = 0.6;
-/** How thick a land tile's side is, and how far water lies below land, as a share of the hex width. */
-const DEPTH = 0.09;
 /**
  * The frame of the units' 3D renders (tools/render_units_3d.py): FRAME_3D hex widths wide, with
  * the unit's foot on the row FOOT_3D of the image's height up from its bottom (64 of 320 px).
  */
 const FRAME_3D = 1.4;
-/** Room above the top row for its pieces to stand in, as a share of the hex width. */
-const HEADROOM = 0.7;
+/** Room above the top row for the pictures that stand taller than their hex, as a share of the hex width. */
+const HEADROOM = 0.3;
+/** How wide a robot's wireframe is drawn, and a mothership's, as a share of the hex width. */
+const WIRE_WIDTH = 0.56;
+const BASE_WIDTH = 0.96;
 
 /** Whether a unit (or a base, or the held unit) stands on the cell. */
-const hasUnit = (c) => Boolean(c.sprite) || Boolean(c.emoji && c.entity);
+const hasUnit = (c) => Boolean(c.wire) || Boolean(c.sprite) || Boolean(c.emoji && c.entity);
 
 /** A number from the hex `h` alone, the same at every draw, to pick an asteroid cluster. */
 function hexHash(h) {
@@ -57,17 +56,15 @@ function regionOf(c) {
  */
 export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const W = hexWidth;
-  const H = (W * 2) / Math.sqrt(3); // px from peak to peak, flat
-  const Ht = H * TILT; // the same, tilted
+  const Ht = (W * 2) / Math.sqrt(3); // px from peak to peak
   const rowStep = Ht * 0.75;
-  const depth = W * DEPTH;
   const top = W * HEADROOM;
   root.replaceChildren();
   const inner = document.createElement('div');
   inner.className = 'hexmap';
   inner.style.width = `${map.cols * W + (map.odd ? W / 2 : 0)}px`;
-  inner.style.height = `${top + (map.rows - 1) * rowStep + Ht + depth}px`;
-  const geo = { W, Ht, rowStep, top, depth };
+  inner.style.height = `${top + (map.rows - 1) * rowStep + Ht}px`;
+  const geo = { W, Ht, rowStep, top };
   // Pieces and stacks go in layers over every tile: inside a tile they would be clipped to its
   // outline. Back rows first, so what is in front is drawn over what is behind.
   const ground = document.createElement('div');
@@ -156,9 +153,9 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     for (const [who, dx] of shares) {
       const piece = pieceElement(who, W);
       if (!piece) continue;
-      // It stands with its foot a little below the tile's middle.
+      // A wireframe sits on the tile's middle; a picture stands with its foot a little below it.
       piece.style.left = `${x + W / 2 + dx * W}px`;
-      piece.style.top = `${y + Ht * 0.62}px`;
+      piece.style.top = `${y + Ht * (who.wire ? 0.5 : 0.62)}px`;
       const glide = (c.glides ?? []).find((g) => g.unit === who.entity);
       if (glide) glideAlong(piece, glide, cellAt, geo, dx);
       else if (who.jumped) piece.classList.add('jumping');
@@ -199,10 +196,8 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       marks.append(m);
     }
   }
-  // The shield belts stand up from the board: the walls at the back of a belt go under the
-  // pieces, those at the front over them, so a unit stands inside its belt.
-  const belts = beltLayers(cells, geo);
-  inner.append(ground, neonLines(cells, geo), belts.floor, belts.back, beacon, pieces, belts.front, fog, pathLines(cells, map.paths ?? [], geo), marks);
+  // The fences lie on the board, under the pieces.
+  inner.append(ground, neonLines(cells, geo), fenceFloor(cells, geo), beacon, pieces, fog, pathLines(cells, map.paths ?? [], geo), marks);
   // The unit you hold floats under the pointer, over everything, with its shadow on the board.
   const floater = map.floating ? floaterElement(map.floating, W) : null;
   if (floater) inner.append(floater);
@@ -244,7 +239,7 @@ function floaterElement(c, W) {
   const shadow = document.createElement('span');
   shadow.className = 'floater-shadow';
   shadow.style.width = `${W * 0.5}px`;
-  shadow.style.height = `${W * 0.5 * TILT}px`;
+  shadow.style.height = `${W * 0.5}px`;
   const bob = document.createElement('div');
   bob.className = 'floater-bob';
   bob.style.top = `${-W * 0.3}px`;
@@ -268,42 +263,35 @@ const sameCell = (a, b) => a.q === b.q && a.r === b.r;
 let beaconHex = null;
 
 /**
- * The beacon shown on the hovered hex, in the colour of the side playing (`side`): a ring lying flat on the hex
- * (squashed by TILT) and a beam of light standing up from its middle. Hidden until the pointer is
- * over a hex; it never takes the pointer. Over ground no unit can enter it shows only the beam.
+ * The beacon shown on the hovered hex, in the colour of the side playing (`side`): a glowing ring on
+ * the hex. Hidden until the pointer is over a hex; it never takes the pointer. Over ground no unit
+ * can enter it shows only its dot.
  */
 function beaconElement(W, side) {
   const colour = css(FACTION_COLOURS[side] ?? FACTION_COLOURS[0]);
   const rx = W * 0.34;
-  const ry = rx * TILT;
-  const beam = W * 0.95;
+  const ry = rx;
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'beacon');
   svg.setAttribute('width', String(2 * rx + 8));
-  svg.setAttribute('height', String(beam + ry + 8));
-  svg.setAttribute('viewBox', `${-rx - 4} ${-beam - 4} ${2 * rx + 8} ${beam + ry + 8}`);
+  svg.setAttribute('height', String(2 * ry + 8));
+  svg.setAttribute('viewBox', `${-rx - 4} ${-ry - 4} ${2 * rx + 8} ${2 * ry + 8}`);
   svg.style.setProperty('--beacon', colour);
   svg.style.marginLeft = `${-rx - 4}px`;
-  svg.style.marginTop = `${-beam - 4}px`;
-  const id = `beacon-${++beaconIds}`;
-  svg.innerHTML = `<defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0" stop-color="${colour}" stop-opacity="1"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/>
-    </linearGradient></defs>
-    <ellipse class="beacon-glow" rx="${rx}" ry="${ry}" fill="${colour}" fill-opacity=".14"/>
+  svg.style.marginTop = `${-ry - 4}px`;
+  svg.innerHTML = `<ellipse class="beacon-glow" rx="${rx}" ry="${ry}" fill="${colour}" fill-opacity=".14"/>
     <ellipse class="beacon-ring" rx="${rx}" ry="${ry}" fill="none" stroke="${colour}" stroke-width="2"/>
-    <ellipse rx="${rx * 0.18}" ry="${ry * 0.18}" fill="${colour}"/>
-    <rect x="-1.5" y="${-beam}" width="3" height="${beam}" fill="url(#${id})"/>`;
+    <ellipse rx="${rx * 0.18}" ry="${ry * 0.18}" fill="${colour}"/>`;
   svg.setAttribute('hidden', '');
   return svg;
 }
-let beaconIds = 0;
 
 /** Puts the beacon on cell `c`'s tile, whose top left is at (x, y). */
 function showBeacon(beacon, c, x, y, { W, Ht }) {
   beaconHex = c.h ?? null;
   beacon.removeAttribute('hidden');
-  // On ground no unit can enter (below or above land) the beacon has no ring: only its beam.
+  // On ground no unit can enter (below or above land) the beacon has no ring: only its dot.
   beacon.classList.toggle('closed', c.terrain === TERRAIN.BELOW_LAND || c.terrain === TERRAIN.ABOVE_LAND);
   beacon.style.left = `${x + W / 2}px`;
   beacon.style.top = `${y + Ht / 2}px`;
@@ -476,19 +464,13 @@ function insetEdge(W, Ht) {
 }
 
 /**
- * The shield belts, as two SVG layers: `back`, the walls on the far side of each belt, drawn under
- * the pieces, and `front`, the near walls, drawn over them. Every unit with a shield covers the
- * hexes it defends, whole, with belts of small hexagons like a honeycomb in its side's colour: one
- * belt for each point of its defence, the first just inside the hexes' rim, each next one a ring
- * further in. A weaker shield merges with the stronger ones it meets, its rings going round them
- * too, and each stronger one has its own rings closed round its hexes, inside; shields as strong
- * that meet share their rings (shields.js). A belt holds a whole number of hexagons,
- * so it closes without a seam.
+ * The fences, flat on the board, as one SVG layer: every unit that fences (a mothership, a tower)
+ * covers the hexes of its zone that its side holds with a belt of small hexagons along their
+ * border, like a honeycomb in its side's colour. Fences of one side that touch merge into one.
  */
-function beltLayers(cells, { W, Ht, rowStep, top }) {
-  const tilt = Ht / ((W * 2) / Math.sqrt(3));
-  const H = Ht / tilt; // a hex's height seen from above
-  const midOf = (c) => [c.col * W + (c.odd ? W / 2 : 0) + W / 2, (top + c.row * rowStep) / tilt + H / 2];
+function fenceFloor(cells, { W, Ht, rowStep, top }) {
+  const H = Ht;
+  const midOf = (c) => [c.col * W + (c.odd ? W / 2 : 0) + W / 2, top + c.row * rowStep + H / 2];
   // The cell a point is in: the one whose middle is nearest, by rows.
   const byRow = new Map();
   for (const c of cells) {
@@ -496,7 +478,7 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
     byRow.get(c.row).push(c);
   }
   const cellAt = ([px, py]) => {
-    const row = Math.round((py * tilt - top - Ht / 2) / rowStep);
+    const row = Math.round((py - top - H / 2) / rowStep);
     let best = null;
     let bestD = Infinity;
     for (let r = row - 1; r <= row + 1; r++) {
@@ -512,7 +494,6 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   };
   // Every unit's shield, but the held unit's, covers the hexes it defends: its side's within its
   // defence range (a unit that fences, none in a nebula).
-  const units = [];
   const key = (c) => `${c.row},${half(c)}`;
   // The hexes each unit covers, and the strongest shield over each hex of each side.
   const covers = [];
@@ -523,7 +504,6 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   const covered = (o, side) => o.owner === side || Boolean(o.contested?.includes(side));
   for (const c of shielders) {
     if (c.held || !(c.fence > 0) || c.side === undefined || !c.h) continue;
-    units.push({ mid: midOf(c), side: c.side, rows: c.fence, colour: css(beltColour(c.side)), blink: null });
     const keys = [];
     for (const o of cells) {
       if (!covered(o, c.side) || !o.h || hexDistance(c.h, o.h) > (c.range ?? 0)) continue;
@@ -579,17 +559,7 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
       }
     }
   }
-  // Each group's rings: one for each point of its shield, the first just inside the rim of its
-  // hexes, each next one a step further in.
-  const shielded = [];
-  for (const { c, keys, blink } of groups.values()) {
-    const outline = hexOutline(keys);
-    for (let level = 1; level <= c.shield; level++) {
-      shielded.push({ side: c.side, level, ...outline, inset: outline.inset + (level - 1) * W * RING_STEP, blink });
-    }
-  }
-  const loops = cachedOutlines(units, W, shielded);
-  return { floor: shieldFloor(), ...drawWalls(loops, W, tilt) };
+  return shieldFloor();
 
   /**
    * The shields drawn flat on the board too, on a honeycomb of small hexes laid over the board
@@ -605,7 +575,7 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
     const w = W / n; // a small hex's width
     const h = H / n; // and its height, seen from above
     const x0 = W / 2;
-    const y0 = top / tilt + H / 2;
+    const y0 = top + H / 2;
     const centre = (R, C) => [x0 + (C + (((R % 2) + 2) % 2) * 0.5) * w, y0 + R * 0.75 * h];
     const near = (R, C) => (((R % 2) + 2) % 2 === 0
       ? [[R, C - 1], [R, C + 1], [R - 1, C - 1], [R - 1, C], [R + 1, C - 1], [R + 1, C]]
@@ -635,7 +605,7 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
         for (const cell of ring) {
           const [R, C] = cell.split(',').map(Number);
           const [cx, cy] = centre(R, C);
-          const corner = ([fx, fy]) => `${(cx + (fx - 0.5) * w * FLOOR_SHRINK).toFixed(1)},${((cy + (fy - 0.5) * h * FLOOR_SHRINK) * tilt).toFixed(1)}`;
+          const corner = ([fx, fy]) => `${(cx + (fx - 0.5) * w * FLOOR_SHRINK).toFixed(1)},${(cy + (fy - 0.5) * h * FLOOR_SHRINK).toFixed(1)}`;
           d += `M${EDGES.map((e) => corner(e.from)).join('L')}Z`;
           for (const [r2, c2] of near(R, C)) {
             const k2 = `${r2},${c2}`;
@@ -669,137 +639,7 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
     return svg;
   }
 
-  /** The outline of the hexes `keys`, and whether a point is on them. */
-  function hexOutline(keys) {
-    const edges = [];
-    for (const c of cells) {
-      if (!keys.has(key(c))) continue;
-      const x = c.col * W + (c.odd ? W / 2 : 0);
-      const y = (top + c.row * rowStep) / tilt;
-      for (const e of EDGES) {
-        if (!keys.has(`${c.row + e.row},${half(c) + e.half}`)) edges.push([[x + e.from[0] * W, y + e.from[1] * H], [x + e.to[0] * W, y + e.to[1] * H]]);
-      }
-    }
-    return { edges, inside: (p) => { const c = cellAt(p); return Boolean(c) && keys.has(key(c)); }, inset: rimInset(W) * 1.6 };
-  }
-}
 
-/** The last shields worked out, by what they were worked out from: a redraw often has the same. */
-let outlineCache = { key: null, value: null };
-function cachedOutlines(units, W, shielded) {
-  const key = JSON.stringify([W, units, shielded.map(({ side, level, edges, blink }) => [side, level, edges, blink])]);
-  if (outlineCache.key !== key) outlineCache = { key, value: shieldOutlines(units, W, shielded) };
-  return outlineCache.value;
-}
-
-/** The inward normal of the step from a to b on a clockwise loop (seen from above, y down). */
-function inward(a, b) {
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  return [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
-}
-
-/**
- * The belts `loops` (shields.js) drawn as SVG: { back, front }, each a layer of the hex map. A
- * belt is one row of hexagons standing on the board: a shield's levels are rings, one inside
- * another, so a hex shows as many as its shield. A belt's loop runs clockwise, its inside on
- * the right; its far walls go at the back, its near walls in front.
- */
-function drawWalls(loops, W, tilt) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const r = Math.max(2.5, W * 0.05); // a hexagon's radius, up the wall
-  const shrink = 0.84; // each hexagon a little smaller than its place, so the honeycomb shows
-  // Path data by layer and colour: the wall's sheet, its hexagons, and its glowing top.
-  const paths = new Map();
-  // A blinking shield (one guarding a hex a refused move went for) is a group of its own: its
-  // colour and when its blinking began.
-  const tag = (o) => (o.blink ? `${o.colour}|${o.blink}` : o.colour);
-  const add = (front, colour, kind, d) => {
-    const k = `${front ? 'front' : 'back'}|${colour}`;
-    if (!paths.has(k)) paths.set(k, { sheet: '', cells: '', top: '' });
-    paths.get(k)[kind] += d;
-  };
-  for (const loop of loops) {
-    const pts = loop.points;
-    const n = pts.length;
-    // Each step of the loop: where it starts, its length, and how far round the loop it starts.
-    const steps = [];
-    let total = 0;
-    for (let i = 0; i < n; i++) {
-      const a = pts[i];
-      const b = pts[(i + 1) % n];
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (L < 1e-6) continue;
-      // A step whose inside is up the screen stands at the near side of its belt: it is in front.
-      steps.push({ a, u: [(b[0] - a[0]) / L, (b[1] - a[1]) / L], L, s0: total, front: inward(a, b)[1] < -0.01 });
-      total += L;
-    }
-    if (total < r * 3) continue;
-    const stepAt = (s) => {
-      const m = ((s % total) + total) % total;
-      let lo = 0;
-      let hi = steps.length - 1;
-      while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1;
-        if (steps[mid].s0 <= m) lo = mid;
-        else hi = mid - 1;
-      }
-      return { st: steps[lo], m };
-    };
-    // A point of the belt: `s` px round it, `h` px up from the board.
-    const at = (s, h) => {
-      const { st, m } = stepAt(s);
-      const d = m - st.s0;
-      return [st.a[0] + st.u[0] * d, (st.a[1] + st.u[1] * d) * tilt - h];
-    };
-    const pt = ([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`;
-    // The belt's band: one row of hexagons standing on the board.
-    const base = 0;
-    const height = r * 2;
-    for (const st of steps) {
-      const end = st.s0 + st.L;
-      add(st.front, tag(loop), 'sheet', `M${pt(at(st.s0, base))}L${pt(at(end - 1e-6, base))}L${pt(at(end - 1e-6, height))}L${pt(at(st.s0, height))}Z`);
-      add(st.front, tag(loop), 'top', `M${pt(at(st.s0, height))}L${pt(at(end - 1e-6, height))}`);
-    }
-    // A whole number of hexagons round the loop, so it closes without a seam.
-    const count = Math.max(3, Math.round(total / (Math.sqrt(3) * r)));
-    const step = total / count;
-    {
-      const h = r;
-      for (let j = 0; j < count; j++) {
-        const s = j * step;
-        const shape = [[0, r], [step / 2, r / 2], [step / 2, -r / 2], [0, -r], [-step / 2, -r / 2], [-step / 2, r / 2]]
-          .map(([ds, dh]) => at(s + ds * shrink, h + dh * shrink));
-        add(stepAt(s).st.front, tag(loop), 'cells', `M${shape.map(pt).join('L')}Z`);
-      }
-    }
-  }
-  const layer = (front) => {
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', `hexmap-fences hexmap-belts ${front ? 'front' : 'back'}`);
-    for (const [k, d] of paths) {
-      const [where, colour, blink] = k.split('|');
-      if ((where === 'front') !== front) continue;
-      const g = document.createElementNS(ns, 'g');
-      if (blink) {
-        // It carries on across redraws: started as long ago as the blinking began.
-        g.classList.add('blink');
-        g.style.animationDelay = `${Number(blink) - Date.now()}ms`;
-      }
-      g.style.filter = `drop-shadow(0 0 ${Math.max(2, W * 0.025)}px ${colour})`;
-      const path = (data, attrs) => {
-        const p = document.createElementNS(ns, 'path');
-        p.setAttribute('d', data);
-        for (const [a, v] of Object.entries(attrs)) p.setAttribute(a, String(v));
-        g.append(p);
-      };
-      path(d.sheet, { fill: colour, 'fill-opacity': 0.1, stroke: 'none' });
-      path(d.cells, { fill: colour, 'fill-opacity': 0.3, stroke: colour, 'stroke-opacity': 0.95, 'stroke-width': Math.max(0.7, W * 0.007), 'stroke-linejoin': 'round' });
-      path(d.top, { fill: 'none', stroke: colour, 'stroke-width': Math.max(1, W * 0.012), 'stroke-linecap': 'round' });
-      svg.append(g);
-    }
-    return svg;
-  };
-  return { back: layer(false), front: layer(true) };
 }
 
 /**
@@ -810,14 +650,12 @@ function drawWalls(loops, W, tilt) {
 const FLOOR_CELLS = 12;
 const FLOOR_SHRINK = 0.82;
 
-/** How far in each ring of a shield stands from the one outside it, as a share of the hex width. */
-const RING_STEP = 0.08;
 
 /** The colour of a side's belts: its faction's colour, or a pale grey for the rebels. */
 const beltColour = (side) => FACTION_COLOURS[side] ?? REBEL_BELT;
 
 /**
- * The top of one tile of the emoji view, `W` px across and `Ht` px tall (tilted): its colour, and
+ * The top of one tile of the emoji view, `W` px across and `Ht` px tall: its colour, and
  * water's waves. The tile is positioned at the top left of its parent, which must be
  * `position: relative`. What stands on it is drawn by pieceElement, its stack and label by hexMarks.
  */
@@ -864,11 +702,14 @@ export function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   return hex;
 }
 
+/** A robot's wireframe (`wire` its spec), or a mothership's (`wire` 'base'), its parts in the conditions `parts`. */
+export const wireMarkup = (wire, parts = {}) => (wire === 'base' ? baseWireframe(parts) : wireframe(wire, parts));
+
 /**
- * What stands on a tile `W` px across, upright: the unit's sprite, else its emoji, or the
- * its emoji if the image is missing. Null for a tile with
- * nothing standing on it. Its foot is at its left/top, which the caller sets. Sprites are scaled
- * so one 38px tall is 55% of the hex wide.
+ * What stands on a tile `W` px across: a robot's or a mothership's wireframe, else the unit's
+ * sprite, else its emoji, or its emoji if the image is missing. Null for a tile with nothing
+ * standing on it. A wireframe's middle is at its left/top, a sprite's foot; the caller sets them.
+ * Sprites are scaled so one 38px tall is 55% of the hex wide.
  */
 export function pieceElement(c, W) {
   if (!hasUnit(c) || !c.emoji) return null;
@@ -876,24 +717,20 @@ export function pieceElement(c, W) {
   piece.className = 'piece';
   piece.style.fontSize = `${W * 0.42}px`;
   const emoji = () => document.createTextNode(c.emoji);
-  if (c.sprite?.startsWith('3d/')) {
+  if (c.wire) {
+    // Its parts coloured by their condition, inside a ring of its side's colour (a rebel's grey).
+    piece.classList.add('piece-wire');
+    if (c.wire === 'base') piece.classList.add('piece-base');
+    piece.innerHTML = wireMarkup(c.wire, c.parts);
+    piece.style.width = `${W * (c.wire === 'base' ? BASE_WIDTH : WIRE_WIDTH) * (c.size ?? 1) * (c.also ? 0.8 : 1)}px`;
+    piece.style.setProperty('--side', css(FACTION_COLOURS[c.side] ?? REBEL_BELT));
+  } else if (c.sprite?.startsWith('3d/')) {
     // A 3D render: FRAME_3D hex widths wide, its foot FOOT_3D of the way up from the bottom.
     // Its frame is wider than a hex and mostly clear, so only a box over the unit's body takes the
     // pointer.
     piece.classList.add('piece-3d');
     piece.append(spriteElement(c.sprite, 1, { width: W * FRAME_3D, fallback: emoji }));
     if (c.size > 1) piece.style.scale = c.size;
-    // A faction's robot or mothership: its colour laid over it through its paint mask, multiplied
-    // into the light grey it is drawn in, so the shading stays.
-    if (isPainted(c.sprite) && FACTION_COLOURS[c.side] !== undefined) {
-      const paint = document.createElement('span');
-      paint.className = 'ship-paint';
-      paint.style.background = css(FACTION_COLOURS[c.side]);
-      const mask = `url("${spriteUrl(`${c.sprite}-paint`)}")`;
-      paint.style.maskImage = mask;
-      paint.style.webkitMaskImage = mask;
-      piece.append(paint);
-    }
     const hit = document.createElement('span');
     hit.className = 'piece-hit';
     piece.append(hit);
@@ -908,7 +745,7 @@ export function pieceElement(c, W) {
 }
 
 /**
- * What is drawn over a tile (`geo` gives its width W and tilted height Ht): its stack, and a base's
+ * What is drawn over a tile (`geo` gives its width W and height Ht): its stack, and a base's
  * label. Each is placed from the tile's top left corner.
  */
 export function hexMarks(c, { W, Ht }) {
@@ -968,7 +805,7 @@ export function hexMarks(c, { W, Ht }) {
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, sprite, swatch, open, ground, belt, nebula, label } of EMOJI_LEGEND) {
+  for (const { emoji, sprite, wire, swatch, open, ground, belt, nebula, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
@@ -982,6 +819,11 @@ export function renderEmojiLegend(root) {
       if (ground) mark.classList.add(ground);
       if (belt) mark.classList.add('belt');
       if (nebula) mark.classList.add('nebula');
+    } else if (wire) {
+      // A wireframe, every part whole, in a ring of the player's colour.
+      mark.classList.add('legend-wire');
+      mark.style.setProperty('--side', css(FACTION_COLOURS[0]));
+      mark.innerHTML = wireMarkup(wire);
     } else {
       const plain = () => document.createTextNode(emoji);
       // A 3D render shows as its icon, cropped to the unit.
