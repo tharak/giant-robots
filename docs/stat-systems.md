@@ -4,7 +4,7 @@
 robots, one against one, with no map. The code is in `web/js/lab/`; the game reads none of it.
 
 Each robot is built by the system's own creation rules, and the tests check that it spends exactly
-what they give. Every stat, formula and table is in [combat-mechanics.md](combat-mechanics.md). The rules and costs are those of `rolemaster-fieldbook`.
+what they give. Every stat, formula and table is in [combat-mechanics.md](combat-mechanics.md). The rules and costs are those of `rolemaster-fieldbook`; all sources are in [rolemaster-sources.md](rolemaster-sources.md).
 
 ## Percentile, after Rolemaster
 
