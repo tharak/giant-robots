@@ -1,20 +1,17 @@
-// The sample map: one island with every unit a faction has, to look at them and their shields.
+// The sample map: one island with every unit a faction has, to look at them.
 // Most of it is the player's (faction 0): its mothership and one of each of its units. A rival
-// (faction 1) holds the east, with a mothership, a knight and a tower, so two sides' shields meet
+// (faction 1) holds the east, with a mothership, a robot and a tower, so two sides' fences meet
 // at a border. Between them lies a strip of land no one holds, with a rebel, a rebel base and the
 // aliens (a zombie and a ladder zombie). The outermost ring is a border of asteroids. The sample
-// screen (app.js) lets you move any unit anywhere and change its stats (moveSampleUnit,
-// bumpSampleStat).
+// screen (app.js) lets you move any unit anywhere (moveSampleUnit).
 
 import { within, distance, sameHex, key } from '../core/hex.js';
 import { openWorld } from './world.js';
 import { spawnUnit, spawnBase, spawnRebelBase, placeUnit, canMoveAtAll, unitSnapshot } from './rules.js';
-import { markFence } from './fence.js';
 import * as territory from './territory.js';
 import { UnitType } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { START_COINS, FACTIONS, REBELS, ZOMBIES } from './constants.js';
-import { STAT_MAX, RANGE_MAX } from './cost.js';
 
 /** The faction whose units the sample shows first: the player's. */
 export const SAMPLE_FACTION = 0;
@@ -100,25 +97,10 @@ export function freeLandHexes(world) {
  * the hex for its side, so its province grows with it. Returns whether it moved.
  */
 export function moveSampleUnit(world, id, h) {
-  // A unit with move 0 (a tower, a mothership) stays put: it may be picked for its stats only.
+  // A unit with move 0 (a tower, a mothership) stays put: it may be picked for its card only.
   if (!isFreeLand(world, h) || !canMoveAtAll(unitSnapshot(world, id))) return false;
   const side = world.get(id, 'Side').side;
   if (side < FACTIONS) territory.setOwner(world, h, side);
   placeUnit(world, id, h);
   return true;
-}
-
-/**
- * Raises the unit `id`'s `stat` ('attack', 'defense' or 'defenseRange') by one, back to its
- * lowest after the most a unit may have, so the sample shows each step of its guns and shields.
- * Returns the new value. It changes the components directly, not through applyCommand: the
- * sample is a sandbox with no turns, history or replay, so its edits are not commands.
- */
-export function bumpSampleStat(world, id, stat) {
-  const component = stat === 'attack' ? world.get(id, 'Attack') : world.get(id, 'Defense');
-  const field = stat === 'defenseRange' ? 'range' : 'value';
-  const [low, high] = stat === 'defenseRange' ? [0, RANGE_MAX] : [stat === 'attack' ? 1 : 0, stat === 'attack' ? STAT_MAX.ranged : STAT_MAX.armor];
-  component[field] = component[field] >= high ? low : component[field] + 1;
-  markFence(world, id);
-  return component[field];
 }

@@ -18,12 +18,11 @@ import { konkrTextToIsland } from './game/konkr-map.js';
 import { islandProblems } from './map/islands.js';
 import { finance, header, panel, hexDetails, log, outcomeText } from './game/text.js';
 import { renderBuy } from './game/buy.js';
-import { clearRosters } from './game/roster-store.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawEmojiMap, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
 import { zoomable } from './ascii/zoom.js';
-import { unitAt, moveSampleUnit, bumpSampleStat } from './sim/sample.js';
+import { unitAt, moveSampleUnit } from './sim/sample.js';
 import { canMoveAtAll, unitSnapshot } from './sim/rules.js';
 import { BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
 import {
@@ -46,7 +45,6 @@ import {
   startReplay,
   restart,
   endTurn,
-  upgradeStat,
   takeOver,
   seatName,
   sight,
@@ -54,14 +52,10 @@ import {
   AI_STEP_MS,
   skip,
   skipDone,
-  pickPerk,
   held,
-  perkToChoose,
-  choosePerkLater,
 } from './game/session.js';
-import { renderUpgrade } from './game/upgrade.js';
-import { cardOfUnit, cardHtml } from './game/unit-card.js';
-import { isRostered, reserves, rosterOf } from './sim/roster.js';
+import { cardOfUnit, cardOfRecruit, cardHtml } from './game/unit-card.js';
+import { isRostered, reserves, rosterOf, reserveRecruit } from './sim/roster.js';
 import { watchUi, uiMode, setUiMode, currentUi, UI_MODES } from './game/ui-mode.js';
 import { sameHex } from './core/hex.js';
 
@@ -87,9 +81,6 @@ let players = 1;
 /** The most people a game seats: one for each faction a map can have. */
 const MAX_PLAYERS = 6;
 /** The live game, while on the battle screen. */
-// Units are no longer kept between games (a campaign will bring that back): the rosters this
-// browser kept are deleted.
-clearRosters();
 let s = newSession(STARTER_SEED, ISLANDS[0]);
 let last = performance.now();
 
@@ -324,8 +315,7 @@ function render() {
   el('act-drop').disabled = !mine || (s.placing === null && (s.selected === null || s.autoSelected));
   el('act-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   el('act-skip').disabled = mine || Boolean(s.fast) || s.handover !== null || (s.outcome !== 'ongoing' && !s.replay);
-  renderUpgrade(el('upgrade'), s);
-  renderPopups();
+  renderUnitCard();
   el('panel-text').textContent = panel(s, sight(s));
   renderLesson();
   renderMobile(f);
@@ -485,43 +475,18 @@ function setHtml(root, html) {
   root.dataset.html = html;
 }
 
-/**
- * The pop-ups over the map: a unit of yours with a perk to choose (a new recruit, or one promoted)
- * shows its card and the perks it may pick (session.perkToChoose); the details of a unit (I, or
- * the side panel's Details) show its whole card. The details come first: they can pick a perk too.
- */
-/** The unit you selected or hold, in full along the bottom of the map: any side's (desktop). */
-function renderUnitBar() {
-  const h = screen === 'battle' && s.handover === null ? held(s) : null;
-  const id = h?.unit ?? (screen === 'battle' && s.handover === null ? s.selected : null);
-  const card = id !== null && id !== undefined && s.world.has(id, 'Unit') ? cardOfUnit(s.world, id) : null;
-  el('unit-bar').hidden = !card;
-  if (!card) return;
-  el('unit-bar').dataset.unit = String(id);
-  setHtml(el('unit-bar'), cardHtml(card, { pick: playerTurn(s) && s.world.get(id, 'Side')?.side === s.me }));
+/** The unit you selected or hold, or the recruit you are deploying: its card along the bottom of the map (desktop) and in the sheet (mobile). */
+function renderUnitCard() {
+  const shown = screen === 'battle' && s.handover === null;
+  const id = shown ? (held(s)?.unit ?? s.selected) : null;
+  const recruit = shown && s.placing !== null && s.recruit ? reserveRecruit(s.world, s.me, s.recruit) : null;
+  const card = recruit ? cardOfRecruit(recruit) : id !== null && !s.autoSelected ? cardOfUnit(s.world, id) : null;
+  const html = card ? cardHtml(card) : '';
+  for (const root of [el('unit-bar'), el('unit-sheet')]) {
+    root.hidden = !card;
+    setHtml(root, html);
+  }
 }
-
-function renderPopups() {
-  renderUnitBar();
-  const unit = screen !== 'battle' ? null : perkToChoose(s);
-  const card = unit !== null ? cardOfUnit(s.world, unit) : null;
-  el('perk-pop').hidden = !card;
-  if (!card) return;
-  el('perk-pop').dataset.unit = String(unit);
-  const promoted = (card.service?.rank ?? 0) > 0;
-  el('perk-pop-title').textContent = promoted ? `${card.name} is promoted: choose a perk` : `New recruit ${card.name}: pick its first perk`;
-  setHtml(el('perk-pop-body'), cardHtml(card, { pick: true, compact: true }));
-}
-
-el('perk-pop').addEventListener('click', (event) => {
-  const b = event.target.closest('button[data-perk]');
-  if (screen === 'battle' && b) pickPerk(s, Number(el('perk-pop').dataset.unit), b.dataset.perk);
-});
-el('perk-later').addEventListener('click', () => choosePerkLater(s, Number(el('perk-pop').dataset.unit)));
-el('unit-bar').addEventListener('click', (event) => {
-  const b = event.target.closest('button[data-perk]');
-  if (screen === 'battle' && b) pickPerk(s, Number(el('unit-bar').dataset.unit), b.dataset.perk);
-});
 
 el('handover-go').addEventListener('click', () => {
   takeOver(s);
@@ -563,9 +528,7 @@ function fitSample() {
 
 /**
  * The sample's map: every side's units. Click a unit to pick it up (or drag it), then a free land
- * hex to put it there: a faction's unit takes the hex for its side, so you can try its shield
- * anywhere. With a unit picked, A, D and S raise its attack (its guns), defence (its shield's
- * rows) and defence range (its shield's reach), back to the lowest after the most. The map zooms
+ * hex to put it there: a faction's unit takes the hex for its side, The map zooms
  * and drags as every hex map does (ascii/zoom.js), to look at them closely.
  */
 let asciiShape = '';
@@ -610,20 +573,13 @@ function samplePress(h) {
   else if (sample.selected !== null && moveSampleUnit(sample.world, sample.selected, h)) sample.selected = null;
 }
 
-/** What the sample's keys do, and the picked unit's stats. */
-function sampleHelp() {
-  const lines = ['Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with the mouse wheel (or + and − in the map\'s corner) and drag the map to look round. B: the shields as 3D belts or flat.'];
-  if (sample.selected === null) return lines.join('\n');
-  const attack = sample.world.get(sample.selected, 'Attack');
-  const defense = sample.world.get(sample.selected, 'Defense');
-  lines.push(`Picked: attack ${attack.value}, defence ${defense.value}, defence range ${defense.range}.`, 'A: attack +1   D: defence +1   S: defence range +1 (each goes round to its lowest after the most).');
-  return lines.join('\n');
-}
+/** What the sample's mouse and keys do. */
+const SAMPLE_HELP = 'Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with the mouse wheel (or + and − in the map\'s corner) and drag the map to look round. B: the fences as 3D belts or flat.';
 
 /** The side panel of the sample: everything about the hovered hex, or the overview. Redrawn only when it changes. */
 let samplePanelText = '';
 function renderSamplePanel() {
-  const text = [sampleHelp(), sample.hover ? hexDetails(sample.world, sample.hover) : ''].filter(Boolean).join('\n\n');
+  const text = [SAMPLE_HELP, sample.hover ? hexDetails(sample.world, sample.hover) : ''].filter(Boolean).join('\n\n');
   if (text === samplePanelText) return;
   samplePanelText = text;
   el('sample-panel').textContent = text;
@@ -704,7 +660,7 @@ stage.addEventListener('contextmenu', (event) => event.preventDefault());
 window.addEventListener('keydown', (event) => {
   // Typing in a text box (the Konkr import) is not a game key.
   if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return;
-  // B shows the shields as the 3D belts or flat, as a honeycomb on the board, on every map.
+  // B shows the fences as the 3D belts or flat, as a honeycomb on the board, on every map.
   if (event.code === 'KeyB' && (screen === 'sample' || screen === 'battle')) {
     const flat = document.body.classList.toggle('flat-shields');
     localStorage.setItem('flat-shields', flat ? '1' : '');
@@ -716,8 +672,6 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (screen === 'sample' && sample.selected !== null) {
-    const stat = { KeyA: 'attack', KeyD: 'defense', KeyS: 'defenseRange' }[event.code];
-    if (stat) bumpSampleStat(sample.world, sample.selected, stat);
     if (event.code === 'Escape') sample.selected = null;
     samplePanelText = null;
     return;
@@ -807,18 +761,6 @@ el('over-menu').addEventListener('click', () => setScreen('menu'));
 el('over-again').addEventListener('click', () => {
   restart(s);
   setScreen('battle');
-});
-
-// A button in the upgrade panel buys that stat for the unit you clicked.
-el('upgrade').addEventListener('click', (event) => {
-  if (screen !== 'battle') return;
-  if (event.target.closest('button[data-choose]') && s.selected !== null) {
-    s.perkLater.delete(s.selected);
-    s.dirty = true;
-    return;
-  }
-  const b = event.target.closest('button[data-stat]');
-  if (screen === 'battle' && b) upgradeStat(s, b.dataset.stat, b.dataset.resist ?? null);
 });
 
 el('replay').addEventListener('click', () => {

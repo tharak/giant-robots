@@ -8,7 +8,7 @@
 // foot. Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
 
 import { FACTIONS } from '../sim/constants.js';
-import { EMOJI_LEGEND, isPaintedShip } from './view.js';
+import { EMOJI_LEGEND, isPainted } from './view.js';
 import { spriteElement, spriteUrl } from './sprites.js';
 import { FACTION_COLOURS, REBEL_BELT, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, BELOW_LAND, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -29,7 +29,7 @@ const FRAME_3D = 1.4;
 const HEADROOM = 0.7;
 
 /** Whether a unit (or a base, or the held unit) stands on the cell. */
-const hasUnit = (c) => Boolean(c.sprite) || c.attack > 0 || c.label !== null;
+const hasUnit = (c) => Boolean(c.sprite) || Boolean(c.emoji && c.entity);
 
 /** A number from the hex `h` alone, the same at every draw, to pick an asteroid cluster. */
 function hexHash(h) {
@@ -522,15 +522,15 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   const shielders = cells.flatMap((c) => (c.also ? [c, { ...c, ...c.also }] : [c]));
   const covered = (o, side) => o.owner === side || Boolean(o.contested?.includes(side));
   for (const c of shielders) {
-    if (c.held || !(c.shield > 0) || c.side === undefined || !c.h) continue;
-    units.push({ mid: midOf(c), side: c.side, rows: c.shield, colour: css(beltColour(c.side)), blink: c.blink });
+    if (c.held || !(c.fence > 0) || c.side === undefined || !c.h) continue;
+    units.push({ mid: midOf(c), side: c.side, rows: c.fence, colour: css(beltColour(c.side)), blink: null });
     const keys = [];
     for (const o of cells) {
       if (!covered(o, c.side) || !o.h || hexDistance(c.h, o.h) > (c.range ?? 0)) continue;
-      if (c.fenced && o.feature === 'nebula' && o !== c) continue;
+      if (o.feature === 'nebula' && o !== c) continue;
       keys.push(key(o));
       const k = `${c.side}|${key(o)}`;
-      strongest.set(k, Math.max(strongest.get(k) ?? 0, c.shield));
+      strongest.set(k, Math.max(strongest.get(k) ?? 0, c.fence));
     }
     covers.push({ c, keys });
   }
@@ -542,7 +542,7 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
   const bySide = new Map(); // side -> the strengths of its shields
   for (const { c } of covers) {
     if (!bySide.has(c.side)) bySide.set(c.side, new Set());
-    bySide.get(c.side).add(c.shield);
+    bySide.get(c.side).add(c.fence);
   }
   for (const [side, strengths] of bySide) {
     for (const v of strengths) {
@@ -570,13 +570,12 @@ function beltLayers(cells, { W, Ht, rowStep, top }) {
       }
       // A piece gets the rings of strength v if a shield of v is in it.
       for (const { c, keys } of covers) {
-        if (c.side !== side || c.shield !== v || keys.length === 0) continue;
+        if (c.side !== side || c.fence !== v || keys.length === 0) continue;
         const piece = pieceOf.get(keys[0]);
         const id = `${side}|${v}|${piece}`;
         if (!groups.has(id)) {
           groups.set(id, { c: { side, shield: v }, keys: new Set([...over].filter((k) => pieceOf.get(k) === piece)), blink: null });
         }
-        groups.get(id).blink ||= c.blink ?? null;
       }
     }
   }
@@ -883,9 +882,10 @@ export function pieceElement(c, W) {
     // pointer.
     piece.classList.add('piece-3d');
     piece.append(spriteElement(c.sprite, 1, { width: W * FRAME_3D, fallback: emoji }));
-    // A faction's ship: its colour laid over the hull through the ship's paint mask, multiplied
-    // into the light grey it is rendered in, so the shading stays.
-    if (isPaintedShip(c.sprite) && FACTION_COLOURS[c.side] !== undefined) {
+    if (c.size > 1) piece.style.scale = c.size;
+    // A faction's robot or mothership: its colour laid over it through its paint mask, multiplied
+    // into the light grey it is drawn in, so the shading stays.
+    if (isPainted(c.sprite) && FACTION_COLOURS[c.side] !== undefined) {
       const paint = document.createElement('span');
       paint.className = 'ship-paint';
       paint.style.background = css(FACTION_COLOURS[c.side]);
@@ -924,31 +924,31 @@ export function hexMarks(c, { W, Ht }) {
     label.style.fontSize = `${Math.max(9, W * 0.15)}px`;
     marks.push(label);
   }
-  if (c.rank > 0) {
-    // A unit's rank (sim/perks.js): a chevron for each, at the top left of the hex.
-    const rank = document.createElement('span');
-    rank.className = 'rank';
-    rank.textContent = '\u2303'.repeat(c.rank);
-    rank.title = `Rank ${c.rank}`;
-    rank.style.left = `${W * 0.3}px`;
-    rank.style.top = `${H * 0.2}px`;
-    rank.style.fontSize = `${Math.max(9, W * 0.16)}px`;
-    marks.push(rank);
+  if (c.level > 1 || c.state) {
+    // Its pilot's level, and what ails the robot, at the top left of the hex.
+    const badge = document.createElement('span');
+    badge.className = 'level';
+    badge.textContent = `${c.level > 1 ? `L${c.level}` : ''}${c.state ?? ''}`;
+    badge.title = [c.name, c.level > 1 ? `level ${c.level}` : '', c.hurt].filter(Boolean).join(', ');
+    badge.style.left = `${W * 0.3}px`;
+    badge.style.top = `${H * 0.2}px`;
+    badge.style.fontSize = `${Math.max(9, W * 0.15)}px`;
+    marks.push(badge);
   }
-  if (c.maxHp > 0 && c.side < FACTIONS && c.emoji) {
-    // A unit's HP: a bar under it, one segment for each point, the lost ones dark.
+  if (c.maxHull > 0 && c.emoji && c.entity) {
+    // The hull it has left: a bar under it.
+    const left = c.hull / c.maxHull;
     const bar = document.createElement('span');
-    bar.className = 'hp-bar';
-    bar.title = `${c.hp}/${c.maxHp} HP`;
+    bar.className = 'hull-bar';
+    bar.title = `Hull ${c.hull} of ${c.maxHull}`;
+    bar.dataset.level = left > 0.75 ? 0 : left > 0.5 ? 1 : left > 0.25 ? 2 : 3;
     bar.style.left = `${W / 2}px`;
     bar.style.top = `${H * 0.62 + W * (c.label ? 0.24 : 0.3)}px`;
-    bar.style.width = `${W * Math.min(0.6, 0.12 * c.maxHp)}px`;
+    bar.style.width = `${W * 0.44}px`;
     bar.style.height = `${Math.max(3, W * 0.05)}px`;
-    for (let i = 0; i < c.maxHp; i++) {
-      const seg = document.createElement('i');
-      if (i >= c.hp) seg.className = 'lost';
-      bar.append(seg);
-    }
+    const fill = document.createElement('i');
+    fill.style.width = `${Math.round(100 * left)}%`;
+    bar.append(fill);
     marks.push(bar);
   }
   if (!c.label && c.loot) {

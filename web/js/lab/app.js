@@ -1,13 +1,13 @@
 // The combat lab's page (stat-lab.html): two wireframes, the orders of the robot whose turn it is, the
-// log, the critical tables, what the robots can do on the map, the list of skills, and the measures of the systems side by side and over time.
+// log, the critical tables, what the robots can do on the map, the list of skills, and the measures of the rules, now and over time.
 
-import { ROBOTS, TEST_PILOTS, duel, PARTS, PART_IDS, CONDITIONS, DESTROYED, weaponOf } from './robots.js';
-import { CRITICALS, SEVERITIES, parseCell, describe } from './criticals.js';
-import { CATEGORIES, SKILLS, USUAL } from './skills.js';
-import { onMap } from './percentile.js';
+import { ROBOTS, TEST_PILOTS, duel, PARTS, PART_IDS, CONDITIONS, DESTROYED, weaponOf } from '../combat/robots.js';
+import { CRITICALS, SEVERITIES, parseCell, describe } from '../combat/criticals.js';
+import { CATEGORIES, SKILLS, USUAL } from '../combat/skills.js';
+import { onMap } from '../combat/percentile.js';
 import { createBattle, current, act, actAi, measure, SYSTEMS } from './battle.js';
 import { MEASURES, showMeasure } from './measures.js';
-import { wireframe, paint } from './wireframe.js';
+import { wireframe, paint } from '../combat/wireframe.js';
 
 const $ = (id) => document.getElementById(id);
 const percent = (x) => `${Math.round(100 * x)}%`;
@@ -144,12 +144,8 @@ function drawOrders(actor) {
   const odds = battle.system.odds(battle, actor, order);
   const pick = (name, options, picked) => `<select data-pick="${name}">${options.map(([v, text]) => `<option value="${v}" ${String(v) === String(picked) ? 'selected' : ''}>${text}</option>`).join('')}</select>`;
   let fields = `<label class="field">Target ${pick('target', foes.map((t) => [t.id, t.spec.name]), order.target)}</label>`;
-  let more;
-  if (systemId === 'game') more = `${odds.damage} damage when the round ends`;
-  else {
-    fields += `<div class="field"><span>Parry</span>${choice('parry', [[0, 'None'], [20, '20'], [40, '40']], order.parry)}</div>`;
-    more = `${percent(odds.critical)} for a critical`;
-  }
+  fields += `<div class="field"><span>Parry</span>${choice('parry', [[0, 'None'], [20, '20'], [40, '40']], order.parry)}</div>`;
+  const more = `${percent(odds.critical)} for a critical`;
   box.innerHTML = `${title}${fields}<p class="odds"><strong>${percent(odds.hit)}</strong> to hit, ${more}<small>${cap(weaponOf(actor).name)}: ${odds.note}</small></p>
     <div class="buttons"><button class="go" data-do="attack">Attack</button>${battle.system.guard ? `<button data-do="guard">Full parry</button>` : ''}<button data-do="ai">AI plays this turn</button><button data-do="finish">Finish the fight</button></div>`;
 }
@@ -229,7 +225,7 @@ function drawSkills() {
 }
 
 let firstSeed = 1;
-/** Fights every two robots in both systems. */
+/** Fights every two robots. */
 function compare() {
   $('measure').disabled = true;
   $('measured').textContent = 'Fighting…';
@@ -237,7 +233,7 @@ function compare() {
     measured = Object.fromEntries(Object.keys(SYSTEMS).map((s) => [s, measure(s, FIGHTS, firstSeed, TEST_PILOTS[pilotId])]));
     const results = Object.values(measured);
     $('compare').innerHTML = `<thead><tr><th>AI against AI</th>${Object.values(SYSTEMS).map((s) => `<th>${s.name}</th>`).join('')}</tr></thead><tbody>${rowsOf(results)}</tbody>`;
-    $('measured').textContent = `${FIGHTS} fights of every two robots, seeds ${firstSeed} to ${firstSeed + FIGHTS - 1}, changing sides, with the pilot who is ${TEST_PILOTS[pilotId].label}. Ours has no dice, so two robots always fight the same fight.`;
+    $('measured').textContent = `${FIGHTS} fights of every two robots, seeds ${firstSeed} to ${firstSeed + FIGHTS - 1}, changing sides, with the pilot who is ${TEST_PILOTS[pilotId].label}.`;
     firstSeed += FIGHTS;
     $('measure').disabled = false;
     drawPairs();

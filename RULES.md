@@ -26,8 +26,9 @@ not a faction. They have no bases, no turn, and no regard.
 - Each faction starts with:
   - every land hex in its home region,
   - a base on the region's centre hex, holding 20 minerals,
-  - 2 villagers on free land within 2 hexes of that base (fewer if its home has
-    no room for two, as on some of Konkr's maps).
+  - 2 robots on free land within 2 hexes of that base (fewer if its home has
+    no room for two, as on some of Konkr's maps). In a battle they are turned into minerals
+    to deploy the robots of its pool (see Pool).
 - Everything else starts neutral. You are faction 0 and go first.
 
 ## Turns and rounds
@@ -43,7 +44,7 @@ A round has six phases, in order:
 2. **Upkeep.** For every faction: each province pays its units' upkeep, or they rebel; the
    minerals no one collected are gone; and all its units can act again. A province with none of
    the faction's units in it is skipped.
-3. **Plan.** Every faction gives its orders at the same time: moves, buys and stat upgrades,
+3. **Plan.** Every faction gives its orders at the same time: moves and deployments (buys),
    as many as the rules allow, each checked against its own plan (the map with its earlier
    orders already carried out, as if no one else moved). Your units stay drawn where they are;
    where an order sends one, a placeholder shows (as a dragged unit leaves one), and the move
@@ -58,23 +59,18 @@ A round has six phases, in order:
    the map as it then stands. A walk the rules now refuse (it meets what the fog hid, or the
    way is blocked) is not skipped: the unit goes along its planned path as far as it can and
    stops, on the first unit of another side it meets or before a hex it can no longer enter.
-   Any other order that can no longer be carried out is skipped. The order the
-   units move in (or are bought in) is their **initiative**. A unit that walks onto another
+   Any other order that can no longer be carried out is skipped. A unit that walks onto another
    side's unit stops there. After each step, a faction whose units arrived alone on a hex takes
    it, so its province grows for its next orders, exactly as its plan showed. A hex where
    another side stands too waits for the damage phase.
-5. **Attack.** Every faction's unit with an attack shoots once: first the units that did not
-   move (holding their ground, they are ready to fire), then the ones that moved, in initiative
-   order. It shoots the **nearest enemy** within its attack range that it has a **line of
-   sight** to (higher ground between them blocks the shot, as it blocks sight; see Fog of war):
-   any unit of another faction, a rebel or a zombie, never nature. It **prefers one already shot
-   at** this phase, so fire gathers on a target. No one is hurt yet.
-6. **Damage.** The shots land at once. A unit takes the sum of the attacks aimed at it (an
-   attack of a type it is immune to does nothing) and dies when that sum is **greater than its
-   defence**: its own, or its side's strongest shield over its hex, whichever is more. Its
-   minerals go to the first unit that shot it, if that one lives. Then every hex is settled: a
-   faction alone on a hex takes it; sides still sharing one keep it **contested**. Then the
-   rebels, the zombies and the spawners act, and the fog lifts (see Fog of war).
+5. **Attack.** Every armed robot and tower of a faction takes aim at one enemy it can reach (see
+   Combat): any unit of another faction, a rebel or a zombie, never nature. It picks the one it
+   would do the most to, for what that one has left. No one is hurt yet.
+6. **Damage.** The robots act one at a time, in the order of their **initiative**, rolled again
+   each round. Each strikes its target (another one if its target is already out), and the dice
+   say what it does (see Combat). Then every hex is settled: a faction alone on a hex takes it;
+   sides still sharing one keep it **contested**. Then the rebels, the zombies and the spawners
+   act, and the shadows are worked out again (see Shadows).
 
 A game starts in the plan phase of round 1, its first income and upkeep already run. A faction
 with no units left (no base either) is out: the round no longer waits for it.
@@ -87,16 +83,20 @@ with no units left (no base either) is out: the round no longer waits for it.
   hidden from you, grey and dim.
 - A faction sees every shadowed hex it holds: its provinces light them.
 - It sees every shadowed hex its units could move to this round (see Acting).
-- Every unit also sees the shadowed hexes within its **vision**, a stat of its own (3 for most units, 4
-  for the archer, 2 for the rebel base and the pests that guard only their hex), that it has a
-  line of sight to. Terrain stands at levels: below land, land, above land. A hex
+- Every unit also sees the shadowed hexes within its **sight** that it has a line of sight to.
+  A robot's sight is what its pilot reads off the sensor (Observation); each round the pilot rolls
+  to hear the sensor's warnings (an open-ended d100 + Alertness over 50), and one who hears them
+  sees as far as the sensor detects that round. A tower sees 3.
+- A robot whose pilot is good at **Hiding**, standing in a shadow on ground its side does not
+  hold, is found only from nearer: by a unit beside it, or within its sight less the hider's
+  Hiding (Locate Hidden takes off that). Until then it is not drawn, and nothing aims at it. Terrain stands at levels: below land, land, above land. A hex
   **higher** than the hex a unit stands on blocks its sight of everything beyond it; a unit
   standing high looks over everything lower. Below land blocks nothing.
 - Sight is worked out **once a round, after the damage phase**: what a faction sees then is what it
   sees until the next damage phase. A unit that jumps to the edge of its province and walks out
   sees what is there only next round. Your own units always show.
 - A shadowed hex none of yours sees looks disabled, grey and dim: only the ground shows, its terrain and its fixed features
-  (mines, derelicts, nebulas). Not who holds the hexes, the units on them, their shields or the
+  (mines, derelicts, nebulas). Not who holds the hexes, the units on them, or the
   minerals lying there, and the log tells only of
   what happens in sight.
 - Every faction plans on that view, the AI and the players alike: the units of other sides it
@@ -125,10 +125,10 @@ For each province:
 - **Minerals on hexes:** at the start of a faction's turn each hex it owns makes 1
   mineral, which lies on the hex. A hex with a zombie on it makes none.
 - **Income:** the province's units collect the minerals. A hex's minerals go to its
-  **holder**: the nearest unit of the province whose defence range reaches the
-  hex (the base, the tower and every unit that moves: range 1, its own hex and the
-  six beside it); on a tie, to the unit with the higher defence, then the first in
-  hex order. No one collects a hex no unit defends, or one with a rebel or zombie
+  **holder**: the nearest unit of the province whose **zone** reaches the hex (1 for the
+  mothership, the tower and every robot: its own hex and the six beside it; a robot whose pilot
+  is good at Foraging reaches further); on a tie, the first in hex order. No one collects a hex
+  in no unit's zone, or one with a rebel or zombie
   standing on it. A cut-off province collects nothing.
 - **Upkeep:** the sum of the upkeep of every unit standing on one of its tiles.
 - **Budget:** the treasury (with this turn's income in it).
@@ -146,9 +146,10 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 ## Rebels
 
 A unit turns rebel when its province can't pay its upkeep, or when it stands on
-a tile its side doesn't hold. What it becomes is its `rebelsAs`: every unit that moves
-becomes a rebel, a 1/0 with no upkeep. The only other rebel thing is the rebel base, a
-rebel unit that can't move (a 0/1 at defence range 0) and holds the rebels' minerals. Like
+a tile its side doesn't hold. What it becomes is its `rebelsAs`: every robot becomes a rebel,
+with no upkeep, keeping its robot and its pilot, who are lost to the faction's pool. A rebel
+never strikes, and keeps to the land. The only other rebel thing is the rebel base, a
+rebel unit that can't move (an unarmed hull of 60) and holds the rebels' minerals. Like
 every unit it takes a whole hex: no rebel can step onto it. A tower whose province
 can't pay becomes a rebel base: it is removed and
 leaves a rebel base on its hex, with 0 minerals. The base never rebels.
@@ -169,12 +170,12 @@ Then, each round after the last rival's turn:
    it. If it can move there (land, no unit on it, not fenced), it moves. If not,
    because it picked its own hex or one it can't enter, it stays put, and the hex
    it stands on loses its owner.
-3. **Spawn.** Each rebel base with more than 2 minerals creates one rebel: a villager on a
+3. **Spawn.** Each rebel base with more than 2 minerals creates one rebel: a level 1 robot on a
    free land hex beside it that isn't a base. This costs 3 minerals, and a rebel base
    spawns at most once per round.
 
-A hex is **fenced** when a unit that fences defends it: every unit has a `fenced` flag,
-and a unit that fences fences every hex within its defence range that its owner holds.
+A hex is **fenced** when it is in the zone of a unit that fences: every unit has a `fenced` flag,
+and a unit that fences fences every hex within its zone that its owner holds.
 The unit marks those hexes itself whenever it is placed, moves, changes tier or side,
 or is removed; a mark counts only while the hex is its side's. A
 fence stands only on owned hexes: a neutral or rival hex beside a tower is not fenced.
@@ -185,103 +186,86 @@ other owners: allied units, those with the same owner, are never fenced out. So 
 rebel base never traps rebels, but a tower or base fences rebels out.
 Rebels can't move onto a hex fenced by another owner, but one may already stand on it.
 
-Conquering a tile where a rebel stands kills the rebel. Killing a rebel costs
-no regard. A rebel base is a 0/1 with defence range 0: it protects only its own hex, with 1,
-so only a unit with attack 2 or more can take it. It is a unit, so taking its hex destroys it.
+A rebel is put out as any robot is, by striking it (see Combat). Putting one out costs
+no regard. A rebel base is a unit too: struck down, it is gone, and whoever put it out takes its minerals.
 
 ## Units
 
-A robot (every unit that moves) has seven **stats**, and **points** spread over them: each stat
-starts at 2, so a fresh robot has 14 (`sim/cost.js` `POINTS`).
+Every unit that moves is a **robot** with a **pilot** in it (`sim/robots.js`), built and fought
+by the combat rules of the lab (`combat/percentile.js`, after Rolemaster; see
+docs/combat-mechanics.md). The robot is one of six frames (Vector, Cinder, Bastion, Atlas, Lancer,
+Titan), with an armour, a weapon and parts that give bonuses; the pilot has ten stats, skills and a
+level, all rolled (`combat/hangar.js rollRobot`). Nothing about them is bought or chosen.
 
-| Stat   | What it does                                                         | Least | Most |
-|--------|----------------------------------------------------------------------|------:|-----:|
-| Melee  | Its attack on an enemy on its own hex                                |     1 |    9 |
-| Ranged | Its attack on an enemy from 1 hex away out to its range              |     1 |    9 |
-| Range  | How far its ranged attack reaches                                    |     1 |    5 |
-| Armor  | Taken off each hit it takes: a hit no greater does nothing           |     1 |    9 |
-| HP     | The damage it can take; it dies at 0                                 |     1 |   12 |
-| Move   | How many hexes it moves beyond its province in a round               |     1 |    4 |
-| Vision | How far it sees into shadow                                          |     1 |    6 |
+What a robot does on the map comes from its pilot's skills and the state of its parts:
 
-- **Changing stats:** in the side panel, − takes a point off a stat and keeps it **free**; +
-  places a free point on a stat. Placing a point takes one of the robot's moves this round, so
-  it must not have moved yet and must have a move left. Taking a point off HP takes it off its HP
-  left too, never below 1.
-- **More points:** a free point is bought for minerals from the province the robot stands in,
-  at what it adds to the robot's worth (at least 10 minerals and 1 upkeep), and each rank-up
-  gives one. There is no upgrading to the next tier any more.
-- **Worth:** a robot's price and upkeep follow its points: 14 points cost 10 minerals and 2
-  upkeep, and every 4 points more double the price and triple the upkeep (the old 2/2, 3/3, 4/4
-  units at 18, 22, 26 points cost 20, 40, 80). Immunities add 20 and 4 each.
+| On the map | Comes from | What it does |
+|------------|------------|--------------|
+| Moves | Distance Running, legs and feet | Hexes it walks a round (at least 1); a jump inside its province costs 1 |
+| Climbs | Climbing | Walks onto above-land hexes, at a cost a hex |
+| Glides | Flying/Gliding | Crosses below-land hexes, at a cost a hex |
+| Sight | Observation, the sensor | How far it sees into shadow; further in a round its pilot hears the sensor (Alertness) |
+| Hides | Hiding | Found only from nearer, in a shadow (see Shadows) |
+| Finds | Locate Hidden | Finds those that hide from further |
+| Zone | Foraging | How far it collects minerals, 1 and more |
+| Relay | Signaling | Can still be moved when cut off from its side's land |
 
-| Unit (tutorial, Konkr maps) | Melee | Ranged | Range | Armor | HP | Move | Vision | Price | Upkeep | Key |
-|-------|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Unit  |  2 |  2 |  2 |  2 |  2 |  2 |  2 | 10 |  2 | 1 |
-| Unit  |  3 |  3 |  2 |  3 |  3 |  2 |  2 | 20 |  6 | 2 |
-| Unit  |  4 |  4 |  2 |  4 |  4 |  2 |  2 | 40 | 18 | 3 |
-| Unit  |  5 |  5 |  2 |  5 |  5 |  2 |  2 | 80 | 54 | 4 |
-| Tower |  0 |  0 |  0 |  2 |  3 |  0 |  3 | 20 |  2 | 5 |
+A broken leg, sensor or arm takes from these as it takes from the fighting. A heavy robot never
+enters a nebula.
 
-The base (armor 1, 4 HP, shield range 1) and the rebel base (armor 1, 2 HP, shield range 0) are
-units too, but they are never bought. Rebels are 1 melee, 1 ranged at range 2, armor 0, 1 HP.
+- **Price:** 8 minerals, 4 more for each level of its pilot past the first, and a fifth of what its
+  parts are worth (a plain part 1, +5 2, +10 4, +15 8, +20 16, +25 32).
+- **Upkeep:** 1 and the pilot's level, each round. A pilot who goes up a level costs 1 more.
+- **The plain units** (the tutorial, the rule examples, Konkr's maps) are robots rolled from the
+  game's seed, the hex and the round, with a pilot of a set level:
 
-- **Fighting:** see Combat. A unit that can't move is priced by its might, the larger of its
-  armor and ranged attack, as before, and lends its armor as a **shield** to its side's units
-  within its defence range.
-- **Towers** are buildings. They never move, upgrade or attack. They defend
-  with 2 at range 1. Rivals don't move their towers either.
-- **Types:** every attack has a type (`crush`, `slash`, `puncture`, `siege` or `zombie`) and every
-  defence an armor (`unarmored`, `light`, `medium`, `heavy` or `fortified`). Units default
-  to slash and unarmored. The zombies attack with `zombie`. Towers and bases are fortified. Only `resistances` reads them.
-- **UnitType:** every kind of unit is a value of the `UnitType` enum (`sim/tier.js`),
-  and `NONE` stands for no unit. **unitName** is the name the player sees.
-- **mergeInto:** the UnitType a unit is upgraded to, or `NONE` (the name is from Konkr,
-  where two equal units merged). Only the 1/1, 2/2 and 3/3 units upgrade; heroes, towers,
-  archers, bases and rebels have `NONE`. Any
-  attack/defence pair is a valid unit; the table lists only the ones the game has now.
-- **fenced:** every unit says whether it fences the hexes it defends (see Rebels).
-  Towers, bases and rebel bases do; the other units and rebels don't.
-- **vision:** how far a unit sees (see Fog of war), a stat of its own, not bought yet.
-- **move:** every unit has a `Move` with the terrains it can move onto and an **amount**,
-  its moves a round: 2 for every unit that moves (a jump in its province costs 1, each hex
-  walked 1). The default is land and 2; towers, bases
-  and rebel bases have no terrains and 0, so they never move, and a move with one is refused
-  as CantMove. A move onto a terrain not in the list is refused as Terrain.
-- **rebelsAs:** the UnitType a unit becomes when it rebels: a rebel, a rebel base
-  (the tower), or `NONE` (the bases and rebels never rebel).
-- **resistances:** the attack types that can never take the unit's hex, whatever
-  the attack (refused as Resists). The zombies attack with the `zombie` type, and
-  the tower, the unique hero, the dread knight, the haunted base, the
-  spawner and the refuge resist it. The zombies don't (Konkr's do): a zombie may
-  step onto another side's zombie, never onto its own side's. No other unit resists anything.
-- Every unit, the bases and the rebel included, is a row of the unit table
-  (`TIERS` in `sim/tier.js`) and differs from the others only in its parameters.
-- **Konkr's units:** Konkr's other pawns are rows of the table too (`KONKR_UNITS`):
-  a unique hero (4/3, never rebels, resists zombies), a dread knight (3/3), a haunted
-  base, a bunny, a big and a small mineral cluster (its chest and present), a zombie and a ladder zombie (see Zombies), a
-  ghost, a grave, a spawner and a refuge (the last two defend with 99: no unit takes
-  them). The zombies, the ladder zombie and the haunted base play as in Konkr. The
-  others act only through their numbers and parameters: loot and fleeing have no rule
-  yet. Nothing places them on the game's maps, and none is for sale.
-- **Unit cap:** the code caps rival factions at 8 units at once. It does not
-  cap yours.
+| Unit (key) | Pilot's level | Price | Upkeep |
+|------------|------:|------:|-------:|
+| Robot (1)  | 1  | 10 | 2  |
+| Robot (2)  | 4  | 20 | 6  |
+| Robot (3)  | 8  | 40 | 18 |
+| Robot (4)  | 18 | 80 | 54 |
+| Tower (5)  | none | 20 | 2 |
+
+- **Towers** are buildings with no pilot: a heavy hull of 100 and a cannon with an OB of 60 that
+  reaches 4 hexes. They never move. The **mothership** is a heavy hull of 150 with no weapon; a
+  **rebel base** and a **haunted base** a heavy hull of 60, unarmed. **Zombies** have a light hull of
+  15 and strike no one: they turn what they reach (see Zombies). Konkr's unique hero is a level 18
+  robot, its dread knight a level 8 one.
+- **UnitType:** every kind of unit is a value of the `UnitType` enum (`sim/tier.js`), and `NONE`
+  stands for no unit. **unitName** is the name the player sees; a robot is called after its pilot
+  and its frame ("Ada's Atlas").
+- **fenced:** whether a unit fences the hexes of its zone (see Rebels): towers, bases and rebel
+  bases do.
+- **rebelsAs:** the UnitType a unit becomes when it rebels: a rebel, a rebel base (the tower), or
+  `NONE` (the bases, the rebels and the unique hero never rebel).
+- **resistances:** `zombie` for what no zombie enters or turns: the tower, the unique hero, the
+  dread knight, the haunted base, the spawner and the refuge.
+- Every unit, the bases and the rebel included, is a row of the unit table (`TIERS` in
+  `sim/tier.js`) and differs from the others only in its parameters. Konkr's other pawns are rows
+  too (`KONKR_UNITS`): a haunted base, a bunny, a big and a small mineral cluster, a zombie and a
+  ladder zombie, a ghost, a grave, a spawner and a refuge (the last two can't be struck or taken).
+- **Unit cap:** the code caps rival factions at 8 units at once. It does not cap yours.
 
 ## Pool
 
-Units are not bought in a battle: each faction deploys the recruits of its **pool**
-(`sim/roster.js`), units with a name and a past: a tier, the stats bought for it, its perks and its
-service record (see Ranks and perks).
+Units are not bought in a battle: each faction deploys the robots of its **pool**
+(`sim/roster.js`), each with its own pilot, frame and parts.
 
 - **Start:** each faction starts with its motherships alone: every first unit the map gives a
-  faction, however many, is taken off and its price goes to the faction's mothership nearest it
-  (three 1/1s, 30 minerals, on our maps; on a Konkr island each 1/1 to 4/3 Konkr places). Towers,
-  and Konkr's unique heroes and dread knights, stay. A faction with no mothership keeps its units.
-- **The pool:** POOL_SIZE (12) recruits for every faction in the game, each a 1/1 with a name of
-  its own and one random perk, drawn from the seed and the side (`armyPool`).
-- **Deploying:** the Key lists your recruits not yet out; a number key (1 to 9) or a click deploys
-  one, as buying does (see Buying), at the price of its stats. Each is deployed once. Buying a plain
-  unit is refused (`NoBuying`). When the pool is out, the faction gets no more units.
+  faction is taken off and its price goes to the faction's mothership nearest it. Towers, and
+  Konkr's unique heroes and dread knights, stay. A faction with no mothership keeps its units.
+- **The pool:** POOL_SIZE (12) robots for every faction in the game, each rolled whole at level 1
+  (`armyPool`, from the seed and the side), no two pilots of one name.
+- **Deploying:** the Key lists your robots not on the map, with each one's weapon, its pilot's
+  level, its OB, DB, price and upkeep; a number key (1 to 9) or a click deploys one, as buying does
+  (see Buying), at its price. Buying a plain unit is refused (`NoBuying`).
+- **Coming back:** a robot put out is lost, but its pilot ejects and comes back to the pool with
+  its injuries (and the experience it gained). A pilot too badly hurt to fight (wounds at its
+  knock-out limit) can't be deployed until it heals (`Unfit`); the Key shows how many rounds that
+  takes. Each round in the pool heals a turn's worth. Deployed again, it comes in a new robot of
+  the same frame and parts, at the full price. A pilot who dies in a reactor's blast leaves the
+  pool for good, and so does one whose robot goes over to the rebels.
 - Rivals deploy from their pools as you do. The tutorial and the rule examples play without pools:
   they buy plain units.
 
@@ -303,49 +287,33 @@ Rules for buying:
 - It can't be placed on one of your own units.
 - A bought unit placed in the province can act in the round it is bought.
 
-## Buying stats
-
-Click one of your robots, and the side panel shows its HP and seven stats (see Units): − and +
-move points between them, and a button buys a free point for minerals. The minerals come from
-the robot's province, from the units nearest it first; a robot that has acted can still buy
-one. An immunity to one attack type (crush, slash, puncture, siege or zombie) is bought the same
-way: the unit takes no damage from that attack. Only robots have points: towers and bases
-don't. Killing a unit costs regard by its worth from its stats.
-
 ## Acting
 
 Each unit moves once per round. Click a unit, then a lit hex, or drag the unit onto the
 hex: a drag does exactly what the two clicks do. The lit hexes are its **reach**: what its
-**moves** (2 for every unit that moves) can pay for. Its planned path is drawn on the map,
+**moves** (from its pilot and its legs: see Units) can pay for. Its planned path is drawn on the map,
 dashed where it jumps, solid where it walks, with an arrow at its end. The unit can:
 
 - **Jump** to any hex of its own province, for 1 move: inside the province a unit moves
   instantly, a hyperjump (a streak of light), whatever lies between. The mothership holds
   its own hex, so no unit can stand on it. Towers and motherships can't move.
-- **Walk**, for 1 move a hex, from where it stands or where it jumped to, onto any hex of
-  a terrain it can move on: neutral, a rival's, guarded or not. There is no protection:
+- **Walk**, for 1 move a hex of land (more above or below land, for a pilot who climbs or
+  glides), from where it stands or where it jumped to, onto any hex of a terrain it can move on: neutral, a rival's, guarded or not. There is no protection:
   any hex can be entered. A unit that meets another side's unit on its way stops there,
   and it stops before a hex where one of its own stands. Alone on a hex nobody else stands
   on, it takes it; sharing one with another side, the fight decides (see Turns and rounds).
-  So a unit can jump to the edge of its province and walk one hex out, or walk two hexes
-  from where it stands. On the map a walk is one smooth glide from hex centre to hex centre
+  So a robot with 2 moves can jump to the edge of its province and walk one hex out, or walk
+  two hexes from where it stands. On the map a walk is one smooth glide from hex centre to hex centre
   (a walk through the fog is not shown so). Every land hex it walks through becomes yours too, as the hex it
   ends on does (unless another side's unit stands there).
-- **Upgrade** to the next tier: click the unit, and the panel shows the upgrade and its
-  price. It costs what merging two units used to: the price of a second unit of its tier
-  (10 for a 1/1 to a 2/2, 20 for a 2/2 to a 3/3, 40 for a 3/3 to a 4/3), paid by the province
-  it stands in, nearest it first. It is an order like any other, and the unit can still move
-  that round. Heroes, towers and bases have no upgrade.
-
 **Your units pass through one another.** No move of yours is ever held back by another: a
 unit walks through the hexes your other units stand on or cross, and only its last hex must be
 free. A hex one of your earlier moves ends on is out of reach, and your moves play out in an
 order where each unit leaves its hex before an ally ends there, whichever you gave first.
 
-Moving onto your own unit is refused (`Blocked`): your units never share a hex (a Guard trades
-places with it instead; see Ranks and perks).
+Moving onto your own unit is refused (`Blocked`): your units never share a hex.
 
-A shortcut: hover any hex, and your ready unit with the lowest attack that can go
+A shortcut: hover any hex, and your ready robot that strikes least hard of those that can go
 there this round is selected, so one click sends it there. A hex with one of your own
 units is skipped, so clicking it still selects that unit, and a unit you clicked
 yourself stays selected whatever you hover.
@@ -380,94 +348,56 @@ ladder zombie and the haunted base are theirs. Once a round, after the rebels:
    stepped there from it, and it may reach away from the bases too. On an empty hex
    it raises a new zombie.
 
-A zombie's attack and defence are not used by this rule: it turns any unit that
-doesn't resist zombies, whatever its defence. A tile with a zombie on it earns
-nothing. A zombie is a 4/0, so any unit kills it; a haunted base is a 0/1 that
-guards only its own hex, and whoever takes it loots its minerals.
+A zombie turns any unit that doesn't resist zombies, whatever its robot. A tile with a zombie on
+it earns nothing. The robots strike zombies like any enemy: a zombie has a light hull of 15. A
+haunted base is an unarmed hull of 60, and whoever puts it out takes its minerals.
 
 ## Combat
 
-- In the attack phase each unit strikes once. A unit sharing its hex with an enemy fights it
-  in **melee**, with its melee attack, if it has any; otherwise it **shoots** the nearest enemy
-  from 1 hex away out to its range, with its ranged attack (line of sight needed). A ranged
-  attack never reaches its own hex: to fight an enemy standing with you, you need melee.
-- A hit does its attack less the target's **armor**, and nothing when the armor is as great: two
-  fresh robots (2 against armor 2) cannot hurt each other until one moves points onto its
-  attack. A unit's armor is its own, or
-  its side's strongest shield over its hex: a tower or a base lends its armor to the units
-  within its defence range.
-- The damage comes off its **HP** and stays from round to round; a unit at 0 HP dies.
-- Units of different sides on one hex that cannot destroy each other share it, **contested**:
-  it keeps its owner and makes nothing, both units' shields cover it (the belts and the hex's
-  colour mix both sides' colours), and neither side's unit rebels for standing on it. It
-  stays so until one leaves or dies.
-- There is no retreat: a unit destroyed dies, inside its fence or not (unless a perk says
-  otherwise: Last stand, Evasive; see Ranks and perks).
-- Taking a hex destroys the rebels, zombies and nature left on it (a bunny flees if it can).
-  The rest of a province lives on while one of its units stands in it; tiles left with none
-  keep their owner, but are cut off and earn nothing.
-- Destroying a faction's unit costs regard by its worth; rebels, zombies and neutral hexes
-  cost none.
-- Only the factions' units shoot. Rebels and zombies act by their own rules after the
-  damage phase.
+Every fight is the lab's (`combat/percentile.js`; the whole of it is in docs/combat-mechanics.md),
+played on the map: `sim/combat.js`.
 
-## Ranks and perks
+- **Reach.** A blade (saber, axe, lance, hammer) reaches its own hex and the six beside it. A gun
+  (rifle 5 hexes, cannon 4) reaches its range, with a line of sight past the hexes beside it
+  (higher ground blocks the shot, as it blocks sight). A gun is −20 against a target beside it and
+  −10 for each hex past 2. A robot that hides is not aimed at until it is found.
+- **A strike** is an open-ended d100, plus the attacker's **OB** (its pilot's weapon skill and
+  stats, its weapon part), less the target's **DB** (its dodging and its parts) and the parry the
+  target keeps back. The total is read off the attack table of the target's armour: hits off its
+  hull, and from a high enough roll a **critical**, A to E, of the weapon's kind. A critical breaks
+  parts (which take from what the robot does, on the map too), stuns, knocks down, makes the hull
+  leak each round, hurts the pilot, or breaches the reactor.
+- **Parry.** A robot keeps part of its OB back as parry when it pays (a melee weapon or a shield
+  parries blades; only a shield parries shots). One with nothing to strike keeps 50 back to parry.
+- **Out.** A robot is out when its hull is gone, its pilot is knocked out, or its reactor blows.
+  It leaves the map. Its pilot ejects and goes back to the pool (see Pool), hurt or not; only a
+  reactor's blast can kill it, and the pilot may still get out then. Whoever struck it last takes
+  its minerals.
+- **Damage stays.** What a robot takes stays from round to round, and its pilot's wounds make it
+  worse at everything. At the end of a round (in its upkeep), a robot standing beside one of its
+  side's motherships that did not fight that round is **repaired**: whole again, and its pilot
+  heals a turn's worth of injury. A tower or a mothership that did not fight is repaired too.
+- **Contested hexes.** Units of different sides on one hex share it, contested, until one side
+  is put out or leaves: it keeps its owner and makes nothing, and neither side's unit rebels for
+  standing on it.
+- Putting out a faction's unit costs regard by its robot's price; rebels, zombies and neutral
+  hexes cost none.
+- Only the factions' robots and towers strike. Rebels and zombies act by their own rules after
+  the damage phase. A faction of pacifists never strikes the other factions.
 
-`sim/perks.js`. Every faction unit that moves keeps a **service record**: the rounds it fought,
-its kills, how often it lived through fire, and its kills by the victim's unit type (for bonuses to
-come, not used yet).
+## Pilots
 
-- **Experience:** in each damage phase, 1 for a unit that shot or was shot at, 1 more if it was
-  shot at and lived, and for each unit it helped kill the victim's might (the larger of its attack
-  and defence; half, at least 1, for a rebel or a zombie).
-- **Ranks:** Recruit (0), Private (3), Corporal (8), Sergeant (15), Lieutenant (25), Captain (40).
-  The map shows a gold chevron for each rank above Recruit.
-- **Points:** each rank gives the robot a free point to place on a stat (see Units).
-- **Perks:** each rank offers three perks the unit lacks, drawn from the game's own generator for
-  perks (so ranks change no other chance in the game). Click the unit: the panel shows its rank,
-  record and perks, and the offer. Choosing one is an order (an `Upgrade` with stat `perk`): free,
-  given in the plan, taken back like any order. Offers wait until chosen, oldest first. The AI
-  takes the perk it values most at once.
-- **Cost of rank:** each rank adds 1 upkeep, and 10 to the regard its death costs its killer.
-- A unit keeps its rank and perks when it is upgraded and when it rebels.
-
-Each perk breaks one rule:
-
-| Perk | Rule it breaks |
-|------|----------------|
-| Swift | Walks one hex further each round (its move amount +1; the jump still costs 1). |
-| Blink | Its jump in the province costs no move: it walks its whole amount from where it lands. |
-| Jetpack | Moves onto below-land and above-land hexes too, and doesn't rebel standing there (no tile to hold). |
-| Retreat | Stopped short by a unit it meets, it steps back to the hex it came from instead of stopping on it. |
-| Scout | While you plan, it sees round the hex it is ordered to, as from there. |
-| Spotter | What it sees after each step of the move phase is added to your sight at once. |
-| Charge | Walks on through a hex whose units its attack would kill (more than their defence with shields). |
-| Guard | Moving onto one of your units, it trades places: that unit goes to where the Guard stood. |
-| Double shot | Shoots twice in a round it did not move. |
-| Marksman | Shoots the most valuable enemy in range it can kill (with the fire already aimed there), else the nearest. |
-| Artillery | Needs no line of sight: a unit of its side that sees the target is enough. |
-| Run and gun | Shoots with the units that held their ground, even after moving. |
-| Sneak attack | Its shots land first: a unit they kill fires no shot. |
-| Last stand | Lives through the first deadly hit, once a game. |
-| Armored | The smallest shot at it does nothing. |
-| Bulwark | The best shield over it adds to its own defence instead of replacing it. |
-| Guardian | Its shield reaches one hex further. (Every unit already lends its defence to allies in range.) |
-| Evasive | Killed, it steps to a free hex beside it instead, once a game. |
-| Salvager | Gets the minerals of a unit it helped kill, even when it didn't shoot first. |
-| Ambush | +1 attack in a round it did not move. |
-| Eagle eye | +1 vision. |
-| Sensor array | Sees over higher ground. |
-| Cloak | Seen, and shot, only by enemies with a unit beside it. |
-| Banner | Takes a contested hex it stands on for its side (when only one side's Banner is there). |
-| Occupier | A contested hex of its side it stands on still makes minerals, and it collects them. |
-| Collector | Collects minerals one hex further. |
-| Prospector | The hex it stands on makes one more mineral. |
-| Frugal | Half upkeep, rounded up. |
-| Loyal | Never rebels when its province can't pay: it stays, and pays nothing. |
-| Relay | Keeps communication when cut off: it can still be moved from a tile its side doesn't hold. |
-| Warden | Fences the hexes it defends, as a tower does. |
-| Immunity to X | Takes no damage from attacks of type X (crush, slash, puncture, siege or zombie), at no upkeep. |
-| Discreet | Its kills cost no regard. |
+- **Experience:** a pilot learns from what it gives and takes, by the book: the hits it does and
+  takes, the criticals it gives and takes (taken count most), and the robots it puts out, more for
+  a foe of a higher level. All of it times five (`combat/aim.js learnt`).
+- **Levels:** a pilot goes up a level by itself at 10,000 experience a level (20,000 from level 4,
+  and so on, up to 50,000), and keeps what is over. Each level rolls its stats again, more often
+  the stats and skills it favours. Its upkeep goes up by 1 a level.
+- **Injuries** heal at the base: a round beside a mothership heals a turn's worth (30 days by the
+  book), whatever the injury; advanced medicine heals everything, given the time.
+- The map shows a robot's level (L2 and up) at the top left of its hex, a 💫 when it is stunned or
+  down, 💧 when it leaks, 🔥 when its reactor is breached and 🩸 when its pilot is hurt, and the
+  hull it has left as a bar under it.
 
 ## Regard
 
@@ -476,7 +406,7 @@ effect on play yet.
 
 - When one faction takes a tile from another, the victim's regard for the
   attacker drops by 1, plus the base's treasury if the tile is a base.
-- When one faction kills a unit of another, the victim's regard for the
+- When one faction puts out a unit of another, the victim's regard for the
   attacker drops by the unit's price. Rebels don't count.
 - Every other faction's regard for the attacker rises by half of the loss,
   rounded up, up to 100.
@@ -488,33 +418,33 @@ On its turn, a rival looks at every action open to it, and scores each one.
 The actions are:
 - a conquest with a unit that hasn't acted,
 - a move inside its province, or killing a rebel or zombie,
-- a purchase, placed on a free hex inside its province or on a hex it conquers,
-- an upgrade of a unit to the next tier, for the conquests it opens up or the danger it
-  takes the unit out of.
+- a deployment, placed on a free hex inside its province or on a hex it conquers.
 
 It plays the best action, then looks again. It ends its turn when no action
 scores above zero. Each score adds up:
 
 - **Gain.** What the action takes:
   - a hex (a rival's is worth more than a neutral one),
-  - a base and its minerals (worth far more), and the units on the hex,
-  - a rebel or zombie it kills, and nature's things with their minerals,
+  - what its robot could strike from there: a mothership most, then by the price of the robot
+    and the minerals it holds, by how much of it a round of strikes would take,
+  - nature's things with their minerals,
   - a mineral mine (worth more), a derelict (worth nearly a mothership, with its minerals) and
     loose minerals; a nebula is worth a little less,
   - a rival's units cut off from their base,
   - two of its own provinces joined.
   A unit standing on a derelict it captured moves off, so the derelict can be restored.
-- **Defence.** A hex of the rival's is exposed when another faction could take
-  it next turn: with a unit it has, one it can afford to upgrade, or one it can
-  afford to buy. An exposed base counts far more than other hexes, and a gold
-  mine more than a bare hex. Motherships and towers don't protect nebulas. Moving a
-  unit away can expose hexes, and that counts against the move.
+- **Defence.** A hex of the rival's is exposed when the robots other factions could walk onto it
+  next turn strike harder than the stoutest of its units covering the hex stands. An exposed base
+  counts far more than other hexes, and a gold mine more than a bare hex. Moving a unit away can
+  expose hexes, and that counts against the move.
+- **Risk.** What the rivals' fire on a hex would take off the robot, against what it stands.
+- **Repairs.** A badly damaged robot goes back beside a mothership.
 - **Income.** The minerals the hexes brought into, or taken out of, a unit's
   collecting range make (8 for a mineral mine, none for a nebula).
-- **Cost.** The price and upkeep of what it buys or upgrades.
+- **Cost.** The price and upkeep of what it deploys.
 
 Necromancers pay no upkeep, so only their minerals limit them. Otherwise it never buys
-or upgrades when the province couldn't then pay its upkeep next turn, or the turn after if it is losing minerals. Ties go to the first action in a
+when the province couldn't then pay its upkeep next turn, or the turn after if it is losing minerals. Ties go to the first action in a
 fixed order, so the same position always gets the same reply. Each rival has a
 personality that weighs these scores. All rivals use `competitive` for now.
 
@@ -525,8 +455,7 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 - **Right click** undoes your last action. This includes ending your turn, and
   every rival action after it. The game is rebuilt from the seed.
 - **Right click on a hex with one of your planned orders** takes back that order instead:
-  a move that ends there (or starts there), a buy placed there, an upgrade of the unit
-  there. Every order you gave after it is checked again, and one that is no longer
+  a move that ends there (or starts there), or a buy placed there. Every order you gave after it is checked again, and one that is no longer
   possible (it moved the unit you bought, say, or needs the minerals) is taken back too.
 - **Replay** plays back the rivals' last turn from the state where you ended
   yours.
@@ -536,12 +465,11 @@ A rival takes one action every 350 milliseconds, so you can follow it.
 
 Everything can be done with the mouse alone; the keys are shortcuts.
 
-- Click a unit (or drag it), then a lit hex, to move or conquer. A clicked unit shows its
-  upgrade price in the panel. The unit you hold
-  floats under the pointer. Clicking a hex shields keep it out of makes those shields blink.
-- Click a row of the Key (bottom left), or press 1 to 5, to buy a unit or tower, then click
-  a ringed tile to place it.
-- Click one of your units, then a button in the side panel, to buy it a stat.
+- Click a unit (or drag it), then a lit hex, to move or conquer. The unit you hold floats under
+  the pointer, and its card shows along the bottom of the map: its robot as a wireframe, each part
+  coloured by its state, its pilot, OB, DB, hull, moves, sight and what ails it.
+- Click a row of the Key (bottom left), or press 1 to 9, to deploy a robot of your pool (1 to 5
+  in the tutorial: a unit or tower), then click a ringed tile to place it.
 - The action bar above the minerals: End turn (E), Let go (Esc), Undo, Skip (S), and zoom −
   and +. Skip, while the rivals plan and the round plays out (or a replay runs), speeds it all
   up so it is over within a second and it is your turn again.
@@ -556,9 +484,9 @@ Everything can be done with the mouse alone; the keys are shortcuts.
 - Every hex has a **terrain**, one of the `TERRAIN` enum in `map/mapgen.js`, a level
   against the land: `BELOW_LAND` (-1, what was water), `LAND` (0) or `ABOVE_LAND` (1, what
   was mountain). Konkr's water is below land and its forests above land.
-- A unit moves or conquers only onto the terrains in its `canMove`. Every unit that moves
-  has `[LAND]`, so for now below and above land can't be moved onto or conquered; a refusal
-  shows as "Terrain". Units are bought and spawned only on land, and only land is owned.
+- A unit moves only onto the terrains in its `Move.terrains`: land, and above or below land
+  for a pilot good at Climbing or Flying/Gliding (each with a cost a hex). A refusal shows as
+  "Terrain". Units are bought and spawned only on land, and only land is owned.
 - On the map nothing is drawn below land, so the space behind shows; above land is outlined
   in silver and holds a small cluster of asteroids on each hex.
 
@@ -566,9 +494,8 @@ Everything can be done with the mouse alone; the keys are shortcuts.
 
 A land hex can hold a **feature** (`territory.featureAt`), imported from Konkr's pawns:
 
-- **Nebula** (Konkr's swamp): the hex makes no minerals; knights and dread knights can't
-  move, be bought or be upgraded into it; motherships, towers and rebel bases neither
-  protect nor fence it (a ship's own defence still counts).
+- **Nebula** (Konkr's swamp): the hex makes no minerals; a robot with heavy armour can't
+  move or be deployed into it; motherships, towers and rebel bases don't fence it.
 - **Mineral mine** (Konkr's gold mine): the hex makes 8 minerals a turn for its owner instead of 1. It draws bandits:
   a rebel beside a mineral mine someone holds goes onto it (if it can), and a rebel on one
   stays there.
@@ -580,14 +507,14 @@ A land hex can hold a **feature** (`territory.featureAt`), imported from Konkr's
 - Nothing can be built (no tower) on any of them.
 
 What belongs to no one stands on the **nature** side (`NATURE`), which never acts and
-holds no tiles. A unit takes it as it kills a pest, by moving onto its hex inside the
+holds no tiles. A unit takes it by moving onto its hex inside the
 province or by conquering the hex, and gets the minerals it holds:
 
 - **Big mineral cluster** (Konkr's chest), crystals in an asteroid: holds the coins Konkr puts on it, as minerals.
   **Small mineral cluster** (Konkr's present): 10 minerals.
 - **Bunny**: when a unit comes for it, it flees to a free land hex beside it, picked at
   random; cornered, it is caught, with its 10 minerals.
-- **Spawner** and **refuge**: defence 99, so nothing takes them. Once a round, after the
+- **Spawner** and **refuge**: nothing strikes or takes them. Once a round, after the
   zombies, each spawner grows a small mineral cluster on a free land hex beside it.
 
 A hex with a nature thing on it makes no mineral for its owner while it is there. Bandits go for
@@ -633,15 +560,18 @@ commands. Tests are in `web/tests/`.
 with `HexPos`, `TileTerrain` (its `terrain`), `Owner`: `owner` (0, 1, 2, or `null` for neutral)
 and `base`, the base entity that holds it (or `null`), and `Fenced` (`sides`: the owners whose
 fencing units defend it). A unit is an entity with `Side`,
-`HexPos`, `Unit` (`tier`, `unitName`, `mergeInto`, `fenced`, `canMove`, `rebelsAs`), `Acted` and its stats as
-components, attached from the tier table by `unitComponents`: `Attack` (`value`, `range`,
-`type`), `Defense` (`value`, `range`, `armor`) and `Upkeep` (`coins`). The base is a unit of tier `base` with one more component, `Base`
+`HexPos`, `Unit` (`tier`, `unitName`, `fenced`, `rebelsAs`, `resistances`), `Acted`, and what it
+can do on the map as components, attached from the tier table by `unitComponents`: `Move`
+(`terrains`, `amount`, `costs`, `heavy`, `relay`), `Zone` (`range`), `Vision` (`range`, `hidden`,
+`finds`) and `Upkeep` (`coins`). A unit that fights has a `Robot` (`sim/robots.js`): the robot of
+`combat/percentile.js` with its spec (pilot, frame, parts) and all that befalls it; `sync` writes
+what it can do into `Move`, `Zone` and `Vision`. A unit from the pool has a `Recruit` (`id`). The base is a unit of tier `base` with one more component, `Base`
 (`coins`): the province's treasury. The rebel base is a rebel unit of tier `rebelBase`
 with `RebelBase` (`coins`): the rebels' minerals. `spawnUnit`, `spawnBase` and
 `spawnRebelBase` make them. Side number 3 is the rebels
 (`REBELS` in `sim/constants.js`).
 
-Resources hold the rest: `Rng` (a seeded Mulberry32), `Turn` (`side`, `round`),
+Resources hold the rest: `Rng` (a seeded Mulberry32), `Dice` (another, for the fighting alone), `Fight` (who hurt whom, for experience), `Roster` (the pools), `Turn` (`side`, `round`),
 `EventLog`, `Relations` (the 3 by 3 regard table in `sim/relations.js`) and
 `TileIndex` (hex key to tile entity), and `Players` (`humans`: the factions
 people play, in seat order; `sim/players.js`). A world with no `Players` is played by faction 0
@@ -671,7 +601,7 @@ Every change goes through `applyCommand` in `sim/world.js`. Each handler checks 
 before it changes anything, and throws `CommandError` to refuse. A refused command leaves
 the world as it was.
 
-- `Order` (`side`, `order`) gives one of a faction's orders: a `Move`, `Buy` or `Upgrade`.
+- `Order` (`side`, `order`) gives one of a faction's orders: a `Move` or a `Buy`.
   `sim/orders.js` checks it against the faction's plan (`projection`: a copy of the world,
   `World.clone` in `ecs/world.js`, with its earlier orders played) and keeps it in the `Orders`
   resource. The `Turn` resource holds `round`, `phase` (one of `PHASES`: `income`, `upkeep`,
@@ -679,37 +609,39 @@ the world as it was.
 - `Ready` (`side`) ends a faction's planning; when every faction in the game is ready the
   phase becomes `move`.
 - `Step` carries out the next piece of the round. In `move`, one step: every faction's next
-  order is checked (`checkMove`, `checkBuy`, `checkUpgrade`) and carried out; a jump inside the
+  order is checked (`checkMove`, `checkBuy`) and carried out; a jump inside the
   province and a walk beyond it (`kind: 'advance'`) go along the path the order was given with `walk`, stopping on the first hex where another side stands, and
   a bought unit arrives with `buy(…, arriving)`; once the step's orders are all done,
   `takeArrivals` settles each hex a faction reached alone (`settle`: `claimHex`). Plans play
-  orders the same way (`carryOut`), so a plan's province grows as the move phase's will. Each unit that moves or is bought
-  joins the `Initiative` resource. With no order left, it runs `attack` (`attackPhase` in
-  `sim/combat.js`, which keeps the shots in `Attacks`). The next `Step` runs `damage`
-  (`damagePhase`: the dead are removed, then `settle` every unsettled hex: `claimHex` for a
+  orders the same way (`carryOut`), so a plan's province grows as the move phase's will. With no order left, it runs `attack` (`attackPhase` in
+  `sim/combat.js`, which keeps the picks in `Attacks`). The next `Step` runs `damage`
+  (`damagePhase`: the robots strike in initiative order, those put out are removed and their pilots
+  go home (`comeHome`), the pilots learn (`learn`), then `settle` every unsettled hex: `claimHex` for a
   faction alone, `Contested` otherwise; then `rebelsAct`, `zombiesAct`, `spawnersAct`, and
   `refreshSight`), then `income` (`incomePhase` in `sim/economy.js` for each faction), then
   `upkeep` (`upkeepPhase`), after which the next round's plan begins.
-- `Move`, `Buy` and `Upgrade` on their own carry a rule out at once (a `side` on them says
+- `Move` and `Buy` on their own carry a rule out at once (a `side` on them says
   whose); a plan is made of them, and the rule examples (`sim/examples.js`) use them with
   `EndTurn`, which still plays one faction's turn after another for the examples' sake.
 - A unit may act if it has not acted yet; `Move` with a `side` refuses another side's unit
   (`NotYours`).
 - A unit standing on land its side doesn't hold (not a contested hex) has **lost
   communication** (`isStranded`): it stays its side's and still fights, but it can't be moved
-  (`Stranded`) until its side takes the hex or the hex beside it joins its land. A Relay keeps
-  communication.
+  (`Stranded`) until its side takes the hex or the hex beside it joins its land. A pilot good at
+  Signaling keeps communication.
 - `beginFaction` in `sim/economy.js` is `incomePhase` then `upkeepPhase` for one faction
   (the setup and the examples use it): each province with a unit of its side is settled (a
   cut-off one is skipped). A unit rebels as
   its `rebelsAs` says (`rebel`: a unit turns into a rebel through `setSide` and
   `setTier`, a tower into a rebel base through `createRebelBase`), and acted
-  flags are cleared.
+  flags are cleared. Then `serviced` repairs what stands by a mothership and did not fight, and
+  the pilots in the pool heal (`healReserves`).
 - The AI gives its orders with `aiOrders`: `nextCommand` (`sim/ai.js`) on its own plan with
   the units it cannot see taken off (`fogged`), one after another. It steers clear of hexes
-  where the rivals' fire in range beats its unit's defence (`danger`).
+  where the rivals' fire would take much of its robot (`danger`).
 - Fog of war is `sim/vision.js`: `visionRange`, `lineOfSight` (along `line` in `core/hex.js`)
-  and `visibleHexes` (held hexes, `moveReach` and sight). `refreshSight` keeps each faction's
+  and `visibleHexes` (held hexes, `moveReach` and sight); `hides` says who hides in a shadow, and
+  `listen` (`sim/robots.js`) rolls each pilot's Alertness once a round. `refreshSight` keeps each faction's
   view in the `Sight` resource after the damage phase (and at setup); `sightOf` reads it. The
   session's `sight` gives the hexes the screen shows units on: the kept view, and wherever the
   watching sides' own units stand.
@@ -719,7 +651,7 @@ the world as it was.
 `sim/territory.js` knows only tiles: it reads no unit. `provinces` flood-fills a
 faction's owned hexes into connected groups; `provinceOf` finds the group that
 holds a hex. Each tile's `Fenced.by` lists the marks of the fencing units whose
-defence range covers it; `fenceSides`, `isFenced`, `fencedBy` and `fences` read
+zone covers it; `fenceSides`, `isFenced`, `fencedBy` and `fences` read
 them, counting a mark only on its side's own hex (or any hex for the rebels).
 Nothing is cached: provinces are recomputed when asked, which is cheap at 24 by 16.
 
@@ -731,8 +663,7 @@ and `removeUnit` (`sim/rules.js`), and each marks again.
 `sim/treasury.js`: the minerals. Every unit has a `Coins` component. `holdersIn` is
 the units of a province's side standing in it; `isAlive` says whether there are
 any, and `isCutOff` whether a hex is in a province with none. `treasuryOf` sums
-their minerals, `holderOf` names the unit a tile pays (nearest, then higher defence,
-then hex order), `payIncome` pays each tile's mineral to its holder, `spend` takes
+their minerals, `holderOf` names the unit a tile pays (nearest, then hex order), `payIncome` pays each tile's mineral to its holder, `spend` takes
 minerals nearest a hex first, and `give` hands minerals to the holder nearest a hex.
 
 ### Income, upkeep and rebellion
@@ -763,9 +694,9 @@ through the rebels in creation order, and for each one does two things.
    a side when another side fences it.
 
 Then each rebel base in hex order with more than 2 minerals (at least `SPAWN_COST`, 3) spawns a
-villager on the first free land neighbour that isn't a base.
+level 1 robot on the first free land neighbour that isn't a base.
 
-### Buying, upgrading and moving
+### Buying and moving
 
 `sim/rules.js`.
 
@@ -773,71 +704,45 @@ villager on the first free land neighbour that isn't a base.
   enough minerals (`coinsIn`), and the hex is free land in that
   province, or a hex in the bought tier's `moveReach` from the province. `spend` takes the
   price from the province's bases in order. A bought unit starts with `acted` false.
-- `moveReach` is a unit's reach: every hex of its province (path `[]`, a jump), then a
-  breadth-first walk out to its `Move.amount` over the terrains in `Move.terrains`, never
-  past a hex where another side stands. A unit outside its province walks from its own hex.
+- `moveReach` is a unit's reach: every hex of its province for `JUMP_COST` (a jump), then a
+  search by cost out to its `Move.amount` over the terrains in `Move.terrains`, each at its cost
+  in `Move.costs`. A unit outside its province walks from its own hex.
 - `moveUnit` asks `checkMove`, which changes nothing and checks, in order: the unit can move
   (`CantMove`), has not acted (`NoMove`), the terrain (`Terrain`), the hex is in its reach
   (`TooFar`), and no unit of yours stands there (`Blocked`). The order is an `advance`
   (`Jumped` for a jump, `Moved` for the whole move). The
   player's lit hexes (`game/targets.js`) ask the same `checkMove` and `checkBuy`, so they
   always match the rules.
-- `claimHex` takes a hex for the faction alone on it: the other sides' units there are
-  destroyed (their minerals go to the unit), the owner is set, and regard is charged.
-- Fights are `sim/combat.js`: `attackPhase` and `damagePhase`; `shieldOf` gives a unit's
-  defence (its own, or its side's best shield over its hex).
-
-### Buying stats
-
-`sim/cost.js` holds the worth of a unit: `costOf(stats)` (price and upkeep),
-`statsOf`, `unitCost`, `canRaise` (caps), and `upgradeCost`. `upgradeCost` is the
-difference `costOf` makes, never below `POINT_FLOOR`. The constants `RANGE`,
-`IMMUNITY`, `POINT_FLOOR`, `STAT_MAX` and `RANGE_MAX` tune it. A test checks that it
-agrees with the tier table for every unit for sale.
-
-The command is `{type:'Upgrade', unit, stat, resist}` (`sim/rules.js`). `checkUpgrade`
-changes nothing and refuses with:
-
-- `NotUpgradable`: not your unit, a base, not for sale, or attack on a unit that can't
-  move.
-- `Maxed`: the stat is at its cap, or the unit already has the immunity.
-- `NotOwned` or `NoProvince`: the unit's hex isn't yours, or its province has no unit.
-- `Cannot`: the treasury is short.
-
-`upgrade` spends the price nearest the unit, raises the component (`Attack`,
-`Defense` or `Unit.resistances`), and adds the upkeep to `Upkeep`. A new defence
-range re-marks its fence. The stat `tier` upgrades the unit to its `mergeInto` for
-`promoteCost` (`sim/cost.js`: the price of its own tier, as a merge consumed a second unit):
-`setTier`, then `keepUpgrades`, keeping its `acted`; the event is `Promoted`. The UI is
-`game/upgrade.js`. The AI upgrades tiers (`promoteCandidates`) but doesn't buy stats.
+- `claimHex` takes a hex for the faction alone on it: the rebels, zombies and nature left there
+  are destroyed (their minerals go to the unit), the owner is set, and regard is charged.
+- Fights are `sim/combat.js`: `attackPhase` (`targetsOf`, and the pick by `combat/aim.js worth`)
+  and `damagePhase`.
 
 ### Regard
 
 `sim/relations.js`. `penalise(victim, attacker, coins)` lowers the victim's regard
 for the attacker by `coins`, to a floor of 0. Every other faction's regard for the
 attacker rises by `ceil(coins / 2)`, to a cap of 100. `moveUnit` calls it with 1
-plus the base's treasury for a tile, and with the unit's worth (`unitCost`, from its
-stats) for each non-rebel unit killed. The regard is shown in the info text (`game/text.js`). No rule reads
+plus the base's treasury for a tile, and with the robot's price (`killWorth`) for each
+non-rebel unit put out. The regard is shown in the info text (`game/text.js`). No rule reads
 it.
 
-### Perks, ranks and rosters
+### Robots, pilots and pools
 
-- `sim/perks.js` reads components only, so every rule can ask it. `Perks {list}` holds a unit's
-  perks (an immunity is `immunity:<type>`), `Service {xp, rank, battles, kills, survived, killsOf,
-  offers, spent}` its record. `hasPerk` is asked where each rule is decided. Perks that change a
-  number are in `unitView` (`sim/rules.js`): move amount, vision, terrains, fencing, immunities,
-  upkeep (rank and Frugal); the components keep the unit as bought, so `cost.js` prices it without
-  them. `earn`, `noteBattle` and `noteKill` (from `damagePhase`) add experience; a new rank draws an
-  offer from the `PerkRng` resource. `choosePerk` takes one (`upgrade` with stat `perk`).
-- `sim/roster.js`: the `Roster` resource (a list of recruits per side, or null), `reserves`,
-  `recruitPrice`, `armyPool` (a faction's pool for a battle, from the seed and the side),
-  `gameRosters` (kept rosters, for a campaign later) and `debrief`. `checkBuy` and `buy` take a
-  `recruit` to deploy; without one, a faction with a roster is refused (`NoBuying`). `enlist` (`sim/rules.js`) makes a unit the recruit, with a `Recruit` component `{id,
-  name}`. `withRosters` (`sim/scenario.js`) sets the rosters, takes each faction's first units off
-  (the `Starters` resource) and puts their price on its mothership; `withPools` does so with every
-  playing faction's `armyPool` (`game/session.js` starts every battle that way).
-- `game/roster-store.js` kept each seat's roster in localStorage (cleared at startup now; the
-  campaign will use it again).
+- `sim/robots.js`: the `Robot` component (`newRobot`, `mount`), the robots of the plain units
+  (`tierSpec`, rolled from the seed, side, hex and round) and the bodies of towers, bases and
+  zombies (`bodySpec`: no pilot, `crew: false`); `sync`, `mapFigures`, `figuresOf`, `mightOf` (what
+  a robot strikes and stands, for the AI), `robotPrice`, `robotUpkeep`, `repair`, `learn`, `listen`.
+- `combat/` holds the rules of a fight, shared with the lab: `percentile.js` (OB, DB, the attack
+  tables, criticals), `criticals.js`, `skills.js`, `robots.js` (frames, parts, weapons), `hangar.js`
+  (rolling pilots and parts, levels, injuries), `aim.js` (reach, picking a target, parry,
+  experience) and `wireframe.js` (the card's drawing).
+- `sim/roster.js`: the `Roster` resource (a list of recruits per side, or null), `armyPool`,
+  `reserves` (the fit ones first), `comeHome`, `desert`, `healReserves`. `checkBuy` and `buy` take a
+  `recruit` to deploy; without one, a faction with a pool is refused (`NoBuying`), and one too badly
+  hurt is refused as `Unfit`. `enlist` (`sim/rules.js`) puts the recruit's robot in the unit.
+  `withPools` (`sim/scenario.js`) sets the pools, takes each faction's first units off (the
+  `Starters` resource) and puts their price on its mothership.
 
 ### Rival AI
 
@@ -845,21 +750,20 @@ it.
 time, or null to end the turn.
 
 - `context` works out these once per call:
-  - every hex's protection,
+  - every unit's `power` and `stand` (`sim/robots.js mightOf`) and price,
   - the side's live provinces,
-  - `threat`: the strongest attack any other faction can bring onto each hex
-    next turn. That is its best unit, one it can upgrade, or a unit it can buy with its
-    minerals plus about one turn's income.
-- `moveCandidates` lists the conquests on the province border and the moves
-  inside it (repositioning, pest kills). `buyCandidates` lists each buyable tier on each
-  free or border hex. `promoteCandidates` lists each unit worth upgrading.
+  - `fire`: how hard the rivals' robots can strike each hex next turn, and `threat`, how hard
+    those that can walk onto it do; `shield`, the most our units covering each hex stand.
+- `moveCandidates` lists every hex each ready robot can reach (`moveReach`), scored by
+  `strikeGain`, `repairGain`, `pull` and `danger` there. `buyCandidates` lists each recruit of the
+  pool (or each buyable tier) on each free or border hex.
 - Each candidate is scored as gain + defence + income − cost:
   - `takeGain` gives the gain, with `cutGain` for rival units cut off from their
     base.
   - `effect` measures the change in `exposure` and `covered` (collecting) over
     the hexes the action touches. The unit moves are simulated in a `placed`
     map.
-  - `affordable` rejects buys and upgrades the province couldn't pay for.
+  - `affordable` rejects buys the province couldn't pay for.
 - Candidates sort by score, best first. The first legal one (checked with
   `checkMove`/`checkBuy`) above `THRESHOLD` is played. `PERSONALITIES` sets the
   weights: `daring` lowers defence, `thrifty` raises cost, `ambitious` raises

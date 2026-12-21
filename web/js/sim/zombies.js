@@ -3,8 +3,8 @@
 // beside it, and then every haunted base, and every lair of an undead faction (Konkr's
 // necromancers, rules.js necromancy), turns one hex beside it. No zombie turns on the undead.
 //
-// Where a zombie may step (zombieCanEnter): land, and never onto a unit that resists its attack
-// type, 'zombie' (resistances: the tower, the unique hero, the dread knight, the haunted base, the
+// Where a zombie may step (zombieCanEnter): land, and never onto a unit that resists
+// zombies (resistances: the tower, the unique hero, the dread knight, the haunted base, the
 // spawner, the refuge), nor onto a unit of its own side. Unlike Konkr's, our zombies don't resist
 // zombies, so a zombie may step onto a zombie of another side. It never crosses a fence: a step crosses one when exactly one
 // of the two hexes is inside a fence (a faction's, or a rebel base's own hex), or when either is and
@@ -27,13 +27,14 @@
 import { compareHex, key, neighbors, sameHex } from '../core/hex.js';
 import { FACTIONS, ZOMBIES } from './constants.js';
 import { snapshot, setTier, setSide, placeUnit, removeUnit, spawnUnit, spawnHauntedBase, isUndead } from './rules.js';
-import { UnitType, attackTypeOf } from './tier.js';
+import { UnitType } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
+import { desert } from './roster.js';
 import * as territory from './territory.js';
 
 const ZOMBIE_KINDS = [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE];
-/** The attack type of the zombies, and of a haunted base raising one. */
-const ZOMBIE_ATTACK = attackTypeOf(UnitType.ZOMBIE);
+/** What a unit no zombie may enter or turn resists. */
+const ZOMBIE_ATTACK = 'zombie';
 
 /**
  * Steps from every land hex to the nearest faction base, walking over land: 0 on a base. A hex
@@ -77,7 +78,7 @@ export function crossesFence(world, from, to) {
 const unitAt = (world, h) => snapshot(world).find((u) => sameHex(u.hex, h)) ?? null;
 
 /** A faction's fighting unit: one that moves and attacks. A zombie turns it into a zombie. */
-const isFighter = (u) => u.side < FACTIONS && u.canMove.length > 0 && u.attack > 0;
+const isFighter = (u) => u.side < FACTIONS && u.canMove.length > 0 && u.armed;
 
 /** Whether a zombie (a ladder zombie when `ladder`) on `from` may step onto `to`, the hex beside it. */
 export function zombieCanEnter(world, from, to, ladder) {
@@ -130,6 +131,7 @@ export function zombieEnter(world, zombie, from, to) {
   const events = [];
   if (occupant && isFighter(occupant)) {
     world.get(occupant.entity, 'Coins').coins = 0;
+    desert(world, occupant.entity, occupant.side);
     setSide(world, occupant.entity, ZOMBIES);
     setTier(world, occupant.entity, UnitType.ZOMBIE);
     events.push({ type: 'Zombified', hex: to, from });

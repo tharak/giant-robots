@@ -142,21 +142,6 @@ body[data-screen="sample"] #sample { display: flex; }
 .buy tr.placing td { color: var(--highlight); }
 .buy tr.short td { color: var(--mist); }
 .buy tfoot td { color: var(--mist); text-align: left; padding-top: 4px; border-top: 1px solid var(--slate); }
-.upgrade { margin: 0 0 10px; font: 13px/1.4 system-ui, sans-serif; color: var(--pale); }
-.upgrade h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
-.upgrade .resists { color: var(--mist); margin-bottom: 4px; }
-/* A robot's seven stats, each with − and +, its free points and immunities (game/upgrade.js). */
-.upgrade table.points td { padding: 1px 6px 1px 0; }
-.upgrade table.points td.num { text-align: right; min-width: 3ch; color: var(--highlight); }
-.upgrade table.points button { width: 24px; padding: 0; margin-left: 2px; }
-.upgrade .free-points, .upgrade .immunities { margin-top: 6px; }
-.upgrade .immunities button { font-size: 12px; margin: 2px 2px 0 0; }
-.upgrade button:disabled { opacity: .35; cursor: default; }
-.upgrade table { border-collapse: collapse; }
-.upgrade td { padding: 2px 8px 2px 0; white-space: nowrap; }
-.upgrade button { font: inherit; cursor: pointer; }
-.upgrade button:disabled { cursor: default; }
-.upgrade tr.short td { color: var(--mist); }
 .log {
   bottom: 64px;
   right: 12px;
@@ -309,45 +294,32 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .lesson button { width: auto; padding: 0 12px; }
 .lesson button.ready { background: var(--blue); outline: 2px solid var(--highlight); }
 
-/* A unit's card (game/unit-card.js): in the perk pop-up and the details pop-up. */
-.popup { z-index: 15; width: min(520px, 92vw); max-height: 88vh; overflow: auto; box-shadow: 0 0 0 100vmax rgba(4, 3, 12, 0.55), 0 8px 32px rgba(0, 0, 0, .6); }
-.popup[hidden] { display: none; }
-.popup h2 { font: 600 18px ui-monospace, monospace; }
-.popup .over-buttons button { width: auto; padding: 0 14px; }
-.unit-card { font: 13px/1.4 system-ui, sans-serif; color: var(--pale); }
-.unit-card-head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
-.unit-card-icon { width: 80px; height: auto; image-rendering: auto; filter: drop-shadow(0 0 6px rgba(77, 155, 230, .6)); }
-.unit-card.compact .unit-card-icon { width: 52px; }
-.unit-card-name { font: 600 18px ui-monospace, monospace; color: var(--highlight); }
-.unit-card.compact .unit-card-name { font-size: 15px; }
-.unit-card-rank { color: var(--gold); font-weight: 600; }
-.unit-card-xp { color: var(--mist); font-size: 12px; }
-.unit-card .xp { width: 160px; height: 6px; margin: 3px 0; background: var(--ink); border: 1px solid var(--slate); }
+/* A unit's card (game/unit-card.js): along the bottom of the map, or in the mobile UI's sheet. Its robot's parts are coloured by their condition. */
+.unit-card { display: flex; gap: 14px; align-items: flex-start; font: 13px/1.4 system-ui, sans-serif; color: var(--pale); }
+.unit-card-wire { flex: none; --l0: #5df27a; --l1: #f9e34c; --l2: #ff9d2e; --l3: #ff4b4b; --l4: #6b5a78; }
+.unit-card-wire .wire { display: block; width: 104px; height: 128px; }
+.unit-card-wire .part { color: var(--l0); }
+.unit-card-wire .part polygon, .unit-card-wire .part polyline, .unit-card-wire .part circle { stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; fill: currentColor; fill-opacity: .18; }
+.unit-card-wire .part .thin { stroke-width: .8; fill: none; opacity: .75; }
+.unit-card-wire .part[data-level="1"] { color: var(--l1); }
+.unit-card-wire .part[data-level="2"] { color: var(--l2); }
+.unit-card-wire .part[data-level="3"] { color: var(--l3); }
+.unit-card-wire .part[data-level="4"] { color: var(--l4); }
+.unit-card-wire .part[data-level="4"] polygon { stroke-dasharray: 3 3; fill-opacity: 0; }
+.unit-card-body { flex: 1; min-width: 0; }
+.unit-card-name { font: 600 16px ui-monospace, monospace; color: var(--highlight); }
+.unit-card-pilot { color: var(--gold); margin-bottom: 4px; }
+.unit-card-pilot small { color: var(--mist); }
+.unit-card .xp { display: inline-block; width: 110px; height: 6px; margin: 0 6px; vertical-align: middle; background: var(--ink); border: 1px solid var(--slate); }
 .unit-card .xp i { display: block; height: 100%; background: var(--gold); }
-.unit-card-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
-.unit-card-stats .stat { background: var(--ink); border: 1px solid var(--slate); padding: 3px 6px; display: flex; justify-content: space-between; gap: 6px; }
+.unit-card-stats { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.unit-card-stats .stat { background: var(--ink); border: 1px solid var(--slate); padding: 2px 6px; display: flex; align-items: baseline; gap: 6px; }
 .unit-card-stats .stat span { color: var(--mist); font-size: 11px; }
 .unit-card-stats .stat b { color: var(--white); }
-.unit-card-line { margin: 4px 0; }
+.unit-card-line { margin: 2px 0; }
 .unit-card-line.dim { color: var(--mist); }
-.unit-card-line.pending { color: var(--gold); }
-.unit-card-perks { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.unit-card-perks li b { color: var(--leaf); margin-right: 6px; }
-.unit-card.compact .unit-card-perks { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; }
-.unit-card-offer { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-.perk-choice { width: auto; height: auto; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 10px; min-height: 96px; white-space: normal; cursor: pointer; font: 12px/1.35 system-ui, sans-serif; }
-.perk-choice b { font: 600 14px ui-monospace, monospace; color: var(--highlight); }
-.perk-choice:hover, .perk-choice:focus-visible { border-color: var(--highlight); }
-.perk-list { display: none; }
-.service-buttons { display: flex; gap: 6px; margin: 6px 0 8px; }
-.service-buttons button { width: auto; height: auto; font: inherit; padding: 2px 8px; cursor: pointer; }
-.service-buttons .choose { border-color: var(--gold); color: var(--gold); }
-
-
-/* The unit you selected, in full along the bottom of the map. */
-.unit-bar { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 12; width: min(860px, calc(100% - 24px)); max-height: 40%; overflow: auto; padding: 8px 12px; background: rgba(11, 9, 26, 0.94); border: 2px solid var(--slate); box-shadow: 0 6px 24px rgba(0, 0, 0, .5); color: var(--pale); }
-.unit-bar[hidden] { display: none; }
-.unit-bar .unit-card { display: grid; grid-template-columns: minmax(180px, 220px) 1fr; column-gap: 16px; row-gap: 4px; align-items: start; }
-.unit-bar .unit-card > :not(.unit-card-head) { grid-column: 2; }
-.unit-bar .unit-card-head { grid-row: span 6; }
-.unit-bar .unit-card-stats { grid-template-columns: repeat(8, auto); }
+.unit-card-line.does { color: var(--leaf); }
+.unit-card-line.hurt { color: var(--coral, #ff7a6b); }
+/* The unit you selected or hold, along the bottom of the map. */
+.unit-bar { position: absolute; right: 12px; bottom: 84px; z-index: 12; width: clamp(320px, calc(100% - 450px), 680px); max-height: 40%; overflow: auto; padding: 8px 12px; background: rgba(11, 9, 26, 0.94); border: 2px solid var(--slate); box-shadow: 0 6px 24px rgba(0, 0, 0, .5); color: var(--pale); }
+.unit-bar[hidden], .unit-sheet { display: none; }

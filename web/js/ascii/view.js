@@ -4,9 +4,9 @@
 // and the reach and rings of the selection. This module works out what each hex shows; the
 // app draws the hexes (ascii/render.js).
 
-import { snapshot, defenceMap, headingBetween, MANA_TO_SUMMON } from '../sim/rules.js';
-import { toOffset, sameHex, distance, key } from '../core/hex.js';
-import { shadowHexes } from '../sim/vision.js';
+import { snapshot, headingBetween, MANA_TO_SUMMON } from '../sim/rules.js';
+import { toOffset, sameHex, key } from '../core/hex.js';
+import { shadowHexes, hides } from '../sim/vision.js';
 import { preloadSprites } from './sprites.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { featureAt, lootAt } from '../sim/territory.js';
@@ -14,7 +14,9 @@ import { selectionMarks, heldPreview, floating, sight, watchers } from '../game/
 import { planning } from '../sim/orders.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
-import { UnitType, attackOf } from '../sim/tier.js';
+import { UnitType } from '../sim/tier.js';
+import { reserveRecruit } from '../sim/roster.js';
+import { percentile } from '../combat/percentile.js';
 import * as c from '../game/colours.js';
 
 /** The emoji for each terrain. */
@@ -46,73 +48,40 @@ const UNIT = {
   [UnitType.REFUGE]: '⛰️',
 };
 
-/** The sprite of each kind of unit that has one (web/assets/sprites); a unit without one shows its emoji. */
 /**
- * The units that are ships: they fly level, rendered facing SHIP_HEADINGS ways, 360/SHIP_HEADINGS
- * degrees apart from east towards north. A faction's ship carries one gun for each point of its
- * attack, drawn with as many as it has (3d/ships/<name>-g<guns>-<k>, SHIP_GUNS); the rebels'
- * carries alien eyes instead (3d/ships/bandit-<k>).
+ * The robots' drawings (tools/cut_robots.py), by frame: each stands facing left (3d/robots/<name>-l) or right (-r),
+ * the way it last moved; the plain name faces right. Its glow is painted its faction's colour through
+ * <sprite>-paint; a rebel's is left as it is. Bastion, a heavy frame, has the drawing of Cinder, larger.
  */
-const SHIPS = new Set(['bandit', 'dread-knight']);
-/**
- * The units that are robots (tools/cut_robots.py): drawn standing, facing left (3d/robots/<name>-l)
- * or right (-r), the way they last moved; the plain name faces right. Their glow is painted
- * their faction's colour through <sprite>-paint, as a ship's hull is.
- */
-const ROBOTS = new Set(['villager', 'pikeman', 'knight', 'hero', 'unique-hero']);
-/** The gun counts each faction's ship is rendered with (tools/render_units_3d.py GUNS): [fewest, most]. */
-const SHIP_GUNS = { villager: [1, 6], pikeman: [2, 6], knight: [3, 6], hero: [4, 6], 'unique-hero': [4, 4], 'dread-knight': [3, 3] };
-const SHIP_HEADINGS = 12;
-/** A ship that has not moved yet faces the bottom right, as in the legend. */
-const SHIP_START = SHIP_HEADINGS - 1;
+const FRAMES = Object.freeze({ Vector: 'villager', Cinder: 'pikeman', Bastion: 'pikeman', Atlas: 'knight', Lancer: 'hero', Titan: 'unique-hero' });
+const LARGER = Object.freeze({ Bastion: 1.25 });
 
-// Every ship's every heading with its tier's guns, loaded at the start: a held ship turns as the
-// pointer moves.
 preloadSprites(['3d/mothership', '3d/mothership-paint']);
-preloadSprites([...ROBOTS].flatMap((name) => [`3d/robots/${name}`, ...['l', 'r'].flatMap((side) => [`3d/robots/${name}-${side}`, `3d/robots/${name}-${side}-paint`])]));
-preloadSprites([...SHIPS].flatMap((name) => Array.from({ length: SHIP_HEADINGS }, (_, k) => {
-  const ship = name in SHIP_GUNS ? `3d/ships/${name}-g${SHIP_GUNS[name][0]}-${k}` : `3d/ships/${name}-${k}`;
-  return name in SHIP_GUNS ? [ship, `${ship}-paint`] : [ship];
-}).flat()));
+preloadSprites([...new Set(Object.values(FRAMES))].flatMap((name) => ['l', 'r'].flatMap((side) => [`3d/robots/${name}-${side}`, `3d/robots/${name}-${side}-paint`])));
 
-/** Whether `sprite` is a ship a faction flies, painted its colour through `<sprite>-paint` (the rebels' is not). */
-export const isPaintedShip = (sprite) => sprite === '3d/mothership' || Boolean(sprite?.startsWith('3d/robots/')) || (Boolean(sprite?.startsWith('3d/ships/')) && !sprite.startsWith('3d/ships/bandit-'));
+/** Whether `sprite` is painted its faction's colour through `<sprite>-paint`. */
+export const isPainted = (sprite) => sprite === '3d/mothership' || Boolean(sprite?.startsWith('3d/robots/'));
 
-/**
- * The sprite of the unit drawn as `sprite`, turned to `heading` degrees when it is a ship, with
- * `guns` guns (its attack) when it is a faction's ship; the fewest its kind has when not given.
- */
-export function shipSprite(sprite, heading, guns = null) {
-  const name = sprite?.startsWith('3d/') ? sprite.slice(3) : null;
-  // A robot faces left when it heads anywhere left of straight up or down; right otherwise.
-  const robot = sprite?.startsWith('3d/robots/') ? sprite.slice('3d/robots/'.length) : null;
-  if (ROBOTS.has(robot)) return `${sprite}-${heading !== null && Math.cos((heading * Math.PI) / 180) < -1e-9 ? 'l' : 'r'}`;
-  if (!SHIPS.has(name)) return sprite ?? null;
-  const step = 360 / SHIP_HEADINGS;
-  const k = heading === null ? SHIP_START : (((Math.round(heading / step)) % SHIP_HEADINGS) + SHIP_HEADINGS) % SHIP_HEADINGS;
-  const range = SHIP_GUNS[name];
-  if (!range) return `3d/ships/${name}-${k}`;
-  const n = Math.min(range[1], Math.max(range[0], guns ?? range[0]));
-  return `3d/ships/${name}-g${n}-${k}`;
+/** The drawing of the robot `frame` heading `heading` degrees (null before it moves): left when it goes anywhere left of straight up or down, else right. */
+export const robotSprite = (frame, heading) => `3d/robots/${FRAMES[frame]}-${heading !== null && Math.cos((heading * Math.PI) / 180) < -1e-9 ? 'l' : 'r'}`;
+
+/** How a unit of `tier` with the robot of `spec` (null for one with none, or not known yet) is drawn: { sprite, size }. */
+function pictureOf(tier, spec, heading) {
+  if (spec && spec.crew !== false) return { sprite: robotSprite(spec.name, heading), size: LARGER[spec.name] ?? 1 };
+  return { sprite: UNIT_SPRITE[tier] ?? robotSprite('Atlas', heading), size: 1 };
 }
 
-/** The attack of the unit `hold` (session.held): its own, or its tier's when it is being bought. */
-function heldAttack(world, hold) {
-  return hold.unit !== null && hold.unit !== undefined && world.has(hold.unit, 'Attack') ? world.get(hold.unit, 'Attack').value : attackOf(hold.tier);
+/** The robot of the unit `hold` (session.held), or of the recruit being deployed. */
+function heldSpec(world, hold, side) {
+  if (hold.unit !== null && hold.unit !== undefined) return world.get(hold.unit, 'Robot')?.spec ?? null;
+  return hold.recruit ? (reserveRecruit(world, side, hold.recruit)?.spec ?? null) : null;
 }
 
-// The units' 3D renders (tools/render_units_3d.py), one frame and scale for all: see render.js.
+// The 3D renders (tools/render_units_3d.py) of what is no robot, one frame and scale for all: see render.js.
 export const UNIT_SPRITE = {
   [UnitType.BASE]: '3d/mothership',
-  [UnitType.VILLAGER]: '3d/robots/villager',
-  [UnitType.PIKEMAN]: '3d/robots/pikeman',
-  [UnitType.KNIGHT]: '3d/robots/knight',
-  [UnitType.HERO]: '3d/robots/hero',
   [UnitType.TOWER]: '3d/castle',
-  [UnitType.REBEL]: '3d/bandit',
   [UnitType.REBEL_BASE]: '3d/camp',
-  [UnitType.UNIQUE_HERO]: '3d/robots/unique-hero',
-  [UnitType.DREAD_KNIGHT]: '3d/dread-knight',
   [UnitType.HAUNTED_BASE]: '3d/haunted-town',
   [UnitType.BUNNY]: '3d/rabbit',
   [UnitType.CHEST]: '3d/chest',
@@ -126,31 +95,25 @@ export const UNIT_SPRITE = {
   [UnitType.REFUGE]: '3d/terrain/cluster-3',
 };
 
-/** The emoji of the stack: a dagger for each point of attack, a shield for each point of defence. */
-export const STAT = { attack: '\u{1F5E1}\u{FE0F}', defense: '\u{1F6E1}\u{FE0F}' };
-
 /** What each emoji and colour of the emoji map stands for, for its legend: an emoji or a colour swatch, and a label. */
 export const EMOJI_LEGEND = [
   { swatch: c.FACTION_COLOURS[0], label: 'Your tiles: your provinces, each one outline' },
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Shield: belts of small hexagons round the hexes a unit defends, its side\'s own within its defence range, in its side\'s colour: one belt for each point of its defence, the first at the hexes\' rim, each next one a ring further in. A weaker shield merges with the stronger ones it meets, its rings going round them too, and each stronger one has its own rings closed round its hexes; as strong ones that meet share their rings. Or flat (B), a honeycomb of small hexes along the shield\'s border, a row of them for each point. It blinks when it stops a move. Rebels have none' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons round the hexes a mothership or a tower fences, in its side\'s colour. Rebels and zombies do not cross it. Or flat (B), along the hexes\' border' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
   { emoji: '✦4', label: "After a necromancers' mothership's minerals: its mana; at 6 it summons a dread knight (✦✦: its knight is out)" },
   { emoji: '🔷10', label: 'Minerals lying loose: the first unit to stand on the hex picks them up' },
   { emoji: UNIT[UnitType.BASE], sprite: UNIT_SPRITE[UnitType.BASE], label: 'Mothership' },
-  { emoji: UNIT[UnitType.VILLAGER], sprite: UNIT_SPRITE[UnitType.VILLAGER], label: 'Villager' },
-  { emoji: UNIT[UnitType.PIKEMAN], sprite: UNIT_SPRITE[UnitType.PIKEMAN], label: 'Pikeman' },
-  { emoji: UNIT[UnitType.KNIGHT], sprite: UNIT_SPRITE[UnitType.KNIGHT], label: 'Knight' },
-  { emoji: UNIT[UnitType.HERO], sprite: UNIT_SPRITE[UnitType.HERO], label: 'Hero' },
+  ...Object.entries(FRAMES).map(([frame, name]) => ({ emoji: UNIT[UnitType.VILLAGER], sprite: `3d/robots/${name}`, label: `${frame}: a robot, its pilot inside` })),
   { emoji: UNIT[UnitType.TOWER], sprite: UNIT_SPRITE[UnitType.TOWER], label: 'Tower' },
-  { emoji: UNIT[UnitType.ARCHER], sprite: UNIT_SPRITE[UnitType.ARCHER], label: 'Archer' },
-  { emoji: UNIT[UnitType.REBEL], sprite: UNIT_SPRITE[UnitType.REBEL], label: 'Rebel' },
+  { emoji: 'L3', label: 'The level of its pilot, from the second on' },
+  { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
+  { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt' },
+  { emoji: '', label: 'A grey robot: a rebel' },
   { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
-  { emoji: UNIT[UnitType.UNIQUE_HERO], sprite: UNIT_SPRITE[UnitType.UNIQUE_HERO], label: 'Unique hero: a gold hero that never rebels and resists zombies' },
-  { emoji: UNIT[UnitType.DREAD_KNIGHT], sprite: UNIT_SPRITE[UnitType.DREAD_KNIGHT], label: 'Dread knight: an undead knight that resists zombies' },
   { emoji: UNIT[UnitType.CHEST], sprite: UNIT_SPRITE[UnitType.CHEST], label: 'Big mineral cluster: crystals breaking out of an asteroid; its minerals go to the unit that takes its hex' },
   { emoji: UNIT[UnitType.PRESENT], sprite: UNIT_SPRITE[UnitType.PRESENT], label: 'Small mineral cluster: 10 minerals for the unit that takes its hex' },
   { emoji: UNIT[UnitType.BUNNY], sprite: UNIT_SPRITE[UnitType.BUNNY], label: 'Bunny: flees when a unit comes; caught when cornered, for its 10 minerals' },
@@ -158,12 +121,10 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT[UnitType.REFUGE], sprite: UNIT_SPRITE[UnitType.REFUGE], label: 'Refuge: rock no unit can take; its hex makes no minerals' },
   { emoji: '⛏️', sprite: '3d/terrain/mineral-mine', label: 'Mineral mine: its hex makes 8 minerals a turn, not 1. Nothing can be built on it' },
   { emoji: '🛰️', sprite: '3d/terrain/derelict', label: 'Derelict mothership: take its hex and leave it empty, and it is restored as your mothership with its minerals' },
-  { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no minerals, knights can\'t enter, and no fence or mothership protects it' },
-  { swatch: c.BELOW_LAND, label: 'Below land: deep blue space; no unit enters' },
-  { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Above land: asteroids, outlined in silver; no unit enters' },
+  { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no minerals, heavy robots can\'t enter, and no fence covers it' },
+  { swatch: c.BELOW_LAND, label: 'Below land: deep blue space; only a pilot good at Flying/Gliding crosses it' },
+  { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Above land: asteroids, outlined in silver; only a pilot good at Climbing crosses them' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
-  { emoji: '', label: 'Guns: a ship carries one for each point of its attack' },
-  { emoji: '', label: 'Eyes: a rebel or an alien has one for each point of its attack, and is bigger for each point of its defence' },
 ];
 
 /** The emoji for a hex with nothing known about it. */
@@ -171,15 +132,13 @@ const UNKNOWN = '❓';
 
 /**
  * The hex map of the session `s`: every side's units, or only `faction`'s when it is given. Each
- * cell is { h, col, row, odd, emoji, sprite, attack, defense, shield, range, label, owner, rebel, acted, mark }: `h` is
+ * cell is { h, col, row, odd, emoji, sprite, size, hull, maxHull, level, state, label, owner, rebel, acted, mark }: `h` is
  * its hex, `col` and `row` count from the top left of the map, and `odd` says the row is shifted
  * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
  * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `held` marks the hex the
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from.
- * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there.
- * `shield` is the unit's shield, `range` how many hexes round it it reaches: its defence, for a
- * faction's unit; the rebels and nature have none. `fenced` marks a unit that fences (a
- * mothership, a tower), whose shield leaves out nebulas.
+ * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there, `size` times its size.
+ * `fence` is 1 for a unit that fences (a mothership, a tower), and `range` how far.
  * `fog` marks a hex out of sight (session.js sight): a hex in shadow none of yours sees; its terrain
  * shows, not what stands on it. `shadow` marks a hex in the shadow of above-land terrain. On a contested hex (two factions' units sharing it, rules.js clash) `also` is the second
  * unit, drawn beside the first, and `contested` lists both sides.
@@ -204,7 +163,7 @@ export function emojiHexes(s, faction = null) {
     const fog = !visible(h);
     // Under the fog only the ground shows (its terrain and its fixed features: mines, derelicts,
     // nebulas): not who holds the hex, nor what lies or stands on it.
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, attack: 0, defense: 0, label: null, owner: fog ? null : owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog, shadow: shadow.has(key(h)) });
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, label: null, owner: fog ? null : owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog, shadow: shadow.has(key(h)) });
   }
   /** What drawing the unit `u` of world `w` puts on its hex. */
   const unitFields = (w, u) => {
@@ -218,10 +177,11 @@ export function emojiHexes(s, faction = null) {
         : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const heading = w.has(u.entity, 'Heading') ? w.get(u.entity, 'Heading').degrees : null;
-    // Nature's things (a chest, a spawner) show no shield: they don't fight.
-    // A shield that guards a hex a refused move went for blinks (session act): when it began.
-    const blink = s.blink?.units.includes(u.entity) ? s.blink.start : null;
-    return { entity: u.entity, emoji, sprite: shipSprite(UNIT_SPRITE[u.tier], heading, u.attack), side: u.side, attack: u.attack, defense: u.side === NATURE ? 0 : u.defense, shield: u.side < FACTIONS ? u.defense : 0, range: u.defenseRange, fenced: u.fenced, label, rebel: u.side >= FACTIONS, acted: u.acted, blink, rank: u.rank ?? 0, hp: u.hp, maxHp: u.maxHp };
+    const r = u.robot;
+    const crewed = r && r.spec.crew !== false;
+    const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}`;
+    const hurt = r ? percentile.status(r).join(', ') : '';
+    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec, heading), side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, rebel: u.side >= FACTIONS, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName };
   };
   // While a player plans, their units are drawn where they really are (the game), and where a
   // plan sends one (a move, a buy, a merge) a placeholder shows, as a dragged unit leaves one: the
@@ -236,10 +196,9 @@ export function emojiHexes(s, faction = null) {
   const ourUnits = seen === null || !s.game ? [] : snapshot(s.game).filter((m) => ours.includes(m.side));
   for (const { w, u } of drawn) {
     if (faction !== null && u.side !== faction) continue;
-    // A unit hidden by the fog is not drawn, but your own always is. A Cloaked unit shows only
-    // beside one of yours (sim/perks.js).
+    // A unit hidden by the fog is not drawn, but your own always is. Nor is one that hides (sim/vision.js hides).
     if (!visible(u.hex) && !ours.includes(u.side)) continue;
-    if (seen !== null && !ours.includes(u.side) && u.perks?.includes('cloak') && !ourUnits.some((m) => distance(m.hex, u.hex) <= 1)) continue;
+    if (seen !== null && ours.length && !ours.includes(u.side) && ours.every((f) => hides(s.game, f, u, ourUnits))) continue;
     const fields = unitFields(w, u);
     // A second faction on the hex: the two share it, contested, and both show.
     const first = cells.get(`${u.hex.q},${u.hex.r}`);
@@ -284,8 +243,7 @@ export function emojiHexes(s, faction = null) {
     if (afloat.from && cells.has(`${afloat.from.q},${afloat.from.r}`)) put(afloat.from, { lifted: true });
     const own = afloat.unit !== null ? (world.get(afloat.unit, 'Heading')?.degrees ?? null) : null;
     const heading = afloat.from && s.hover && !sameHex(afloat.from, s.hover) ? headingBetween(afloat.from, s.hover) : own;
-    const attack = heldAttack(world, afloat);
-    floater = { emoji: UNIT[afloat.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[afloat.tier], heading, attack), side: heldSide(world, afloat, side), attack, held: true };
+    floater = { emoji: UNIT[afloat.tier] ?? UNKNOWN, ...pictureOf(afloat.tier, heldSpec(world, afloat, side), heading), side: heldSide(world, afloat, side), held: true };
   }
   // A unit picked by hovering is drawn on the hovered hex it would go to, and faded on its own.
   const preview = faction === null ? heldPreview(s) : null;
@@ -293,8 +251,7 @@ export function emojiHexes(s, faction = null) {
     if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
     // It faces from where it was picked up towards the hovered hex.
     const heading = preview.from ? headingBetween(preview.from, preview.at) : null;
-    const attack = heldAttack(world, preview);
-    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, sprite: shipSprite(UNIT_SPRITE[preview.tier], heading, attack), side: heldSide(world, preview, side), attack, held: true });
+    put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, ...pictureOf(preview.tier, heldSpec(world, preview, side), heading), side: heldSide(world, preview, side), held: true });
   }
   // A unit that just jumped inside its province (a hyperjump) flashes in, and its old hex flashes out.
   for (const e of s.lastEvents ?? []) {
@@ -320,11 +277,6 @@ export function emojiHexes(s, faction = null) {
     if (!at || !visible(at)) continue;
     const cell = cells.get(`${at.q},${at.r}`);
     if (cell) cell.shot = (cell.shot ?? 0) + 1;
-  }
-  // The shields of the defended tiles: a tile keeps its terrain emoji and shows its defence.
-  for (const { hex, count } of defenceMap(world, visible)) {
-    const cell = cells.get(`${hex.q},${hex.r}`);
-    if (cell) cell.defense = count;
   }
   // `viewer`: the side the screen is shown for (session.js `me`), whose colour the beacon takes.
   return { ...layout([...cells.values()]), floating: floater, viewer: s.me ?? 0, paths };

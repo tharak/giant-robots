@@ -54,11 +54,6 @@
 .floater-shadow { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .55), transparent); }
 .floater-bob { position: absolute; left: 0; width: 0; height: 0; animation: float-bob 1.6s ease-in-out infinite; }
 @keyframes float-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-/* A shield that guards a hex a refused move went for blinks a few times (render.js drawWalls). */
-/* The shields show as 3D belts, or flat (B in the game): never both. */
-body:not(.flat-shields) .hexmap-shield-floor, body.flat-shields .hexmap-belts { display: none; }
-.hexmap-belts g.blink, .hexmap-shield-floor .blink { animation: shield-blink 0.32s ease-in-out 4 both; }
-@keyframes shield-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.05; filter: brightness(2.5); } }
 .hexmap-fences { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .hexmap-marks > .stat {
   position: absolute;
@@ -89,7 +84,7 @@ body:not(.flat-shields) .hexmap-shield-floor, body.flat-shields .hexmap-belts { 
 /* The unit you hold follows the pointer: drawn on the hovered hex, faded on the hex it left. */
 /* A unit's pixel art: scaled without smoothing, and given the same held and lifted looks as an emoji. */
 .unit-art { display: block; width: auto; image-rendering: pixelated; pointer-events: none; user-select: none; }
-.legend-emoji > .unit-art { margin: 0 auto; }
+.legend-emoji > .unit-art { margin: 0 auto; max-width: 2.2em; object-fit: contain; }
 .hexmap-marks > .label {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -99,22 +94,26 @@ body:not(.flat-shields) .hexmap-shield-floor, body.flat-shields .hexmap-belts { 
   color: #f9c22b;
   text-shadow: 0 0 2px #2e222f, 0 0 2px #2e222f;
 }
-/* A unit's rank: a gold chevron for each (sim/perks.js). */
-.hexmap-marks > .hp-bar {
+/* The hull a unit has left, from green to red. */
+.hexmap-marks > .hull-bar {
   position: absolute;
   transform: translateX(-50%);
-  display: flex;
-  gap: 1px;
+  background: #3b2232;
+  border-radius: 1px;
+  box-shadow: 0 0 2px #000;
   pointer-events: none;
 }
-.hp-bar > i { flex: 1; background: #5df27a; border-radius: 1px; box-shadow: 0 0 2px #000; }
-.hp-bar > i.lost { background: #3b2232; }
-.hexmap-marks > .rank {
+.hull-bar > i { display: block; height: 100%; border-radius: 1px; background: #5df27a; }
+.hull-bar[data-level="1"] > i { background: #f9e34c; }
+.hull-bar[data-level="2"] > i { background: #ff9d2e; }
+.hull-bar[data-level="3"] > i { background: #ff4b4b; }
+/* A robot's level, and what ails it. */
+.hexmap-marks > .level {
   position: absolute;
   transform: translate(-50%, -50%);
-  line-height: 0.6;
-  letter-spacing: -0.1em;
-  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  font-weight: 700;
   color: #f9c22b;
   text-shadow: 0 0 2px #2e222f, 0 0 2px #2e222f;
   pointer-events: none;

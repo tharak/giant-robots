@@ -1,5 +1,5 @@
 // Every faction plans at once and the round plays out phase by phase (sim/orders.js): the orders
-// move the units, then every unit shoots (sim/combat.js); and sight, the shadows (sim/vision.js).
+// move the units, then every robot strikes (sim/combat.js); and sight, the shadows (sim/vision.js).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,6 +13,7 @@ import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import * as territory from '../js/sim/territory.js';
 import { fromOffset, key, line } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
+import { putRobot, nearlyOut } from './robots.js';
 
 const H = (c, r) => fromOffset(c, r);
 const own = (w, c, r, side) => territory.setOwner(w, H(c, r), side);
@@ -42,8 +43,8 @@ function facing() {
 
 test('an order waits: the game does not change until every faction is ready', () => {
   const w = facing();
-  const mine = spawnUnit(w, 0, H(3, 3), 'knight', false);
-  spawnUnit(w, 1, H(5, 3), 'villager', false);
+  const mine = putRobot(w, 0, H(3, 3));
+  putRobot(w, 1, H(5, 3));
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: mine, to: H(4, 3) } });
   assert.equal(territory.ownerAt(w, H(4, 3)), null, 'nothing happened yet');
   assert.equal(unitsAt(projection(w, 0), 4, 3)[0]?.side, 0, 'but your plan shows it');
@@ -54,49 +55,53 @@ test('an order waits: the game does not change until every faction is ready', ()
 
 test('a faction cannot order another faction\'s unit', () => {
   const w = facing();
-  const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
+  const theirs = putRobot(w, 1, H(5, 3));
   // Out of sight it is not even on the faction's plan (NoSuchUnit); in sight it is not its own (NotYours).
   assert.throws(() => applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: theirs, to: H(4, 3) } }), (e) => ['NotYours', 'NoSuchUnit'].includes(e.code));
 });
 
 test('two equal units that reach the same hex together share it, contested, and it earns no one anything', () => {
   const w = facing();
-  const mine = spawnUnit(w, 0, H(3, 3), 'knight', false);
-  const theirs = spawnUnit(w, 1, H(5, 3), 'knight', false);
+  const mine = putRobot(w, 0, H(3, 3));
+  const theirs = putRobot(w, 1, H(5, 3));
   playRound(w, { 0: [{ type: 'Move', unit: mine, to: H(4, 3) }], 1: [{ type: 'Move', unit: theirs, to: H(4, 3) }] });
-  // Each shoots the other for 3 against a defence of 3: neither dies.
+  // A round of blows puts neither out.
   assert.equal(unitsAt(w, 4, 3).length, 2);
   assert.ok(isContested(w, H(4, 3)));
   assert.equal(territory.ownerAt(w, H(4, 3)), null, 'the hex keeps its owner');
   assert.ok(w.resource('EventLog').some((e) => e.type === 'Contested'));
 });
 
-test('the stronger of two units that meet on a hex kills the other and takes it', () => {
+test('a unit that puts out the other on a hex they meet on takes it', () => {
   const w = facing();
-  const mine = spawnUnit(w, 0, H(3, 3), 'hero', false);
-  const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
+  const mine = putRobot(w, 0, H(3, 3));
+  const theirs = putRobot(w, 1, H(5, 3));
+  nearlyOut(w, theirs);
+  // It cannot strike back, so the test does not hang on who rolls better.
+  const r = w.get(theirs, 'Robot');
+  r.spec = { ...r.spec, armed: false };
   playRound(w, { 0: [{ type: 'Move', unit: mine, to: H(4, 3) }], 1: [{ type: 'Move', unit: theirs, to: H(4, 3) }] });
+  for (let i = 0; i < 6 && w.has(theirs, 'Unit'); i++) {
+    attackPhase(w);
+    damagePhase(w);
+  }
   assert.deepEqual(unitsAt(w, 4, 3).map((u) => u.side), [0]);
   assert.equal(territory.ownerAt(w, H(4, 3)), 0);
 });
 
-test('units that meet on a hex fight in melee: two that kill each other both die', () => {
+test('robots strike in the order of their initiative: one put out first does not strike back', () => {
   const w = facing();
-  const mine = spawnUnit(w, 0, H(3, 3), 'villager', false);
-  const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
-  for (const id of [mine, theirs]) {
-    w.get(id, 'Health').hp = 1;
-    w.get(id, 'Defense').value = 1;
-  }
+  const mine = putRobot(w, 0, H(3, 3));
+  const theirs = putRobot(w, 1, H(5, 3));
+  for (const id of [mine, theirs]) nearlyOut(w, id);
   playRound(w, { 0: [{ type: 'Move', unit: mine, to: H(4, 3) }], 1: [{ type: 'Move', unit: theirs, to: H(4, 3) }] });
-  assert.equal(unitsAt(w, 4, 3).length, 0);
-  assert.equal(territory.ownerAt(w, H(4, 3)), null);
+  assert.equal(unitsAt(w, 4, 3).length, 1);
 });
 
 test('orders play out one step at a time: each faction\'s first order, then each one\'s second', () => {
   const w = facing();
-  const a = spawnUnit(w, 0, H(2, 3), 'villager', false);
-  const b = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  const a = putRobot(w, 0, H(2, 3));
+  const b = putRobot(w, 0, H(3, 3));
   own(w, 2, 2, 0);
   own(w, 3, 2, 0);
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(2, 2) } });
@@ -112,13 +117,13 @@ test('orders play out one step at a time: each faction\'s first order, then each
     applyCommand(w, { type: 'Step' });
     phases.push(w.resource('Turn').phase);
   }
-  assert.deepEqual(phases, ['damage', 'income', 'upkeep', 'plan'], 'with no order left the units shoot, the shots land, then income and upkeep');
+  assert.deepEqual(phases, ['damage', 'income', 'upkeep', 'plan'], 'with no order left the robots take aim and strike, then income and upkeep');
   assert.equal(w.resource('Turn').round, 2);
 });
 
 test('a unit jumps anywhere in its province, and walks one hex beyond it', () => {
   const w = facing();
-  const mine = spawnUnit(w, 0, H(1, 2), 'villager', false);
+  const mine = putRobot(w, 0, H(1, 2));
   own(w, 1, 2, 0);
   playRound(w, { 0: [{ type: 'Move', unit: mine, to: H(4, 3) }], 1: [] });
   assert.deepEqual(unitsAt(w, 4, 3).map((u) => u.side), [0], 'it jumped to (3,3) and walked to (4,3)');
@@ -135,8 +140,8 @@ function shade(w, h) {
 
 test('there is no fog: a unit out of shadow is seen from anywhere', () => {
   const w = facing();
-  spawnUnit(w, 0, H(1, 2), 'villager', false);
-  spawnUnit(w, 1, H(7, 2), 'villager', false);
+  putRobot(w, 0, H(1, 2));
+  putRobot(w, 1, H(7, 2));
   refreshSight(w);
   assert.ok(sightOf(w, [0]).has(key(H(7, 2))));
   assert.ok(shadowHexes(w).size === 0, 'no above land, no shadow');
@@ -144,9 +149,8 @@ test('there is no fog: a unit out of shadow is seen from anywhere', () => {
 
 test('a hex beside above land is in shadow: a unit there is hidden until one of yours sees it, after the damage phase', () => {
   const w = facing();
-  const mine = spawnUnit(w, 0, H(3, 3), 'villager', false);
-  w.get(mine, 'Vision').range = 3;
-  spawnUnit(w, 1, H(7, 2), 'villager', false);
+  const mine = putRobot(w, 0, H(2, 3));
+  putRobot(w, 1, H(7, 2));
   shade(w, H(7, 2));
   refreshSight(w);
   assert.ok(shadowHexes(w).has(key(H(7, 2))));
@@ -165,44 +169,40 @@ test('a faction sees every hex it holds', () => {
   assert.ok(visibleHexes(w, [0]).has(key(H(3, 3))), 'a held hex with no unit near');
 });
 
-test('a robot sees as far as its vision: 2 at the start', () => {
+test('a robot sees as far as its pilot reads the sensor', () => {
   const w = facing();
-  const id = spawnUnit(w, 0, H(3, 3), 'villager', false);
-  assert.equal(visionRange(w, id), 2);
-  assert.ok(seenBy(w, id).has(key(H(5, 3))), 'two hexes away');
+  const id = putRobot(w, 0, H(3, 3));
+  assert.equal(visionRange(w, id), 3);
+  assert.ok(seenBy(w, id).has(key(H(6, 3))), 'three hexes away');
 });
 
-test('melee strikes only an enemy on the same hex; ranged from 1 hex away to its range, never its own hex', () => {
+test('a blade reaches its own hex and the hexes beside it; a gun its range, with a line of sight', () => {
   const w = facing();
-  const mine = spawnUnit(w, 0, H(4, 3), 'villager', false);
-  const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
-  const strikes = () => attackPhase(w).filter((e) => e.type === 'Attacked' && e.unit === mine);
-  assert.deepEqual(strikes().map((e) => e.melee), [false], 'a hex away: it shoots');
-  w.get(mine, 'Attack').value = 0;
-  assert.deepEqual(strikes(), [], 'with no ranged attack it cannot reach a hex away');
-  w.get(theirs, 'HexPos').hex = H(4, 3);
-  assert.deepEqual(strikes().map((e) => e.melee), [true], 'on its own hex: melee');
-  w.get(mine, 'Attack').melee = 0;
-  w.get(mine, 'Attack').value = 2;
-  assert.deepEqual(strikes(), [], 'its ranged attack never reaches its own hex');
+  const blade = putRobot(w, 0, H(3, 3));
+  const gun = putRobot(w, 0, H(2, 3), 'Titan');
+  const theirs = putRobot(w, 1, H(4, 3));
+  const aims = () => attackPhase(w).filter((e) => e.type === 'Attacked');
+  assert.deepEqual(aims().filter((e) => e.unit === blade).map((e) => e.melee), [true], 'beside it: the hammer');
+  assert.deepEqual(aims().filter((e) => e.unit === gun).map((e) => e.melee), [false], 'two hexes off: the cannon');
+  w.get(theirs, 'HexPos').hex = H(6, 3);
+  assert.deepEqual(aims().filter((e) => e.unit === blade), [], 'three hexes off the hammer cannot reach');
+  assert.equal(aims().filter((e) => e.unit === gun).length, 1, 'four hexes off the cannon still can');
 });
 
-test('a hit does its attack less the armor off the HP, nothing through armor as great, and the damage stays', () => {
+test('the damage a robot takes stays from round to round', () => {
   const w = facing();
-  spawnUnit(w, 0, H(4, 3), 'knight', false);
-  const theirs = spawnUnit(w, 1, H(6, 3), 'pikeman', false);
-  w.get(theirs, 'Attack').value = 0;
+  putRobot(w, 0, H(4, 3));
+  const theirs = putRobot(w, 1, H(5, 3));
+  const worn = () => w.get(theirs, 'Robot').taken;
+  for (let i = 0; i < 3 && worn() === 0; i++) {
+    attackPhase(w);
+    damagePhase(w);
+  }
+  const after = worn();
+  assert.ok(after > 0, 'it was hit');
   attackPhase(w);
   damagePhase(w);
-  // Ranged 4 through armor 3: 1 of its 3 HP.
-  assert.equal(w.get(theirs, 'Health').hp, 2);
-  attackPhase(w);
-  damagePhase(w);
-  assert.equal(w.get(theirs, 'Health').hp, 1, 'the damage stays from round to round');
-  w.get(theirs, 'Defense').value = 4;
-  attackPhase(w);
-  damagePhase(w);
-  assert.equal(w.get(theirs, 'Health').hp, 1, 'armor as great as the attack takes it all');
+  assert.ok(!w.has(theirs, 'Unit') || worn() >= after, 'nothing heals by itself');
 });
 
 test('a hex higher than a unit blocks its sight of what lies beyond, but not of the hex itself', () => {
@@ -228,42 +228,25 @@ test('a world copy is a copy: changing it leaves the original as it was', () => 
   assert.notEqual(copy.resource('Rng').state, w.resource('Rng').state);
 });
 
-test('a unit sees as far as its vision stat, not its shield', () => {
+test('a tower sees 3 hexes', () => {
   const w = facing();
-  const archer = spawnUnit(w, 0, H(3, 3), 'archer', false);
-  assert.equal(w.get(archer, 'Defense').range, 1);
-  assert.equal(visionRange(w, archer), 4, 'the archer sees 4');
   const tower = spawnUnit(w, 0, H(2, 3), 'tower', false);
   assert.equal(visionRange(w, tower), 3);
 });
 
 test('a shot needs a line of sight: higher ground between blocks it', () => {
   const w = facing();
-  spawnUnit(w, 0, H(3, 3), 'knight', false);
-  const theirs = spawnUnit(w, 1, H(5, 3), 'villager', false);
+  const gun = putRobot(w, 0, H(3, 3), 'Titan');
+  putRobot(w, 1, H(5, 3));
   w.get(territory.tileEntity(w, H(4, 3)), 'TileTerrain').terrain = TERRAIN.ABOVE_LAND;
-  attackPhase(w);
-  damagePhase(w);
-  assert.ok(w.has(theirs, 'Unit'), 'the asteroid between them stops the shot');
+  assert.ok(!attackPhase(w).some((e) => e.unit === gun), 'the asteroid between them stops the shot');
   w.get(territory.tileEntity(w, H(4, 3)), 'TileTerrain').terrain = TERRAIN.LAND;
-  attackPhase(w);
-  damagePhase(w);
-  assert.ok(!w.has(theirs, 'Unit'), 'with open ground the knight destroys it');
-});
-
-test('units that did not move shoot first, then the ones that moved, as they moved', () => {
-  const w = facing();
-  const walker = spawnUnit(w, 0, H(3, 3), 'villager', false);
-  const still = spawnUnit(w, 0, H(4, 4), 'villager', false);
-  spawnUnit(w, 1, H(5, 3), 'knight', false);
-  w.setResource('Initiative', [walker]);
-  const shots = attackPhase(w).map((e) => e.unit).filter((id) => id === walker || id === still);
-  assert.deepEqual(shots, [still, walker]);
+  assert.ok(attackPhase(w).some((e) => e.unit === gun), 'with open ground it shoots');
 });
 
 test('a walk the rules refuse when it plays out goes as far as it can and stops', () => {
   const w = facing();
-  const walker = spawnUnit(w, 0, H(1, 2), 'villager', false);
+  const walker = putRobot(w, 0, H(1, 2));
   own(w, 1, 2, 0);
   w.get(walker, 'Move').amount = 3;
   const to = H(5, 3);
@@ -283,7 +266,7 @@ test('a plan is checked against what the faction can see: units hidden in shadow
   const w = facing();
   shade(w, H(7, 1));
   refreshSight(w);
-  const hidden = spawnUnit(w, 1, H(7, 1), 'villager', false);
+  const hidden = putRobot(w, 1, H(7, 1));
   assert.ok(!sightOf(w, [0]).has(key(H(7, 1))));
   assert.ok(!snapshot(projection(w, 0)).some((u) => u.entity === hidden), 'the plan leaves it out');
   assert.ok(snapshot(w).some((u) => u.entity === hidden), 'the game has it');
@@ -291,8 +274,8 @@ test('a plan is checked against what the faction can see: units hidden in shadow
 
 test('a plan grows the province: a unit that walks out alone takes the hex, and a later order jumps to it', () => {
   const w = facing();
-  const a = spawnUnit(w, 0, H(3, 3), 'villager', false);
-  const b = spawnUnit(w, 0, H(2, 3), 'villager', false);
+  const a = putRobot(w, 0, H(3, 3));
+  const b = putRobot(w, 0, H(2, 3));
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
   assert.equal(territory.ownerAt(projection(w, 0), H(4, 3)), 0, 'the plan shows (4,3) yours');
   // (4,4) is next to (4,3) but not to the old province: b can only reach it from the grown one.
@@ -307,8 +290,8 @@ test('a plan grows the province: a unit that walks out alone takes the hex, and 
 
 test('a path keeps clear of the moves of its faction given before it: a hex an ally ends on is out of reach', () => {
   const w = facing();
-  const a = spawnUnit(w, 0, H(3, 3), 'villager', false);
-  const b = spawnUnit(w, 0, H(2, 3), 'villager', false);
+  const a = putRobot(w, 0, H(3, 3));
+  const b = putRobot(w, 0, H(2, 3));
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
   assert.throws(() => applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: b, to: H(4, 3) } }), (e) => e.code === 'TooFar');
   assert.equal(ordersOf(w, 0).length, 1);
@@ -316,8 +299,8 @@ test('a path keeps clear of the moves of its faction given before it: a hex an a
 
 test('moving into the hex an ally just left is no crossing', () => {
   const w = facing();
-  const a = spawnUnit(w, 0, H(3, 3), 'villager', false);
-  const b = spawnUnit(w, 0, H(2, 3), 'villager', false);
+  const a = putRobot(w, 0, H(3, 3));
+  const b = putRobot(w, 0, H(2, 3));
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: b, to: H(3, 3) } });
   assert.ok(!ordersOf(w, 0)[1].crosses);
@@ -327,7 +310,7 @@ test('moving into the hex an ally just left is no crossing', () => {
 
 test('a unit takes every hex it walks through, not only the one it ends on', () => {
   const w = facing();
-  const a = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  const a = putRobot(w, 0, H(3, 3));
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(5, 3) } });
   const [order] = ordersOf(w, 0);
   assert.equal(order.path.length, 2, 'it walks two hexes');
@@ -339,11 +322,11 @@ test('a unit takes every hex it walks through, not only the one it ends on', () 
 });
 
 for (const backFirst of [false, true]) {
-  test(`two ships in a line move on behind each other, whichever is ordered first (${backFirst ? 'back' : 'front'} ship first)`, () => {
+  test(`two robots in a line move on behind each other, whichever is ordered first (${backFirst ? 'back' : 'front'} robot first)`, () => {
     const w = facing();
     // front on (3,3), back on (2,3): front walks (4,3), (5,3); back follows to (3,3), (4,3).
-    const front = spawnUnit(w, 0, H(3, 3), 'villager', false);
-    const back = spawnUnit(w, 0, H(2, 3), 'villager', false);
+    const front = putRobot(w, 0, H(3, 3));
+    const back = putRobot(w, 0, H(2, 3));
     const orders = [
       { type: 'Move', unit: front, to: H(5, 3) },
       { type: 'Move', unit: back, to: H(4, 3) },
@@ -352,8 +335,8 @@ for (const backFirst of [false, true]) {
     const given = ordersOf(w, 0);
     assert.ok(given.every((o) => !o.crosses), `no collision: each enters a hex the other has left ${JSON.stringify(given)}`);
     const plan = projection(w, 0);
-    assert.deepEqual(unitsAt(plan, 5, 3).map((u) => u.entity), [front], 'the plan shows the front ship at (5,3)');
-    assert.deepEqual(unitsAt(plan, 4, 3).map((u) => u.entity), [back], 'and the back ship behind it');
+    assert.deepEqual(unitsAt(plan, 5, 3).map((u) => u.entity), [front], 'the plan shows the front robot at (5,3)');
+    assert.deepEqual(unitsAt(plan, 4, 3).map((u) => u.entity), [back], 'and the back robot behind it');
     playRound(w, { 0: [], 1: [] });
     assert.deepEqual(unitsAt(w, 5, 3).map((u) => u.entity), [front]);
     assert.deepEqual(unitsAt(w, 4, 3).map((u) => u.entity), [back]);
@@ -362,8 +345,8 @@ for (const backFirst of [false, true]) {
 
 test('a faction\'s units pass through one another: one walks through an ally that holds its ground', () => {
   const w = facing();
-  const a = spawnUnit(w, 0, H(2, 3), 'villager', false);
-  const b = spawnUnit(w, 0, H(3, 3), 'villager', false);
+  const a = putRobot(w, 0, H(2, 3));
+  const b = putRobot(w, 0, H(3, 3));
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
   assert.ok(ordersOf(w, 0)[0].path.some((h) => h.q === H(3, 3).q && h.r === H(3, 3).r), 'its path goes through the ally');
   playRound(w, { 0: [], 1: [] });

@@ -31,17 +31,6 @@
   .side .result.ok { color: #8ff8e2; }
   .side .result.bad { color: #e83b3b; }
   .side .hover { color: #9babb2; min-height: 6em; }
-  table.combos { border-collapse: collapse; font: 12px ui-monospace, monospace; margin-bottom: 12px; }
-  table.combos th, table.combos td { border: 1px solid #484a77; padding: 4px 8px; text-align: center; }
-  table.combos th { color: #fdcbb0; font-weight: 500; }
-  table.combos th small { display: block; color: #9babb2; }
-  table.combos td { cursor: pointer; }
-  table.combos td.took { color: #8ff8e2; }
-  table.combos td.refused { color: #e83b3b; }
-  table.combos td.picked { outline: 2px solid #fbff86; }
-  table.combos td small { display: block; color: #9babb2; }
-  table.combos td.differs { background: #6e2727; }
-  table.combos td.differs small { color: #fbff86; }
   ul.differs { font: 12px ui-monospace, monospace; color: #c7dcd0; margin: 4px 0 12px; }
 </style>
 <link rel="stylesheet" href="theme.css">
@@ -49,14 +38,12 @@
 <body>
 <header>
   <h1>The rules on the map</h1>
-  <p>One small map for each rule in RULES.md, before and after the rule runs, drawn as the game's emoji map. Hexes are (col,row), with row 0 at the bottom as in the game. Each example is numbered (#1, #2, ...), and #n links to it as rules.html#example-n. Units are named by their numbers, attack/defence (a 1/1, a 0/2); the table at the top shows every kind of unit against every other. Hover a hex for its details; zoom a map with the mouse wheel or its + and − buttons, and drag it to look round. <a href="index.html">All pages</a></p>
+  <p>One small map for each rule in RULES.md, before and after the rule runs, drawn as the game's emoji map. Hexes are (col,row), with row 0 at the bottom as in the game. Each example is numbered (#1, #2, ...), and #n links to it as rules.html#example-n. Robots are named by their pilot's level (an L1 robot), the rest by what they are (a tower). A fight rolls dice, from the game's seed, so each map always plays out the same. Hover a hex for its details; zoom a map with the mouse wheel or its + and − buttons, and drag it to look round. <a href="index.html">All pages</a></p>
 </header>
 <main id="main"></main>
 <aside id="legend" class="page-legend" aria-label="Legend for the maps"></aside>
 <script type="module">
-  import { EXAMPLES, runExample, ATTACKERS, DEFENDERS, combination } from './js/sim/examples.js';
-  import { konkrTakes, KONKR_PAWN } from './js/sim/konkr.js';
-  import { TIERS } from './js/sim/tier.js';
+  import { EXAMPLES, runExample } from './js/sim/examples.js';
   import { viewSession } from './js/game/sample.js';
   import { fitScale, hexPixels } from './js/game/session.js';
   import { toOffset } from './js/core/hex.js';
@@ -129,64 +116,7 @@
     sections.get(ex.rule).append(card);
     draws.push(a.draw, b.draw);
   });
-  // Every unit against every unit: the attacker on a row moves onto a hex held by the defender of a
-  // column. Pick a cell to see its map.
-  const combos = document.createElement('section');
-  combos.id = 'combinations';
-  combos.innerHTML = `<h2>Every unit against every unit</h2>
-    <p class="expect">Each row is your unit, each column the unit beside it. Both shoot at once (the attack and damage phases): a unit is destroyed when the attack on it is greater than its defence (its own, or its side's shield). A cell shows whether the defender is destroyed, and whether your unit is too. Pick a cell to see its map.</p>
-    <p class="expect">Under each result is what Konkr does when the same pair meet (the Konkr pawn each unit stands for is under its name). A red cell is one where the two games differ; they are listed below the table. A dash: Konkr has no such pawn.</p>
-    <table class="combos"></table><ul class="differs"></ul><div class="example" id="combo-pick"></div>`;
-  main.prepend(combos);
-  const stats = (t) => `${TIERS[t].attack}/${TIERS[t].defense}`;
-  const head = (t, extra) => `<th>${t}<small>${stats(t)}${extra}</small><small>${KONKR_PAWN[t] ?? '—'}</small></th>`;
-  const table = combos.querySelector('table');
-  table.innerHTML = `<tr><th>attacker ↓ defender →</th>${DEFENDERS.map((d) => head(d, ` r${TIERS[d].defenseRange}`)).join('')}</tr>`;
-  const pick = combos.querySelector('#combo-pick');
-  const show = (a, d, cell) => {
-    table.querySelectorAll('td.picked').forEach((c) => c.classList.remove('picked'));
-    cell.classList.add('picked');
-    const c = combination(a, d);
-    pick.innerHTML = `<h3></h3><p class="expect"></p><div class="maps"></div>`;
-    pick.querySelector('h3').textContent = `${a} ${stats(a)} against ${d} ${stats(d)}`;
-    const k = konkrTakes(a, d);
-    const konkr = k ? ` Konkr: ${k.took ? 'takes' : 'refused'}, ${k.why}.` : ' Konkr has no such pawn.';
-    const here = `Attack ${TIERS[a].attack} against defence ${c.protection}: ${c.took ? 'greater, so the defender is destroyed' : 'not greater, so it lives'}${c.lost ? '; the shot back destroys your unit' : ''}.`;
-    pick.querySelector('.expect').textContent = `${here}${konkr}`;
-    const side = document.createElement('div');
-    side.className = 'side';
-    side.innerHTML = `<pre class="log"></pre><pre class="hover"></pre>`;
-    side.querySelector('.log').textContent = c.log.join('\n');
-    const hoverEl = side.querySelector('.hover');
-    const x = mapCard('Before', c.before, hoverEl);
-    const y = mapCard('After', c.world, hoverEl);
-    pick.querySelector('.maps').append(x.box, y.box, side);
-    x.draw();
-    y.draw();
-  };
-  let first = null;
-  const differs = [];
-  for (const a of ATTACKERS) {
-    const row = table.insertRow();
-    row.innerHTML = head(a, ` r${TIERS[a].attackRange}`);
-    for (const d of DEFENDERS) {
-      const c = combination(a, d);
-      const cell = row.insertCell();
-      const k = konkrTakes(a, d);
-      const same = !k || k.took === c.took;
-      cell.className = `${c.took ? 'took' : 'refused'}${same ? '' : ' differs'}`;
-      cell.innerHTML = `${c.took ? 'destroys' : 'holds'}${c.lost ? ' ✝' : ''}<small>${k ? (k.took ? 'takes' : 'refused') : '—'}</small>`;
-      if (!same) differs.push(`${a} ${stats(a)} against ${d} ${stats(d)}: here ${c.took ? 'takes' : 'refused'}, Konkr ${k.took ? 'takes' : 'refused'} (${k.why})`);
-      cell.title = `${a} ${stats(a)} shoots ${d} ${stats(d)}: attack ${TIERS[a].attack} vs defence ${c.protection}${c.lost ? '; your unit dies too' : ''}`;
-      cell.addEventListener('click', () => show(a, d, cell));
-      first ??= () => show(a, d, cell);
-    }
-  }
-  const list = combos.querySelector('ul.differs');
-  list.innerHTML = differs.length ? '' : '<li>None: every pair gives the same result as in Konkr.</li>';
-  for (const line of differs) list.insertAdjacentHTML('beforeend', `<li></li>`), (list.lastElementChild.textContent = line);
   draws.forEach((d) => d());
-  first();
   renderEmojiLegend(document.getElementById('legend'));
 </script>
 </body>

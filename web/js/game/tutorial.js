@@ -4,7 +4,7 @@
 //
 // A lesson's map is two layers of text, one line per row, the top line the top of the map:
 //   land:  ~ water   . neutral land   ^ mountain   1 2 3  land of you, rival 1, rival 2
-//   units: . nothing   B base   v villager   p pikeman   k knight   t tower   r rebel   z zombie
+//   units: . nothing   B base   v level 1 robot   p level 4   k level 8   t tower   r rebel   z zombie
 // A unit belongs to whoever owns its tile; rebels and zombies to no one.
 
 import { fromOffset } from '../core/hex.js';
@@ -14,6 +14,7 @@ import { spawnBase, spawnUnit, snapshot } from '../sim/rules.js';
 import { beginFaction } from '../sim/economy.js';
 import { REBELS, ZOMBIES } from '../sim/constants.js';
 import { UnitType } from '../sim/tier.js';
+import { sync } from '../sim/robots.js';
 import * as territory from '../sim/territory.js';
 import { isCutOff } from '../sim/treasury.js';
 
@@ -38,6 +39,7 @@ export function lessonWorld(lesson) {
       else throw new Error(`lesson ${lesson.id}: unknown unit letter ${ch}`);
     });
   });
+  lesson.prepare?.(world);
   world.resource('EventLog').push(...beginFaction(world, 0));
   return world;
 }
@@ -75,11 +77,11 @@ export const LESSONS = [
     id: 'move',
     title: 'Your units',
     text: [
-      'This is your island. The blue hexes are your province, and the house is its base. Every unit holds minerals, and the province spends them all together.',
-      'The figure is a robot. Click it: the hexes it can reach light up. Click one of them to move there.',
-      'Each unit acts once a turn.',
+      'This is your island. The blue hexes are your province, and the big ship is its mothership. Every unit holds minerals, and the province spends them all together.',
+      'The figure is a robot, with a pilot in it. Click it: the hexes it can reach light up, and its card shows the robot, its parts and its pilot. Click a lit hex to move there.',
+      'Each robot moves once a turn. How far depends on its pilot and its legs.',
     ],
-    goal: 'Move the villager to another hex of your province.',
+    goal: 'Move the robot to another hex of your province.',
     land: HOME,
     units: ['.........', '.........', '.........', '...B.v...', '.........', '.........', '.........'],
     done: (w) => happened(w, 'Moved') || happened(w, 'Jumped'),
@@ -88,7 +90,7 @@ export const LESSONS = [
     id: 'conquer',
     title: 'Taking land',
     text: [
-      'A unit takes a hex next to its province by moving onto it. Neutral land (the dark hexes) has no defence, so any unit can take it.',
+      'A unit takes a hex next to its province by moving onto it. Neutral land (the dark hexes) has nothing on it, so any robot can take it.',
       'Hover any hex: your weakest unit that can go there is picked for you, and a click sends it.',
       'When your units have acted, press E (End turn). The rivals play, and your units are ready again.',
     ],
@@ -102,8 +104,8 @@ export const LESSONS = [
     title: 'Minerals and buying',
     text: [
       'At the start of each turn every province earns one mineral per hex, paid to the unit nearest it, then pays its units\' upkeep. The bottom line shows your minerals, the upkeep, and what you will have next turn.',
-      'Press 1 to buy a villager for 10 minerals: the hexes it can go on are ringed. Place it in your province, or on a hex next to it, which it takes at once.',
-      'The table at the bottom left lists what each unit costs (the mineral) and its upkeep (the red circle).',
+      'Press 1 to buy a robot for 10 minerals: the hexes it can go on are ringed. Place it in your province, or on a hex next to it, which it takes at once.',
+      'The table at the bottom left lists what each unit costs (the mineral) and its upkeep (the red one). In a battle it lists your pool instead: twelve robots, each with its own pilot, parts and price.',
     ],
     goal: 'Buy a unit.',
     land: HOME,
@@ -112,38 +114,46 @@ export const LESSONS = [
     done: (w) => happened(w, 'Bought'),
   },
   {
-    id: 'upgrade',
-    title: 'Stats and points',
-    text: [
-      'A robot has seven stats: melee, ranged, range, armor, HP, move and vision, each starting at 2.',
-      'Click your robot: the panel lists them. − takes a point off a stat and keeps it free; + places a free point on a stat, and uses one of its moves this round. Minerals buy more points, and each rank brings one.',
-    ],
-    goal: 'Place a point on a stat.',
-    land: HOME,
-    coins: [10, 0, 0],
-    units: ['.........', '.........', '.........', '...B.v...', '.........', '.........', '.........'],
-    done: (w) => happened(w, 'Retuned', (e) => e.by > 0),
-  },
-  {
     id: 'attack',
     title: 'Fighting',
     text: [
-      'Red is a rival. After the moves every robot strikes once: in melee an enemy on its own hex, else it shoots the nearest enemy from 1 hex away to its range.',
-      'A hit does its attack less the target\'s armor off the target\'s HP, and nothing if the armor is as great; at 0 HP it dies. Two fresh robots (2 against armor 2) can\'t hurt each other: move points onto melee or ranged. A base or tower lends its armor to the hexes round it: the shields show it.',
-      'Move onto a red hex: its robot is gone, and the hex is yours once nothing of red stands on it.',
+      'Red is a rival. After the moves every robot strikes an enemy in its reach by itself: a sword, axe, lance or hammer reaches the next hex, a rifle five hexes and a cannon four, if nothing higher stands between.',
+      'A strike rolls a d100, adds the attacker\'s OB and takes off the target\'s DB. The total says how many hits it takes off the hull, and a good one is a critical: it breaks a part, stuns the robot or hurts its pilot. Read it in the log.',
+      'Click your robot to see its weapon, then bring it near red and end your turn.',
     ],
-    goal: 'Take a red hex.',
+    goal: 'Strike a red robot.',
     land: NEIGHBOURS,
     coins: [20, 10, 0],
-    units: ['...........', '...........', '...v.......', '..B.p.vB...', '...........', '...........', '...........'],
-    done: (w) => happened(w, 'Conquered', (e) => e.from === 1),
+    units: ['...........', '...........', '...v.......', '..B.p..vB..', '...........', '...........', '...........'],
+    done: (w) => happened(w, 'Fought', (e) => e.unit !== e.target && w.has(e.unit, 'Side') && w.get(e.unit, 'Side').side === 0),
+  },
+  {
+    id: 'repair',
+    title: 'Repairs',
+    text: [
+      'Damage stays. Your robot is hurt: its card shows the broken parts in colour, and it fights and moves the worse for them.',
+      'Bring it beside your mothership. At the start of the next round, if no one fought it, the robot is whole again. Its pilot heals there too, but a bad injury takes more rounds.',
+      'A robot whose hull is gone is out, and its pilot ejects and goes back to your pool. Only when a reactor blows up can a pilot die.',
+    ],
+    goal: 'Repair the robot.',
+    land: HOME,
+    units: ['.........', '.........', '.........', '..B.v....', '.........', '.........', '.........'],
+    prepare: (w) => {
+      const id = w.query('Robot', 'Move').find((u) => w.get(u, 'Move').amount > 0);
+      const r = w.get(id, 'Robot');
+      r.taken = 15;
+      r.parts.armL = 3;
+      r.parts.torso = 2;
+      sync(w, id);
+    },
+    done: (w) => happened(w, 'Repaired'),
   },
   {
     id: 'tower',
     title: 'Towers and fences',
     text: [
       'Red has a strong robot at your border, and it will come for your land when you end your turn.',
-      'A tower (key 5, 20 minerals) has armor 2 and lends it to every hex beside it, so hits on your robots there do less. The orange line is its fence: a rival\'s unit can\'t step into a fenced hex it doesn\'t beat.',
+      'A tower (key 5, 20 minerals) has a thick hull and a cannon that reaches four hexes. The belt round it is its fence: rebels and zombies do not cross it.',
     ],
     goal: 'Buy a tower.',
     land: NEIGHBOURS,
@@ -157,7 +167,7 @@ export const LESSONS = [
     text: [
       'A province that can\'t pay its units\' upkeep loses them: they turn into rebels. The bottom line warns you in red when a province is short.',
       'Rebels belong to no one. Your units can\'t collect the mineral of a hex with a rebel on it: the rebel steals it, and rebels wander at the end of every round.',
-      'Rebels have no armor and 1 HP: any robot that strikes one kills it, in melee on its hex or with a shot.',
+      'A rebel does not strike back. Move your robot near it: it strikes by itself, and takes the hex when the rebel is out.',
     ],
     goal: 'Get rid of the rebel.',
     land: HOME,
@@ -169,7 +179,7 @@ export const LESSONS = [
     title: 'Cutting off',
     text: [
       'A province is a group of joined hexes of one side. Only a province with a unit of its side in it earns minerals and pays its units.',
-      'Take a hex in the middle of red\'s long province: the far end has none of red\'s units, so it is cut off. Its hexes earn nothing, and you can take them back with no fight.',
+      'Take a hex in the middle of red\'s long province: the far end has none of red\'s units, so it is cut off. Its hexes earn nothing.',
     ],
     goal: 'Cut off part of red\'s province.',
     land: ['~~~~~~~~~~~', '~.........~', '~222222...~', '~..111....~', '~..111....~', '~.........~', '~~~~~~~~~~~'],
@@ -182,21 +192,21 @@ export const LESSONS = [
     title: 'Zombies',
     text: [
       'Zombies walk toward the nearest base at the end of each round. A unit they reach becomes a zombie, and a base they reach becomes a haunted base that raises more.',
-      'Fences keep plain zombies out, but ladder zombies climb over them. Zombies have no armor and 1 HP, so any robot that strikes one kills it.',
+      'Fences keep plain zombies out, but ladder zombies climb over them. A zombie has a thin hull: one good strike does for it.',
     ],
     goal: 'Destroy the zombie before it reaches you.',
     land: HOME,
-    units: ['.........', '.........', '.........', '...B.vz..', '.........', '.........', '.........'],
+    units: ['.........', '.........', '.........', '...B.p.z.', '.........', '.........', '.........'],
     done: (w) => !sideLeft(w, ZOMBIES),
   },
   {
     id: 'win',
     title: 'Winning',
     text: [
-      'You win when no rival has a unit left, and lose when you have none. Taking a hex loots the minerals of the units on it: a base holds the most.',
-      'Grow, buy, place points and strike: red plays back this time.',
+      'You win when no rival has a unit left, and lose when you have none. Whoever puts a unit out takes its minerals: a mothership holds the most. It has no weapon, but a hull of 150, so bring several robots to it.',
+      'Grow, buy, repair and strike: red plays back this time.',
     ],
-    goal: 'Take red\'s base.',
+    goal: 'Destroy red\'s mothership.',
     land: ['~~~~~~~~~~~~~', '~....^^.....~', '~.111...222.~', '~.1111.2222.~', '~.111...222.~', '~...........~', '~~~~~~~~~~~~~'],
     coins: [20, 10, 0],
     units: ['.............', '.............', '....p........', '..vB.....B...', '.........v...', '.............', '.............'],

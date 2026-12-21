@@ -10,12 +10,12 @@ import { header, finance } from '../js/game/text.js';
 import { reachTargets } from '../js/game/targets.js';
 import { humans, setHumans } from '../js/sim/players.js';
 import { applyCommand, outcome, winner, playOut } from '../js/sim/world.js';
-import { skirmish } from '../js/sim/scenario.js';
+import { skirmish, withPools } from '../js/sim/scenario.js';
 import { snapshot, removeUnit } from '../js/sim/rules.js';
 import { isReady, planning } from '../js/sim/orders.js';
 
 // These tests play the unit mechanics with units bought, as the tutorial does: no pools (sim/roster.js).
-const newSession = (seed, island = null, players = 1, mine = null) => startSession(seed, island, players, mine, { pools: false });
+const newSession = (seed, island = null, players = 1, mine = null) => startSession(seed, island, players, { pools: false });
 
 /** Runs the clock until the round is over and the next one is being planned (or the game ends). */
 function untilNextRound(s) {
@@ -111,8 +111,9 @@ test('the round waits for every faction still in the game, and none that is out'
 });
 
 test('the same seed and the same commands make the same game: a network game can send only commands', AI_GAME, () => {
-  const a = skirmish(7);
-  const b = skirmish(7);
+  // As a battle plays: every faction deploys from its pool.
+  const a = withPools(skirmish(7));
+  const b = withPools(skirmish(7));
   playOut(a);
   playOut(b);
   assert.deepEqual(snapshot(a), snapshot(b));

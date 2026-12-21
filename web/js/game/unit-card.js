@@ -1,140 +1,124 @@
-// A unit's card: its picture, name and rank, its stats, its record and kills, its perks, and the
-// perks it may choose from. The same card shows a unit on the map (the detail view and the perk
-// pop-up, app.js) and a recruit of a roster on the islands page (the roster view): `cardOfUnit`
-// and `cardOfRecruit` turn either into the plain object `cardHtml` draws. A perk to choose is a
-// button with data-perk; app.js sends a click to session.pickPerk.
+// A unit's card: its robot as a wireframe, each part coloured by its condition, with its pilot, what it
+// fights with and what it can do on the map. `cardOfUnit` (a unit on the map) and `cardOfRecruit` (one
+// still in your pool) make the plain object that `cardHtml` draws.
 
-import { RANKS, perksOf, perkName, perkText, offerOf, serviceOf } from '../sim/perks.js';
-import { snapshot } from '../sim/rules.js';
-import { TIERS, unitNameOf } from '../sim/tier.js';
-import { recruitStats, recruitPrice, recruitUpkeep } from '../sim/roster.js';
-import { statsOf, costOf } from '../sim/cost.js';
-import { UNIT_SPRITE } from '../ascii/view.js';
-import { spriteUrl } from '../ascii/sprites.js';
+import { unitSnapshot } from '../sim/rules.js';
+import { priceOf } from '../sim/tier.js';
+import { newRobot, mapFigures, figuresOf, robotPrice, robotUpkeep } from '../sim/robots.js';
+import { percentile } from '../combat/percentile.js';
+import { PART_IDS, PARTS, ITEMS, CONDITIONS, weaponOf } from '../combat/robots.js';
+import { STATS } from '../combat/percentile.js';
+import { fit, turnsToHeal, xpFor } from '../combat/hangar.js';
+import { wireframe } from '../combat/wireframe.js';
+import { TERRAIN } from '../map/mapgen.js';
 
 /** Escapes text for HTML. */
 export const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 
-/** The card of unit `id` in `world`: what it is now, its perks counted (rules.js unitView). */
+/** The card of unit `id` in `world`, as it is now, or null. */
 export function cardOfUnit(world, id) {
-  const u = snapshot(world).find((v) => v.entity === id);
-  if (!u) return null;
-  const service = serviceOf(world, id);
+  if (!world.has(id, 'Unit')) return null;
+  const u = unitSnapshot(world, id);
+  const crewed = u.robot && u.robot.spec.crew !== false;
   return {
-    name: u.name ?? TIERS[u.tier].unitName,
-    tier: u.tier,
-    melee: u.melee,
-    attack: u.attack,
-    defense: u.defense,
-    attackRange: u.attackRange,
-    hp: u.hp,
-    maxHp: u.maxHp,
-    free: u.free,
+    title: u.name ?? u.unitName,
+    robot: u.robot,
+    crewed,
+    armed: u.armed,
     move: u.moveAmount,
+    costs: u.costs,
     vision: u.vision,
-    resistances: u.resistances,
+    zone: u.zone,
+    hidden: u.hidden,
+    relay: u.relay,
     upkeep: u.upkeep,
-    worth: costOf(statsOf(world, id)).price,
-    perks: perksOf(world, id),
-    service,
-    offer: offerOf(world, id),
-    pending: Math.max(0, (service?.offers.length ?? 0) - 1),
+    coins: u.coins,
+    price: crewed ? robotPrice(u.robot.spec) : priceOf(u.tier),
+    waits: false,
   };
 }
 
-/** The card of a recruit of a roster (roster.js), as it will be when called in. */
+/** The card of a recruit of your pool (sim/roster.js), as it will be when deployed. */
 export function cardOfRecruit(recruit) {
-  const stats = recruitStats(recruit);
-  const t = TIERS[recruit.tier];
-  const perks = recruit.perks ?? [];
-  const has = (p) => perks.includes(p);
-  const immune = perks.filter((p) => p.startsWith('immunity:')).map((p) => p.slice('immunity:'.length));
-  const upkeep = recruitUpkeep(recruit);
+  const { spec } = recruit;
+  const { move, vision, zone } = mapFigures(spec);
   return {
-    name: recruit.name,
-    tier: recruit.tier,
-    melee: stats.melee,
-    attack: stats.ranged,
-    defense: stats.armor,
-    attackRange: stats.range,
-    hp: stats.hp,
-    maxHp: stats.hp,
-    free: stats.free ?? 0,
-    move: stats.move + (has('swift') && stats.move > 0 ? 1 : 0),
-    vision: stats.vision + (has('eagleEye') ? 1 : 0),
-    resistances: [...new Set([...stats.resistances, ...immune])],
-    upkeep: has('frugal') ? Math.ceil(upkeep / 2) : upkeep,
-    worth: recruitPrice(recruit),
-    perks,
-    service: recruit.service ?? null,
-    offer: recruit.service?.offers?.[0] ?? [],
-    pending: Math.max(0, (recruit.service?.offers?.length ?? 0) - 1),
+    title: spec.called,
+    robot: newRobot(0, spec),
+    crewed: true,
+    armed: true,
+    move: move.amount,
+    costs: move.costs,
+    vision: vision.range,
+    zone: zone.range,
+    hidden: vision.hidden,
+    relay: move.relay,
+    upkeep: robotUpkeep(spec),
+    coins: null,
+    price: robotPrice(spec),
+    waits: !fit(spec.pilot),
   };
 }
 
-/** The URL of the picture of a unit of `tier`: its 3D render's icon. */
-export function iconOf(tier) {
-  const sprite = UNIT_SPRITE[tier];
-  return sprite ? spriteUrl(sprite.replace('3d/', '3d/icons/')) : '';
-}
-
-/** One stat of the card: its label and value. */
+/** One figure of the card: its label and value. */
 const stat = (label, value, title = '') => `<div class="stat"${title ? ` title="${esc(title)}"` : ''}><span>${label}</span><b>${value}</b></div>`;
+const line = (text, kind = '') => `<div class="unit-card-line${kind ? ` ${kind}` : ''}">${text}</div>`;
 
-/**
- * The card's HTML. With `pick`, the perks it may choose from are buttons (data-perk); else they are
- * listed as waiting for its next game. `compact` leaves out the record, for a list of cards.
- */
-export function cardHtml(card, { pick = false, compact = false } = {}) {
-  const service = card.service;
-  const rank = service?.rank ?? 0;
-  const xp = service?.xp ?? 0;
-  const next = RANKS[rank + 1];
-  const from = RANKS[rank].xp;
-  const fill = next ? Math.round((100 * (xp - from)) / (next.xp - from)) : 100;
-  const out = [`<div class="unit-card${compact ? ' compact' : ''}">`];
-  out.push(`<div class="unit-card-head"><img class="unit-card-icon" src="${iconOf(card.tier)}" alt=""><div>`);
-  out.push(`<div class="unit-card-name">${esc(card.name)}</div>`);
-  out.push(`<div class="unit-card-rank">${'⌃'.repeat(rank)} ${RANKS[rank].name}</div>`);
-  out.push(`<div class="xp" title="${xp} XP${next ? `, ${next.xp - xp} to ${next.name}` : ', the highest rank'}"><i style="width:${fill}%"></i></div>`);
-  out.push(`<div class="unit-card-xp">${xp} XP${next ? ` · ${next.xp - xp} to ${next.name}` : ' · highest rank'}</div>`);
-  out.push('</div></div>');
+/** The card's HTML. */
+export function cardHtml(card) {
+  const r = card.robot;
+  const out = ['<div class="unit-card">'];
+  if (r && card.crewed) out.push(`<div class="unit-card-wire">${wireframe(r.spec, r.parts)}</div>`);
+  out.push('<div class="unit-card-body">', `<div class="unit-card-name">${esc(card.title)}</div>`);
+  if (r && card.crewed) {
+    const p = r.spec.pilot;
+    const need = xpFor(p.level);
+    out.push(`<div class="unit-card-pilot">Level ${p.level} <span class="xp" title="${p.xp.toLocaleString('en')} of ${need.toLocaleString('en')} experience for the next level"><i style="width:${Math.round((100 * p.xp) / need)}%"></i></span></div>`);
+  }
   out.push('<div class="unit-card-stats">');
-  out.push(stat('HP', `${card.hp}/${card.maxHp}`, 'The damage it can take; it dies at 0'));
-  out.push(stat('Melee', card.melee, 'Its attack on an enemy on its own hex'));
-  out.push(stat('Ranged', card.attack, 'Its attack on an enemy from 1 hex away to its range'));
-  out.push(stat('Range', card.attackRange, 'How far its ranged attack reaches'));
-  out.push(stat('Armor', card.defense, 'Taken off each hit it takes (a hit always does at least 1)'));
-  out.push(stat('Move', card.move, 'Hexes it moves in a round'));
-  out.push(stat('Vision', card.vision, 'How far it sees into shadow'));
-  if (card.free) out.push(stat('Free', card.free, 'Points to place on its stats (the side panel)'));
+  if (r) {
+    const f = figuresOf(r);
+    const w = weaponOf(r);
+    out.push(stat('Hull', `${f.hull}/${f.maxHull}`, 'The hits it can take; it is out at 0'));
+    if (card.armed) {
+      out.push(stat('OB', f.ob, 'Offensive bonus: added to the d100 when it strikes'));
+      out.push(stat('Weapon', `${w.name}`, w.ranged ? `A gun: reaches ${w.range} hexes, −10 for each past 2, −20 against one beside it` : 'A melee weapon: reaches its own hex and those beside it'));
+    }
+    out.push(stat('DB', f.db, 'Defensive bonus: taken off the d100 of whoever strikes it'));
+    out.push(stat('Armour', r.spec.armor, 'How it turns hits, and how easily they become criticals'));
+  }
+  if (card.move > 0) {
+    out.push(stat('Moves', card.move, 'What it can move in a round: a hex of land costs 1, a hyperjump inside your province 1'));
+    out.push(stat('Sight', card.vision, 'How far it sees; when its pilot hears the sensor it sees further that round'));
+  }
+  if (r) out.push(stat('Collects', card.zone, 'How far the minerals it collects and the hexes it covers reach'));
   out.push(stat('Upkeep', card.upkeep, 'Minerals it costs each round'));
-  out.push(stat('Worth', card.worth, 'What its stats cost: the price to call it in'));
+  if (card.crewed) out.push(stat('Price', card.price, 'What it costs to deploy: 8, 4 for each level past the first, and its parts'));
+  if (card.coins !== null) out.push(stat('Holds', card.coins, 'Minerals it holds'));
   out.push('</div>');
-  if (card.resistances.length) out.push(`<div class="unit-card-line">Immune to ${card.resistances.map(esc).join(', ')}</div>`);
-  if (!compact) {
-    out.push(`<div class="unit-card-line">${service?.battles ?? 0} battles · ${service?.kills ?? 0} kills · ${service?.survived ?? 0} times under fire</div>`);
-    const killsOf = Object.entries(service?.killsOf ?? {});
-    if (killsOf.length) out.push(`<div class="unit-card-line">Killed: ${killsOf.map(([t, n]) => `${n} ${esc(unitNameOf(t))}`).join(', ')}</div>`);
+  if (r) {
+    const state = percentile.status(r);
+    if (state.length) out.push(line(esc(state.join(', ')), 'hurt'));
+    const parts = PART_IDS.filter((k) => r.parts[k] > 0).map((k) => `${PARTS[k].name} ${CONDITIONS[r.parts[k]]}`);
+    if (parts.length) out.push(line(esc(parts.join(', '))));
   }
-  if (card.perks.length) {
-    out.push('<ul class="unit-card-perks">');
-    for (const p of card.perks) out.push(`<li title="${esc(perkText(p))}"><b>${esc(perkName(p))}</b>${compact ? '' : `<span>${esc(perkText(p))}</span>`}</li>`);
-    out.push('</ul>');
-  } else {
-    out.push('<div class="unit-card-line dim">No perks yet</div>');
-  }
-  if (card.offer.length) {
-    const more = card.pending ? ` (${card.pending} more to come)` : '';
-    if (pick) {
-      out.push(`<div class="unit-card-offer">`);
-      for (const p of card.offer) out.push(`<button type="button" class="perk-choice" data-perk="${esc(p)}"><b>${esc(perkName(p))}</b><span>${esc(perkText(p))}</span></button>`);
-      out.push('</div>');
-      if (more) out.push(`<div class="unit-card-line dim">${more.trim()}</div>`);
-    } else {
-      out.push(`<div class="unit-card-line pending">A perk to choose${more}: ${card.offer.map((p) => esc(perkName(p))).join(', ')}</div>`);
+  if (card.crewed) {
+    const does = [
+      card.costs?.[TERRAIN.ABOVE_LAND] ? `climbs, ${card.costs[TERRAIN.ABOVE_LAND]} a hex` : '',
+      card.costs?.[TERRAIN.BELOW_LAND] ? `glides over the deep, ${card.costs[TERRAIN.BELOW_LAND]} a hex` : '',
+      card.hidden ? `hides in shadow (${card.hidden})` : '',
+      card.relay ? 'keeps in touch when cut off' : '',
+    ].filter(Boolean);
+    if (does.length) out.push(line(`On the map: ${esc(does.join(', '))}`, 'does'));
+    const fitted = Object.entries(r.spec.equipped).filter(([, p]) => p?.bonus).map(([slot, p]) => `${ITEMS[slot].name} +${p.bonus}`);
+    if (fitted.length) out.push(line(`Parts: ${esc(fitted.join(', '))}`, 'dim'));
+    const { likes, injuries } = r.spec.pilot;
+    if (likes) out.push(line(`${esc(r.spec.pilot.name)} favours ${esc([...likes.stats.map((k) => STATS[k].name), ...likes.skills].join(', '))}`, 'dim'));
+    if (injuries?.length) {
+      const turns = turnsToHeal(r.spec.pilot);
+      out.push(line(`Injured: ${esc(injuries.map((i) => i.name).join(', '))}. Whole in ${turns} round${turns === 1 ? '' : 's'} at your mothership${card.waits ? '; cannot fight until then' : ''}`, 'hurt'));
     }
   }
-  out.push('</div>');
+  out.push('</div></div>');
   return out.join('');
 }

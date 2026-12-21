@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
-import { ROBOTS, ITEMS, WEAPONS } from '../js/lab/robots.js';
-import { STATS, build, bonus, statBonus, mapTotal } from '../js/lab/percentile.js';
-import { MAP_SKILLS, skillRanks, categoryRanks } from '../js/lab/skills.js';
-import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad } from '../js/lab/hangar.js';
+import { ROBOTS, ITEMS, WEAPONS } from '../js/combat/robots.js';
+import { STATS, build, bonus, statBonus, mapTotal } from '../js/combat/percentile.js';
+import { MAP_SKILLS, skillRanks, categoryRanks } from '../js/combat/skills.js';
+import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad } from '../js/combat/hangar.js';
 
 test('a stat gain roll reads its two dice as table T-2.3 does', () => {
   assert.deepEqual([1, 5, 6, 10].map((n) => statGain(n, n, 30)), [-1, -5, 12, 20]);

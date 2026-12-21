@@ -3,15 +3,16 @@
 
 import { sameHex } from '../core/hex.js';
 import { TERRAIN_NAMES } from '../map/mapgen.js';
-import { snapshot, protectionAt, isUndead, MANA_TO_SUMMON } from '../sim/rules.js';
+import { snapshot, isUndead, MANA_TO_SUMMON } from '../sim/rules.js';
 import { FACTIONS, REBELS, ZOMBIES, NATURE } from '../sim/constants.js';
-import { unitNameOf, attackOf, defenseOf } from '../sim/tier.js';
+import { unitNameOf, TIERS } from '../sim/tier.js';
+import { percentile } from '../combat/percentile.js';
+import { weaponOf } from '../combat/robots.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
 import { basesPerFaction, inGame, winner } from '../sim/world.js';
 import { humans } from '../sim/players.js';
-import { RANKS, perkName, perkText } from '../sim/perks.js';
 import { weakestTaker } from './targets.js';
 import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
 
@@ -51,10 +52,6 @@ export function explain(e) {
       return 'units can only move inside their own province';
     case 'TooFar':
       return "that tile doesn't touch your province";
-    case 'Protected':
-      return 'a stronger unit protects that tile';
-    case 'Resists':
-      return 'the unit on that tile resists that attack';
     case 'Blocked':
       return 'one of your units stands there';
     case 'NoBase':
@@ -69,24 +66,14 @@ export function explain(e) {
       return 'that spot is taken or outside the province';
     case 'CantMove':
       return "that unit can't move";
-    case 'NotUpgradable':
-      return "that unit can't buy that";
-    case 'NoFreePoint':
-      return 'that unit has no free point to place: buy one, or take one off another stat';
-    case 'NoMoveLeft':
-      return 'changing a stat takes a move: that unit has moved, or has no move left this round';
-    case 'Least':
-      return 'that stat is already at its least';
-    case 'Maxed':
-      return 'that stat is already at its most';
     case 'Stranded':
-      return 'that unit has lost communication: it is cut off from your land (a Relay is not)';
+      return 'that unit has lost communication: it is cut off from your land (a pilot good at Signaling is not)';
     case 'NoBuying':
       return 'units are not bought: deploy one of your pool';
     case 'NoRecruit':
-      return 'that recruit is not in your pool';
-    case 'NoOffer':
-      return "that unit's rank offers no such perk";
+      return 'that robot is not in your pool';
+    case 'Unfit':
+      return 'its pilot is too badly hurt to fight';
     default:
       return e.code;
   }
@@ -112,14 +99,14 @@ export function baseLabel(world, id) {
 
 /** What the hex panel says of each feature (territory.featureAt), given the coins it holds. */
 const FEATURE_TEXT = {
-  nebula: () => 'Nebula: makes no minerals; knights can\'t enter; motherships and towers don\'t protect it',
+  nebula: () => 'Nebula: makes no minerals; heavy robots can\'t enter; no fence covers it',
   mine: () => `Mineral mine: makes ${territory.MINE_INCOME} minerals a turn for its owner; bandits beside it go for it, and stay`,
   derelict: (coins, captured) => `Derelict mothership${coins ? ` holding ${coins} minerals` : ''}: ${captured ? 'captured; restored as its owner\'s mothership at the start of their turn, if nothing stands on it' : 'conquer it to restore it as your mothership'}`,
 };
 
 /**
- * Everything about the hex `h`: its terrain, owner, base, rebel base, the units on it and its
- * protection, as seen by the side `me` (what is its is "yours").
+ * Everything about the hex `h`: its terrain, owner, base, rebel base and the units on it,
+ * as seen by the side `me` (what is its is "yours").
  */
 export function hexDetails(world, h, me = 0) {
   const tile = territory.tileEntity(world, h);
@@ -138,7 +125,7 @@ export function hexDetails(world, h, me = 0) {
     const at = world.get(holder, 'HexPos').hex;
     lines.push(`Its mineral is collected by the unit at ${at.q},${at.r}`);
   } else if (owner !== null && treasury.isCutOff(world, h)) lines.push('No unit of its side in its province (cut off: no one collects its mineral)');
-  else if (owner !== null) lines.push('No unit of its side defends it, or another side stands on it: no one collects its mineral');
+  else if (owner !== null) lines.push('No unit of its side is near enough, or another side stands on it: no one collects its mineral');
   const base = treasury.baseAt(world, h);
   if (base !== undefined) {
     lines.push(`Mothership with ${treasury.coinsOf(world, base)} minerals`);
@@ -162,19 +149,25 @@ export function hexDetails(world, h, me = 0) {
   for (const u of units) {
     const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'zombie' : u.side === NATURE ? 'nature' : u.side === me ? 'yours' : `faction ${u.side}`;
     lines.push(
-      `Unit: ${u.name ? `${u.name}, ` : ''}${u.unitName} (${side}${u.acted ? ', acted' : ''})${u.rank ? `, ${RANKS[u.rank].name}` : ''}`,
-      `  attack ${u.attack} ${u.attackType}, range ${u.attackRange}`,
-      `  defence ${u.defense} ${u.armor}, range ${u.defenseRange}`,
-      `  upkeep ${u.upkeep}${u.canMove.length > 0 ? '' : ", can't move"}, holds ${u.coins} minerals`,
+      `Unit: ${u.name ?? u.unitName} (${side}${u.acted ? ', acted' : ''})${u.level ? `, level ${u.level}` : ''}`,
+      ...fightLines(u).map((l) => `  ${l}`),
+      `  upkeep ${u.upkeep}${u.canMove.length > 0 ? `, ${u.moveAmount} moves, sees ${u.vision}` : ", can't move"}, holds ${u.coins} minerals`,
     );
-    if (u.resistances.length > 0) lines.push(`  immune to ${u.resistances.join(', ')}`);
-    for (const p of u.perks) lines.push(`  ${perkName(p)}: ${perkText(p)}`);
+    if (u.resistances.includes('zombie')) lines.push('  no zombie takes it');
   }
 
-  lines.push(`Protection: ${protectionAt(world, h)}`);
   const p = territory.provinceOf(world, h);
   lines.push(!p ? 'Not in a province' : `In a province of ${p.tiles.length} tiles${treasury.isAlive(world, p) ? '' : ', with no unit of its side: cut off'}`);
   return lines.join('\n');
+}
+
+/** What the unit `u` (rules.js snapshot) fights with, and what ails it. */
+function fightLines(u) {
+  if (!u.robot) return [];
+  const w = weaponOf(u.robot);
+  const arms = u.armed ? `${w.name}, OB ${u.ob}, reach ${u.reach}` : 'unarmed';
+  const state = percentile.status(u.robot).join(', ');
+  return [`${arms}; DB ${u.db}, ${u.robot.spec.armor} armour`, `hull ${u.hull} of ${u.maxHull}${state ? `; ${state}` : ''}`];
 }
 
 /** One line about the hex under the cursor, as `me` sees it: under the fog, only its terrain. */
@@ -214,14 +207,14 @@ export function header(s) {
   if (s.outcome !== 'ongoing') whose = outcomeText(game, s.outcome);
   else if (s.replay) whose = 'Replaying the last round';
   else if (turn.phase === 'move') whose = `Move phase: step ${turn.step}`;
-  else if (turn.phase === 'attack') whose = 'Attack phase: every unit takes aim';
-  else if (turn.phase === 'damage') whose = 'Damage phase: the shots land';
+  else if (turn.phase === 'attack') whose = 'Attack phase: every robot takes aim';
+  else if (turn.phase === 'damage') whose = 'Damage phase: the robots strike';
   else if (turn.phase === 'income') whose = 'Income phase';
   else if (turn.phase === 'upkeep') whose = 'Upkeep phase';
   else if (s.handover !== null && s.handover !== undefined) whose = `${name(s.handover)} to plan`;
   else if ((turn.ready ?? []).includes(s.me)) whose = 'Waiting for the others';
   else whose = seats.length > 1 ? `${name(s.me)}: give your orders` : 'Give your orders';
-  const controls = 'E end turn (everyone moves at once)  Esc clear  right click: let go, or undo an order  Replay  scroll/+/- zoom  B shields 3D/flat';
+  const controls = 'E end turn (everyone moves at once)  Esc clear  right click: let go, or undo an order  Replay  scroll/+/- zoom  B fences 3D/flat';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 
@@ -242,12 +235,12 @@ function takerLine(world, h, me) {
   const id = weakestTaker(world, h, me);
   if (id === null) return 'No unit of yours can go there this turn';
   const u = snapshot(world).find((x) => x.entity === id);
-  return `Weakest unit that can go there: ${unitText(u.tier)}`;
+  return `Weakest unit that can go there: ${u.name ?? u.unitName}`;
 }
 
-/** A unit's name and numbers, such as "Unit 2/2" or "Tower 0/2" (attack/defence). */
+/** What a unit bought as `tier` is called, such as "level 4 robot" or "tower". */
 export function unitText(tier) {
-  return `${unitNameOf(tier)} ${attackOf(tier)}/${defenseOf(tier)}`;
+  return TIERS[tier].robot ? `level ${TIERS[tier].robot} robot` : unitNameOf(tier).toLowerCase();
 }
 
 /**
@@ -267,11 +260,9 @@ export function panel(s, seen = null) {
   if (s.selected !== null) {
     const u = snapshot(world).find((x) => x.entity === s.selected);
     if (u) {
-      lines.push(`${u.name ? `${u.name}, ` : ''}${unitText(u.tier)} (yours)${u.rank ? `, ${RANKS[u.rank].name}` : ''}`);
-      if (u.perks.length) lines.push(`Perks: ${u.perks.map(perkName).join(', ')}`);
-      lines.push(`HP ${u.hp}/${u.maxHp}  Melee ${u.melee}  Ranged ${u.attack} (range ${u.attackRange})  Armor ${u.defense}  Upkeep ${u.upkeep}/turn`);
+      lines.push(`${u.name ?? u.unitName} (yours)${u.level ? `, level ${u.level}` : ''}`, ...fightLines(u), `Upkeep ${u.upkeep}/turn`);
       lines.push(`Holds ${u.coins} minerals`);
-      if (u.canMove.length === 0) lines.push("It can't move: it defends the tiles in its defence range");
+      if (u.canMove.length === 0) lines.push("It can't move");
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       const p = territory.provinceOf(world, u.hex);
       lines.push('');
@@ -317,8 +308,6 @@ function provinceLines(world, p, lines) {
   lines.push(`Treasury ${coins} minerals`);
 }
 
-/** How an Upgraded event names each stat. */
-
 /** The events of one command, as one line for the record. `name` says what a faction is called. */
 export function describe(events, name = defaultName) {
   return events.map((e) => eventLine(e, name)).join('; ');
@@ -329,12 +318,14 @@ function defaultName(side) {
   return side === 0 ? 'you' : `side ${side}`;
 }
 
+/** Why a robot is out, and what became of its pilot (combat/percentile.js). */
+const OUT = { hull: 'its hull is gone', pilot: 'its pilot is knocked out', breach: 'its reactor blew up' };
+const FATES = { lost: 'the pilot died in it', safe: 'the pilot got out', hurt: 'the pilot got out, hurt' };
+
 function eventLine(e, name = defaultName) {
   switch (e.type) {
     case 'Moved':
       return `A unit moves to ${e.to.q},${e.to.r}`;
-    case 'Promoted':
-      return `The unit at ${e.hex.q},${e.hex.r} is upgraded to a ${unitText(e.tier)} for ${e.price} minerals`;
     case 'Conquered':
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'BaseDestroyed':
@@ -354,7 +345,7 @@ function eventLine(e, name = defaultName) {
     case 'Retreated':
       return `A unit retreats from ${e.from.q},${e.from.r} to ${e.hex.q},${e.hex.r} inside its fence`;
     case 'Defeated':
-      return `A unit is defeated at ${e.hex.q},${e.hex.r}`;
+      return `${e.name ?? 'A unit'} is out at ${e.hex.q},${e.hex.r}${OUT[e.why] ? `: ${OUT[e.why]}` : ''}${FATES[e.fate] ? `; ${FATES[e.fate]}` : ''}`;
     case 'Fled':
       return `A bunny flees from ${e.from.q},${e.from.r} to ${e.hex.q},${e.hex.r}`;
     case 'Claimed':
@@ -372,21 +363,7 @@ function eventLine(e, name = defaultName) {
     case 'Restored':
       return `A derelict mothership is restored at ${e.hex.q},${e.hex.r}${e.coins ? `, holding ${e.coins} minerals` : ''}`;
     case 'Bought':
-      return e.name ? `${e.name} (${unitText(e.tier)}) is called in at ${e.hex.q},${e.hex.r}` : `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
-    case 'RankedUp':
-      return `The unit at ${e.hex.q},${e.hex.r} is promoted to ${RANKS[e.rank]?.name ?? `rank ${e.rank}`}: it may choose a perk`;
-    case 'PerkChosen':
-      return `The unit at ${e.hex.q},${e.hex.r} takes the perk ${perkName(e.perk)}`;
-    case 'LastStand':
-      return `The unit at ${e.hex.q},${e.hex.r} makes a last stand and lives`;
-    case 'Evaded':
-      return `The unit at ${e.from.q},${e.from.r} evades the killing blow, to ${e.to.q},${e.to.r}`;
-    case 'Swapped':
-      return `A guard trades places with the unit at ${e.from.q},${e.from.r}`;
-    case 'Upgraded': {
-      const what = e.stat === 'resist' ? `immunity to ${e.resist}` : 'a free point';
-      return `The unit at ${e.hex.q},${e.hex.r} buys ${what} for ${e.price} minerals`;
-    }
+      return e.name ? `${e.name} is deployed at ${e.hex.q},${e.hex.r}` : `A ${unitText(e.tier)} is bought at ${e.hex.q},${e.hex.r}`;
     case 'Stole':
       return `A rebel steals ${e.coins} mineral${e.coins === 1 ? '' : 's'} at ${e.hex.q},${e.hex.r}`;
     case 'Rebelled': {
@@ -418,11 +395,13 @@ function eventLine(e, name = defaultName) {
     case 'Jumped':
       return `A unit jumps to ${e.to.q},${e.to.r}`;
     case 'Attacked':
-      return e.melee ? `A unit fights in melee at ${e.hex.q},${e.hex.r}` : `A unit shoots at ${e.hex.q},${e.hex.r}`;
-    case 'Damaged':
-      return `${e.hex.q},${e.hex.r} takes ${e.damage} damage through armor ${e.defence}: ${e.hp > 0 ? `${e.hp} HP left` : 'destroyed'}`;
-    case 'Retuned':
-      return `The unit at ${e.hex.q},${e.hex.r} ${e.by > 0 ? 'places a point on' : 'takes a point off'} ${e.stat}`;
+      return `A robot takes aim at ${e.hex.q},${e.hex.r}`;
+    case 'Fought':
+      return e.text;
+    case 'LevelUp':
+      return `${e.name}: the pilot reaches level ${e.level}`;
+    case 'Repaired':
+      return `${e.name} is repaired at ${e.hex.q},${e.hex.r}`;
     case 'OrderSkipped':
       return `${name(e.side)}: an order can no longer be carried out`;
     case 'Contested':
@@ -440,7 +419,7 @@ function eventLine(e, name = defaultName) {
 const eventHex = (e) => e.hex ?? e.to ?? null;
 
 /** The faction an event is the private business of: whose income it is, or whose order failed. */
-const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' || e.type === 'PerkChosen' ? e.side : null);
+const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' ? e.side : null);
 
 /**
  * The most recent events, newest last: those `shows` accepts the hex of (the ones in sight), and
@@ -448,8 +427,8 @@ const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSki
  * left out: they are its own business, and would tell what the fog hides.
  */
 export function log(world, shows = () => true, ours = null) {
-  // Who gave an order and who is ready is bookkeeping, not news: the log leaves it out.
-  const quiet = new Set(['Ordered', 'Ready']);
+  // Who gave an order, who is ready and who takes aim is not news: the log leaves it out.
+  const quiet = new Set(['Ordered', 'Ready', 'Attacked']);
   const mine = (e) => ours === null || privateTo(e) === null || ours.includes(privateTo(e));
   const events = world.resource('EventLog').filter((e) => !quiet.has(e.type) && mine(e) && (!eventHex(e) || shows(eventHex(e))));
   const seats = humans(world);

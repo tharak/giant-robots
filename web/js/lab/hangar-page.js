@@ -1,13 +1,13 @@
 // The hangar's page (hangar.html): the campaign kept in this browser (campaign.js). Its frames are equipped and
 // its pilots seated here, spare parts are sold and boxes bought, and from here it goes to the next battle (battle.html).
 
-import { ROBOTS, ITEMS, WEAPONS } from './robots.js';
-import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, onMap } from './percentile.js';
+import { ROBOTS, ITEMS, WEAPONS } from '../combat/robots.js';
+import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, onMap } from '../combat/percentile.js';
 import { createBattle } from './battle.js';
-import { autoEquip, bare, put, assemble, partName, levelOf, fit, woundsOf, turnsToHeal } from './hangar.js';
-import { newCampaign, load, save, sell, buyBox, matchOf, nextEnemy, battleSeed, xpFor, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
+import { autoEquip, bare, put, assemble, partName, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
+import { newCampaign, load, save, sell, buyBox, matchOf, nextEnemy, battleSeed, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
 import { createField, playAi } from './field.js';
-import { wireframe } from './wireframe.js';
+import { wireframe } from '../combat/wireframe.js';
 
 const $ = (id) => document.getElementById(id);
 const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;

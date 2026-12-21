@@ -3,18 +3,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ROBOTS, PILOTS, TEST_PILOT, TEST_PILOTS, ITEMS, ITEM_POINTS, ITEM_MOST, itemOf, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/lab/robots.js';
-import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/lab/criticals.js';
-import { STATS, STAT_POINTS, training, reaction, bond, injury, grit, SHAKES, statCost, bonus, attackResult, onMap, mapTotal, percentile, build } from '../js/lab/percentile.js';
-import { CATEGORIES, SKILLS, MAP_SKILLS, step, costOf } from '../js/lab/skills.js';
-import { POINTS, BASE_POINTS, STAT_MIN, STAT_MAX } from '../js/sim/cost.js';
-import { hitDamage } from '../js/sim/rules.js';
+import { ROBOTS, PILOTS, TEST_PILOT, TEST_PILOTS, ITEMS, ITEM_POINTS, ITEM_MOST, itemOf, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/combat/robots.js';
+import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/combat/criticals.js';
+import { STATS, STAT_POINTS, training, reaction, bond, injury, grit, SHAKES, statCost, bonus, attackResult, onMap, mapTotal, percentile, build } from '../js/combat/percentile.js';
+import { CATEGORIES, SKILLS, MAP_SKILLS, step, costOf } from '../js/combat/skills.js';
 import { createBattle, current, act, actAi, measure, SYSTEMS } from '../js/lab/battle.js';
-import { wireframe } from '../js/lab/wireframe.js';
+import { wireframe } from '../js/combat/wireframe.js';
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
-test('every robot spends exactly what each system gives it', () => {
+test('every pilot spends exactly what it is given, and every robot has items worth the same', () => {
   const everyone = [...PILOTS, ...Object.values(TEST_PILOTS).flatMap((p) => ROBOTS.map((_, i) => man(i, p).pilot))];
   for (const p of everyone) {
     const t = training(p);
@@ -28,8 +26,6 @@ test('every robot spends exactly what each system gives it', () => {
     assert.deepEqual(Object.keys(r.items), Object.keys(ITEMS));
     assert.equal(sum(r.items), ITEM_POINTS, `${r.name}: items`);
     assert.ok(Object.values(r.items).every((n) => n >= 0 && n <= ITEM_MOST && n % 5 === 0), r.name);
-    assert.equal(sum(r.game), BASE_POINTS, `${r.name}: the game's points`);
-    for (const s of POINTS) assert.ok(r.game[s] >= STAT_MIN[s] && r.game[s] <= STAT_MAX[s], `${r.name}: ${s}`);
   }
 });
 
@@ -37,17 +33,6 @@ test("stats above 90 cost what the book says, and weapon skills come to a Fighte
   assert.deepEqual([90, 92, 98, 100].map(statCost), [90, 94, 154, 190]);
   // The book's own level 1 Fighter has 50 in its first weapon (T-5.8).
   for (const r of ROBOTS.map((_, i) => man(i, PILOTS[i]))) assert.ok(Math.abs(build(r).main - 50) <= 10, `${r.name} ${build(r).main}`);
-});
-
-test("the game's system fights by the game's rules: no dice, and a round's damage lands together", () => {
-  const b = createBattle('game', 1);
-  const t = b.robots.find((r) => r.spec.side === 1);
-  act(b, { target: t.id });
-  assert.equal(b.system.health(t).left, t.spec.game.hp, 'not yet');
-  assert.equal(t.incoming, hitDamage(ROBOTS[0].game.melee, t.spec.game.armor));
-  assert.throws(() => act(b, { guard: true }));
-  const log = (seed) => { const x = createBattle('game', seed); while (x.winner === null) actAi(x); return x.log; };
-  assert.deepEqual(log(1), log(2));
 });
 
 test('the critical tables cover 1 to 100 once, and every cell reads', () => {
@@ -132,7 +117,7 @@ test('skills on the map stay within what the game allows, and damage takes from 
   assert.deepEqual([-1, 0, 14, 15, 30].map(step), [-1, 0, 0, 1, 2]);
   for (const r of createBattle('percentile', 1).robots) {
     const m = onMap(r);
-    assert.ok(m.vision >= STAT_MIN.vision && m.vision <= STAT_MAX.vision && m.moves >= STAT_MIN.move && m.moves <= STAT_MAX.move, r.spec.name);
+    assert.ok(m.vision >= 1 && m.vision <= 6 && m.moves >= 1 && m.moves <= 4, r.spec.name);
     const [sight, run] = [mapTotal(r, 'Observation'), mapTotal(r, 'Distance Running')];
     const item = (n) => r.spec.items[n];
     hurtPart(r, 'sensor', DESTROYED);

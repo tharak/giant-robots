@@ -3,13 +3,14 @@
 
 import { toPixel, key, distance, sameHex } from '../core/hex.js';
 import { TERRAIN } from '../map/mapgen.js';
-import { weaponOf } from './robots.js';
+import { weaponOf } from '../combat/robots.js';
 import { current } from './battle.js';
-import { rollStart, autoEquip, squad } from './hangar.js';
+import { rollStart, autoEquip, squad } from '../combat/hangar.js';
 import { load, save, matchOf, battleSeed, afterBattle } from './campaign.js';
-import { partName, turnsToHeal, fit } from './hangar.js';
-import { createField, moves, targets, oddsAt, sees, canParry, play, playAi, PARRIES } from './field.js';
-import { wireframe, paint } from './wireframe.js';
+import { partName, turnsToHeal, fit } from '../combat/hangar.js';
+import { createField, moves, targets, oddsAt, sees, play, playAi } from './field.js';
+import { canParry, PARRIES } from '../combat/aim.js';
+import { wireframe, paint } from '../combat/wireframe.js';
 
 const $ = (id) => document.getElementById(id);
 const SIZE = 34;

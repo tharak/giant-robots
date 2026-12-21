@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { hex, distance, fromOffset, toPixel, fromPixel, within, findPath, neighbors, sameHex } from '../js/core/hex.js';
 import { ParkMiller, Mulberry32 } from '../js/core/rng.js';
 import { generate, HEX_SIZE, TERRAIN } from '../js/map/mapgen.js';
-import { LADDER, TIERS, attackOf, defenseOf, attackRangeOf, defenseRangeOf, attackTypeOf, defenseTypeOf, priceOf, upkeepOf, mergeIntoOf, canMoveTier, rebelsAsTier, UnitType, ARMOR, ATTACK_TYPES, KONKR_UNITS } from '../js/sim/tier.js';
+import { LADDER, TIERS, priceOf, upkeepOf, canMoveTier, rebelsAsTier, UnitType, KONKR_UNITS } from '../js/sim/tier.js';
 import { World } from '../js/ecs/world.js';
 
 test('rings around a hex grow by six per step', () => {
@@ -82,13 +82,11 @@ test('a map is an island with land inside', () => {
   assert.ok(m.tiles.some((t) => t.terrain === TERRAIN.BELOW_LAND));
 });
 
-test('each unit step has more attack, no less defence, and costs more', () => {
-  // The hero is a 4/3: its defence stays at the knight's, so a hero can take a hero's tile.
+test('each robot bought plain on the ladder has a pilot of a higher level, and costs more', () => {
+  assert.deepEqual(LADDER.map((t) => TIERS[t].robot), [1, 4, 8, 18]);
   for (let i = 1; i < LADDER.length; i++) {
     const lo = LADDER[i - 1];
     const hi = LADDER[i];
-    assert.ok(attackOf(hi) > attackOf(lo));
-    assert.ok(defenseOf(hi) >= defenseOf(lo));
     assert.ok(priceOf(hi) > priceOf(lo));
     assert.ok(upkeepOf(hi) > upkeepOf(lo));
   }
@@ -97,15 +95,17 @@ test('each unit step has more attack, no less defence, and costs more', () => {
 test('UnitType names every unit in the table, and NONE', () => {
   assert.deepEqual(Object.values(UnitType).filter((t) => t !== UnitType.NONE).sort(), Object.keys(TIERS).sort());
   for (const row of Object.values(TIERS)) {
-    assert.ok(Object.values(UnitType).includes(row.mergeInto), 'mergeInto is a UnitType');
     assert.ok(Object.values(UnitType).includes(row.rebelsAs), 'rebelsAs is a UnitType');
     assert.equal(typeof row.unitName, 'string');
   }
 });
 
-test('units differ only in their parameters: every row has the same keys', () => {
-  const keys = Object.keys(TIERS.villager).sort();
-  for (const [t, row] of Object.entries(TIERS)) assert.deepEqual(Object.keys(row).sort(), keys, t);
+test('units differ only in their parameters: every row has the same keys, and a robot or a body to fight with, or neither', () => {
+  const keys = ['unitName', 'zone', 'vision', 'price', 'upkeep', 'fenced', 'move', 'rebelsAs', 'resistances'];
+  for (const [t, row] of Object.entries(TIERS)) {
+    for (const k of keys) assert.ok(k in row, `${t} has ${k}`);
+    assert.ok(!(row.robot && row.body), `${t} is a robot or a body, not both`);
+  }
 });
 
 /** The game's own units: every row of the table but the ones added from Konkr's list. */
@@ -116,10 +116,7 @@ test("Konkr's units are rows of the table, none for sale but the present, and on
   assert.deepEqual(KONKR_UNITS.filter((t) => TIERS[t].price > 0), [UnitType.PRESENT]);
   assert.equal(rebelsAsTier(UnitType.UNIQUE_HERO), UnitType.NONE, 'the loyal hero never rebels');
   assert.equal(rebelsAsTier(UnitType.DREAD_KNIGHT), UnitType.REBEL);
-  assert.deepEqual([attackOf(UnitType.UNIQUE_HERO), defenseOf(UnitType.UNIQUE_HERO)], [5, 5]);
-  assert.equal(defenseOf(UnitType.REFUGE), 99, 'impenetrable');
-  assert.deepEqual([attackTypeOf(UnitType.ZOMBIE), attackTypeOf(UnitType.LADDER_ZOMBIE)], ['zombie', 'zombie'], 'the zombies attack with the zombie type');
-  for (const t of Object.keys(TIERS)) for (const r of TIERS[t].resistances) assert.ok(ATTACK_TYPES.includes(r), `${t} resists ${r}, an attack type`);
+  assert.equal(TIERS[UnitType.REFUGE].body ?? null, null, 'nothing strikes a refuge');
   const resist = Object.keys(TIERS).filter((t) => TIERS[t].resistances.includes('zombie')).sort();
   assert.deepEqual(resist, ['dreadKnight', 'hauntedBase', 'refuge', 'spawner', 'tower', 'uniqueHero'], 'the units zombies never enter');
 });
@@ -133,37 +130,20 @@ test('a unit rebels as a rebel, the tower as a rebel base, and the bases and reb
     const want = t === 'tower' ? UnitType.REBEL_BASE : ['base', 'rebelBase', 'rebel'].includes(t) ? UnitType.NONE : UnitType.REBEL;
     assert.equal(rebelsAsTier(t), want, t);
   }
-  assert.deepEqual([TIERS.rebel.attack, TIERS.rebel.defense, TIERS.rebel.upkeep], [1, 0, 0], 'a rebel is a 1/0 with no upkeep');
+  assert.equal(TIERS.rebel.upkeep, 0, 'a rebel costs no upkeep');
 });
 
-test('a tower cannot move, never merges, cannot attack and defends with 2 in range 1', () => {
+test('a tower cannot move, has a thick hull and a cannon, and costs 20 and 2 a round', () => {
   assert.deepEqual(canMoveTier('tower'), []);
   assert.deepEqual(canMoveTier('hero'), [TERRAIN.LAND]);
-  assert.equal(mergeIntoOf('tower'), UnitType.NONE);
-  assert.equal(attackOf('tower'), 0);
-  assert.equal(defenseOf('tower'), 2);
-  assert.deepEqual([attackRangeOf('tower'), defenseRangeOf('tower')], [0, 1]);
+  assert.deepEqual([TIERS.tower.body.weapon, TIERS.tower.body.hull], ['cannon', 100]);
   assert.deepEqual([priceOf('tower'), upkeepOf('tower')], [20, 2]);
-});
-
-test('only the ladder below the hero merges into something', () => {
-  for (const [t, row] of Object.entries(TIERS)) {
-    assert.equal(row.mergeInto !== UnitType.NONE, ['villager', 'pikeman', 'knight'].includes(t), t);
-  }
 });
 
 test('only the tower, the base and the rebel base fence; a rebel does not', () => {
   assert.equal(TIERS.rebel.fenced, false);
   for (const [t, row] of Object.entries(TIERS)) assert.equal(row.fenced, ['tower', 'base', 'rebelBase'].includes(t), t);
-  assert.deepEqual([TIERS.rebelBase.attack, TIERS.rebelBase.defense, TIERS.rebelBase.defenseRange], [0, 1, 0], 'the rebel base is a 0/1 at range 0');
   assert.deepEqual(TIERS.rebelBase.move.terrains, []);
-});
-
-test('the ladder: every stat at 2 (14 points), then 4 points more for each step, on melee, ranged, armor and HP', () => {
-  const pts = (t) => TIERS[t].melee + TIERS[t].attack + TIERS[t].attackRange + TIERS[t].defense + TIERS[t].hp + TIERS[t].move.amount + TIERS[t].vision;
-  assert.deepEqual(['villager', 'pikeman', 'knight', 'hero'].map(pts), [14, 18, 22, 26]);
-  assert.deepEqual([TIERS.villager.melee, TIERS.villager.attack, TIERS.villager.defense, TIERS.villager.hp], [2, 2, 2, 2]);
-  assert.deepEqual([TIERS.hero.melee, TIERS.hero.attack, TIERS.hero.defense, TIERS.hero.hp], [5, 5, 5, 5]);
 });
 
 test('a world keeps components per entity and queries in creation order', () => {
@@ -181,18 +161,4 @@ test('a world keeps components per entity and queries in creation order', () => 
 test('neighbours are six distinct hexes', () => {
   const ns = neighbors(hex(3, -2));
   assert.equal(new Set(ns.map((h) => `${h.q},${h.r}`)).size, 6);
-});
-
-test('attacks have a type and defences an armor; units default to slash and unarmored, the tower and base are fortified', () => {
-  assert.deepEqual(ARMOR, ['unarmored', 'light', 'medium', 'heavy', 'fortified']);
-  assert.deepEqual(ATTACK_TYPES, ['crush', 'slash', 'puncture', 'siege', 'zombie']);
-  for (const t of ['villager', 'pikeman', 'knight', 'hero', 'archer']) {
-    assert.equal(defenseTypeOf(t), 'unarmored');
-    assert.equal(attackTypeOf(t), 'slash');
-  }
-  for (const t of ['tower', 'base']) assert.equal(defenseTypeOf(t), 'fortified');
-  for (const t of Object.keys(TIERS)) {
-    assert.ok(ATTACK_TYPES.includes(attackTypeOf(t)));
-    assert.ok(ARMOR.includes(defenseTypeOf(t)));
-  }
 });

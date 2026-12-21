@@ -1,5 +1,5 @@
 // Fences, marked by the units that make them. A unit that fences (Unit.fenced: the tower, the
-// base, the rebel base) marks every tile within its defence range, whoever owns it, each time it
+// base, the rebel base) marks every tile in its zone, whoever owns it, each time it
 // is spawned, moves, changes tier or side, or is removed: the rules call markFence and clearFence
 // whenever they change a unit. The tile keeps the marks in Fenced.by, and the unit keeps the hexes
 // it marked in FenceMark, so it can take them back. Territory reads the marks (fenceSides): a mark
@@ -7,10 +7,9 @@
 
 import { within, key } from '../core/hex.js';
 import { tileEntity } from './territory.js';
-import { hasPerk } from './perks.js';
 
-/** Whether unit `id` fences: its kind does (Unit.fenced), or it is a Warden (perks.js). */
-const fences = (world, id) => Boolean(world.get(id, 'Unit')?.fenced) || hasPerk(world, id, 'warden');
+/** Whether unit `id` fences: its kind does (Unit.fenced). */
+const fences = (world, id) => Boolean(world.get(id, 'Unit')?.fenced);
 
 /** Takes back every mark unit `id` made. */
 export function clearFence(world, id) {
@@ -28,7 +27,7 @@ export function markFence(world, id) {
   clearFence(world, id);
   if (!fences(world, id)) return;
   const side = world.get(id, 'Side').side;
-  const hexes = within(world.get(id, 'HexPos').hex, world.get(id, 'Defense').range).filter((h) => tileEntity(world, h) !== undefined);
+  const hexes = within(world.get(id, 'HexPos').hex, world.get(id, 'Zone').range).filter((h) => tileEntity(world, h) !== undefined);
   for (const h of hexes) world.get(tileEntity(world, h), 'Fenced').by.push({ unit: id, side });
   world.insert(id, 'FenceMark', { hexes });
 }
@@ -39,9 +38,9 @@ export function markFence(world, id) {
  */
 export function expectedMarks(world) {
   const out = new Map();
-  for (const id of world.query('HexPos', 'Unit', 'Defense', 'Side')) {
+  for (const id of world.query('HexPos', 'Unit', 'Zone', 'Side')) {
     if (!fences(world, id)) continue;
-    for (const h of within(world.get(id, 'HexPos').hex, world.get(id, 'Defense').range)) {
+    for (const h of within(world.get(id, 'HexPos').hex, world.get(id, 'Zone').range)) {
       if (tileEntity(world, h) === undefined) continue;
       if (!out.has(key(h))) out.set(key(h), []);
       out.get(key(h)).push(`${id}:${world.get(id, 'Side').side}`);

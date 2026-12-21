@@ -1,8 +1,8 @@
 # The robots' and pilots' stats, skills and combat, after Rolemaster
 
-What `web/stat-lab.html`, `web/hangar.html` and `web/battle.html` play, as the code has it on 2026-12-21 (`web/js/lab/percentile.js`, and
+What `web/stat-lab.html`, `web/hangar.html` and `web/battle.html` play, as the code has it on 2026-12-21 (`web/js/combat/percentile.js`, and
 `skills.js` for the map). For where the rules come from, what is ours and how the fights turn out, see
-[stat-systems.md](stat-systems.md). None of it is in the main game (`web/game.html`) yet.
+[stat-systems.md](stat-systems.md). The main game (`web/game.html`) plays it too, on its map: see [On the map](#on-the-map) and `RULES.md`.
 
 ## Robots and pilots
 
@@ -86,7 +86,7 @@ The book prices an item by its bonus (T-5.3): +5 costs 10 times the plain item, 
 
 `web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**, and each pilot brings a weapon of the kind it knows best, with no bonus. The player seats a pilot in each frame and equips it, then
 fights three against three [on a map](#battles-on-a-map). A frame is a robot with nothing on it: its armor and its looks. The enemy has the other three
-frames, with pilots and parts rolled the same way. The code is `web/js/lab/hangar.js`.
+frames, with pilots and parts rolled the same way. The code is `web/js/combat/hangar.js`.
 
 **A pilot is never built, only rolled:**
 
@@ -413,12 +413,12 @@ Six pilots of their own wait until the robots are settled:
 
 Nine skills say what a robot could do on the game's map. Eight give fixed numbers, not rolls: a player
 has to know what a robot sees and reaches while planning, and orders all play out at once. Alertness is the
-one rolled, each round when the game works out what everyone sees.
+one rolled, each round when the game works out what everyone sees. The main game uses all nine (`web/js/sim/robots.js` `mapFigures`).
 
 **Total** = three stat bonuses + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) − armor (medium 10,
 heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot + Empathy's bonus. Ranks from adolescence count (table T-1.6).
 
-| Skill | Under 0 | 0 to 14 | 15 to 29 | 30 to 59 | The game today |
+| Skill | Under 0 | 0 to 14 | 15 to 29 | 30 to 59 | The old game |
 |---|---|---|---|---|---|
 | Observation: vision, in hexes; with the sensor, how far it detects | 2 | 3 | 4 | 5 | 3 for most |
 | Distance Running: moves | 1 | 2 | 3 | 4 | 2 |

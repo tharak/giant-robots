@@ -10,15 +10,13 @@ import { COLS, ROWS } from '../sim/constants.js';
 import { openWorld } from '../sim/world.js';
 import { lineOfSight, shadowHexes } from '../sim/vision.js';
 import { createBattle, current, act } from './battle.js';
-import { weaponOf, hasShield } from './robots.js';
-import { reachOf, mapTotal, openEnded, SHAKES } from './percentile.js';
+import { weaponOf } from '../combat/robots.js';
+import { reachOf, mapTotal, openEnded } from '../combat/percentile.js';
+import { aim, canParry, bestParry, worth, left, learnt } from '../combat/aim.js';
 
 /** The size of the piece of map a battle is fought on. */
 export const FIELD_COLS = 15;
 export const FIELD_ROWS = 11;
-/** What a shot at an enemy beside the shooter loses, and one at each hex past what is near for the gun. */
-export const CLOSE_SHOT = 20;
-export const FAR_SHOT = 10;
 /** Scrap lying on the map: how many heaps, and what each is worth in the shop (campaign.js). */
 export const SCRAP_HEAPS = 5;
 export const SCRAP_WORTH = 1;
@@ -77,7 +75,7 @@ export function createField(seed, specs, mapSeed = seed) {
   battle.map = fieldMap(mapSeed);
   const next = [0, 0];
   for (const r of battle.robots) r.hex = battle.map.starts[r.spec.side][next[r.spec.side]++];
-  battle.aim = (r, t) => aim(r, t);
+  battle.aim = aim;
   // The dice of the map are its own, so they leave those of the fight as they were.
   battle.mapRng = new Mulberry32(seed + 7);
   battle.gathered = [0, 0];
@@ -93,21 +91,6 @@ function listen(battle) {
   if (battle.heard === battle.round) return;
   battle.heard = battle.round;
   for (const r of battle.robots) r.alert = openEnded(battle.mapRng) + mapTotal(r, 'Alertness') > 50;
-}
-
-/** Whether a gun or a lost weapon leaves `r` something to parry with: a melee weapon, or against shots only a shield. */
-const parries = (r, shot) => (shot ? hasShield(r) : !weaponOf(r).ranged || hasShield(r));
-/** Whether `r` may parry at all. */
-export const canParry = (r) => parries(r, false);
-
-/** What the place of `t` adds to or takes from the attack of `r`. A parry it cannot make is given
- * back: a pilot parries only the enemy it attacks, unless it does nothing else, and shots only with a shield (section 23.2.6). */
-function aim(r, t) {
-  const w = weaponOf(r);
-  const d = distance(r.hex, t.hex);
-  const parried = t.parry && t.stun === 0 && (!parries(t, w.ranged) || ![null, r.id].includes(t.parrying ?? null)) ? t.parry : 0;
-  if (!w.ranged) return parried;
-  return parried - (d <= 1 ? CLOSE_SHOT : FAR_SHOT * Math.max(0, d - w.near));
 }
 
 /** Whether `side` sees the robot `t`. In the open it is always seen; in shadow, by whoever has it in sight and near enough. */
@@ -207,16 +190,6 @@ export function play(battle, order) {
   return battle.log.slice(at);
 }
 
-/** How much of the attack a robot may put into parrying, for the page and the AI. */
-export const PARRIES = Object.freeze([0, 20, 40, 60, 80]);
-
-/** How much the AI cares for what it takes, against what it does. */
-const CARE = 0.4;
-
-/** What an attack with these odds is worth against a robot with `left` hull. */
-const worth = (o, left) => Math.min(1, (o.damage + 5 * o.critical) / Math.max(1, left)) + 0.4 * o.critical;
-const left = (battle, r) => battle.system.health(r).left;
-
 /**
  * The AI's order. It weighs, for each hex it can walk to, the best attack from there against what the enemies
  * could do to it there next; with nothing to attack it closes in. Then it parries with what it can spare.
@@ -249,59 +222,12 @@ export function choose(battle, r = current(battle)) {
   const { order } = best;
   if (order.target === undefined) return { to: order.to };
   if (!canParry(r)) return order;
-  // Every parry it can afford: what it still does, against what then gets through.
-  const foe = threats.find((x) => x.t.id === order.target);
-  if (!parries(r, weaponOf(foe.t).ranged)) return order;
-  const value = (parry) => {
-    const was = r.parry;
-    const done = worth(oddsAt(battle, r, { ...order, parry }), left(battle, battle.robots[order.target]));
-    r.parry = parry;
-    const got = from(r, order.to, () => worth(battle.system.odds(battle, foe.t, { target: r.id }), left(battle, r)));
-    r.parry = was;
-    return done - CARE * got;
-  };
-  const ob = battle.system.figures(battle, r)[0][1];
-  const parry = PARRIES.filter((p) => p === 0 || p <= ob).reduce((a, b) => (value(b) > value(a) + 1e-9 ? b : a));
-  return { ...order, parry };
+  return { ...order, parry: from(r, order.to, () => bestParry(battle, r, battle.robots[order.target])) };
 }
 export const playAi = (battle) => play(battle, choose(battle));
 
-/** Experience for a kill, by the levels of the enemy and of the pilot (the book's Kill Points). */
-export function killXp(foe, own) {
-  const d = foe - own;
-  return d >= 0 ? 200 + 50 * d : [150, 130, 110][-d - 1] ?? Math.max(40, 140 + 10 * d);
-}
-/** All the book's experience counts this many times, for a level every few battles. Ours. */
-export const XP_TIMES = 5;
-
-/**
- * What each pilot learnt in the battle (section 31.2.3): 1 for each hit given and taken; for a critical taken 100 a
- * grade, A to E; for one given 5 a grade and level of the enemy, twice in melee; and the kill, less the criticals given before it.
- */
+/** What each pilot learnt in the battle (aim.js learnt). */
 export function experience(battle) {
-  const levels = battle.robots.map((r) => r.spec.pilot.level ?? 1);
-  const xp = battle.robots.map(() => 0);
-  const given = new Map();
-  let last = null;
-  for (const e of battle.log) {
-    if (e.hits) {
-      xp[e.actor] += e.hits;
-      xp[e.target] += e.hits;
-      if (e.severity) {
-        const grade = SHAKES[e.severity];
-        const pair = `${e.actor} ${e.target}`;
-        const most = killXp(levels[e.target], levels[e.actor]);
-        const now = Math.min(most - (given.get(pair) ?? 0), 5 * grade * levels[e.target] * (e.melee ? 2 : 1));
-        given.set(pair, (given.get(pair) ?? 0) + now);
-        xp[e.actor] += now;
-        xp[e.target] += 100 * grade;
-      }
-      last = { ...last, [e.target]: e.actor };
-    }
-    if (e.out && last?.[e.actor] !== undefined) {
-      const by = last[e.actor];
-      xp[by] += Math.max(0, killXp(levels[e.actor], levels[by]) - (given.get(`${by} ${e.actor}`) ?? 0));
-    }
-  }
-  return xp.map((x) => Math.round(x * XP_TIMES));
+  const xp = learnt(battle.log, (id) => battle.robots[id].spec.pilot.level ?? 1);
+  return battle.robots.map((r, i) => xp[r.id ?? i] ?? 0);
 }

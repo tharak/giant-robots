@@ -6,9 +6,9 @@ import { AI_GAME } from './ai-games.js';
 
 import { generate, TERRAIN } from '../js/map/mapgen.js';
 import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
-import { skirmish } from '../js/sim/scenario.js';
+import { skirmish, withPools } from '../js/sim/scenario.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, protectionAt, checkMove, removeUnit, unitSnapshot } from '../js/sim/rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnRebelBase, checkMove, removeUnit, unitSnapshot } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import * as economy from '../js/sim/economy.js';
@@ -19,6 +19,12 @@ import { CommandError } from '../js/sim/errors.js';
 import { reachTargets } from '../js/game/targets.js';
 import { neighbors, sameHex, within, distance } from '../js/core/hex.js';
 import { REBELS, START_REGARD } from '../js/sim/constants.js';
+
+/** Leaves the robot of unit `id` 1 point of hull. */
+function nearlyOut(world, id) {
+  const r = world.get(id, 'Robot');
+  r.taken = r.build.hull - 1;
+}
 
 function emptyWorld() {
   const map = generate(3, 24, 16);
@@ -136,38 +142,14 @@ test('a pikeman takes ground guarded by a villager', () => {
   assert.equal(territory.ownerAt(world, target), 0, '2 beats 1');
 });
 
-test('a free point is bought for minerals; − takes a point off a stat and + places one, and there is no next tier', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 30);
-  owned(world, next, 0);
-  const u = unit(world, 0, next, 'villager');
-  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'tier' }), (e) => e.code === 'NotUpgradable');
-  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'armor' }), (e) => e.code === 'NoFreePoint');
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'point' });
-  assert.equal(treasury.treasuryOf(world, territory.provinceOf(world, next)), 20, 'paid 10, the least a point costs');
-  assert.equal(world.get(u, 'Points').free, 1);
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'armor' });
-  assert.equal(world.get(u, 'Defense').value, 3);
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'lower', resist: 'melee' });
-  assert.equal(world.get(u, 'Attack').melee, 1);
-  assert.equal(world.get(u, 'Points').free, 1, 'the point taken off is free');
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'hp' });
-  assert.deepEqual(world.get(u, 'Health'), { hp: 3, max: 3 }, 'more HP heals by as much');
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'lower', resist: 'hp' });
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'lower', resist: 'hp' });
-  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'lower', resist: 'hp' }), (e) => e.code === 'Least');
-});
-
-test('a unit never moves onto one of its own, and a hero has no upgrade', () => {
+test('a unit never moves onto one of its own', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   baseBeside(world, home, next, 0);
   owned(world, next, 0);
   const mover = unit(world, 0, home, 'villager');
-  const hero = unit(world, 0, next, 'hero');
+  unit(world, 0, next, 'hero');
   assert.throws(() => applyCommand(world, { type: 'Move', unit: mover, to: next }), (e) => e.code === 'Blocked');
-  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: hero, stat: 'tier' }), (e) => e.code === 'NotUpgradable');
 });
 
 test('a unit moves once a round, even inside its province', () => {
@@ -189,25 +171,6 @@ test('a conquest spends the action: no move after it', () => {
   applyCommand(world, { type: 'Move', unit: u, to: next });
   assert.equal(world.get(u, 'Acted').acted, true);
   assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: home }), (e) => e.code === 'Acted');
-});
-
-test('placing a point takes one of the unit\'s moves this round, and none after it has moved', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 30);
-  owned(world, next, 0);
-  const third = landNeighbour(world, next, home, home);
-  owned(world, third, 0);
-  const u = unit(world, 0, next, 'villager');
-  world.insert(u, 'Points', { free: 3 });
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'ranged' });
-  assert.equal(unitSnapshot(world, u).moveAmount, 1, 'one of its 2 moves is spent');
-  applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'ranged' });
-  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'ranged' }), (e) => e.code === 'NoMoveLeft');
-  assert.throws(() => applyCommand(world, { type: 'Move', unit: u, to: third }), (e) => ['TooFar', 'CantMove'].includes(e.code));
-  economy.beginFaction(world, 0);
-  applyCommand(world, { type: 'Move', unit: u, to: third });
-  assert.throws(() => applyCommand(world, { type: 'Upgrade', unit: u, stat: 'raise', resist: 'ranged' }), (e) => e.code === 'NoMoveLeft', 'not after it has moved');
 });
 
 test('a bought unit can act in the round it is created', () => {
@@ -236,24 +199,26 @@ test('losing every base loses the game', () => {
   assert.equal(outcome(world), 'lost');
 });
 
+// These play as a battle does: every faction deploys from its pool (sim/roster.js).
 test('the same seed plays the same game', AI_GAME, () => {
-  assert.deepEqual(playOut(skirmish(9)), playOut(skirmish(9)));
+  assert.deepEqual(playOut(withPools(skirmish(9))), playOut(withPools(skirmish(9))));
 });
 
 test('rival games finish', AI_GAME, () => {
-  // Three seeds: each whole AI game on a 32 x 22 map takes about a minute and a half.
+  // Three seeds: each whole AI game on a 32 x 22 map takes up to half a minute.
   for (let seed = 1; seed <= 3; seed++) {
-    assert.notEqual(playOut(skirmish(seed)).outcome, 'ongoing');
+    assert.notEqual(playOut(withPools(skirmish(seed))).outcome, 'ongoing');
   }
 });
 
-test('water is never taken', () => {
+test('water is never entered by a robot whose pilot cannot fly or glide', () => {
   const world = emptyWorld();
   const map = generate(3, 24, 16);
   const water = map.tiles.find((t) => t.terrain === TERRAIN.BELOW_LAND);
   const [home, away] = landPair(world);
   baseBeside(world, home, away, 0);
   const u = unit(world, 0, home, 'hero');
+  world.get(u, 'Move').terrains = [TERRAIN.LAND];
   assert.throws(() => checkMove(world, u, water.hex), (e) => e.code === 'Terrain');
 });
 
@@ -282,27 +247,27 @@ test('a unit cut off from its base turns rebel but is kept', () => {
   const world = emptyWorld();
   const [, next] = landPair(world);
   owned(world, next, 0);
-  unit(world, 0, next, 'villager');
+  const id = unit(world, 0, next, 'villager');
+  const spec = world.get(id, 'Robot').spec;
   const events = economy.beginFaction(world, 0);
   assert.ok(events.some((e) => e.type === 'Rebelled'));
   const units = snapshot(world);
   assert.equal(units.length, 1, 'the unit is kept, not deleted');
   assert.equal(units[0].side, REBELS);
-  assert.equal(units[0].attack, 1, 'a rebel attacks for 1');
-  assert.equal(units[0].defense, 0, 'and has no defence');
+  assert.equal(units[0].robot.spec, spec, 'the same robot and pilot');
 });
 
-test('a unit in a province that cannot pay turns the same 1/0 rebel', () => {
+test('a unit in a province that cannot pay turns rebel, with its robot', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
   owned(world, next, 0);
-  unit(world, 0, next, 'knight');
+  const id = unit(world, 0, next, 'knight');
+  const level = world.get(id, 'Robot').spec.pilot.level;
   economy.beginFaction(world, 0);
   const rebel = army(world)[0];
   assert.equal(rebel.side, REBELS);
-  assert.equal(rebel.attack, 1);
-  assert.equal(rebel.defense, 0);
+  assert.equal(rebel.level, level);
 });
 
 test('a rebel creates a base when there is none, and the base starts empty', () => {
@@ -531,37 +496,18 @@ test('a tower cannot move', () => {
   assert.throws(() => applyCommand(world, { type: 'Move', unit: tower, to: home }), (e) => e.code === 'CantMove');
 });
 
-test('a rival unit two steps away does not protect a tile', () => {
-  const world = emptyWorld();
-  const [home, target] = landPair(world);
-  owned(world, target, 1);
-  const far = within(target, 2).find((h) => distance(h, target) === 2 && isLand(world, h));
-  assert.ok(far, 'land two steps from the target');
-  unit(world, 1, far, 'hero');
-  assert.equal(protectionAt(world, target), 0);
-  assert.ok(home);
-})
-
-test('a base protects the tiles beside it', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  assert.equal(protectionAt(world, next), 1, 'a base protects the owned tile beside it');
-  assert.equal(protectionAt(world, home), 1, 'and the tile it stands on');
-})
-
 test('a refused command throws a CommandError with a code', () => {
   const world = emptyWorld();
   assert.throws(() => applyCommand(world, { type: 'Move', unit: 999999, to: { q: 0, r: 0 } }), (e) => e instanceof CommandError && e.code === 'NoSuchUnit');
 })
 
-test('the reach the player is shown is what 2 moves pay for: the province (a jump) and a hex beyond, or two hexes walked', () => {
+test('the reach the player is shown is what 2 moves pay for, for a robot with 2: the province (a jump) and a hex beyond, or two hexes walked', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
   owned(world, next, 0);
   const archer = unit(world, 0, next, 'archer');
+  world.get(archer, 'Move').amount = 2;
   const reach = reachTargets(world, archer);
   const tiles = [home, next];
   assert.ok(reach.length > 0);
@@ -571,12 +517,12 @@ test('the reach the player is shown is what 2 moves pay for: the province (a jum
   assert.ok(!reach.some((h) => sameHex(h, home)), 'nothing moves onto its own base');
 });
 
-test('a base shot down in the damage phase is destroyed, and the unit on its hex takes it', () => {
+test('a mothership put out in the damage phase is destroyed, and the unit on its hex takes it', () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
   base(world, home, 0, 0);
   base(world, target, 1, 7);
-  world.get(treasury.baseAt(world, target), 'Health').hp = 1;
+  nearlyOut(world, treasury.baseAt(world, target));
   // The pikeman stands on another tile of the home province, beside the base it will take.
   const from = landNeighbour(world, home, target, target);
   owned(world, from, 0);
@@ -602,14 +548,14 @@ test('tiles with none of their side\'s units keep their owner but earn nothing',
   assert.equal(economy.provinceIncome(world, territory.provinceOf(world, home)), 0, 'so it earns nothing');
 });
 
-test("each tile's coin goes to the nearest unit of its province, ties to the higher defence", () => {
+test("each tile's coin goes to the nearest unit of its province, ties in hex order", () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
   base(world, home, 0, 0);
   const from = landNeighbour(world, home, target, target);
   owned(world, from, 0);
   base(world, target, 1, 0);
-  world.get(treasury.baseAt(world, target), 'Health').hp = 1;
+  nearlyOut(world, treasury.baseAt(world, target));
   const rivalTile = landNeighbour(world, target, home, from);
   owned(world, rivalTile, 1);
   assert.equal(treasury.holderOf(world, from), treasury.baseAt(world, home), 'your tile is held by your base');

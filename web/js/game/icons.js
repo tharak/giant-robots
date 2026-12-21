@@ -113,7 +113,7 @@ export function iconSvg(kind, colour, px) {
     const points = CRYSTAL.map((p) => flip(p).join(',')).join(' ');
     add('polygon', { points, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2, 'stroke-linejoin': 'round' });
     // The crystal's facets.
-    if (kind === 'coin') add('polyline', { points: '-0.3,-0.2 0,0 0.3,-0.2 M0,0', fill: 'none', stroke: css(INK), 'stroke-width': 0.05, 'stroke-opacity': 0.5 });
+    if (kind === 'coin') add('polyline', { points: '-0.3,-0.2 0,0 0.3,-0.2', fill: 'none', stroke: css(INK), 'stroke-width': 0.05, 'stroke-opacity': 0.5 });
     if (kind === 'upkeep') add('line', { x1: -0.22, y1: 0, x2: 0.22, y2: 0, stroke: css(INK), 'stroke-width': 0.12 });
   } else {
     const points = SHIELD.map((p) => flip(p).join(',')).join(' ');

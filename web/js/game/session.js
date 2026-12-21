@@ -17,18 +17,18 @@
 // one sees through another's fog of war (sight).
 
 import { applyCommand, outcome, inGame } from '../sim/world.js';
-import { gameRosters, debrief, isRostered, reserveRecruit, recruitPrice } from '../sim/roster.js';
-import { offerOf } from '../sim/perks.js';
-import { projection, planView, fogged, planning, isReady, factionsPlaying, aiOrders, scoutSight } from '../sim/orders.js';
+import { isRostered, reserveRecruit, recruitPrice } from '../sim/roster.js';
+import { fit, turnsToHeal } from '../combat/hangar.js';
+import { projection, planView, fogged, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
 import { sightOf } from '../sim/vision.js';
 import { humans, setHumans, factionsInGame } from '../sim/players.js';
-import { defendersOf, checkMove, checkBuy, canMoveAtAll, unitSnapshot } from '../sim/rules.js';
-import { startWorld, withRosters, withPools } from '../sim/scenario.js';
+import { canMoveAtAll, unitSnapshot } from '../sim/rules.js';
+import { startWorld, withPools } from '../sim/scenario.js';
 import { CommandError } from '../sim/errors.js';
-import { priceOf, TIERS } from '../sim/tier.js';
-import { sameHex, toPixel, neighbors, key } from '../core/hex.js';
+import { priceOf } from '../sim/tier.js';
+import { sameHex, toPixel, key } from '../core/hex.js';
 import { describe, explain, unitText } from './text.js';
-import { placementSpots, placementFrom, unitOn, unitOf, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
+import { placementSpots, placementFrom, unitOf, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 import * as territory from '../sim/territory.js';
 import { freeLandHexes } from '../sim/sample.js';
@@ -41,20 +41,14 @@ export const AI_STEP_MS = 350;
  * `seed`, for `players` people at this screen: they take the first factions of the map, in turn
  * order, and the AI plays the rest. A map with fewer factions seats fewer people.
  */
-export function newSession(seed, island = null, players = 1, mine = null, { pools = true } = {}) {
+export function newSession(seed, island = null, players = 1, { pools = true } = {}) {
   const seats = players <= 1 ? [0] : factionsInGame(startWorld(seed, island)).slice(0, players);
-  // With rosters (sim/roster.js): `mine[i]` is the kept roster of the person at seats[i]; every unit
-  // bought joins its faction's roster, and a faction calls in its recruits. A lesson has none.
-  const rosters = mine && !island?.build ? gameRosters(seats, mine) : null;
-  const game = startGame(seed, island, seats, rosters, pools);
+  const game = startGame(seed, island, seats, pools);
   const s = {
     seed,
     island,
     // Whether every faction deploys from a pool (sim/roster.js; false: units are bought, as in the tutorial).
     pools,
-    // The rosters the game started with, and whether the people's have been updated after it (debriefSession).
-    rosters,
-    debriefed: false,
     game,
     world: game,
     // With several people at this screen: the one the screen waits to be handed to (takeOver).
@@ -67,18 +61,12 @@ export function newSession(seed, island = null, players = 1, mine = null, { pool
     // Whether the selection was made by hovering a hex to take (see hoverAt), not by a click.
     autoSelected: false,
     placing: null,
-    // The recruit of your roster being called in (placing is its tier), or null.
+    // The recruit of your pool being deployed (placing is its tier), or null.
     recruit: null,
-    // The units whose perk choice you put off this round (choosePerkLater), and that round.
-    perkLater: new Set(),
-    perkLaterRound: null,
-    // The unit whose details are open (app.js), or null.
     history: [],
     replay: null,
     hover: null,
     heldAt: null,
-    // The shields that blink after a refused move: { units, start } (act).
-    blink: null,
     scale: DEFAULT_VIEW_SCALE,
     fit: null,
     message: '',
@@ -94,27 +82,12 @@ export function newSession(seed, island = null, players = 1, mine = null, { pool
 }
 
 /** The world at the start of a game: the map of `seed` or `island`, people at the factions `seats`. */
-function startGame(seed, island, seats, rosters = null, pools = true) {
+function startGame(seed, island, seats, pools = true) {
   const world = startWorld(seed, island);
   setHumans(world, seats);
   // A battle: every faction deploys from its pool of recruits (sim/roster.js). Not in a lesson.
-  if (rosters) withRosters(world, rosters);
-  else if (pools && !island?.build) withPools(world);
+  if (pools && !island?.build) withPools(world);
   return world;
-}
-
-/**
- * Each person's roster after this game (sim/roster.js debrief): every unit of theirs still standing,
- * as it is now (bought this game or called in), with the recruits never called in; less the fallen.
- * Once per game, and only once the game has been played (a round has
- * played out) or is over. Returns a list in seat order of {roster, fallen}, or null.
- */
-export function debriefSession(s) {
-  if (!s.rosters || s.debriefed || s.tutorial) return null;
-  const played = s.outcome !== 'ongoing' || s.history.some((r) => r.cmd.type === 'Step');
-  if (!played) return null;
-  s.debriefed = true;
-  return humans(s.game).map((side) => debrief(s.game, side));
 }
 
 /** Whether `side` is played at this screen. */
@@ -184,8 +157,6 @@ export function sight(s) {
   const sides = watchers(s);
   const real = s.replay ? s.world : s.game;
   const seen = sightOf(real, sides);
-  // While you plan, your Scouts see round the hexes they are ordered to (sim/perks.js).
-  if (planning(s.game) && !s.replay) for (const k of scoutSight(s.game, s.me)) seen.add(k);
   // Where the watching sides' units really stand: a move planned into the fog does not lift it,
   // only the unit's arrival in the move phase does (the planned unit still shows, emojiHexes).
   for (const id of real.query('HexPos', 'Unit', 'Side')) {
@@ -311,48 +282,11 @@ export function selectionMarks(s) {
   return { reach, rings };
 }
 
-/** The codes of the refusals a shield makes: the hex is guarded, or its unit resists the attack. */
-const GUARDED = new Set(['Protected', 'Resists']);
-
-/**
- * Whether putting the held unit on `h` is refused by what guards it (GUARDED). When it is, the
- * refusal shows in the message line and the guards' shields blink.
- */
-function guarded(s, hold, h) {
-  const side = s.me;
-  // A buy is placed from a province of yours beside the hex, if none may place it there.
-  const from = hold.unit === null ? (placementFrom(s.world, h, hold.tier, side, hold.recruit) ?? neighbors(h).find((n) => territory.ownerAt(s.world, n) === side) ?? null) : null;
-  const cmd = hold.unit !== null ? dropCommand(s, hold, h) : { type: 'Buy', from, tier: hold.tier, at: h };
-  if (cmd.type === 'Buy' && !cmd.from) return false;
-  try {
-    if (cmd.type === 'Move') checkMove(s.world, cmd.unit, h);
-    else checkBuy(s.world, side, cmd.from, cmd.tier, h, hold.recruit ?? null);
-    return false;
-  } catch (e) {
-    if (!(e instanceof CommandError) || !GUARDED.has(e.code)) return false;
-    s.message = `Can't do that: ${explain(e)}`;
-    blinkGuards(s, cmd);
-    s.dirty = true;
-    return true;
-  }
-}
-
-/** The shields that kept `cmd` off its hex blink: the units whose defence guards it, or that resist. */
-function blinkGuards(s, cmd) {
-  const to = cmd.type === 'Move' ? cmd.to : cmd.type === 'Buy' ? cmd.at : null;
-  if (!to) return;
-  const guards = defendersOf(s.world, to);
-  const resister = unitOn(s.world, to);
-  const units = guards.map((u) => u.entity);
-  if (!units.length && resister) units.push(resister.entity);
-  if (units.length) s.blink = { units, start: Date.now() };
-}
-
 /** The kinds of command a player's click gives: each becomes an order of theirs (sim/orders.js). */
-const ORDERS = ['Move', 'Buy', 'Upgrade'];
+const ORDERS = ['Move', 'Buy'];
 
 /**
- * Gives the order `cmd` (a Move, Buy or Upgrade) for the player at this screen, records it, and
+ * Gives the order `cmd` (a Move or Buy) for the player at this screen, records it, and
  * reports a refusal in the message line. Returns whether it was given.
  */
 export function act(s, cmd) {
@@ -367,7 +301,6 @@ export function act(s, cmd) {
   } catch (e) {
     if (!(e instanceof CommandError)) throw e;
     s.message = `Can't do that: ${explain(e)}`;
-    blinkGuards(s, cmd);
     s.dirty = true;
     return false;
   }
@@ -411,22 +344,20 @@ export function undoLast(s) {
 
 /**
  * Takes back the player's order this round for the hex `h`: the latest whose move ends there or
- * starts there (from where its unit really stands), whose buy is placed there, or whose upgrade is
- * for the unit planned there. With none,
+ * starts there (from where its unit really stands), or whose buy is placed there. With none,
  * their last order (undoLast). The orders given after it are checked again (withdraw).
  */
 export function undoAt(s, h) {
   if (!h || !planning(s.game) || isReady(s.game, s.me)) return undoLast(s);
   const orders = s.game.resource('Orders')[s.me] ?? [];
   const at = (x) => x && x.q === h.q && x.r === h.r;
-  const unitHex = (o) => (s.world.has(o.unit, 'HexPos') ? s.world.get(o.unit, 'HexPos').hex : null);
   let k = -1;
   for (let i = orders.length - 1; i >= 0 && k < 0; i--) {
     const o = orders[i];
     // A move matches where it ends, and where it starts when its unit really stands there (a unit
     // bought in the plan stands nowhere yet: its buy matches that hex).
     const startsHere = o.type === 'Move' && at(o.from) && s.game.has(o.unit, 'Unit');
-    if ((o.type === 'Move' && (at(o.to) || startsHere)) || (o.type === 'Buy' && at(o.at)) || (o.type === 'Upgrade' && at(unitHex(o)))) k = i;
+    if ((o.type === 'Move' && (at(o.to) || startsHere)) || (o.type === 'Buy' && at(o.at))) k = i;
   }
   if (k < 0) return undoLast(s);
   const mine = myOrderEntries(s);
@@ -454,7 +385,7 @@ function withdraw(s, idx) {
   const mine = myOrderEntries(s);
   const before = s.game.resource('Orders')[s.me] ?? [];
   const planOf = new Map(mine.map((i, k) => [i, before[k]]));
-  const world = startGame(s.seed, s.island, humans(s.game), s.rosters, s.pools);
+  const world = startGame(s.seed, s.island, humans(s.game), s.pools);
   const remap = new Map(); // a bought unit's entity in the old plan -> its entity now, or null
   const kept = [];
   const dropped = [];
@@ -505,7 +436,7 @@ function lastIndex(list, pred) {
 
 /** The game as it stands after `history`, rebuilt from the session's start. */
 function rebuild(s, history) {
-  const world = startGame(s.seed, s.island, humans(s.game), s.rosters, s.pools);
+  const world = startGame(s.seed, s.island, humans(s.game), s.pools);
   // Every command in the record was legal when it ran, and the rebuild starts from the same world.
   for (const r of history) {
     try {
@@ -655,30 +586,32 @@ export function buyTier(s, tier) {
     s.autoSelected = false;
     s.placing = tier;
     s.recruit = null;
-    const joins = isRostered(s.world, s.me) && TIERS[tier]?.move.terrains.length > 0 ? ' It joins your roster, and picks its first perk.' : '';
-    s.message = `Click a ringed hex to place the ${name}: in your province, or a hex in reach it takes.${joins} Esc cancels.`;
+    s.message = `Click a ringed hex to place the ${name}: in your province, or a hex in reach it takes. Esc cancels.`;
   }
   s.dirty = true;
 }
 
 /**
  * Deploys the recruit `id` of your pool (sim/roster.js): it is held like a bought unit, at the
- * price of its stats, until a click places it on a ringed hex.
+ * price of its robot, until a click places it on a ringed hex.
  */
 export function callRecruit(s, id) {
   const r = reserveRecruit(s.world, s.me, id);
   if (!r) {
-    s.message = 'That recruit is already in the field.';
+    s.message = 'That robot is already on the map.';
+  } else if (!fit(r.spec.pilot)) {
+    const turns = turnsToHeal(r.spec.pilot);
+    s.message = `${r.spec.pilot.name} is too badly hurt to fight: whole in ${turns} round${turns === 1 ? '' : 's'}.`;
   } else if (bestTreasury(s.world, s.me) < recruitPrice(r)) {
-    s.message = `Not enough minerals to deploy ${r.name} (${recruitPrice(r)} needed).`;
+    s.message = `Not enough minerals to deploy ${r.spec.called} (${recruitPrice(r)} needed).`;
   } else if (placementSpots(s.world, r.tier, s.me, id).length === 0) {
-    s.message = `Nowhere to place ${r.name}: no free tile or hex it can take in reach of a province that can pay.`;
+    s.message = `Nowhere to place ${r.spec.called}: no free tile or hex it can take in reach of a province that can pay.`;
   } else {
     s.selected = null;
     s.autoSelected = false;
     s.placing = r.tier;
     s.recruit = id;
-    s.message = `Click a ringed hex to deploy ${r.name}: in your province, or a hex in reach it takes. Esc cancels.`;
+    s.message = `Click a ringed hex to deploy ${r.spec.called}: in your province, or a hex in reach it takes. Esc cancels.`;
   }
   s.dirty = true;
 }
@@ -693,12 +626,7 @@ export function click(s, h) {
   if (hold && heldTargets(s).some((t) => sameHex(t, h))) {
     // A refused command keeps the unit held.
     const cmd = dropCommand(s, hold, h);
-    if (act(s, cmd)) {
-      clearSelection(s);
-      if (cmd.type === 'Buy') pickPerkOf(s);
-    }
-  } else if (hold && guarded(s, hold, h)) {
-    // A hex its shields keep the held unit out of: they blink, and the unit stays held.
+    if (act(s, cmd)) clearSelection(s);
   } else {
     const here = unitOf(s.world, h, s.me);
     const pick = here && here.entity !== hold?.unit ? here.entity : null;
@@ -735,8 +663,8 @@ export function grab(s, h) {
 export const placeAt = click;
 
 /**
- * The pointer is over `h` (null when off the map). Over any hex, the ready unit of the side playing
- * with the lowest attack that can go there (move, merge or take it) is selected, so a click sends it
+ * The pointer is over `h` (null when off the map). Over any hex, the weakest ready unit of the side
+ * playing that can go there is selected, so a click sends it
  * there. A hex holding one of that side's units is skipped: a click there selects that unit. A unit
  * you clicked yourself stays selected; one picked by hovering is let go when the pointer leaves for
  * a hex it can't use.
@@ -758,56 +686,6 @@ export function hoverAt(s, h) {
   }
 }
 
-/** Buys one point of `stat` (or the immunity `resist`) for the unit you clicked. It stays selected. */
-export function upgradeStat(s, stat, resist = null) {
-  if (!playerTurn(s) || s.selected === null) return;
-  act(s, { type: 'Upgrade', unit: s.selected, stat, resist });
-}
-
-/**
- * A new recruit just bought picks its first perk: it is selected, and the perk pop-up (app.js)
- * shows the three it may pick from.
- */
-function pickPerkOf(s) {
-  const made = s.game.resource('Orders')[s.me]?.at(-1)?.makes;
-  if (made !== undefined && offerOf(s.world, made).length) {
-    s.selected = made;
-    s.perkLater.delete(made);
-    s.message = 'A new recruit: pick its first perk.';
-  }
-}
-
-/** Unit `unit` of yours picks `perk`, one of those its rank (or its enlisting) offers it. */
-export function pickPerk(s, unit, perk) {
-  if (!playerTurn(s)) return;
-  act(s, { type: 'Upgrade', unit, stat: 'perk', resist: perk });
-}
-
-/**
- * The unit of yours whose perk choice the pop-up shows now, or null: when you may act and hold
- * nothing, the one selected if it has a choice to make, else the first that has one and was not
- * put off (`later`) this round.
- */
-export function perkToChoose(s) {
-  if (!playerTurn(s) || s.placing !== null) return null;
-  const round = s.game.resource('Turn')?.round ?? 0;
-  if (s.perkLaterRound !== round) {
-    s.perkLater.clear();
-    s.perkLaterRound = round;
-  }
-  const waiting = s.world
-    .query('Service', 'Side')
-    .filter((id) => s.world.get(id, 'Side').side === s.me && offerOf(s.world, id).length > 0 && !s.perkLater.has(id));
-  if (s.selected !== null && waiting.includes(s.selected)) return s.selected;
-  return waiting[0] ?? null;
-}
-
-/** Puts off unit `unit`'s perk choice until the next round (or until it is chosen in its details). */
-export function choosePerkLater(s, unit) {
-  s.perkLater.add(unit);
-  s.dirty = true;
-}
-
 /** Clears the selection and any unit being placed. */
 export function clearSelection(s) {
   s.selected = null;
@@ -817,18 +695,9 @@ export function clearSelection(s) {
   s.dirty = true;
 }
 
-/**
- * Starts the same map again from its seed. With a roster, the game left counts as played
- * (debriefSession: its fallen stay fallen), and the new one starts from the roster as it now is,
- * `roster` when given.
- */
-export function restart(s, mine = null) {
-  if (s.rosters && mine) {
-    s.rosters = gameRosters(humans(s.game), mine);
-    s.debriefed = false;
-  }
-  s.perkLater.clear();
-  s.game = startGame(s.seed, s.island, humans(s.game), s.rosters, s.pools);
+/** Starts the same map again from its seed, with the same pools. */
+export function restart(s) {
+  s.game = startGame(s.seed, s.island, humans(s.game), s.pools);
   s.history = [];
   s.replay = null;
   s.placing = null;

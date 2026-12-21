@@ -16,7 +16,8 @@ import { isContested, snapshot, spawnUnit, spawnBase, spawnRebelBase, setTier, s
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
-import { hasPerk } from './perks.js';
+import { repair, isHurt } from './robots.js';
+import { desert, healReserves } from './roster.js';
 
 /**
  * The upkeep a province pays each turn: the Upkeep of every unit of its owner standing in it.
@@ -42,18 +43,12 @@ function zombieOn(world, h) {
   return snapshot(world).some((u) => u.side === ZOMBIES && sameHex(u.hex, h));
 }
 
-/**
- * Each hex `faction` owns makes its coins (territory.tileIncome); a hex with a zombie on it makes
- * none, nor does a contested one, unless an Occupier of the faction stands on it. A Prospector's hex
- * makes one more (perks.js).
- */
+/** Each hex `faction` owns makes its coins (territory.tileIncome); one with a zombie on it makes none, nor does a contested one. */
 function makeCoins(world, faction) {
-  const perked = (h, perk) => world.query('HexPos', 'Perks', 'Side').some((id) => world.get(id, 'Side').side === faction && sameHex(world.get(id, 'HexPos').hex, h) && hasPerk(world, id, perk));
   for (const id of world.resource('TileIndex').values()) {
     if (world.get(id, 'Owner').owner !== faction) continue;
     const h = world.get(id, 'HexPos').hex;
-    const idle = zombieOn(world, h) || (isContested(world, h) && !perked(h, 'occupier'));
-    treasury.setHexCoins(world, h, idle ? 0 : territory.tileIncome(world, h) + (perked(h, 'prospector') ? 1 : 0));
+    treasury.setHexCoins(world, h, zombieOn(world, h) || isContested(world, h) ? 0 : territory.tileIncome(world, h));
   }
 }
 
@@ -101,8 +96,8 @@ export function incomePhase(world, faction) {
 /**
  * The upkeep phase of `faction` (a unit on a hex it does not hold is cut off: it loses communication
  * and stays put, rules.js isStranded, but no longer rebels); each province pays its units' upkeep, or every unit in
- * it rebels; a rebel steals the mineral left under it, the rest are gone; and its units may act again.
- * The undead pay nothing.
+ * it rebels; a rebel steals the mineral left under it, the rest are gone; and its units may act again,
+ * the robots at its motherships repaired (serviced). The undead pay nothing.
  */
 export function upkeepPhase(world, faction) {
   const events = [];
@@ -114,10 +109,8 @@ export function upkeepPhase(world, faction) {
     if (treasury.treasuryOf(world, province) < provinceUpkeep(world, province, units)) {
       // Can't pay: every unit in the province rebels, each as its rebelsAs says. The coins of the
       // units that rebel stay in the province, with the nearest unit that doesn't (the base).
-      // A Loyal unit stays (perks.js), and pays nothing.
-      const rebels = paying.filter((u) => !hasPerk(world, u.entity, 'loyal'));
-      const lost = rebels.filter((u) => u.rebelsAs !== UnitType.NONE).map((u) => ({ hex: u.hex, coins: treasury.coinsOf(world, u.entity) }));
-      for (const u of rebels) rebel(world, u, events, 'Unpaid');
+      const lost = paying.filter((u) => u.rebelsAs !== UnitType.NONE).map((u) => ({ hex: u.hex, coins: treasury.coinsOf(world, u.entity) }));
+      for (const u of paying) rebel(world, u, events, 'Unpaid');
       for (const { hex, coins } of lost) treasury.give(world, province, coins, hex);
     } else {
       // Each unit's upkeep comes from the coins nearest it.
@@ -135,10 +128,32 @@ export function upkeepPhase(world, faction) {
   for (const u of snapshot(world).filter((u) => u.side === faction)) {
     world.get(u.entity, 'Acted').acted = false;
     world.get(u.entity, 'Acted').moved = false;
-    world.get(u.entity, 'Acted').tuned = 0;
   }
+  events.push(...serviced(world, faction));
   return events;
 }
+
+/**
+ * The round at the base for `faction`: its robots standing beside one of its motherships, and the mothership and its
+ * towers themselves, are whole again if no one fought them this round, and their pilots heal a turn; so do the pilots back
+ * in its pool. Returns the events.
+ */
+function serviced(world, faction) {
+  const events = [];
+  const round = world.resource('Turn')?.round ?? 0;
+  const units = snapshot(world).filter((u) => u.side === faction);
+  const bases = units.filter((u) => u.tier === UnitType.BASE);
+  for (const u of units) {
+    if (!u.robot || u.robot.fought === round || !isHurt(u.robot)) continue;
+    if (u.canMove.length > 0 && !bases.some((b) => distance(b.hex, u.hex) <= REPAIR_RANGE)) continue;
+    repair(world, u.entity);
+    events.push({ type: 'Repaired', unit: u.entity, hex: u.hex, side: faction, name: u.name ?? u.unitName });
+  }
+  healReserves(world, faction);
+  return events;
+}
+/** How far from a mothership a robot is repaired and its pilot healed. */
+export const REPAIR_RANGE = 1;
 
 /**
  * Each rebel, in creation order, standing on a hex of `faction` steals the coin its owner made
@@ -174,6 +189,8 @@ function rebel(world, u, events, cause) {
     if (createRebelBase(world, u.hex)) events.push({ type: 'RebelBaseCreated', hex: u.hex, cause });
   } else if (u.rebelsAs !== UnitType.NONE) {
     world.get(u.entity, 'Coins').coins = 0;
+    // The pilot goes over with the robot, and is lost to the pool.
+    desert(world, u.entity, u.side);
     setSide(world, u.entity, REBELS);
     setTier(world, u.entity, u.rebelsAs);
     world.get(u.entity, 'Acted').acted = false;

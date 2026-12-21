@@ -3,8 +3,8 @@
 // which changes nothing, so the answers can never disagree with what the rules allow.
 
 import { compareHex, sameHex, key, within } from '../core/hex.js';
-import { snapshot, unitSnapshot, moveReach, checkMove, checkBuy } from '../sim/rules.js';
-import { TIERS, ALL_TIERS } from '../sim/tier.js';
+import { snapshot, unitSnapshot, unitMight, moveReach, checkMove, checkBuy, arrival } from '../sim/rules.js';
+import { reserveRecruit } from '../sim/roster.js';
 import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
 
@@ -62,7 +62,7 @@ export function canPlace(world, h, tier, side = playing(world), recruit = null) 
  * within the unit's reach of them that it can take, neutral or a rival's.
  */
 export function placementSpots(world, tier, side = playing(world), recruit = null) {
-  const reach = Math.max(1, TIERS[tier].move.amount);
+  const reach = Math.max(1, arrival(tier, recruit ? reserveRecruit(world, side, recruit) : null).move.amount);
   const candidates = new Map();
   for (const p of yourProvinces(world, side)) {
     for (const t of p.tiles) for (const h of within(t, reach)) candidates.set(key(h), h);
@@ -72,7 +72,7 @@ export function placementSpots(world, tier, side = playing(world), recruit = nul
 
 /**
  * Hexes the unit may go to this round: anywhere in its province (a jump) and the hexes it can walk
- * to beyond it (rules.js moveReach), less the ones the rules refuse (its own unit it can't merge with).
+ * to beyond it (rules.js moveReach), less the ones the rules refuse.
  */
 export function reachTargets(world, unit) {
   const u = unitSnapshot(world, unit);
@@ -91,16 +91,16 @@ export function takeableHexes(world, side = world.resource('Turn').side) {
 }
 
 /**
- * The ready unit of `side` with the lowest attack that can act on `h` this turn: move there, merge,
- * or take it, whoever holds it. Ties go to the lower tier, then to the unit whose hex comes first.
+ * The ready unit of `side` that strikes the least hard (sim/robots.js mightOf) of those that can go to `h` this
+ * turn. Ties go to the unit whose hex comes first.
  * Null when none can. `side` is the side whose turn it is, as only it can act.
  */
 export function weakestTaker(world, h, side = world.resource('Turn').side) {
-  const order = (tier) => (ALL_TIERS.includes(tier) ? ALL_TIERS.indexOf(tier) : ALL_TIERS.length);
   const takers = snapshot(world)
     .filter((u) => u.side === side && !u.acted && u.canMove.length > 0)
     .filter((u) => reachTargets(world, u.entity).some((t) => sameHex(t, h)))
-    .sort((a, b) => a.attack - b.attack || order(a.tier) - order(b.tier) || compareHex(a.hex, b.hex));
+    .map((u) => ({ ...u, ...unitMight(world, u.entity) }))
+    .sort((a, b) => a.power - b.power || compareHex(a.hex, b.hex));
   return takers[0]?.entity ?? null;
 }
 

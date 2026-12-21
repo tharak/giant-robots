@@ -1,6 +1,5 @@
 // Adds the combat lab's results as they are now to web/data/lab-history.json, which stat-lab.html
-// shows, to follow how the battles change with the rules. Run it after changing the lab's systems or
-// the game's own stats or combat:
+// shows, to follow how the battles change with the rules. Run it after changing the combat rules:
 //
 //   node web/tools/lab-history.mjs "what changed"
 

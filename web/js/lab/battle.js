@@ -1,13 +1,12 @@
 // A fight in the combat lab: one robot against another, no map (more to a side work too). Each round the
-// robots act once, in the order of their initiative. The system (percentile.js or game.js) does
-// the rest, so all play the same fight. The seed and the orders are the whole fight.
+// robots act once, in the order of their initiative. The rules are the game's own
+// (combat/percentile.js). The seed and the orders are the whole fight.
 
 import { Mulberry32 } from '../core/rng.js';
-import { ROBOTS, duel, PART_IDS, weaponOf } from './robots.js';
-import { percentile } from './percentile.js';
-import { game } from './game.js';
+import { ROBOTS, duel, PART_IDS, weaponOf } from '../combat/robots.js';
+import { percentile } from '../combat/percentile.js';
 
-export const SYSTEMS = Object.freeze({ percentile, game });
+export const SYSTEMS = Object.freeze({ percentile });
 /** A fight still going after this many rounds is a draw. */
 export const MOST_ROUNDS = 40;
 

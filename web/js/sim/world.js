@@ -6,7 +6,7 @@ import { key } from '../core/hex.js';
 import { Mulberry32 } from '../core/rng.js';
 import { FACTIONS, MAX_ROUNDS } from './constants.js';
 import { CommandError } from './errors.js';
-import { moveUnit, buy, upgrade, spawnersAct } from './rules.js';
+import { moveUnit, buy, spawnersAct } from './rules.js';
 import { beginFaction, rebelsAct } from './economy.js';
 import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
@@ -22,9 +22,9 @@ export function openWorld(tiles, seed) {
   const world = new World();
   world.setResource('Seed', seed >>> 0);
   world.setResource('Rng', new Mulberry32(Math.imul(seed >>> 0, 2654435761) + 1));
-  // The perks a rank offers are drawn from their own generator, so ranks leave the game's other
-  // chances (the rebels' steps, a bunny's flight) as they were.
-  world.setResource('PerkRng', new Mulberry32(Math.imul(seed >>> 0, 1597334677) + 3));
+  // The dice of the fighting are their own, so they leave the game's other chances (the rebels'
+  // steps, a bunny's flight) as they were.
+  world.setResource('Dice', new Mulberry32(Math.imul(seed >>> 0, 1597334677) + 3));
   // Every faction plans its orders at once, then they play out (sim/orders.js).
   world.setResource('Turn', planningTurn(1));
   world.setResource('Orders', noOrders());
@@ -60,9 +60,6 @@ export function applyCommand(world, cmd) {
       break;
     case 'Buy':
       events = buy(world, cmd.from, cmd.tier, cmd.at, cmd.side ?? world.resource('Turn').side, false, cmd.recruit ?? null);
-      break;
-    case 'Upgrade':
-      events = upgrade(world, cmd.unit, cmd.stat, cmd.resist ?? null, cmd.side ?? world.resource('Turn').side);
       break;
     case 'Order':
       events = giveOrder(world, cmd.side, cmd.order);

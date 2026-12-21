@@ -28,8 +28,7 @@ places it. The hexes your units can take are outlined at all times. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
 nothing is held), S (or Skip) plays the rest of the round out within a second, and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province, rebels and aliens. Click or drag a unit to move it to any free land hex
-(its side takes the hex), and with a unit picked, A, D and S raise its ranged attack, armor and
-shield range, to see its guns and shield change; zoom with the wheel and drag to look round.
+(its side takes the hex); zoom with the wheel and drag to look round.
 
 ## Rules in this version
 
@@ -37,90 +36,80 @@ shield range, to see its guns and shield change; zoom with the wheel and drag to
   province pools the minerals of its side's units in it. A province with none of
   its side's units is cut off: no one collects its minerals.
 - **Income:** at the start of a faction's turn each of its hexes makes a mineral.
-  Each unit collects the minerals on the hexes it defends (its defence range: its
-  hex and the six beside it), the nearest unit first. Then the province pays the
+  Each unit collects the minerals on the hexes of its zone (its hex and the six beside it, further
+  for a pilot good at Foraging), the nearest unit first. Then the province pays the
   upkeep of its units. If it can't pay, every unit in it rebels. Minerals no unit
   collected are gone after the upkeep (a rebel steals the one under it), so no
   hex holds minerals while units move.
-- **Rebels:** a unit in a province that can't pay its upkeep turns rebel: every rebel has 1 attack and 0 defence. A tower becomes a rebel base instead. No one collects the mineral of a tile with a rebel on it: after the owner's upkeep
+- **Rebels:** a unit in a province that can't pay its upkeep turns rebel: it keeps its robot and pilot, who are lost to the faction, and never strikes. A tower becomes a rebel base instead. No one collects the mineral of a tile with a rebel on it: after the owner's upkeep
   the rebel steals it, into the nearest rebel base, or, if there is none, pay for one
   on a free hex beside it (the rebel base is a unit, so no rebel can stand on it). Each round each rebel moves to a random empty hex next to it that isn't
-  fenced. A unit that fences (the tower and the base) fences every hex it defends,
-  its defence range, that its owner holds; a rebel base fences only its own hex (range 0). A fence
+  fenced. A unit that fences (the tower and the base) fences every hex of its zone that its
+  owner holds; a rebel base fences only its own hex (range 0). A fence
   keeps out only other owners, so rebels are never trapped by a rebel base. A
   rebel base with more than 2 minerals creates one rebel on a free hex beside it, at most
   once per round.
-- **Towers:** a building that can't move (key 5, costs 20, upkeep 2, 0 attack, 2 defence at range 1). It
-  defends the tile it stands on and the tiles beside it, and never moves or upgrades.
+- **Towers:** a building that can't move (key 5, costs 20, upkeep 2): a heavy hull of 100 with a
+  cannon (OB 60, range 4). It fences the tile it stands on and the tiles beside it.
 - **Mobile:** a phone gets its own UI, held upright (`web/mobile.css`, `game/ui-mode.js`): a top
   bar with the menu (☰), the round and your minerals; the map in between, dragged with a finger
   (from anywhere, your own units too: a tap picks one up) and pinched to zoom, starting framed on your mothership; and a bottom bar with Buy (the Key
   slides up), Undo, Let go and End turn (Skip while the round plays out). A unit you tap brings
-  up a small sheet with its name, rank and perks (and Choose a perk when it has one), so the map
-  stays in sight; the stats and the unit's card along the bottom are the desktop's; the ☰ menu holds Replay, Restart,
-  Islands, the shields, the log and the help. The islands page's UI button picks Auto (a touch
+  up a small sheet with its card (the robot's wireframe, its pilot, OB, DB, hull and what ails
+  it), so the map stays in sight; the ☰ menu holds Replay, Restart, Islands, the fences, the log
+  and the help. The islands page's UI button picks Auto (a touch
   screen or a narrow window gets the mobile UI), Mobile or Desktop, kept in this browser.
-- **Your pool:** each game is one battle: units are not kept between games (a campaign mode
-  will bring that later; the rosters this browser kept earlier are deleted). Units are not
-  bought: each faction starts with its mothership alone, holding the minerals of its first three
-  villagers, and a pool of 12 recruits, 1/1s each with a name and one random perk
-  (`web/js/sim/roster.js` `armyPool`). The Key lists your pool: press 1 to 9 or click a row to
-  deploy that recruit for its price, as buying was. The economy is the same; once the 12 are out
-  there are no more. Every AI deploys from a pool of its own. The tutorial still buys units.
+- **Robots and pilots:** every unit that moves is a robot with a pilot in it, and every fight
+  is the combat lab's, after Rolemaster (`web/js/combat/`, `docs/combat-mechanics.md`). A robot
+  is a frame (Vector, Cinder, Bastion, Atlas, Lancer, Titan) with an armour, a weapon and parts
+  that give bonuses; its pilot has ten stats, skills and a level, all rolled at random: nothing is
+  bought or chosen. On the map the pilot's skills give its moves (Distance Running), sight
+  (Observation, and the sensor when it hears it: Alertness), hiding in shadow (Hiding) and finding
+  those who hide (Locate Hidden), climbing above land and gliding over below land, its zone
+  (Foraging) and keeping orders when cut off (Signaling); its broken parts take from them. A
+  robot's price is 8 minerals, 4 a pilot's level past the first and a fifth of its parts' worth;
+  its upkeep 1 and the pilot's level.
+- **Your pool:** each game is one battle. Units are not bought: each faction starts with its
+  mothership alone, holding the minerals of its first three units, and a pool of 12 robots, each
+  with its own pilot (`web/js/sim/roster.js` `armyPool`). The Key lists your pool, each with its
+  weapon, level, OB, DB, price and upkeep: press 1 to 9 or click a row to deploy it. A robot put
+  out is lost, but its pilot ejects and comes back to the pool hurt, and can be deployed again in
+  a new robot of the same build once fit (the Key shows the rounds it needs); only a reactor's
+  blast can kill a pilot. Every AI deploys from a pool of its own. The tutorial still buys units.
 - **Lost communication:** a unit standing on land its side doesn't hold (not a contested hex)
   no longer rebels: it stays yours and fights, but can't be moved until you take its hex back or
-  join your land to it. The Relay perk keeps communication.
-- **Ranks:** a unit earns experience: 1 for each round it fights (shoots or is shot at), 1 more
-  if it lived through fire, and for each kill the victim's might (half for a rebel or zombie).
-  Ranks: Recruit, Private (3), Corporal (8), Sergeant (15), Lieutenant (25), Captain (40), shown
-  as gold chevrons. Each rank offers three perks: a pop-up shows the unit's card and the three to
-  pick from (an order, free); Later puts it off to the next round, and the side panel's Choose a
-  perk brings it back. A unit you select or hold shows its card along the bottom of the map:
-  stats, rank and experience, record, kills by type and perks (and the perks to pick from).
-  A rank adds 1 upkeep and 10 to the regard its death costs. A unit keeps its rank and perks
-  when upgraded and when it rebels. Its record also counts its kills by unit type, for bonuses
-  to come.
-- **Perks:** each breaks one rule: Swift (walks a hex further), Blink (free jump), Jetpack
-  (below and above land), Retreat (stopped short, steps back), Scout (sees round its ordered hex
-  while planning), Spotter (what it sees while moving shows at once), Charge (walks through a
-  unit it would kill), Guard (trades places with an ally),
-  Double shot (twice when it held still), Marksman (strongest enemy it can kill), Artillery (an
-  ally's sight is enough), Run and gun (shoots first even after moving), Sneak attack (its shots
-  land first), Last stand and Evasive (cheat death once a game), Armored (ignores the smallest
-  shot), Bulwark (shields add to its defence), Guardian (shield a hex further), Salvager (minerals
-  of every kill it helped), Ambush (+1 attack when it held still), Eagle eye (+1 vision), Sensor
-  array (sees over high ground), Cloak (seen only from beside it), Banner (takes contested hexes),
-  Occupier (contested hex still pays), Collector (collects a hex further), Prospector (+1 mineral
-  on its hex), Frugal (half upkeep), Loyal (never rebels unpaid), Relay (can still be moved when cut off),
-  Warden (fences), Immunity to an attack type, Discreet (kills cost no regard).
+  join your land to it. A pilot good at Signaling keeps communication.
+- **Experience:** a pilot learns from the hits and criticals it gives and takes and the robots it
+  puts out, and goes up a level by itself, rolling its stats again (more often those it favours).
+  The map shows its level, whether it is stunned (💫), leaking (💧), its reactor breached (🔥) or
+  its pilot hurt (🩸), and the hull it has left as a bar. A robot you select or hold shows its
+  card along the bottom of the map.
 - **Rounds:** income, upkeep, plan (everyone at once), move, attack, damage. In the move
-  phase the orders play out a step at a time; then every unit strikes once: in melee an enemy
-  on its own hex, else it shoots the nearest enemy from 1 hex away to its range, in sight,
-  preferring one already struck: the units that held still first, then the others in the order
-  they moved; then the strikes land: each does its attack less the target's armor (or its side's
-  shield) off the target's HP (nothing when the armor is as great), and a unit at 0 HP dies.
-- **Stats and points:** a robot has seven stats, melee, ranged, range, armor, HP, move and
-  vision, each starting at 2 (14 points). In the side panel − takes a point off a stat (kept
-  free) and + places a free point (using one move this round); minerals buy more free points,
-  and each rank-up gives one. A robot's worth follows its points: 14 cost 10 minerals, and every
-  4 more double the price and triple the upkeep. Units are no longer upgraded to the next tier.
-- **Acting:** each unit moves once a round, with 2 moves: a jump anywhere in its province (a
-  hyperjump) costs 1, each hex walked 1, onto any hex: there is no protection. It stops on the
-  first unit of another side it meets. Its path shows on the map; your units pass through one
-  another (only the hex a unit ends on must be free of yours), so no move is ever held back. Every hex a unit walks through becomes its side's. Click a unit to see its upgrade to the next tier and its price (a second unit of its tier, as merging cost; not heroes). A
-  faction alone on a hex it reached takes it.
+  phase the orders play out a step at a time; then every armed robot and tower takes aim at an
+  enemy in reach (a blade reaches its own hex and the six beside; a rifle 5 hexes and a cannon 4,
+  in sight); then they strike one at a time in initiative order: an open-ended d100 plus the
+  attacker's OB less the target's DB and parry, read off the attack table of its armour, for hits
+  and criticals that break parts, stun, leak, hurt the pilot or breach the reactor. Damage stays;
+  a robot beside its mothership that did not fight is repaired at the round's end, and its pilot
+  heals.
+- **Acting:** each unit moves once a round, with the moves its pilot and legs give it: a jump
+  anywhere in its province (a hyperjump) costs 1, each hex walked 1, onto any hex: there is no
+  protection. It stops on the first unit of another side it meets. Its path shows on the map;
+  your units pass through one another (only the hex a unit ends on must be free of yours), so no
+  move is ever held back. Every hex a unit walks through becomes its side's. A faction alone on a
+  hex it reached takes it.
 - **Zombies:** a side of their own, as in Konkr. Each round every zombie steps
   toward the nearest base, turning a unit it reaches into a zombie and a base into
   a haunted base, which raises more. They can't cross fences (a ladder zombie
   can, once), and never enter a tower, the unique hero, the dread knight or a
-  haunted base. Units shoot zombies and rebels in range like any enemy.
+  haunted base. Robots strike zombies and rebels in reach like any enemy.
 - **Shadows:** there is no fog of war; above-land terrain casts a shadow on the hexes beside it,
   and a unit standing in shadow is hidden from a faction unless it holds the hex, or one of its
-  units can move there or sees it (its vision stat, blocked by higher ground). Sight is worked
-  out after the damage phase, once a round. The AI plans on the same view. Random maps are
-  32 x 22 hexes, so battles run 60 or 70 rounds and units rank up.
+  units can move there or sees it (its sight, blocked by higher ground). A robot that hides is
+  found only from nearer. Sight is worked out after the damage phase, once a round. The AI plans
+  on the same view. Random maps are 32 x 22 hexes.
 - **Winning:** no rival has a unit left. You lose when you have none. Past 100
-  rounds it is a draw. A unit that destroys another takes its minerals.
+  rounds it is a draw. A unit that puts out another takes its minerals.
 - **Undo and replay:** every command by every faction is recorded. Right click takes
   back the planned order on the hex (and the later ones it makes impossible), or your
   last action, ending a turn included, rebuilding the game from the
@@ -128,7 +117,7 @@ shield range, to see its guns and shield change; zoom with the wheel and drag to
   yours.
 - **Regard:** each faction starts at 100 for every other. When one faction
   takes a faction's tile, the victim's regard for the attacker drops by 1 mineral
-  plus its base's treasury; killing its unit drops it by the unit's price. Every
+  plus its base's treasury; putting out its unit drops it by the robot's price. Every
   other faction's regard for the attacker rises by half that, rounded up, up to
   100. Regard never goes below 0. Rebels hold no regard.
 
@@ -140,7 +129,7 @@ politics, swamps and the campaign are not in this version yet.
 - `web/index.html`: the list of pages, and the main page.
 - `web/hangar.html`: a rolled start of three pilots with a plain weapon each, three frames and twenty parts, to equip and take to battle; with the shop, and pilots who gain levels. Kept in the browser.
 - `web/battle.html`: the hangar's squad against another, three against three on a piece of a random map (`docs/combat-mechanics.md`).
-- `web/stat-lab.html`, `web/js/lab/`: the combat lab, Rolemaster's stats, skills and critical tables tried on wireframe robots one against one, beside
+- `web/stat-lab.html`, `web/js/lab/`, `web/js/combat/`: the combat lab, Rolemaster's stats, skills and critical tables tried on wireframe robots one against one, beside
   the game's own rules (`docs/stat-systems.md`). After changing any of them, `node web/tools/lab-history.mjs "what changed"`
   adds their results to the page's history.
 - `web/game.html`, `web/style.css`, `web/js/app.js`: the game page. Screens, input
@@ -164,9 +153,9 @@ politics, swamps and the campaign are not in this version yet.
   its units never shoot or step onto another faction's units or land), the race over once all land
   is owned or no one can claim more, and the starts placed by the minerals their land earned.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
-  unit tiers, `rules.js` moving, buying and upgrading, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
+  unit tiers, `robots.js` the robot and pilot in each unit (from `web/js/combat/`), `roster.js` the pools, `rules.js` moving and buying, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
   income and rebellion, `territory.js` provinces (tiles only), `treasury.js` the
-  minerals units hold, `cost.js` a unit's price and upkeep from its stats,
+  minerals units hold,
   `fence.js` the fences units mark, `players.js` which factions people play, `orders.js` the round (every faction plans, then the orders play out together), `vision.js` sight and the shadows, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
   owner, units, stacks, base labels, reach and rings), `render.js` draws it as
@@ -178,47 +167,34 @@ politics, swamps and the campaign are not in this version yet.
   from the bottom of 320), so they keep their sizes; `3d/icons/` holds the legend's crops.
   **Robots:** the villager, pikeman, knight, hero and unique hero are giant robots, cut from
   `web/assets/sources/robots.png` by `tools/cut_robots.py` into `3d/robots/<tier>-l|-r` (facing
-  left or right, the way they last moved, `view.js` `shipSprite`); their blue glow is grey with a
-  paint mask, so it takes the faction's colour. The rest that move (the rebels' and dread knights) are space warships
-  flying level, all built by one `warship()` in one design language (light grey armour, a wedge
-  prow, a stepped bridge, twin-barrelled turrets, an engine block, and hangar sponsons on the
-  bigger tiers), the mothership the largest of them, with a flight deck; they are rendered in 12
-  headings (`3d/ships/<name>-g<guns>-<k>`, k × 30° from east towards north); each faces the way it last
-  moved, its deck plates, bridge and fins painted its faction's colour (a mask, `<ship>-paint.png`, multiplied in): its `Heading`, the vector from the hex it started on to the hex it ended on
+  left or right, the way they last moved: its `Heading`, the vector from the hex it started on to
+  the hex it ended on); their blue glow is grey with a paint mask, so it takes the faction's
+  colour. Each robot is drawn by its frame (`view.js` `FRAMES`, `robotSprite`): Vector the
+  villager, Cinder the pikeman, Bastion the pikeman a quarter larger, Atlas the knight, Lancer the
+  hero, Titan the unique hero; rebels and Konkr's robots by their level.
   (`headingBetween`, set by `placeUnit` and by a move). The board is open neon outlines over a
   starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a beacon in the player's colour, a ring on the hex and a
   beam standing up from it (`beaconElement` in `render.js`). Nothing is drawn below land, so
   the space behind shows; above land, outlined in silver, holds a small cluster of asteroids on
   each hex (`3d/terrain/cluster-1` to `4`). Every page shares the look through `web/theme.css`. A province's hexes are tinted the colour of their own neon rim
-  (`lineColour`). Defence shows as shield belts (`beltLayers`): walls of small hexagons standing
-  up from the board, one belt for each point of defence, the back walls under the pieces and the
-  front ones over them. Every unit of a faction has a shield round the hexes it defends,
-  whole: its side's own hexes within its defence range; rebels have none. One code draws them
-  all (`ascii/shields.js`, traced by marching squares): each unit's shield is belts with rounded
-  corners round all the hexes it covers, one for each point of defence: the first just inside
-  their rim, each next one a ring further in. A weaker shield merges with the stronger ones
-  it meets, its rings going round them too, and each stronger one has its own rings closed round
-  its hexes, inside; as strong ones that meet share their rings. Or flat on the board (B in the
-  game switches; `shieldFloor`), on a honeycomb of small hexes (12 across a hex): a shield's belt is the small
-  hexes along the border of the hexes it guards, a row of them for each point of the shield. Every hex map (the battle,
+  (`lineColour`). Fences show as belts (`beltLayers`): walls of small hexagons standing up from
+  the board round the hexes a tower or a mothership fences, the back walls under the pieces and
+  the front ones over them, traced by marching squares (`ascii/shields.js`). Or flat on the board
+  (B in the game switches; `shieldFloor`), on a honeycomb of small hexes (12 across a hex). Every hex map (the battle,
   the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
   code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
-  the small maps have + − ⟲ buttons in their corner. The shields that stop a move or a
-  buy blink (`session.js` `blinkGuards`). A ship carries one gun turret for each point of its
-  attack, rendered with as many as it has (`3d/ships/<name>-g<n>-<k>`, `view.js` `shipSprite`); the
-  rebels' ship and the aliens (the zombies) have an eye for each point of attack instead, and are
-  bigger by a sixth for each point of defence. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
+  the small maps have + − ⟲ buttons in their corner. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
   unit you pick up, drag or buy floats under the pointer (`floaterElement`).
   The money of the game is minerals, blue crystals (`colours.js` `MINERAL`; the price and upkeep
   icon is a crystal), shown as 🔷 where they lie loose. In the code they are still coins (the
   `Coins` component, `coins` fields), as are Konkr's chests (`3d/chest`, a big mineral cluster breaking out of an asteroid),
   presents (`3d/present`, a small one) and gold mines (`3d/terrain/mineral-mine`).
   A faction's base is shown to the player as its mothership, an aircraft carrier (`3d/mothership`, painted its side's
-  colour through `3d/mothership-paint` like the ships); in the code it is still the `base` tier
+  colour through `3d/mothership-paint`); in the code it is still the `base` tier
   with a `Base` component.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
-  can go, `upgrade.js` the panel that buys stats for a unit, `geometry.js` the zoom
+  can go, `unit-card.js` the card of a robot and its pilot, `buy.js` the Key, `geometry.js` the zoom
   range, `colours.js` the palette.
 - `web/js/game/tutorial.js`: the tutorial (no longer offered on the game's menu). Ten short
   lessons, each a small map played with the game's controls: one rule explained in the side
@@ -266,10 +242,6 @@ politics, swamps and the campaign are not in this version yet.
 
 Colours are the Resurrect 64 palette, solid everywhere. A state that needs to
 stand out takes the next palette colour rather than a transparent overlay.
-
-Units are drawn as rows of icons: swords for attack, then shields for defence, one icon
-for each point, with a space above, between and below the rows. A tower is a square with its
-rows inside. An empty tile that a unit defends shows that unit's shields.
 
 The structure of the game (which module, view, component and page element
 connects to which) is drawn in `web/graph.html`. It is generated from the source,

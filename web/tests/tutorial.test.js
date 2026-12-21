@@ -8,8 +8,9 @@ import { reachTargets } from '../js/game/targets.js';
 import { applyCommand, basesPerFaction } from '../js/sim/world.js';
 import { nextCommand } from '../js/sim/ai.js';
 import { snapshot } from '../js/sim/rules.js';
+import { REBELS, ZOMBIES } from '../js/sim/constants.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
-import { sameHex } from '../js/core/hex.js';
+import { sameHex, distance } from '../js/core/hex.js';
 import * as territory from '../js/sim/territory.js';
 
 const lessonOf = (id) => LESSONS.find((l) => l.id === id);
@@ -27,10 +28,28 @@ const move = (world, lesson, from, to) =>
 const buy = (world, lesson, base, tier, at) =>
   applyCommand(world, { type: 'Buy', from: lessonHex(lesson, ...base), tier, at: lessonHex(lesson, ...at) });
 
-/** The attack and damage phases: every unit shoots, then the shots land (sim/combat.js). */
+/**
+ * Your robots go for the nearest unit of `side`, and strike, for up to `rounds` rounds, until the lesson
+ * is done: each moves to the hex it can reach nearest the target, beside it if it can.
+ */
+function hunt(world, lesson, side, rounds = 12) {
+  for (let round = 0; round < rounds && !lesson.done(world); round++) {
+    const prey = snapshot(world).filter((u) => u.side === side);
+    for (const u of snapshot(world).filter((x) => x.side === 0 && x.canMove.length > 0)) {
+      const near = (h) => Math.min(...prey.map((t) => distance(t.hex, h)));
+      const best = reachTargets(world, u.entity).filter((h) => near(h) >= 1).sort((a, b) => near(a) - near(b))[0];
+      if (best && near(best) < near(u.hex)) applyCommand(world, { type: 'Move', unit: u.entity, to: best });
+    }
+    // In the game the robots strike after the moves, before the rebels and zombies act.
+    fight(world);
+    if (!lesson.done(world)) endRound(world);
+  }
+}
+
+/** The attack and damage phases: every robot takes aim, then they strike (sim/combat.js). */
 function fight(world) {
-  attackPhase(world);
-  damagePhase(world);
+  // Into the log, as the game's own steps do: a lesson's goal reads it.
+  world.resource('EventLog').push(...attackPhase(world), ...damagePhase(world));
 }
 
 /** Ends your turn, lets the AI play every other side until it is your turn again, then everyone fights. */
@@ -62,22 +81,16 @@ const SOLUTIONS = {
     }
   },
   buy: (w, l) => buy(w, l, [3, 3], 'villager', [4, 3]),
-  upgrade: (w) => {
-    const [u] = snapshot(w).filter((x) => x.side === 0 && x.tier === 'villager');
-    applyCommand(w, { type: 'Upgrade', unit: u.entity, stat: 'lower', resist: 'melee' });
-    applyCommand(w, { type: 'Upgrade', unit: u.entity, stat: 'raise', resist: 'armor' });
+  attack: (w, l) => hunt(w, l, 1),
+  repair: (w, l) => {
+    // Beside the mothership, then a round passes.
+    move(w, l, [4, 3], [3, 3]);
+    endRound(w);
   },
-  attack: (w, l) => move(w, l, [4, 3], [5, 3]),
   tower: (w, l) => buy(w, l, [2, 3], 'tower', [4, 3]),
-  rebels: (w, l) => {
-    move(w, l, [3, 4], [6, 2]);
-    fight(w);
-  },
+  rebels: (w, l) => hunt(w, l, REBELS),
   'cut-off': (w, l) => move(w, l, [3, 3], [3, 2]),
-  zombies: (w, l) => {
-    move(w, l, [5, 3], [6, 3]);
-    fight(w);
-  },
+  zombies: (w, l) => hunt(w, l, ZOMBIES),
   win: (w, l) => {
     // The AI plays your side too: the lesson must be winnable by plain play.
     for (let round = 0; round < 30 && !l.done(w); round++) {
@@ -108,11 +121,11 @@ for (const lesson of LESSONS) {
   });
 }
 
-test('the tower lesson is lost without a tower: red\'s pikeman takes your land', () => {
+test('the tower lesson is lost without a tower: red\'s robot takes your land', () => {
   const lesson = lessonOf('tower');
   const world = lessonWorld(lesson);
   const before = world.query('HexPos', 'Owner').filter((id) => world.get(id, 'Owner').owner === 0).length;
   endRound(world);
   const after = world.query('HexPos', 'Owner').filter((id) => world.get(id, 'Owner').owner === 0).length;
-  assert.ok(after < before, 'the pikeman should take a hex');
+  assert.ok(after < before, 'red\'s robot should take a hex');
 });

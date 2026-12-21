@@ -25,12 +25,12 @@ import {
   sight,
 } from '../js/game/session.js';
 import { placementSpots, reachTargets } from '../js/game/targets.js';
-import { snapshot, checkMove, defendersOf, spawnUnit } from '../js/sim/rules.js';
+import { snapshot, checkMove, spawnUnit, unitMight } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 import { treasuryOf } from '../js/sim/treasury.js';
 
 // These tests play the unit mechanics with units bought, as the tutorial does: no pools (sim/roster.js).
-const newSession = (seed, island = null, players = 1, mine = null) => startSession(seed, island, players, mine, { pools: false });
+const newSession = (seed, island = null, players = 1, mine = null) => startSession(seed, island, players, { pools: false });
 
 const coinsOf = (s) => treasuryOf(s.world, territory.provinces(s.world, 0)[0]);
 
@@ -205,7 +205,7 @@ test('a bought unit can be placed on a hex next to your province, and the plan s
 
 test('hovering a neutral hex selects your weakest unit that can take it, and leaving lets it go', () => {
   const s = newSession(1);
-  const units = snapshot(s.world).filter((u) => u.side === 0 && u.attack > 0);
+  const units = snapshot(s.world).filter((u) => u.side === 0 && u.armed && u.canMove.length > 0).map((u) => ({ ...u, ...unitMight(s.world, u.entity) }));
   // A neutral hex one of your units can take.
   const target = units
     .flatMap((u) => reachTargets(s.world, u.entity))
@@ -213,9 +213,8 @@ test('hovering a neutral hex selects your weakest unit that can take it, and lea
   assert.ok(target);
   hoverAt(s, target);
   const takers = units.filter((u) => reachTargets(s.world, u.entity).some((t) => t.q === target.q && t.r === target.r));
-  const weakest = Math.min(...takers.map((u) => u.attack));
-  const picked = snapshot(s.world).find((u) => u.entity === s.selected);
-  assert.equal(picked.attack, weakest);
+  const weakest = Math.min(...takers.map((u) => u.power));
+  assert.equal(unitMight(s.world, s.selected).power, weakest);
   assert.equal(s.autoSelected, true);
   // Off to one of your own tiles: the hover selection is let go.
   hoverAt(s, s.world.get(s.world.query('Base', 'Side').find((id) => s.world.get(id, 'Side').side === 0), 'HexPos').hex);
@@ -229,13 +228,15 @@ test('hovering a neutral hex selects your weakest unit that can take it, and lea
 
 test('hovering a rival hex selects your weakest unit that can go there', async () => {
   const { lessonIsland, LESSONS } = await import('../js/game/tutorial.js');
-  // The attack lesson: your villager (1) and pikeman (2) beside red hexes of defence 1.
+  // The attack lesson: your level 1 and level 4 robots beside red's land.
   const s = newSession(1, lessonIsland(LESSONS.findIndex((l) => l.id === 'attack')));
+  // Both with 2 moves, whatever their pilots would give them.
+  for (const w of [s.game, s.world]) for (const u of snapshot(w).filter((x) => x.side === 0 && x.canMove.length > 0)) w.get(u.entity, 'Move').amount = 2;
   const red = s.world
     .query('HexPos', 'Owner')
     .filter((id) => s.world.get(id, 'Owner').owner === 1)
     .map((id) => s.world.get(id, 'HexPos').hex)
-    .find((h) => snapshot(s.world).filter((u) => u.side === 0 && u.attack > 0).every((u) => reachTargets(s.world, u.entity).some((t) => t.q === h.q && t.r === h.r)));
+    .find((h) => snapshot(s.world).filter((u) => u.side === 0 && u.canMove.length > 0).every((u) => reachTargets(s.world, u.entity).some((t) => t.q === h.q && t.r === h.r)));
   assert.ok(red, 'a red hex both units reach');
   hoverAt(s, red);
   const picked = snapshot(s.world).find((u) => u.entity === s.selected);
@@ -245,7 +246,7 @@ test('hovering a rival hex selects your weakest unit that can go there', async (
 
 test('hovering any hex selects the weakest unit that can go there, but not a hex with your own unit', async () => {
   const { lessonIsland, LESSONS } = await import('../js/game/tutorial.js');
-  // The attack lesson: your villager and pikeman, your base, red beside you.
+  // The attack lesson: your level 1 and level 4 robots, your base, red beside you.
   const s = newSession(1, lessonIsland(LESSONS.findIndex((l) => l.id === 'attack')));
   const mine = snapshot(s.world).filter((u) => u.side === 0 && u.canMove.length > 0);
   const busy = snapshot(s.world).map((u) => u.hex);
@@ -272,32 +273,6 @@ test('the weakest unit is found for whichever side is playing', async () => {
   assert.ok(target);
   assert.equal(weakestTaker(world, target, 1), pikeman.entity);
   assert.equal(weakestTaker(world, target), pikeman.entity, 'the side playing is the default');
-});
-
-test('the upgrade panel offers stats for a clicked unit, and a button buys one', async () => {
-  const { upgradeHtml } = await import('../js/game/upgrade.js');
-  const { upgradeStat } = await import('../js/game/session.js');
-  const s = newSession(1);
-  const mine = snapshot(s.world).find((u) => u.side === 0 && u.canMove.length > 0);
-  assert.ok(mine, 'the player starts with a unit that can move');
-  assert.equal(upgradeHtml(s), '', 'nothing selected: no panel');
-  s.selected = mine.entity;
-  const html = upgradeHtml(s);
-  for (const p of ['melee', 'ranged', 'range', 'armor', 'hp', 'move', 'vision']) assert.match(html, new RegExp(`data-stat="raise" data-resist="${p}"`));
-  assert.match(html, /data-stat="point"/);
-  assert.match(html, /data-stat="resist" data-resist="zombie"/);
-  const province = territory.provinceOf(s.world, mine.hex);
-  const before = treasuryOf(s.world, province);
-  upgradeStat(s, 'point');
-  if (before >= 10) {
-    assert.equal(snapshot(s.world).find((u) => u.entity === mine.entity).free, 1, s.message);
-    assert.equal(treasuryOf(s.world, province), before - 10);
-    assert.equal(s.selected, mine.entity, 'the unit stays selected');
-    upgradeStat(s, 'raise', 'armor');
-    assert.equal(snapshot(s.world).find((u) => u.entity === mine.entity).defense, mine.defense + 1, s.message);
-  } else {
-    assert.match(s.message, /needs 10 minerals/);
-  }
 });
 
 const world_has_base = (s, u) => s.world.has(u.entity, 'Base');
@@ -331,7 +306,7 @@ test('a move planned into the fog is allowed, and the hex stays fogged until the
   assert.ok(!sight(s).has(key(to)), 'planning the move gives no sight of the hex');
   const cell = emojiHexes(s).cells.find((c) => c.h.q === to.q && c.h.r === to.r);
   assert.equal(cell.fog, true);
-  assert.equal(cell.attack, unit.attack, 'your planned unit is still drawn there');
+  assert.equal(cell.entity, unit.entity, 'your planned unit is still drawn there');
 });
 
 test('a unit with move 0 cannot be dragged, on the battle map or the sample', async () => {
@@ -380,7 +355,7 @@ test('while planning, a unit is drawn where it is, and a placeholder where its o
   const to = reachTargets(s.world, unit.entity).find((h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
   assert.ok(act(s, { type: 'Move', unit: unit.entity, to }));
   const cellAt = (h) => emojiHexes(s).cells.find((c) => c.h.q === h.q && c.h.r === h.r);
-  assert.equal(cellAt(unit.hex).attack, unit.attack, 'the unit still shows where it stands');
+  assert.equal(cellAt(unit.hex).entity, unit.entity, 'the unit still shows where it stands');
   assert.ok(!cellAt(unit.hex).lifted);
   assert.equal(cellAt(to).lifted, true, 'a placeholder where it will go');
   assert.equal(cellAt(to).planned, true);
@@ -393,7 +368,8 @@ test('right-clicking a planned move takes that order back, not the last one', as
   const free = (h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);
   const toA = reachTargets(s.world, a.entity).find(free);
   assert.ok(act(s, { type: 'Move', unit: a.entity, to: toA }));
-  const toB = reachTargets(s.world, b.entity).find((h) => free(h) && !(h.q === a.hex.q && h.r === a.hex.r));
+  // A hex of the province as it is in the game, not as a's walk grows it in the plan.
+  const toB = reachTargets(s.world, b.entity).find((h) => free(h) && !(h.q === a.hex.q && h.r === a.hex.r) && territory.ownerAt(s.game, h) === s.me);
   assert.ok(act(s, { type: 'Move', unit: b.entity, to: toB }));
   undoAt(s, toA);
   const orders = s.game.resource('Orders')[s.me];

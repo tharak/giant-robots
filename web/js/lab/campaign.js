@@ -3,12 +3,11 @@
 // gives a new state and leaves the old one as it was. A state is plain data, kept in the browser.
 
 import { Mulberry32 } from '../core/rng.js';
-import { ROBOTS, ITEMS } from './robots.js';
-import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, bare, autoEquip, squad, levelUp, injure, heal, fit } from './hangar.js';
+import { ROBOTS, ITEMS } from '../combat/robots.js';
+import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, bare, autoEquip, squad, learnFrom, injure, heal, fit, WORTH } from '../combat/hangar.js';
 import { experience } from './field.js';
 
-/** What a part is worth in scrap, by its bonus. A weapon a pilot brings, plain, as any plain part. */
-export const WORTH = Object.freeze({ 0: 1, 5: 2, 10: 4, 15: 8, 20: 16, 25: 32 });
+export { WORTH };
 /** A box holds one part, rolled as those of the start (hangar.js rollPart). It costs more than its part is worth on average, 4.4. */
 export const BOX_PRICE = 6;
 
@@ -78,16 +77,6 @@ export const battleSeed = (state) => 1 + ((state.seed * 131 + state.battles * 17
 export function matchOf(state) {
   const enemy = nextEnemy(state);
   return [...squad(state, state.loadout), ...squad(enemy, autoEquip(enemy), 1)];
-}
-
-/** The experience a pilot needs from `level` to the next one (table T-2.6). */
-export const xpFor = (level) => 10000 * Math.min(5, Math.ceil((level + 1) / 5));
-
-/** The pilot with `xp` more: past what its level needs, it goes up by itself. */
-export function learnFrom(pilot, xp) {
-  let p = { ...pilot, xp: pilot.xp + xp };
-  while (p.xp >= xpFor(p.level)) { const left = p.xp - xpFor(p.level); p = { ...levelUp(p), xp: left }; }
-  return p;
 }
 
 /**

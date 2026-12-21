@@ -7,7 +7,8 @@ import { fromOffset, toOffset, neighbors, sameHex } from '../core/hex.js';
 /** A hex as the examples name it, [col, row]. */
 const offsetOf = (h) => [toOffset(h).col, toOffset(h).row];
 import { openWorld, applyCommand, outcome } from './world.js';
-import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, isContested, shieldOf } from './rules.js';
+import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, isContested } from './rules.js';
+import { sync } from './robots.js';
 import { attackPhase, damagePhase } from './combat.js';
 import { zombiesAct } from './zombies.js';
 import { CommandError } from './errors.js';
@@ -16,7 +17,7 @@ import * as treasury from './treasury.js';
 import * as economy from './economy.js';
 import { REBELS, ZOMBIES } from './constants.js';
 import { TERRAIN } from '../map/mapgen.js';
-import { UnitType, TIERS, attackOf, defenseOf } from './tier.js';
+import { TIERS, UnitType } from './tier.js';
 
 /** Sample maps are small so each one fits on screen. */
 export const SAMPLE_COLS = 9;
@@ -89,8 +90,8 @@ const rebelBaseAt = (w, p) => {
 // The rebels that move: the rebel base is a rebel unit too, but it never moves.
 const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && u.canMove.length > 0).length;
 
-// Units are named by their numbers, ranged attack/armor: a 2/2, a 0/2. The page names no unit kind.
-const statsOf = (u) => `${u.attack}/${u.defense}`;
+// Units are named by what they are: a level 1 robot, a tower.
+const statsOf = (u) => (u.level ? `L${u.level} robot` : u.unitName.toLowerCase());
 const at = ([c, r]) => `(${c},${r})`;
 /** Moves the unit on `from` to `to`, logged by the numbers of the units on both. */
 function move(w, from, to, note = '') {
@@ -99,26 +100,34 @@ function move(w, from, to, note = '') {
 }
 /** Buys a unit of `tier` at the base on `basePos`, placed on `to`, logged by its numbers. */
 function buy(w, basePos, tier, to) {
-  return attempt(w, `Buy a ${attackOf(tier)}/${defenseOf(tier)} at ${at(to)}`, { type: 'Buy', from: H(basePos), tier, at: H(to) });
-}
-
-/** Buys one point of `stat` (or the immunity `resist`) for the unit on `p`. */
-function upgrade(w, p, stat, resist = null) {
-  const name = stat === 'resist' ? `buys immunity to ${resist}` : stat === 'point' ? 'buys a free point' : stat === 'raise' ? `places a point on ${resist}` : stat === 'lower' ? `takes a point off ${resist}` : `buys +1 ${stat}`;
-  return attempt(w, `${statsOf(unitsAt(w, p)[0])} ${at(p)} ${name}`, { type: 'Upgrade', unit: unitIdAt(w, p), stat, resist });
+  return attempt(w, `Buy a ${TIERS[tier].robot ? `L${TIERS[tier].robot} robot` : TIERS[tier].unitName.toLowerCase()} at ${at(to)}`, { type: 'Buy', from: H(basePos), tier, at: H(to) });
 }
 
 function must(ok, message) {
   if (!ok) throw new Error(message);
 }
 
-/** The attack and damage phases (combat.js): every unit shoots, then the shots land. Returns log lines. */
+/** The attack and damage phases (combat.js): every armed robot takes aim, then they strike. Returns log lines. */
 function fight(w) {
-  const shots = attackPhase(w).map((e) => `${statsOf(unitSnapshot(w, e.unit))} ${at(offsetOf(e.from))} shoots ${at(offsetOf(e.hex))}`);
-  const damage = damagePhase(w)
-    .filter((e) => e.type === 'Damaged')
-    .map((e) => `${at(offsetOf(e.hex))} takes ${e.damage} against defence ${e.defence}: ${e.damage > e.defence ? 'destroyed' : 'lives'}`);
-  return [...shots, ...damage];
+  const aims = attackPhase(w).map((e) => `${statsOf(unitSnapshot(w, e.unit))} ${at(offsetOf(e.from))} takes aim at ${at(offsetOf(e.hex))}`);
+  const blows = damagePhase(w)
+    .filter((e) => e.type === 'Fought' || e.type === 'Defeated')
+    .map((e) => (e.type === 'Fought' ? e.text : `${at(offsetOf(e.hex))} is out`));
+  return [...aims, ...blows];
+}
+
+/** Takes `hits` off the hull of the robot on `p`, and breaks `parts`. */
+function damage(w, p, hits, parts = {}) {
+  const id = unitIdAt(w, p);
+  const r = w.get(id, 'Robot');
+  r.taken = hits;
+  Object.assign(r.parts, parts);
+  sync(w, id);
+}
+const robotAt = (w, p) => unitsAt(w, p)[0]?.robot ?? null;
+/** Gives the robot on `p` `n` moves a round, whatever its pilot and legs would give it. */
+function moves(w, p, n) {
+  w.get(unitIdAt(w, p), 'Move').amount = n;
 }
 
 /** Runs a command and reports ok or the refusal code, without throwing on refusal. */
@@ -374,9 +383,9 @@ export const EXAMPLES = [
   {
     id: 'coin-to-nearest-unit',
     rule: 'Income, upkeep and rebellion',
-    title: "Each hex makes a mineral, collected by the nearest unit that defends it; a mineral no unit collects is gone",
+    title: "Each hex makes a mineral, collected by the nearest unit that reaches it; a mineral no unit collects is gone",
     expect:
-      'Your province is (1,3)-(5,3), with the base (defence 1, range 1) on (1,3) and a 0/2 (range 1) on (3,3). Each hex makes a mineral. The base collects (1,3). (2,3) is 1 from both, and goes to the 0/2, whose defence is higher; the 0/2 also collects (3,3) and (4,3), and pays its 2 upkeep from those 3. (5,3) is out of every unit\'s range, so its mineral is gone after the upkeep: no hex holds a mineral while units move. The base goes from 10 to 11, the 0/2 from 0 to 1.',
+      'Your province is (1,3)-(5,3), with the mothership (reach 1) on (1,3) and a tower (reach 1) on (3,3). Each hex makes a mineral. The mothership collects (1,3). (2,3) is 1 from both, and goes to the one first in hex order, the mothership; the tower collects (3,3) and (4,3), and pays its 2 upkeep from those 2. (5,3) is out of every unit\'s reach, so its mineral is gone after the upkeep: no hex holds a mineral while units move. The mothership goes from 10 to 12, the tower stays at 0.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
@@ -384,11 +393,11 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `Base ${unitsAt(w, [1, 3])[0].coins}, 0/2 ${unitsAt(w, [3, 3])[0].coins}, minerals left on (5,3): ${treasury.hexCoinsAt(w, H([5, 3]))}`];
+      return ['Your turn begins.', `Mothership ${unitsAt(w, [1, 3])[0].coins}, tower ${unitsAt(w, [3, 3])[0].coins}, minerals left on (5,3): ${treasury.hexCoinsAt(w, H([5, 3]))}`];
     },
     check(w) {
-      must(unitsAt(w, [1, 3])[0].coins === 11, `the base should hold 11, got ${unitsAt(w, [1, 3])[0].coins}`);
-      must(unitsAt(w, [3, 3])[0].coins === 1, `the 0/2 should hold 1, got ${unitsAt(w, [3, 3])[0].coins}`);
+      must(unitsAt(w, [1, 3])[0].coins === 12, `the mothership should hold 12, got ${unitsAt(w, [1, 3])[0].coins}`);
+      must(unitsAt(w, [3, 3])[0].coins === 0, `the tower should hold 0, got ${unitsAt(w, [3, 3])[0].coins}`);
       must(treasury.hexCoinsAt(w, H([5, 3])) === 0, 'the mineral of (5,3) should be gone');
       must(treasury.hexCoinsAt(w, H([2, 3])) === 0, 'the collected hexes should be empty');
     },
@@ -414,115 +423,6 @@ export const EXAMPLES = [
       must(unitsAt(w, [1, 3])[0].coins === 10, 'the base keeps its 10');
     },
   },
-  {
-    id: 'upgrade-pays-nearest',
-    rule: 'Buying stats',
-    title: 'A bought point is paid with the minerals nearest the unit first',
-    expect: 'Your robot on (2,3) holds 3 minerals and the base 10. A free point costs 10: its own 3 first, then 7 from the base, which keeps 3.',
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      unit(w, 0, [2, 3], 'villager');
-      setCoins(w, [2, 3], 3);
-    },
-    act(w) {
-      return [upgrade(w, [2, 3], 'point')];
-    },
-    check(w) {
-      const u = unitsAt(w, [2, 3])[0];
-      must(u.free === 1 && u.coins === 0, `a robot with a free point, holding nothing, should stand on (2,3), got ${u.free} ${u.coins}`);
-      must(coinsOf(w, [1, 3]) === 3, `the province should keep 3, got ${coinsOf(w, [1, 3])}`);
-    },
-  },
-
-  // ---------------------------------------------------------------- Buying stats
-  {
-    id: 'upgrade-attack',
-    rule: 'Buying stats',
-    title: 'A point moved between stats costs nothing but a move; a bought point costs what it adds',
-    expect:
-      'Your robot on (2,3) has every stat at 2 (14 points, worth 10, upkeep 2). It takes a point off melee and places it on ranged, a 1 melee, 3 ranged robot still worth 10, with one move left. Then it buys a point: 15 points are worth 12, but a point costs at least 10 minerals; its upkeep rises by 1.',
-    setup(w) {
-      base(w, [1, 3], 0, 20);
-      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [2, 3], 'villager');
-    },
-    act(w) {
-      return [upgrade(w, [2, 3], 'lower', 'melee'), upgrade(w, [2, 3], 'raise', 'ranged'), upgrade(w, [2, 3], 'point')];
-    },
-    check(w) {
-      const u = unitsAt(w, [2, 3])[0];
-      must(u.melee === 1 && u.attack === 3, `the robot should have melee 1 and ranged 3, got ${u.melee} and ${u.attack}`);
-      must(u.moveAmount === 1, `it should have one move left, got ${u.moveAmount}`);
-      must(u.free === 1, 'it should hold the point it bought');
-      must(u.upkeep === 3, `its upkeep should be 3, got ${u.upkeep}`);
-      must(coinsOf(w, [1, 3]) === 10, `the province should hold 10, got ${coinsOf(w, [1, 3])}`);
-    },
-  },
-  {
-    id: 'upgrade-lesser-stat',
-    rule: 'Buying stats',
-    title: 'Placing a point takes a move: a robot that has moved cannot',
-    expect: 'Your robot on (2,3) holds a free point. It moves to (3,3) first; placing the point after is refused (NoMoveLeft).',
-    setup(w) {
-      base(w, [1, 3], 0, 20);
-      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [2, 3], 'villager');
-      w.insert(unitIdAt(w, [2, 3]), 'Points', { free: 1 });
-    },
-    act(w) {
-      return [move(w, [2, 3], [3, 3]), upgrade(w, [3, 3], 'raise', 'armor')];
-    },
-    check(w) {
-      const u = unitsAt(w, [3, 3])[0];
-      must(u.defense === 2 && u.free === 1, `the point should still be free, got armor ${u.defense}, ${u.free} free`);
-    },
-  },
-  {
-    id: 'upgrade-immunity',
-    rule: 'Buying stats',
-    title: 'A unit with a bought immunity takes no damage from that attack',
-    expect:
-      'Your 2/2 on (3,3) buys immunity to slash for 20 minerals. The rival 4/4 on (4,3) shoots it with slash, which does nothing.',
-    setup(w) {
-      base(w, [1, 3], 0, 20);
-      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'villager');
-      base(w, [6, 3], 1, 0);
-      for (const p of [[4, 3], [5, 3]]) own(w, p, 1);
-      unit(w, 1, [4, 3], 'knight');
-    },
-    act(w) {
-      return [upgrade(w, [3, 3], 'resist', 'slash'), ...fight(w)];
-    },
-    check(w) {
-      must(unitsAt(w, [3, 3])[0]?.side === 0, 'your 2/2 should still hold (3,3)');
-      must(unitsAt(w, [3, 3])[0].resistances.includes('slash'), 'it should resist slash');
-      must(coinsOf(w, [1, 3]) === 0, 'the immunity cost 20');
-    },
-  },
-  {
-    id: 'upgrade-capped',
-    rule: 'Buying stats',
-    title: 'A stat stops at its most, and at its least',
-    expect: 'Range stops at 5. Your robot shoots 2 hexes and holds 4 free points: it places range 3, then 4 (each a move: it has 2), and a third is refused (NoMoveLeft). Next round it places 5, and a sixth would be refused as Maxed. Vision cannot go below 1.',
-    setup(w) {
-      base(w, [1, 3], 0, 100);
-      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [2, 3], 'villager');
-      w.insert(unitIdAt(w, [2, 3]), 'Points', { free: 4 });
-      w.get(unitIdAt(w, [2, 3]), 'Vision').range = 1;
-    },
-    act(w) {
-      return [upgrade(w, [2, 3], 'raise', 'range'), upgrade(w, [2, 3], 'raise', 'range'), upgrade(w, [2, 3], 'raise', 'range'), upgrade(w, [2, 3], 'lower', 'vision')];
-    },
-    check(w) {
-      must(unitsAt(w, [2, 3])[0].attackRange === 4, 'range should be 4');
-      must(unitsAt(w, [2, 3])[0].vision === 1, 'vision should stay 1');
-    },
-  },
-
-  // ---------------------------------------------------------------- Rebels: turning
   {
     id: 'cut-off-unit-rebels',
     rule: 'Rebels',
@@ -921,8 +821,8 @@ export const EXAMPLES = [
   {
     id: 'move-only-in-province',
     rule: 'Acting',
-    title: 'A unit has 2 moves: a jump inside its province costs 1, each hex walked 1',
-    expect: 'The 2/2 on (2,3) can walk two hexes, to (4,3), but not three: (5,3) is refused as TooFar. Jumping in its province to (1,2) and walking one on reaches (1,1).',
+    title: 'A jump inside the province costs a move, and each hex walked one',
+    expect: 'Both robots have 2 moves (how many a robot has comes from its pilot and its legs). The one on (2,3) can walk two hexes, to (4,3), but not three: (5,3) is refused as TooFar. Jumping in its province to (1,2) and walking one on reaches (1,1).',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -930,6 +830,8 @@ export const EXAMPLES = [
       unit(w, 0, [2, 3], 'villager');
       unit(w, 0, [1, 4], 'villager');
       own(w, [1, 4], 0);
+      moves(w, [2, 3], 2);
+      moves(w, [1, 4], 2);
     },
     act(w) {
       return [move(w, [2, 3], [5, 3]), move(w, [2, 3], [4, 3]), move(w, [1, 4], [1, 1])];
@@ -963,10 +865,9 @@ export const EXAMPLES = [
   // ---------------------------------------------------------------- Merging and towers
   {
     id: 'no-upgrade',
-    rule: 'Units and Acting (upgrade)',
-    title: 'Units never share a hex, and there is no upgrade to the next tier',
-    expect:
-      'A 5/5 cannot be upgraded to a next tier (NotUpgradable), and neither can a tower. A robot moving onto another of yours is refused as Blocked, and so is one onto the base.',
+    rule: 'Units and Acting',
+    title: 'Units never share a hex',
+    expect: 'A robot moving onto another of yours is refused as Blocked, and so is one onto the mothership.',
     setup(w) {
       base(w, [1, 1], 0, 100);
       for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
@@ -976,7 +877,7 @@ export const EXAMPLES = [
       unit(w, 0, [2, 1], 'villager');
     },
     act(w) {
-      return [upgrade(w, [3, 3], 'tier'), upgrade(w, [2, 4], 'tier'), move(w, [2, 3], [3, 3]), move(w, [2, 1], [1, 1])];
+      return [move(w, [2, 3], [3, 3]), move(w, [2, 1], [1, 1])];
     },
     check(w) {
       for (const p of [[2, 3], [3, 3], [2, 4], [1, 1], [2, 1]]) must(unitsAt(w, p).length === 1, `${p} should keep its unit`);
@@ -986,7 +887,7 @@ export const EXAMPLES = [
   },
   {
     id: 'tower-fixed',
-    rule: 'Units and Acting (upgrade)',
+    rule: 'Units and Acting',
     title: 'A unit that cannot move never moves, and nothing moves onto it',
     expect: 'The 0/2 on (2,3) cannot move, so its move to (3,3) is refused as CantMove. A 2/2 moving onto it from (2,2) is refused as Blocked.',
     setup(w) {
@@ -1031,78 +932,78 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'shoot-nearest',
+    id: 'strike-in-reach',
     rule: 'Combat',
-    title: 'Every unit shoots the nearest enemy in its range; a hit does its attack less the armor',
-    expect: 'Your 4/4 on (3,3) shoots 2 hexes: the rival 2/2 on (5,3) is in range, and 4 through its armor 2 takes both its HP, so it is destroyed. It shoots back with 2, which its armor 4 stops: nothing.',
+    title: 'Every armed robot strikes an enemy in its reach, and the damage stays',
+    expect: 'Your level 8 robot on (3,3) and the rival level 1 robot on (4,3) stand side by side: each strikes the other, in the order of their initiative. What they take off each other\'s hull, and the parts they break, stay until they are repaired.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
       unit(w, 0, [3, 3], 'knight');
       base(w, [7, 3], 1, 10);
-      for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
-      unit(w, 1, [5, 3], 'villager');
-    },
-    act: fight,
-    check(w) {
-      must(unitsAt(w, [5, 3]).length === 0, 'the rival 2/2 should be destroyed');
-      must(unitsAt(w, [3, 3])[0]?.tier === 'knight', 'your 4/4 lives');
-    },
-  },
-  {
-    id: 'fire-gathers',
-    rule: 'Combat',
-    title: 'Shots add up: units prefer a target already shot at',
-    expect: 'The rival 3/3 robot on (4,3) (armor 3, 3 HP) is shot by your three robots, each with ranged 4 (two points moved onto it): 4 through armor 3 does 1 each, 3 in all, its every HP, so it is destroyed. One alone would only have dented it. It shoots the nearest of them with 3: 1 through armor 2, so that one lives with 1 HP.',
-    setup(w) {
-      base(w, [1, 2], 0, 30);
-      for (const p of [[2, 3], [3, 2], [3, 4], [2, 2], [2, 4]]) own(w, p, 0);
-      for (const p of [[3, 2], [2, 3], [3, 4]]) {
-        unit(w, 0, p, 'villager');
-        w.get(unitIdAt(w, p), 'Attack').value = 4;
-      }
-      base(w, [7, 3], 1, 10);
       for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 1);
-      unit(w, 1, [4, 3], 'pikeman');
+      unit(w, 1, [4, 3], 'villager');
     },
     act: fight,
     check(w) {
-      must(unitsAt(w, [4, 3]).length === 0, 'the rival 3/3 should be destroyed');
-      const mine = units(w).filter((u) => u.side === 0 && u.tier === 'villager');
-      must(mine.length === 3 && mine.some((u) => u.hp === 1), 'all yours live, one with 1 HP');
+      const r = robotAt(w, [4, 3]);
+      must(!r || r.taken > 0 || Object.values(r.parts).some((n) => n > 0) || r.stun > 0 || r.wounds > 0, 'the rival robot should keep what it took');
     },
   },
   {
-    id: 'shield-lends-defence',
+    id: 'out-of-the-fight',
     rule: 'Combat',
-    title: 'A tower lends its armor to the units under its shield',
-    expect: 'The rival 3/3 on (5,3) stands beside its tower (armor 2). Your 4/4 shoots it for 3: through armor 2 that is 1 of its 2 HP, so it lives.',
+    title: 'A robot whose hull is gone is out: it leaves the map, and its minerals go to whoever put it out',
+    expect: 'The rival robot on (4,3) has 1 point of hull left. Your level 8 robot puts it out (unless it misses): it leaves the map with its pilot, and its 5 minerals are your robot\'s.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'pikeman');
+      unit(w, 0, [3, 3], 'knight');
       base(w, [7, 3], 1, 10);
-      for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
-      unit(w, 1, [5, 3], 'villager');
-      unit(w, 1, [6, 3], 'tower');
+      for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 1);
+      unit(w, 1, [4, 3], 'villager');
+      damage(w, [4, 3], robotAt(w, [4, 3]).build.hull - 1);
+      setCoins(w, [4, 3], 5);
     },
     act: fight,
     check(w) {
-      must(unitsAt(w, [5, 3])[0]?.side === 1, 'the rival 2/2 lives under the tower\'s shield');
+      must(unitsAt(w, [4, 3]).length === 0, 'the rival robot should be out');
+      must(unitsAt(w, [3, 3])[0].coins >= 5, 'its minerals should be yours');
+    },
+  },
+  {
+    id: 'repaired-at-base',
+    rule: 'Combat',
+    title: 'A robot beside its mothership that did not fight is repaired at the start of the round',
+    expect: 'Your robot on (2,3), beside your mothership, has lost hull and has a broken arm. No one fights it, so at the start of your next round it is whole again.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      unit(w, 0, [2, 3], 'villager');
+      damage(w, [2, 3], 10, { armL: 3 });
+    },
+    act(w) {
+      w.resource('Turn').round += 1;
+      economy.beginFaction(w, 0);
+      return ['A new round begins'];
+    },
+    check(w) {
+      const r = robotAt(w, [2, 3]);
+      must(r.taken === 0 && r.parts.armL === 0, 'the robot should be whole');
     },
   },
   {
     id: 'contested-hex',
     rule: 'Combat',
-    title: 'Units that cannot beat each other share the hex, contested',
-    expect: 'Your 4/4 walks onto the neutral (4,3) and takes it; the rival 4/4 walks in after it and stops there. On one hex they fight in melee, 4 against armor 4: nothing. Both live, and the hex is contested, earning nothing.',
+    title: 'Two sides that both stand on a hex share it, contested',
+    expect: 'Your level 18 robot walks onto the neutral (4,3) and takes it; the rival level 18 robot walks in after it and stops there. They strike each other, but a round does not put either out: both stand, and the hex is contested, earning nothing.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'knight');
+      unit(w, 0, [3, 3], 'hero');
       base(w, [7, 3], 1, 10);
       for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
-      unit(w, 1, [5, 3], 'knight');
+      unit(w, 1, [5, 3], 'hero');
     },
     act(w) {
       const log = [move(w, [3, 3], [4, 3])];
@@ -1111,7 +1012,7 @@ export const EXAMPLES = [
       return [...log, ...fight(w)];
     },
     check(w) {
-      must(unitsAt(w, [4, 3]).length === 2, 'both knights stand on (4,3)');
+      must(unitsAt(w, [4, 3]).length === 2, 'both robots stand on (4,3)');
       must(isContested(w, H([4, 3])), 'the hex is contested');
     },
   },
@@ -1324,54 +1225,4 @@ export function runExample(example) {
   const world = exampleWorld(example);
   const log = example.act ? example.act(world) : [];
   return { before, world, log };
-}
-
-// ---------------------------------------------------------------- Every unit against every unit
-// Two units side by side shoot each other at once (combat.js). These maps run it for each pair of
-// kinds, so the page can show who survives.
-
-/** The kinds that take orders and shoot: every unit that can move and has an attack, but the rebel and the zombies. */
-export const ATTACKERS = Object.values(UnitType).filter(
-  (t) => ![UnitType.NONE, UnitType.REBEL, UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE].includes(t) && TIERS[t].move.terrains.length > 0 && TIERS[t].attack > 0,
-);
-/** The kinds that can stand on a hex: every unit. */
-export const DEFENDERS = Object.values(UnitType).filter((t) => t !== UnitType.NONE);
-
-/** The defender of `combination` standing on (3,3): a rival's on a rival tile, or the rebels' on a neutral one. */
-function placeDefender(w, defender) {
-  if (defender === UnitType.BASE) base(w, [3, 3], 1, 0);
-  else if (defender === UnitType.REBEL_BASE) rebelBase(w, [3, 3], 0);
-  else if (defender === UnitType.REBEL) unit(w, REBELS, [3, 3], defender);
-  else if (defender === UnitType.ZOMBIE || defender === UnitType.LADDER_ZOMBIE) unit(w, ZOMBIES, [3, 3], defender);
-  else {
-    own(w, [3, 3], 1);
-    unit(w, 1, [3, 3], defender);
-  }
-}
-
-/**
- * Your `attacker` on (2,3), beside your base, and a `defender` on (3,3) (a rival's, or the rebels'
- * or zombies') shoot each other at once. Returns the map before and after, the log, the defence
- * each has, and who was destroyed: `took` the defender, `lost` the attacker.
- */
-export function combination(attacker, defender) {
-  const ex = {
-    id: `combination-${attacker}-${defender}`,
-    setup(w) {
-      base(w, [1, 3], 0, 10);
-      own(w, [2, 3], 0);
-      unit(w, 0, [2, 3], attacker);
-      placeDefender(w, defender);
-    },
-    act: fight,
-  };
-  const before = exampleWorld(ex);
-  const defenceOf = (p) => {
-    const u = unitsAt(before, p)[0];
-    return shieldOf(before, u, u.hex);
-  };
-  const { world, log } = runExample(ex);
-  const took = !unitsAt(world, [3, 3]).some((u) => u.tier === defender);
-  const lost = !unitsAt(world, [2, 3]).some((u) => u.tier === attacker);
-  return { before, world, log, protection: defenceOf([3, 3]), attackerDefence: defenceOf([2, 3]), took, lost };
 }

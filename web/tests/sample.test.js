@@ -1,8 +1,8 @@
-// The sample map: every unit is on it, and any unit can be moved and have its stats changed.
+// The sample map: every unit is on it, and any unit can be moved.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sampleWorld, unitAt, moveSampleUnit, bumpSampleStat, freeLandHexes, isFreeLand, SAMPLE_FACTION } from '../js/sim/sample.js';
+import { sampleWorld, unitAt, moveSampleUnit, freeLandHexes, isFreeLand, SAMPLE_FACTION } from '../js/sim/sample.js';
 import { ALL_TIERS, UnitType } from '../js/sim/tier.js';
 import { ownerAt } from '../js/sim/territory.js';
 
@@ -24,15 +24,6 @@ test('a unit moves to any free land hex, and its side takes the hex', () => {
   // Not onto another unit, nor off the land.
   assert.ok(!moveSampleUnit(world, villager, { q: -3, r: 0 }));
   assert.ok(!moveSampleUnit(world, villager, { q: 8, r: 0 }));
-});
-
-test('a stat goes up by one, and back to its lowest after the most', () => {
-  const world = sampleWorld();
-  const villager = unitAt(world, { q: -5, r: 2 });
-  assert.equal(bumpSampleStat(world, villager, 'attack'), 3);
-  for (let i = 0; i < 6; i++) bumpSampleStat(world, villager, 'attack');
-  assert.equal(bumpSampleStat(world, villager, 'attack'), 1);
-  assert.equal(bumpSampleStat(world, villager, 'defenseRange'), 2);
 });
 
 test('any unit of the sample that can move is held as in a battle: it floats and its free hexes are ringed', async () => {

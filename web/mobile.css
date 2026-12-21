@@ -83,28 +83,15 @@ body[data-ui="mobile"] #buy table { width: 100%; }
 body[data-ui="mobile"] #buy th, body[data-ui="mobile"] #buy td { padding: 10px 6px; font-size: 15px; }
 body[data-ui="mobile"] #buy td:first-child, body[data-ui="mobile"] #buy th:first-child { display: none; }
 
-/* The unit's panel: a sheet with its name, rank, perks and stats, scrolled when it is longer than
-   half the screen, so the map stays in sight. The hex's text and the details card are the desktop's. */
+/* The unit's panel: a sheet with its card, scrolled when it is longer than half the screen, so the
+   map stays in sight. The hex's text is the desktop's. */
 body[data-ui="mobile"].m-panel:not(.m-help) #panel { max-height: 50vh; overflow-y: auto; padding: 10px 14px; }
-body[data-ui="mobile"] .stats-block h3 { font-size: 14px; margin: 8px 0 4px; }
-body[data-ui="mobile"] .stats-block table.points { width: 100%; max-width: 360px; font-size: 14px; }
-body[data-ui="mobile"] .stats-block table.points button { min-width: 40px; }
-body[data-ui="mobile"] .stats-block .immunities { font-size: 13px; line-height: 2.4; }
 body[data-ui="mobile"]:not(.m-help) #panel-text,
-body[data-ui="mobile"] .perk-names,
 body[data-ui="mobile"] #unit-bar { display: none !important; }
-body[data-ui="mobile"] .upgrade { margin: 0; }
-body[data-ui="mobile"] .upgrade h3 { font-size: 16px; color: var(--highlight); }
-body[data-ui="mobile"] .perk-list { display: block; list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 1.4; }
-body[data-ui="mobile"] .perk-list li { margin-bottom: 3px; }
-body[data-ui="mobile"] .perk-list b { color: var(--leaf); margin-right: 4px; }
-body[data-ui="mobile"] .perk-list .dim { color: var(--mist); }
-body[data-ui="mobile"] .service-buttons:not(:has(.choose)) { display: none; }
-
-/* Bigger buttons to tap. */
-body[data-ui="mobile"] .upgrade button,
-body[data-ui="mobile"] .service-buttons button { min-height: 36px; padding: 4px 10px; }
-body[data-ui="mobile"] .upgrade td { padding: 3px 8px 3px 0; }
+body[data-ui="mobile"] .unit-sheet:not([hidden]) { display: block; }
+body[data-ui="mobile"].m-help .unit-sheet { display: none !important; }
+body[data-ui="mobile"] .unit-card { gap: 10px; }
+body[data-ui="mobile"] .unit-card-wire .wire { width: 76px; height: 94px; }
 body[data-ui="mobile"] #panel-text { font-size: 12px; }
 
 /* The menu: the desktop's buttons, as a list dropping from the ☰. */
@@ -117,14 +104,9 @@ body[data-ui="mobile"].m-menu #buttons { display: flex; }
 body[data-ui="mobile"] #buttons button:not([hidden]) { width: 210px; height: 44px; text-align: left; padding: 0 14px; font-size: 15px; display: block; }
 body[data-ui="mobile"] #buttons button[hidden] { display: none !important; }
 
-/* Cards and pop-ups: the width of the screen. */
+/* Cards: the width of the screen. */
 body[data-ui="mobile"] .card { width: calc(100vw - 16px); max-height: calc(100% - var(--m-top) - var(--m-bar) - 16px); overflow: auto; padding: 16px; }
 body[data-ui="mobile"] .card pre { font-size: 14px; }
-body[data-ui="mobile"] .popup { top: calc(var(--m-top) + 8px); transform: translateX(-50%); }
-body[data-ui="mobile"] .unit-card-offer { grid-template-columns: 1fr; }
-body[data-ui="mobile"] .perk-choice { min-height: 0; padding: 12px; }
-body[data-ui="mobile"] .unit-card-stats { grid-template-columns: repeat(2, 1fr); }
-body[data-ui="mobile"] .popup .over-buttons button { height: 44px; flex: 1; }
 body[data-ui="mobile"] #over .over-buttons button, body[data-ui="mobile"] #handover .over-buttons button { height: 48px; flex: 1; }
 body[data-ui="mobile"] .lesson button { height: 40px; }
 
@@ -137,5 +119,3 @@ body[data-ui="mobile"] .world-zoom { top: calc(10px + env(safe-area-inset-top));
 body[data-ui="mobile"] .world-zoom button { width: 44px; height: 44px; }
 body[data-ui="mobile"] .konkr-import { left: 8px; right: 8px; width: auto; }
 
-/* The perk pop-up: the unit and the three perks, without the stats. */
-body[data-ui="mobile"] #perk-pop .unit-card-stats { display: none; }

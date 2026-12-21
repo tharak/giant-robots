@@ -1,7 +1,7 @@
 # Stat systems for the robots
 
-`web/stat-lab.html` tries giving the robots stats after Rolemaster beside the game's own, on the same six
-robots, one against one, with no map. The code is in `web/js/lab/`; the game reads none of it.
+`web/stat-lab.html` tries giving the robots stats after Rolemaster, on the same six
+robots, one against one, with no map. The rules are in `web/js/combat/`, and the main game fights by them too; the lab's pages are in `web/js/lab/`.
 
 Each robot is built by the system's own creation rules, and the tests check that it spends exactly
 what they give. Every stat, formula and table is in [combat-mechanics.md](combat-mechanics.md). The rules and costs are those of `rolemaster-fieldbook`; all sources are in [rolemaster-sources.md](rolemaster-sources.md).
@@ -62,7 +62,7 @@ Now each wins 48% to 53%, and no pair is past 59%. That is without a map; for gu
 Fights left half of each robot's development points, and several stats, with nothing to do. The map uses
 them: nine skills give vision, warnings, moves, climbing, gliding, hiding, finding, collecting and signaling
 (`skills.js`, with all of Rolemaster's skills and what each could do). The battles of
-`web/battle.html` play them on the game's random maps; the main game still has every unit at its own vision and moves.
+`web/battle.html` play them on the game's random maps, and the main game moves and sees by them.
 
 A robot's first rank matters most, as it lifts the −15 for having none: 2 points buy 18 on the total.
 
@@ -71,11 +71,11 @@ A robot's first rank matters most, as it lifts the −15 for having none: 2 poin
 Tried and dropped on 2026-12-21, for Rolemaster's skills. Its code and its rules in full are in the history,
 at commit `acb456a`; its results stay in the table below.
 
-## Ours, the game's
+## Removed: ours, the game's first rules
 
-The seven stats of the game, 14 points (`game.js`), read from its code (`hitDamage`, `POINTS`), so this
-system changes when the game does. No dice, no parts, and a round's damage lands at once, so
-two robots always fight the same fight. Heavy armor wins there. Range, move and vision do nothing without a map.
+The game's first rules: seven stats and 14 points, no dice, no parts, and a round's damage landing at once, so
+two robots always fought the same fight. Removed from the game and the lab on 2026-12-21, when the game took
+up Rolemaster's; its results stay in the table below, and its code is in the history before that day.
 
 ## Which of Rolemaster's critical tables suits robots
 
