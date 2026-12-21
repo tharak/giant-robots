@@ -2,6 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { AI_GAME } from './ai-games.js';
 
 import { generate, TERRAIN } from '../js/map/mapgen.js';
 import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
@@ -235,11 +236,11 @@ test('losing every base loses the game', () => {
   assert.equal(outcome(world), 'lost');
 });
 
-test('the same seed plays the same game', () => {
+test('the same seed plays the same game', AI_GAME, () => {
   assert.deepEqual(playOut(skirmish(9)), playOut(skirmish(9)));
 });
 
-test('rival games finish', () => {
+test('rival games finish', AI_GAME, () => {
   // Three seeds: each whole AI game on a 32 x 22 map takes about a minute and a half.
   for (let seed = 1; seed <= 3; seed++) {
     assert.notEqual(playOut(skirmish(seed)).outcome, 'ongoing');
@@ -624,7 +625,7 @@ test("each tile's coin goes to the nearest unit of its province, ties to the hig
 });
 
 
-test('a game with zombies on the map is decided, and the same seed plays the same', async () => {
+test('a game with zombies on the map is decided, and the same seed plays the same', AI_GAME, async () => {
   const { ZOMBIES } = await import('../js/sim/constants.js');
   const withZombies = () => {
     const world = skirmish(9);

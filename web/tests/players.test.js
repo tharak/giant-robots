@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { AI_GAME } from './ai-games.js';
 
 import { newSession as startSession, act, click, endTurn, undoLast, aiStep, playerTurn, held, seatName, takeOver, sight } from '../js/game/session.js';
 import { header, finance } from '../js/game/text.js';
@@ -109,7 +110,7 @@ test('the round waits for every faction still in the game, and none that is out'
   assert.equal(planning(world), false, 'faction 1 is out, so it is not waited for');
 });
 
-test('the same seed and the same commands make the same game: a network game can send only commands', () => {
+test('the same seed and the same commands make the same game: a network game can send only commands', AI_GAME, () => {
   const a = skirmish(7);
   const b = skirmish(7);
   playOut(a);

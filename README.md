@@ -12,6 +12,7 @@ tag, and the robot tactics game this repo used to be at `robots-v2`.
 
 ```
 node --test web/tests/                 # the rules and the game layer
+SKIP_AI_GAMES=1 node --test web/tests/ # the same without the whole AI games, as the deployment runs them
 npx http-server web                    # or any static server, then open the page
 ```
 
@@ -137,6 +138,8 @@ politics, swamps and the campaign are not in this version yet.
 ## Layout
 
 - `web/index.html`: the list of pages, and the main page.
+- `web/stat-lab.html`, `web/js/lab/`: the combat lab, two stat systems tried on six wireframe robots, apart
+  from the game (`docs/stat-systems.md`).
 - `web/game.html`, `web/style.css`, `web/js/app.js`: the game page. Screens, input
   and the frame loop.
 - `web/js/core/`: hex maths (`hex.js`) and the seeded random numbers (`rng.js`).

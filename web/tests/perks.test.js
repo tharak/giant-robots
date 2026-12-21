@@ -4,6 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { AI_GAME } from './ai-games.js';
 
 import { applyCommand, playOut } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
@@ -525,7 +526,7 @@ test('after a game every unit of yours comes back as it is; the fallen are gone 
   assert.ok(!('out' in back));
 });
 
-test('an AI battle from the pools plays to its end, the AI deploying its recruits', () => {
+test('an AI battle from the pools plays to its end, the AI deploying its recruits', AI_GAME, () => {
   const w = withPools(skirmish(21));
   const result = playOut(w);
   assert.notEqual(result.outcome, 'ongoing');

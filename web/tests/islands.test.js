@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { AI_GAME } from './ai-games.js';
 import { ISLANDS, islandMap, islandById, mapRows, islandProblems } from '../js/map/islands.js';
 import { islandGame } from '../js/sim/scenario.js';
 import { playOut, basesPerFaction } from '../js/sim/world.js';
@@ -49,7 +50,7 @@ ISLANDS.forEach((island, i) => {
 
   // A whole game on each of our islands, and on every 8th of Konkr's (there are a few hundred).
   if (ours || i % 8 === 0) {
-    test(`${island.name}: a game played by the AI on every side ends, with every fence marked`, () => {
+    test(`${island.name}: a game played by the AI on every side ends, with every fence marked`, AI_GAME, () => {
       const world = islandGame(island);
       const result = playOut(world);
       assert.notEqual(result.outcome, 'ongoing');
