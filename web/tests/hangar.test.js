@@ -5,7 +5,7 @@ import { Mulberry32 } from '../js/core/rng.js';
 import { ROBOTS, ITEMS, WEAPONS } from '../js/lab/robots.js';
 import { STATS, training } from '../js/lab/percentile.js';
 import { createBattle, actAi } from '../js/lab/battle.js';
-import { START, STAT_START, STAT_ROLLS, STAT_TABLE, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, rollStart, bare, put, autoEquip, assemble, squad, match, pack, unpack, chances } from '../js/lab/hangar.js';
+import { START, STAT_START, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, rollStart, bare, put, autoEquip, assemble, squad, match, pack, unpack, chances } from '../js/lab/hangar.js';
 
 test('a stat gain roll reads its two dice as table T-2.3 does', () => {
   assert.deepEqual([1, 5, 6, 10].map((n) => statGain(n, n, 30)), [-1, -5, 12, 20]);
@@ -20,25 +20,22 @@ test('a potential is never under where the stat starts, and at most what table T
   }
 });
 
-test('pilots are rolled: from 20 in every stat to two in each band, and all they can buy bought', () => {
+test('pilots are rolled: from 20, one roll for each stat, two fewer each pass, and all they can buy bought', () => {
   const rng = new Mulberry32(7);
   const pilots = Array.from({ length: 400 }, () => rollPilot(rng));
-  const bands = [90, 75, 50, 30, 20];
-  const high = Object.fromEntries(Object.keys(STATS).map((s) => [s, 0]));
+  const most = Object.fromEntries(Object.keys(STATS).map((s) => [s, 0]));
   for (const p of pilots) {
     assert.deepEqual(Object.keys(p.stats), Object.keys(STATS));
-    const counts = bands.map((from, i) => Object.values(p.stats).filter((v) => v >= from && v < (bands[i - 1] ?? 101)).length);
-    assert.deepEqual(counts, [2, 2, 2, 2, 2]);
-    assert.equal(Object.values(p.rolls).reduce((a, b) => a + b, 0), STAT_ROLLS);
+    assert.deepEqual(Object.values(p.rolls).sort(), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
     for (const s of Object.keys(STATS)) {
-      assert.ok(p.potential[s] >= p.stats[s] && p.potential[s] <= 100);
-      if (p.rolls[s] === 0) assert.equal(p.stats[s], STAT_START);
-      if (p.stats[s] >= 90) high[s]++;
+      assert.ok(p.stats[s] >= STAT_START && p.stats[s] <= p.potential[s] && p.potential[s] <= 100);
+      assert.ok(p.stats[s] <= STAT_START + 20 * p.rolls[s]);
+      if (p.rolls[s] === 5) most[s]++;
     }
     const { spent, development } = training(p);
     assert.ok(spent <= development && development - spent < 7, `${spent} of ${development}`);
   }
-  assert.ok(Object.values(high).every((n) => n > 50 && n < 110), `any stat may be the best: ${JSON.stringify(high)}`);
+  assert.ok(Object.values(most).every((n) => n > 50 && n < 110), `any stat may have the most rolls: ${JSON.stringify(most)}`);
 });
 
 test('the same seed rolls the same start: 3 pilots, 3 frames and 20 parts, 3 weapons at least', () => {
@@ -53,7 +50,7 @@ test('the same seed rolls the same start: 3 pilots, 3 frames and 20 parts, 3 wea
       for (const p of side.parts) assert.ok(ITEMS[p.slot] && (p.kind === null || p.kind === 'shield' || WEAPONS[p.kind]));
     }
   }
-  for (const table of [STAT_TABLE, PART_TABLE, BONUS_TABLE]) assert.equal(table.at(-1)[0], 100);
+  for (const table of [PART_TABLE, BONUS_TABLE]) assert.equal(table.at(-1)[0], 100);
 });
 
 test('nothing is used twice: putting it elsewhere changes places', () => {

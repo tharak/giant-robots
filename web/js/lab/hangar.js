@@ -32,14 +32,9 @@ export function rollPotential(rng, from) {
 /** T-1.3: [the highest start of the row, the fixed part, how many dice, their sides]. */
 const POTENTIALS = Object.freeze([[24, 20, 8, 10], [34, 30, 7, 10], [44, 40, 6, 10], [54, 50, 5, 10], [64, 60, 4, 10], [74, 70, 3, 10], [84, 80, 2, 10], [91, 90, 1, 10], [92, 91, 1, 9], [93, 92, 1, 8], [94, 93, 1, 7], [95, 94, 1, 6], [96, 95, 1, 5], [97, 96, 1, 4], [98, 97, 1, 3], [99, 98, 1, 2], [100, 99, 1, 2]]);
 
-/** Where every stat of a pilot starts, and how many stat gain rolls the pilot has. */
+/** Where every stat of a pilot starts, and how many stats drop out after each pass of rolls. */
 export const STAT_START = 20;
-export const STAT_ROLLS = 40;
-/** Which stat a roll goes to: a d100 for a place in the pilot's own order of the ten stats, which is shuffled first. */
-export const STAT_TABLE = Object.freeze([[21, 0], [42, 1], [57, 2], [72, 3], [81, 4], [90, 5], [94, 6], [98, 7], [99, 8], [100, 9]]);
-/** What a pilot comes to: two stats in each band, [from, to]. One who misses it is rolled again. */
-export const STAT_BANDS = Object.freeze([[90, 100], [75, 89], [50, 74], [30, 49], [20, 29]]);
-export const inBands = (stats) => Object.values(stats).sort((a, b) => b - a).every((v, i) => { const [from, to] = STAT_BANDS[i >> 1]; return v >= from && v <= to; });
+export const STATS_OUT = 2;
 
 function shuffle(rng, list) {
   const out = [...list];
@@ -48,23 +43,20 @@ function shuffle(rng, list) {
 }
 
 /**
- * A pilot's stats: `rolls` says how many of the rolls went to each. All start at 20, and a stat gains towards 100. The
- * `potential`, for what the pilot may still gain later, is rolled from where each stat ends.
+ * A pilot's stats. All start at 20. Each gets one stat gain roll, towards 100; then two, by chance, drop out, and
+ * the rest roll again, until none is left. `rolls` says how many each had: 1 to 5. The `potential`, for what the
+ * pilot may still gain later, is rolled from where each stat ends.
  */
 export function rollStats(rng) {
   const ids = Object.keys(STATS);
-  let stats;
-  let rolls;
-  do {
-    const order = shuffle(rng, ids);
-    stats = Object.fromEntries(ids.map((s) => [s, STAT_START]));
-    rolls = Object.fromEntries(ids.map((s) => [s, 0]));
-    for (let i = 0; i < STAT_ROLLS; i++) {
-      const s = order[read(STAT_TABLE, die(rng, 100))];
+  const stats = Object.fromEntries(ids.map((s) => [s, STAT_START]));
+  const rolls = Object.fromEntries(ids.map((s) => [s, 0]));
+  for (let left = shuffle(rng, ids); left.length; left = left.slice(STATS_OUT)) {
+    for (const s of left) {
       stats[s] = Math.max(STAT_START, Math.min(100, stats[s] + statGain(die(rng, 10), die(rng, 10), 100 - stats[s])));
       rolls[s]++;
     }
-  } while (!inBands(stats));
+  }
   const potential = Object.fromEntries(ids.map((s) => [s, Math.min(100, rollPotential(rng, stats[s]))]));
   return { stats, rolls, potential };
 }
