@@ -418,10 +418,15 @@ one rolled, each round when the game works out what everyone sees. The main game
 **Total** = three stat bonuses + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) − armor (medium 10,
 heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot + Empathy's bonus. Ranks from adolescence count (table T-1.6).
 
+A lost leg (the leg or its foot destroyed) is a useless limb: −100 off running, climbing and gliding for each, as the book has
+it for an organ or appendage made useless (section 32.2.3.6), and −16 for a destroyed waist. A lost sensor takes 15 off
+Observation and Locate Hidden, a lost head 30. Under 0, a total is one step down, and one more for each 50 further: −50 is
+two down, −100 three. So a robot with a lost leg is left with no moves, and with both too; moves never go below 0.
+
 | Skill | Under 0 | 0 to 14 | 15 to 29 | 30 to 59 | The old game |
 |---|---|---|---|---|---|
 | Observation: vision, in hexes; with the sensor, how far it detects | 2 | 3 | 4 | 5 | 3 for most |
-| Distance Running: moves | 1 | 2 | 3 | 4 | 2 |
+| Distance Running: moves (no moves from −50) | 1 | 2 | 3 | 4 | 2 |
 | Climbing: onto above-land hexes | no | 2 moves a hex | 1 move | 1 move | only with Jetpack |
 | Flying/Gliding: across below-land hexes | no | 2 moves a hex | 1 move | 1 move | only with Jetpack |
 | Hiding: in shadow, enemy vision is short by | 0 | 0 | 1 | 2 | none |

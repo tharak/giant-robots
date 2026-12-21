@@ -107,9 +107,13 @@ export function skillTotal(name, bonusOf, learnt) {
     + skillRanks(category, (ADOLESCENCE.skills[name] ?? 0) + (learnt.skills[name] ?? 0));
 }
 
-/** A total as a step: −1 under 0, 0 from 0, 1 from 15, 2 from 30, and one more at 60, 100, 150, 210 and so on, each further off. */
+/**
+ * A total as a step: 0 from 0, 1 from 15, 2 from 30, and one more at 60, 100, 150, 210 and so on, each
+ * further off. Under 0, −1, and one less for each 50 further down: a lost leg (−100, percentile.js
+ * USELESS) takes three.
+ */
 export function step(total) {
-  if (total < 0) return -1;
+  if (total < 0) return -1 - Math.floor(-total / 50);
   if (total < 30) return total < 15 ? 0 : 1;
   let n = 2;
   for (let at = 60; total >= at; at += 10 * (n + 1)) n++;
@@ -130,7 +134,7 @@ export function explore(total, own) {
   const s = (name) => step(total(name));
   const detects = USUAL.vision + s('Observation');
   const vision = Math.min(detects, USUAL.vision + step(own));
-  const cross = (name) => [null, 2, 1][Math.min(2, s(name) + 1)];
+  const cross = (name) => (s(name) < 0 ? null : s(name) === 0 ? 2 : 1);
   return {
     vision,
     detects,

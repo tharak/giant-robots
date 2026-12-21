@@ -13,7 +13,7 @@
 //
 // The attack formula and the critical tables are ours, in the shape of the book's.
 
-import { ITEMS, itemOf, weaponOf, hasShield, blindness, lameness, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
+import { ITEMS, itemOf, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
 import { CATEGORIES, SKILLS, categoryRanks, skillRanks, skillTotal, costOf, explore } from './skills.js';
 import { lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
@@ -193,15 +193,22 @@ export const grit = (spec) => 6 + statBonus(spec, 'sd');
 /** The item each map skill is used with. The rest are the pilot's alone. */
 const MAP_ITEMS = Object.freeze({ Observation: 'sensor', 'Locate Hidden': 'sensor', 'Distance Running': 'legs', Climbing: 'feet', 'Flying/Gliding': 'feet', Hiding: 'feet', Signaling: 'head' });
 
+/**
+ * What a useless limb takes off what needs it: −100, as the book has it for an organ or appendage
+ * made useless (section 32.2.3.6). A leg counts as lost when it or its foot is destroyed.
+ */
+export const USELESS = 100;
+
 /** A map skill of the pilot of `r` alone. */
-const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s), r.spec.pilot.learnt) + liked(r.spec, name) + bond(r.spec) - injury(r);
+export const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s), r.spec.pilot.learnt) + liked(r.spec, name) + bond(r.spec) - injury(r);
 
 /** The total of a map skill of `r`: the pilot's, and what the robot's item adds, its armor hampers and its lost parts take away. */
 export function mapTotal(r, name) {
   const item = MAP_ITEMS[name] ? itemOf(r, MAP_ITEMS[name]) : 0;
   const eyes = ['Observation', 'Locate Hidden'].includes(name) ? 15 * blindness(r) : 0;
   const body = ['Distance Running', 'Climbing', 'Flying/Gliding', 'Hiding'].includes(name) ? BURDEN[r.spec.armor] : 0;
-  const legs = ['Distance Running', 'Climbing', 'Flying/Gliding'].includes(name) ? 8 * lameness(r) : 0;
+  // Each leg lost is a useless limb; a destroyed waist hampers them as before.
+  const legs = ['Distance Running', 'Climbing', 'Flying/Gliding'].includes(name) ? USELESS * legsLost(r) + (r.parts.waist >= DESTROYED ? 16 : 0) : 0;
   return mapOwn(r, name) + item - eyes - body - legs;
 }
 

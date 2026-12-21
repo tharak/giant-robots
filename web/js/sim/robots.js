@@ -68,7 +68,7 @@ function mapOf(r) {
   const reach = reachOf(r);
   const costs = { [TERRAIN.LAND]: 1, [TERRAIN.ABOVE_LAND]: reach.above, [TERRAIN.BELOW_LAND]: reach.below };
   return {
-    move: { terrains: Object.keys(costs).map(Number).filter((t) => costs[t] !== null).sort((a, b) => a - b), amount: Math.max(1, reach.moves), costs, heavy: r.spec.armor === 'heavy', relay: reach.relay },
+    move: { terrains: Object.keys(costs).map(Number).filter((t) => costs[t] !== null).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: r.spec.armor === 'heavy', relay: reach.relay },
     vision: { range: Math.max(1, r.alert ? reach.detects : reach.vision), hidden: reach.hidden, finds: reach.finds },
     zone: { range: USUAL_ZONE + reach.collects },
   };

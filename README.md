@@ -231,6 +231,8 @@ politics, swamps and the campaign are not in this version yet.
   It imports only `sim/`, `core/` and `map/`, to check that the rules stand apart from the page.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
 - `web/tests/`: `node:test` suites for the core, the simulation and the session.
+- `web/tools/averages.mjs`: writes `docs/pilot-averages.md`, every stat and skill, which ones the game uses, and their
+  averages over random pilots and robots at levels 1, 5 and 10. Rerun it after changing how pilots or robots are rolled.
 - `web/tools/graph.mjs`: writes `web/graph.html`, the graph of modules, views, components and page elements.
 
 Colours are the Resurrect 64 palette, solid everywhere. A state that needs to

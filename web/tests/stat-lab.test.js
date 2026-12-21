@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 import { ROBOTS, PILOTS, TEST_PILOT, TEST_PILOTS, ITEMS, ITEM_POINTS, ITEM_MOST, itemOf, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/combat/robots.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/combat/criticals.js';
-import { STATS, STAT_POINTS, training, reaction, bond, injury, grit, SHAKES, statCost, bonus, attackResult, onMap, mapTotal, percentile, build } from '../js/combat/percentile.js';
+import { STATS, STAT_POINTS, training, reaction, bond, injury, grit, SHAKES, statCost, bonus, attackResult, onMap, mapTotal, percentile, build, USELESS } from '../js/combat/percentile.js';
 import { CATEGORIES, SKILLS, MAP_SKILLS, step, costOf } from '../js/combat/skills.js';
 import { createBattle, current, act, actAi, measure, SYSTEMS } from '../js/lab/battle.js';
 import { wireframe } from '../js/combat/wireframe.js';
@@ -114,7 +114,7 @@ test("the list of skills: every category's stats are real, and pilots only buy s
 });
 
 test('skills on the map stay within what the game allows, and damage takes from them', () => {
-  assert.deepEqual([-1, 0, 14, 15, 30].map(step), [-1, 0, 0, 1, 2]);
+  assert.deepEqual([-100, -50, -49, -1, 0, 14, 15, 30].map(step), [-3, -2, -1, -1, 0, 0, 1, 2]);
   for (const r of createBattle('percentile', 1).robots) {
     const m = onMap(r);
     assert.ok(m.vision >= 1 && m.vision <= 6 && m.moves >= 1 && m.moves <= 4, r.spec.name);
@@ -123,7 +123,9 @@ test('skills on the map stay within what the game allows, and damage takes from 
     hurtPart(r, 'sensor', DESTROYED);
     hurtPart(r, 'legR', DESTROYED);
     assert.equal(mapTotal(r, 'Observation'), sight - 15 - item('sensor'));
-    assert.equal(mapTotal(r, 'Distance Running'), run - 16 - item('legs') + itemOf(r, 'legs'));
+    // A lost leg is a useless limb: −100, and the robot is left with no moves.
+    assert.equal(mapTotal(r, 'Distance Running'), run - USELESS - item('legs') + itemOf(r, 'legs'));
+    assert.ok(onMap(r).moves <= 0, r.spec.name);
     assert.ok(onMap(r).detects < m.detects);
   }
 });

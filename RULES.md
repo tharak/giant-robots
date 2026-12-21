@@ -201,7 +201,7 @@ What a robot does on the map comes from its pilot's skills and the state of its 
 
 | On the map | Comes from | What it does |
 |------------|------------|--------------|
-| Moves | Distance Running, legs and feet | Hexes it walks a round (at least 1); a jump inside its province costs 1 |
+| Moves | Distance Running, legs and feet | Hexes it walks a round, 0 and up; a jump inside its province costs 1. A lost leg (−100, a useless limb) leaves it none |
 | Climbs | Climbing | Walks onto above-land hexes, at a cost a hex |
 | Glides | Flying/Gliding | Crosses below-land hexes, at a cost a hex |
 | Sight | Observation, the sensor | How far it sees into shadow; further in a round its pilot hears the sensor (Alertness) |

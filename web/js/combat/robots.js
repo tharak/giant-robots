@@ -192,6 +192,9 @@ export const hasShield = (r) => r.spec.off === 'shield' && !gone(r, 'armL') && !
 /** How badly `r` aims for want of a sensor and a head, in steps: 0 to 3. */
 export const blindness = (r) => (gone(r, 'sensor') ? 1 : 0) + (gone(r, 'head') ? 2 : 0);
 
+/** How many of its legs `r` has lost, 0 to 2: a leg is lost when it or its foot is destroyed. */
+export const legsLost = (r) => ['R', 'L'].filter((s) => gone(r, `leg${s}`) || gone(r, `foot${s}`)).length;
+
 /** How badly `r` dodges for want of legs, feet and waist, in steps: 0 to 4. */
 export function lameness(r) {
   const side = (leg, foot) => (gone(r, leg) ? 2 : gone(r, foot) ? 1 : 0);
