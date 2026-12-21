@@ -32,8 +32,9 @@ export function rollPotential(rng, from) {
 /** T-1.3: [the highest start of the row, the fixed part, how many dice, their sides]. */
 const POTENTIALS = Object.freeze([[24, 20, 8, 10], [34, 30, 7, 10], [44, 40, 6, 10], [54, 50, 5, 10], [64, 60, 4, 10], [74, 70, 3, 10], [84, 80, 2, 10], [91, 90, 1, 10], [92, 91, 1, 9], [93, 92, 1, 8], [94, 93, 1, 7], [95, 94, 1, 6], [96, 95, 1, 5], [97, 96, 1, 4], [98, 97, 1, 3], [99, 98, 1, 2], [100, 99, 1, 2]]);
 
-/** Where every stat of a pilot starts, and how many stats drop out after each pass of rolls. */
+/** Where every stat of a pilot starts, how often each rolls before any drops out, and how many drop out before each roll after that. */
 export const STAT_START = 20;
+export const FIRST_ROLLS = 2;
 export const STATS_OUT = 2;
 
 function shuffle(rng, list) {
@@ -43,8 +44,8 @@ function shuffle(rng, list) {
 }
 
 /**
- * A pilot's stats. All start at 20. Each gets one stat gain roll, towards 100; then two, by chance, drop out, and
- * the rest roll again, until none is left. `rolls` says how many each had: 1 to 5. The `potential`, for what the
+ * A pilot's stats. All start at 20. Each gets two stat gain rolls, towards 100; then two stats, by chance, drop out
+ * and the rest roll once more, until none is left. `rolls` says how many each had: 2 to 6. The `potential`, for what the
  * pilot may still gain later, is rolled from where each stat ends.
  */
 export function rollStats(rng) {
@@ -52,7 +53,7 @@ export function rollStats(rng) {
   const stats = Object.fromEntries(ids.map((s) => [s, STAT_START]));
   const rolls = Object.fromEntries(ids.map((s) => [s, 0]));
   for (let left = shuffle(rng, ids); left.length; left = left.slice(STATS_OUT)) {
-    for (const s of left) {
+    for (const s of left) for (let i = 0; i < (left.length === ids.length ? FIRST_ROLLS : 1); i++) {
       stats[s] = Math.max(STAT_START, Math.min(100, stats[s] + statGain(die(rng, 10), die(rng, 10), 100 - stats[s])));
       rolls[s]++;
     }

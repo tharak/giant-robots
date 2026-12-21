@@ -20,17 +20,17 @@ test('a potential is never under where the stat starts, and at most what table T
   }
 });
 
-test('pilots are rolled: from 20, one roll for each stat, two fewer each pass, and all they can buy bought', () => {
+test('pilots are rolled: from 20, two rolls for each stat, then one more for two stats fewer each time, and all they can buy bought', () => {
   const rng = new Mulberry32(7);
   const pilots = Array.from({ length: 400 }, () => rollPilot(rng));
   const most = Object.fromEntries(Object.keys(STATS).map((s) => [s, 0]));
   for (const p of pilots) {
     assert.deepEqual(Object.keys(p.stats), Object.keys(STATS));
-    assert.deepEqual(Object.values(p.rolls).sort(), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    assert.deepEqual(Object.values(p.rolls).sort((a, b) => a - b), [2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
     for (const s of Object.keys(STATS)) {
       assert.ok(p.stats[s] >= STAT_START && p.stats[s] <= p.potential[s] && p.potential[s] <= 100);
       assert.ok(p.stats[s] <= STAT_START + 20 * p.rolls[s]);
-      if (p.rolls[s] === 5) most[s]++;
+      if (p.rolls[s] === 6) most[s]++;
     }
     const { spent, development } = training(p);
     assert.ok(spent <= development && development - spent < 7, `${spent} of ${development}`);

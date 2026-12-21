@@ -93,19 +93,19 @@ frames, with pilots and parts rolled the same way. The code is `web/js/lab/hanga
 | Step | Roll | From |
 |---|---|---|
 | Start | Every stat at 20 | Ours |
-| Passes of stat gain rolls | One for each of the ten stats; then two stats, by chance, drop out and the other eight roll again; then six, four and two | T-2.3; making a pilot with it is ours |
+| Stat gain rolls | Two for each of the ten stats; then two stats, by chance, drop out and the other eight roll once more; then six, four and two | T-2.3; making a pilot with it is ours |
 | Potential, the most a stat can ever be | From where it ended: at 20–24, 20 + 8d10; at 25–34, 30 + 7d10; and so on up | T-1.3 |
 | Training | Development points on ranks by chance: most often the first weapon, then Body Development | The book's costs; the chance is ours |
 
-So a pilot has 30 rolls: two stats get 5, two get 4, two 3, two 2 and two 1.
+So a pilot has 40 rolls: two stats get 6, two get 5, two 4, two 3 and two 2.
 
 | Rolls | The stat ends at, on average | Eight in ten end at |
 |---|---|---|
+| 6 | 82 | 67–94 |
 | 5 | 73 | 58–86 |
-| 4 | 62 | 50–74 |
+| 4 | 62 | 49–74 |
 | 3 | 52 | 41–62 |
-| 2 | 41 | 32–49 |
-| 1 | 31 | 25–37 |
+| 2 | 41 | 33–49 |
 
 A stat gain roll is two d10. Different dice give the low one if the stat is within 10 of the most it can be, the high one within
 20, and both added further away. Doubles of 1 to 5 lose that much, never to under 20; doubles of 6 to 10 gain both. The most
