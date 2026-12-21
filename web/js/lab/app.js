@@ -184,10 +184,9 @@ const CONDITION_STEPS = ['', '1 wound', '2 wounds', '3 wounds', 'part destroyed'
 
 const crossing = (cost) => (cost === null ? 'no' : `yes, ${cost} move${cost > 1 ? 's' : ''} a hex`);
 const MAP_ROWS = [
-  ['Its sensors detect to', 'Sensors (robot)', (m) => `${m.sensors} hexes`, '–'],
-  ['Its pilot reads them to', 'Observation', (m) => `${m.reads} hexes`, '–'],
-  ['So it sees for sure', 'the lower', (m) => `${m.vision} hexes`, `${USUAL.vision}`],
-  ['Past that, notices a warning', 'Alertness', (m) => (m.warns ? `${percent(m.notices)}, to ${m.sensors} hexes` : 'no warnings to miss'), '–'],
+  ['Its pilot sees for sure to', 'Observation, the pilot alone', (m) => `${m.vision} hexes`, `${USUAL.vision}`],
+  ['Its sensor detects to', 'Observation, with the sensor', (m) => `${m.detects} hexes`, '–'],
+  ['Notices a warning in between', 'Alertness', (m) => (m.detects > m.vision ? percent(m.notices) : 'none to miss'), '–'],
   ['Moves', 'Distance Running', (m) => `${m.moves}`, `${USUAL.moves}`],
   ['Walks onto above-land hexes', 'Climbing', (m) => crossing(m.above), 'only with Jetpack'],
   ['Crosses below-land hexes', 'Flying/Gliding', (m) => crossing(m.below), 'only with Jetpack'],

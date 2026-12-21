@@ -27,17 +27,18 @@ level 1: a Fighter can buy every rank it may and has about half its points left,
 
 ## Robots and pilots
 
-The points are shared out: 330 for the robot's four stats (Strength, Constitution, Quickness, Sensors), 475
-for the pilot's eight, who also has all the skills. Quickness is in both and the lower one counts: a slow robot
-holds a quick pilot back, and a slow pilot wastes a quick robot. Sensors and Observation do the same for sight. So a skill's three stats say how much of it is the
-machine and how much the pilot. Any pilot can take any robot.
+A pilot is a whole Rolemaster character: ten stats from 660 points, and all the ranks. A robot has neither: it is
+worn as armor is, and its parts are items that add their bonus to the skills they are used with. The book
+already says how each holds the other back: heavy armor takes a wearer's Quickness away, and an item is of little use
+to someone with no ranks. Before this, robots had stats of their own, and the 660 points were shared out.
 
 What it showed, with six pilots changing seats (commit `6f4a84e`): at level 1 a pilot is worth its weapon. In a
 robot whose weapon it never learnt, its attack falls from about 50 to near 0. So the pilots wait: one test pilot
 sits in every robot until the robots are balanced.
 
-Ours, not the book's: the split, Sensors, the second Quickness, Empathy's bonus on every skill, criticals wounding the pilot, and ejecting. Presence
-still has only Stun Removal: leading the units around it needs a map.
+Ours, not the book's: which part helps which skill, 60 points of items for every robot, a damaged part losing its bonus
+by quarters, the warnings, Empathy's bonus on every skill, criticals wounding the pilot, and ejecting. Presence still has only
+Stun Removal: leading the units around it needs a map.
 
 ## Balancing the robots
 
@@ -50,11 +51,10 @@ rather than the book's:
 | Heavy armor: one more hit every | 7 | 12 |
 | Heavy armor: criticals from | 108 | 117 |
 | Guns fired in medium or heavy armor | −10 | no loss |
-| Cannon, rifle: hits × | 1.4, 1.1 | 2.5, 1.8 |
-| Saber, axe: hits × | 1, 1.15 | 0.95, 0.9 |
+| Hits ×: cannon, rifle | 1.4, 1.1 | 2.4, 1.8 |
+| Hits ×: hammer, lance, axe, saber | 1.3, 1, 1.15, 1 | 1.9, 1.7, 1.2, 1 |
 
-Now each wins 46% to 54%, and no pair is past 62%. That is with a pilot quick enough for any of
-them: with a slow one, the light robots win a third of their fights and the heavy ones two thirds. A gun has no use for its range here: on a map these numbers will need another look.
+Now each wins 48% to 53%, and no pair is past 59%. A gun has no use for its range here: on a map these numbers will need another look.
 
 ## On the map
 
@@ -112,5 +112,5 @@ AI against AI, on 2026-12-21: 1000 fights, three against three. The page keeps t
 "By hand" is the first version, whose stats were set by hand. These numbers follow from our builds and
 our AI as much as from the systems.
 
-One against one, 1000 fights of every two robots: 7.2 rounds, 52% of attacks hit, 14% of the robots lost had their pilot
+One against one, 1000 fights of every two robots: 5.7 rounds, 58% of attacks hit, 13% of the robots lost had their pilot
 knocked out, 3% went in a breach.
