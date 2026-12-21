@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_GAME } from './ai-games.js';
+import { aiTest } from './ai-games.js';
 
 import { generate, TERRAIN } from '../js/map/mapgen.js';
 import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
@@ -200,11 +200,11 @@ test('losing every base loses the game', () => {
 });
 
 // These play as a battle does: every faction deploys from its pool (sim/roster.js).
-test('the same seed plays the same game', AI_GAME, () => {
+aiTest('the same seed plays the same game', 2, () => {
   assert.deepEqual(playOut(withPools(skirmish(9))), playOut(withPools(skirmish(9))));
 });
 
-test('rival games finish', AI_GAME, () => {
+aiTest('rival games finish', 3, () => {
   // Three seeds: each whole AI game on a 32 x 22 map takes up to half a minute.
   for (let seed = 1; seed <= 3; seed++) {
     assert.notEqual(playOut(withPools(skirmish(seed))).outcome, 'ongoing');
@@ -501,13 +501,32 @@ test('a refused command throws a CommandError with a code', () => {
   assert.throws(() => applyCommand(world, { type: 'Move', unit: 999999, to: { q: 0, r: 0 } }), (e) => e instanceof CommandError && e.code === 'NoSuchUnit');
 })
 
+test('Sprinting walks further, but only on land', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  base(world, home, 0, 0);
+  owned(world, next, 0);
+  const archer = unit(world, 0, next, 'archer');
+  const move = world.get(archer, 'Move');
+  move.terrains = [...new Set([...move.terrains, TERRAIN.LAND, TERRAIN.BELOW_LAND])];
+  move.costs = { ...move.costs, [TERRAIN.BELOW_LAND]: 1 };
+  Object.assign(move, { amount: 1, sprint: 0 });
+  const walk = reachTargets(world, archer);
+  move.sprint = 1;
+  const sprint = reachTargets(world, archer);
+  const more = sprint.filter((h) => !walk.some((w) => sameHex(w, h)));
+  assert.ok(walk.every((h) => sprint.some((x) => sameHex(x, h))), 'it reaches all it did');
+  assert.ok(more.length > 0, 'and more');
+  assert.ok(more.every((h) => isLand(world, h)), 'only on land');
+});
+
 test('the reach the player is shown is what 2 moves pay for, for a robot with 2: the province (a jump) and a hex beyond, or two hexes walked', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
   owned(world, next, 0);
   const archer = unit(world, 0, next, 'archer');
-  world.get(archer, 'Move').amount = 2;
+  Object.assign(world.get(archer, 'Move'), { amount: 2, sprint: 0 });
   const reach = reachTargets(world, archer);
   const tiles = [home, next];
   assert.ok(reach.length > 0);
@@ -571,7 +590,7 @@ test("each tile's coin goes to the nearest unit of its province, ties in hex ord
 });
 
 
-test('a game with zombies on the map is decided, and the same seed plays the same', AI_GAME, async () => {
+aiTest('a game with zombies on the map is decided, and the same seed plays the same', 2, async () => {
   const { ZOMBIES } = await import('../js/sim/constants.js');
   const withZombies = () => {
     const world = skirmish(9);
@@ -603,4 +622,47 @@ test("a zombie never steps onto its own side's zombie, but may onto another side
   spawnUnit(world, 1, theirs, 'zombie', false);
   assert.equal(zombieCanEnter(world, from, ours, false), false, 'same side');
   assert.equal(zombieCanEnter(world, from, theirs, false), true, 'another side');
+});
+
+test('the alien parasite takes over a robot and its pilot: dead in the assimilation, the robot has nothing of the pilot; alive, it fights as it did, for the parasite', async () => {
+  const { ZOMBIES } = await import('../js/sim/constants.js');
+  const { zombieEnter } = await import('../js/sim/zombies.js');
+  const { build } = await import('../js/combat/percentile.js');
+  const { UnitType } = await import('../js/sim/tier.js');
+  const seen = { dead: 0, turned: 0 };
+  for (let seed = 1; seed <= 12; seed++) {
+    const world = skirmish(seed);
+    const busy = new Set(snapshot(world).map((u) => `${u.hex.q},${u.hex.r}`));
+    const free = (h) => isLand(world, h) && territory.ownerAt(world, h) === null && !busy.has(`${h.q},${h.r}`);
+    const from = [...world.resource('TileIndex').values()].map((t) => world.get(t, 'HexPos').hex).find((h) => free(h) && neighbors(h).some(free));
+    const to = neighbors(from).find(free);
+    const parasite = spawnUnit(world, ZOMBIES, from, 'zombie', false);
+    const robot = unit(world, 0, to, 'villager');
+    const before = world.get(robot, 'Robot').spec;
+    const [e] = zombieEnter(world, parasite, from, to);
+    assert.equal(e.type, 'Zombified');
+    seen[e.pilot]++;
+    const host = unitSnapshot(world, robot);
+    assert.deepEqual([host.side, host.tier], [ZOMBIES, UnitType.HOST]);
+    const spec = world.get(robot, 'Robot').spec;
+    assert.equal(spec.name, before.name, 'the same frame');
+    assert.deepEqual(spec.items, before.items, 'and parts');
+    if (e.pilot === 'dead') {
+      assert.equal(spec.crew, false);
+      assert.ok(Object.values(spec.pilot.learnt.skills).length === 0 && Object.values(spec.stats).every((v) => v === 50), 'nothing of the pilot');
+    } else {
+      assert.equal(spec.pilot, before.pilot, 'the same pilot');
+      assert.deepEqual(build(spec), build(before), 'fights as it did');
+    }
+    // The host strikes the factions' robots in reach.
+    const beside = neighbors(to).find((h) => isLand(world, h) && !snapshot(world).some((u) => sameHex(u.hex, h)));
+    if (!beside) continue;
+    unit(world, 1, beside, 'villager');
+    const attacks = attackPhase(world).filter((a) => a.unit === robot);
+    if (unitSnapshot(world, robot).armed && unitSnapshot(world, robot).reach >= 1) {
+      assert.equal(attacks.length, 1, 'it strikes');
+      assert.ok(unitSnapshot(world, attacks[0].target).side < ZOMBIES, 'a faction\'s robot');
+    }
+  }
+  assert.ok(seen.dead > 0 && seen.turned > 0, JSON.stringify(seen));
 });

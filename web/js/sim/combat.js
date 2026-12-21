@@ -24,6 +24,7 @@ import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
 import { aim, bestParry, worth, left, learnt } from '../combat/aim.js';
 import { isArmed, learn, sync } from './robots.js';
+import { UnitType } from './tier.js';
 import { comeHome } from './roster.js';
 import * as relations from './relations.js';
 import * as territory from './territory.js';
@@ -65,7 +66,8 @@ export function attackPhase(world) {
   const attacks = [];
   const events = [];
   for (const u of units) {
-    if (u.side >= FACTIONS || !u.armed) continue;
+    // A host fights for the parasites (sim/zombies.js); no other side but the factions attacks.
+    if ((u.side >= FACTIONS && u.tier !== UnitType.HOST) || !u.armed) continue;
     const t = pick(battle, u, targetsOf(world, u, units));
     if (!t) continue;
     attacks.push({ attacker: u.entity, target: t.entity });

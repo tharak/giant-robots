@@ -53,6 +53,8 @@ function unitView(world, id) {
     costs: move.costs,
     heavy: move.heavy,
     relay: move.relay,
+    sprint: move.sprint ?? 0,
+    swims: move.swims ?? false,
     vision: vision.range,
     hidden: vision.hidden,
     finds: vision.finds,
@@ -104,7 +106,12 @@ export const JUMP_COST = 1;
  */
 export function moveReach(world, u) {
   if (!canMoveAtAll(u) || isStranded(world, u)) return new Map();
-  const reach = reachFrom(world, u, [{ hex: u.hex, path: [], jump: false, cost: 0 }], homeTiles(world, u));
+  const start = [{ hex: u.hex, path: [], jump: false, cost: 0 }];
+  const reach = reachFrom(world, u, start, homeTiles(world, u));
+  // Sprinting: more moves on a walk only on land. What it reaches so and not otherwise is added.
+  if (u.sprint > 0 && u.canMove.includes(TERRAIN.LAND)) {
+    for (const [k, e] of reachFrom(world, { ...u, canMove: [TERRAIN.LAND], moveAmount: u.moveAmount + u.sprint }, start, homeTiles(world, u))) if (!reach.has(k)) reach.set(k, e);
+  }
   // A faction's units pass through one another, but two never end on one hex.
   for (const k of alliesEndOn(world, u)) reach.delete(k);
   return reach;
@@ -112,7 +119,7 @@ export function moveReach(world, u) {
 
 /** Whether `u` may step onto `h`: a terrain it moves on, and no nebula for a heavy robot. */
 function canStep(world, u, h) {
-  return territory.canEnter(world, h, u.canMove) && !(u.heavy && territory.featureAt(world, h) === 'nebula') && !(isPacifist(world, u.side) && rivalLand(world, u.side, h));
+  return territory.canEnter(world, h, u.canMove) && !(u.heavy && !u.swims && territory.featureAt(world, h) === 'nebula') && !(isPacifist(world, u.side) && rivalLand(world, u.side, h));
 }
 
 /** Whether `h` is another faction's land: a pacifist's unit never steps there (isPacifist). */
@@ -216,7 +223,7 @@ export function checkMove(world, unit, to) {
   // A unit moves only onto the terrains in its canMove, and a heavy one never into a nebula.
   if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
   const nebula = territory.featureAt(world, to) === 'nebula';
-  if (u.heavy && nebula) throw new CommandError('Terrain');
+  if (u.heavy && !u.swims && nebula) throw new CommandError('Terrain');
   const reach = moveReach(world, u).get(key(to));
   if (!reach) throw new CommandError('TooFar');
   // Your own units never share a hex.
@@ -535,7 +542,7 @@ export function zombieFell(world, h, owner) {
   return [{ type: 'ManaGathered', hex: world.get(lairs[0], 'HexPos').hex, mana: mana.count }];
 }
 
-export const isZombie = (u) => u.tier === UnitType.ZOMBIE || u.tier === UnitType.LADDER_ZOMBIE;
+export const isZombie = (u) => u.tier === UnitType.ZOMBIE || u.tier === UnitType.LADDER_ZOMBIE || u.tier === UnitType.HOST;
 
 /**
  * The start of `faction`'s turn for the necromancers. First every dread knight is checked against
@@ -625,7 +632,7 @@ export function checkBuy(world, side, from, tier, at, recruit = null) {
     if (!TIERS[tier].robot) throw new CommandError('Occupied');
     // It arrives as if it had jumped into the province, walking the rest of its moves from there.
     const { move } = arrival(tier, called);
-    const u = { side, canMove: move.terrains, costs: move.costs, heavy: move.heavy, moveAmount: move.amount };
+    const u = { side, canMove: move.terrains, costs: move.costs, heavy: move.heavy, swims: move.swims, sprint: move.sprint, moveAmount: move.amount };
     const starts = province.tiles.map((t) => ({ hex: t, path: [t], jump: true, cost: JUMP_COST }));
     const reach = reachFrom(world, u, starts, []);
     if (!reach.has(key(at))) throw new CommandError('TooFar');

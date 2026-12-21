@@ -11,8 +11,8 @@ tag, and the robot tactics game this repo used to be at `robots-v2`.
 ## Running
 
 ```
-node --test web/tests/                 # the rules and the game layer
-SKIP_AI_GAMES=1 node --test web/tests/ # the same without the whole AI games, as the deployment runs them
+node --test web/tests/                 # the rules and the game layer; the whole AI games are skipped for now
+RUN_AI_GAMES=1 node --test web/tests/  # with them: each must take no longer than an average map game
 npx http-server web                    # or any static server, then open the page
 ```
 
@@ -65,8 +65,10 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
   that give bonuses; its pilot has ten stats, skills and a level, all rolled at random: nothing is
   bought or chosen. On the map the pilot's skills give its moves (Distance Running), sight
   (Observation, and the sensor when it hears it: Alertness), hiding in shadow (Hiding) and finding
-  those who hide (Locate Hidden), climbing above land and gliding over below land, its zone
-  (Foraging) and keeping orders when cut off (Signaling); its broken parts take from them. A
+  those who hide (Locate Hidden), climbing or scaling above land, gliding or leaping over below land,
+  sprinting on land and swimming through nebulae, its zone (Foraging) and keeping orders when cut off
+  (Signaling); its broken parts take from them. Every athletic skill runs on the robot's motor, Chain and
+  Plate lighten its armour, and a core part adds its bonus to every skill of one category. A
   robot's price is 8 minerals, 4 a pilot's level past the first and a fifth of its parts' worth;
   its upkeep 1 and the pilot's level.
 - **Your pool:** each game is one battle. Units are not bought: each faction starts with its
@@ -98,11 +100,14 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
   your units pass through one another (only the hex a unit ends on must be free of yours), so no
   move is ever held back. Every hex a unit walks through becomes its side's. A faction alone on a
   hex it reached takes it.
-- **Zombies:** a side of their own, as in Konkr. Each round every zombie steps
-  toward the nearest base, turning a unit it reaches into a zombie and a base into
-  a haunted base, which raises more. They can't cross fences (a ladder zombie
-  can, once), and never enter a tower, the unique hero, the dread knight or a
-  haunted base. Robots strike zombies and rebels in reach like any enemy.
+- **Alien parasites:** a side of their own, played as Konkr's zombies. Each round every parasite steps
+  toward the nearest base and takes over a robot it reaches, robot and pilot: the pilot may die in
+  the assimilation (the robot then fights with nothing of it) or live and fight for the parasites.
+  The robot becomes a host, which walks as a parasite and fights as a robot. A base it reaches becomes
+  an infested mothership, which spawns more. They can't cross fences (a climbing parasite can, once),
+  and never enter a tower, the unique hero, the dread knight or an infested mothership. Robots strike
+  parasites, hosts and rebels in reach like any enemy. Parasites are drawn as a wireframe in a green
+  ring; hosts as their robot in one.
 - **Shadows:** there is no fog of war; above-land terrain casts a shadow on the hexes beside it,
   and a unit standing in shadow is hidden from a faction unless it holds the hex, or one of its
   units can move there or sees it (its sight, blocked by higher ground). A robot that hides is
@@ -165,7 +170,7 @@ politics, swamps and the campaign are not in this version yet.
   dashed grey destroyed), inside a ring of its side's colour (grey for a rebel). Each frame has its
   own wireframe; the mothership's (`baseWireframe`) is a carrier seen side-on whose twelve parts
   (hull, flight deck, bridge, radar, hangars, engines, thrusters, launchers) stand for a robot's
-  twelve, since a base is a robot too. Everything else (towers, zombies, rebel bases, mineral
+  twelve, since a base is a robot too. Everything else (towers, rebel bases, mineral
   clusters, asteroids) is a 3D render in `web/assets/sprites/3d/`, made by
   `tools/render_units_3d.py`, its foot a little below the hex's middle; `3d/icons/` holds the
   legend's crops. The board is open neon outlines over a

@@ -36,6 +36,7 @@ export const UnitType = Object.freeze({
   PRESENT: 'present',
   ZOMBIE: 'zombie',
   LADDER_ZOMBIE: 'ladderZombie',
+  HOST: 'host',
   GHOST: 'ghost',
   GRAVE: 'grave',
   SPAWNER: 'spawner',
@@ -71,7 +72,7 @@ export const TIERS = {
   [T.DREAD_KNIGHT]: { unitName: 'Robot', robot: 8, zone: 1, vision: 2, price: 0, upkeep: 18, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.REBEL, resistances: ['zombie'] },
   // A base taken by the zombies: it keeps the base's coins (marked with a HauntedBase component) for whoever takes
   // it, turns a hex beside it each round, and resists zombies. Guards only its own hex.
-  [T.HAUNTED_BASE]: { unitName: 'Haunted base', body: { armor: 'heavy', hull: 60, db: 0 }, zone: 0, vision: 2, price: 0, upkeep: 0, fenced: false, move: { terrains: [], amount: 0 }, rebelsAs: T.NONE, resistances: ['zombie'] },
+  [T.HAUNTED_BASE]: { unitName: 'Infested mothership', body: { armor: 'heavy', hull: 60, db: 0 }, zone: 0, vision: 2, price: 0, upkeep: 0, fenced: false, move: { terrains: [], amount: 0 }, rebelsAs: T.NONE, resistances: ['zombie'] },
   // A pest that flees (elusive) and drops 10 coins of loot when caught.
   [T.BUNNY]: { unitName: 'Bunny', body: null, zone: 0, vision: 2, price: 0, upkeep: 0, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
   // Treasure: holds coins, draws bandits.
@@ -81,9 +82,12 @@ export const TIERS = {
   // Undead, on the zombies' side: its tile earns nothing, and it acts each round (sim/zombies.js),
   // turning the units it reaches into zombies whatever their defence. It never
   // shoots: a zombie enters any hex but those of the units that resist zombies.
-  [T.ZOMBIE]: { unitName: 'Zombie', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, vision: 3, price: 0, upkeep: 0, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
+  [T.ZOMBIE]: { unitName: 'Parasite', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, vision: 3, price: 0, upkeep: 0, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
   // A zombie that climbs: it crosses one fence, then is a zombie again.
-  [T.LADDER_ZOMBIE]: { unitName: 'Ladder zombie', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, vision: 3, price: 0, upkeep: 0, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
+  [T.LADDER_ZOMBIE]: { unitName: 'Climbing parasite', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, vision: 3, price: 0, upkeep: 0, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
+  // A robot the alien parasite has taken over (sim/zombies.js zombieEnter): on the parasites' side, it steps as
+  // they do, spreading them, and fights in the attack phase as any robot does, with its pilot turned or dead.
+  [T.HOST]: { unitName: 'Host', robot: 1, zone: 1, vision: 3, price: 0, upkeep: 0, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
   // Pest: its tile earns nothing.
   [T.GHOST]: { unitName: 'Ghost', body: null, zone: 0, vision: 2, price: 0, upkeep: 0, fenced: false, move: { terrains: WALK, amount: 2 }, rebelsAs: T.NONE, resistances: [] },
   // Pest that stays put: its tile earns nothing, 5 coins of loot.

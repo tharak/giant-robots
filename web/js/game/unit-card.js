@@ -69,9 +69,10 @@ const line = (text, kind = '') => `<div class="unit-card-line${kind ? ` ${kind}`
 export function cardHtml(card) {
   const r = card.robot;
   const out = ['<div class="unit-card">'];
-  if (r && card.crewed) out.push(`<div class="unit-card-wire">${wireframe(r.spec, r.parts)}</div>`);
+  if (r && (card.crewed || r.spec.host)) out.push(`<div class="unit-card-wire">${wireframe(r.spec, r.parts)}</div>`);
   else if (r && card.base) out.push(`<div class="unit-card-wire">${baseWireframe(r.parts)}</div>`);
   out.push('<div class="unit-card-body">', `<div class="unit-card-name">${esc(card.title)}</div>`);
+  if (r?.spec.host) out.push(line(r.spec.crew === false ? 'Taken by the alien parasite. Its pilot died in the assimilation: it fights with nothing of the pilot' : 'Taken by the alien parasite, robot and pilot: the pilot fights for it now', 'hurt'));
   if (r && card.crewed) {
     const p = r.spec.pilot;
     const need = xpFor(p.level);

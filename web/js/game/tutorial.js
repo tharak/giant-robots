@@ -23,7 +23,7 @@ const UNIT_LETTERS = { v: UnitType.VILLAGER, p: UnitType.PIKEMAN, k: UnitType.KN
 /** The world of a lesson, with your first turn begun. */
 export function lessonWorld(lesson) {
   const map = islandMap({ id: lesson.id, rows: lesson.land });
-  const world = openWorld(map.tiles, 7);
+  const world = openWorld(map.tiles, lesson.seed ?? 7);
   for (const t of map.tiles) if (t.region >= 1) territory.setOwner(world, t.hex, t.region - 1);
   const coins = lesson.coins ?? [0, 0, 0];
   lesson.units.forEach((line, i) => {
@@ -153,7 +153,7 @@ export const LESSONS = [
     title: 'Towers and fences',
     text: [
       'Red has a strong robot at your border, and it will come for your land when you end your turn.',
-      'A tower (key 5, 20 minerals) has a thick hull and a cannon that reaches four hexes. The belt round it is its fence: rebels and zombies do not cross it.',
+      'A tower (key 5, 20 minerals) has a thick hull and a cannon that reaches four hexes. The belt round it is its fence: rebels and parasites do not cross it.',
     ],
     goal: 'Buy a tower.',
     land: NEIGHBOURS,
@@ -189,12 +189,12 @@ export const LESSONS = [
   },
   {
     id: 'zombies',
-    title: 'Zombies',
+    title: 'Alien parasites',
     text: [
-      'Zombies walk toward the nearest base at the end of each round. A unit they reach becomes a zombie, and a base they reach becomes a haunted base that raises more.',
-      'Fences keep plain zombies out, but ladder zombies climb over them. A zombie has a thin hull: one good strike does for it.',
+      'Alien parasites crawl toward the nearest mothership at the end of each round. A robot they reach is taken over, robot and pilot: the pilot may die in the assimilation, and the robot fights on for them with nothing of its pilot; or it lives, and fights for them as it fought for you. A mothership they reach is infested and spawns more.',
+      'Fences keep plain parasites out, but climbing parasites get over them. A parasite has a thin hull: one good strike does for it.',
     ],
-    goal: 'Destroy the zombie before it reaches you.',
+    goal: 'Destroy the parasite before it reaches you.',
     land: HOME,
     units: ['.........', '.........', '.........', '...B.p.z.', '.........', '.........', '.........'],
     done: (w) => !sideLeft(w, ZOMBIES),
@@ -211,6 +211,8 @@ export const LESSONS = [
     coins: [20, 10, 0],
     units: ['.............', '.............', '....p........', '..vB.....B...', '.........v...', '.............', '.............'],
     done: (w) => basesPerFaction(w)[1] === 0,
+    // Its robots are rolled from the seed: this one gives both sides a fair draw (the others use 7).
+    seed: 8,
   },
 ];
 

@@ -158,3 +158,21 @@ const BASE_PARTS = Object.freeze({
 export function baseWireframe(parts = {}) {
   return `<svg class="wire" viewBox="-128 -56 246 98" role="img" aria-label="Mothership">${Object.entries(BASE_PARTS).map(([p, { name, shape }]) => `<g class="part" data-part="${p}" data-level="${parts[p] ?? 0}"><title>${parts[p] === undefined ? '' : `${name}: ${CONDITIONS[parts[p]]}`}</title>${shape}</g>`).join('')}</svg>`;
 }
+
+/**
+ * The alien parasite, seen from above: a body, an eye and four feelers, as SVG markup. Its parts take the conditions
+ * of a body's (`parts`, as a robot's): the torso its body, the head its eye, the arms and legs its feelers.
+ */
+const PARASITE_PARTS = Object.freeze({
+  torso: { name: 'body', shape: poly([[-22, -8], [-12, -20], [10, -22], [24, -10], [26, 8], [14, 22], [-8, 24], [-24, 12]]) + line([[-14, -4], [16, -6]]) + line([[-12, 8], [14, 6]]) },
+  head: { name: 'eye', shape: poly([[-6, -4], [0, -9], [6, -4], [6, 2], [0, 6], [-6, 2]]) },
+  armR: { name: 'right feeler', shape: line([[22, -14], [36, -28], [52, -30], [60, -44]]) + poly([[58, -48], [64, -44], [60, -40]]) },
+  armL: { name: 'left feeler', shape: line([[-20, -14], [-34, -30], [-50, -30], [-58, -46]]) + poly([[-60, -48], [-54, -46], [-58, -42]]) },
+  legR: { name: 'right hind feeler', shape: line([[18, 18], [32, 34], [48, 36], [54, 50]]) + poly([[52, 52], [58, 50], [56, 46]]) },
+  legL: { name: 'left hind feeler', shape: line([[-18, 18], [-30, 34], [-46, 38], [-50, 52]]) + poly([[-52, 54], [-46, 52], [-50, 48]]) },
+});
+
+/** The parasite's wireframe, as SVG markup, its parts in the conditions `parts`. */
+export function parasiteWireframe(parts = {}) {
+  return `<svg class="wire" viewBox="-66 -56 132 114" role="img" aria-label="Alien parasite">${Object.entries(PARASITE_PARTS).map(([p, { name, shape }]) => `<g class="part" data-part="${p}" data-level="${parts[p] ?? 0}"><title>${parts[p] === undefined ? '' : `${name}: ${CONDITIONS[parts[p]]}`}</title>${shape}</g>`).join('')}</svg>`;
+}

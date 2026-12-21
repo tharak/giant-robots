@@ -57,8 +57,17 @@ function weaponSkill(spec, weapon) {
   const inSkill = (weapons[weapon]?.[1] ?? 0) + (weapon === first ? 1 : 0);
   return statsOf(spec, category) + categoryRanks(category, inCategory) + skillRanks(category, inSkill) + liked(spec, WEAPONS[weapon].category) + bond(spec);
 }
-/** Ramming is no skill: Strength twice and Agility, always at the 30 less of someone untrained. */
-const ramming = (spec) => 2 * statBonus(spec, 'st') + statBonus(spec, 'ag') + bond(spec) - 30;
+const EMPTY = Object.freeze({ categories: {}, skills: {} });
+const CATEGORY_OF = Object.freeze(Object.fromEntries(SKILLS.map((s) => [s.name, s.category])));
+/** What the robot's core adds to the skills of `category`: its bonus, if it was rolled for that category (hangar.js rollPart). */
+const coreFor = (spec, category) => (spec.core === category ? spec.items.core ?? 0 : 0);
+/** A skill the pilot learns ranks of (skills.js LEARNT_SKILLS) as it stands in the robot: ranks, stats, bond, what it favours and the core. */
+export const skillOf = (spec, name) => {
+  const category = CATEGORY_OF[name];
+  return skillTotal(name, (s) => statBonus(spec, s), spec.pilot.learnt ?? EMPTY) + liked(spec, name) + bond(spec) + coreFor(spec, category);
+};
+/** Ramming is Weight-lifting: what a robot with no weapon attacks with. */
+const ramming = (spec) => skillOf(spec, 'Weight-lifting');
 const statsOf = (spec, category) => CATEGORIES[category].stats.reduce((sum, s) => sum + statBonus(spec, s), 0) + CATEGORIES[category].profession;
 
 /** The development points of a level: the average of five stats. */
@@ -82,15 +91,19 @@ export const pointsOf = (stats) => Object.values(stats).reduce((sum, v) => sum +
 /** The skills of the pilot in `spec` (robots.js man), before the robot's items: weapons (`main`, `off`, `ram`), `stun`, `dodge` and `body`; and the `hull`, with the torso's. */
 export function build(spec) {
   const control = 'Self Control';
-  const body = statsOf(spec, 'Body Development') + skillRanks('Body Development', BODY_BEFORE + spec.pilot.body) + liked(spec, 'Body Development');
+  const body = statsOf(spec, 'Body Development') + skillRanks('Body Development', BODY_BEFORE + spec.pilot.body) + liked(spec, 'Body Development') + coreFor(spec, 'Body Development');
   return {
-    main: spec.main === 'ram' ? ramming(spec) : weaponSkill(spec, spec.main),
-    off: spec.off && spec.off !== 'shield' ? weaponSkill(spec, spec.off) : null,
+    main: spec.main === 'ram' ? ramming(spec) : weaponSkill(spec, spec.main) + coreFor(spec, weaponCategory(spec.main)),
+    off: spec.off && spec.off !== 'shield' ? weaponSkill(spec, spec.off) + coreFor(spec, weaponCategory(spec.off)) : null,
     ram: ramming(spec),
-    stun: statsOf(spec, control) + categoryRanks(control, spec.pilot.stun[0]) + skillRanks(control, spec.pilot.stun[1]) + liked(spec, 'Stun Removal') + bond(spec),
-    dodge: statsOf(spec, 'Combat Maneuvers') + skillRanks('Combat Maneuvers', spec.pilot.dodge ?? 0) + liked(spec, 'Swashbuckling') + bond(spec),
+    stun: statsOf(spec, control) + categoryRanks(control, spec.pilot.stun[0]) + skillRanks(control, spec.pilot.stun[1]) + liked(spec, 'Stun Removal') + bond(spec) + coreFor(spec, control),
+    dodge: statsOf(spec, 'Combat Maneuvers') + skillRanks('Combat Maneuvers', spec.pilot.dodge ?? 0) + liked(spec, 'Swashbuckling') + bond(spec) + coreFor(spec, 'Combat Maneuvers'),
     body,
     hull: body + spec.items.torso,
+    // The athletics of a fight: getting up, rolling with a blow, diving clear.
+    acrobatics: skillOf(spec, 'Acrobatics'),
+    tumbling: skillOf(spec, 'Tumbling'),
+    diving: skillOf(spec, 'Diving'),
   };
 }
 
@@ -113,6 +126,17 @@ const liked = (spec, name) => (spec.pilot?.likes?.skills.includes(name) ? LIKED_
 
 /** What wearing the armor takes off the bonus of Quickness (chain and plate). The book's penalty for archers is left out: a robot's gun is part of it. */
 const BURDEN = Object.freeze({ light: 0, medium: 10, heavy: 20 });
+/** The skill of maneuvering in each armor that hampers. Light armor hampers nothing, so its skills have nothing to do. */
+const ARMOR_SKILL = Object.freeze({ medium: 'Chain', heavy: 'Plate' });
+/**
+ * What the armor takes off maneuvers (running, climbing, hiding, dodging): its burden, less its skill's total, but never
+ * less than half (the book's minimum penalty). Quickness's bonus loses the whole burden all the same.
+ */
+export const burden = (spec) => {
+  const b = BURDEN[spec.armor];
+  const skill = ARMOR_SKILL[spec.armor];
+  return skill ? Math.max(b / 2, b - Math.max(0, skillOf(spec, skill))) : b;
+};
 
 /** Where each armor starts to be hit, how many points of total make a hit, and where criticals start. */
 export const ARMORS = Object.freeze({
@@ -191,7 +215,9 @@ export const injury = (r) => (r.spec?.crew === false ? 0 : 2 * (r.wounds ?? 0));
 export const grit = (spec) => 6 + statBonus(spec, 'sd');
 
 /** The item each map skill is used with. The rest are the pilot's alone. */
-const MAP_ITEMS = Object.freeze({ Observation: 'sensor', 'Locate Hidden': 'sensor', 'Distance Running': 'legs', Climbing: 'feet', 'Flying/Gliding': 'feet', Hiding: 'feet', Signaling: 'head' });
+const MAP_ITEMS = Object.freeze({ Observation: 'sensor', 'Locate Hidden': 'sensor', Climbing: 'feet', 'Flying/Gliding': 'feet', Hiding: 'feet', Signaling: 'head' });
+/** Whether a skill is athletic: the robot's motor (the item 'legs') powers it, its legs carry it and armor hampers it. */
+const athletic = (name) => CATEGORY_OF[name].startsWith('Athletic');
 
 /**
  * What a useless limb takes off what needs it: −100, as the book has it for an organ or appendage
@@ -200,15 +226,17 @@ const MAP_ITEMS = Object.freeze({ Observation: 'sensor', 'Locate Hidden': 'senso
 export const USELESS = 100;
 
 /** A map skill of the pilot of `r` alone. */
-export const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s), r.spec.pilot.learnt) + liked(r.spec, name) + bond(r.spec) - injury(r);
+export const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s), r.spec.pilot.learnt ?? EMPTY) + liked(r.spec, name) + bond(r.spec) - injury(r);
 
 /** The total of a map skill of `r`: the pilot's, and what the robot's item adds, its armor hampers and its lost parts take away. */
 export function mapTotal(r, name) {
-  const item = MAP_ITEMS[name] ? itemOf(r, MAP_ITEMS[name]) : 0;
+  const sport = athletic(name);
+  const category = CATEGORY_OF[name];
+  const item = (MAP_ITEMS[name] ? itemOf(r, MAP_ITEMS[name]) : 0) + (sport ? itemOf(r, 'legs') : 0) + (r.spec.core === category ? itemOf(r, 'core') : 0);
   const eyes = ['Observation', 'Locate Hidden'].includes(name) ? 15 * blindness(r) : 0;
-  const body = ['Distance Running', 'Climbing', 'Flying/Gliding', 'Hiding'].includes(name) ? BURDEN[r.spec.armor] : 0;
+  const body = sport || name === 'Hiding' ? burden(r.spec) : 0;
   // Each leg lost is a useless limb; a destroyed waist hampers them as before.
-  const legs = ['Distance Running', 'Climbing', 'Flying/Gliding'].includes(name) ? USELESS * legsLost(r) + (r.parts.waist >= DESTROYED ? 16 : 0) : 0;
+  const legs = sport ? USELESS * legsLost(r) + (r.parts.waist >= DESTROYED ? 16 : 0) : 0;
   return mapOwn(r, name) + item - eyes - body - legs;
 }
 
@@ -235,7 +263,7 @@ export function reaction(spec) {
 }
 
 /** What Swashbuckling adds to defence: half of what is left of it in this armor. With no ranks, nothing. */
-export const dodging = (spec, skill) => (spec.pilot.dodge ? Math.max(0, Math.round((skill - BURDEN[spec.armor]) / 2)) : 0);
+export const dodging = (spec, skill) => (spec.pilot.dodge ? Math.max(0, Math.round((skill - burden(spec)) / 2)) : 0);
 
 function defence(r) {
   const dodge = r.stun > 0 ? 0 : reaction(r.spec) + dodging(r.spec, r.build.dodge) + itemOf(r, 'waist') + r.parry;
@@ -367,7 +395,7 @@ export const percentile = {
       log({ actor: r.id, target: t.id, tone: 'hit', hit: true, melee: !w.ranged, hits, text: `${nameOf(r)}'s ${w.name} hits ${nameOf(t)}: ${hits} hits, no critical.`, detail: sum });
     } else {
       const crit = lookup(w.type, severity, d100(rng));
-      const { part, broke } = this.applyCritical(t, crit, severity, w.type);
+      const { part, broke } = this.applyCritical(t, crit, severity, w.type, rng);
       const said = describe(crit.effects);
       log({
         actor: r.id, target: t.id, tone: 'critical', hit: true, melee: !w.ranged, hits: hits + crit.effects.h, severity, critical: crit, part, broke,
@@ -378,8 +406,12 @@ export const percentile = {
     this.checkOut(battle, t, log);
   },
 
-  /** Applies a critical. A part already gone lets the blow through to the torso, one step weaker. */
-  applyCritical(t, crit, severity, type = 'crush') {
+  /**
+   * Applies a critical. A part already gone lets the blow through to the torso, one step weaker. With
+   * `rng`, the pilot's athletics: Tumbling rolls with the blow, a round less stunned, and Acrobatics springs
+   * back up, each on an open-ended roll past 100.
+   */
+  applyCritical(t, crit, severity, type = 'crush', rng = null) {
     const e = crit.effects;
     let part = crit.part;
     let steps = e.w;
@@ -391,11 +423,12 @@ export const percentile = {
     t.taken += e.h;
     t.wounds += SHAKES[severity];
     t.injuries.push({ kind: ['head', 'sensor'].includes(part) ? 'Head' : INJURIES[type], grade: severity });
-    t.stun += e.s;
+    const athletics = (skill) => rng !== null && manned(t) && openEnded(rng) + t.build[skill] - injury(t) > 100;
+    t.stun += e.s > 0 && athletics('tumbling') ? e.s - 1 : e.s;
     t.defend += e.m;
     t.penalty += e.p;
     t.leak += e.l;
-    if (e.d) t.down = true;
+    if (e.d && !athletics('acrobatics')) t.down = true;
     if (e.k !== null) t.breach = t.breach === null ? e.k : Math.min(t.breach, e.k);
     return { part, broke };
   },
@@ -412,9 +445,9 @@ export const percentile = {
     log({ actor: t.id, tone: t.fate === 'lost' ? 'out' : 'guard', text: `${nameOf(t)}'s pilot ${{ safe: 'ejects', hurt: 'ejects, hurt', lost: 'dies in the blast' }[t.fate]}.` });
   },
 
-  /** What becomes of the pilot when its robot is out: d100 + 3 × Agility's bonus, −3 for each of its wounds, −40 in a breach. 50 is safe. Under it the pilot is hurt; and only if the reactor blows, under 20, lost for good. */
+  /** What becomes of the pilot when its robot is out: d100 + 3 × Agility's bonus + Diving (if more than 0), −3 for each of its wounds, −40 in a breach. 50 is safe. Under it the pilot is hurt; and only if the reactor blows, under 20, lost for good. */
   eject(battle, t, why) {
-    const total = d100(battle.rng) + 3 * statBonus(t.spec, 'ag') - 3 * t.wounds - (why === 'breach' ? 40 : 0);
+    const total = d100(battle.rng) + 3 * statBonus(t.spec, 'ag') + Math.max(0, t.build.diving) - 3 * t.wounds - (why === 'breach' ? 40 : 0);
     return total >= 50 ? 'safe' : total >= 20 || why !== 'breach' ? 'hurt' : 'lost';
   },
 

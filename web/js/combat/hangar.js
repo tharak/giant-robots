@@ -5,7 +5,7 @@
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, WEAPONS, ITEMS } from './robots.js';
-import { MAP_SKILLS, CATEGORIES, SKILLS } from './skills.js';
+import { MAP_SKILLS, LEARNT_SKILLS, USED_CATEGORIES, CATEGORIES, SKILLS } from './skills.js';
 import { STATS, WEAPON_COSTS, SHAKES, developmentOf, build, reaction, grit, injury, statBonus, openEnded } from './percentile.js';
 
 const die = (rng, sides) => rng.range(1, sides + 1);
@@ -88,9 +88,9 @@ function learn(rng, pilot) {
     ...[0, 1].map((k) => ['Stun Removal', 2, CATEGORIES['Self Control'].costs, () => pilot.stun[k]++]),
     ['Swashbuckling', 3, CATEGORIES['Combat Maneuvers'].costs, () => pilot.dodge++],
     ['Body Development', 5, CATEGORIES['Body Development'].costs, () => pilot.body++],
-    ...[...new Set(MAP_SKILLS.map((s) => categoryOf[s]))].filter((c) => CATEGORIES[c].progression === 'standard')
+    ...[...new Set(LEARNT_SKILLS.map((s) => categoryOf[s]))].filter((c) => CATEGORIES[c].progression === 'standard')
       .map((c) => [likes.skills.find((s) => categoryOf[s] === c), 1, CATEGORIES[c].costs, add(learnt.categories, c)]),
-    ...MAP_SKILLS.map((s) => [s, 1, CATEGORIES[categoryOf[s]].costs, add(learnt.skills, s)]),
+    ...LEARNT_SKILLS.map((s) => [s, 1, CATEGORIES[categoryOf[s]].costs, add(learnt.skills, s)]),
   ].map(([skill, often, costs, buy]) => ({ often: often * (likes.skills.includes(skill) ? LIKED_OFTEN : 1), costs, buy, bought: 0 }));
   let left = developmentOf(pilot.stats);
   for (;;) {
@@ -200,17 +200,17 @@ export function heal(pilot) {
 export const fit = (pilot) => woundsOf(pilot) < grit({ stats: pilot.stats, pilot });
 
 /** What a part is: ours, a little more often the weapons. */
-export const PART_TABLE = Object.freeze([[16, 'weapon'], [28, 'arm'], [41, 'off'], [52, 'torso'], [62, 'waist'], [72, 'head'], [82, 'sensor'], [91, 'legs'], [100, 'feet']]);
+export const PART_TABLE = Object.freeze([[15, 'weapon'], [26, 'arm'], [37, 'off'], [47, 'torso'], [56, 'waist'], [65, 'head'], [74, 'sensor'], [82, 'legs'], [90, 'feet'], [100, 'core']]);
 /** Its bonus: the odds of the book's special items, put in order (T-1.5). Its plain items give nothing here, and its strange creature, on 100, is our +25. */
 export const BONUS_TABLE = Object.freeze([[5, 0], [34, 5], [85, 10], [95, 15], [99, 20], [100, 25]]);
 
-/** A part: { slot, bonus, kind }, `kind` being the weapon or the shield it is. */
+/** A part: { slot, bonus, kind }, `kind` being the weapon or the shield it is, or for a core the category of skills it adds to. */
 export function rollPart(rng, slot = read(PART_TABLE, die(rng, 100))) {
   const bonus = read(BONUS_TABLE, die(rng, 100));
-  const kind = slot === 'weapon' ? pick(rng, MAIN_WEAPONS) : slot === 'off' ? pick(rng, ['shield', 'knife']) : null;
+  const kind = slot === 'weapon' ? pick(rng, MAIN_WEAPONS) : slot === 'off' ? pick(rng, ['shield', 'knife']) : slot === 'core' ? pick(rng, USED_CATEGORIES) : null;
   return { slot, bonus, kind };
 }
-export const partName = (p) => `${p.kind ? p.kind[0].toUpperCase() + p.kind.slice(1) : ITEMS[p.slot].name}${p.bonus ? ` +${p.bonus}` : ', plain'}`;
+export const partName = (p) => `${p.slot === 'core' ? `Core (${p.kind})` : p.kind ? p.kind[0].toUpperCase() + p.kind.slice(1) : ITEMS[p.slot].name}${p.bonus ? ` +${p.bonus}` : ', plain'}`;
 
 /** What a part is worth, by its bonus: scrap in the hangar, and part of a robot's price in the game (sim/robots.js). */
 export const WORTH = Object.freeze({ 0: 1, 5: 2, 10: 4, 15: 8, 20: 16, 25: 32 });
@@ -245,6 +245,7 @@ export function assemble(stock, loadout, i, side = 0) {
     ...frame, side,
     main: part('weapon')?.kind ?? 'ram',
     off: part('off')?.kind ?? null,
+    core: part('core')?.kind ?? null,
     items: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)?.bonus ?? 0])),
     // What is on it, to win.
     equipped: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)])),

@@ -25,7 +25,7 @@ jobs:
           node-version: 22
       - name: Test
         env:
-          SKIP_AI_GAMES: 1 # they play whole games between AIs, for minutes: run them locally
+          SKIP_AI_GAMES: 1 # whole AI games are skipped anyway unless RUN_AI_GAMES is set
         run: node --test web/tests/*.test.js
       - name: Stamp the build with the commit
         run: |

@@ -5,7 +5,7 @@
 // sync writes it into the unit's other components, which the rest of the rules read.
 
 import { ROBOTS, PART_IDS, ITEMS, weaponOf } from '../combat/robots.js';
-import { percentile, reachOf, build, openEnded, mapTotal } from '../combat/percentile.js';
+import { percentile, reachOf, build, openEnded, mapTotal, statBonus } from '../combat/percentile.js';
 import { rollRobot, seat, injure, heal, learnFrom, WORTH } from '../combat/hangar.js';
 import { Mulberry32 } from '../core/rng.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -49,6 +49,30 @@ function tierSpec(world, tier, side, h) {
   return named(rollRobot(new Mulberry32(seed), t.robot));
 }
 
+/**
+ * The alien parasite takes over the robot of the unit `id` and its pilot (sim/zombies.js). The pilot resists:
+ * d100 + 3 × the bonuses of Constitution and Self discipline − 3 a wound. At 50 or more it lives, and fights on as
+ * it did, for the parasites; under, it dies in the assimilation, and the robot fights on with nothing of it: no stats,
+ * no ranks, no bond, as a tower does. Returns whether the pilot lived.
+ */
+export function assimilate(world, id) {
+  const r = world.get(id, 'Robot');
+  if (!r || r.spec.crew === false) return false;
+  const spec = r.spec;
+  const roll = world.resource('Rng').range(1, 101) + 3 * statBonus(spec, 'co') + 3 * statBonus(spec, 'sd') - 3 * (r.wounds ?? spec.wounds ?? 0);
+  const lives = roll >= ASSIMILATION;
+  const name = spec.called ?? spec.name;
+  r.spec = lives
+    ? { ...spec, host: true, called: `${name}, assimilated` }
+    : { ...spec, host: true, crew: false, pilot: { ...NOBODY, weapons: { [spec.main === 'ram' ? 'knife' : spec.main]: [0, 0] } }, stats: NOBODY.stats, wounds: 0, called: `${spec.name}, a parasite's husk` };
+  r.build = build(r.spec);
+  if (!lives) r.wounds = 0;
+  sync(world, id);
+  return lives;
+}
+/** What a pilot's roll must reach to live through the assimilation. */
+export const ASSIMILATION = 50;
+
 /** A robot is called after its pilot and its frame. */
 export const named = (spec) => ({ ...spec, called: `${spec.pilot.name}'s ${spec.name}` });
 
@@ -68,7 +92,7 @@ function mapOf(r) {
   const reach = reachOf(r);
   const costs = { [TERRAIN.LAND]: 1, [TERRAIN.ABOVE_LAND]: reach.above, [TERRAIN.BELOW_LAND]: reach.below };
   return {
-    move: { terrains: Object.keys(costs).map(Number).filter((t) => costs[t] !== null).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: r.spec.armor === 'heavy', relay: reach.relay },
+    move: { terrains: Object.keys(costs).map(Number).filter((t) => costs[t] !== null).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: r.spec.armor === 'heavy', relay: reach.relay, sprint: reach.sprint, swims: reach.swims },
     vision: { range: Math.max(1, r.alert ? reach.detects : reach.vision), hidden: reach.hidden, finds: reach.finds },
     zone: { range: USUAL_ZONE + reach.collects },
   };

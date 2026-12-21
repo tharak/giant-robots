@@ -8,8 +8,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Mulberry32 } from '../js/core/rng.js';
 import { rollRobot } from '../js/combat/hangar.js';
-import { STATS, statBonus, build, mapOwn, mapTotal, reachOf, notices } from '../js/combat/percentile.js';
-import { SKILLS } from '../js/combat/skills.js';
+import { STATS, statBonus, build, mapOwn, mapTotal, reachOf, notices, skillOf, burden } from '../js/combat/percentile.js';
+import { SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { WEAPONS, ITEMS } from '../js/combat/robots.js';
 import { armyPool } from '../js/sim/roster.js';
 import { newRobot, figuresOf, robotPrice, robotUpkeep, mapFigures } from '../js/sim/robots.js';
@@ -83,8 +83,9 @@ const MAIN = ['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon'];
 out('## Skills in use');
 out();
 out('The skills the game reads. The pilot\'s total is its three stats\' bonuses, its ranks (−15 or −30 with none), its');
-out('bond with the robot (Empathy\'s bonus) and +5 if it favours the skill. On the map, the robot adds its part\'s bonus');
-out('and its armour takes off (medium 10, heavy 20, from running, climbing, gliding and hiding). "Ranked" is how many');
+out('bond with the robot (Empathy\'s bonus), +5 if it favours the skill and the core\'s bonus if it is for the skill\'s category.');
+out('On the map, the robot adds its part\'s bonus (the motor on every athletic skill) and its armour takes off its burden');
+out('(medium 10, heavy 20, less the Chain or Plate total, down to half) from athletics and hiding. "Ranked" is how many');
 out('pilots have a rank in the skill or its category.');
 out();
 out('### In a fight');
@@ -98,6 +99,7 @@ table(
       const row = SKILLS.find((s) => s.name === name);
       return [name, row.category, row.does, ...LEVELS.map((l) => signed(avg(each(l, f))))];
     }),
+    ...SKILLS.filter((s) => s.kind === 'fight' && LEARNT_SKILLS.includes(s.name)).map((s) => [s.name, s.category, s.does, ...LEVELS.map((l) => signed(avg(at(l, (spec) => skillOf(spec, s.name)))))]),
   ],
   3,
 );
@@ -125,7 +127,7 @@ const KIND_ORDER = ['fight', 'map', 'could', 'none'];
 table(
   ['Skill', 'Category', 'Use', 'What it does', 'Pilot, level 1'],
   [...SKILLS].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name)).map((s) => {
-    const value = s.category.startsWith('Weapon') ? null : FIGHT[s.name] ? avg(each(1, FIGHT[s.name])) : avg(each(1, (r) => mapOwn(r, s.name)));
+    const value = s.category.startsWith('Weapon') ? null : FIGHT[s.name] ? avg(each(1, FIGHT[s.name])) : avg(at(1, (spec) => skillOf(spec, s.name)));
     return [s.name, s.category, s.kind, s.does || '', value === null ? 'see above' : signed(value)];
   }),
   4,
@@ -143,6 +145,7 @@ out(`- **Frames, level 1:** ${share(1, (s) => s.name)}.`);
 out(`- **Armour:** ${share(1, (s) => s.armor)}.`);
 out(`- **Main weapon:** ${share(1, (s) => s.main)}.`);
 out(`- **Left hand:** ${share(1, (s) => s.off ?? 'nothing')}.`);
+out(`- **Core, the category it adds to:** ${share(1, (s) => s.core ?? 'none')}.`);
 out();
 out('### Parts');
 out();
@@ -163,6 +166,7 @@ table(
     ['OB (attack)', ...LEVELS.map((l) => avg(fig(l, 'ob')))],
     ['DB (defence)', ...LEVELS.map((l) => avg(fig(l, 'db')))],
     ['Hull', ...LEVELS.map((l) => avg(fig(l, 'hull')))],
+    ['Armor\'s burden on maneuvers (medium and heavy)', ...LEVELS.map((l) => avg(rolled[l].filter((spec) => spec.armor !== 'light').map(burden), 1))],
     ['Price', ...LEVELS.map((l) => avg(at(l, robotPrice)))],
     ['Upkeep', ...LEVELS.map((l) => avg(at(l, robotUpkeep)))],
     ['Moves', ...LEVELS.map((l) => avg(map(l, (m) => m.move.amount), 2))],
@@ -172,8 +176,10 @@ table(
     ['Hides by, in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.vision.hidden), 2))],
     ['Finds by, in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.vision.finds), 2))],
     ['Zone (collects), in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.zone.range), 2))],
-    ['Climbs above land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[1] !== null)))],
-    ['Glides over below land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[-1] !== null)))],
+    ['Climbs or scales above land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[1] !== null)))],
+    ['Glides or leaps over below land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[-1] !== null)))],
+    ['Sprints: more moves on land', ...LEVELS.map((l) => avg(map(l, (m) => m.move.sprint), 2))],
+    ['Swims through a nebula in heavy armor', ...LEVELS.map((l) => pct(rolled[l].filter((spec) => spec.armor === 'heavy').map((spec) => mapFigures(spec).move.swims)))],
     ['Keeps in touch cut off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.relay)))],
   ],
 );

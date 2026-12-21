@@ -36,10 +36,13 @@ As the book has it, a "+10 item" adds 10 to any skill it is used with (table T-1
 | Waist | waist | Defence (DB) |
 | Head | head | Stun Removal and Signaling |
 | Sensor | sensor | Observation and Locate Hidden |
-| Legs | right leg, left leg | Distance Running |
+| Motor | right leg, left leg | Every athletic skill: running, climbing, gliding, jumping, scaling, sprinting and swimming |
 | Feet | right foot, left foot | Climbing, Flying/Gliding and Hiding |
+| Core | torso, where the reactor is | Every skill of one category, rolled with it: a weapon's, an athletic one, Body Development, an armor's and so on |
 
-| Robot | Main weapon | Right arm | Left arm | Torso | Waist | Head | Sensor | Legs | Feet |
+The lab's six robots have no core; in the game a core comes as any other part.
+
+| Robot | Main weapon | Right arm | Left arm | Torso | Waist | Head | Sensor | Motor | Feet |
 |---|---|---|---|---|---|---|---|---|---|
 | Atlas | +5 | +5 | +5 | +10 |  | +10 | +10 | +10 | +5 |
 | Lancer | +5 | +5 |  | +5 | +10 | +5 |  | +15 | +15 |
@@ -179,15 +182,16 @@ The hangar is kept in the browser. A new start replaces it.
 
 | d100 | Part | | d100 | Bonus |
 |---|---|---|---|---|
-| 1–16 | Main weapon, one of six | | 1–5 | plain |
-| 17–28 | Right arm | | 6–34 | +5 |
-| 29–41 | Left arm: a shield or a knife | | 35–85 | +10 |
-| 42–52 | Torso | | 86–95 | +15 |
-| 53–62 | Waist | | 96–99 | +20 |
-| 63–72 | Head | | 100 | +25 |
-| 73–82 | Sensor | | | |
-| 83–91 | Legs | | | |
-| 92–100 | Feet | | | |
+| 1–15 | Main weapon, one of six | | 1–5 | plain |
+| 16–26 | Right arm | | 6–34 | +5 |
+| 27–37 | Left arm: a shield or a knife | | 35–85 | +10 |
+| 38–47 | Torso | | 86–95 | +15 |
+| 48–56 | Waist | | 96–99 | +20 |
+| 57–65 | Head | | 100 | +25 |
+| 66–74 | Sensor | | | |
+| 75–82 | Motor | | | |
+| 83–90 | Feet | | | |
+| 91–100 | Core, for one of the 19 categories with a skill in use | | | |
 
 The odds of a bonus are those of the book's special items (T-1.5), put in order; its 100 is a strange creature, here +25. The
 odds of each part are ours.
@@ -411,9 +415,23 @@ Six pilots of their own wait until the robots are settled:
 
 # On the map
 
-Nine skills say what a robot could do on the game's map. Eight give fixed numbers, not rolls: a player
+Thirteen skills say what a robot could do on the game's map. Twelve give fixed numbers, not rolls: a player
 has to know what a robot sees and reaches while planning, and orders all play out at once. Alertness is the
-one rolled, each round when the game works out what everyone sees. The main game uses all nine (`web/js/sim/robots.js` `mapFigures`).
+one rolled, each round when the game works out what everyone sees. The main game uses all thirteen (`web/js/sim/robots.js` `mapFigures`).
+
+Every athletic skill takes the robot's motor (its legs) as its item, and armor's burden off it: medium 10, heavy 20, less
+the pilot's Chain or Plate total, but never less than half. The same lighter burden counts on Hiding and on dodging
+(Swashbuckling); Quickness's bonus loses the whole of it. A core adds its bonus to every skill of its category.
+
+| Athletic skill | What it does |
+|---|---|
+| Jumping, Scaling | Other ways across: the better of Jumping and Flying/Gliding prices a below-land hex, of Scaling and Climbing an above-land one |
+| Sprinting | One more move a step (15 and more is one), on a round it walks only on land |
+| Swimming | From 15, it goes through a nebula even in heavy armor |
+| Weight-lifting | In a fight, ramming: what a robot with no weapon attacks with |
+| Acrobatics | In a fight, when a critical knocks it down, an open-ended roll + Acrobatics past 100 and it is up at once |
+| Tumbling | In a fight, when a critical stuns it, a roll + Tumbling past 100 takes a round off |
+| Diving | When the robot is out, its total (if above 0) adds to the pilot's roll to eject |
 
 **Total** = three stat bonuses + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) − armor (medium 10,
 heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot + Empathy's bonus. Ranks from adolescence count (table T-1.6).
@@ -438,27 +456,27 @@ There is no most: one more hex at 60, 100, 150, 210, 280 and so on, each further
 
 With the test pilot, who has one rank of each and of three of the categories:
 
-| | Distance Running | Climbing | Flying/Gliding | Alertness | Locate Hidden | Observation | Signaling | Foraging | Hiding |
-|---|---|---|---|---|---|---|---|---|---|
-| Atlas | +15 | +12 | +12 | +5 | +20 | +20 | +16 | +9 | +8 |
-| Lancer | +30 | +32 | +32 | +5 | +10 | +10 | +11 | +9 | +28 |
-| Bastion | +5 | −3 | −3 | +5 | +20 | +20 | +16 | +9 | −7 |
-| Cinder | +25 | +32 | +32 | +5 | +10 | +10 | +11 | +9 | +28 |
-| Titan | +0 | −3 | −3 | +5 | +30 | +30 | +11 | +9 | −7 |
-| Vector | +20 | +27 | +27 | +5 | +25 | +25 | +11 | +9 | +23 |
+| | Distance Running | Sprinting | Scaling | Swimming | Jumping | Climbing | Flying/Gliding | Alertness | Locate Hidden | Observation | Signaling | Foraging | Hiding |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Atlas | +15 | −3 | −3 | −3 | −22 | +22 | +22 | +5 | +20 | +20 | +16 | +9 | +8 |
+| Lancer | +30 | +12 | +12 | +12 | −7 | +47 | +47 | +5 | +10 | +10 | +11 | +9 | +28 |
+| Bastion | +5 | −13 | −13 | −13 | −32 | +7 | +7 | +5 | +20 | +20 | +16 | +9 | −7 |
+| Cinder | +25 | +7 | +7 | +7 | −12 | +42 | +42 | +5 | +10 | +10 | +11 | +9 | +28 |
+| Titan | +0 | −18 | −18 | −18 | −37 | +2 | +2 | +5 | +30 | +30 | +11 | +9 | −7 |
+| Vector | +20 | +2 | +2 | +2 | −17 | +32 | +32 | +5 | +25 | +25 | +11 | +9 | +23 |
 
-| | Sees for sure | Detects | Notices a warning in between | Moves | Above land | Below land | Hides | Finds | Collects | Signals |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Atlas | 3 | 4 | 55% | 3 | 2 a hex | 2 a hex | no | 1 | no | yes |
-| Lancer | 3 | 3 | none to miss | 4 | 1 a hex | 1 a hex | 1 | no | no | no |
-| Bastion | 3 | 4 | 55% | 2 | no | no | no | 1 | no | yes |
-| Cinder | 3 | 3 | none to miss | 3 | 1 a hex | 1 a hex | 1 | no | no | no |
-| Titan | 3 | 5 | 55% | 2 | no | no | no | 2 | no | no |
-| Vector | 3 | 4 | 55% | 3 | 1 a hex | 1 a hex | 1 | 1 | no | no |
+| | Sees for sure | Detects | Notices a warning in between | Moves | Sprints on land | Above land | Below land | Swims a nebula | Hides | Finds | Collects | Signals |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Atlas | 3 | 4 | 55% | 3 | no | 1 a hex | 1 a hex | no | no | 1 | no | yes |
+| Lancer | 3 | 3 | none to miss | 4 | no | 1 a hex | 1 a hex | no | 1 | no | no | no |
+| Bastion | 3 | 4 | 55% | 2 | no | 2 a hex | 2 a hex | no | no | 1 | no | yes |
+| Cinder | 3 | 3 | none to miss | 3 | no | 1 a hex | 1 a hex | no | 1 | no | no | no |
+| Titan | 3 | 5 | 55% | 2 | no | 2 a hex | 2 a hex | no | no | 2 | no | no |
+| Vector | 3 | 4 | 55% | 3 | no | 1 a hex | 1 a hex | no | 1 | 1 | no | no |
 
 # Every Rolemaster skill
 
-All 168, by category (tables T-2.5 and T-2.8): 9 worked out on the map, 8 used in fights, 68 that could work and 83 with no use. A skill that stands for several
+All 168, by category (tables T-2.5 and T-2.8): 13 worked out on the map, 14 used in fights, 58 that could work and 83 with no use. A skill that stands for several
 in the book (a weapon, a language, a lore) is one here. The cost is a Fighter's, for each rank in a level. A plain
 description is only an idea: no code does it.
 
@@ -466,23 +484,23 @@ description is only an idea: no code does it.
 |---|---|---|---|---|
 | Armor • Light | Ag/St/Ag | 1, 1, 1 | Soft Leather | Light armor slows no one here, so nothing |
 |  |  |  | Rigid Leather | Light armor slows no one here, so nothing |
-| Armor • Medium | St/Ag/St | 2, 2, 2 | Chain | Takes less off its moves and defence for medium armor |
-| Armor • Heavy | St/Ag/St | 2, 2, 2 | Plate | Takes less off its moves and defence for heavy armor |
+| Armor • Medium | St/Ag/St | 2, 2, 2 | Chain | **In fights and on the map.** Takes the burden of medium armor off its maneuvers, down to half |
+| Armor • Heavy | St/Ag/St | 2, 2, 2 | Plate | **In fights and on the map.** Takes the burden of heavy armor off its maneuvers, down to half |
 | Artistic • Active | Pr/Em/Ag | 2, 5 | Acting, Dancing, Mimery, Mimicry, Play Instrument, Poetic Improvisation, Singing, Tale Telling, Ventriloquism | No use |
 | Artistic • Passive | Em/In/Pr | 2, 5 | Music, Painting, Poetry, Sculpting | No use |
-| Athletic • Brawn | St/Co/Ag | 2, 5 | Jumping | Crosses one hex below land in a leap |
-|  |  |  | Weight-lifting | Carries minerals home, or a damaged ally |
+| Athletic • Brawn | St/Co/Ag | 2, 5 | Jumping | **On the map.** Leaps over below-land hexes: the better of it and Flying/Gliding counts |
+|  |  |  | Weight-lifting | **In fights.** Ramming: what a robot with no weapon attacks with |
 |  |  |  | Athletic Games (Brawn) | No use |
 | Athletic • Endurance | Co/Ag/St | 2, 6 | Distance Running | **On the map.** Moves: hexes it walks in a round |
-|  |  |  | Scaling | Attacks from below at no loss, if height ever counts |
-|  |  |  | Sprinting | One long move, then a round without one |
-|  |  |  | Swimming | Nothing now: below land is empty space, so Flying/Gliding does it |
+|  |  |  | Scaling | **On the map.** Scales above-land hexes: the better of it and Climbing counts |
+|  |  |  | Sprinting | **On the map.** One more move a step, on a round it walks only on land |
+|  |  |  | Swimming | **On the map.** Goes through a nebula, even in heavy armor |
 |  |  |  | Athletic Games (Endurance), Rowing | No use |
-| Athletic • Gymnastics | Ag/Qu/Ag | 2, 5 | Acrobatics | Walks on past a unit it meets (as the perk Charge, with no kill) |
+| Athletic • Gymnastics | Ag/Qu/Ag | 2, 5 | Acrobatics | **In fights.** Springs back up when a critical knocks it down: a roll past 100 |
 |  |  |  | Climbing | **On the map.** Walks onto above-land hexes |
-|  |  |  | Diving | Steps to a free hex when killed (the perk Evasive) |
+|  |  |  | Diving | **In fights.** Dives clear: adds to the pilot's roll to eject when the robot is out |
 |  |  |  | Flying/Gliding | **On the map.** Crosses below-land hexes |
-|  |  |  | Tumbling | Steps back when it is stopped (the perk Retreat) |
+|  |  |  | Tumbling | **In fights.** Rolls with a blow: a roll past 100 takes a round off a critical's stun |
 |  |  |  | Athletic Games (Gymnastics), Contortions, Juggling | No use |
 | Awareness • Perceptions | In/Sd/In | 2, 9 | Alertness | **On the map.** Notices a warning of the sensor, past what the pilot reads alone |
 |  |  |  | Sense Ambush | The perks Sneak attack and Ambush do not work on it |

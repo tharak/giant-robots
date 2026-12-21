@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { ROBOTS, ITEMS, WEAPONS } from '../js/combat/robots.js';
 import { STATS, build, bonus, statBonus, mapTotal } from '../js/combat/percentile.js';
-import { MAP_SKILLS, skillRanks, categoryRanks } from '../js/combat/skills.js';
+import { MAP_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
 import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad } from '../js/combat/hangar.js';
 
 test('a stat gain roll reads its two dice as table T-2.3 does', () => {
@@ -100,7 +100,7 @@ test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 f
     for (const side of [player, enemy]) {
       assert.deepEqual([side.pilots.length, side.frames.length, side.parts.length], [START.pilots, START.frames, START.parts + START.pilots]);
       assert.deepEqual(side.parts.slice(START.parts), side.pilots.map((p) => ({ slot: 'weapon', bonus: 0, kind: Object.keys(p.weapons)[0] })));
-      for (const p of side.parts) assert.ok(ITEMS[p.slot] && (p.kind === null || p.kind === 'shield' || WEAPONS[p.kind]));
+      for (const p of side.parts) assert.ok(ITEMS[p.slot] && (p.kind === null || p.kind === 'shield' || WEAPONS[p.kind] || (p.slot === 'core' && USED_CATEGORIES.includes(p.kind))));
     }
   }
   for (const table of [PART_TABLE, BONUS_TABLE]) assert.equal(table.at(-1)[0], 100);

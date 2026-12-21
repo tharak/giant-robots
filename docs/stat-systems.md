@@ -60,7 +60,8 @@ Now each wins 48% to 53%, and no pair is past 59%. That is without a map; for gu
 ## On the map
 
 Fights left half of each robot's development points, and several stats, with nothing to do. The map uses
-them: nine skills give vision, warnings, moves, climbing, gliding, hiding, finding, collecting and signaling
+them: thirteen skills give vision, warnings, moves, sprinting, climbing or scaling, gliding or jumping, swimming
+through nebulae, hiding, finding, collecting and signaling
 (`skills.js`, with all of Rolemaster's skills and what each could do). The battles of
 `web/battle.html` play them on the game's random maps, and the main game moves and sees by them.
 

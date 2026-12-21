@@ -64,12 +64,12 @@ A round has six phases, in order:
    it, so its province grows for its next orders, exactly as its plan showed. A hex where
    another side stands too waits for the damage phase.
 5. **Attack.** Every armed robot and tower of a faction takes aim at one enemy it can reach (see
-   Combat): any unit of another faction, a rebel or a zombie, never nature. It picks the one it
+   Combat): any unit of another faction, a rebel or a parasite, never nature. It picks the one it
    would do the most to, for what that one has left. No one is hurt yet.
 6. **Damage.** The robots act one at a time, in the order of their **initiative**, rolled again
    each round. Each strikes its target (another one if its target is already out), and the dice
    say what it does (see Combat). Then every hex is settled: a faction alone on a hex takes it;
-   sides still sharing one keep it **contested**. Then the rebels, the zombies and the spawners
+   sides still sharing one keep it **contested**. Then the rebels, the parasites and the spawners
    act, and the shadows are worked out again (see Shadows).
 
 A game starts in the plan phase of round 1, its first income and upkeep already run. A faction
@@ -123,12 +123,12 @@ with no units left (no base either) is out: the round no longer waits for it.
 For each province:
 
 - **Minerals on hexes:** at the start of a faction's turn each hex it owns makes 1
-  mineral, which lies on the hex. A hex with a zombie on it makes none.
+  mineral, which lies on the hex. A hex with a parasite on it makes none.
 - **Income:** the province's units collect the minerals. A hex's minerals go to its
   **holder**: the nearest unit of the province whose **zone** reaches the hex (1 for the
   mothership, the tower and every robot: its own hex and the six beside it; a robot whose pilot
   is good at Foraging reaches further); on a tie, the first in hex order. No one collects a hex
-  in no unit's zone, or one with a rebel or zombie
+  in no unit's zone, or one with a rebel or parasite
   standing on it. A cut-off province collects nothing.
 - **Upkeep:** the sum of the upkeep of every unit standing on one of its tiles.
 - **Budget:** the treasury (with this turn's income in it).
@@ -201,17 +201,20 @@ What a robot does on the map comes from its pilot's skills and the state of its 
 
 | On the map | Comes from | What it does |
 |------------|------------|--------------|
-| Moves | Distance Running, legs and feet | Hexes it walks a round, 0 and up; a jump inside its province costs 1. A lost leg (−100, a useless limb) leaves it none |
-| Climbs | Climbing | Walks onto above-land hexes, at a cost a hex |
-| Glides | Flying/Gliding | Crosses below-land hexes, at a cost a hex |
+| Moves | Distance Running, the motor | Hexes it walks a round, 0 and up; a jump inside its province costs 1. A lost leg (−100, a useless limb) leaves it none |
+| Sprints | Sprinting, the motor | More moves on a round it walks only on land |
+| Climbs | Climbing or Scaling, the motor and feet | Walks onto above-land hexes, at a cost a hex |
+| Glides | Flying/Gliding or Jumping, the motor and feet | Crosses below-land hexes, at a cost a hex |
+| Swims | Swimming, the motor | Goes through a nebula, even in heavy armor |
 | Sight | Observation, the sensor | How far it sees into shadow; further in a round its pilot hears the sensor (Alertness) |
 | Hides | Hiding | Found only from nearer, in a shadow (see Shadows) |
 | Finds | Locate Hidden | Finds those that hide from further |
 | Zone | Foraging | How far it collects minerals, 1 and more |
 | Relay | Signaling | Can still be moved when cut off from its side's land |
 
-A broken leg, sensor or arm takes from these as it takes from the fighting. A heavy robot never
-enters a nebula.
+Every athletic skill runs on the robot's motor (its legs) and is hampered by heavy and medium armor, less
+the pilot's Plate or Chain. A core part adds its bonus to every skill of one category, rolled with it. A broken leg,
+sensor or arm takes from these as it takes from the fighting. A heavy robot never enters a nebula, unless it swims.
 
 - **Price:** 8 minerals, 4 more for each level of its pilot past the first, and a fifth of what its
   parts are worth (a plain part 1, +5 2, +10 4, +15 8, +20 16, +25 32).
@@ -229,8 +232,8 @@ enters a nebula.
 
 - **Towers** are buildings with no pilot: a heavy hull of 100 and a cannon with an OB of 60 that
   reaches 4 hexes. They never move. The **mothership** is a heavy hull of 150 with no weapon; a
-  **rebel base** and a **haunted base** a heavy hull of 60, unarmed. **Zombies** have a light hull of
-  15 and strike no one: they turn what they reach (see Zombies). Konkr's unique hero is a level 18
+  **rebel base** and an **infested mothership** a heavy hull of 60, unarmed. **Parasites** have a light hull of
+  15 and strike no one: they take over what they reach (see Alien parasites); a **host**, a robot they took, fights as a robot. Konkr's unique hero is a level 18
   robot, its dread knight a level 8 one.
 - **UnitType:** every kind of unit is a value of the `UnitType` enum (`sim/tier.js`), and `NONE`
   stands for no unit. **unitName** is the name the player sees; a robot is called after its pilot
@@ -239,12 +242,12 @@ enters a nebula.
   bases do.
 - **rebelsAs:** the UnitType a unit becomes when it rebels: a rebel, a rebel base (the tower), or
   `NONE` (the bases, the rebels and the unique hero never rebel).
-- **resistances:** `zombie` for what no zombie enters or turns: the tower, the unique hero, the
-  dread knight, the haunted base, the spawner and the refuge.
+- **resistances:** `zombie` for what no parasite enters or turns: the tower, the unique hero, the
+  dread knight, the infested mothership, the spawner and the refuge.
 - Every unit, the bases and the rebel included, is a row of the unit table (`TIERS` in
   `sim/tier.js`) and differs from the others only in its parameters. Konkr's other pawns are rows
-  too (`KONKR_UNITS`): a haunted base, a bunny, a big and a small mineral cluster, a zombie and a
-  ladder zombie, a ghost, a grave, a spawner and a refuge (the last two can't be struck or taken).
+  too (`KONKR_UNITS`): an infested mothership, a bunny, a big and a small mineral cluster, a parasite and a
+  climbing parasite, a ghost, a grave, a spawner and a refuge (the last two can't be struck or taken).
 - **Unit cap:** the code caps rival factions at 8 units at once. It does not cap yours.
 
 ## Pool
@@ -318,39 +321,45 @@ there this round is selected, so one click sends it there. A hex with one of you
 units is skipped, so clicking it still selects that unit, and a unit you clicked
 yourself stays selected whatever you hover.
 
-## Zombies
+## Alien parasites
 
-Zombies play as in Konkr (`sim/zombies.js`). They are a side of their own, like
-the rebels: they hold no tiles, have no turn, and hold no regard. The zombie, the
-ladder zombie and the haunted base are theirs. Once a round, after the rebels:
+Alien parasites play as Konkr's zombies do (`sim/zombies.js`: the code still calls them zombies). They are a
+side of their own, like the rebels: they hold no tiles, have no turn, and hold no regard. The parasite, the
+climbing parasite, the host and the infested mothership are theirs. Once a round, after the rebels:
 
-1. **Ladder zombies, then zombies,** nearest a faction base first, each step onto
+1. **Climbing parasites, then parasites and hosts,** nearest a faction base first, each step onto
    one hex beside them.
    - **Where it may step:** land, never onto a unit that resists
      its attack type, `zombie` (`resistances`), never onto a unit of its own side
-     (another zombie included), and never across a fence. A step crosses a fence when
+     (another parasite included), and never across a fence. A step crosses a fence when
      exactly one of the two hexes is inside a fence (a faction's, or the rebel base's
-     own hex), or when either is and their owners differ. A ladder zombie may cross, but only onto an empty hex or a
+     own hex), or when either is and their owners differ. A climbing parasite may cross, but only onto an empty hex or a
      base.
    - **Where it steps:** the hex with the best score. A base scores 30, a
-     faction's fighting unit (one that moves and attacks) 20, each less the zombies
-     beside that hex. Any other hex scores 10 less the zombies beside it, over its
+     faction's fighting unit (one that moves and attacks) 20, each less the parasites
+     beside that hex. Any other hex scores 10 less the parasites beside it, over its
      distance to the nearest faction base (walking over land), and at least 1. An
-     empty hex farther from every base than the zombie scores 0: a zombie never walks
+     empty hex farther from every base than the parasite scores 0: a parasite never walks
      away from the bases. Ties go to a random hex; a hex that scores 0 is never picked.
-   - **What happens:** a fighting unit turns into a zombie, and the zombie stays
-     where it is. A base turns into a haunted base that keeps its minerals, and its hex
-     loses its owner; the zombie is gone into it. Anything else there (a rebel, a
-     pest, another side's zombie) is destroyed and the zombie moves in. A zombie never takes a tile.
-   - A ladder zombie that steps becomes a zombie again. A zombie with nowhere to
-     step that has a fence between it and a hex nearer a base picks up a ladder.
-2. **Each haunted base** turns one hex beside it the same way, as if a zombie
+   - **What happens:** the parasite takes over a fighting unit, robot and pilot, and stays where it is.
+     The pilot resists: d100 + 3 × the bonuses of Constitution and Self discipline − 3 a wound
+     (`sim/robots.js assimilate`). Under 50, the pilot **dies in the assimilation** and the robot
+     fights on with nothing of it: no stats, no ranks, no bond, untrained as a tower is, with only its
+     parts' bonuses. At 50 or more, the pilot **lives and turns**: the robot fights as it did, for the
+     parasites. Either way the pilot is lost to its side, and the robot is a **host**: it steps as a
+     parasite does, taking over the robots it reaches, and fights in the attack phase as any robot does
+     (Combat). A base turns into an infested mothership that keeps its minerals, and its hex
+     loses its owner; the parasite is gone into it. Anything else there (a rebel, a
+     pest, another side's parasite) is destroyed and the parasite moves in. A parasite never takes a tile.
+   - A climbing parasite that steps becomes a parasite again. A parasite with nowhere to
+     step that has a fence between it and a hex nearer a base starts to climb.
+2. **Each infested mothership** turns one hex beside it the same way, as if a parasite
    stepped there from it, and it may reach away from the bases too. On an empty hex
-   it raises a new zombie.
+   it spawns a new parasite.
 
-A zombie turns any unit that doesn't resist zombies, whatever its robot. A tile with a zombie on
-it earns nothing. The robots strike zombies like any enemy: a zombie has a light hull of 15. A
-haunted base is an unarmed hull of 60, and whoever puts it out takes its minerals.
+A parasite takes over any unit that doesn't resist it, whatever its robot. A tile with a parasite or a host on
+it earns nothing. The robots strike parasites like any enemy: a parasite has a light hull of 15, a host
+its own robot's. An infested mothership is an unarmed hull of 60, and whoever puts it out takes its minerals.
 
 ## Combat
 
@@ -380,9 +389,9 @@ played on the map: `sim/combat.js`.
 - **Contested hexes.** Units of different sides on one hex share it, contested, until one side
   is put out or leaves: it keeps its owner and makes nothing, and neither side's unit rebels for
   standing on it.
-- Putting out a faction's unit costs regard by its robot's price; rebels, zombies and neutral
+- Putting out a faction's unit costs regard by its robot's price; rebels, parasites and neutral
   hexes cost none.
-- Only the factions' robots and towers strike. Rebels and zombies act by their own rules after
+- Only the factions' robots and towers strike, and the parasites' hosts. Rebels and parasites act by their own rules after
   the damage phase. A faction of pacifists never strikes the other factions.
 
 ## Pilots
@@ -417,7 +426,7 @@ effect on play yet.
 On its turn, a rival looks at every action open to it, and scores each one.
 The actions are:
 - a conquest with a unit that hasn't acted,
-- a move inside its province, or killing a rebel or zombie,
+- a move inside its province, or killing a rebel or parasite,
 - a deployment, placed on a free hex inside its province or on a hex it conquers.
 
 It plays the best action, then looks again. It ends its turn when no action
@@ -515,7 +524,7 @@ province or by conquering the hex, and gets the minerals it holds:
 - **Bunny**: when a unit comes for it, it flees to a free land hex beside it, picked at
   random; cornered, it is caught, with its 10 minerals.
 - **Spawner** and **refuge**: nothing strikes or takes them. Once a round, after the
-  zombies, each spawner grows a small mineral cluster on a free land hex beside it.
+  parasites, each spawner grows a small mineral cluster on a free land hex beside it.
 
 A hex with a nature thing on it makes no mineral for its owner while it is there. Bandits go for
 mineral clusters too: a rebel beside one steps onto it and takes it, and its minerals go to the
@@ -529,14 +538,14 @@ faction's unit to stand there (moved, conquering or bought there) picks them up.
 A Konkr map can make a home **undead** (Konkr's lich). An undead faction lives on mana,
 not minerals: it makes no minerals and pays no upkeep, so nothing of it rebels unpaid.
 
-- Each of its motherships is a **lair**. Zombies don't turn on the undead, and its lairs
-  raise zombies as haunted bases do (over their own fence).
-- A zombie killed on the undead's ground gives one **mana** to their nearest lair that has
+- Each of its motherships is a **lair**. Parasites don't turn on the undead, and its lairs
+  raise parasites as infested motherships do (over their own fence).
+- A parasite killed on the undead's ground gives one **mana** to their nearest lair that has
   fewer than 6.
 - At the start of the undead turn, each lair with 6 mana **summons a dread knight** on the
   free hex of its province nearest it (not a nebula). The knight is bound to the lair, which
   gathers no more mana while its knight is out.
-- If a lair is destroyed, its knight turns into a zombie at the start of the next turn. If
+- If a lair is destroyed, its knight turns into a parasite at the start of the next turn. If
   the knight dies, its lair starts again from no mana.
 - Mana on a Konkr map goes to the lair nearest it, and the undead's dread knights are bound
   to their nearest lairs.
@@ -713,7 +722,7 @@ level 1 robot on the first free land neighbour that isn't a base.
   (`Jumped` for a jump, `Moved` for the whole move). The
   player's lit hexes (`game/targets.js`) ask the same `checkMove` and `checkBuy`, so they
   always match the rules.
-- `claimHex` takes a hex for the faction alone on it: the rebels, zombies and nature left there
+- `claimHex` takes a hex for the faction alone on it: the rebels, parasites and nature left there
   are destroyed (their minerals go to the unit), the owner is set, and regard is charged.
 - Fights are `sim/combat.js`: `attackPhase` (`targetsOf`, and the pick by `combat/aim.js worth`)
   and `damagePhase`.
@@ -731,7 +740,7 @@ it.
 
 - `sim/robots.js`: the `Robot` component (`newRobot`, `mount`), the robots of the plain units
   (`tierSpec`, rolled from the seed, side, hex and round) and the bodies of towers, bases and
-  zombies (`bodySpec`: no pilot, `crew: false`); `sync`, `mapFigures`, `figuresOf`, `mightOf` (what
+  parasites (`bodySpec`: no pilot, `crew: false`); `sync`, `mapFigures`, `figuresOf`, `mightOf` (what
   a robot strikes and stands, for the AI), `robotPrice`, `robotUpkeep`, `repair`, `learn`, `listen`.
 - `combat/` holds the rules of a fight, shared with the lab: `percentile.js` (OB, DB, the attack
   tables, criticals), `criticals.js`, `skills.js`, `robots.js` (frames, parts, weapons), `hangar.js`

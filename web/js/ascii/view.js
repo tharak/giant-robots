@@ -57,8 +57,9 @@ const LARGER = Object.freeze({ Bastion: 1.15, Titan: 1.1 });
  * by its picture: { wire, sprite, size }. A robot not known yet (a plain unit being bought) is drawn as an Atlas.
  */
 function pictureOf(tier, spec) {
-  if (spec && spec.crew !== false) return { wire: spec, sprite: null, size: LARGER[spec.name] ?? 1 };
+  if (spec && (spec.crew !== false || spec.host)) return { wire: spec, sprite: null, size: LARGER[spec.name] ?? 1 };
   if (tier === UnitType.BASE) return { wire: 'base', sprite: null, size: 1 };
+  if (tier === UnitType.ZOMBIE || tier === UnitType.LADDER_ZOMBIE) return { wire: 'parasite', sprite: null, size: tier === UnitType.LADDER_ZOMBIE ? 0.9 : 0.8 };
   if (UNIT_SPRITE[tier]) return { wire: null, sprite: UNIT_SPRITE[tier], size: 1 };
   return { wire: { name: 'Atlas', main: null, off: null }, sprite: null, size: 1 };
 }
@@ -97,7 +98,7 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons along the border of the hexes a mothership or a tower fences, in its side\'s colour. Rebels and zombies do not cross it' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons along the border of the hexes a mothership or a tower fences, in its side\'s colour. Rebels and parasites do not cross it' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
   { emoji: '✦4', label: "After a necromancers' mothership's minerals: its mana; at 6 it summons a dread knight (✦✦: its knight is out)" },
@@ -106,6 +107,8 @@ export const EMOJI_LEGEND = [
   ...FRAMES.map((name) => ({ emoji: UNIT[UnitType.VILLAGER], wire: { name, main: null, off: null }, label: `${name}: a robot, its pilot inside` })),
   { emoji: '', label: 'A part of a wireframe: green intact, yellow scratched, orange damaged, red critical, dashed grey destroyed. The ring round it is its side\'s colour' },
   { emoji: UNIT[UnitType.TOWER], sprite: UNIT_SPRITE[UnitType.TOWER], label: 'Tower' },
+  { emoji: UNIT[UnitType.ZOMBIE], wire: 'parasite', label: 'Alien parasite, in a green ring: it walks to the motherships and takes over the robots it reaches, robot and pilot' },
+  { emoji: '', label: 'A robot in a green ring: a host, taken by the parasite. Its pilot fights for it, or died in the assimilation and gives it nothing' },
   { emoji: 'L3', label: 'The level of its pilot, from the second on' },
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
   { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt' },

@@ -147,13 +147,13 @@ export function hexDetails(world, h, me = 0) {
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
   for (const u of units) {
-    const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'zombie' : u.side === NATURE ? 'nature' : u.side === me ? 'yours' : `faction ${u.side}`;
+    const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'parasite' : u.side === NATURE ? 'nature' : u.side === me ? 'yours' : `faction ${u.side}`;
     lines.push(
       `Unit: ${u.name ?? u.unitName} (${side}${u.acted ? ', acted' : ''})${u.level ? `, level ${u.level}` : ''}`,
       ...fightLines(u).map((l) => `  ${l}`),
       `  upkeep ${u.upkeep}${u.canMove.length > 0 ? `, ${u.moveAmount} moves, sees ${u.vision}` : ", can't move"}, holds ${u.coins} minerals`,
     );
-    if (u.resistances.includes('zombie')) lines.push('  no zombie takes it');
+    if (u.resistances.includes('zombie')) lines.push('  no parasite takes it');
   }
 
   const p = territory.provinceOf(world, h);
@@ -331,17 +331,17 @@ function eventLine(e, name = defaultName) {
     case 'BaseDestroyed':
       return `A mothership is destroyed at ${e.hex.q},${e.hex.r}, and its ${e.coins} minerals are looted`;
     case 'Zombified':
-      return `A zombie from ${e.from.q},${e.from.r} turns the unit at ${e.hex.q},${e.hex.r} into a zombie`;
+      return `The alien parasite from ${e.from.q},${e.from.r} takes over the robot at ${e.hex.q},${e.hex.r}: ${e.pilot === 'dead' ? 'its pilot dies in the assimilation' : 'its pilot fights for the parasite now'}`;
     case 'Haunted':
-      return `Zombies take the mothership at ${e.hex.q},${e.hex.r}: it is a haunted base now, holding its ${e.coins} minerals`;
+      return `Parasites take the mothership at ${e.hex.q},${e.hex.r}: it is infested now, holding its ${e.coins} minerals`;
     case 'Overrun':
-      return `Zombies overrun ${e.hex.q},${e.hex.r}`;
+      return `Parasites overrun ${e.hex.q},${e.hex.r}`;
     case 'ZombieMoved':
-      return `A zombie moves to ${e.hex.q},${e.hex.r}`;
+      return `A parasite moves to ${e.hex.q},${e.hex.r}`;
     case 'ZombieSpawned':
-      return `A haunted base raises a zombie at ${e.hex.q},${e.hex.r}`;
+      return `An infested mothership spawns a parasite at ${e.hex.q},${e.hex.r}`;
     case 'Ladder':
-      return `A zombie at ${e.hex.q},${e.hex.r} picks up a ladder`;
+      return `A parasite at ${e.hex.q},${e.hex.r} starts to climb`;
     case 'Retreated':
       return `A unit retreats from ${e.from.q},${e.from.r} to ${e.hex.q},${e.hex.r} inside its fence`;
     case 'Defeated':

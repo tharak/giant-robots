@@ -56,6 +56,8 @@ export const MOUNTAIN_LINE = 0xa9b4e8;
 export const BELOW_LINE = 0x3a4470;
 /** The energy belt round the rebels' fences: a pale grey, as they are no faction. */
 export const REBEL_BELT = 0xb8b4c8;
+/** The ring of the alien parasites and of the robots they have taken over. */
+export const PARASITE = 0x8fd14f;
 /** Rebels, a light black. */
 export const REBEL = 0x625565;
 /** Rebels that have acted: the next colour down the palette from REBEL. */

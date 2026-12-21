@@ -1,4 +1,5 @@
-// The zombies' turn, as Konkr plays it. Zombies are a side of their own (ZOMBIES), not a
+// The alien parasites' turn, as Konkr plays its zombies (the code still calls them zombies). They are a
+// side of their own (ZOMBIES), not a
 // faction: they hold no tiles. Once a round, after the rebels, every zombie steps onto one hex
 // beside it, and then every haunted base, and every lair of an undead faction (Konkr's
 // necromancers, rules.js necromancy), turns one hex beside it. No zombie turns on the undead.
@@ -16,8 +17,10 @@
 // farther from every base than the zombie's own scores 0, so a zombie never walks away from the
 // bases. Ties are broken at random. A hex that scores 0 is never picked.
 //
-// What happens (zombieEnter): a faction's fighting unit turns into a zombie and the zombie stays
-// where it is; a base turns into a haunted base, keeping its coins, and its hex loses its owner; any
+// What happens (zombieEnter): the parasite takes over a faction's fighting unit, robot and pilot, and stays
+// where it is. The pilot may die in the assimilation (sim/robots.js assimilate): then the robot fights on with
+// nothing of its pilot; if it lives, it fights as it did, turned. Either way the robot is a host: it steps as a
+// parasite does, spreading it, and fights in the attack phase as any robot does; a base turns into a haunted base, keeping its coins, and its hex loses its owner; any
 // other unit there (a rebel, a pest, another side's zombie) is destroyed and the zombie moves in. A zombie never takes a
 // tile for anyone. A ladder zombie that steps becomes a zombie again.
 //
@@ -27,12 +30,13 @@
 import { compareHex, key, neighbors, sameHex } from '../core/hex.js';
 import { FACTIONS, ZOMBIES } from './constants.js';
 import { snapshot, setTier, setSide, placeUnit, removeUnit, spawnUnit, spawnHauntedBase, isUndead } from './rules.js';
+import { assimilate } from './robots.js';
 import { UnitType } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { desert } from './roster.js';
 import * as territory from './territory.js';
 
-const ZOMBIE_KINDS = [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE];
+const ZOMBIE_KINDS = [UnitType.ZOMBIE, UnitType.LADDER_ZOMBIE, UnitType.HOST];
 /** What a unit no zombie may enter or turn resists. */
 const ZOMBIE_ATTACK = 'zombie';
 
@@ -133,8 +137,9 @@ export function zombieEnter(world, zombie, from, to) {
     world.get(occupant.entity, 'Coins').coins = 0;
     desert(world, occupant.entity, occupant.side);
     setSide(world, occupant.entity, ZOMBIES);
-    setTier(world, occupant.entity, UnitType.ZOMBIE);
-    events.push({ type: 'Zombified', hex: to, from });
+    setTier(world, occupant.entity, UnitType.HOST);
+    const lives = assimilate(world, occupant.entity);
+    events.push({ type: 'Zombified', hex: to, from, side: occupant.side, pilot: lives ? 'turned' : 'dead' });
   } else if (occupant?.tier === UnitType.BASE) {
     const coins = occupant.coins;
     removeUnit(world, occupant.entity);
@@ -186,7 +191,7 @@ export function zombiesAct(world) {
   const dist = lootDistances(world);
   const ladders = zombies.filter((u) => u.tier === UnitType.LADDER_ZOMBIE).map((u) => u.entity);
   const walkers = zombies
-    .filter((u) => u.tier === UnitType.ZOMBIE)
+    .filter((u) => u.tier === UnitType.ZOMBIE || u.tier === UnitType.HOST)
     .sort((a, b) => loot(dist, a.hex) - loot(dist, b.hex) || compareHex(a.hex, b.hex))
     .map((u) => u.entity);
   for (const id of [...ladders, ...walkers]) {

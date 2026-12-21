@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_GAME } from './ai-games.js';
+import { aiTest } from './ai-games.js';
 
 import { skirmish, starter } from '../js/sim/scenario.js';
 import { snapshot } from '../js/sim/rules.js';
@@ -32,7 +32,7 @@ test('the starter map opens with a rebel villager and a rebel base', () => {
   assert.ok(snapshot(world).some((u) => u.side === REBELS));
 });
 
-test('the starter map plays to an end', AI_GAME, () => {
+aiTest('the starter map plays to an end', 1, () => {
   const result = playOut(starter());
   assert.notEqual(result.outcome, 'ongoing');
 });

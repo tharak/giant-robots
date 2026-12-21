@@ -1,5 +1,5 @@
 // Rolemaster's full list of skills (tables T-2.5 and T-2.8), what a Fighter pays for them, and what each
-// could do in the game. Nine of them work on the map (MAP_SKILLS): `explore` turns them into how
+// could do in the game. Thirteen of them work on the map (MAP_SKILLS): `explore` turns them into how
 // far a robot sees, how far it moves and so on, in the game's own units. The lab has no map: these are
 // the figures the game would use.
 
@@ -24,13 +24,13 @@ const none = (names) => Object.fromEntries(names.split('|').map((n) => [n, '']))
 /** Every category: its three stats, a Fighter's cost for each rank of a level, and its skills with their uses. `costs` of a weapon category are the ones the book lists there; a Fighter deals the seven out as it likes. */
 const LIST = {
   'Armor • Light': cat('ag/st/ag', [1, 1, 1], { 'Soft Leather': '?Light armor slows no one here, so nothing', 'Rigid Leather': '?Light armor slows no one here, so nothing' }, 'standard', 10),
-  'Armor • Medium': cat('st/ag/st', [2, 2, 2], { Chain: '?Takes less off its moves and defence for medium armor' }, 'standard', 10),
-  'Armor • Heavy': cat('st/ag/st', [2, 2, 2], { Plate: '?Takes less off its moves and defence for heavy armor' }, 'standard', 10),
+  'Armor • Medium': cat('st/ag/st', [2, 2, 2], { Chain: '!Takes the burden of medium armor off its maneuvers, down to half' }, 'standard', 10),
+  'Armor • Heavy': cat('st/ag/st', [2, 2, 2], { Plate: '!Takes the burden of heavy armor off its maneuvers, down to half' }, 'standard', 10),
   'Artistic • Active': cat('pr/em/ag', [2, 5], none('Acting|Dancing|Mimery|Mimicry|Play Instrument|Poetic Improvisation|Singing|Tale Telling|Ventriloquism')),
   'Artistic • Passive': cat('em/in/pr', [2, 5], none('Music|Painting|Poetry|Sculpting')),
-  'Athletic • Brawn': cat('st/co/ag', [2, 5], { ...none('Athletic Games (Brawn)'), Jumping: '?Crosses one hex below land in a leap', 'Weight-lifting': '?Carries minerals home, or a damaged ally' }),
-  'Athletic • Endurance': cat('co/ag/st', [2, 6], { ...none('Athletic Games (Endurance)|Rowing'), 'Distance Running': '+Moves: hexes it walks in a round', Scaling: '?Attacks from below at no loss, if height ever counts', Sprinting: '?One long move, then a round without one', Swimming: '?Nothing now: below land is empty space, so Flying/Gliding does it' }),
-  'Athletic • Gymnastics': cat('ag/qu/ag', [2, 5], { ...none('Athletic Games (Gymnastics)|Contortions|Juggling'), Acrobatics: '?Walks on past a unit it meets (as the perk Charge, with no kill)', Climbing: '+Walks onto above-land hexes', Diving: '?Steps to a free hex when killed (the perk Evasive)', 'Flying/Gliding': '+Crosses below-land hexes', Tumbling: '?Steps back when it is stopped (the perk Retreat)' }),
+  'Athletic • Brawn': cat('st/co/ag', [2, 5], { ...none('Athletic Games (Brawn)'), Jumping: '+Leaps over below-land hexes: the better of it and Flying/Gliding counts', 'Weight-lifting': '!Ramming: what a robot with no weapon attacks with' }),
+  'Athletic • Endurance': cat('co/ag/st', [2, 6], { ...none('Athletic Games (Endurance)|Rowing'), 'Distance Running': '+Moves: hexes it walks in a round', Scaling: '+Scales above-land hexes: the better of it and Climbing counts', Sprinting: '+One more move a step, on a round it walks only on land', Swimming: '+Goes through a nebula, even in heavy armor' }),
+  'Athletic • Gymnastics': cat('ag/qu/ag', [2, 5], { ...none('Athletic Games (Gymnastics)|Contortions|Juggling'), Acrobatics: '!Springs back up when a critical knocks it down: a roll past 100', Climbing: '+Walks onto above-land hexes', Diving: '!Dives clear: adds to the pilot\'s roll to eject when the robot is out', 'Flying/Gliding': '+Crosses below-land hexes', Tumbling: '!Rolls with a blow: a roll past 100 takes a round off a critical\'s stun' }),
   'Awareness • Perceptions': cat('in/sd/in', [2, 9], { Alertness: '+Notices a warning of the sensor, past what the pilot reads alone', 'Sense Ambush': '?The perks Sneak attack and Ambush do not work on it' }, 'limited'),
   'Awareness • Searching': cat('in/re/sd', [2, 5], { 'Detect Traps': '?Sees traps, if the game gets them', 'Lie Perception': '', 'Locate Hidden': '+Sees robots that hide, from further', Observation: '+Vision: how far the pilot sees, and with the sensor\'s bonus, how far the robot detects', 'Poison Perception': '', 'Reading Tracks': '?Shows which units crossed a hex last round', Surveillance: '?Sees better the longer it stands still', Tracking: '?Keeps a unit it has seen in sight for a round more' }),
   'Awareness • Senses': cat('in/sd/in', [2, 6], { 'Direction Sense': '?Moves at no loss in a nebula or out of sight', 'Sense Awareness': '?Sees over higher ground (the perk Sensor array)', 'Situational Awareness': '?In a fight, two attackers get no advantage on it', 'Time Sense': '' }),
@@ -72,6 +72,12 @@ export const SKILLS = Object.freeze(Object.entries(CATEGORIES).flatMap(([categor
   .map(([name, use]) => ({ category, name, kind: KINDS[use[0]] ?? 'none', does: use.slice(1) }))));
 export const MAP_SKILLS = Object.freeze(SKILLS.filter((s) => s.kind === 'map').map((s) => s.name));
 const categoryOf = Object.fromEntries(SKILLS.map((s) => [s.name, s.category]));
+/** The categories a fight works out by its own rules (percentile.js build): their ranks are not in a pilot's `learnt`. */
+const BUILT = (category) => category.startsWith('Weapon') || ['Self Control', 'Combat Maneuvers', 'Body Development'].includes(category);
+/** The skills in use that a pilot learns ranks of in `learnt` (hangar.js learn): the map's, and the fight's not built apart. */
+export const LEARNT_SKILLS = Object.freeze(SKILLS.filter((s) => (s.kind === 'map' || s.kind === 'fight') && !BUILT(s.category)).map((s) => s.name));
+/** The categories with a skill in use: what a robot's core can add its bonus to (hangar.js rollPart). */
+export const USED_CATEGORIES = Object.freeze([...new Set(SKILLS.filter((s) => s.kind === 'map' || s.kind === 'fight').map((s) => s.category))]);
 
 /** Ranks from adolescence, a Common Man's (table T-1.6): those of the map's skills and their categories. */
 const ADOLESCENCE = Object.freeze({
@@ -135,13 +141,18 @@ export function explore(total, own) {
   const detects = USUAL.vision + s('Observation');
   const vision = Math.min(detects, USUAL.vision + step(own));
   const cross = (name) => (s(name) < 0 ? null : s(name) === 0 ? 2 : 1);
+  // Of two ways across, the cheaper.
+  const better = (a, b) => (a === null ? b : b === null ? a : Math.min(a, b));
   return {
     vision,
     detects,
     moves: USUAL.moves + s('Distance Running'),
     // Moves a hex of that terrain costs, or null: it cannot go there.
-    above: cross('Climbing'),
-    below: cross('Flying/Gliding'),
+    above: better(cross('Climbing'), cross('Scaling')),
+    below: better(cross('Flying/Gliding'), cross('Jumping')),
+    // More moves on a round it walks only on land; whether it goes through a nebula in heavy armor.
+    sprint: Math.max(0, s('Sprinting')),
+    swims: s('Swimming') > 0,
     // Hexes an enemy's vision is short by, when the robot stands in shadow; and how many of them it undoes.
     hidden: Math.max(0, s('Hiding')),
     finds: Math.max(0, s('Locate Hidden')),

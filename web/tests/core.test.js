@@ -127,7 +127,7 @@ test('every unit moves on land, but the tower, the base and the rebel base move 
 
 test('a unit rebels as a rebel, the tower as a rebel base, and the bases and rebels never rebel', () => {
   for (const t of OWN_TIERS) {
-    const want = t === 'tower' ? UnitType.REBEL_BASE : ['base', 'rebelBase', 'rebel'].includes(t) ? UnitType.NONE : UnitType.REBEL;
+    const want = t === 'tower' ? UnitType.REBEL_BASE : ['base', 'rebelBase', 'rebel', 'host'].includes(t) ? UnitType.NONE : UnitType.REBEL;
     assert.equal(rebelsAsTier(t), want, t);
   }
   assert.equal(TIERS.rebel.upkeep, 0, 'a rebel costs no upkeep');
