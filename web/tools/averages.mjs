@@ -84,7 +84,7 @@ out('## Skills in use');
 out();
 out('The skills the game reads. The pilot\'s total is its three stats\' bonuses, its ranks (−15 or −30 with none), its');
 out('bond with the robot (Empathy\'s bonus), +5 if it favours the skill and the core\'s bonus if it is for the skill\'s category.');
-out('On the map, the robot adds its part\'s bonus (the motor on every athletic skill) and its armour takes off its burden');
+out('On the map, the robot adds its part\'s bonus (the motor on the skills of its athletic category) and its armour takes off its burden');
 out('(medium 10, heavy 20, less the Chain or Plate total, down to half) from athletics and hiding. "Ranked" is how many');
 out('pilots have a rank in the skill or its category.');
 out();
