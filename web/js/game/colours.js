@@ -32,6 +32,8 @@ export const LEAF = 0x91db69;
 export const CREAM = 0xfdcbb0;
 /** The cursor's selection. */
 export const HIGHLIGHT = 0xfbff86;
+/** Inside a ring: an enemy can strike that hex. */
+export const DANGER = 0xff3b3b;
 /** The line around a fence: the fenced tiles rebels can't step onto. */
 export const FENCE = 0xf79617;
 /** The tiles a unit can reach. */

@@ -4,9 +4,9 @@
 // and the reach and rings of the selection. This module works out what each hex shows; the
 // app draws the hexes (ascii/render.js).
 
-import { snapshot, MANA_TO_SUMMON } from '../sim/rules.js';
-import { toOffset, sameHex, key } from '../core/hex.js';
-import { shadowHexes, hides } from '../sim/vision.js';
+import { snapshot, unitSnapshot, MANA_TO_SUMMON } from '../sim/rules.js';
+import { toOffset, sameHex, key, distance } from '../core/hex.js';
+import { shadowHexes, hides, lineOfSight } from '../sim/vision.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { featureAt, lootAt } from '../sim/territory.js';
 import { selectionMarks, heldPreview, floating, sight, watchers } from '../game/session.js';
@@ -98,6 +98,7 @@ export const EMOJI_LEGEND = [
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or bought) can go' },
+  { swatch: c.DANGER, label: 'A red hexagon inside a ring: an enemy you can see could strike that hex' },
   { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons along the border of the hexes a mothership or a tower fences, in its side\'s colour. Rebels and parasites do not cross it' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
@@ -227,13 +228,15 @@ export function emojiHexes(s, faction = null) {
     }
   }
   const marks = selectionMarks(s);
+  // The enemies the map shows that can strike: where the held unit could go within their reach gets a red mark.
+  const threats = marks.rings.length ? threatsOf(world, cells, s.me ?? 0) : [];
   // The reach skips the playing side's own hexes: it marks only where the unit would take ground.
   const side = s.me ?? 0;
   for (const h of marks.reach) {
     const cell = cells.get(`${h.q},${h.r}`);
     if (cell && cell.owner !== side) put(h, { mark: 'reach' });
   }
-  for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring' });
+  for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring', danger: threatened(world, threats, h) });
   // A unit picked up (clicked or dragged) or being bought floats under the pointer (drawEmojiMap
   // places it); its own hex is faded.
   const afloat = faction === null ? floating(s) : null;
@@ -298,4 +301,29 @@ function layout(cells) {
     odd: (c.h.r & 1) === 1,
   }));
   return { cells: out, cols: maxC - minC + 1, rows: maxR - minR + 1, odd: out.some((c) => c.odd) };
+}
+
+/**
+ * The armed units of the map's `cells` that would strike a unit of `side`: other factions' robots and towers, and the
+ * parasites' hosts (sim/combat.js attackPhase), each as a snapshot. Only those drawn: one hidden is not known.
+ */
+function threatsOf(world, cells, side) {
+  const out = [];
+  for (const c of cells.values()) {
+    for (const id of [c.entity, c.also?.entity]) {
+      if (id === undefined || id === null || !world.has(id, 'Unit')) continue;
+      const u = unitSnapshot(world, id);
+      const striker = (u.side < FACTIONS && u.side !== side) || u.tier === UnitType.HOST;
+      if (striker && u.armed && u.reach > 0) out.push(u);
+    }
+  }
+  return out;
+}
+
+/** Whether one of `threats` reaches `h`: a blade beside it, a gun in range with a line of sight (combat.js targetsOf). */
+function threatened(world, threats, h) {
+  return threats.some((u) => {
+    const d = distance(u.hex, h);
+    return d <= u.reach && (d <= 1 || lineOfSight(world, u.hex, h));
+  });
 }

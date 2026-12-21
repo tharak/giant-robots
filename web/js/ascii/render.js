@@ -11,7 +11,7 @@ import { FACTIONS, ZOMBIES } from '../sim/constants.js';
 import { EMOJI_LEGEND } from './view.js';
 import { wireframe, baseWireframe, parasiteWireframe } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, REBEL_BELT, PARASITE, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, BELOW_LAND, css } from '../game/colours.js';
+import { FACTION_COLOURS, REBEL_BELT, PARASITE, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER, BELOW_LAND, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { distance as hexDistance } from '../core/hex.js';
 
@@ -428,6 +428,8 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
       }
     }
     if (c.mark === 'ring') for (const e of EDGES) add(HIGHLIGHT, edge(x, y, e, inset * 4.5));
+    // Inside it, a red hexagon where an enemy could strike.
+    if (c.mark === 'ring' && c.danger) for (const e of EDGES) add(DANGER, edge(x, y, e, inset * 8));
   }
   for (const [colour, d] of paths) {
     const path = document.createElementNS(ns, 'path');
