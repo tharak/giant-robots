@@ -54,7 +54,6 @@
           <button id="act-zoom-out" type="button" title="Zoom out (- or the wheel)">−</button>
           <button id="act-zoom-in" type="button" title="Zoom in (= or the wheel)">+</button>
         </div>
-        <pre id="log" class="hud log"></pre>
         <section id="handover" class="card handover" hidden aria-live="polite">
           <h2 id="handover-title"></h2>
           <pre id="handover-text"></pre>
@@ -65,6 +64,7 @@
         <div id="build" class="hud build"></div>
       </div>
       <aside id="panel">
+        <div id="panel-top">
         <section id="lesson" class="lesson" hidden aria-live="polite">
           <div id="lesson-step" class="lesson-step"></div>
           <h2 id="lesson-title"></h2>
@@ -74,7 +74,11 @@
         </section>
         <!-- The same card in the mobile UI: a sheet. -->
         <section id="unit-sheet" class="unit-sheet" hidden aria-label="The unit you selected"></section>
-        <pre id="panel-text"></pre><div id="legend" class="legend" aria-label="Map legend"></div></aside>
+        <pre id="panel-text"></pre><div id="legend" class="legend" aria-label="Map legend"></div>
+        </div>
+        <!-- The battle log: the lower half of the side panel. -->
+        <pre id="log" class="log" aria-label="Battle log"></pre>
+      </aside>
     </main>
 
     <section id="sample" aria-label="Sample map">

@@ -425,17 +425,17 @@ const eventHex = (e) => e.hex ?? e.to ?? null;
 const privateTo = (e) => (e.type === 'Income' ? e.faction : e.type === 'OrderSkipped' ? e.side : null);
 
 /**
- * The most recent events, newest last: those `shows` accepts the hex of (the ones in sight), and
+ * The `last` most recent events, newest last: those `shows` accepts the hex of (the ones in sight), and
  * those on no hex. With `ours` (the factions watching), a rival's income and failed orders are
  * left out: they are its own business, and would tell what the fog hides.
  */
-export function log(world, shows = () => true, ours = null) {
+export function log(world, shows = () => true, ours = null, last = 8) {
   // Who gave an order, who is ready and who takes aim is not news: the log leaves it out.
   const quiet = new Set(['Ordered', 'Ready', 'Attacked']);
   const mine = (e) => ours === null || privateTo(e) === null || ours.includes(privateTo(e));
   const events = world.resource('EventLog').filter((e) => !quiet.has(e.type) && mine(e) && (!eventHex(e) || shows(eventHex(e))));
   const seats = humans(world);
   const name = seats.length > 1 ? (side) => (seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `side ${side}`) : defaultName;
-  const lines = events.slice(-8).map((e) => eventLine(e, name));
+  const lines = events.slice(-last).map((e) => eventLine(e, name));
   return lines.length > 0 ? lines.join('\n') : 'The game begins.';
 }

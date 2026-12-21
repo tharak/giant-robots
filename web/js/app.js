@@ -320,7 +320,12 @@ function render() {
   renderMobile(f);
   // The log tells only of what happened in sight.
   const seen = sight(s);
-  el('log').textContent = log(s.world, seen === null ? () => true : (h) => seen.has(`${h.q},${h.r}`), seen === null ? null : watchers(s));
+  // The battle log fills half the side panel: its last 200 lines, scrolled to the newest when it changes.
+  const logText = log(s.world, seen === null ? () => true : (h) => seen.has(`${h.q},${h.r}`), seen === null ? null : watchers(s), 200);
+  if (el('log').textContent !== logText) {
+    el('log').textContent = logText;
+    el('log').scrollTop = el('log').scrollHeight;
+  }
   renderHandover();
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
 }
