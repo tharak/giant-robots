@@ -1,20 +1,22 @@
 // What a player starts with, all of it rolled: three pilots, three frames and twenty parts; and the
 // squad made of them (hangar.html). The player equips and seats, and never builds a pilot. After
-// Rolemaster: the points are rolled (600 + 10d10) and spent by its stat gain rolls (table T-2.3) towards
-// a rolled potential (T-1.3), and a part's bonus comes from its table of special items (T-1.5).
+// Rolemaster: a pilot's stats grow from 20 by its stat gain rolls (table T-2.3), each has a potential
+// (T-1.3), and a part's bonus comes from its table of special items (T-1.5).
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, WEAPONS, ITEMS } from './robots.js';
 import { MAP_SKILLS, CATEGORIES, SKILLS } from './skills.js';
-import { STATS, statCost, pointsOf, training, build, reaction, WEAPON_COSTS, STUN_COST, BODY_COST } from './percentile.js';
+import { STATS, training, build, reaction, WEAPON_COSTS, STUN_COST, BODY_COST } from './percentile.js';
 import { createBattle, actAi } from './battle.js';
 
 const die = (rng, sides) => rng.range(1, sides + 1);
 const dice = (rng, count, sides) => Array.from({ length: count }, () => die(rng, sides)).reduce((a, b) => a + b, 0);
 const pick = (rng, list) => list[rng.range(0, list.length)];
+/** Reads a d100 table: rows of [highest roll, what]. */
+const read = (table, roll) => table.find(([to]) => roll <= to)[1];
 
 /**
- * One stat gain roll, two d10, for a stat this far under its potential (T-2.3). Doubles of 5 and under lose
+ * One stat gain roll, two d10, for a stat this far under the most it can be (T-2.3). Doubles of 5 and under lose
  * that much, higher ones gain both dice; else the low die, the high one or both, the further there is to go.
  */
 export function statGain(a, b, distance) {
@@ -30,30 +32,41 @@ export function rollPotential(rng, from) {
 /** T-1.3: [the highest start of the row, the fixed part, how many dice, their sides]. */
 const POTENTIALS = Object.freeze([[24, 20, 8, 10], [34, 30, 7, 10], [44, 40, 6, 10], [54, 50, 5, 10], [64, 60, 4, 10], [74, 70, 3, 10], [84, 80, 2, 10], [91, 90, 1, 10], [92, 91, 1, 9], [93, 92, 1, 8], [94, 93, 1, 7], [95, 94, 1, 6], [96, 95, 1, 5], [97, 96, 1, 4], [98, 97, 1, 3], [99, 98, 1, 2], [100, 99, 1, 2]]);
 
+/** Where every stat of a pilot starts, and how many stat gain rolls the pilot has. */
+export const STAT_START = 20;
+export const STAT_ROLLS = 40;
+/** Which stat a roll goes to: a d100 for a place in the pilot's own order of the ten stats, which is shuffled first. */
+export const STAT_TABLE = Object.freeze([[21, 0], [42, 1], [57, 2], [72, 3], [81, 4], [90, 5], [94, 6], [98, 7], [99, 8], [100, 9]]);
+/** What a pilot comes to: two stats in each band, [from, to]. One who misses it is rolled again. */
+export const STAT_BANDS = Object.freeze([[90, 100], [75, 89], [50, 74], [30, 49], [20, 29]]);
+export const inBands = (stats) => Object.values(stats).sort((a, b) => b - a).every((v, i) => { const [from, to] = STAT_BANDS[i >> 1]; return v >= from && v <= to; });
+
+function shuffle(rng, list) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) { const k = rng.range(0, i + 1); [out[i], out[k]] = [out[k], out[i]]; }
+  return out;
+}
+
 /**
- * A pilot's stats. Each starts at a d100, 20 at least, and has a potential. What is left of 600 + 10d10 points
- * goes to stat gain rolls, each for a stat picked by chance, until none can be paid for. Starts that cost more
- * than the points are rolled again.
+ * A pilot's stats: `rolls` says how many of the rolls went to each. All start at 20, and a stat gains towards 100. The
+ * `potential`, for what the pilot may still gain later, is rolled from where each stat ends.
  */
 export function rollStats(rng) {
   const ids = Object.keys(STATS);
-  const pool = 600 + dice(rng, 10, 10);
-  let start;
-  do start = Object.fromEntries(ids.map((s) => [s, Math.max(20, die(rng, 100))])); while (pointsOf(start) > pool);
-  const potential = Object.fromEntries(ids.map((s) => [s, Math.min(100, rollPotential(rng, start[s]))]));
-  const stats = { ...start };
-  let rolls = 0;
-  for (;;) {
-    const left = pool - pointsOf(stats);
-    const open = ids.filter((s) => stats[s] < potential[s] && statCost(stats[s] + 1) - statCost(stats[s]) <= left);
-    if (!open.length) break;
-    const s = pick(rng, open);
-    let to = Math.max(20, Math.min(potential[s], stats[s] + statGain(die(rng, 10), die(rng, 10), potential[s] - stats[s])));
-    while (statCost(to) - statCost(stats[s]) > left) to--;
-    stats[s] = to;
-    rolls++;
-  }
-  return { pool, start, potential, stats, rolls };
+  let stats;
+  let rolls;
+  do {
+    const order = shuffle(rng, ids);
+    stats = Object.fromEntries(ids.map((s) => [s, STAT_START]));
+    rolls = Object.fromEntries(ids.map((s) => [s, 0]));
+    for (let i = 0; i < STAT_ROLLS; i++) {
+      const s = order[read(STAT_TABLE, die(rng, 100))];
+      stats[s] = Math.max(STAT_START, Math.min(100, stats[s] + statGain(die(rng, 10), die(rng, 10), 100 - stats[s])));
+      rolls[s]++;
+    }
+  } while (!inBands(stats));
+  const potential = Object.fromEntries(ids.map((s) => [s, Math.min(100, rollPotential(rng, stats[s]))]));
+  return { stats, rolls, potential };
 }
 
 const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato Lio Mika Nadir Odile Pax Quill Rhea Sol Tamsin Ugo Vesna Wim Xan Yara Zeno Arlo Beryl Cyra Dov Edda Finch Greta Hugo Ilse Joss Kaya Lars Moss Nell'.split(' '));
@@ -87,9 +100,6 @@ export function rollPilot(rng, name = pick(rng, NAMES)) {
   }
 }
 
-/** Reads a d100 table: rows of [highest roll, what]. */
-const read = (table, roll) => table.find(([to]) => roll <= to)[1];
-
 /** What a part is: ours, a little more often the weapons. */
 export const PART_TABLE = Object.freeze([[16, 'weapon'], [28, 'arm'], [41, 'off'], [52, 'torso'], [62, 'waist'], [72, 'head'], [82, 'sensor'], [91, 'legs'], [100, 'feet']]);
 /** Its bonus: the odds of the book's special items, put in order (T-1.5). Its plain items give nothing here, and its strange creature, on 100, is our +25. */
@@ -110,8 +120,7 @@ const SURE_WEAPONS = 3;
 /** What a player starts with from `seed`, and what the enemy does, by the same rolls: the enemy has the other three frames. */
 export function rollStart(seed) {
   const rng = new Mulberry32(seed);
-  const deck = ROBOTS.map((_, i) => i);
-  for (let i = deck.length - 1; i > 0; i--) { const k = rng.range(0, i + 1); [deck[i], deck[k]] = [deck[k], deck[i]]; }
+  const deck = shuffle(rng, ROBOTS.map((_, i) => i));
   const names = [...NAMES];
   const side = (frames) => ({
     frames,

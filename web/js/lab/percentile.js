@@ -226,7 +226,7 @@ export const percentile = {
     const sum = (own, item) => (item ? `${signed(own)} ${signed(item)} = ${signed(own + item)}` : signed(own));
     const quick = 3 * bonus(spec.stats.qu);
     return {
-      budget: `Pilot: ${t.points} of ${spec.pilot.pool ?? STAT_POINTS} stat points and ${t.spent} of ${t.development} development points. Robot: items of ${Object.values(spec.items).reduce((a, x) => a + x, 0)} in all`,
+      budget: `Pilot: ${spec.pilot.rolls ? 'rolled stats' : `${t.points} of ${STAT_POINTS} stat points`} and ${t.spent} of ${t.development} development points. Robot: items of ${Object.values(spec.items).reduce((a, x) => a + x, 0)} in all`,
       groups: [
         { name: `Pilot: ${spec.pilot.name}`, does: 'All the stats and the ranks', rows: Object.keys(STATS).map((id) => [STATS[id].name, `${spec.stats[id]}${spec.pilot.potential ? ` of ${spec.pilot.potential[id]}` : ''} (${signed(bonus(spec.stats[id]))})`, STATS[id].does]) },
         { name: `Robot: ${spec.name}`, does: 'Armor, and items that add to the skills they are used with', rows: Object.entries(ITEMS).map(([id, item]) => [item.name, spec.items[id] ? `+${spec.items[id]}` : '–', item.does]) },

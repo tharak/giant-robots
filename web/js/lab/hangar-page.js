@@ -77,7 +77,8 @@ function draw() {
   $('spares').innerHTML = spare.map((p) => `<li title="${ITEMS[p.slot].does}">${partName(p)}</li>`).join('') || '<li>None</li>';
   $('pilots').innerHTML = `<thead><tr><th>Pilot</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p) => `<tr><th>${p.name}</th>${Object.keys(STATS).map((s) => {
     const b = bonus(p.stats[s]);
-    return `<td class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''} <small>of ${p.potential[s]}</small></td>`;
+    const n = p.rolls[s];
+    return `<td title="${n} roll${n === 1 ? '' : 's'}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''} <small>of ${p.potential[s]}</small></td>`;
   }).join('')}<td>${Object.keys(p.weapons).join(', ')}</td></tr>`).join('')}</tbody>`;
   const against = start.enemy.frames.map((n) => ROBOTS[n].name).join(', ');
   const ready = loadout.every((o) => o.pilot !== null);

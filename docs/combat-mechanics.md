@@ -92,15 +92,26 @@ frames, with pilots and parts rolled the same way. The code is `web/js/lab/hanga
 
 | Step | Roll | From |
 |---|---|---|
-| Points | 600 + 10d10 | The book's rolled points, in place of the fixed 660 |
-| Where each stat starts | d100, 20 at least; all again if they cost more than the points | Ours |
-| Its potential, the most it can ever be | For a start of 20–24, 20 + 8d10; 25–34, 30 + 7d10; and so on up | T-1.3 |
-| Spending the points | A stat by chance, then a stat gain roll for it, until no point can be spent | T-2.3; spending the starting points with it is ours |
+| Start | Every stat at 20 | Ours |
+| Order | The ten stats are shuffled: any may be this pilot's best | Ours |
+| 40 stat gain rolls | Each a d100 for the stat (below), then two d10 for what it gains, up to 100 | T-2.3; making a pilot with it is ours |
+| Shape | Two stats at 90–100, two at 75–89, two at 50–74, two at 30–49 and two at 20–29. A pilot who misses it is rolled again | Ours |
+| Potential, the most a stat can ever be | From where it ended: at 20–24, 20 + 8d10; at 25–34, 30 + 7d10; and so on up | T-1.3 |
 | Training | Development points on ranks by chance: most often the first weapon, then Body Development | The book's costs; the chance is ours |
 
-A stat gain roll is two d10. Different dice give the low one if the stat is within 10 of its potential, the high one within 20, and
-both added further away. Doubles of 1 to 5 lose that much; doubles of 6 to 10 gain both. The same roll can later raise
-stats at each new level, as in the book: the potential says how far a pilot can still grow.
+| d100 | The roll goes to the pilot's | Rolls of the 40, on average | It ends at |
+|---|---|---|---|
+| 1–42 | 1st or 2nd stat, 21% each | 8.4 each | 90–100 |
+| 43–72 | 3rd or 4th, 15% each | 6 each | 75–89 |
+| 73–90 | 5th or 6th, 9% each | 3.6 each | 50–74 |
+| 91–98 | 7th or 8th, 4% each | 1.6 each | 30–49 |
+| 99–100 | 9th or 10th, 1% each | 0.4 each | 20–29 |
+
+The last column is what they usually come to: now and then a stat of a lower row ends above one of a higher.
+
+A stat gain roll is two d10. Different dice give the low one if the stat is within 10 of the most it can be, the high one within
+20, and both added further away. Doubles of 1 to 5 lose that much; doubles of 6 to 10 gain both. The most is 100 while the pilot
+is made, and the potential after that: the same roll can raise stats at each new level, as in the book.
 
 **A part is two d100.** Three of the twenty are always weapons, so that no frame must go without.
 
