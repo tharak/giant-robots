@@ -1,10 +1,10 @@
 # Stat systems for the robots
 
-`web/stat-lab.html` tries two ways to give the robots stats beside the game's own, on the same six
+`web/stat-lab.html` tries giving the robots stats after Rolemaster beside the game's own, on the same six
 robots, three against three, with no map. The code is in `web/js/lab/`; the game reads none of it.
 
-Each robot is built by its system's own creation rules, and the tests check that it spends exactly
-what they give. Every stat, formula and table is in [combat-mechanics.md](combat-mechanics.md). The rules and costs are those of `rolemaster-fieldbook` and `l5r-rules`.
+Each robot is built by the system's own creation rules, and the tests check that it spends exactly
+what they give. Every stat, formula and table is in [combat-mechanics.md](combat-mechanics.md). The rules and costs are those of `rolemaster-fieldbook`.
 
 ## Percentile, after Rolemaster
 
@@ -22,26 +22,22 @@ Ours, not the book's: the attack formula, the critical tables (in the book's sha
 20, and a first weapon rank from adolescence whatever the weapon.
 
 What it shows: only five or six of the ten stats matter in a fight. Empathy does nothing, Presence
-almost nothing, and Intuition and Reasoning only aim a cannon. Skills hardly tell robots apart at
-level 1: a Fighter can buy every rank it may and has about half its points left.
+almost nothing, and Intuition and Reasoning only aim a cannon. Fighting skills hardly tell robots apart at
+level 1: a Fighter can buy every rank it may and has about half its points left, for the map.
 
-## Rings, after Legend of the Five Rings (4th edition)
+## On the map
 
-A starting character (`rings.js`). Eight traits at 2, one more from the family and one from the school,
-Void at 2, the school's skills at 1, and **40 experience**: a trait's new rank costs 4 times the rank,
-Void's 6 times, a skill's the rank itself, nothing past 4. Skills: a weapon, Defense, Knives, Jiujutsu.
+Fights left half of each robot's development points, and several stats, with nothing to do. The map uses
+them: eight skills give vision, moves, climbing, gliding, hiding, finding, collecting and signaling
+(`skills.js`, with all of Rolemaster's skills and what each could do). Only the lab works them out: the
+game still has every unit at its own vision and moves.
 
-Roll trait + skill dice, keep the trait, tens explode, against the target's Armor TN. Damage fills Wound
-Ranks, each a worse penalty. An attack strikes the torso unless it is aimed, at 5 on the TN for each
-Raise: a limb 1, a hand or a foot 2, the head 3, the sensor 4, and never more Raises than the
-attacker's Void. **The player picks the part.** So only a robot that paid 18 experience for Void 3
-can aim at a head, and none can start with the Void 4 a sensor asks.
+A robot's first rank matters most, as it lifts the −15 for having none: 2 points buy 18 on the total.
 
-Ours, not the book's: the toughness of parts (the book leaves it to the GM), the shield's 5. Left out:
-school techniques, advantages, emphases, and actions other than one attack or full defence.
+## Dropped: Rings, after Legend of the Five Rings
 
-What it shows: awareness, intelligence and perception do nothing in a fight, so Air, Fire and Water
-stay at 2. Reflexes is worth the most: Armor TN, initiative and guns at once.
+Tried and dropped on 2026-12-21, for Rolemaster's skills. Its code and its rules in full are in the history,
+at commit `acb456a`; its results stay in the table below.
 
 ## Ours, the game's
 

@@ -42,7 +42,6 @@
   .part[data-level="4"] { color: var(--l4); }
   .part[data-level="4"] polygon { stroke-dasharray: 3 3; fill-opacity: 0; }
   .robot.foe .part:hover polygon { fill-opacity: .45; }
-  .part.aimed polygon { stroke: #fff; stroke-width: 2.2; }
   .robot.out .wire { opacity: .3; }
   .robot.out::after { content: attr(data-out); position: absolute; left: 0; right: 0; top: 42%; text-align: center; font-weight: 700; letter-spacing: .06em; color: var(--l3); }
   @media (prefers-reduced-motion: no-preference) {
@@ -75,6 +74,9 @@
   .log .critical { color: var(--l2); }
   .log .out { color: var(--l3); font-weight: 600; }
   .log .miss, .log .leak, .log .lost, .log .guard { color: #b6bfdf; }
+  .skills { max-height: 60vh; overflow: auto; }
+  td.hurt { color: var(--l2); }
+  #kinds .choice { flex-wrap: wrap; }
   .wide { grid-column: 1 / -1; }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -105,7 +107,6 @@
   <h1>Combat lab</h1>
   <div class="choice" id="systems" role="group" aria-label="Stat system">
     <button data-system="percentile">Percentile (Rolemaster)</button>
-    <button data-system="rings">Rings (L5R)</button>
     <button data-system="game">Ours (the game)</button>
   </div>
   <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md">How it all works</a>
@@ -126,6 +127,16 @@
     <section class="panel"><h2>Log</h2><div class="log" id="log"></div></section>
   </aside>
   <section class="panel wide" id="reference"></section>
+  <section class="panel wide" id="map-panel">
+    <h2>On the map</h2>
+    <p class="note">What each robot's skills would give it in the game. No dice, so a player knows it while planning. It follows the fight: a lost sensor or leg shows here.</p>
+    <div class="scroll"><table id="map"></table></div>
+  </section>
+  <section class="panel wide">
+    <div class="head"><h2>Rolemaster's skills</h2><span id="kinds"></span></div>
+    <p class="note">Costs are a Fighter's, in development points, for the first, second and third rank of a level; a category's ranks cost the same as a skill's.</p>
+    <div class="scroll skills"><table id="skills"></table></div>
+  </section>
   <section class="panel wide">
     <div class="head"><h2>The systems over many fights</h2><button id="measure">Measure other seeds</button></div>
     <p class="note" id="measured"></p>

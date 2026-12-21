@@ -1,29 +1,10 @@
-# The two combat systems: every stat, table and rule
+# The robots' stats, skills and combat, after Rolemaster
 
-What `web/stat-lab.html` plays, as the code has it on 2026-12-21. For where the rules come from,
-what is ours and how the fights turn out, see [stat-systems.md](stat-systems.md).
+What `web/stat-lab.html` plays, as the code has it on 2026-12-21 (`web/js/lab/percentile.js`, and
+`skills.js` for the map). For where the rules come from, what is ours and how the fights turn out, see
+[stat-systems.md](stat-systems.md). None of it is in the game yet.
 
-**Percentile** is after Rolemaster (`web/js/lab/percentile.js`), **Rings** after Legend of the Five
-Rings (`web/js/lab/rings.js`).
-
-## Side by side
-
-| | Percentile | Rings |
-|---|---|---|
-| Building a robot | 660 stat points, then development points for skills | 40 experience for traits, Void and skills together |
-| Turn order, rolled each round | 2d10 + Quickness bonus | (1 + Reflexes) dice, keep Reflexes |
-| To hit | open-ended d100 + OB − DB | trait + skill dice, keep the trait, reach the TN |
-| What makes a robot hard to hit | Quickness, a shield, parrying | Reflexes, armor, a shield, full defence |
-| What armor does | Heavy is easy to touch and hard to hurt; it eats Quickness | Raises the TN and takes damage off each hit |
-| Who picks the part hit | a second d100, on the critical table | the attacker, for 5 more on the TN per Raise |
-| How a better attack hurts more | a higher total gives more hits and a worse critical | it does not: damage is its own roll |
-| Health | hull: one number, no penalty as it falls | Wound Ranks: the more damage, the higher every TN |
-| Ways to lose a robot | hull at 0, torso destroyed, or a reactor breach | damage past 17 × Earth |
-| Spending for safety | parry 20 or 40, or full parry (+50) | full defence, no attack |
-| Spending for power | none | all-out attack, void points |
-| How a fight feels | most hits do little, and a few change everything | steady, and planned part by part |
-
-## What both share
+## The fight and the parts
 
 Six robots, three a side, no map: anyone can reach anyone. Each acts once a round. A fight still going
 after round 40 is a draw.
@@ -31,46 +12,42 @@ after round 40 is a draw.
 **Parts** go from intact through scratched, damaged and critical to destroyed. A blow at a part already
 destroyed goes to the torso. Short of destroyed, a part's condition costs the robot nothing. A destroyed arm takes its hand with it, a leg its foot.
 
-| Part destroyed | What it costs the robot | Percentile | Rings |
+| Part destroyed | What it costs the robot | In a fight | On the map |
 |---|---|---|---|
-| Right arm or hand | Its main weapon: it uses the left hand's, or rams | that weapon's OB | that weapon's skill and damage |
-| Left arm or hand | Its shield or spare weapon | −20 DB for a shield | −5 TN for a shield |
-| Sensor | Aim: 1 step | −15 OB | +5 to its TNs |
-| Head | Aim: 2 steps more | −30 OB | +10 to its TNs |
-| A foot | Dodging: 1 step | −8 DB | −4 Armor TN |
-| A leg (with its foot) | Dodging: 2 steps | −16 DB | −8 Armor TN |
-| Waist | Dodging: 2 steps, 4 at most in all | −16 DB | −8 Armor TN |
-| Torso | The robot | out of the fight | only once it is out anyway |
+| Right arm or hand | Its main weapon: it uses the left hand's, or rams | that weapon's OB | |
+| Left arm or hand | Its shield or spare weapon | −20 DB for a shield | |
+| Sensor | Aim and sight: 1 step | −15 OB | −15 Observation and Locate Hidden |
+| Head | Aim and sight: 2 steps more | −30 OB | −30 to the same |
+| A foot | Dodging and moving: 1 step | −8 DB | −8 running, climbing and gliding |
+| A leg (with its foot) | 2 steps | −16 DB | −16 to the same |
+| Waist | 2 steps, 4 at most in all | −16 DB | −16 to the same |
+| Torso | The robot | out of the fight | out |
 
-| Weapon | Critical | Percentile: category, hits × | Rings: skill, damage dice |
+| Weapon | Critical | Skill category | Hits × |
 |---|---|---|---|
-| Saber | slash | 1-H Edged, 1 | Kenjutsu, 3k2 + Strength |
-| Axe | slash | 1-H Edged, 1.15 | Heavy Weapons, 0k4 + Strength |
-| Lance | puncture | Pole Arms, 1 | Spears, 2k2 + Strength |
-| Hammer | crush | 2-Handed, 1.3 | Heavy Weapons, 3k3 + Strength |
-| Rifle (gun) | puncture | Missile, 1.1 | Kyujutsu, 5k2 |
-| Cannon (gun) | crush | Missile Artillery, 1.4 | Kyujutsu, 6k2 |
-| Knife | slash | 1-H Edged, 0.7 | Knives, 1k1 + Strength |
-| Ramming | crush | Striking, 0.6 | Jiujutsu, 0k1 + Strength |
-
-"+ Strength" adds that many dice rolled, not kept. No more dice are kept than rolled.
-
-# Percentile
+| Saber | slash | 1-H Edged | 1 |
+| Axe | slash | 1-H Edged | 1.15 |
+| Lance | puncture | Pole Arms | 1 |
+| Hammer | crush | 2-Handed | 1.3 |
+| Rifle (gun) | puncture | Missile | 1.1 |
+| Cannon (gun) | crush | Missile Artillery | 1.4 |
+| Knife | slash | 1-H Edged | 0.7 |
+| Ramming | crush | Striking | 0.6 |
 
 ## Stats
 
-| Stat | Goes into |
-|---|---|
-| Strength | Melee weapons (twice), the rifle (once) |
-| Agility | The rifle (twice), melee weapons and the cannon (once) · development points |
-| Quickness | Defence: 3 × its bonus · turn order |
-| Constitution | Hull (twice) · development points |
-| Self discipline | Stun Removal (twice), hull (once) · development points |
-| Reasoning | The cannon (once) · development points |
-| Intuition | The cannon (once) |
-| Presence | Stun Removal (once) |
-| Memory | Development points only |
-| Empathy | Nothing |
+| Stat | In a fight | On the map | Development points |
+|---|---|---|---|
+| Strength | Melee weapons (twice), the rifle | Distance Running | |
+| Agility | The rifle (twice), melee weapons, the cannon | Climbing and Flying/Gliding (twice), Distance Running, Hiding | yes |
+| Quickness | Defence: 3 × its bonus; turn order | Climbing, Flying/Gliding | |
+| Constitution | Hull (twice) | Distance Running | yes |
+| Self discipline | Stun Removal (twice), hull | Observation, Locate Hidden, Hiding, Foraging | yes |
+| Reasoning | The cannon | Observation, Locate Hidden, Signaling | yes |
+| Intuition | The cannon | Observation, Locate Hidden, Hiding, Foraging | |
+| Memory | Nothing | Signaling, Foraging | yes |
+| Empathy | Nothing | Signaling | |
+| Presence | Stun Removal | Nothing | |
 
 | Stat value | 31–69 | 70 | 75 | 80 | 85 | 90 | 92 | 94 | 96 | 98 | 100 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -190,129 +167,169 @@ main weapon's category and skill, and 2 in Body Development.
 | 86–95 | Head | 2 wounds, +4 hits, stunned 1 turn | 2 wounds, +5 hits, stunned 2 turns | 3 wounds, +6 hits, stunned 2 turns, −15 | destroyed, +7 hits, stunned 3 turns | destroyed, +9 hits, stunned 3 turns, reactor breach in 6 rounds |
 | 96–100 | Torso | 2 wounds, +6 hits, stunned 1 turn, leaks 4 a round | 2 wounds, +7 hits, stunned 2 turns, leaks 5 a round | 3 wounds, +8 hits, leaks 6 a round, reactor breach in 6 rounds | 3 wounds, +10 hits, reactor breach in 3 rounds | destroyed, +12 hits, reactor breach |
 
-# Rings
+# On the map
 
-## Rings and traits
+Eight skills say what a robot could do on the game's map. They give fixed numbers, not rolls: a player
+has to know what a robot sees and reaches while planning, and orders all play out at once.
 
-Every trait starts at 2; the family raises one, the school another. A ring is the lower of its two traits.
+**Total** = three stat bonuses + 2 a category rank + 3 a skill rank (−15 for none of either) − armor (medium 10,
+heavy 20, off running, climbing, gliding and hiding) − lost parts. Ranks from adolescence count (table T-1.6).
 
-| Ring | What the ring does | Trait | What the trait does |
-|---|---|---|---|
-| Air | Nothing | Reflexes | Armor TN (5 a rank), gun attacks, turn order, full defence |
-| | | Awareness | Nothing |
-| Earth | Size of each Wound Rank; toughness of each part | Stamina | Earth, with Willpower |
-| | | Willpower | Earth, with Stamina |
-| Fire | Nothing | Agility | Melee attacks |
-| | | Intelligence | Nothing |
-| Water | Nothing (movement, on a map) | Strength | Dice of melee damage |
-| | | Perception | Nothing |
-| Void | The most Raises in an attack; void points for the fight | none | |
+| Skill | Under 0 | 0 to 14 | 15 to 29 | 30 and up | The game today |
+|---|---|---|---|---|---|
+| Observation: vision, in hexes | 2 | 3 | 4 | 5 | 3 for most |
+| Distance Running: moves | 1 | 2 | 3 | 4 | 2 |
+| Climbing: onto above-land hexes | no | 2 moves a hex | 1 move | 1 move | only with Jetpack |
+| Flying/Gliding: across below-land hexes | no | 2 moves a hex | 1 move | 1 move | only with Jetpack |
+| Hiding: in shadow, enemy vision is short by | 0 | 0 | 1 | 2 | none |
+| Locate Hidden: undoes that much hiding | 0 | 0 | 1 | 2 | none |
+| Foraging: collects minerals this many hexes away | 0 | 0 | 1 | 2 | only with Collector |
+| Signaling: takes orders when cut off | no | no | yes | yes | only with Relay |
 
-| What to buy | Cost in experience | From 2 to 3 | From 3 to 4 |
-|---|---|---|---|
-| A trait | 4 × the new rank | 12 | 16 |
-| Void | 6 × the new rank | 18 | 24 |
-| A skill | the new rank | 3 | 4 |
+The steps, and what each is worth, are ours: Rolemaster rolls these skills against a difficulty.
 
-Nothing starts above 4. The school gives rank 1 in the main weapon's skill and in Defense.
+| Robot | Distance Running | Climbing | Flying/Gliding | Locate Hidden | Observation | Signaling | Foraging | Hiding | Development points spent, fights included |
+|---|---|---|---|---|---|---|---|---|---|
+| Atlas | +16 | −11 | −11 | −7 | +11 | +18 | +10 | +2 | 75 of 78 |
+| Lancer | +20 | +22 | +22 | −9 | +9 | −13 | +16 | +15 | 70 of 74 |
+| Bastion | +1 | −29 | −29 | +17 | +14 | −13 | +19 | −8 | 67 of 77 |
+| Cinder | +27 | +22 | +4 | −11 | +7 | −13 | −11 | +20 | 65 of 71 |
+| Titan | +1 | −21 | −21 | +24 | +27 | +22 | −1 | +1 | 77 of 79 |
+| Vector | +15 | +9 | +27 | −6 | +15 | −13 | −8 | +23 | 63 of 63 |
 
-| Skill | Rolled with | Does | At rank 3 |
-|---|---|---|---|
-| Kenjutsu | Agility | Sabers | One more die of damage |
-| Heavy Weapons | Agility | Hammers and axes | Armor takes 2 less off |
-| Spears | Agility | Lances | Armor takes 3 less off, in the first round |
-| Kyujutsu | Reflexes | Guns | |
-| Knives | Agility | Knives | |
-| Jiujutsu | Agility | Ramming | |
-| Defense | Reflexes | Full defence | |
+| Robot | Vision | Moves | Above land | Below land | Hides | Finds | Collects | Signals |
+|---|---|---|---|---|---|---|---|---|
+| Atlas | 3 | 3 | no | no | no | no | no | yes |
+| Lancer | 3 | 3 | 1 a hex | 1 a hex | 1 | no | 1 | no |
+| Bastion | 3 | 2 | no | no | no | 1 | 1 | no |
+| Cinder | 3 | 3 | 1 a hex | 2 a hex | 1 | no | no | no |
+| Titan | 4 | 2 | no | no | no | 1 | no | yes |
+| Vector | 4 | 3 | 2 a hex | 1 a hex | 1 | no | no | no |
 
-## An attack, step by step
+# Every Rolemaster skill
 
-"7k3" is roll seven d10 and keep the best three. A 10 rolls again and adds. No more than ten are rolled: every two past ten, or a last one alone, become one more kept.
+All 168, by category (tables T-2.5 and T-2.8): 8 worked out on the map, 8 used in fights, 70 that could work and 82 with no use. A skill that stands for several
+in the book (a weapon, a language, a lore) is one here. The cost is a Fighter's, for each rank in a level. A plain
+description is only an idea: no code does it.
 
-1. **Pick** the target, the part, the stance, and whether to spend a void point.
-2. **Roll** (trait + skill) dice and keep the trait: Agility in melee, Reflexes with a gun.
-3. **Reach the TN**, the sum of:
-
-| Part of the TN | Amount |
-|---|---|
-| Base | 5 |
-| Target's Reflexes | 5 × rank |
-| Target's armor | light 3, medium 5, heavy 10 |
-| Target's shield | 5 |
-| Target guards | half a roll of Reflexes + Defense dice, keep Reflexes |
-| Target attacked all-out | −10 |
-| Target's lost legs, feet or waist | −4 a step |
-| Aiming | 5 × the part's Raises |
-| Attacker's wounds | its Wound Rank |
-| Attacker's heavy armor | 5 |
-| Attacker's lost sensor or head | 5 a step |
-
-4. **Damage**: roll the weapon's dice, less the target's armor (light 1, medium 3, heavy 5).
-5. **It counts twice**: in full on the robot's wounds, and in full on the part.
-
-| Choice | Gain | Price |
-|---|---|---|
-| All-out attack (melee only) | +2k1 to hit | −10 Armor TN until its next turn |
-| Void point | +1k1 to hit | One of its few points; they do not come back |
-| Full defence | Half a Defense roll on its Armor TN | No attack |
-
-## Aiming
-
-| Part | Raises | TN | Destroyed by damage of |
-|---|---|---|---|
-| Torso | 0 | +0 | 17 × Earth, when the robot is out anyway |
-| Waist, arm, leg | 1 | +5 | 7 × Earth |
-| Hand, foot | 2 | +10 | 5 × Earth |
-| Head | 3 | +15 | 7 × Earth |
-| Sensor | 4 | +20 | 3 × Earth |
-
-An attacker's Void is the most Raises it can make: only Vector (Void 3) can aim at a head, and no robot at
-a sensor. A part turns orange at a third of its toughness and red at two thirds.
-
-## Wound Ranks
-
-| Rank | Holds | Up to, at Earth 2 | Up to, at Earth 3 | On its own TNs |
+| Category | Stats | Cost | Skill | What it does |
 |---|---|---|---|---|
-| Healthy | 5 × Earth | 10 | 15 | 0 |
-| Nicked | 2 × Earth | 14 | 21 | +3 |
-| Grazed | 2 × Earth | 18 | 27 | +5 |
-| Hurt | 2 × Earth | 22 | 33 | +10 |
-| Injured | 2 × Earth | 26 | 39 | +15 |
-| Crippled | 2 × Earth | 30 | 45 | +20 |
-| Down | 2 × Earth | 34 | 51 | It cannot act |
-| Out | | more | more | Out of the fight |
-
-## The robots
-
-| Robot | Reflexes | Awareness | Stamina | Willpower | Agility | Intelligence | Strength | Perception | Void | Skills | Attack | Armor TN | Damage it takes |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Atlas | 3 | 2 | 3 | 3 | 3 | 2 | 2 | 2 | 2 | Kenjutsu 4, Defense 3, Jiujutsu 1, Knives 1 | 7k3 | 30 | 51 |
-| Lancer | 4 | 2 | 2 | 2 | 4 | 2 | 2 | 2 | 2 | Spears 3, Defense 2, Knives 1 | 7k4 | 28 | 34 |
-| Bastion | 2 | 2 | 3 | 3 | 3 | 2 | 3 | 2 | 2 | Heavy Weapons 4, Defense 3, Jiujutsu 1, Knives 1 | 7k3 | 25 | 51 |
-| Cinder | 3 | 2 | 2 | 2 | 4 | 2 | 3 | 2 | 2 | Heavy Weapons 4, Defense 2, Knives 1 | 8k4 | 23 | 34 |
-| Titan | 4 | 2 | 3 | 3 | 2 | 2 | 2 | 2 | 2 | Kyujutsu 4, Defense 2, Jiujutsu 1 | 8k4 | 35 | 51 |
-| Vector | 4 | 2 | 3 | 2 | 2 | 2 | 2 | 2 | 3 | Kyujutsu 3, Defense 1, Knives 1 | 7k4 | 28 | 34 |
-
-# The same attack in both
-
-Atlas (saber, medium armor) attacks Cinder (axe and knife, light armor).
-
-| | Percentile | Rings |
-|---|---|---|
-| Choice | Cinder, no parry | Cinder's right arm, 1 Raise |
-| Chance to hit | 53% | 44% (74% at the torso) |
-| Roll | 70 + 51 OB − 21 DB = 100 | 7k3 = 31, against 5 + 15 + 3 + 5 = 28 |
-| Damage | 100 on light armor: 5 hits and an A slash critical | 6k2 = 18, less 1 for armor: 17 |
-| Part | Critical roll 55: the right arm, 1 wound and 2 more hits | The right arm takes 17 of the 14 it can: destroyed |
-| Cinder after | 33 of 40 hull, a scratched arm, fights on as before | Grazed (+5 to its TNs), its axe gone: it fights on with a knife, 5k4 for 8k4 |
-
-# What pulls against what
-
-| If you raise | Percentile | Rings |
-|---|---|---|
-| Attack | More hits and worse criticals, so more of everything | Hits more often, which pays for more Raises |
-| Defence | Fewer hits, and milder ones | Fewer hits, as hard as ever |
-| Toughness | Lasts longer, but a breach ignores it | Lasts longer, keeps its aim longer, and its parts hold |
-| Heavier armor | Fewer criticals; no use for Quickness, worse guns | Harder to hit and to hurt; its own attacks at +5 |
-| Being hurt | No worse until a critical says so | Each Wound Rank makes the next attack harder: losing feeds itself |
+| Armor • Light | Ag/St/Ag | 1, 1, 1 | Soft Leather | Light armor slows no one here, so nothing |
+|  |  |  | Rigid Leather | Light armor slows no one here, so nothing |
+| Armor • Medium | St/Ag/St | 2, 2, 2 | Chain | Takes less off its moves and defence for medium armor |
+| Armor • Heavy | St/Ag/St | 2, 2, 2 | Plate | Takes less off its moves and defence for heavy armor |
+| Artistic • Active | Pr/Em/Ag | 2, 5 | Acting, Dancing, Mimery, Mimicry, Play Instrument, Poetic Improvisation, Singing, Tale Telling, Ventriloquism | No use |
+| Artistic • Passive | Em/In/Pr | 2, 5 | Music, Painting, Poetry, Sculpting | No use |
+| Athletic • Brawn | St/Co/Ag | 2, 5 | Jumping | Crosses one hex below land in a leap |
+|  |  |  | Weight-lifting | Carries minerals home, or a damaged ally |
+|  |  |  | Athletic Games (Brawn) | No use |
+| Athletic • Endurance | Co/Ag/St | 2, 6 | Distance Running | **On the map.** Moves: hexes it walks in a round |
+|  |  |  | Scaling | Attacks from below at no loss, if height ever counts |
+|  |  |  | Sprinting | One long move, then a round without one |
+|  |  |  | Swimming | Nothing now: below land is empty space, so Flying/Gliding does it |
+|  |  |  | Athletic Games (Endurance), Rowing | No use |
+| Athletic • Gymnastics | Ag/Qu/Ag | 2, 5 | Acrobatics | Walks on past a unit it meets (as the perk Charge, with no kill) |
+|  |  |  | Climbing | **On the map.** Walks onto above-land hexes |
+|  |  |  | Diving | Steps to a free hex when killed (the perk Evasive) |
+|  |  |  | Flying/Gliding | **On the map.** Crosses below-land hexes |
+|  |  |  | Tumbling | Steps back when it is stopped (the perk Retreat) |
+|  |  |  | Athletic Games (Gymnastics), Contortions, Juggling | No use |
+| Awareness • Perceptions | In/Sd/In | 2, 9 | Alertness | Fires back at a unit that walks into its range |
+|  |  |  | Sense Ambush | The perks Sneak attack and Ambush do not work on it |
+| Awareness • Searching | In/Re/Sd | 2, 5 | Detect Traps | Sees traps, if the game gets them |
+|  |  |  | Locate Hidden | **On the map.** Sees robots that hide, from further |
+|  |  |  | Observation | **On the map.** Vision: how far it sees |
+|  |  |  | Reading Tracks | Shows which units crossed a hex last round |
+|  |  |  | Surveillance | Sees better the longer it stands still |
+|  |  |  | Tracking | Keeps a unit it has seen in sight for a round more |
+|  |  |  | Lie Perception, Poison Perception | No use |
+| Awareness • Senses | In/Sd/In | 2, 6 | Direction Sense | Moves at no loss in a nebula or out of sight |
+|  |  |  | Sense Awareness | Sees over higher ground (the perk Sensor array) |
+|  |  |  | Situational Awareness | In a fight, two attackers get no advantage on it |
+|  |  |  | Time Sense | No use |
+| Body Development | Co/Sd/Co | 2, 5 | Body Development | **In fights.** Its hull |
+| Combat Maneuvers | Ag/Qu/Sd | 3, 9 | Quickdraw | Acts earlier in the first round |
+|  |  |  | Swashbuckling | Defends better in light armor |
+|  |  |  | Two-weapon Combat | Attacks with both hands |
+|  |  |  | Mounted Combat | No use |
+| Communications | Re/Me/Em | 3, 3, 3 | Lip Reading | Shows an enemy order nearby |
+|  |  |  | Signaling | **On the map.** Takes orders when cut off from its side |
+|  |  |  | Language (spoken), Language (written) | No use |
+| Crafts | Ag/Me/Sd | 4, 10 | Metal-crafts | Repairs a part between fights |
+|  |  |  | Stone-crafts | Cheaper towers |
+|  |  |  | Cooking, Leather-crafts, Rope Mastery, Wood-crafts, Other craft | No use |
+| Directed Spells | Ag/Sd/Ag | 20 | Directed attack | No use |
+| Influence | Pr/Em/In | 2, 7 | Bribery | Turns a rebel for minerals |
+|  |  |  | Diplomacy | Its kills cost less regard (the perk Discreet) |
+|  |  |  | Duping | Shows enemies a false order |
+|  |  |  | Leadership | Units beside it do not rebel (the perk Loyal, shared) |
+|  |  |  | Trading | Sells minerals or stats for more |
+|  |  |  | Interrogation, Public Speaking, Seduction | No use |
+| Lore • General | Me/Re/Me | 1, 3 | Fauna Lore | Knows where a bunny will flee |
+|  |  |  | Race Lore | Shows a rival robot's stats and skills |
+|  |  |  | Region Lore | Starts knowing the ground around its ship |
+|  |  |  | Flora Lore, Heraldry, History, Philosophy, Religion | No use |
+| Lore • Magical | Me/Re/Me | 6 | Artifact Lore | Gets more from a derelict mothership |
+|  |  |  | Undead Lore | Fights zombies better |
+|  |  |  | Spell Lore | No use |
+| Lore • Obscure | Me/Re/Me | 3, 7 | Demon/Devil Lore, Dragon Lore, Faerie Lore, Xeno-Lores | No use |
+| Lore • Technical | Me/Re/Me | 2, 6 | Metal Lore | Sees what minerals a hex holds in the shadow |
+|  |  |  | Stone Lore | Sees what minerals a hex holds in the shadow |
+|  |  |  | Herb Lore, Lock Lore, Poison Lore, Trading Lore | No use |
+| Martial Arts • Striking | St/Ag/St | 3, 5 | Boxing | **In fights.** Ramming, once both weapons are lost (no robot has trained it) |
+|  |  |  | Tackling | Knocks down in place of a wound |
+| Outdoor • Animal | Em/Ag/Em | 1, 4 | Animal Handling, Animal Training, Driving, Riding | No use |
+| Outdoor • Environmental | Sd/In/Me | 2, 5 | Caving | Moves at no loss in a nebula |
+|  |  |  | Foraging | **On the map.** Collects minerals from hexes further off |
+|  |  |  | Hunting | Bunnies and other pests do not get away |
+|  |  |  | Star-gazing | Sees further from above-land hexes |
+|  |  |  | Survival | Costs no upkeep away from its provinces |
+|  |  |  | Weather Watching | No use |
+| Power Awareness | Em/In/Pr | 8 | Attunement, Read Runes | No use |
+| Power Point Development | Realm | 20 | Power Point Development | No use |
+| Science/Analytic • Basic | Re/Me/Re | 3, 6 | Research | Learns ranks faster |
+|  |  |  | Basic Math | No use |
+| Science/Analytic • Specialized | Re/Me/Re | 12 | Advanced Math, Alchemy, Anthropology, Other specialized science | No use |
+| Self Control | Sd/Pr/Sd | 2, 6 | Frenzy | Attacks better and cannot parry |
+|  |  |  | Stun Removal | **In fights.** Shakes off turns of stun |
+|  |  |  | Meditation, Mnemonics | No use |
+| Spells • Own Realm Closed Lists | Realm | 40 | Spell list | No use |
+| Spells • Own Realm Open Lists | Realm | 25 | Spell list | No use |
+| Spells • Own Realm Own Base Lists | Realm | not for a Fighter | Spell list | No use |
+| Subterfuge • Attack | Ag/Sd/In | 6, 10 | Ambush | Strikes harder from hiding, or picks the part it hits |
+|  |  |  | Silent Attack | Its shots land first (the perk Sneak attack) |
+| Subterfuge • Mechanics | In/Ag/Re | 3, 8 | Camouflage | Hides out of the shadow too, while it stands still |
+|  |  |  | Disarming Traps | Takes a trap away, if the game gets them |
+|  |  |  | Disguise | Looks like a rival's robot from far |
+|  |  |  | Setting Traps | Leaves a trap on a hex, if the game gets them |
+|  |  |  | Picking Locks, Using/Removing Poison | No use |
+| Subterfuge • Stealth | Ag/Sd/In | 2, 5 | Hiding | **On the map.** In shadow, enemies see it only from nearer |
+|  |  |  | Picking Pockets | Takes minerals from the hex beside it |
+|  |  |  | Stalking | Keeps hidden in a round it moved |
+|  |  |  | Trickery | No use |
+| Technical/Trade • General | Re/Me/Sd | 3, 7 | First Aid | Stops a leak on an ally beside it |
+|  |  |  | Mapping | Hexes it has seen stay known |
+|  |  |  | Operating Equipment | A tower fires better with it inside |
+|  |  |  | Orienteering | Plans a walk over two rounds |
+|  |  |  | Sailing | Moves at no loss through space, as a ship |
+|  |  |  | Begging, Gambling, Tactical Games, Using Prepared Herbs | No use |
+| Technical/Trade • Professional | Re/Me/In | 8 | Diagnostics | Shows the state of an enemy's parts |
+|  |  |  | Engineering | Builds a tower where it stands |
+|  |  |  | Mechanition | Restores a derelict mothership sooner |
+|  |  |  | Mining | Its hex makes one more mineral (the perk Prospector) |
+|  |  |  | Second Aid | Repairs a destroyed part |
+| Technical/Trade • Vocational | Me/In/Re | 5, 12 | Administration | Its province pays less upkeep (the perk Frugal, shared) |
+|  |  |  | Evaluate Armor | Shows an enemy's weakest armor |
+|  |  |  | Evaluate Weapon | Shows an enemy's attack |
+|  |  |  | Navigation | Jumps to another province of its side |
+|  |  |  | Tactics | Its side acts earlier in the round |
+|  |  |  | Appraisal, Evaluate Metal, Evaluate Stone, Boat Pilot | No use |
+| Urban | In/Pr/Re | 2, 4 | Scrounging | Gets the minerals of what it helped kill (the perk Salvager) |
+|  |  |  | Contacting, Mingling, Streetwise | No use |
+| Weapon • 1-H Concussion | St/Ag/St | 1, 5 | One skill for each weapon | No use |
+| Weapon • 1-H Edged | St/Ag/St | 2, 5 | One skill for each weapon | **In fights.** Sabers, axes and knives |
+| Weapon • 2-Handed | St/Ag/St | 2, 7 | One skill for each weapon | **In fights.** Hammers |
+| Weapon • Missile | Ag/St/Ag | 2, 7 | One skill for each weapon | **In fights.** Rifles |
+| Weapon • Missile Artillery | In/Ag/Re | 2, 7 | One skill for each weapon | **In fights.** Cannons |
+| Weapon • Pole Arms | St/Ag/St | 5 | One skill for each weapon | **In fights.** Lances |
+| Weapon • Thrown | Ag/St/Ag | 5 | One skill for each weapon | No use |

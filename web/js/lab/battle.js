@@ -1,14 +1,13 @@
 // A fight in the combat lab: three robots against three, no map, everyone in reach. Each round the
-// robots act once, in the order of their initiative. The system (percentile.js, rings.js or game.js) does
+// robots act once, in the order of their initiative. The system (percentile.js or game.js) does
 // the rest, so all play the same fight. The seed and the orders are the whole fight.
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, PART_IDS, weaponOf } from './robots.js';
 import { percentile } from './percentile.js';
-import { rings } from './rings.js';
 import { game } from './game.js';
 
-export const SYSTEMS = Object.freeze({ percentile, rings, game });
+export const SYSTEMS = Object.freeze({ percentile, game });
 /** A fight still going after this many rounds is a draw. */
 export const MOST_ROUNDS = 40;
 
@@ -86,7 +85,7 @@ export const actAi = (battle) => act(battle, battle.system.choose(battle, curren
  * side that lost a robot first; `fresh`: the share of robots put out by one attack while unhurt.
  */
 export function measure(systemId, count, seed = 1) {
-  const sum = { fights: count, rounds: 0, attacks: 0, hits: 0, aimed: 0, broken: 0, torsoHits: 0, partHits: 0, outs: 0, breaches: 0, fresh: 0, lost: 0, disarmed: 0, blue: 0, draws: 0, firstBlood: 0, firstLosses: 0 };
+  const sum = { fights: count, rounds: 0, attacks: 0, hits: 0, broken: 0, torsoHits: 0, partHits: 0, outs: 0, breaches: 0, fresh: 0, lost: 0, disarmed: 0, blue: 0, draws: 0, firstBlood: 0, firstLosses: 0 };
   for (let i = 0; i < count; i++) {
     const battle = createBattle(systemId, seed + i);
     let first = null;
@@ -100,7 +99,6 @@ export function measure(systemId, count, seed = 1) {
         if (e.target !== undefined) {
           sum.attacks++;
           if (e.hit) sum.hits++;
-          if (e.aimed) sum.aimed++;
           if (e.part) sum[e.part === 'torso' ? 'torsoHits' : 'partHits']++;
           if (e.broke && e.part !== 'torso') sum.broken++;
         }
@@ -126,7 +124,6 @@ export function measure(systemId, count, seed = 1) {
   return {
     rounds: per(sum.rounds),
     hitRate: sum.hits / sum.attacks,
-    aimed: sum.aimed / sum.attacks,
     // Null where the system has no parts to strike.
     offTorso: parts ? sum.partHits / Math.max(1, sum.partHits + sum.torsoHits) : null,
     broken: parts ? per(sum.broken) : null,

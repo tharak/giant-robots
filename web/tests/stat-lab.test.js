@@ -1,17 +1,16 @@
-// The combat lab (stat-lab.html): its two stat systems, the critical tables and the fights.
+// The combat lab (stat-lab.html): its stat systems, the skills, the critical tables and the fights.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ROBOTS, PARTS, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/lab/robots.js';
+import { ROBOTS, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/lab/robots.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/lab/criticals.js';
-import { STATS, STAT_POINTS, statCost, bonus, attackResult, build as percentileBuild } from '../js/lab/percentile.js';
-import { EXPERIENCE, START_MOST, build as ringsBuild, rollKeep, woundRank, toughness, rings } from '../js/lab/rings.js';
+import { STATS, STAT_POINTS, statCost, bonus, attackResult, onMap, mapTotal, build as percentileBuild } from '../js/lab/percentile.js';
+import { CATEGORIES, SKILLS, MAP_SKILLS, step, costOf } from '../js/lab/skills.js';
 import { POINTS, BASE_POINTS, STAT_MIN, STAT_MAX } from '../js/sim/cost.js';
 import { hitDamage } from '../js/sim/rules.js';
 import { createBattle, current, act, actAi, measure, SYSTEMS } from '../js/lab/battle.js';
 import { wireframe } from '../js/lab/wireframe.js';
-import { Mulberry32 } from '../js/core/rng.js';
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
@@ -22,19 +21,13 @@ test('every robot spends exactly what each system gives it', () => {
     assert.equal(p.points, STAT_POINTS, `${r.name}: stat points`);
     assert.ok(p.spent <= p.development, `${r.name}: development points`);
     assert.ok(Object.values(r.percentile.stats).every((v) => v >= 20 && v <= 100));
-    const l = ringsBuild(r);
-    assert.equal(l.spent, EXPERIENCE, `${r.name}: experience`);
-    assert.notEqual(r.rings.family, r.rings.school);
-    assert.ok([...Object.values(l.traits), ...Object.values(l.skills)].every((v) => v <= START_MOST), `${r.name}: nothing past ${START_MOST}`);
     assert.equal(sum(r.game), BASE_POINTS, `${r.name}: the game's points`);
     for (const s of POINTS) assert.ok(r.game[s] >= STAT_MIN[s] && r.game[s] <= STAT_MAX[s], `${r.name}: ${s}`);
   }
 });
 
-test('stats above 90, traits, Void and skills cost what the books say', () => {
+test("stats above 90 cost what the book says, and weapon skills come to a Fighter's", () => {
   assert.deepEqual([90, 92, 98, 100].map(statCost), [90, 94, 154, 190]);
-  const spec = { ...ROBOTS[0], rings: { family: 'agility', school: 'stamina', traits: { reflexes: 3, void: 3 }, skills: { Kenjutsu: 3, Knives: 1 } } };
-  assert.equal(ringsBuild(spec).spent, 12 + 18 + (2 + 3) + 1);
   // The book's own level 1 Fighter has 50 in its first weapon (T-5.8).
   for (const r of ROBOTS) assert.ok(Math.abs(percentileBuild(r).main - 50) <= 10, r.name);
 });
@@ -48,18 +41,6 @@ test("the game's system fights by the game's rules: no dice, and a round's damag
   assert.throws(() => act(b, { guard: true }));
   const log = (seed) => { const x = createBattle('game', seed); while (x.winner === null) actAi(x); return x.log; };
   assert.deepEqual(log(1), log(2));
-});
-
-test('no more Raises than Void', () => {
-  const b = createBattle('rings', 1);
-  const r = current(b);
-  const t = b.robots.find((o) => o.spec.side !== r.spec.side);
-  assert.throws(() => act(b, { target: t.id, part: 'sensor' }));
-  while (b.winner === null) {
-    const o = b.system.choose(b, current(b));
-    assert.ok(PARTS[o.part].raises <= current(b).build.traits.void);
-    act(b, o);
-  }
 });
 
 test('the critical tables cover 1 to 100 once, and every cell reads', () => {
@@ -85,26 +66,6 @@ test('stat bonuses, and what a total does to each armor', () => {
   assert.equal(attackResult(60, 'light', saber).hits, 0);
   assert.ok(attackResult(60, 'heavy', saber).hits > 0, 'heavy armor is easier to touch');
   assert.ok(attackResult(120, 'light', saber).severity > attackResult(120, 'heavy', saber).severity, 'and harder to hurt');
-});
-
-test('rolling and keeping: a die at least, and more dice kept roll more', () => {
-  const rng = new Mulberry32(3);
-  const mean = (r, k) => Array.from({ length: 800 }, () => rollKeep(rng, r, k)).reduce((a, b) => a + b) / 800;
-  assert.ok(rollKeep(rng, 0, 0) >= 1);
-  assert.ok(mean(6, 3) > mean(6, 2));
-  assert.ok(mean(12, 3) > mean(10, 3), 'dice past ten become kept dice');
-});
-
-test('aiming costs Raises, and wears down the part and the robot', () => {
-  const b = createBattle('rings', 1);
-  const r = current(b);
-  const t = b.robots.find((o) => o.spec.side !== r.spec.side);
-  const hit = (part) => rings.odds(b, r, { target: t.id, part }).hit;
-  assert.ok(hit('torso') > hit('armR') && hit('armR') > hit('handR') && hit('handR') > hit('head') && hit('head') >= hit('sensor'));
-  assert.equal(rings.wound(t, 'handR', toughness(t, 'handR')), true);
-  assert.equal(t.parts.handR, DESTROYED);
-  assert.notEqual(weaponOf(t).name, t.spec.main);
-  assert.equal(woundRank(t).name, 'Healthy', 'a hand is lost well before the robot is');
 });
 
 test('a destroyed arm takes its hand and weapon with it', () => {
@@ -141,11 +102,35 @@ test('a robot out of the fight neither acts nor is a target', () => {
   assert.throws(() => act(b, { target: gone.id }));
 });
 
-test('neither side starts far ahead in either system', () => {
-  for (const system of ['percentile', 'rings']) {
-    const m = measure(system, 300);
-    assert.ok(m.blue > 0.35 && m.blue < 0.65, `${system}: Blue wins ${m.blue}`);
-    assert.ok(m.draws < 0.05);
+test('neither side starts far ahead', () => {
+  const m = measure('percentile', 300);
+  assert.ok(m.blue > 0.35 && m.blue < 0.65, `Blue wins ${m.blue}`);
+  assert.ok(m.draws < 0.05);
+});
+
+test("the list of skills: every category's stats are real, and robots only buy skills the map uses", () => {
+  assert.equal(Object.keys(CATEGORIES).length, 46);
+  for (const [id, c] of Object.entries(CATEGORIES)) {
+    assert.ok(c.stats[0] === 'realm' || (c.stats.length === 3 && c.stats.every((s) => s in STATS)), id);
+    assert.ok(Object.keys(c.skills).length > 0, id);
+  }
+  for (const s of SKILLS) assert.equal(s.kind === 'none', s.does === '', s.name);
+  for (const r of ROBOTS) for (const s of Object.keys(r.learnt.skills)) assert.ok(MAP_SKILLS.includes(s), `${r.name}: ${s}`);
+  assert.equal(costOf({ categories: { Communications: 3 }, skills: { Observation: 2 } }), 9 + 7);
+  assert.throws(() => costOf({ categories: {}, skills: { Observation: 3 } }), 'two ranks a level');
+});
+
+test('skills on the map stay within what the game allows, and damage takes from them', () => {
+  assert.deepEqual([-1, 0, 14, 15, 30].map(step), [-1, 0, 0, 1, 2]);
+  for (const r of createBattle('percentile', 1).robots) {
+    const m = onMap(r);
+    assert.ok(m.vision >= STAT_MIN.vision && m.vision <= STAT_MAX.vision && m.moves >= STAT_MIN.move && m.moves <= STAT_MAX.move, r.spec.name);
+    const [sight, run] = [mapTotal(r, 'Observation'), mapTotal(r, 'Distance Running')];
+    hurtPart(r, 'sensor', DESTROYED);
+    hurtPart(r, 'legR', DESTROYED);
+    assert.equal(mapTotal(r, 'Observation'), sight - 15);
+    assert.equal(mapTotal(r, 'Distance Running'), run - 16);
+    assert.ok(onMap(r).vision < m.vision);
   }
 });
 

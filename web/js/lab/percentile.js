@@ -14,46 +14,34 @@
 // The attack formula and the critical tables are ours, in the shape of the book's.
 
 import { weaponOf, hasShield, blindness, lameness, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
+import { CATEGORIES, SKILLS, categoryRanks, skillRanks, skillTotal, costOf, explore } from './skills.js';
 import { lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
 
 /** The ten stats, and what each does here. The first five give the development points. */
 export const STATS = Object.freeze({
-  ag: { name: 'Agility', does: 'Part of every weapon skill: most of a rifle, some of a blade' },
-  co: { name: 'Constitution', does: 'Most of Body Development, the hull' },
-  me: { name: 'Memory', does: 'Development points only' },
-  re: { name: 'Reasoning', does: 'Development points, and part of a cannon' },
-  sd: { name: 'Self discipline', does: 'Stun Removal, and part of the hull' },
-  em: { name: 'Empathy', does: 'Nothing in a fight: it is for spells' },
-  in: { name: 'Intuition', does: 'Part of a cannon; otherwise nothing in a fight' },
+  ag: { name: 'Agility', does: 'Part of every weapon skill, and of running, climbing, gliding and hiding' },
+  co: { name: 'Constitution', does: 'Most of Body Development, the hull, and part of running' },
+  me: { name: 'Memory', does: 'Development points, and part of Signaling and Foraging' },
+  re: { name: 'Reasoning', does: 'Development points, and part of a cannon, of Observation and of Signaling' },
+  sd: { name: 'Self discipline', does: 'Stun Removal, and part of the hull, of Observation, of hiding and of foraging' },
+  em: { name: 'Empathy', does: 'Part of Signaling; nothing in a fight' },
+  in: { name: 'Intuition', does: 'Part of a cannon, of finding, of hiding and of foraging' },
   pr: { name: 'Presence', does: 'Part of Stun Removal' },
-  qu: { name: 'Quickness', does: 'Defence, 3 for each point of bonus, and initiative' },
-  st: { name: 'Strength', does: 'Most of a melee weapon' },
+  qu: { name: 'Quickness', does: 'Defence, 3 for each point of bonus, initiative, and part of climbing and gliding' },
+  st: { name: 'Strength', does: 'Most of a melee weapon, and part of running' },
 });
 
 /** The points the stats are bought from, and what a stat costs: above 90, the square of what is above. */
 export const STAT_POINTS = 660;
 export const statCost = (value) => (value <= 90 ? value : 90 + (value - 90) ** 2);
 
-/** The skill categories used here: their three stats, and the Fighter's bonus. */
-const CATEGORIES = Object.freeze({
-  '1-H Edged': { stats: ['st', 'ag', 'st'], profession: 20 },
-  '2-Handed': { stats: ['st', 'ag', 'st'], profession: 20 },
-  'Pole Arms': { stats: ['st', 'ag', 'st'], profession: 20 },
-  Missile: { stats: ['ag', 'st', 'ag'], profession: 20 },
-  'Missile Artillery': { stats: ['in', 'ag', 're'], profession: 20 },
-  Striking: { stats: ['st', 'ag', 'st'], profession: 0 },
-  'Body Development': { stats: ['co', 'sd', 'co'], profession: 10 },
-  'Self Control': { stats: ['sd', 'pr', 'sd'], profession: 0 },
-});
-/** What each rank of a level costs a Fighter in development points: the first, then the second. */
+/** What each rank of a level costs a Fighter in development points, for the skills of a fight. A weapon's costs are the ones it chose for that category. */
 const COSTS = Object.freeze({ main: [1, 5], off: [2, 5], 'Body Development': [2, 5], 'Stun Removal': [2, 6] });
 /** Ranks from adolescence, as a Common Man's: the first weapon's (whatever it is) and the hull's. */
 const ADOLESCENCE = Object.freeze({ main: 1, off: 0, 'Body Development': 2, 'Stun Removal': 0 });
 
-const standardRanks = (n) => (n === 0 ? -15 : 3 * n);
-const categoryRanks = (n) => (n === 0 ? -15 : 2 * n);
-// A level 1 robot never has more than ten ranks, so the tables' later steps are left out.
+const STRIKING = 'Martial Arts • Striking';
 
 /**
  * A robot's build, worked out: what its stats cost, its development points and what it spent of
@@ -63,24 +51,24 @@ export function build(spec) {
   const { stats, ranks } = spec.percentile;
   const b = (category) => CATEGORIES[category].stats.reduce((sum, s) => sum + bonus(stats[s]), 0) + CATEGORIES[category].profession;
   const cost = (id, n) => COSTS[id].slice(0, n).reduce((a, x) => a + x, 0);
-  let spent = 0;
+  let spent = costOf(spec.learnt);
   const skill = (id, category) => {
     const [inCategory, inSkill] = ranks[id] ?? [0, 0];
     spent += cost(id, inCategory) + cost(id, inSkill);
-    return b(category) + categoryRanks(ADOLESCENCE[id] + inCategory) + standardRanks(ADOLESCENCE[id] + inSkill);
+    return b(category) + categoryRanks(category, ADOLESCENCE[id] + inCategory) + skillRanks(category, ADOLESCENCE[id] + inSkill);
   };
   const body = ranks['Body Development'] ?? 0;
   spent += cost('Body Development', body);
-  const main = skill('main', WEAPONS[spec.main].category);
+  const main = skill('main', `Weapon • ${WEAPONS[spec.main].category}`);
   const armed = spec.off && spec.off !== 'shield';
-  const off = armed ? skill('off', WEAPONS[spec.off].category) : null;
+  const off = armed ? skill('off', `Weapon • ${WEAPONS[spec.off].category}`) : null;
   const stun = skill('Stun Removal', 'Self Control');
   return {
     points: Object.values(stats).reduce((sum, v) => sum + statCost(v), 0),
     development: Math.round((stats.ag + stats.co + stats.me + stats.re + stats.sd) / 5),
     spent, main, off, stun,
-    ram: b('Striking') + categoryRanks(0) + standardRanks(0),
-    hull: b('Body Development') + 6 * (ADOLESCENCE['Body Development'] + body),
+    ram: b(STRIKING) + categoryRanks(STRIKING, 0) + skillRanks(STRIKING, 0),
+    hull: b('Body Development') + skillRanks('Body Development', ADOLESCENCE['Body Development'] + body),
   };
 }
 
@@ -162,6 +150,18 @@ function oddsOf(shift, armor, weapon) {
   return oddsKept.get(key);
 }
 
+/** The total of a map skill of `r`, less what its armor and its lost parts take off it. */
+export function mapTotal(r, name) {
+  const { armor, percentile: { stats }, learnt } = r.spec;
+  const eyes = name === 'Observation' || name === 'Locate Hidden' ? 15 * blindness(r) : 0;
+  const body = ['Distance Running', 'Climbing', 'Flying/Gliding', 'Hiding'].includes(name) ? BURDEN[armor].quickness : 0;
+  const legs = ['Distance Running', 'Climbing', 'Flying/Gliding'].includes(name) ? 8 * lameness(r) : 0;
+  return skillTotal(name, stats, learnt, bonus) - eyes - body - legs;
+}
+
+/** What `r` can do on the map as it is now (skills.js explore). */
+export const onMap = (r) => explore((name) => mapTotal(r, name));
+
 function offence(r, parry) {
   const w = weaponOf(r);
   const skill = w === WEAPONS.ram ? r.build.ram : w === WEAPONS[r.spec.main] ? r.build.main : r.build.off;
@@ -182,7 +182,7 @@ export const percentile = {
     const b = build(spec);
     const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
     return {
-      budget: `${b.points} of ${STAT_POINTS} stat points; ${b.spent} of ${b.development} development points, the rest for skills with no use here`,
+      budget: `${b.points} of ${STAT_POINTS} stat points; ${b.spent} of ${b.development} development points`,
       groups: [
         { name: 'Stats', rows: Object.entries(STATS).map(([id, s]) => [s.name, `${spec.percentile.stats[id]} (${signed(bonus(spec.percentile.stats[id]))})`, s.does]) },
         { name: 'Skills', rows: [
@@ -191,6 +191,7 @@ export const percentile = {
           ['Body Development', signed(b.hull), 'Its hull'],
           ['Stun Removal', signed(b.stun), 'With a d100, past 100 it shakes off a turn of stun'],
         ] },
+        { name: 'Map skills', does: 'In its armor, with no damage', rows: SKILLS.filter((s) => s.kind === 'map').map((s) => [s.name, signed(mapTotal({ spec, parts: {} }, s.name)), s.does]) },
       ],
     };
   },
