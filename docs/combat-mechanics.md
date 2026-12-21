@@ -1,15 +1,15 @@
 # The robots' and pilots' stats, skills and combat, after Rolemaster
 
-What `web/stat-lab.html` plays, as the code has it on 2026-12-21 (`web/js/lab/percentile.js`, and
+What `web/stat-lab.html`, `web/hangar.html` and `web/battle.html` play, as the code has it on 2026-12-21 (`web/js/lab/percentile.js`, and
 `skills.js` for the map). For where the rules come from, what is ours and how the fights turn out, see
-[stat-systems.md](stat-systems.md). None of it is in the game yet.
+[stat-systems.md](stat-systems.md). None of it is in the main game (`web/game.html`) yet.
 
 ## Robots and pilots
 
 **A pilot is a whole Rolemaster character. A robot is what they wear: armor, and parts that are items.** Every
 total is the pilot's skill plus the robot's bonus:
 
-> ranks (pilot) + stats (pilot) + profession (pilot) + **item bonus (robot)** − what armor, damage and wounds take
+> ranks (pilot) + stats (pilot) + the Fighter's bonus (pilot) + **item bonus (robot)** − what armor, damage and wounds take
 
 | | Pilot | Robot |
 |---|---|---|
@@ -70,14 +70,14 @@ Rolemaster's steps, and what they become:
 | Step in the book | For the pilot | For the robot |
 |---|---|---|
 | 1. Race: stat bonuses, background options | Rolled pilots: +2 on the bonus of two random stats in place of a race | |
-| 2. Profession: costs and bonuses | Rolled, never chosen: Fighter, Rogue, Ranger or Scout. The test pilots are Fighters | |
+| 2. Profession: costs and bonuses | One for all, the Fighter's. What sets rolled pilots apart is what they prefer | |
 | 3. Stats: 660 points; above 90, 90 + the square of the rest | As the book | None |
 | 4. Potential stats, and stat gain each level | Rolled pilots have both: a gain roll for every stat at each new level | |
 | 5. Adolescence: free ranks (T-1.6) | As the book, for the skills used. The 12 hobby ranks are not used yet | |
 | 6. Background options (T-1.5): special items, +5 to +20 | Not used yet: six for a Common Man | **Its parts are these items**, rolled with this table's odds |
 | 7. Apprenticeship: development points, the average of Ag, Co, Me, Re and SD | As the book: two ranks a level at most | |
 | 8. Equipment: armor, weapons | | Its armor and weapons |
-| New levels: development points again | Rolled pilots grow by themselves; how they earn a level is not built yet | Better items, for minerals |
+| New levels: development points again | Rolled pilots grow by themselves, with the experience of their battles | Better items, won or from the shop |
 
 The book prices an item by its bonus (T-5.3): +5 costs 10 times the plain item, +10 50 times, +15 250, +20 1000 and +25
 5000. Prices that steep would make a great part a treasure; the lab only counts bonuses, up to +25.
@@ -85,7 +85,7 @@ The book prices an item by its bonus (T-5.3): +5 costs 10 times the plain item, 
 ## What a player starts with
 
 `web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**, and each pilot brings a weapon of the kind it knows best, with no bonus. The player seats a pilot in each frame and equips it, then
-fights three against three. A frame is a robot with nothing on it: its armor and its looks. The enemy has the other three
+fights three against three [on a map](#battles-on-a-map). A frame is a robot with nothing on it: its armor and its looks. The enemy has the other three
 frames, with pilots and parts rolled the same way. The code is `web/js/lab/hangar.js`.
 
 **A pilot is never built, only rolled:**
@@ -94,10 +94,9 @@ frames, with pilots and parts rolled the same way. The code is `web/js/lab/hanga
 |---|---|---|
 | Start | Every stat at 20 | Ours |
 | Stat gain rolls | Two for each of the ten stats; then two stats, by chance, drop out and the other eight roll once more; then six, four and two | T-2.3; making a pilot with it is ours |
-| Born with | +2 on the bonus of two stats, by chance; +5 to one fighting skill of seven and to one map skill of nine, by chance | In place of the book's race; ours |
-| Profession | d100: 1–40 Fighter, 41–60 Rogue, 61–80 Ranger, 81–100 Scout | T-1.4 and T-2.8; the odds are ours |
+| Prefers | Two stats, one fighting skill of eight and one map skill of nine, by chance: +2 on the bonus of the stats, +5 to the skills, and all four grow faster | In place of the book's race and professions; ours |
 | Potential, the most a stat can ever be | From where it ended: at 20–24, 20 + 8d10; at 25–34, 30 + 7d10; and so on up | T-1.3 |
-| Training | The level's development points, by chance: the first weapon and the hull come up most, and what is cheap for the profession more | The book's costs; the chance is ours |
+| Training | The level's development points, by chance: the first weapon and the hull come up most, and a preferred skill six times as often | The book's costs for a Fighter; the chance is ours |
 
 So a pilot has 40 rolls: two stats get 6, two get 5, two 4, two 3 and two 2.
 
@@ -113,43 +112,50 @@ A stat gain roll is two d10. Different dice give the low one if the stat is with
 20, and both added further away. Doubles of 1 to 5 lose that much, never to under 20; doubles of 6 to 10 gain both. The most
 is 100 while the pilot is made, and the potential after that: the same roll can raise stats at each new level, as in the book.
 
-### Professions
-
-What each pays for its first and second rank in a level, and what it adds. The Scout is ours: the book's Thief and Bard in
-one, with the better of the two in everything.
-
-| | Fighter | Rogue | Ranger | Scout |
-|---|---|---|---|---|
-| First weapon's category | 1, 5; +20 | 2, 5; +15 | 3, 7; +5 | 2, 7; +10 |
-| Second weapon's | 2, 5; +20 | 3, 8; +15 | 4; +5 | 3, 8; +10 |
-| Body Development | 2, 5; +10 | 3, 9; +5 | 4, 12; +5 | 5, 12; +5 |
-| Stun Removal | 2, 6 | 2, 6 | 2, 7 | 2, 6; +5 |
-| Distance Running | 2, 6 | 2, 5 | 1, 5; +5 | 2, 7 |
-| Climbing, Flying/Gliding | 2, 5 | 1, 5; +5 | 3, 6; +5 | 1, 3; +5 |
-| Alertness | 2, 9 | 2, 6; +5 | 3, 12; +10 | 2, 5; +10 |
-| Observation, Locate Hidden | 2, 5 | 1, 5; +5 | 1, 4; +10 | 1, 3; +10 |
-| Hiding | 2, 5 | 1, 3; +10 | 1, 5; +5 | 1, 3; +15 |
-| Foraging | 2, 5 | 2, 4 | 1, 3; +20 | 2, 6 |
-| Signaling | 3, 3, 3 | 3, 3, 3 | 3, 3, 3 | 1, 1, 1; +5 |
-
 ### Levels
 
-Nobody spends anything: a pilot grows by itself. At each level, as in the book (section 7.3):
+Nobody spends anything: a pilot grows by itself, and **there is no highest level**. Each time its experience passes what the
+level needs (section 7.3):
 
-1. Every stat has a stat gain roll towards its potential. Doubles of 1 to 5 still lose.
-2. The new development points, the average of the five stats, go to ranks by chance, as at the start.
+1. Every stat has a stat gain roll towards its potential; the two it prefers have two. Doubles of 1 to 5 still lose.
+2. The new development points, the average of the five stats, go to ranks by chance. A preferred skill comes up six times as often.
 
-The same pilot always grows the same way. Ranks count for less past 10, 20 and 30 (T-2.2). The hangar grows all pilots of both
-sides to a level, up to 10, to try it. How a pilot earns a level is not built yet; the book gives experience for hits, criticals and kills.
+The same pilot always grows the same way. Ranks count for less past 10, 20 and 30 (T-2.2), which is what slows high levels
+down. On average, before any part, for who prefers it / who does not:
 
-On average, the skill with the pilot's own weapon and the hull, before any part:
-
-| Level | Fighter | Rogue | Ranger | Scout |
+| Level | Own weapon | Hull | Swashbuckling | A map skill, in medium armor |
 |---|---|---|---|---|
-| 1 | 46, hull 38 | 40, hull 31 | 29, hull 29 | 35, hull 29 |
-| 3 | 71, hull 64 | 65, hull 54 | 52, hull 50 | 59, hull 48 |
-| 5 | 90, hull 88 | 85, hull 76 | 72, hull 70 | 78, hull 68 |
-| 10 | 119, hull 137 | 114, hull 120 | 101, hull 108 | 107, hull 106 |
+| 1 | 51 / 45 | 43 / 36 | 31 / 16 | 21 / 4 |
+| 3 | 77 / 69 | 72 / 62 | 58 / 42 | 45 / 21 |
+| 5 | 96 / 88 | 96 / 85 | 81 / 60 | 65 / 32 |
+| 10 | 124 / 117 | 145 / 131 | 112 / 90 | 93 / 49 |
+| 20 | 142 / 136 | 213 / 197 | 132 / 120 | 112 / 74 |
+| 30 | 152 / 146 | 273 / 252 | 142 / 129 | 121 / 90 |
+
+### Experience
+
+After each battle, by the book (section 31.2.3), then **times 5, which is ours**, for a level about every four battles at first:
+
+| For | Points |
+|---|---|
+| Each hit given, and each taken | 1 |
+| A critical taken | 100 for an A to 500 for an E |
+| A critical given | 5 to 25, times the enemy's level; twice in melee |
+| The robot put out | 200 at the same level, +50 a level above, down to 40 for one far below; less what its criticals already gave |
+
+The next level needs 10,000 up to level 4, 20,000 up to 9, 30,000 up to 14, 40,000 up to 19 and 50,000 from there on: the steps of T-2.6.
+
+### Winning, losing and the shop
+
+All of this is ours (`web/js/lab/campaign.js`):
+
+- A win takes one part, by chance, off each enemy robot that is out. Scrap picked up on the map is kept, win or lose.
+- For now nobody is lost for good, and robots are whole again for the next battle.
+- The next enemy has the other three frames, pilots of the squad's average level and as many random parts as the player owns.
+- Any part can be sold, for scrap: plain 1, +5 2, +10 4, +15 8, +20 16, +25 32.
+- **A box costs 6 scrap and holds one part**, rolled on the two tables below. Its part sells for 4.4 on average, so boxes never pay for themselves.
+
+The hangar is kept in the browser. A new start replaces it.
 
 **A part is two d100.**
 
@@ -241,7 +247,7 @@ knows something of a saber.
 ## An attack, step by step
 
 1. **Roll** an open-ended d100: on 96–100 roll again and add, on 1–5 roll again and take away; either goes on while the new roll is 96 or more.
-2. **Total** = three stat bonuses + the profession's + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + the robot's item − armor
+2. **Total** = three stat bonuses + the Fighter's + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + the robot's item − armor
 (medium 10, heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot. Ranks from
 adolescence count (table T-1.6).
 
@@ -265,10 +271,40 @@ adolescence count (table T-1.6).
 | Knocked down | −25 DB until its next turn that is not lost to stun | So stun keeps it down |
 | Reactor breach | Out of the fight, at once or in n rounds | Nothing |
 
+**Dodging**: a pilot with ranks in Swashbuckling adds half of the skill to DB, less 5 in medium armor and 10 in heavy; none while
+stunned. That half is ours: without it, attack outgrows defence as pilots gain levels.
+
 **Parrying**: 20 or 40 moves from OB to DB until its next turn. Full parry gives +50 DB and no attack.
 
-## The robots
+## Battles on a map
 
+`web/battle.html` (`web/js/lab/field.js`): three against three on 15 × 11 hexes cut from one of the game's own random maps, with
+its land, above land, below land and shadows. Robots act one at a time, as in the lab. On its turn a robot walks, picks up the scrap
+in its reach, and attacks once, guards (+50 DB) or waits.
+
+| | Melee weapon | Gun |
+|---|---|---|
+| Reaches | The next hex | Rifle 5 hexes, cannon 4, with nothing higher in between |
+| Loses | Nothing | 10 for each hex past the second; 20 against an enemy in the next hex |
+| Parries | The enemy it attacks: 0 to 80 of its OB | Only with a shield |
+
+- **Parrying** works against the one enemy attacked, and against shots only with a shield (section 23.2.6). So who closes in on a gunner has
+  the better of it, and two against one is worth much.
+- **Seeing**: a robot in the open is always seen. One in shadow is seen from the next hex, or by an enemy whose Observation, less its Hiding, reaches it
+  with a clear line. Past what the pilot sees alone, the sensor only warns, and Alertness decides each round whether anyone notices.
+- **Walking**: Distance Running gives the moves, Climbing and Flying/Gliding the cost of above and below land. Foraging picks up scrap from further away.
+- Signaling does nothing here yet.
+
+The ranges and losses are ours, set so that both kinds of weapon win as often. AI against AI, 300 battles a row:
+
+| Level of all | Squad of a gun wins | Of a melee weapon | Attacks that hit | Rounds | Draws |
+|---|---|---|---|---|---|
+| 1 | 52% | 48% | 39% | 19 | 6% |
+| 5 | 52% | 49% | 52% | 16 | 8% |
+| 15 | 50% | 50% | 63% | 12 | 5% |
+| 30 | 52% | 48% | 69% | 10 | 6% |
+
+## The robots
 With the test pilot (Agility 80, Constitution 75, Memory 45, Reasoning 70, Self discipline 70, Empathy 42, Intuition 70, Presence 43, Quickness 85, Strength 80) in each:
 
 | Robot | Weapons, armor | OB: pilot + robot | DB | Hull: pilot + robot | Wins |
@@ -361,10 +397,10 @@ Nine skills say what a robot could do on the game's map. Eight give fixed number
 has to know what a robot sees and reaches while planning, and orders all play out at once. Alertness is the
 one rolled, each round when the game works out what everyone sees.
 
-**Total** = three stat bonuses + 2 a category rank + 3 a skill rank (−15 for none of either) − armor (medium 10,
+**Total** = three stat bonuses + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) − armor (medium 10,
 heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot + Empathy's bonus. Ranks from adolescence count (table T-1.6).
 
-| Skill | Under 0 | 0 to 14 | 15 to 29 | 30 and up | The game today |
+| Skill | Under 0 | 0 to 14 | 15 to 29 | 30 to 59 | The game today |
 |---|---|---|---|---|---|
 | Observation: vision, in hexes; with the sensor, how far it detects | 2 | 3 | 4 | 5 | 3 for most |
 | Distance Running: moves | 1 | 2 | 3 | 4 | 2 |
@@ -375,7 +411,7 @@ heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for ea
 | Foraging: collects minerals this many hexes away | 0 | 0 | 1 | 2 | only with Collector |
 | Signaling: takes orders when cut off | no | no | yes | yes | only with Relay |
 
-The steps, and what each is worth, are ours: Rolemaster rolls these skills against a difficulty.
+There is no most: one more hex at 60, 100, 150, 210, 280 and so on, each further off, but for Climbing, Flying/Gliding and Signaling, which have no more to give. The steps, and what each is worth, are ours: Rolemaster rolls these skills against a difficulty.
 
 With the test pilot, who has one rank of each and of three of the categories:
 
@@ -399,7 +435,7 @@ With the test pilot, who has one rank of each and of three of the categories:
 
 # Every Rolemaster skill
 
-All 168, by category (tables T-2.5 and T-2.8): 9 worked out on the map, 7 used in fights, 69 that could work and 83 with no use. A skill that stands for several
+All 168, by category (tables T-2.5 and T-2.8): 9 worked out on the map, 8 used in fights, 68 that could work and 83 with no use. A skill that stands for several
 in the book (a weapon, a language, a lore) is one here. The cost is a Fighter's, for each rank in a level. A plain
 description is only an idea: no code does it.
 
@@ -440,7 +476,7 @@ description is only an idea: no code does it.
 |  |  |  | Time Sense | No use |
 | Body Development | Co/Sd/Co | 2, 5 | Body Development | **In fights.** Its hull |
 | Combat Maneuvers | Ag/Qu/Sd | 3, 9 | Quickdraw | Acts earlier in the first round |
-|  |  |  | Swashbuckling | Defends better in light armor |
+|  |  |  | Swashbuckling | **In fights.** Dodging: half of it is defence (DB), the less the heavier the armor |
 |  |  |  | Two-weapon Combat | Attacks with both hands |
 |  |  |  | Mounted Combat | No use |
 | Communications | Re/Me/Em | 3, 3, 3 | Lip Reading | Shows an enemy order nearby |

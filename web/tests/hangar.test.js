@@ -4,9 +4,8 @@ import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { ROBOTS, ITEMS, WEAPONS } from '../js/lab/robots.js';
 import { STATS, build, bonus, statBonus, mapTotal } from '../js/lab/percentile.js';
-import { MAP_SKILLS, PROFESSIONS, skillRanks, categoryRanks } from '../js/lab/skills.js';
-import { createBattle, actAi } from '../js/lab/battle.js';
-import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, match, pack, unpack, chances } from '../js/lab/hangar.js';
+import { MAP_SKILLS, skillRanks, categoryRanks } from '../js/lab/skills.js';
+import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad } from '../js/lab/hangar.js';
 
 test('a stat gain roll reads its two dice as table T-2.3 does', () => {
   assert.deepEqual([1, 5, 6, 10].map((n) => statGain(n, n, 30)), [-1, -5, 12, 20]);
@@ -38,21 +37,21 @@ test('pilots are rolled: from 20, two rolls for each stat, then one more for two
   assert.ok(Object.values(most).every((n) => n > 50 && n < 110), `any stat may have the most rolls: ${JSON.stringify(most)}`);
 });
 
-test('a pilot is born with 2 more on two stat bonuses, and 5 more in a fighting and a map skill', () => {
+test('a pilot prefers two stats, with 2 more bonus, and a fighting and a map skill, with 5 more', () => {
   const rng = new Mulberry32(8);
   const seen = new Set();
   const spec = (pilot) => ({ ...ROBOTS[0], main: 'saber', off: null, pilot, stats: pilot.stats });
   for (let i = 0; i < 300; i++) {
     const p = rollPilot(rng);
-    assert.equal(new Set(p.gifts.stats).size, 2);
-    assert.ok(FIGHTING_SKILLS.includes(p.gifts.skills[0]) && MAP_SKILLS.includes(p.gifts.skills[1]));
-    p.gifts.skills.forEach((s) => seen.add(s));
-    for (const s of Object.keys(STATS)) assert.equal(statBonus(spec(p), s) - bonus(p.stats[s]), p.gifts.stats.includes(s) ? 2 : 0);
+    assert.equal(new Set(p.likes.stats).size, 2);
+    assert.ok(FIGHTING_SKILLS.includes(p.likes.skills[0]) && MAP_SKILLS.includes(p.likes.skills[1]));
+    p.likes.skills.forEach((s) => seen.add(s));
+    for (const s of Object.keys(STATS)) assert.equal(statBonus(spec(p), s) - bonus(p.stats[s]), p.likes.stats.includes(s) ? 2 : 0);
     // The same pilot without the skills: 5 less in each, and nothing else.
-    const plain = { ...p, gifts: { ...p.gifts, skills: [] } };
+    const plain = { ...p, likes: { ...p.likes, skills: [] } };
     const [a, b] = [build(spec(p)), build(spec(plain))];
-    const [fight, map] = p.gifts.skills;
-    const more = { main: '1-H Edged', ram: null, stun: 'Stun Removal', body: 'Body Development' };
+    const [fight, map] = p.likes.skills;
+    const more = { main: '1-H Edged', ram: null, stun: 'Stun Removal', dodge: 'Swashbuckling', body: 'Body Development' };
     for (const [k, skill] of Object.entries(more)) assert.equal(a[k] - b[k], fight === skill ? 5 : 0, k);
     for (const s of MAP_SKILLS) assert.equal(mapTotal({ spec: spec(p), parts: {} }, s) - mapTotal({ spec: spec(plain), parts: {} }, s), map === s ? 5 : 0, s);
   }
@@ -64,29 +63,32 @@ test('ranks count for less past 10, 20 and 30, as in table T-2.2', () => {
   assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 40].map((n) => categoryRanks('Weapon • Missile', n)), [-15, 2, 20, 21, 30, 31, 35, 35]);
 });
 
-test('a pilot grows by itself: always the same way, within its potential, and into its profession', () => {
+test('a pilot grows by itself, with no most level: always the same way, within its potential, and most in what it prefers', () => {
   const rng = new Mulberry32(11);
-  const pilots = Array.from({ length: 600 }, () => rollPilot(rng));
-  assert.deepEqual([...new Set(pilots.map((p) => p.profession))].sort(), Object.keys(PROFESSIONS).sort());
+  const pilots = Array.from({ length: 500 }, () => rollPilot(rng));
   const grown = pilots.map((p) => atLevel(p, 5));
-  const sum = (stats) => Object.values(stats).reduce((a, b) => a + b, 0);
-  pilots.forEach((p, i) => {
-    assert.equal(p.level, 1, 'the pilot itself is left as it was');
-    assert.equal(grown[i].level, 5);
-    for (const s of Object.keys(STATS)) assert.ok(grown[i].stats[s] <= p.potential[s]);
-    assert.ok(grown[i].unspent < 13);
+  const mean = (list, f) => list.reduce((a, p) => a + f(p), 0) / list.length;
+  const spec = (p) => ({ ...ROBOTS[0], main: p.trained[0], off: null, pilot: p, stats: p.stats });
+  grown.forEach((p, i) => {
+    assert.deepEqual([pilots[i].level, p.level], [1, 5], 'the pilot itself is left as it was');
+    for (const s of Object.keys(STATS)) assert.ok(p.stats[s] <= pilots[i].potential[s]);
+    assert.ok(p.unspent < 13);
   });
   assert.deepEqual(levelUp(pilots[0]), levelUp(pilots[0]));
-  const mean = (list, f) => list.reduce((a, p) => a + f(p), 0) / list.length;
-  assert.ok(mean(grown, (p) => sum(p.stats)) > mean(pilots, (p) => sum(p.stats)) + 50);
-  const of = (profession) => grown.filter((p) => p.profession === profession);
-  const spec = (p) => ({ ...ROBOTS[0], main: p.trained[0], off: null, pilot: p, stats: p.stats });
-  const attack = (p) => build(spec(p)).main;
-  const map = (name) => (p) => mapTotal({ spec: spec(p), parts: {} }, name);
-  assert.ok(mean(of('Fighter'), attack) > mean(of('Rogue'), attack) && mean(of('Rogue'), attack) > mean(of('Ranger'), attack));
-  for (const [best, skill] of [['Scout', 'Signaling'], ['Scout', 'Hiding'], ['Scout', 'Climbing'], ['Ranger', 'Foraging'], ['Ranger', 'Distance Running']]) {
-    for (const other of Object.keys(PROFESSIONS)) if (other !== best) assert.ok(mean(of(best), map(skill)) > mean(of(other), map(skill)), `${best}, ${skill}, ${other}`);
+  assert.equal(atLevel(pilots[0], 60).level, 60);
+  // How much of the way to its potential a stat has gone, for the two it prefers and the others.
+  const way = (liked) => mean(pilots, (p) => {
+    const q = levelUp(p);
+    const of = Object.keys(STATS).filter((s) => p.likes.stats.includes(s) === liked);
+    return of.reduce((a, s) => a + q.stats[s] - p.stats[s], 0) / of.length;
+  });
+  assert.ok(way(true) > way(false) + 3, `${way(true)}, ${way(false)}`);
+  for (const [k, skill] of [['body', 'Body Development'], ['dodge', 'Swashbuckling']]) {
+    const by = (liked) => mean(grown.filter((p) => (p.likes.skills[0] === skill) === liked), (p) => build(spec(p))[k]);
+    assert.ok(by(true) > by(false) + 8, `${skill}: ${by(true)}, ${by(false)}`);
   }
+  const map = (liked) => mean(grown, (p) => { const of = MAP_SKILLS.filter((s) => (p.likes.skills[1] === s) === liked); return of.reduce((a, s) => a + mapTotal({ spec: spec(p), parts: {} }, s), 0) / of.length; });
+  assert.ok(map(true) > map(false) + 10);
 });
 
 test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 frames and 20 parts', () => {
@@ -113,35 +115,10 @@ test('nothing is used twice: putting it elsewhere changes places', () => {
   assert.deepEqual(put(l, 0, 'pilot', null).map((o) => o.pilot), [null, null, 0]);
 });
 
-test('a loadout goes into a link and back, and a wrong one is refused', () => {
-  const { player } = rollStart(3);
-  const l = autoEquip(player);
-  assert.deepEqual(unpack(pack(l), player), l);
-  assert.deepEqual(unpack(pack(bare()), player), bare());
-  const twice = l.map((o) => ({ ...o, pilot: 0 }));
-  const wrong = put(l, 0, 'torso', player.parts.findIndex((p) => p.slot === 'weapon'));
-  for (const text of [null, '', 'x', '1_2_3', pack(twice), pack(wrong)]) assert.equal(unpack(text, player), null);
-});
-
 test('equipping gives the frame its bonuses, and a frame with no weapon rams', () => {
   const { player } = rollStart(5);
   const l = autoEquip(player);
   const spec = assemble(player, l, 0);
   for (const slot of Object.keys(ITEMS)) assert.equal(spec.items[slot], l[0].parts[slot] === null ? 0 : player.parts[l[0].parts[slot]].bonus);
   assert.equal(assemble(player, put(l, 0, 'weapon', null), 0).main, 'ram');
-});
-
-test('squads fight three against three to the end, and parts are worth equipping', () => {
-  let [equipped, plain] = [0, 0];
-  for (let seed = 1; seed <= 30; seed++) {
-    const start = rollStart(seed);
-    const l = autoEquip(start.player);
-    const b = createBattle('percentile', seed, match(start, l));
-    assert.equal(b.robots.length, 6);
-    while (b.winner === null) actAi(b);
-    equipped += chances(match(start, l), 10);
-    plain += chances(match(start, bare().map((o, i) => ({ ...o, pilot: i }))), 10);
-  }
-  assert.ok(equipped > plain + 9, `${equipped} against ${plain}`);
-  assert.equal(squad(rollStart(1).player, autoEquip(rollStart(1).player)).length, 3);
 });

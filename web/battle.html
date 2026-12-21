@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dominion Isles: battle</title>
+<style>
+  :root { --l0: #35f06a; --l1: #f4ee3c; --l2: #ff9b26; --l3: #ff3b3b; --l4: #6b4a5c; --text: #dfe6ff; --dim: #9aa3c7; --blue: #4fb4ff; --red: #ff7a8a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  header label { margin-left: auto; }
+  button, select, .buttons a { font: inherit; padding: 6px 11px; border-radius: 3px; cursor: pointer; }
+  .buttons a { border: 1px solid var(--glass-line); color: var(--text); text-decoration: none; }
+  button.go, .buttons a.go { background: #1d7a43; border-color: var(--l0); font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 1px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 14px 16px 40px; max-width: 1500px; margin: 0 auto; }
+  #map { background: rgba(2, 6, 8, .85); border: 1px solid #26345a; }
+  #map > svg { display: block; width: 100%; height: auto; }
+  .hex { stroke: #33407a; stroke-width: 1; }
+  .hex.land { fill: #18214a; }
+  .hex.above { fill: #6d6280; stroke: #8d81a3; }
+  .hex.below { fill: #05070f; stroke: #1b2342; }
+  .hex.shadow.land { fill: #0f1531; }
+  .hex.can { stroke: var(--neon-cyan); stroke-width: 2; cursor: pointer; }
+  .hex.can:hover, .hex.to { fill: #244a78; }
+  .heap { fill: #ffd35c; font-size: 24px; text-anchor: middle; pointer-events: none; }
+  #way polyline { fill: none; stroke: var(--neon-cyan); stroke-width: 4; stroke-dasharray: 2 8; stroke-linecap: round; pointer-events: none; }
+  .token { transition: transform .35s ease-out; }
+  .token .base { fill-opacity: .16; stroke-width: 2.5; }
+  .token[data-side="0"] .base { fill: var(--blue); stroke: var(--blue); }
+  .token[data-side="1"] .base { fill: var(--red); stroke: var(--red); }
+  .token.acting .base { stroke: #fff; fill-opacity: .4; }
+  .token.foe { cursor: crosshair; }
+  .token.foe .base { stroke-dasharray: 5 3; }
+  .token.target .base { stroke: #fff; stroke-dasharray: none; }
+  .token.gone { display: none; }
+  .full { fill: #1a2136; }
+  .hull { fill: var(--l0); }
+  .part { color: var(--l0); }
+  .part polygon, .part polyline, .part circle { stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; fill: currentColor; fill-opacity: .18; }
+  .token .part polygon, .token .part polyline, .token .part circle { stroke-width: 3; }
+  .part .thin { stroke-width: .8; fill: none; opacity: .75; }
+  .token .part .thin { display: none; }
+  .part[data-level="1"] { color: var(--l1); }
+  .part[data-level="2"] { color: var(--l2); }
+  .part[data-level="3"] { color: var(--l3); }
+  .part[data-level="4"] { color: var(--l4); }
+  .part[data-level="4"] polygon { stroke-dasharray: 3 3; fill-opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .token.struck .base { animation: struck .7s ease-out; }
+    @keyframes struck { 0%, 40% { fill: #fff; fill-opacity: .9; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .token { transition: none; } }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .card { background: rgba(2, 6, 8, .9); border: 1px solid #26345a; padding: 8px 10px; min-width: 0; }
+  .card[data-side="0"] { border-top: 3px solid var(--blue); }
+  .card[data-side="1"] { border-top: 3px solid var(--red); }
+  .card.acting { box-shadow: 0 0 0 2px var(--neon-cyan); }
+  .card.out .wire { opacity: .3; }
+  .card h2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin: 0 0 4px; font-size: 14px; }
+  .card h2 span { color: var(--dim); font-weight: 400; font-size: 12px; }
+  .inside { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; }
+  .inside .wire { width: 84px; height: 104px; }
+  .card p { margin: 0 0 3px; font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .card .state { color: var(--l1); }
+  .bar { height: 6px; background: #1a2136; margin: 4px 0; }
+  .bar i { display: block; height: 100%; background: var(--l0); }
+  aside { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: var(--glass); border: 1px solid var(--glass-line); padding: 12px; }
+  .panel h2 { margin: 0 0 8px; font-size: 15px; }
+  .field { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 7px 0; }
+  .choice { display: inline-flex; }
+  .choice button { border-radius: 0; margin-left: -1px; padding: 5px 8px; }
+  .choice button[aria-pressed=true] { background: #3b2b8f; border-color: var(--neon-cyan); position: relative; }
+  .odds { margin: 10px 0; }
+  .odds strong { font-size: 22px; }
+  .odds small { display: block; color: var(--dim); font-size: 12px; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .note { color: var(--dim); margin: 0 0 8px; }
+  .report { margin: 0 0 12px; padding-left: 18px; }
+  .log { max-height: 46vh; overflow: auto; overflow-wrap: anywhere; }
+  .log p { margin: 0; padding: 6px 0; border-top: 1px solid #232a4a; }
+  .log small { display: block; color: var(--dim); font-size: 12px; }
+  .log .round { color: var(--neon-cyan); font-size: 12px; font-weight: 600; }
+  .log .critical { color: var(--l2); }
+  .log .scrap { color: #ffd35c; }
+  .log .out { color: var(--l3); font-weight: 600; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: minmax(0, 1fr); padding: 10px 8px 30px; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .inside { grid-template-columns: minmax(0, 1fr); }
+    .inside .wire { display: none; }
+    button, select, .buttons a { min-height: 40px; }
+    .log { max-height: 300px; }
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header>
+  <h1>Battle</h1>
+  <a href="hangar.html">Hangar</a>
+  <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md#battles-on-a-map">How it all works</a>
+  <span id="trial" hidden>A trial battle: nothing is won or lost.</span>
+  <label><input type="checkbox" id="watch"> The AI plays for me</label>
+</header>
+<main>
+  <section><div id="map"></div><div class="cards" id="cards"></div></section>
+  <aside>
+    <section class="panel" id="orders" aria-live="polite"></section>
+    <section class="panel"><h2>Log</h2><div class="log" id="log"></div></section>
+  </aside>
+</main>
+<script type="module" src="js/lab/battle-page.js"></script>
+</body>
+</html>

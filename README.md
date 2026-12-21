@@ -138,7 +138,8 @@ politics, swamps and the campaign are not in this version yet.
 ## Layout
 
 - `web/index.html`: the list of pages, and the main page.
-- `web/hangar.html`: a rolled start of three pilots with a plain weapon each, three frames and twenty parts, to equip and take to the combat lab.
+- `web/hangar.html`: a rolled start of three pilots with a plain weapon each, three frames and twenty parts, to equip and take to battle; with the shop, and pilots who gain levels. Kept in the browser.
+- `web/battle.html`: the hangar's squad against another, three against three on a piece of a random map (`docs/combat-mechanics.md`).
 - `web/stat-lab.html`, `web/js/lab/`: the combat lab, Rolemaster's stats, skills and critical tables tried on wireframe robots one against one, beside
   the game's own rules (`docs/stat-systems.md`). After changing any of them, `node web/tools/lab-history.mjs "what changed"`
   adds their results to the page's history.

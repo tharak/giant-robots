@@ -18,17 +18,17 @@ A link to a section is the book's page with `#RMSR_` and its number.
 | Section | What it says | Here |
 |---|---|---|
 | [5.1](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_5.1) | Temporary and potential stats | Used: a pilot has both |
-| [7.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_7.3) | Gaining a level: a stat gain roll for every stat, then development points | The roll is used to make pilots; levels are not built yet |
+| [7.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_7.3) | Gaining a level: a stat gain roll for every stat, then development points | Used, with more rolls for preferred stats |
 | [12.1](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_12.1) | Stats from 600 + 10d10 or 660 points | 660 for the test pilots; rolled pilots do without points |
 | [12.2](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_12.2) | Rolling potentials | Used |
 | [14.0](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_14.0) | Background options: special items, extra stat gain rolls | The odds of special items are used for parts |
 | [15.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_15.3) | Training packages | Not used |
 | [18.1](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_18.1) | The order of a round | Not used: the lab has a simpler round |
-| [23.2.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.2.6) | Parrying | A simpler version is used |
+| [23.2.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.2.6) | Parrying | Used on the map; a simpler version in the lab |
 | [23.2.7](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.2.7) | Quickness in defence | Used, with armor taking it away |
-| [23.3.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.3.6) | Range of missile attacks | Not used: the lab has no distance |
-| [31.2.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_31.2.3) | Experience from combat: for hits, criticals and kills | Not used: a base for pilots gaining levels |
-| [32.1](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_32.1) | Magic items and their relative values | Not used: a base for the price of parts |
+| [23.3.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.3.6) | Range of missile attacks | The idea is used on the map, with our own numbers |
+| [31.2.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_31.2.3) | Experience from combat: for hits, criticals and kills | Used, times 5 |
+| [32.1](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_32.1) | Magic items and their relative values | Not used: the shop's prices are ours, much flatter |
 | [32.2.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_32.2.3) | Injuries and treatment | Not used: a base for pilots recovering between fights |
 
 ## The companion books there

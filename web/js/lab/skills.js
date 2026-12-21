@@ -35,7 +35,7 @@ const LIST = {
   'Awareness • Searching': cat('in/re/sd', [2, 5], { 'Detect Traps': '?Sees traps, if the game gets them', 'Lie Perception': '', 'Locate Hidden': '+Sees robots that hide, from further', Observation: '+Vision: how far the pilot sees, and with the sensor\'s bonus, how far the robot detects', 'Poison Perception': '', 'Reading Tracks': '?Shows which units crossed a hex last round', Surveillance: '?Sees better the longer it stands still', Tracking: '?Keeps a unit it has seen in sight for a round more' }),
   'Awareness • Senses': cat('in/sd/in', [2, 6], { 'Direction Sense': '?Moves at no loss in a nebula or out of sight', 'Sense Awareness': '?Sees over higher ground (the perk Sensor array)', 'Situational Awareness': '?In a fight, two attackers get no advantage on it', 'Time Sense': '' }),
   'Body Development': cat('co/sd/co', [2, 5], { 'Body Development': '!Its hull' }, 'special', 10),
-  'Combat Maneuvers': cat('ag/qu/sd', [3, 9], { 'Mounted Combat': '', Quickdraw: '?Acts earlier in the first round', Swashbuckling: '?Defends better in light armor', 'Two-weapon Combat': '?Attacks with both hands' }, 'combined', 10),
+  'Combat Maneuvers': cat('ag/qu/sd', [3, 9], { 'Mounted Combat': '', Quickdraw: '?Acts earlier in the first round', Swashbuckling: '!Dodging: half of it is defence (DB), the less the heavier the armor', 'Two-weapon Combat': '?Attacks with both hands' }, 'combined', 10),
   Communications: cat('re/me/em', [3, 3, 3], { 'Language (spoken)': '', 'Language (written)': '', 'Lip Reading': '?Shows an enemy order nearby', Signaling: '+Takes orders when cut off from its side' }),
   Crafts: cat('ag/me/sd', [4, 10], { ...none('Cooking|Leather-crafts|Rope Mastery|Wood-crafts|Other craft'), 'Metal-crafts': '?Repairs a part between fights', 'Stone-crafts': '?Cheaper towers' }, 'combined'),
   'Directed Spells': cat('ag/sd/ag', [20], none('Directed attack')),
@@ -81,35 +81,6 @@ const ADOLESCENCE = Object.freeze({
 
 const count = ([untrained, ...each], n) => (n === 0 ? untrained : Math.round(each.reduce((sum, worth, i) => sum + worth * Math.max(0, Math.min(n - 10 * i, i === 3 ? Infinity : 10)), 0)));
 
-/**
- * Professions, rolled and not chosen: what each pays for the ranks of a level (`weapons`: of its first category of weapon and
- * of its second), and what it adds (tables T-1.4 and T-2.8). The Scout is ours: the Thief and the Bard in one, with the better of
- * the two in everything. The Fighter's costs and bonuses are those of CATEGORIES.
- */
-export const PROFESSIONS = Object.freeze({
-  Fighter: { weapons: [[1, 5], [2, 5]], costs: {}, bonuses: {} },
-  Rogue: {
-    weapons: [[2, 5], [3, 8]],
-    costs: { 'Athletic • Endurance': [2, 5], 'Athletic • Gymnastics': [1, 5], 'Awareness • Perceptions': [2, 6], 'Awareness • Searching': [1, 5], 'Body Development': [3, 9], 'Outdoor • Environmental': [2, 4], 'Subterfuge • Stealth': [1, 3] },
-    bonuses: { Weapon: 15, 'Body Development': 5, 'Athletic • Gymnastics': 5, 'Awareness • Perceptions': 5, 'Awareness • Searching': 5, 'Subterfuge • Stealth': 10 },
-  },
-  Ranger: {
-    weapons: [[3, 7], [4]],
-    costs: { 'Athletic • Endurance': [1, 5], 'Athletic • Gymnastics': [3, 6], 'Awareness • Perceptions': [3, 12], 'Awareness • Searching': [1, 4], 'Body Development': [4, 12], 'Outdoor • Environmental': [1, 3], 'Self Control': [2, 7], 'Subterfuge • Stealth': [1, 5] },
-    bonuses: { Weapon: 5, 'Body Development': 5, 'Athletic • Endurance': 5, 'Athletic • Gymnastics': 5, 'Awareness • Perceptions': 10, 'Awareness • Searching': 10, 'Outdoor • Environmental': 20, 'Subterfuge • Stealth': 5 },
-  },
-  Scout: {
-    weapons: [[2, 7], [3, 8]],
-    costs: { 'Athletic • Endurance': [2, 7], 'Athletic • Gymnastics': [1, 3], 'Awareness • Perceptions': [2, 5], 'Awareness • Searching': [1, 3], 'Body Development': [5, 12], Communications: [1, 1, 1], 'Outdoor • Environmental': [2, 6], 'Subterfuge • Stealth': [1, 3] },
-    bonuses: { Weapon: 10, 'Body Development': 5, 'Athletic • Gymnastics': 5, 'Awareness • Perceptions': 10, 'Awareness • Searching': 10, Communications: 5, 'Self Control': 5, 'Subterfuge • Stealth': 15 },
-  },
-});
-const isFighter = (pilot) => !pilot?.profession || pilot.profession === 'Fighter';
-/** What the pilot's profession adds to the skills of `category`. A pilot with none is a Fighter. */
-export const professionBonus = (pilot, category) => (isFighter(pilot) ? CATEGORIES[category].profession
-  : PROFESSIONS[pilot.profession].bonuses[category.startsWith('Weapon • ') ? 'Weapon' : category] ?? 0);
-/** What the ranks of a level in `category`, no weapon's, cost the pilot. */
-export const costsFor = (pilot, category) => (isFighter(pilot) ? null : PROFESSIONS[pilot.profession].costs[category]) ?? CATEGORIES[category].costs;
 
 /** What `ranks` of a category bring to its skills. */
 export const categoryRanks = (category, ranks) => { const p = PROGRESSIONS[CATEGORIES[category].progression]; return p.category ? count(p.category, ranks) : 0; };
@@ -128,17 +99,22 @@ export function costOf(learnt) {
 }
 
 /** The total of the map skill `name`: ranks and the three stats, `bonusOf` giving the bonus of each. */
-export function skillTotal(name, bonusOf, pilot) {
-  const { learnt } = pilot;
+export function skillTotal(name, bonusOf, learnt) {
   const category = categoryOf[name];
   const c = CATEGORIES[category];
-  return c.stats.reduce((sum, s) => sum + bonusOf(s), 0) + professionBonus(pilot, category)
+  return c.stats.reduce((sum, s) => sum + bonusOf(s), 0) + c.profession
     + categoryRanks(category, (ADOLESCENCE.categories[category] ?? 0) + (learnt.categories[category] ?? 0))
     + skillRanks(category, (ADOLESCENCE.skills[name] ?? 0) + (learnt.skills[name] ?? 0));
 }
 
-/** A total as a step: −1 under 0, 0 from 0, 1 from 15, 2 from 30. */
-export const step = (total) => (total < 0 ? -1 : total < 15 ? 0 : total < 30 ? 1 : 2);
+/** A total as a step: −1 under 0, 0 from 0, 1 from 15, 2 from 30, and one more at 60, 100, 150, 210 and so on, each further off. */
+export function step(total) {
+  if (total < 0) return -1;
+  if (total < 30) return total < 15 ? 0 : 1;
+  let n = 2;
+  for (let at = 60; total >= at; at += 10 * (n + 1)) n++;
+  return n;
+}
 
 /** What every robot of the game does today: the steps are counted from it. */
 export const USUAL = Object.freeze({ vision: 3, moves: 2 });
@@ -154,7 +130,7 @@ export function explore(total, own) {
   const s = (name) => step(total(name));
   const detects = USUAL.vision + s('Observation');
   const vision = Math.min(detects, USUAL.vision + step(own));
-  const cross = (name) => [null, 2, 1, 1][s(name) + 1];
+  const cross = (name) => [null, 2, 1][Math.min(2, s(name) + 1)];
   return {
     vision,
     detects,

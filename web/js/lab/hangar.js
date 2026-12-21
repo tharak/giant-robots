@@ -5,9 +5,8 @@
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, WEAPONS, ITEMS } from './robots.js';
-import { MAP_SKILLS, CATEGORIES, SKILLS, PROFESSIONS, costsFor } from './skills.js';
-import { STATS, developmentOf, build, reaction } from './percentile.js';
-import { createBattle, actAi } from './battle.js';
+import { MAP_SKILLS, CATEGORIES, SKILLS } from './skills.js';
+import { STATS, WEAPON_COSTS, developmentOf, build, reaction } from './percentile.js';
 
 const die = (rng, sides) => rng.range(1, sides + 1);
 const dice = (rng, count, sides) => Array.from({ length: count }, () => die(rng, sides)).reduce((a, b) => a + b, 0);
@@ -62,73 +61,75 @@ export function rollStats(rng) {
   return { stats, rolls, potential };
 }
 
-/** The skills a pilot may be born good at, one of each: +5. The weapons' are their categories. */
-export const FIGHTING_SKILLS = Object.freeze(['1-H Edged', '2-Handed', 'Pole Arms', 'Missile', 'Missile Artillery', 'Body Development', 'Stun Removal']);
-/** In place of the book's race: two stats with 2 more bonus, a fighting skill and a map skill with 5 more. */
-export const rollGifts = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: [pick(rng, FIGHTING_SKILLS), pick(rng, MAP_SKILLS)] });
+/** The fighting skills a pilot may prefer. The weapons' are their categories. */
+export const FIGHTING_SKILLS = Object.freeze(['1-H Edged', '2-Handed', 'Pole Arms', 'Missile', 'Missile Artillery', 'Body Development', 'Stun Removal', 'Swashbuckling']);
+/** What a pilot prefers, by chance: two stats, a fighting skill and a map skill. They have a bonus (percentile.js) and grow faster. */
+export const rollLikes = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: [pick(rng, FIGHTING_SKILLS), pick(rng, MAP_SKILLS)] });
+/** How much more often the dice fall on what a pilot prefers when it learns, and its stat gain rolls at a new level, where the other stats have one. */
+export const LIKED_OFTEN = 6;
+export const LIKED_ROLLS = 2;
 
 const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato Lio Mika Nadir Odile Pax Quill Rhea Sol Tamsin Ugo Vesna Wim Xan Yara Zeno Arlo Beryl Cyra Dov Edda Finch Greta Hugo Ilse Joss Kaya Lars Moss Nell'.split(' '));
 /** The weapons a frame's right hand can hold. */
 export const MAIN_WEAPONS = Object.freeze(['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon']);
 const categoryOf = Object.fromEntries(SKILLS.map((s) => [s.name, s.category]));
 
-/** What a pilot is, by a d100. The odds are ours. */
-export const PROFESSION_TABLE = Object.freeze([[40, 'Fighter'], [60, 'Rogue'], [80, 'Ranger'], [100, 'Scout']]);
-export const MOST_LEVEL = 10;
-/** A level as typed or in a link, made a sound one. */
-export const levelOf = (text) => Math.max(1, Math.min(MOST_LEVEL, Math.floor(Number(text)) || 1));
-
 /**
  * Spends a level's development points for the pilot, by chance: nobody chooses. The first weapon and the hull
- * come up most, and all that is cheap for the pilot's profession more, so it learns what it is good at.
+ * come up most, and what the pilot prefers far more often.
  */
 function learn(rng, pilot) {
-  const { learnt, weapons, trained: [first, second] } = pilot;
-  const weaponCosts = PROFESSIONS[pilot.profession].weapons;
+  const { learnt, weapons, likes, trained: [first, second] } = pilot;
   const add = (ranks, name) => () => { ranks[name] = (ranks[name] ?? 0) + 1; };
-  // What can be bought: how often the dice fall on it, the cost of each rank, and how to add one.
+  // What can be bought: the skill it is for, how often the dice fall on it, the cost of each rank, and how to add one.
   const wares = [
-    ...[0, 1].map((k) => [6, weaponCosts[0], () => weapons[first][k]++]),
-    ...[0, 1].map((k) => [2, weaponCosts[1], () => { weapons[second] ??= [0, 0]; weapons[second][k]++; }]),
-    ...[0, 1].map((k) => [2, costsFor(pilot, 'Self Control'), () => pilot.stun[k]++]),
-    [5, costsFor(pilot, 'Body Development'), () => pilot.body++],
+    ...[0, 1].map((k) => [WEAPONS[first].category, 6, WEAPON_COSTS[0], () => weapons[first][k]++]),
+    ...[0, 1].map((k) => [WEAPONS[second].category, 2, WEAPON_COSTS[1], () => { weapons[second] ??= [0, 0]; weapons[second][k]++; }]),
+    ...[0, 1].map((k) => ['Stun Removal', 2, CATEGORIES['Self Control'].costs, () => pilot.stun[k]++]),
+    ['Swashbuckling', 3, CATEGORIES['Combat Maneuvers'].costs, () => pilot.dodge++],
+    ['Body Development', 5, CATEGORIES['Body Development'].costs, () => pilot.body++],
     ...[...new Set(MAP_SKILLS.map((s) => categoryOf[s]))].filter((c) => CATEGORIES[c].progression === 'standard')
-      .map((c) => [1, costsFor(pilot, c), add(learnt.categories, c)]),
-    ...MAP_SKILLS.map((s) => [1, costsFor(pilot, categoryOf[s]), add(learnt.skills, s)]),
-  ].map(([often, costs, buy]) => ({ often, costs, buy, bought: 0 }));
+      .map((c) => [likes.skills.find((s) => categoryOf[s] === c), 1, CATEGORIES[c].costs, add(learnt.categories, c)]),
+    ...MAP_SKILLS.map((s) => [s, 1, CATEGORIES[categoryOf[s]].costs, add(learnt.skills, s)]),
+  ].map(([skill, often, costs, buy]) => ({ often: often * (likes.skills.includes(skill) ? LIKED_OFTEN : 1), costs, buy, bought: 0 }));
   let left = developmentOf(pilot.stats);
-  const odds = (w) => Math.ceil(60 * w.often / w.costs[w.bought]);
   for (;;) {
     const open = wares.filter((w) => w.bought < w.costs.length && w.costs[w.bought] <= left);
     if (!open.length) break;
-    let at = rng.range(0, open.reduce((sum, w) => sum + odds(w), 0));
-    const w = open.find((o) => (at -= odds(o)) < 0);
+    let at = rng.range(0, open.reduce((sum, w) => sum + w.often, 0));
+    const w = open.find((o) => (at -= o.often) < 0);
     left -= w.costs[w.bought++];
     w.buy();
   }
   pilot.unspent = left;
 }
 
-/** A pilot of level 1, all by chance. Its first weapon has a rank of each from the start. */
+/** A pilot of level 1, all by chance. Its first weapon has a rank of each from the start; one who prefers a kind of weapon starts with it. */
 export function rollPilot(rng, name = pick(rng, NAMES)) {
   const rolled = rollStats(rng);
-  const profession = read(PROFESSION_TABLE, die(rng, 100));
-  const first = pick(rng, MAIN_WEAPONS);
+  const likes = rollLikes(rng);
+  const kind = MAIN_WEAPONS.filter((w) => WEAPONS[w].category === likes.skills[0]);
+  const first = pick(rng, kind.length ? kind : MAIN_WEAPONS);
   const second = pick(rng, MAIN_WEAPONS.filter((w) => WEAPONS[w].category !== WEAPONS[first].category));
-  const pilot = { name, profession, level: 1, role: `${profession}, ${first}`, ...rolled, gifts: rollGifts(rng), trained: [first, second], weapons: { [first]: [1, 1] }, stun: [0, 0], body: 0, learnt: { categories: {}, skills: {} } };
+  const pilot = { name, level: 1, xp: 0, role: first, ...rolled, likes, trained: [first, second], weapons: { [first]: [1, 1] }, stun: [0, 0], dodge: 0, body: 0, learnt: { categories: {}, skills: {} } };
   learn(rng, pilot);
   // Every level to come is already in the stars: the same pilot always grows the same way.
   pilot.fate = rng.nextU32();
   return pilot;
 }
 
-/** The pilot a level higher, all by itself (section 7.3): a stat gain roll for every stat, towards its potential, then the level's development points. */
+/**
+ * The pilot a level higher, all by itself (section 7.3): a stat gain roll for every stat, towards its
+ * potential, and one more for the two it prefers; then the level's development points.
+ */
 export function levelUp(pilot) {
   const next = structuredClone(pilot);
   next.level++;
   const rng = new Mulberry32(pilot.fate + next.level);
   for (const s of Object.keys(STATS)) {
-    next.stats[s] = Math.max(1, Math.min(next.potential[s], next.stats[s] + statGain(die(rng, 10), die(rng, 10), next.potential[s] - next.stats[s])));
+    for (let i = 0; i < (next.likes.stats.includes(s) ? LIKED_ROLLS : 1); i++) {
+      next.stats[s] = Math.max(1, Math.min(next.potential[s], next.stats[s] + statGain(die(rng, 10), die(rng, 10), next.potential[s] - next.stats[s])));
+    }
   }
   learn(rng, next);
   return next;
@@ -138,6 +139,8 @@ export function atLevel(pilot, level) {
   while (p.level < level) p = levelUp(p);
   return p;
 }
+/** A level as typed, made a sound one. There is no most. */
+export const levelOf = (text) => Math.max(1, Math.floor(Number(text)) || 1);
 
 /** What a part is: ours, a little more often the weapons. */
 export const PART_TABLE = Object.freeze([[16, 'weapon'], [28, 'arm'], [41, 'off'], [52, 'torso'], [62, 'waist'], [72, 'head'], [82, 'sensor'], [91, 'legs'], [100, 'feet']]);
@@ -156,16 +159,18 @@ export const START = Object.freeze({ pilots: 3, frames: 3, parts: 20 });
 /** The weapon a pilot brings: the one it knows best, with no bonus. So none is ever without. */
 export const ownWeapon = (pilot) => ({ slot: 'weapon', bonus: 0, kind: pilot.trained[0] });
 
-/** What a player starts with from `seed`, with every pilot grown to `level`, and what the enemy does, by the same rolls: the enemy has the other three frames. */
+/** A side with these frames, all else rolled: a pilot for each, grown to `level`, `count` parts and the pilots' own weapons. */
+export function rollSide(rng, frames, level = 1, count = START.parts, names = [...NAMES]) {
+  const pilots = frames.map(() => atLevel(rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0]), level));
+  return { frames, pilots, parts: [...Array.from({ length: count }, () => rollPart(rng)), ...pilots.map(ownWeapon)] };
+}
+
+/** What a player starts with from `seed`, with every pilot grown to `level`, and an enemy by the same rolls, in the other three frames. */
 export function rollStart(seed, level = 1) {
   const rng = new Mulberry32(seed);
   const deck = shuffle(rng, ROBOTS.map((_, i) => i));
   const names = [...NAMES];
-  const side = (frames) => {
-    const pilots = Array.from({ length: START.pilots }, () => atLevel(rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0]), level));
-    return { frames, pilots, parts: [...Array.from({ length: START.parts }, () => rollPart(rng)), ...pilots.map(ownWeapon)] };
-  };
-  return { player: side(deck.slice(0, START.frames)), enemy: side(deck.slice(START.frames)) };
+  return { player: rollSide(rng, deck.slice(0, START.frames), level, START.parts, names), enemy: rollSide(rng, deck.slice(START.frames), level, START.parts, names) };
 }
 
 /** An empty loadout: for each frame, the number of its pilot and of the part in each slot, or null. */
@@ -181,6 +186,8 @@ export function assemble(stock, loadout, i, side = 0) {
     main: part('weapon')?.kind ?? 'ram',
     off: part('off')?.kind ?? null,
     items: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)?.bonus ?? 0])),
+    // What is on it, to win.
+    equipped: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)])),
     pilot: stock.pilots[pilot],
     stats: stock.pilots[pilot].stats,
   };
@@ -219,29 +226,5 @@ export function put(loadout, i, slot, what) {
   return loadout.map((o, k) => (k === i ? set(o, what) : what !== null && get(o) === what ? set(o, here) : o));
 }
 
-/** A loadout as text for a link, and back; null if the text is no loadout for `stock`. */
-export const pack = (loadout) => loadout.map((o) => [o.pilot, ...Object.values(o.parts)].map((n) => n ?? '').join('.')).join('_');
-export function unpack(text, stock) {
-  const out = bare();
-  const rows = (text ?? '').split('_').map((r) => r.split('.').map((n) => (/^\d+$/.test(n) ? Number(n) : null)));
-  const slots = Object.keys(ITEMS);
-  if (rows.length !== out.length || rows.some((r) => r.length !== slots.length + 1)) return null;
-  rows.forEach(([pilot, ...parts], i) => { out[i].pilot = pilot; slots.forEach((s, k) => { out[i].parts[s] = parts[k]; }); });
-  const once = (list) => { const used = list.filter((n) => n !== null); return new Set(used).size === used.length; };
-  const fits = out.every((o) => (o.pilot === null || stock.pilots[o.pilot]) && slots.every((s) => o.parts[s] === null || stock.parts[o.parts[s]]?.slot === s));
-  return fits && once(out.map((o) => o.pilot)) && once(out.flatMap((o) => Object.values(o.parts))) ? out : null;
-}
-
 /** The player's squad against the enemy's, which equips itself. Every frame of the player's must have a pilot. */
 export const match = (start, loadout) => [...squad(start.player, loadout), ...squad(start.enemy, autoEquip(start.enemy), 1)];
-
-/** How often the player's squad wins, over `count` fights between AIs. */
-export function chances(specs, count = 200) {
-  let won = 0;
-  for (let i = 0; i < count; i++) {
-    const battle = createBattle('percentile', 1 + i, specs);
-    while (battle.winner === null) actAi(battle);
-    won += battle.winner === 0 ? 1 : battle.winner === 'draw' ? 0.5 : 0;
-  }
-  return won / count;
-}

@@ -19,7 +19,7 @@
   main { display: grid; gap: 14px; padding: 14px 16px 40px; max-width: 1400px; margin: 0 auto; }
   .panel, .frame { background: var(--glass); border: 1px solid var(--glass-line); padding: 12px; min-width: 0; }
   h2 { margin: 0 0 8px; font-size: 15px; }
-  .note { color: var(--dim); margin: 0 0 8px; max-width: 80ch; }
+  .note { color: var(--dim); margin: 0 0 8px; max-width: 95ch; }
   .frames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .frame h2 { display: flex; justify-content: space-between; gap: 8px; }
   .frame h2 span { color: var(--dim); font-weight: 400; }
@@ -35,7 +35,7 @@
   .figures dd { margin: 0; text-align: right; }
   .battle { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
   .battle p { margin: 0; flex: 1 1 320px; }
-  .battle strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .battle small { color: var(--dim); }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
   th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--glass-line); }
@@ -44,6 +44,10 @@
   td.high { color: var(--l0); }
   td.low { color: var(--l2); }
   .spares { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .shop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+  .shop h2 { margin: 0; }
+  .spares li.new { border-color: var(--l0); }
+  .spares li button { padding: 1px 7px; margin-left: 4px; font-size: 12px; }
   .spares li { border: 1px solid var(--glass-line); padding: 3px 9px; }
   @media (max-width: 900px) {
     main { padding: 10px 8px 30px; }
@@ -58,25 +62,26 @@
 <header>
   <h1>Hangar</h1>
   <a href="stat-lab.html">Combat lab</a>
-  <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md#what-a-player-starts-with">How it is rolled</a>
+  <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md#what-a-player-starts-with">How it all works</a>
   <div class="tools">
-    <label>Start <input id="start" type="number" min="1" max="999999" value="1"></label>
-    <label title="Pilots of both sides grow by themselves, level by level">Level of all pilots <input id="level" type="number" min="1" max="10" value="1"></label>
-    <button id="fresh">Roll a new start</button>
     <button id="auto">Equip for me</button>
     <button id="clear">Take all off</button>
+    <label title="The same number gives the same start; empty, any">Start <input id="start" type="number" min="1" placeholder="any"></label>
+    <label title="The level of the pilots of a new start, to try high ones">Level <input id="level" type="number" min="1" value="1"></label>
+    <button id="fresh">New start</button>
   </div>
 </header>
 <main>
-  <section class="panel battle"><p id="odds" aria-live="polite"></p><button class="go" id="fight">Fight, three against three</button></section>
+  <section class="panel battle"><p id="next"></p><span id="tried" aria-live="polite"></span><button id="try">Try it 40 times</button><button class="go" id="fight">Go to battle</button></section>
   <section class="frames" id="frames"></section>
   <section class="panel">
-    <h2>Parts not in use</h2>
+    <div class="shop"><h2>Shop</h2><strong id="scrap"></strong><button id="box"></button><span id="opened" aria-live="polite"></span></div>
+    <p class="note">A box holds one part by chance: 5% plain, 29% +5, 51% +10, 10% +15, 4% +20, 1% +25. Pay for it with the parts you do not use, sold for scrap, and with the scrap found in battles.</p>
     <ul class="spares" id="spares"></ul>
   </section>
   <section class="panel">
     <h2>Pilots</h2>
-    <p class="note">Every stat starts at 20. All ten roll twice to grow; then two drop out by chance and the rest roll once more, until none is left: 2 to 6 rolls each. Each level, every stat rolls again towards its potential, the most it can ever be, and the pilot learns by itself what suits its profession. In brackets, its bonus; ★ marks the two stats the pilot was born with 2 more in. Green gives a bonus, orange a penalty.</p>
+    <p class="note">Pilots grow by themselves, with the experience of each battle: at a new level every stat rolls towards its potential, the most it can ever be, and new ranks are learnt by chance. What a pilot prefers (★ and the two skills) has a bonus, rolls twice and comes up far more often.</p>
     <div class="scroll"><table id="pilots"></table></div>
   </section>
 </main>

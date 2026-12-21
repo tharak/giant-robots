@@ -1,68 +1,64 @@
-// The hangar's page (hangar.html): the rolled start, the three frames to equip and seat, and the way to
-// the fight in the combat lab. The start and the loadout are in the address, so a link keeps both.
+// The hangar's page (hangar.html): the campaign kept in this browser (campaign.js). Its frames are equipped and
+// its pilots seated here, spare parts are sold and boxes bought, and from here it goes to the next battle (battle.html).
 
 import { ROBOTS, ITEMS, WEAPONS } from './robots.js';
-import { STATS, GIFT_STAT, GIFT_SKILL, statBonus, build, percentile, onMap } from './percentile.js';
+import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, onMap } from './percentile.js';
 import { createBattle } from './battle.js';
-import { rollStart, bare, autoEquip, put, pack, unpack, assemble, match, chances, partName, levelOf } from './hangar.js';
+import { autoEquip, bare, put, assemble, partName, levelOf } from './hangar.js';
+import { newCampaign, load, save, sell, buyBox, matchOf, nextEnemy, battleSeed, xpFor, WORTH, BOX_PRICE } from './campaign.js';
+import { createField, playAi } from './field.js';
 import { wireframe } from './wireframe.js';
 
 const $ = (id) => document.getElementById(id);
 const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
-const FIGHTS = 200;
-const asked = new URLSearchParams(location.search);
+/** Battles the button tries between AIs. */
+const TRIES = 40;
 
-let seed;
-let level = levelOf(asked.get('level'));
-let start;
-let loadout;
+let state = load() ?? newCampaign(1 + Math.floor(Math.random() * 999999));
+let opened = null; // the number of the part of the last box
 
-function open(number, squad = null) {
-  seed = Math.max(1, Math.min(999999, Math.floor(Number(number)) || 1));
-  $('start').value = seed;
-  start = rollStart(seed, level);
-  loadout = unpack(squad, start.player) ?? bare();
+function change(next) {
+  state = next;
+  save(state);
+  $('tried').textContent = '';
   draw();
 }
 
 /** The number of the frame that uses this pilot or part, or -1. */
-const userOf = (slot, what) => loadout.findIndex((o) => (slot === 'pilot' ? o.pilot : o.parts[slot]) === what);
-const frameName = (i) => ROBOTS[start.player.frames[i]].name;
+const userOf = (slot, what) => state.loadout.findIndex((o) => (slot === 'pilot' ? o.pilot : o.parts[slot]) === what);
+const frameName = (i) => ROBOTS[state.frames[i]].name;
 
 /** The menu of a slot of frame `i`: what fits it, the best first. A weapon says the attack it would give this pilot. */
 function menu(i, slot) {
-  const { pilots, parts } = start.player;
+  const { pilots, parts, loadout } = state;
   const here = slot === 'pilot' ? loadout[i].pilot : loadout[i].parts[slot];
   const options = slot === 'pilot'
-    ? pilots.map((p, n) => ({ n, text: `${p.name}, ${p.role}` }))
+    ? pilots.map((p, n) => ({ n, text: `${p.name}, level ${p.level}, ${p.role}` }))
     : parts.map((p, n) => ({ n, p })).filter(({ p }) => p.slot === slot).sort((a, b) => b.p.bonus - a.p.bonus).map(({ n, p }) => {
       if (slot !== 'weapon' || loadout[i].pilot === null) return { n, text: partName(p) };
-      const spec = assemble(start.player, loadout.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, weapon: n } } : o)), i);
-      return { n, text: `${partName(p)}: OB ${build(spec).main + spec.items.weapon + spec.items.arm}, hits ×${WEAPONS[p.kind].hits}` };
+      const spec = assemble(state, loadout.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, weapon: n } } : o)), i);
+      return { n, text: `${partName(p)}: OB ${build(spec).main + spec.items.weapon + spec.items.arm}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
     });
   const label = slot === 'pilot' ? 'Pilot' : ITEMS[slot].name;
   return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : ITEMS[slot].does}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
-    <option value="">${options.length ? '–' : 'none rolled'}</option>${options.map(({ n, text }) => {
+    <option value="">${options.length ? '–' : 'you own none'}</option>${options.map(({ n, text }) => {
     const user = userOf(slot, n);
     return `<option value="${n}" ${n === here ? 'selected' : ''}>${text}${user >= 0 && user !== i ? ` (on ${frameName(user)})` : ''}</option>`;
   }).join('')}</select></label>`;
 }
 
 function figures(i) {
-  if (loadout[i].pilot === null) return '<p class="note">It needs a pilot.</p>';
-  const spec = assemble(start.player, loadout, i);
-  const { robots } = createBattle('percentile', 1, [spec, { ...spec, side: 1 }]);
-  const [r] = robots;
+  if (state.loadout[i].pilot === null) return '<p class="note">It needs a pilot.</p>';
+  const spec = assemble(state, state.loadout, i);
+  const [r] = createBattle('percentile', 1, [spec, { ...spec, side: 1 }]).robots;
   const map = onMap({ spec, parts: {} });
-  const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', map.moves], ['Sees, detects', `${map.vision}, ${map.detects} hexes`]];
+  const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', map.moves], ['Sees, detects in shadow', `${map.vision}, ${map.detects} hexes`]];
   const does = { OB: 'Offence (OB)', DB: 'Defence (DB)' };
   return `<dl class="figures">${rows.map(([k, v]) => `<dt>${does[k] ?? k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
 
 function draw() {
-  const { frames, pilots, parts } = start.player;
-  const squad = pack(loadout);
-  history.replaceState(null, '', `?start=${seed}&level=${level}&squad=${squad}`);
+  const { frames, pilots, parts, loadout } = state;
   $('frames').innerHTML = frames.map((n, i) => {
     const frame = ROBOTS[n];
     const held = (slot) => (loadout[i].parts[slot] === null ? null : parts[loadout[i].parts[slot]].kind);
@@ -74,40 +70,76 @@ function draw() {
   frames.forEach((_, i) => Object.entries(ITEMS).forEach(([slot, item]) => {
     if (loadout[i].parts[slot] === null) for (const p of item.parts) document.querySelector(`.frame[data-frame="${i}"] [data-part="${p}"]`).classList.add('empty');
   }));
-  const spare = parts.filter((p, n) => userOf(p.slot, n) < 0).sort((a, b) => b.bonus - a.bonus);
-  $('spares').innerHTML = spare.map((p) => `<li title="${ITEMS[p.slot].does}">${partName(p)}</li>`).join('') || '<li>None</li>';
-  $('pilots').innerHTML = `<thead><tr><th>Pilot</th><th>Profession</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Born with</th><th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p) => `<tr><th>${p.name}</th><td>${p.profession}</td>${Object.keys(STATS).map((s) => {
+  const spare = parts.map((p, n) => ({ p, n })).filter(({ p, n }) => userOf(p.slot, n) < 0).sort((a, b) => b.p.bonus - a.p.bonus);
+  $('spares').innerHTML = spare.map(({ p, n }) => `<li class="${n === opened ? 'new' : ''}" title="${ITEMS[p.slot].does}">${partName(p)} <button data-sell="${n}" aria-label="Sell ${partName(p)} for ${WORTH[p.bonus]} scrap">Sell for ${WORTH[p.bonus]}</button></li>`).join('') || '<li>None: take a part off a frame to sell it.</li>';
+  $('scrap').textContent = `${state.scrap} scrap`;
+  $('box').textContent = `Buy a box for ${BOX_PRICE}`;
+  $('box').disabled = state.scrap < BOX_PRICE;
+  $('opened').textContent = opened === null || !parts[opened] ? '' : `In the box: ${partName(parts[opened])}.`;
+  $('pilots').innerHTML = `<thead><tr><th>Pilot</th><th>Level</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Prefers</th><th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p) => `<tr><th>${p.name}</th><td>${p.level}<br><small>${p.xp.toLocaleString('en')} of ${xpFor(p.level).toLocaleString('en')}</small></td>${Object.keys(STATS).map((s) => {
     const b = statBonus({ stats: p.stats, pilot: p }, s);
-    const born = p.gifts.stats.includes(s);
-    const n = p.rolls[s];
-    return `<td title="${n} rolls when made${born ? `, born with +${GIFT_STAT}` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${born ? ' ★' : ''} <small>of ${p.potential[s]}</small></td>`;
-  }).join('')}<td>${p.gifts.skills.map((s) => `${s} +${GIFT_SKILL}`).join(', ')}</td><td>${Object.keys(p.weapons).join(', ')}</td></tr>`).join('')}</tbody>`;
-  const against = start.enemy.frames.map((n) => ROBOTS[n].name).join(', ');
+    const liked = p.likes.stats.includes(s);
+    return `<td title="${liked ? `Preferred: +${LIKED_STAT}, and grows faster` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${liked ? ' ★' : ''} <small>of ${p.potential[s]}</small></td>`;
+  }).join('')}<td>${p.likes.skills.map((s) => `${s} +${LIKED_SKILL}`).join(', ')}</td><td>${Object.keys(p.weapons).join(', ')}</td></tr>`).join('')}</tbody>`;
+  const enemy = nextEnemy(state);
   const ready = loadout.every((o) => o.pilot !== null);
   $('fight').disabled = !ready;
-  $('odds').innerHTML = ready
-    ? `<strong>${Math.round(100 * chances(match(start, loadout), FIGHTS))}%</strong> of ${FIGHTS} fights won, AI against AI. The enemy has ${against}, rolled the same way.`
-    : `Seat a pilot in each frame to fight. The enemy has ${against}, rolled the same way.`;
+  $('try').disabled = !ready;
+  $('next').innerHTML = `<strong>Battle ${state.battles + 1}</strong> against ${enemy.frames.map((n) => ROBOTS[n].name).join(', ')}, pilots of level ${enemy.pilots[0].level}. ${ready ? '' : 'Seat a pilot in each frame to fight.'} <small>${state.wins} of ${state.battles} won.</small>`;
 }
 
 document.addEventListener('change', (event) => {
   const { frame, slot } = event.target.dataset;
-  if (event.target.id === 'start') { open(event.target.value); return; }
-  if (event.target.id === 'level') {
-    level = levelOf(event.target.value);
-    $('level').value = level;
-    open(seed, pack(loadout));
-    return;
-  }
   if (slot === undefined) return;
-  loadout = put(loadout, Number(frame), slot, event.target.value === '' ? null : Number(event.target.value));
-  draw();
+  change({ ...state, loadout: put(state.loadout, Number(frame), slot, event.target.value === '' ? null : Number(event.target.value)) });
   document.querySelector(`[data-frame="${frame}"][data-slot="${slot}"]`).focus();
 });
-$('fresh').addEventListener('click', () => open(1 + Math.floor(Math.random() * 999999)));
-$('auto').addEventListener('click', () => { loadout = autoEquip(start.player); draw(); });
-$('clear').addEventListener('click', () => { loadout = bare(); draw(); });
-$('fight').addEventListener('click', () => { location.href = `stat-lab.html?start=${seed}&level=${level}&squad=${pack(loadout)}`; });
+document.addEventListener('click', (event) => {
+  const n = event.target.dataset?.sell;
+  if (n === undefined) return;
+  opened = null;
+  change(sell(state, Number(n)));
+});
+$('box').addEventListener('click', () => {
+  const next = buyBox(state);
+  opened = next.parts.length - 1;
+  change(next);
+});
+$('auto').addEventListener('click', () => change({ ...state, loadout: autoEquip(state) }));
+$('clear').addEventListener('click', () => change({ ...state, loadout: bare() }));
+$('fight').addEventListener('click', () => { save(state); location.href = 'battle.html'; });
+$('try').addEventListener('click', () => {
+  $('tried').textContent = 'Fighting…';
+  const specs = matchOf(state);
+  let won = 0;
+  let i = 0;
+  // A few at a time, so the page goes on answering.
+  const some = () => {
+    for (const until = Math.min(TRIES, i + 4); i < until; i++) {
+      const b = createField(1 + i, specs, battleSeed(state));
+      while (b.winner === null) playAi(b);
+      won += b.winner === 0 ? 1 : b.winner === 'draw' ? 0.5 : 0;
+    }
+    if (i < TRIES) setTimeout(some);
+    else $('tried').textContent = `Between AIs you win ${Math.round((100 * won) / TRIES)}% of ${TRIES}.`;
+  };
+  setTimeout(some, 20);
+});
+// A new start throws the old one away, so it takes two presses.
+let sure = null;
+$('fresh').addEventListener('click', () => {
+  if (!sure && state.battles > 0) {
+    $('fresh').textContent = 'Lose this hangar? Press again';
+    sure = setTimeout(() => { sure = null; $('fresh').textContent = 'New start'; }, 4000);
+    return;
+  }
+  clearTimeout(sure);
+  sure = null;
+  opened = null;
+  $('fresh').textContent = 'New start';
+  const typed = Math.floor(Number($('start').value));
+  change(newCampaign(typed > 0 ? typed : 1 + Math.floor(Math.random() * 999999), levelOf($('level').value)));
+});
 
-$('level').value = level;
-open(asked.get('start') ?? 1 + Math.floor(Math.random() * 999999), asked.get('squad'));
+save(state);
+draw();

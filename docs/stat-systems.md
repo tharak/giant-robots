@@ -54,14 +54,15 @@ rather than the book's:
 | Hits ×: cannon, rifle | 1.4, 1.1 | 2.4, 1.8 |
 | Hits ×: hammer, lance, axe, saber | 1.3, 1, 1.15, 1 | 1.9, 1.7, 1.2, 1 |
 
-Now each wins 48% to 53%, and no pair is past 59%. A gun has no use for its range here: on a map these numbers will need another look.
+Now each wins 48% to 53%, and no pair is past 59%. That is without a map; for guns against melee on one, see
+[battles on a map](combat-mechanics.md#battles-on-a-map).
 
 ## On the map
 
 Fights left half of each robot's development points, and several stats, with nothing to do. The map uses
 them: nine skills give vision, warnings, moves, climbing, gliding, hiding, finding, collecting and signaling
-(`skills.js`, with all of Rolemaster's skills and what each could do). Only the lab works them out: the
-game still has every unit at its own vision and moves.
+(`skills.js`, with all of Rolemaster's skills and what each could do). The battles of
+`web/battle.html` play them on the game's random maps; the main game still has every unit at its own vision and moves.
 
 A robot's first rank matters most, as it lifts the −15 for having none: 2 points buy 18 on the total.
 

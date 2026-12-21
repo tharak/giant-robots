@@ -26,15 +26,15 @@ export const DESTROYED = 4;
 
 /**
  * Weapons. `type`: the critical they cause; `hits`: how hard they hit (percentile). `category`: the
- * Rolemaster skill category.
+ * Rolemaster skill category. On a map (field.js), a gun shoots to `range` hexes, with 10 less for each past `near`.
  */
 export const WEAPONS = Object.freeze({
   saber: { name: 'saber', type: 'slash', hits: 1, category: '1-H Edged' },
   axe: { name: 'axe', type: 'slash', hits: 1.2, category: '1-H Edged' },
   lance: { name: 'lance', type: 'puncture', hits: 1.7, category: 'Pole Arms' },
   hammer: { name: 'hammer', type: 'crush', hits: 1.9, category: '2-Handed' },
-  rifle: { name: 'rifle', type: 'puncture', ranged: true, hits: 1.8, category: 'Missile' },
-  cannon: { name: 'cannon', type: 'crush', ranged: true, hits: 2.4, category: 'Missile Artillery' },
+  rifle: { name: 'rifle', type: 'puncture', ranged: true, range: 5, near: 2, hits: 1.8, category: 'Missile' },
+  cannon: { name: 'cannon', type: 'crush', ranged: true, range: 4, near: 2, hits: 2.4, category: 'Missile Artillery' },
   knife: { name: 'knife', type: 'slash', hits: 0.7, category: '1-H Edged' },
   ram: { name: 'ram', type: 'crush', hits: 0.6, category: null },
 });

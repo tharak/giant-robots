@@ -58,13 +58,15 @@ function settle(battle) {
 /** The robot whose turn it is, or null when the fight is over. */
 export const current = (battle) => (battle.winner === null ? battle.robots[battle.order[battle.turn]] : null);
 
-/** Carries out the acting robot's order: `{ guard: true }`, or an attack `{ target, ... }`. Returns the new log entries. */
+/** Carries out the acting robot's order: `{ guard: true }`, `{ wait: true }`, or an attack `{ target, ... }`. Returns the new log entries. */
 export function act(battle, order) {
   const r = current(battle);
   if (!r) throw new Error('The fight is over');
   const from = battle.log.length;
   const log = logger(battle);
-  if (order.guard) {
+  if (order.wait) {
+    r.parry = 0;
+  } else if (order.guard) {
     if (!battle.system.guard) throw new Error('No guarding in this system');
     battle.system.guard(battle, r, log);
   } else {
