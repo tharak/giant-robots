@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { ROBOTS, ITEMS, WEAPONS } from '../js/lab/robots.js';
-import { STATS, training, build, bonus, statBonus, mapTotal } from '../js/lab/percentile.js';
-import { MAP_SKILLS } from '../js/lab/skills.js';
+import { STATS, build, bonus, statBonus, mapTotal } from '../js/lab/percentile.js';
+import { MAP_SKILLS, PROFESSIONS, skillRanks, categoryRanks } from '../js/lab/skills.js';
 import { createBattle, actAi } from '../js/lab/battle.js';
-import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, rollStart, bare, put, autoEquip, assemble, squad, match, pack, unpack, chances } from '../js/lab/hangar.js';
+import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, match, pack, unpack, chances } from '../js/lab/hangar.js';
 
 test('a stat gain roll reads its two dice as table T-2.3 does', () => {
   assert.deepEqual([1, 5, 6, 10].map((n) => statGain(n, n, 30)), [-1, -5, 12, 20]);
@@ -33,8 +33,7 @@ test('pilots are rolled: from 20, two rolls for each stat, then one more for two
       assert.ok(p.stats[s] <= STAT_START + 20 * p.rolls[s]);
       if (p.rolls[s] === 6) most[s]++;
     }
-    const { spent, development } = training(p);
-    assert.ok(spent <= development && development - spent < 7, `${spent} of ${development}`);
+    assert.ok(p.unspent >= 0 && p.unspent < 9, `${p.unspent} left`);
   }
   assert.ok(Object.values(most).every((n) => n > 50 && n < 110), `any stat may have the most rolls: ${JSON.stringify(most)}`);
 });
@@ -58,6 +57,36 @@ test('a pilot is born with 2 more on two stat bonuses, and 5 more in a fighting 
     for (const s of MAP_SKILLS) assert.equal(mapTotal({ spec: spec(p), parts: {} }, s) - mapTotal({ spec: spec(plain), parts: {} }, s), map === s ? 5 : 0, s);
   }
   assert.equal(seen.size, FIGHTING_SKILLS.length + MAP_SKILLS.length, 'any of them');
+});
+
+test('ranks count for less past 10, 20 and 30, as in table T-2.2', () => {
+  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 32].map((n) => skillRanks('Weapon • Missile', n)), [-15, 3, 30, 32, 50, 51, 60, 61]);
+  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 40].map((n) => categoryRanks('Weapon • Missile', n)), [-15, 2, 20, 21, 30, 31, 35, 35]);
+});
+
+test('a pilot grows by itself: always the same way, within its potential, and into its profession', () => {
+  const rng = new Mulberry32(11);
+  const pilots = Array.from({ length: 600 }, () => rollPilot(rng));
+  assert.deepEqual([...new Set(pilots.map((p) => p.profession))].sort(), Object.keys(PROFESSIONS).sort());
+  const grown = pilots.map((p) => atLevel(p, 5));
+  const sum = (stats) => Object.values(stats).reduce((a, b) => a + b, 0);
+  pilots.forEach((p, i) => {
+    assert.equal(p.level, 1, 'the pilot itself is left as it was');
+    assert.equal(grown[i].level, 5);
+    for (const s of Object.keys(STATS)) assert.ok(grown[i].stats[s] <= p.potential[s]);
+    assert.ok(grown[i].unspent < 13);
+  });
+  assert.deepEqual(levelUp(pilots[0]), levelUp(pilots[0]));
+  const mean = (list, f) => list.reduce((a, p) => a + f(p), 0) / list.length;
+  assert.ok(mean(grown, (p) => sum(p.stats)) > mean(pilots, (p) => sum(p.stats)) + 50);
+  const of = (profession) => grown.filter((p) => p.profession === profession);
+  const spec = (p) => ({ ...ROBOTS[0], main: p.trained[0], off: null, pilot: p, stats: p.stats });
+  const attack = (p) => build(spec(p)).main;
+  const map = (name) => (p) => mapTotal({ spec: spec(p), parts: {} }, name);
+  assert.ok(mean(of('Fighter'), attack) > mean(of('Rogue'), attack) && mean(of('Rogue'), attack) > mean(of('Ranger'), attack));
+  for (const [best, skill] of [['Scout', 'Signaling'], ['Scout', 'Hiding'], ['Scout', 'Climbing'], ['Ranger', 'Foraging'], ['Ranger', 'Distance Running']]) {
+    for (const other of Object.keys(PROFESSIONS)) if (other !== best) assert.ok(mean(of(best), map(skill)) > mean(of(other), map(skill)), `${best}, ${skill}, ${other}`);
+  }
 });
 
 test('the same seed rolls the same start: 3 pilots, 3 frames and 20 parts, 3 weapons at least', () => {

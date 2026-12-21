@@ -61,6 +61,7 @@
   <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md#what-a-player-starts-with">How it is rolled</a>
   <div class="tools">
     <label>Start <input id="start" type="number" min="1" max="999999" value="1"></label>
+    <label title="Pilots of both sides grow by themselves, level by level">Level of all pilots <input id="level" type="number" min="1" max="10" value="1"></label>
     <button id="fresh">Roll a new start</button>
     <button id="auto">Equip for me</button>
     <button id="clear">Take all off</button>
@@ -75,7 +76,7 @@
   </section>
   <section class="panel">
     <h2>Pilots</h2>
-    <p class="note">Every stat starts at 20. All ten roll twice to grow; then two drop out by chance and the rest roll once more, until none is left: 2 to 6 rolls each. After it, its potential: the most it can ever be. In brackets, its bonus; ★ marks the two stats the pilot was born with 2 more in. Green gives a bonus, orange a penalty.</p>
+    <p class="note">Every stat starts at 20. All ten roll twice to grow; then two drop out by chance and the rest roll once more, until none is left: 2 to 6 rolls each. Each level, every stat rolls again towards its potential, the most it can ever be, and the pilot learns by itself what suits its profession. In brackets, its bonus; ★ marks the two stats the pilot was born with 2 more in. Green gives a bonus, orange a penalty.</p>
     <div class="scroll"><table id="pilots"></table></div>
   </section>
 </main>

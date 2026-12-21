@@ -14,7 +14,7 @@
 // The attack formula and the critical tables are ours, in the shape of the book's.
 
 import { ITEMS, itemOf, weaponOf, hasShield, blindness, lameness, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
-import { CATEGORIES, SKILLS, categoryRanks, skillRanks, skillTotal, costOf, explore } from './skills.js';
+import { CATEGORIES, SKILLS, categoryRanks, skillRanks, skillTotal, professionBonus, costOf, explore } from './skills.js';
 import { lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
 
@@ -37,9 +37,9 @@ export const STAT_POINTS = 660;
 export const statCost = (value) => (value <= 90 ? value : 90 + (value - 90) ** 2);
 
 /** What each rank of a level costs a Fighter in development points: weapon categories, in the order learnt, and Stun Removal. */
-export const WEAPON_COSTS = Object.freeze([[1, 5], [2, 5], [2, 7]]);
-export const STUN_COST = Object.freeze([2, 6]);
-export const BODY_COST = Object.freeze([2, 5]);
+const WEAPON_COSTS = Object.freeze([[1, 5], [2, 5], [2, 7]]);
+const STUN_COST = Object.freeze([2, 6]);
+const BODY_COST = Object.freeze([2, 5]);
 /** Ranks of Body Development from adolescence. */
 const BODY_BEFORE = 2;
 
@@ -59,9 +59,12 @@ function weaponSkill(spec, weapon) {
 }
 /** Ramming is no skill: Strength twice and Agility, always at the 30 less of someone untrained. */
 const ramming = (spec) => 2 * statBonus(spec, 'st') + statBonus(spec, 'ag') + bond(spec) - 30;
-const statsOf = (spec, category) => CATEGORIES[category].stats.reduce((sum, s) => sum + statBonus(spec, s), 0) + CATEGORIES[category].profession;
+const statsOf = (spec, category) => CATEGORIES[category].stats.reduce((sum, s) => sum + statBonus(spec, s), 0) + professionBonus(spec.pilot, category);
 
-/** What a pilot spends, in stat points and in development points, and how many of these it has. */
+/** The development points of a level: the average of five stats. */
+export const developmentOf = (stats) => Math.round((stats.ag + stats.co + stats.me + stats.re + stats.sd) / 5);
+
+/** What a pilot built by hand, a level 1 Fighter, spends, in stat points and in development points, and how many of these it has. */
 export function training(pilot) {
   const { stats, weapons, stun, body, learnt } = pilot;
   const cost = (costs, n) => {
@@ -71,7 +74,7 @@ export function training(pilot) {
   const learntCategories = [...new Set(Object.keys(weapons).map(weaponCategory))];
   const spent = costOf(learnt) + cost(STUN_COST, stun[0]) + cost(STUN_COST, stun[1]) + cost(BODY_COST, body)
     + Object.entries(weapons).reduce((sum, [w, ranks]) => { const costs = WEAPON_COSTS[learntCategories.indexOf(weaponCategory(w))]; return sum + cost(costs, ranks[0]) + cost(costs, ranks[1]); }, 0);
-  return { points: pointsOf(stats), development: Math.round((stats.ag + stats.co + stats.me + stats.re + stats.sd) / 5), spent };
+  return { points: pointsOf(stats), development: developmentOf(stats), spent };
 }
 /** What `stats` cost in points. */
 export const pointsOf = (stats) => Object.values(stats).reduce((sum, v) => sum + statCost(v), 0);
@@ -186,7 +189,7 @@ export const grit = (spec) => 6 + statBonus(spec, 'sd');
 const MAP_ITEMS = Object.freeze({ Observation: 'sensor', 'Locate Hidden': 'sensor', 'Distance Running': 'legs', Climbing: 'feet', 'Flying/Gliding': 'feet', Hiding: 'feet', Signaling: 'head' });
 
 /** A map skill of the pilot of `r` alone. */
-const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s), r.spec.pilot.learnt) + gift(r.spec, name) + bond(r.spec) - injury(r);
+const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s), r.spec.pilot) + gift(r.spec, name) + bond(r.spec) - injury(r);
 
 /** The total of a map skill of `r`: the pilot's, and what the robot's item adds, its armor hampers and its lost parts take away. */
 export function mapTotal(r, name) {
@@ -228,13 +231,13 @@ export const percentile = {
   sheet(spec) {
     const b = build(spec);
     const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
-    const t = training(spec.pilot);
+    const t = spec.pilot.level ? null : training(spec.pilot);
     const r = { spec, parts: {} };
     // Ranks and stats, then the items, then what they come to.
     const sum = (own, item) => (item ? `${signed(own)} ${signed(item)} = ${signed(own + item)}` : signed(own));
     const quick = 3 * statBonus(spec, 'qu');
     return {
-      budget: `Pilot: ${spec.pilot.rolls ? 'rolled stats' : `${t.points} of ${STAT_POINTS} stat points`} and ${t.spent} of ${t.development} development points. Robot: items of ${Object.values(spec.items).reduce((a, x) => a + x, 0)} in all`,
+      budget: `Pilot: ${t ? `${t.points} of ${STAT_POINTS} stat points and ${t.spent} of ${t.development} development points` : `a ${spec.pilot.profession} of level ${spec.pilot.level}`}. Robot: items of ${Object.values(spec.items).reduce((a, x) => a + x, 0)} in all`,
       groups: [
         { name: `Pilot: ${spec.pilot.name}`, does: 'All the stats and the ranks', rows: Object.keys(STATS).map((id) => [STATS[id].name, `${spec.stats[id]}${spec.pilot.potential ? ` of ${spec.pilot.potential[id]}` : ''} (${signed(statBonus(spec, id))})`, STATS[id].does]) },
         { name: `Robot: ${spec.name}`, does: 'Armor, and items that add to the skills they are used with', rows: Object.entries(ITEMS).map(([id, item]) => [item.name, spec.items[id] ? `+${spec.items[id]}` : '–', item.does]) },

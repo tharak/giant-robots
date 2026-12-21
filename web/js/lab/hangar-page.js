@@ -4,7 +4,7 @@
 import { ROBOTS, ITEMS, WEAPONS } from './robots.js';
 import { STATS, GIFT_STAT, GIFT_SKILL, statBonus, build, percentile, onMap } from './percentile.js';
 import { createBattle } from './battle.js';
-import { rollStart, bare, autoEquip, put, pack, unpack, assemble, match, chances, partName } from './hangar.js';
+import { rollStart, bare, autoEquip, put, pack, unpack, assemble, match, chances, partName, levelOf } from './hangar.js';
 import { wireframe } from './wireframe.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,13 +13,14 @@ const FIGHTS = 200;
 const asked = new URLSearchParams(location.search);
 
 let seed;
+let level = levelOf(asked.get('level'));
 let start;
 let loadout;
 
 function open(number, squad = null) {
   seed = Math.max(1, Math.min(999999, Math.floor(Number(number)) || 1));
   $('start').value = seed;
-  start = rollStart(seed);
+  start = rollStart(seed, level);
   loadout = unpack(squad, start.player) ?? bare();
   draw();
 }
@@ -61,7 +62,7 @@ function figures(i) {
 function draw() {
   const { frames, pilots, parts } = start.player;
   const squad = pack(loadout);
-  history.replaceState(null, '', `?start=${seed}&squad=${squad}`);
+  history.replaceState(null, '', `?start=${seed}&level=${level}&squad=${squad}`);
   $('frames').innerHTML = frames.map((n, i) => {
     const frame = ROBOTS[n];
     const held = (slot) => (loadout[i].parts[slot] === null ? null : parts[loadout[i].parts[slot]].kind);
@@ -75,11 +76,11 @@ function draw() {
   }));
   const spare = parts.filter((p, n) => userOf(p.slot, n) < 0).sort((a, b) => b.bonus - a.bonus);
   $('spares').innerHTML = spare.map((p) => `<li title="${ITEMS[p.slot].does}">${partName(p)}</li>`).join('') || '<li>None</li>';
-  $('pilots').innerHTML = `<thead><tr><th>Pilot</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Born with</th><th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p) => `<tr><th>${p.name}</th>${Object.keys(STATS).map((s) => {
+  $('pilots').innerHTML = `<thead><tr><th>Pilot</th><th>Profession</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Born with</th><th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p) => `<tr><th>${p.name}</th><td>${p.profession}</td>${Object.keys(STATS).map((s) => {
     const b = statBonus({ stats: p.stats, pilot: p }, s);
     const born = p.gifts.stats.includes(s);
     const n = p.rolls[s];
-    return `<td title="${n} rolls${born ? `, born with +${GIFT_STAT}` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${born ? ' ★' : ''} <small>of ${p.potential[s]}</small></td>`;
+    return `<td title="${n} rolls when made${born ? `, born with +${GIFT_STAT}` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${born ? ' ★' : ''} <small>of ${p.potential[s]}</small></td>`;
   }).join('')}<td>${p.gifts.skills.map((s) => `${s} +${GIFT_SKILL}`).join(', ')}</td><td>${Object.keys(p.weapons).join(', ')}</td></tr>`).join('')}</tbody>`;
   const against = start.enemy.frames.map((n) => ROBOTS[n].name).join(', ');
   const ready = loadout.every((o) => o.pilot !== null);
@@ -92,6 +93,12 @@ function draw() {
 document.addEventListener('change', (event) => {
   const { frame, slot } = event.target.dataset;
   if (event.target.id === 'start') { open(event.target.value); return; }
+  if (event.target.id === 'level') {
+    level = levelOf(event.target.value);
+    $('level').value = level;
+    open(seed, pack(loadout));
+    return;
+  }
   if (slot === undefined) return;
   loadout = put(loadout, Number(frame), slot, event.target.value === '' ? null : Number(event.target.value));
   draw();
@@ -100,6 +107,7 @@ document.addEventListener('change', (event) => {
 $('fresh').addEventListener('click', () => open(1 + Math.floor(Math.random() * 999999)));
 $('auto').addEventListener('click', () => { loadout = autoEquip(start.player); draw(); });
 $('clear').addEventListener('click', () => { loadout = bare(); draw(); });
-$('fight').addEventListener('click', () => { location.href = `stat-lab.html?start=${seed}&squad=${pack(loadout)}`; });
+$('fight').addEventListener('click', () => { location.href = `stat-lab.html?start=${seed}&level=${level}&squad=${pack(loadout)}`; });
 
+$('level').value = level;
 open(asked.get('start') ?? 1 + Math.floor(Math.random() * 999999), asked.get('squad'));

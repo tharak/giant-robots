@@ -70,14 +70,14 @@ Rolemaster's steps, and what they become:
 | Step in the book | For the pilot | For the robot |
 |---|---|---|
 | 1. Race: stat bonuses, background options | Rolled pilots: +2 on the bonus of two random stats in place of a race | |
-| 2. Profession: costs and bonuses | None to choose: all learn at a Fighter's costs, with its weapons +20 and Body Development +10. Rolled pilots have +5 to a random fighting skill and to a random map skill to tell them apart | |
+| 2. Profession: costs and bonuses | Rolled, never chosen: Fighter, Rogue, Ranger or Scout. The test pilots are Fighters | |
 | 3. Stats: 660 points; above 90, 90 + the square of the rest | As the book | None |
-| 4. Potential stats, and stat gain each level | Rolled pilots have potentials; gains at a new level are not used yet | |
+| 4. Potential stats, and stat gain each level | Rolled pilots have both: a gain roll for every stat at each new level | |
 | 5. Adolescence: free ranks (T-1.6) | As the book, for the skills used. The 12 hobby ranks are not used yet | |
 | 6. Background options (T-1.5): special items, +5 to +20 | Not used yet: six for a Common Man | **Its parts are these items**, rolled with this table's odds |
 | 7. Apprenticeship: development points, the average of Ag, Co, Me, Re and SD | As the book: two ranks a level at most | |
 | 8. Equipment: armor, weapons | | Its armor and weapons |
-| New levels: development points again | From experience, as ranks in the game come now | Better items, for minerals |
+| New levels: development points again | Rolled pilots grow by themselves; how they earn a level is not built yet | Better items, for minerals |
 
 The book prices an item by its bonus (T-5.3): +5 costs 10 times the plain item, +10 50 times, +15 250, +20 1000 and +25
 5000. Prices that steep would make a great part a treasure; the lab only counts bonuses, up to +25.
@@ -94,9 +94,10 @@ frames, with pilots and parts rolled the same way. The code is `web/js/lab/hanga
 |---|---|---|
 | Start | Every stat at 20 | Ours |
 | Stat gain rolls | Two for each of the ten stats; then two stats, by chance, drop out and the other eight roll once more; then six, four and two | T-2.3; making a pilot with it is ours |
-| Born with | +2 on the bonus of two stats, by chance; +5 to one fighting skill of seven and to one map skill of nine, by chance | In place of the book's race, and of choosing a profession; ours |
+| Born with | +2 on the bonus of two stats, by chance; +5 to one fighting skill of seven and to one map skill of nine, by chance | In place of the book's race; ours |
+| Profession | d100: 1–40 Fighter, 41–60 Rogue, 61–80 Ranger, 81–100 Scout | T-1.4 and T-2.8; the odds are ours |
 | Potential, the most a stat can ever be | From where it ended: at 20–24, 20 + 8d10; at 25–34, 30 + 7d10; and so on up | T-1.3 |
-| Training | Development points on ranks by chance: most often the first weapon, then Body Development | The book's costs; the chance is ours |
+| Training | The level's development points, by chance: the first weapon and the hull come up most, and what is cheap for the profession more | The book's costs; the chance is ours |
 
 So a pilot has 40 rolls: two stats get 6, two get 5, two 4, two 3 and two 2.
 
@@ -111,6 +112,44 @@ So a pilot has 40 rolls: two stats get 6, two get 5, two 4, two 3 and two 2.
 A stat gain roll is two d10. Different dice give the low one if the stat is within 10 of the most it can be, the high one within
 20, and both added further away. Doubles of 1 to 5 lose that much, never to under 20; doubles of 6 to 10 gain both. The most
 is 100 while the pilot is made, and the potential after that: the same roll can raise stats at each new level, as in the book.
+
+### Professions
+
+What each pays for its first and second rank in a level, and what it adds. The Scout is ours: the book's Thief and Bard in
+one, with the better of the two in everything.
+
+| | Fighter | Rogue | Ranger | Scout |
+|---|---|---|---|---|
+| First weapon's category | 1, 5; +20 | 2, 5; +15 | 3, 7; +5 | 2, 7; +10 |
+| Second weapon's | 2, 5; +20 | 3, 8; +15 | 4; +5 | 3, 8; +10 |
+| Body Development | 2, 5; +10 | 3, 9; +5 | 4, 12; +5 | 5, 12; +5 |
+| Stun Removal | 2, 6 | 2, 6 | 2, 7 | 2, 6; +5 |
+| Distance Running | 2, 6 | 2, 5 | 1, 5; +5 | 2, 7 |
+| Climbing, Flying/Gliding | 2, 5 | 1, 5; +5 | 3, 6; +5 | 1, 3; +5 |
+| Alertness | 2, 9 | 2, 6; +5 | 3, 12; +10 | 2, 5; +10 |
+| Observation, Locate Hidden | 2, 5 | 1, 5; +5 | 1, 4; +10 | 1, 3; +10 |
+| Hiding | 2, 5 | 1, 3; +10 | 1, 5; +5 | 1, 3; +15 |
+| Foraging | 2, 5 | 2, 4 | 1, 3; +20 | 2, 6 |
+| Signaling | 3, 3, 3 | 3, 3, 3 | 3, 3, 3 | 1, 1, 1; +5 |
+
+### Levels
+
+Nobody spends anything: a pilot grows by itself. At each level, as in the book (section 7.3):
+
+1. Every stat has a stat gain roll towards its potential. Doubles of 1 to 5 still lose.
+2. The new development points, the average of the five stats, go to ranks by chance, as at the start.
+
+The same pilot always grows the same way. Ranks count for less past 10, 20 and 30 (T-2.2). The hangar grows all pilots of both
+sides to a level, up to 10, to try it. How a pilot earns a level is not built yet; the book gives experience for hits, criticals and kills.
+
+On average, the skill with the pilot's own weapon and the hull, before any part:
+
+| Level | Fighter | Rogue | Ranger | Scout |
+|---|---|---|---|---|
+| 1 | 46, hull 38 | 40, hull 31 | 29, hull 29 | 35, hull 29 |
+| 3 | 71, hull 64 | 65, hull 54 | 52, hull 50 | 59, hull 48 |
+| 5 | 90, hull 88 | 85, hull 76 | 72, hull 70 | 78, hull 68 |
+| 10 | 119, hull 137 | 114, hull 120 | 101, hull 108 | 107, hull 106 |
 
 **A part is two d100.** Three of the twenty are always weapons, so that no frame must go without.
 
@@ -190,7 +229,7 @@ A category or a skill gains 2 ranks at most.
 
 | Skill | Total | Cost of the 1st and 2nd rank | Used for |
 |---|---|---|---|
-| Weapon | three stat bonuses + 20 + category ranks + skill ranks | 1, 5 in the first category learnt, 2, 5 in the second (for each) | OB |
+| Weapon | three stat bonuses + 20 (a Fighter's) + category ranks + skill ranks | 1, 5 in the first category learnt, 2, 5 in the second (for each) | OB |
 | Ramming, no skill | Strength twice + Agility − 30 | cannot be trained | OB with no weapon |
 | Stun Removal | Self discipline twice + Presence + category ranks + skill ranks | 2, 6 (for each) | Shaking off stun |
 | Body Development | Constitution twice + Self discipline + 10 + 6 a rank | 2, 5 | Hull |
@@ -202,7 +241,7 @@ knows something of a saber.
 ## An attack, step by step
 
 1. **Roll** an open-ended d100: on 96–100 roll again and add, on 1–5 roll again and take away; either goes on while the new roll is 96 or more.
-2. **Total** = three stat bonuses + 2 a category rank + 3 a skill rank (−15 for none of either) + Empathy's bonus + the robot's item − armor
+2. **Total** = three stat bonuses + the profession's + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + the robot's item − armor
 (medium 10, heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot. Ranks from
 adolescence count (table T-1.6).
 

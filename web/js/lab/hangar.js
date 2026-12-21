@@ -5,8 +5,8 @@
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, WEAPONS, ITEMS } from './robots.js';
-import { MAP_SKILLS, CATEGORIES, SKILLS } from './skills.js';
-import { STATS, training, build, reaction, WEAPON_COSTS, STUN_COST, BODY_COST } from './percentile.js';
+import { MAP_SKILLS, CATEGORIES, SKILLS, PROFESSIONS, costsFor } from './skills.js';
+import { STATS, developmentOf, build, reaction } from './percentile.js';
 import { createBattle, actAi } from './battle.js';
 
 const die = (rng, sides) => rng.range(1, sides + 1);
@@ -64,7 +64,7 @@ export function rollStats(rng) {
 
 /** The skills a pilot may be born good at, one of each: +5. The weapons' are their categories. */
 export const FIGHTING_SKILLS = Object.freeze(['1-H Edged', '2-Handed', 'Pole Arms', 'Missile', 'Missile Artillery', 'Body Development', 'Stun Removal']);
-/** In place of the book's race and profession: two stats with 2 more bonus, a fighting skill and a map skill with 5 more. */
+/** In place of the book's race: two stats with 2 more bonus, a fighting skill and a map skill with 5 more. */
 export const rollGifts = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: [pick(rng, FIGHTING_SKILLS), pick(rng, MAP_SKILLS)] });
 
 const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato Lio Mika Nadir Odile Pax Quill Rhea Sol Tamsin Ugo Vesna Wim Xan Yara Zeno Arlo Beryl Cyra Dov Edda Finch Greta Hugo Ilse Joss Kaya Lars Moss Nell'.split(' '));
@@ -72,30 +72,71 @@ const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato
 export const MAIN_WEAPONS = Object.freeze(['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon']);
 const categoryOf = Object.fromEntries(SKILLS.map((s) => [s.name, s.category]));
 
-/** A pilot, stats and ranks by chance alone. Its first weapon has a rank of each from the start; the other development points go where the dice say, to it most often. */
+/** What a pilot is, by a d100. The odds are ours. */
+export const PROFESSION_TABLE = Object.freeze([[40, 'Fighter'], [60, 'Rogue'], [80, 'Ranger'], [100, 'Scout']]);
+export const MOST_LEVEL = 10;
+/** A level as typed or in a link, made a sound one. */
+export const levelOf = (text) => Math.max(1, Math.min(MOST_LEVEL, Math.floor(Number(text)) || 1));
+
+/**
+ * Spends a level's development points for the pilot, by chance: nobody chooses. The first weapon and the hull
+ * come up most, and all that is cheap for the pilot's profession more, so it learns what it is good at.
+ */
+function learn(rng, pilot) {
+  const { learnt, weapons, trained: [first, second] } = pilot;
+  const weaponCosts = PROFESSIONS[pilot.profession].weapons;
+  const add = (ranks, name) => () => { ranks[name] = (ranks[name] ?? 0) + 1; };
+  // What can be bought: how often the dice fall on it, the cost of each rank, and how to add one.
+  const wares = [
+    ...[0, 1].map((k) => [6, weaponCosts[0], () => weapons[first][k]++]),
+    ...[0, 1].map((k) => [2, weaponCosts[1], () => { weapons[second] ??= [0, 0]; weapons[second][k]++; }]),
+    ...[0, 1].map((k) => [2, costsFor(pilot, 'Self Control'), () => pilot.stun[k]++]),
+    [5, costsFor(pilot, 'Body Development'), () => pilot.body++],
+    ...[...new Set(MAP_SKILLS.map((s) => categoryOf[s]))].filter((c) => CATEGORIES[c].progression === 'standard')
+      .map((c) => [1, costsFor(pilot, c), add(learnt.categories, c)]),
+    ...MAP_SKILLS.map((s) => [1, costsFor(pilot, categoryOf[s]), add(learnt.skills, s)]),
+  ].map(([often, costs, buy]) => ({ often, costs, buy, bought: 0 }));
+  let left = developmentOf(pilot.stats);
+  const odds = (w) => Math.ceil(60 * w.often / w.costs[w.bought]);
+  for (;;) {
+    const open = wares.filter((w) => w.bought < w.costs.length && w.costs[w.bought] <= left);
+    if (!open.length) break;
+    let at = rng.range(0, open.reduce((sum, w) => sum + odds(w), 0));
+    const w = open.find((o) => (at -= odds(o)) < 0);
+    left -= w.costs[w.bought++];
+    w.buy();
+  }
+  pilot.unspent = left;
+}
+
+/** A pilot of level 1, all by chance. Its first weapon has a rank of each from the start. */
 export function rollPilot(rng, name = pick(rng, NAMES)) {
   const rolled = rollStats(rng);
+  const profession = read(PROFESSION_TABLE, die(rng, 100));
   const first = pick(rng, MAIN_WEAPONS);
   const second = pick(rng, MAIN_WEAPONS.filter((w) => WEAPONS[w].category !== WEAPONS[first].category));
-  const pilot = { name, role: `trained with the ${first}`, ...rolled, gifts: rollGifts(rng), weapons: { [first]: [1, 1] }, stun: [0, 0], body: 0, learnt: { categories: {}, skills: {} } };
-  const { learnt, weapons } = pilot;
-  // What can be bought: how often the dice fall on it, its ranks, the cost of each, and how to add one.
-  const wares = [
-    ...[0, 1].map((k) => [6, () => weapons[first][k], WEAPON_COSTS[0], () => weapons[first][k]++]),
-    ...[0, 1].map((k) => [2, () => weapons[second]?.[k] ?? 0, WEAPON_COSTS[1], () => { weapons[second] ??= [0, 0]; weapons[second][k]++; }]),
-    ...[0, 1].map((k) => [2, () => pilot.stun[k], STUN_COST, () => pilot.stun[k]++]),
-    [5, () => pilot.body, BODY_COST, () => pilot.body++],
-    ...[...new Set(MAP_SKILLS.map((s) => categoryOf[s]))].filter((c) => CATEGORIES[c].progression === 'standard')
-      .map((c) => [1, () => learnt.categories[c] ?? 0, CATEGORIES[c].costs, () => { learnt.categories[c] = (learnt.categories[c] ?? 0) + 1; }]),
-    ...MAP_SKILLS.map((s) => [1, () => learnt.skills[s] ?? 0, CATEGORIES[categoryOf[s]].costs, () => { learnt.skills[s] = (learnt.skills[s] ?? 0) + 1; }]),
-  ];
-  for (;;) {
-    const { development, spent } = training(pilot);
-    const open = wares.filter(([, ranks, costs]) => ranks() < costs.length && costs[ranks()] <= development - spent);
-    if (!open.length) return pilot;
-    let at = rng.range(0, open.reduce((sum, [often]) => sum + often, 0));
-    open.find(([often]) => (at -= often) < 0)[3]();
+  const pilot = { name, profession, level: 1, role: `${profession}, ${first}`, ...rolled, gifts: rollGifts(rng), trained: [first, second], weapons: { [first]: [1, 1] }, stun: [0, 0], body: 0, learnt: { categories: {}, skills: {} } };
+  learn(rng, pilot);
+  // Every level to come is already in the stars: the same pilot always grows the same way.
+  pilot.fate = rng.nextU32();
+  return pilot;
+}
+
+/** The pilot a level higher, all by itself (section 7.3): a stat gain roll for every stat, towards its potential, then the level's development points. */
+export function levelUp(pilot) {
+  const next = structuredClone(pilot);
+  next.level++;
+  const rng = new Mulberry32(pilot.fate + next.level);
+  for (const s of Object.keys(STATS)) {
+    next.stats[s] = Math.max(1, Math.min(next.potential[s], next.stats[s] + statGain(die(rng, 10), die(rng, 10), next.potential[s] - next.stats[s])));
   }
+  learn(rng, next);
+  return next;
+}
+export function atLevel(pilot, level) {
+  let p = pilot;
+  while (p.level < level) p = levelUp(p);
+  return p;
 }
 
 /** What a part is: ours, a little more often the weapons. */
@@ -115,14 +156,14 @@ export const START = Object.freeze({ pilots: 3, frames: 3, parts: 20 });
 /** Of the parts, this many are sure to be weapons, so that no robot has to go without. */
 const SURE_WEAPONS = 3;
 
-/** What a player starts with from `seed`, and what the enemy does, by the same rolls: the enemy has the other three frames. */
-export function rollStart(seed) {
+/** What a player starts with from `seed`, with every pilot grown to `level`, and what the enemy does, by the same rolls: the enemy has the other three frames. */
+export function rollStart(seed, level = 1) {
   const rng = new Mulberry32(seed);
   const deck = shuffle(rng, ROBOTS.map((_, i) => i));
   const names = [...NAMES];
   const side = (frames) => ({
     frames,
-    pilots: Array.from({ length: START.pilots }, () => rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0])),
+    pilots: Array.from({ length: START.pilots }, () => atLevel(rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0]), level)),
     parts: Array.from({ length: START.parts }, (_, i) => rollPart(rng, i < SURE_WEAPONS ? 'weapon' : undefined)),
   });
   return { player: side(deck.slice(0, START.frames)), enemy: side(deck.slice(START.frames)) };

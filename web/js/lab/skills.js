@@ -4,14 +4,14 @@
 // the figures the game would use.
 
 /**
- * How ranks count: [no rank at all, each rank] for the category, then for the skill (up to ten ranks,
- * more than a level 1 robot has). Null: the category has no ranks of its own.
+ * How ranks count (table T-2.2): no rank at all, then each rank up to 10, up to 20, up to 30 and past them, for the
+ * category, then for the skill. Null: the category has no ranks of its own.
  */
 const PROGRESSIONS = Object.freeze({
-  standard: { category: [-15, 2], skill: [-15, 3] },
-  combined: { category: null, skill: [-30, 5] },
-  limited: { category: null, skill: [0, 1] },
-  special: { category: null, skill: [0, 6] },
+  standard: { category: [-15, 2, 1, 0.5, 0], skill: [-15, 3, 2, 1, 0.5] },
+  combined: { category: null, skill: [-30, 5, 3, 1.5, 0.5] },
+  limited: { category: null, skill: [0, 1, 1, 0.5, 0] },
+  special: { category: null, skill: [0, 6, 5, 4, 3] },
 });
 
 // What a skill is for. A use starts with its kind: `!` in the lab's fights, `+` on the map (worked out by
@@ -79,7 +79,37 @@ const ADOLESCENCE = Object.freeze({
   skills: { Hiding: 1, Alertness: 2 },
 });
 
-const count = ([untrained, each], n) => (n === 0 ? untrained : each * n);
+const count = ([untrained, ...each], n) => (n === 0 ? untrained : Math.round(each.reduce((sum, worth, i) => sum + worth * Math.max(0, Math.min(n - 10 * i, i === 3 ? Infinity : 10)), 0)));
+
+/**
+ * Professions, rolled and not chosen: what each pays for the ranks of a level (`weapons`: of its first category of weapon and
+ * of its second), and what it adds (tables T-1.4 and T-2.8). The Scout is ours: the Thief and the Bard in one, with the better of
+ * the two in everything. The Fighter's costs and bonuses are those of CATEGORIES.
+ */
+export const PROFESSIONS = Object.freeze({
+  Fighter: { weapons: [[1, 5], [2, 5]], costs: {}, bonuses: {} },
+  Rogue: {
+    weapons: [[2, 5], [3, 8]],
+    costs: { 'Athletic • Endurance': [2, 5], 'Athletic • Gymnastics': [1, 5], 'Awareness • Perceptions': [2, 6], 'Awareness • Searching': [1, 5], 'Body Development': [3, 9], 'Outdoor • Environmental': [2, 4], 'Subterfuge • Stealth': [1, 3] },
+    bonuses: { Weapon: 15, 'Body Development': 5, 'Athletic • Gymnastics': 5, 'Awareness • Perceptions': 5, 'Awareness • Searching': 5, 'Subterfuge • Stealth': 10 },
+  },
+  Ranger: {
+    weapons: [[3, 7], [4]],
+    costs: { 'Athletic • Endurance': [1, 5], 'Athletic • Gymnastics': [3, 6], 'Awareness • Perceptions': [3, 12], 'Awareness • Searching': [1, 4], 'Body Development': [4, 12], 'Outdoor • Environmental': [1, 3], 'Self Control': [2, 7], 'Subterfuge • Stealth': [1, 5] },
+    bonuses: { Weapon: 5, 'Body Development': 5, 'Athletic • Endurance': 5, 'Athletic • Gymnastics': 5, 'Awareness • Perceptions': 10, 'Awareness • Searching': 10, 'Outdoor • Environmental': 20, 'Subterfuge • Stealth': 5 },
+  },
+  Scout: {
+    weapons: [[2, 7], [3, 8]],
+    costs: { 'Athletic • Endurance': [2, 7], 'Athletic • Gymnastics': [1, 3], 'Awareness • Perceptions': [2, 5], 'Awareness • Searching': [1, 3], 'Body Development': [5, 12], Communications: [1, 1, 1], 'Outdoor • Environmental': [2, 6], 'Subterfuge • Stealth': [1, 3] },
+    bonuses: { Weapon: 10, 'Body Development': 5, 'Athletic • Gymnastics': 5, 'Awareness • Perceptions': 10, 'Awareness • Searching': 10, Communications: 5, 'Self Control': 5, 'Subterfuge • Stealth': 15 },
+  },
+});
+const isFighter = (pilot) => !pilot?.profession || pilot.profession === 'Fighter';
+/** What the pilot's profession adds to the skills of `category`. A pilot with none is a Fighter. */
+export const professionBonus = (pilot, category) => (isFighter(pilot) ? CATEGORIES[category].profession
+  : PROFESSIONS[pilot.profession].bonuses[category.startsWith('Weapon • ') ? 'Weapon' : category] ?? 0);
+/** What the ranks of a level in `category`, no weapon's, cost the pilot. */
+export const costsFor = (pilot, category) => (isFighter(pilot) ? null : PROFESSIONS[pilot.profession].costs[category]) ?? CATEGORIES[category].costs;
 
 /** What `ranks` of a category bring to its skills. */
 export const categoryRanks = (category, ranks) => { const p = PROGRESSIONS[CATEGORIES[category].progression]; return p.category ? count(p.category, ranks) : 0; };
@@ -98,10 +128,11 @@ export function costOf(learnt) {
 }
 
 /** The total of the map skill `name`: ranks and the three stats, `bonusOf` giving the bonus of each. */
-export function skillTotal(name, bonusOf, learnt) {
+export function skillTotal(name, bonusOf, pilot) {
+  const { learnt } = pilot;
   const category = categoryOf[name];
   const c = CATEGORIES[category];
-  return c.stats.reduce((sum, s) => sum + bonusOf(s), 0) + c.profession
+  return c.stats.reduce((sum, s) => sum + bonusOf(s), 0) + professionBonus(pilot, category)
     + categoryRanks(category, (ADOLESCENCE.categories[category] ?? 0) + (learnt.categories[category] ?? 0))
     + skillRanks(category, (ADOLESCENCE.skills[name] ?? 0) + (learnt.skills[name] ?? 0));
 }
