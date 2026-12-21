@@ -72,15 +72,52 @@ Rolemaster's steps, and what they become:
 | 1. Race: stat bonuses, background options | A Common Man. Its +2 to Self discipline and Strength is not used yet | The model could be its race |
 | 2. Profession: costs and bonuses | Fighter: weapons +20, Body Development +10. Others would make other pilots: a Ranger scouts, a Rogue sneaks | |
 | 3. Stats: 660 points; above 90, 90 + the square of the rest | As the book | None |
-| 4. Potential stats, and stat gain each level | Not used yet: it would let pilots grow differently | |
+| 4. Potential stats, and stat gain each level | Rolled pilots have potentials; gains at a new level are not used yet | |
 | 5. Adolescence: free ranks (T-1.6) | As the book, for the skills used. The 12 hobby ranks are not used yet | |
-| 6. Background options (T-1.5): special items, +5 to +20 | Not used yet: six for a Common Man | **Its parts are these items** |
+| 6. Background options (T-1.5): special items, +5 to +20 | Not used yet: six for a Common Man | **Its parts are these items**, rolled with this table's odds |
 | 7. Apprenticeship: development points, the average of Ag, Co, Me, Re and SD | As the book: two ranks a level at most | |
 | 8. Equipment: armor, weapons | | Its armor and weapons |
 | New levels: development points again | From experience, as ranks in the game come now | Better items, for minerals |
 
 The book prices an item by its bonus (T-5.3): +5 costs 10 times the plain item, +10 50 times, +15 250, +20 1000 and +25
 5000. Prices that steep would make a great part a treasure; the lab only counts bonuses, up to +25.
+
+## What a player starts with
+
+`web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**. The player seats a pilot in each frame and equips it, then
+fights three against three. A frame is a robot with nothing on it: its armor and its looks. The enemy has the other three
+frames, with pilots and parts rolled the same way. The code is `web/js/lab/hangar.js`.
+
+**A pilot is never built, only rolled:**
+
+| Step | Roll | From |
+|---|---|---|
+| Points | 600 + 10d10 | The book's rolled points, in place of the fixed 660 |
+| Where each stat starts | d100, 20 at least; all again if they cost more than the points | Ours |
+| Its potential, the most it can ever be | For a start of 20–24, 20 + 8d10; 25–34, 30 + 7d10; and so on up | T-1.3 |
+| Spending the points | A stat by chance, then a stat gain roll for it, until no point can be spent | T-2.3; spending the starting points with it is ours |
+| Training | Development points on ranks by chance: most often the first weapon, then Body Development | The book's costs; the chance is ours |
+
+A stat gain roll is two d10. Different dice give the low one if the stat is within 10 of its potential, the high one within 20, and
+both added further away. Doubles of 1 to 5 lose that much; doubles of 6 to 10 gain both. The same roll can later raise
+stats at each new level, as in the book: the potential says how far a pilot can still grow.
+
+**A part is two d100.** Three of the twenty are always weapons, so that no frame must go without.
+
+| d100 | Part | | d100 | Bonus |
+|---|---|---|---|---|
+| 1–16 | Main weapon, one of six | | 1–5 | plain |
+| 17–28 | Right arm | | 6–34 | +5 |
+| 29–41 | Left arm: a shield or a knife | | 35–85 | +10 |
+| 42–52 | Torso | | 86–95 | +15 |
+| 53–62 | Waist | | 96–99 | +20 |
+| 63–72 | Head | | 100 | +25 |
+| 73–82 | Sensor | | | |
+| 83–91 | Legs | | | |
+| 92–100 | Feet | | | |
+
+The odds of a bonus are those of the book's special items (T-1.5), put in order; its 100 is a strange creature, here +25. The
+odds of each part are ours.
 
 ## The fight and the parts
 

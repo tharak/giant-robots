@@ -109,7 +109,7 @@ function shapes(spec) {
     legL: group(L.leg, L.legLines, flip),
     footR: group(L.foot),
     footL: group(L.foot, [], flip),
-    handR: HELD[spec.main](gx, gy) + group(L.hand),
+    handR: (HELD[spec.main]?.(gx, gy) ?? '') + group(L.hand),
     handL: (spec.off ? mirrored(HELD[spec.off](gx, gy)) : '') + group(L.hand, [], flip),
   };
 }

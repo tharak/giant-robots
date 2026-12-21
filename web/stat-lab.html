@@ -85,6 +85,8 @@
   th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--glass-line); }
   thead th { color: var(--dim); font-weight: 600; }
   td.now, tr.now > * { background: #57400a; color: #fff; }
+  .squads .frames { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .squads .one-on-one { display: none; }
   .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--dim); }
   .key i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; vertical-align: -1px; border: 1.5px solid currentColor; }
   .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -107,14 +109,15 @@
 <body>
 <header>
   <h1>Combat lab</h1>
-  <div class="choice" id="systems" role="group" aria-label="Stat system">
+  <div class="choice one-on-one" id="systems" role="group" aria-label="Stat system">
     <button data-system="percentile">Percentile (Rolemaster)</button>
     <button data-system="game">Ours (the game)</button>
   </div>
+  <a href="hangar.html" id="hangar">Hangar: equip a squad</a>
   <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md">How it all works</a>
   <div class="tools">
     <label>You command <select id="command"><option value="blue">Blue</option><option value="both">both robots</option><option value="none">no one: watch</option></select></label>
-    <label>Pilot of both <select id="pilot"></select></label>
+    <label class="one-on-one">Pilot of both <select id="pilot"></select></label>
     <label>Seed <input id="seed" type="number" min="1" max="999999" value="1"></label>
     <button id="restart">Restart</button>
     <button id="fresh">New fight</button>
@@ -130,7 +133,7 @@
     <section class="panel"><h2>Log</h2><div class="log" id="log"></div></section>
   </aside>
   <section class="panel wide" id="reference"></section>
-  <section class="panel wide">
+  <section class="panel wide one-on-one">
     <h2>Every robot against every other</h2>
     <p class="note">How often the robot of the row wins, in the system shown, with the same pilot in both. Click a figure to see that fight.</p>
     <div class="scroll"><table id="pairs"></table></div>
@@ -145,12 +148,12 @@
     <p class="note">Costs are a Fighter's, in development points, for the first, second and third rank of a level; a category's ranks cost the same as a skill's.</p>
     <div class="scroll skills"><table id="skills"></table></div>
   </section>
-  <section class="panel wide">
+  <section class="panel wide one-on-one">
     <div class="head"><h2>The systems over many fights</h2><button id="measure">Measure other seeds</button></div>
     <p class="note" id="measured"></p>
     <div class="scroll"><table id="compare"></table></div>
   </section>
-  <section class="panel wide">
+  <section class="panel wide one-on-one">
     <h2>How the battles have changed</h2>
     <p class="note">The system shown, measured at each change of its rules.</p>
     <div class="scroll"><table id="history"></table></div>

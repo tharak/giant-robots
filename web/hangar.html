@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dominion Isles: hangar</title>
+<style>
+  :root { --l0: #35f06a; --l2: #ff9b26; --text: #dfe6ff; --dim: #9aa3c7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  header .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-left: auto; }
+  button, select, input { font: inherit; padding: 6px 11px; border-radius: 3px; cursor: pointer; }
+  input[type=number] { width: 88px; cursor: text; }
+  button.go { background: #1d7a43; border-color: var(--l0); font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 1px; }
+  main { display: grid; gap: 14px; padding: 14px 16px 40px; max-width: 1400px; margin: 0 auto; }
+  .panel, .frame { background: var(--glass); border: 1px solid var(--glass-line); padding: 12px; min-width: 0; }
+  h2 { margin: 0 0 8px; font-size: 15px; }
+  .note { color: var(--dim); margin: 0 0 8px; max-width: 80ch; }
+  .frames { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .frame h2 { display: flex; justify-content: space-between; gap: 8px; }
+  .frame h2 span { color: var(--dim); font-weight: 400; }
+  .wire { display: block; width: 100%; height: 210px; }
+  .part { color: var(--l0); }
+  .part.empty { color: #5a668f; }
+  .part polygon, .part polyline, .part circle { stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; fill: currentColor; fill-opacity: .13; }
+  .part .thin { stroke-width: .8; fill: none; opacity: .75; }
+  .slot { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 8px; margin: 5px 0; }
+  .slot select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+  .figures { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+  .figures dt { color: var(--dim); }
+  .figures dd { margin: 0; text-align: right; }
+  .battle { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+  .battle p { margin: 0; flex: 1 1 320px; }
+  .battle strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--glass-line); }
+  thead th { color: var(--dim); font-weight: 600; }
+  td small { color: var(--dim); }
+  td.high { color: var(--l0); }
+  td.low { color: var(--l2); }
+  .spares { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .spares li { border: 1px solid var(--glass-line); padding: 3px 9px; }
+  @media (max-width: 900px) {
+    main { padding: 10px 8px 30px; }
+    header .tools { margin-left: 0; }
+    .frames { grid-template-columns: minmax(0, 1fr); }
+    button, select, input { min-height: 40px; }
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header>
+  <h1>Hangar</h1>
+  <a href="stat-lab.html">Combat lab</a>
+  <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md#what-a-player-starts-with">How it is rolled</a>
+  <div class="tools">
+    <label>Start <input id="start" type="number" min="1" max="999999" value="1"></label>
+    <button id="fresh">Roll a new start</button>
+    <button id="auto">Equip for me</button>
+    <button id="clear">Take all off</button>
+  </div>
+</header>
+<main>
+  <section class="panel battle"><p id="odds" aria-live="polite"></p><button class="go" id="fight">Fight, three against three</button></section>
+  <section class="frames" id="frames"></section>
+  <section class="panel">
+    <h2>Parts not in use</h2>
+    <ul class="spares" id="spares"></ul>
+  </section>
+  <section class="panel">
+    <h2>Pilots</h2>
+    <p class="note">Each stat, then its potential: the most it can ever be. Green gives a bonus, orange a penalty.</p>
+    <div class="scroll"><table id="pilots"></table></div>
+  </section>
+</main>
+<script type="module" src="js/lab/hangar-page.js"></script>
+</body>
+</html>

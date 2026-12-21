@@ -37,9 +37,9 @@ export const STAT_POINTS = 660;
 export const statCost = (value) => (value <= 90 ? value : 90 + (value - 90) ** 2);
 
 /** What each rank of a level costs a Fighter in development points: weapon categories, in the order learnt, and Stun Removal. */
-const WEAPON_COSTS = Object.freeze([[1, 5], [2, 5], [2, 7]]);
-const STUN_COST = Object.freeze([2, 6]);
-const BODY_COST = Object.freeze([2, 5]);
+export const WEAPON_COSTS = Object.freeze([[1, 5], [2, 5], [2, 7]]);
+export const STUN_COST = Object.freeze([2, 6]);
+export const BODY_COST = Object.freeze([2, 5]);
 /** Ranks of Body Development from adolescence. */
 const BODY_BEFORE = 2;
 
@@ -226,9 +226,9 @@ export const percentile = {
     const sum = (own, item) => (item ? `${signed(own)} ${signed(item)} = ${signed(own + item)}` : signed(own));
     const quick = 3 * bonus(spec.stats.qu);
     return {
-      budget: `Pilot: ${t.points} of ${STAT_POINTS} stat points and ${t.spent} of ${t.development} development points. Robot: items of ${Object.values(spec.items).reduce((a, x) => a + x, 0)} in all`,
+      budget: `Pilot: ${t.points} of ${spec.pilot.pool ?? STAT_POINTS} stat points and ${t.spent} of ${t.development} development points. Robot: items of ${Object.values(spec.items).reduce((a, x) => a + x, 0)} in all`,
       groups: [
-        { name: `Pilot: ${spec.pilot.name}`, does: 'All the stats and the ranks', rows: Object.keys(STATS).map((id) => [STATS[id].name, `${spec.stats[id]} (${signed(bonus(spec.stats[id]))})`, STATS[id].does]) },
+        { name: `Pilot: ${spec.pilot.name}`, does: 'All the stats and the ranks', rows: Object.keys(STATS).map((id) => [STATS[id].name, `${spec.stats[id]}${spec.pilot.potential ? ` of ${spec.pilot.potential[id]}` : ''} (${signed(bonus(spec.stats[id]))})`, STATS[id].does]) },
         { name: `Robot: ${spec.name}`, does: 'Armor, and items that add to the skills they are used with', rows: Object.entries(ITEMS).map(([id, item]) => [item.name, spec.items[id] ? `+${spec.items[id]}` : '–', item.does]) },
         { name: 'Fighting: pilot, robot', does: "The pilot's skill, and what the robot's items add", rows: [
           [`${WEAPONS[spec.main].category}: ${spec.main}`, sum(b.main, spec.items.weapon + spec.items.arm), 'Its offence (OB)'],

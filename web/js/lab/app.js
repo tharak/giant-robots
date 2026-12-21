@@ -8,6 +8,7 @@ import { onMap } from './percentile.js';
 import { createBattle, current, act, actAi, measure, SYSTEMS } from './battle.js';
 import { MEASURES, showMeasure } from './measures.js';
 import { wireframe, paint } from './wireframe.js';
+import { rollStart, unpack, match } from './hangar.js';
 
 const $ = (id) => document.getElementById(id);
 const percent = (x) => `${Math.round(100 * x)}%`;
@@ -24,6 +25,12 @@ let fighters = asked.get('fight')?.split('-').map(Number) ?? [];
 if (fighters.length !== 2 || fighters[0] === fighters[1] || fighters.some((n) => !ROBOTS[n])) fighters = [0, 3];
 /** The pilot of both robots, one of TEST_PILOTS. */
 let pilotId = Object.hasOwn(TEST_PILOTS, asked.get('pilot') ?? '') ? asked.get('pilot') : 'sharp';
+/** A squad from the hangar (?start=…&squad=…) fights in place of two robots with the same pilot: three against three. */
+const startSeed = Number(asked.get('start'));
+const rolled = Number.isInteger(startSeed) && startSeed > 0 ? rollStart(startSeed) : null;
+const loadout = rolled && unpack(asked.get('squad'), rolled.player);
+const squads = loadout && loadout.every((o) => o.pilot !== null) ? match(rolled, loadout) : null;
+if (squads) systemId = 'percentile';
 let order = {}; // what the player has picked for the acting robot
 let table = 'slash'; // the critical table shown
 let struck = null; // the last critical
@@ -36,8 +43,8 @@ function start() {
   clearTimeout(timer);
   const seed = Math.max(1, Math.min(999999, Math.floor(Number($('seed').value)) || 1));
   $('seed').value = seed;
-  history.replaceState(null, '', `?system=${systemId}&seed=${seed}&fight=${fighters.join('-')}${pilotId === 'sharp' ? '' : `&pilot=${pilotId}`}`);
-  battle = createBattle(systemId, seed, duel(...fighters, TEST_PILOTS[pilotId]));
+  history.replaceState(null, '', squads ? `?start=${startSeed}&squad=${asked.get('squad')}&seed=${seed}` : `?system=${systemId}&seed=${seed}&fight=${fighters.join('-')}${pilotId === 'sharp' ? '' : `&pilot=${pilotId}`}`);
+  battle = createBattle(systemId, seed, squads ?? duel(...fighters, TEST_PILOTS[pilotId]));
   order = {};
   struck = null;
   fast = false;
@@ -63,7 +70,7 @@ function sheet(spec) {
 function drawFrames() {
   $('frames').innerHTML = battle.robots.map((r) => `
     <article class="robot" data-robot="${r.id}" data-side="${r.spec.side}">
-      <h2><select class="field-robot" data-side="${r.spec.side}" aria-label="${SIDES[r.spec.side]}'s robot">${ROBOTS.map((o, i) => `<option value="${i}" ${fighters[r.spec.side] === i ? 'selected' : ''}>${o.name}</option>`).join('')}</select><span>${r.spec.role}</span></h2>
+      <h2>${squads ? `<b>${r.spec.name}</b>` : `<select class="field-robot" data-side="${r.spec.side}" aria-label="${SIDES[r.spec.side]}'s robot">${ROBOTS.map((o, i) => `<option value="${i}" ${fighters[r.spec.side] === i ? 'selected' : ''}>${o.name}</option>`).join('')}</select>`}<span>${squads ? r.spec.pilot.name : r.spec.role}</span></h2>
       <div class="kit"></div>
       ${wireframe(r.spec)}
       <div class="bar"><i></i></div>
@@ -311,10 +318,16 @@ $('command').addEventListener('change', () => { clearTimeout(timer); refresh([])
 $('measure').addEventListener('click', compare);
 $('key').innerHTML = CONDITIONS.map((c, i) => `<span><i style="color: var(--l${i})${i === 4 ? '; border-style: dashed' : ''}"></i>${cap(c)}</span>`).join('');
 if (asked.get('seed')) $('seed').value = asked.get('seed');
+if (squads) {
+  document.body.classList.add('squads');
+  $('hangar').href = `hangar.html?start=${startSeed}&squad=${asked.get('squad')}`;
+  $('hangar').textContent = 'Back to the hangar';
+  $('command').options[1].textContent = 'both squads';
+}
 drawSystems();
 drawSkills();
 start();
-compare();
+if (!squads) compare();
 const kept = await fetch('data/lab-history.json');
 past = kept.ok ? await kept.json() : [];
 drawHistory();
