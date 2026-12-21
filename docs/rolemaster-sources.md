@@ -29,7 +29,7 @@ A link to a section is the book's page with `#RMSR_` and its number.
 | [23.3.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.3.6) | Range of missile attacks | The idea is used on the map, with our own numbers |
 | [31.2.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_31.2.3) | Experience from combat: for hits, criticals and kills | Used, times 5 |
 | [32.1](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_32.1) | Magic items and their relative values | Not used: the shop's prices are ours, much flatter |
-| [32.2.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_32.2.3) | Injuries and treatment | Not used: a base for pilots recovering between fights |
+| [32.2.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_32.2.3) | Injuries and treatment | Used for healing between battles, with table T-5.4; 30 days a turn |
 
 ## The companion books there
 

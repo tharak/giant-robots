@@ -204,7 +204,8 @@ test('criticals wound the pilot, who does everything worse, is knocked out, and 
   assert.equal(ob(), before - 6 - crit.effects.p);
   assert.ok(SHAKES.E < grit(r.spec), 'never by one critical');
   const saved = (why) => Array.from({ length: 400 }, () => percentile.eject(b, r, why)).filter((f) => f !== 'lost').length;
-  assert.ok(saved('hull') > saved('breach') && saved('breach') > 0);
+  assert.equal(saved('hull'), 400, 'only a reactor kills');
+  assert.ok(saved('breach') < 400 && saved('breach') > 0);
   r.wounds = grit(r.spec);
   percentile.checkOut(b, r, () => {});
   assert.deepEqual([r.out, r.fate], ['pilot', 'hurt']);

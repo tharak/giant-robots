@@ -18,7 +18,7 @@ total is the pilot's skill plus the robot's bonus:
 | Gets better by | Experience: new ranks each level | Better parts |
 | Hurt | By every critical its robot takes: A 1, B 2, C 3, D 4, E 5 wounds. Each is −2 on every skill | Part by part: each step of damage takes a quarter of the item's bonus |
 | Out | At 6 + Self discipline's bonus in wounds, it is knocked out, and the robot stops with it | Hull at 0, torso destroyed or a breach |
-| When the robot is lost | Ejects: d100 + 3 × Agility's bonus − 3 a wound − 40 in a breach. 50 is safe, 20 hurt, under it lost | |
+| When the robot is lost | Ejects: d100 + 3 × Agility's bonus − 3 a wound − 40 in a breach. 50 is safe, under it hurt; **only in a breach, under 20 is death** | |
 
 Empathy's bonus is the bond with the robot: it counts on every skill. **For now the same test pilot sits in every
 robot**, trained the same with whatever weapons it holds, so that only the robots differ.
@@ -150,10 +150,28 @@ The next level needs 10,000 up to level 4, 20,000 up to 9, 30,000 up to 14, 40,0
 All of this is ours (`web/js/lab/campaign.js`):
 
 - A win takes one part, by chance, off each enemy robot that is out. Scrap picked up on the map is kept, win or lose.
-- For now nobody is lost for good, and robots are whole again for the next battle.
-- The next enemy has the other three frames, pilots of the squad's average level and as many random parts as the player owns.
+- Robots are whole again for the next battle.
+- The next enemy has the other three frames, pilots of the squad's average level and as many random parts as the player owns. It always sends three robots; the player may go in with fewer.
 - Any part can be sold, for scrap: plain 1, +5 2, +10 4, +15 8, +20 16, +25 32.
 - **A box costs 6 scrap and holds one part**, rolled on the two tables below. Its part sells for 4.4 on average, so boxes never pay for themselves.
+- **Pilots for hire**: three others every turn, of any level up to the average of the player's three best, for 8 scrap and 4 more a level above
+  the first. Each brings a plain weapon. How far one can grow (its potential) shows only once hired.
+
+### Injuries, healing and death
+
+**A pilot dies only when its reactor blows before it gets out.** Anything else heals, with nothing permanent: the medicine of this
+future grows back an eye or a leg. So the book's nerve damage and permanent injuries are left out.
+
+- Every critical its robot takes is an injury: its type of critical says which, or the pilot's head when the robot's head or sensor is struck. Ejecting
+  hurt is one more, as a C.
+- **The wounds stay after the battle**: −2 each on every skill, as in the fight. With as many as would knock it out, a pilot cannot go in.
+- How long each takes is the book's (table T-5.4): an open-ended d100 + 3 × Constitution's bonus gives the days, by kind and by how bad it is: A and B light, C and D medium, E severe. All
+  together take as long as the worst and half of the rest (section 32.2.3).
+- The base does 30 of those days in a turn, which is ours, and the wounds lessen turn by turn. A battle is a turn, and **only who stays at the base heals**. A turn
+  of rest with no battle heals everyone and costs 1 scrap, on credit if need be.
+
+AI campaigns of 15 battles, twenty of each: healing whole between battles wins 61%, always fighting hurt 30%. At level 1 a pilot dies about every 33
+battles; from level 10 on, about every 9, as attacks there bring worse criticals.
 
 The hangar is kept in the browser. A new start replaces it.
 

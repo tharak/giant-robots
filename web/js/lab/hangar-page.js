@@ -4,8 +4,8 @@
 import { ROBOTS, ITEMS, WEAPONS } from './robots.js';
 import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, onMap } from './percentile.js';
 import { createBattle } from './battle.js';
-import { autoEquip, bare, put, assemble, partName, levelOf } from './hangar.js';
-import { newCampaign, load, save, sell, buyBox, matchOf, nextEnemy, battleSeed, xpFor, WORTH, BOX_PRICE } from './campaign.js';
+import { autoEquip, bare, put, assemble, partName, levelOf, fit, woundsOf, turnsToHeal } from './hangar.js';
+import { newCampaign, load, save, sell, buyBox, matchOf, nextEnemy, battleSeed, xpFor, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
 import { createField, playAi } from './field.js';
 import { wireframe } from './wireframe.js';
 
@@ -33,7 +33,7 @@ function menu(i, slot) {
   const { pilots, parts, loadout } = state;
   const here = slot === 'pilot' ? loadout[i].pilot : loadout[i].parts[slot];
   const options = slot === 'pilot'
-    ? pilots.map((p, n) => ({ n, text: `${p.name}, level ${p.level}, ${p.role}` }))
+    ? pilots.map((p, n) => ({ n, text: `${p.name}, level ${p.level}, ${p.role}${fit(p) ? woundsOf(p) ? `, hurt −${2 * woundsOf(p)}` : '' : ', cannot fight'}`, no: !fit(p) }))
     : parts.map((p, n) => ({ n, p })).filter(({ p }) => p.slot === slot).sort((a, b) => b.p.bonus - a.p.bonus).map(({ n, p }) => {
       if (slot !== 'weapon' || loadout[i].pilot === null) return { n, text: partName(p) };
       const spec = assemble(state, loadout.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, weapon: n } } : o)), i);
@@ -41,9 +41,9 @@ function menu(i, slot) {
     });
   const label = slot === 'pilot' ? 'Pilot' : ITEMS[slot].name;
   return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : ITEMS[slot].does}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
-    <option value="">${options.length ? '–' : 'you own none'}</option>${options.map(({ n, text }) => {
+    <option value="">${options.length ? '–' : 'you own none'}</option>${options.map(({ n, text, no }) => {
     const user = userOf(slot, n);
-    return `<option value="${n}" ${n === here ? 'selected' : ''}>${text}${user >= 0 && user !== i ? ` (on ${frameName(user)})` : ''}</option>`;
+    return `<option value="${n}" ${n === here ? 'selected' : ''} ${no ? 'disabled' : ''}>${text}${user >= 0 && user !== i ? ` (on ${frameName(user)})` : ''}</option>`;
   }).join('')}</select></label>`;
 }
 
@@ -51,11 +51,26 @@ function figures(i) {
   if (state.loadout[i].pilot === null) return '<p class="note">It needs a pilot.</p>';
   const spec = assemble(state, state.loadout, i);
   const [r] = createBattle('percentile', 1, [spec, { ...spec, side: 1 }]).robots;
-  const map = onMap({ spec, parts: {} });
+  const map = onMap({ spec, parts: {}, wounds: spec.wounds });
   const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', map.moves], ['Sees, detects in shadow', `${map.vision}, ${map.detects} hexes`]];
   const does = { OB: 'Offence (OB)', DB: 'Defence (DB)' };
   return `<dl class="figures">${rows.map(([k, v]) => `<dt>${does[k] ?? k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 }
+
+/** How the pilot is: what it has, what that costs it, and how long it takes to heal. */
+function health(p) {
+  const wounds = woundsOf(p);
+  if (!p.injuries?.length) return 'Whole';
+  const turns = turnsToHeal(p);
+  return `${fit(p) ? `−${2 * wounds} on every skill` : '<b class="low">Cannot fight</b>'}, whole in ${turns} turn${turns === 1 ? '' : 's'} of rest<br><small>${p.injuries.map((i) => i.name).join(', ')}</small>`;
+}
+
+/** A table of pilots, with one column of its own after the level. Only of the player's is the potential known. */
+const table = (pilots, title, cell, known) => `<thead><tr><th>Pilot</th><th>Level</th><th>${title}</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Prefers</th><th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p, n) => `<tr><th>${p.name}</th><td>${p.level}${known ? `<br><small>${p.xp.toLocaleString('en')} of ${xpFor(p.level).toLocaleString('en')}</small>` : ''}</td><td>${cell(p, n)}</td>${Object.keys(STATS).map((s) => {
+  const b = statBonus({ stats: p.stats, pilot: p }, s);
+  const liked = p.likes.stats.includes(s);
+  return `<td title="${liked ? `Preferred: +${LIKED_STAT}, and grows faster` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${liked ? ' ★' : ''}${known ? ` <small>of ${p.potential[s]}</small>` : ''}</td>`;
+}).join('')}<td>${p.likes.skills.map((s) => `${s} +${LIKED_SKILL}`).join(', ')}</td><td>${Object.keys(p.weapons).join(', ')}</td></tr>`).join('')}</tbody>`;
 
 function draw() {
   const { frames, pilots, parts, loadout } = state;
@@ -76,16 +91,17 @@ function draw() {
   $('box').textContent = `Buy a box for ${BOX_PRICE}`;
   $('box').disabled = state.scrap < BOX_PRICE;
   $('opened').textContent = opened === null || !parts[opened] ? '' : `In the box: ${partName(parts[opened])}.`;
-  $('pilots').innerHTML = `<thead><tr><th>Pilot</th><th>Level</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Prefers</th><th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p) => `<tr><th>${p.name}</th><td>${p.level}<br><small>${p.xp.toLocaleString('en')} of ${xpFor(p.level).toLocaleString('en')}</small></td>${Object.keys(STATS).map((s) => {
-    const b = statBonus({ stats: p.stats, pilot: p }, s);
-    const liked = p.likes.stats.includes(s);
-    return `<td title="${liked ? `Preferred: +${LIKED_STAT}, and grows faster` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${liked ? ' ★' : ''} <small>of ${p.potential[s]}</small></td>`;
-  }).join('')}<td>${p.likes.skills.map((s) => `${s} +${LIKED_SKILL}`).join(', ')}</td><td>${Object.keys(p.weapons).join(', ')}</td></tr>`).join('')}</tbody>`;
+  $('pilots').innerHTML = table(pilots, 'Health', health, true);
+  $('recruits').innerHTML = table(state.recruits, 'Price', (p, n) => `<button data-hire="${n}" ${state.scrap < pilotPrice(p) ? 'disabled' : ''} aria-label="Hire ${p.name} for ${pilotPrice(p)} scrap">Hire for ${pilotPrice(p)}</button>`, false);
+  $('recruits').hidden = !state.recruits.length;
+  $('rest').textContent = `Rest a turn: ${REST_PRICE} scrap`;
+  $('fallen').textContent = state.fallen.length ? `Dead: ${state.fallen.map((p) => `${p.name}, level ${p.level}, battle ${p.battle}`).join('; ')}.` : '';
   const enemy = nextEnemy(state);
-  const ready = loadout.every((o) => o.pilot !== null);
+  const seated = loadout.filter((o) => o.pilot !== null).length;
+  const ready = seated > 0;
   $('fight').disabled = !ready;
   $('try').disabled = !ready;
-  $('next').innerHTML = `<strong>Battle ${state.battles + 1}</strong> against ${enemy.frames.map((n) => ROBOTS[n].name).join(', ')}, pilots of level ${enemy.pilots[0].level}. ${ready ? '' : 'Seat a pilot in each frame to fight.'} <small>${state.wins} of ${state.battles} won.</small>`;
+  $('next').innerHTML = `<strong>Turn ${state.turn + 1}, battle ${state.battles + 1}</strong> against ${enemy.frames.map((n) => ROBOTS[n].name).join(', ')}, pilots of level ${enemy.pilots[0].level}. ${ready ? seated < frames.length ? `<b>You go in with only ${seated}.</b> A frame with no pilot stays at the base.` : '' : 'Seat a pilot to fight.'} <small>${state.wins} of ${state.battles} won.</small>`;
 }
 
 document.addEventListener('change', (event) => {
@@ -96,6 +112,7 @@ document.addEventListener('change', (event) => {
 });
 document.addEventListener('click', (event) => {
   const n = event.target.dataset?.sell;
+  if (event.target.dataset?.hire !== undefined) { change(hire(state, Number(event.target.dataset.hire))); return; }
   if (n === undefined) return;
   opened = null;
   change(sell(state, Number(n)));
@@ -107,6 +124,7 @@ $('box').addEventListener('click', () => {
 });
 $('auto').addEventListener('click', () => change({ ...state, loadout: autoEquip(state) }));
 $('clear').addEventListener('click', () => change({ ...state, loadout: bare() }));
+$('rest').addEventListener('click', () => change(rest(state)));
 $('fight').addEventListener('click', () => { save(state); location.href = 'battle.html'; });
 $('try').addEventListener('click', () => {
   $('tried').textContent = 'Fighting…';

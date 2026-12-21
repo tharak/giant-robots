@@ -181,6 +181,10 @@ function oddsOf(shift, armor, weapon) {
 
 /** How hard a critical shakes the pilot, by its severity: wounds, which add up. */
 export const SHAKES = Object.freeze({ A: 1, B: 2, C: 3, D: 4, E: 5 });
+/** What a critical of each type does to the pilot, as the book's healing table (T-5.4) sorts wounds. On the head or the sensor it is the pilot's head. */
+const INJURIES = Object.freeze({ crush: 'Bone', slash: 'Skin/Tissue', puncture: 'Organ' });
+/** What a pilot who ejects hurt has, as a critical. */
+const EJECTED = 'C';
 /** What a wounded pilot loses on every skill: 2 a wound. */
 export const injury = (r) => 2 * (r.wounds ?? 0);
 /** The wounds that knock the pilot out, and so the robot: 10, and Self discipline's bonus. */
@@ -265,7 +269,7 @@ export const percentile = {
   parts: true,
 
   create(r) {
-    Object.assign(r, { taken: 0, stun: 0, defend: 0, penalty: 0, leak: 0, down: false, breach: null, parry: 0, wounds: 0, fate: null, build: build(r.spec) });
+    Object.assign(r, { taken: 0, stun: 0, defend: 0, penalty: 0, leak: 0, down: false, breach: null, parry: 0, wounds: r.spec.wounds ?? 0, injuries: [], fate: null, build: build(r.spec) });
   },
 
   /** The bar under the robot: how much it can still take. */
@@ -349,7 +353,7 @@ export const percentile = {
       log({ actor: r.id, target: t.id, tone: 'hit', hit: true, melee: !w.ranged, hits, text: `${r.spec.name}'s ${w.name} hits ${t.spec.name}: ${hits} hits, no critical.`, detail: sum });
     } else {
       const crit = lookup(w.type, severity, d100(rng));
-      const { part, broke } = this.applyCritical(t, crit, severity);
+      const { part, broke } = this.applyCritical(t, crit, severity, w.type);
       const said = describe(crit.effects);
       log({
         actor: r.id, target: t.id, tone: 'critical', hit: true, melee: !w.ranged, hits: hits + crit.effects.h, severity, critical: crit, part, broke,
@@ -361,7 +365,7 @@ export const percentile = {
   },
 
   /** Applies a critical. A part already gone lets the blow through to the torso, one step weaker. */
-  applyCritical(t, crit, severity) {
+  applyCritical(t, crit, severity, type = 'crush') {
     const e = crit.effects;
     let part = crit.part;
     let steps = e.w;
@@ -372,6 +376,7 @@ export const percentile = {
     const broke = hurtPart(t, part, steps);
     t.taken += e.h;
     t.wounds += SHAKES[severity];
+    t.injuries.push({ kind: ['head', 'sensor'].includes(part) ? 'Head' : INJURIES[type], grade: severity });
     t.stun += e.s;
     t.defend += e.m;
     t.penalty += e.p;
@@ -388,13 +393,14 @@ export const percentile = {
     log({ actor: t.id, tone: 'out', out: why, text: `${t.spec.name}'s ${{ breach: 'reactor blows', hull: 'hull gives out', pilot: 'pilot is knocked out' }[why]}.` });
     if (why === 'pilot') { t.fate = 'hurt'; return; }
     t.fate = this.eject(battle, t, why);
-    log({ actor: t.id, tone: t.fate === 'lost' ? 'out' : 'guard', text: `${t.spec.name}'s pilot ${{ safe: 'ejects', hurt: 'ejects, hurt', lost: 'is lost with it' }[t.fate]}.` });
+    if (t.fate === 'hurt') t.injuries.push({ kind: why === 'breach' ? 'Burn' : 'Bone', grade: EJECTED });
+    log({ actor: t.id, tone: t.fate === 'lost' ? 'out' : 'guard', text: `${t.spec.name}'s pilot ${{ safe: 'ejects', hurt: 'ejects, hurt', lost: 'dies in the blast' }[t.fate]}.` });
   },
 
-  /** What becomes of the pilot when its robot is out: d100 + 3 × Agility's bonus, −3 for each of its wounds, −40 in a breach. 50 is safe, 20 is hurt. */
+  /** What becomes of the pilot when its robot is out: d100 + 3 × Agility's bonus, −3 for each of its wounds, −40 in a breach. 50 is safe. Under it the pilot is hurt; and only if the reactor blows, under 20, lost for good. */
   eject(battle, t, why) {
     const total = d100(battle.rng) + 3 * statBonus(t.spec, 'ag') - 3 * t.wounds - (why === 'breach' ? 40 : 0);
-    return total >= 50 ? 'safe' : total >= 20 ? 'hurt' : 'lost';
+    return total >= 50 ? 'safe' : total >= 20 || why !== 'breach' ? 'hurt' : 'lost';
   },
 
   endRound(battle, r, log) {

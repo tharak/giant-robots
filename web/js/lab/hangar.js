@@ -6,7 +6,7 @@
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, WEAPONS, ITEMS } from './robots.js';
 import { MAP_SKILLS, CATEGORIES, SKILLS } from './skills.js';
-import { STATS, WEAPON_COSTS, developmentOf, build, reaction } from './percentile.js';
+import { STATS, WEAPON_COSTS, SHAKES, developmentOf, build, reaction, grit, injury, statBonus, openEnded } from './percentile.js';
 
 const die = (rng, sides) => rng.range(1, sides + 1);
 const dice = (rng, count, sides) => Array.from({ length: count }, () => die(rng, sides)).reduce((a, b) => a + b, 0);
@@ -69,7 +69,7 @@ export const rollLikes = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).sli
 export const LIKED_OFTEN = 6;
 export const LIKED_ROLLS = 2;
 
-const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato Lio Mika Nadir Odile Pax Quill Rhea Sol Tamsin Ugo Vesna Wim Xan Yara Zeno Arlo Beryl Cyra Dov Edda Finch Greta Hugo Ilse Joss Kaya Lars Moss Nell'.split(' '));
+export const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato Lio Mika Nadir Odile Pax Quill Rhea Sol Tamsin Ugo Vesna Wim Xan Yara Zeno Arlo Beryl Cyra Dov Edda Finch Greta Hugo Ilse Joss Kaya Lars Moss Nell'.split(' '));
 /** The weapons a frame's right hand can hold. */
 export const MAIN_WEAPONS = Object.freeze(['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon']);
 const categoryOf = Object.fromEntries(SKILLS.map((s) => [s.name, s.category]));
@@ -142,6 +142,53 @@ export function atLevel(pilot, level) {
 /** A level as typed, made a sound one. There is no most. */
 export const levelOf = (text) => Math.max(1, Math.floor(Number(text)) || 1);
 
+/** How an injury heals, in days, by kind and by how bad it is, for a roll up to the first number (T-5.4). */
+const HEALING = Object.freeze({
+  Burn: [[-26, 4, 20, 48], [15, 3, 15, 36], [65, 2, 10, 24], [Infinity, 1, 5, 12]],
+  Bone: [[-26, 7, 28, 70], [15, 5, 20, 50], [35, 3, 12, 30], [65, 2, 8, 20], [Infinity, 1, 4, 10]],
+  'Skin/Tissue': [[-26, 5, 25, 40], [15, 3, 15, 24], [35, 2, 10, 16], [Infinity, 1, 5, 8]],
+  Head: [[-26, 13, 78, 130], [15, 10, 60, 100], [35, 7, 42, 70], [65, 5, 30, 50], [90, 3, 18, 30], [105, 2, 12, 20], [Infinity, 1, 6, 10]],
+  Organ: [[-26, 13, 65, 130], [15, 9, 45, 90], [35, 6, 30, 60], [65, 4, 20, 40], [90, 3, 15, 30], [105, 2, 10, 20], [Infinity, 1, 5, 10]],
+});
+const INJURY_NAMES = Object.freeze({
+  Burn: ['light burns', 'bad burns', 'burns all over'],
+  Bone: ['a cracked rib', 'a broken arm', 'a shattered leg'],
+  'Skin/Tissue': ['a cut', 'a deep wound', 'a lost hand'],
+  Head: ['a concussion', 'a cracked skull', 'a lost eye'],
+  Organ: ['a bruised lung', 'internal bleeding', 'a pierced lung'],
+});
+/** How bad a critical's injury is: light, medium or severe. */
+const BADNESS = Object.freeze({ A: 0, B: 0, C: 1, D: 1, E: 2 });
+/** The days of healing that the medicine of the base does in one turn. It heals everything, so nothing is ever permanent. */
+export const DAYS_A_TURN = 30;
+
+/** The pilot with the injuries of a battle ({ kind, grade }, percentile.js). For each, an open-ended d100 + 3 × Constitution's bonus says how long it takes. */
+export function injure(rng, pilot, injuries) {
+  const co = statBonus({ stats: pilot.stats, pilot }, 'co');
+  return { ...pilot, injuries: [...(pilot.injuries ?? []), ...injuries.map(({ kind, grade }) => {
+    const roll = openEnded(rng) + 3 * co;
+    const days = HEALING[kind].find(([to]) => roll <= to)[1 + BADNESS[grade]];
+    return { name: INJURY_NAMES[kind][BADNESS[grade]], wounds: SHAKES[grade], days, of: days };
+  })] };
+}
+/** The days until the pilot is whole: the worst injury and half of all the others (section 32.2.3). */
+function daysOf(pilot) {
+  const days = (pilot.injuries ?? []).map((i) => i.days);
+  return days.length ? (Math.max(...days) + days.reduce((a, b) => a + b, 0)) / 2 : 0;
+}
+/** The turns at the base until the pilot is whole. */
+export const turnsToHeal = (pilot) => (pilot.injuries?.length ? Math.max(1, Math.ceil(daysOf(pilot) / DAYS_A_TURN - 1e-9)) : 0);
+/** The wounds the pilot still feels. They pass bit by bit as it heals. */
+export const woundsOf = (pilot) => (pilot.injuries?.length ? Math.ceil(pilot.injuries.reduce((sum, i) => sum + (i.wounds * i.days) / i.of, 0) - 1e-9) : 0);
+/** The pilot after a turn at the base. */
+export function heal(pilot) {
+  const days = daysOf(pilot);
+  if (days <= DAYS_A_TURN + 1e-9) return { ...pilot, injuries: [] };
+  return { ...pilot, injuries: pilot.injuries.map((i) => ({ ...i, days: i.days * (1 - DAYS_A_TURN / days) })) };
+}
+/** Whether the pilot can fight: with as many wounds as would knock it out, it cannot. */
+export const fit = (pilot) => woundsOf(pilot) < grit({ stats: pilot.stats, pilot });
+
 /** What a part is: ours, a little more often the weapons. */
 export const PART_TABLE = Object.freeze([[16, 'weapon'], [28, 'arm'], [41, 'off'], [52, 'torso'], [62, 'waist'], [72, 'head'], [82, 'sensor'], [91, 'legs'], [100, 'feet']]);
 /** Its bonus: the odds of the book's special items, put in order (T-1.5). Its plain items give nothing here, and its strange creature, on 100, is our +25. */
@@ -190,30 +237,45 @@ export function assemble(stock, loadout, i, side = 0) {
     equipped: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)])),
     pilot: stock.pilots[pilot],
     stats: stock.pilots[pilot].stats,
+    // It goes in as hurt as it is.
+    wounds: woundsOf(stock.pilots[pilot]),
+    frame: i,
   };
 }
-export const squad = (stock, loadout, side = 0) => stock.frames.map((_, i) => assemble(stock, loadout, i, side));
+/** The frames that have a pilot, ready to fight. */
+export const squad = (stock, loadout, side = 0) => stock.frames.map((_, i) => i).filter((i) => loadout[i].pilot !== null).map((i) => assemble(stock, loadout, i, side));
 
-const permutations = (list) => (list.length ? list.flatMap((x, i) => permutations([...list.slice(0, i), ...list.slice(i + 1)]).map((rest) => [x, ...rest])) : [[]]);
+/** Every way to give `count` places one of `list` each; null where there are too few. */
+function deals(list, count) {
+  const all = [...list, ...Array(Math.max(0, count - list.length)).fill(null)];
+  const go = (left, n) => (n ? left.flatMap((x, i) => go([...left.slice(0, i), ...left.slice(i + 1)], n - 1).map((rest) => [x, ...rest])) : [[]]);
+  return go(all, count);
+}
+/** How good a pilot is at the moment, whatever the robot: its best weapon and its hull, less its wounds. */
+function ability(pilot) {
+  const b = build({ stats: pilot.stats, pilot, main: pilot.trained[0], off: null, items: { torso: 0 } });
+  return b.main + b.body / 2 + b.dodge / 2 - 2 * injury({ wounds: woundsOf(pilot) });
+}
 
-/** A sound loadout: quick pilots in light frames, each with the weapon that is best in its hands, and the best of the other parts shared out. */
+/** A sound loadout: the best pilots who can fight, quick pilots in light frames, each with the weapon that is best in its hands, and the best of the other parts shared out. */
 export function autoEquip(stock) {
   const out = bare();
   const best = (options, worth) => options.reduce((a, b) => (worth(b) > worth(a) ? b : a));
-  const seats = best(permutations(stock.pilots.map((_, i) => i)), (order) => order.reduce((sum, p, i) => sum + reaction({ pilot: stock.pilots[p], stats: stock.pilots[p].stats, armor: ROBOTS[stock.frames[i]].armor }), 0));
+  const able = stock.pilots.map((_, i) => i).filter((i) => fit(stock.pilots[i])).sort((a, b) => ability(stock.pilots[b]) - ability(stock.pilots[a]) || a - b).slice(0, out.length).sort((a, b) => a - b);
+  const seats = best(deals(able, out.length), (order) => order.reduce((sum, p, i) => sum + (p === null ? 0 : reaction({ pilot: stock.pilots[p], stats: stock.pilots[p].stats, armor: ROBOTS[stock.frames[i]].armor })), 0));
+  const manned = out.map((_, i) => i).filter((i) => seats[i] !== null);
   seats.forEach((p, i) => { out[i].pilot = p; });
   const of = (slot) => stock.parts.map((p, i) => i).filter((i) => stock.parts[i].slot === slot);
   // Attack and how hard the weapon hits, for every pilot with every weapon.
-  const worth = out.map((_, i) => Object.fromEntries(of('weapon').map((w) => {
+  const worth = manned.map((i) => Object.fromEntries(of('weapon').map((w) => {
     const spec = assemble(stock, out.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, weapon: w } } : o)), i);
     return [w, (60 + build(spec).main + spec.items.weapon) * (0.6 + 0.4 * WEAPONS[spec.main].hits)];
   })));
-  const triples = of('weapon').flatMap((a) => of('weapon').flatMap((b) => of('weapon').map((c) => [a, b, c]))).filter((t) => new Set(t).size === 3);
-  best(triples, (t) => t.reduce((sum, w, i) => sum + worth[i][w], 0)).forEach((w, i) => { out[i].parts.weapon = w; });
+  best(deals(of('weapon'), manned.length), (t) => t.reduce((sum, w, i) => sum + (w === null ? 0 : worth[i][w]), 0)).forEach((w, i) => { out[manned[i]].parts.weapon = w; });
   for (const slot of Object.keys(ITEMS).filter((s) => s !== 'weapon')) {
     // A shield is worth its own 20 as well.
     const value = (i) => stock.parts[i].bonus + (stock.parts[i].kind === 'shield' ? 20 : 0);
-    of(slot).sort((a, b) => value(b) - value(a)).slice(0, out.length).forEach((p, i) => { out[i].parts[slot] = p; });
+    of(slot).sort((a, b) => value(b) - value(a)).slice(0, manned.length).forEach((p, i) => { out[manned[i]].parts[slot] = p; });
   }
   return out;
 }

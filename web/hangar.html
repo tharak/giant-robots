@@ -72,7 +72,7 @@
   </div>
 </header>
 <main>
-  <section class="panel battle"><p id="next"></p><span id="tried" aria-live="polite"></span><button id="try">Try it 40 times</button><button class="go" id="fight">Go to battle</button></section>
+  <section class="panel battle"><p id="next"></p><span id="tried" aria-live="polite"></span><button id="rest" title="Every pilot heals, and new pilots look for work">Rest</button><button id="try">Try it 40 times</button><button class="go" id="fight">Go to battle</button></section>
   <section class="frames" id="frames"></section>
   <section class="panel">
     <div class="shop"><h2>Shop</h2><strong id="scrap"></strong><button id="box"></button><span id="opened" aria-live="polite"></span></div>
@@ -82,7 +82,14 @@
   <section class="panel">
     <h2>Pilots</h2>
     <p class="note">Pilots grow by themselves, with the experience of each battle: at a new level every stat rolls towards its potential, the most it can ever be, and new ranks are learnt by chance. What a pilot prefers (★ and the two skills) has a bonus, rolls twice and comes up far more often.</p>
+    <p class="note">Injuries take away from every skill until they heal. Medicine heals everything, even a lost eye, but only at the base: a pilot who stays there, in a battle or a turn of rest, heals a turn. A pilot dies only if the reactor blows before it gets out.</p>
     <div class="scroll"><table id="pilots"></table></div>
+    <p class="note" id="fallen"></p>
+  </section>
+  <section class="panel">
+    <h2>Pilots for hire</h2>
+    <p class="note">Three others every turn. Each brings a plain weapon. How far a pilot can grow is not known until it is hired.</p>
+    <div class="scroll"><table id="recruits"></table></div>
   </section>
 </main>
 <script type="module" src="js/lab/hangar-page.js"></script>

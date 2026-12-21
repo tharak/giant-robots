@@ -7,7 +7,7 @@ import { weaponOf } from './robots.js';
 import { current } from './battle.js';
 import { rollStart, autoEquip, squad } from './hangar.js';
 import { load, save, matchOf, battleSeed, afterBattle } from './campaign.js';
-import { partName } from './hangar.js';
+import { partName, turnsToHeal, fit } from './hangar.js';
 import { createField, moves, targets, oddsAt, sees, canParry, play, playAi, PARRIES } from './field.js';
 import { wireframe, paint } from './wireframe.js';
 
@@ -19,7 +19,7 @@ const percent = (x) => `${Math.round(100 * x)}%`;
 
 const asked = Math.floor(Number(new URLSearchParams(location.search).get('seed')));
 const campaign = asked > 0 ? null : load();
-const ready = campaign?.loadout.every((o) => o.pilot !== null) ? campaign : null;
+const ready = campaign?.loadout.some((o) => o.pilot !== null) ? campaign : null;
 let battle;
 let order = {};
 let reach = new Map();
@@ -144,6 +144,12 @@ function drawOrders(actor) {
   box.innerHTML = `${title}${body}<div class="buttons"><button class="go" data-do="go">${walks ? 'Walk' : ''}${walks && foes.length ? ' and attack' : foes.length ? 'Attack' : walks ? '' : 'Wait'}</button>${foes.length && walks ? '<button data-do="walk">Only walk</button>' : ''}<button data-do="guard">${walks ? 'Walk and guard' : 'Guard'}: +50 defence</button><button data-do="ai">AI plays this turn</button>${finish}</div>`;
 }
 
+/** What a pilot came out with. */
+function hurt(p) {
+  const turns = turnsToHeal(p);
+  return turns ? `${p.injuries.map((i) => i.name).join(', ')}: ${fit(p) ? '' : 'cannot fight, '}whole in ${turns} turn${turns === 1 ? '' : 's'} at the base` : 'Unhurt';
+}
+
 /** How it ended. The first time, what it brought goes into the campaign. */
 function results() {
   if (ready && !report) {
@@ -154,7 +160,7 @@ function results() {
   const title = `<h2>${battle.winner === 'draw' ? 'A draw' : battle.winner === 0 ? 'You win' : 'You lose'} in ${battle.round} rounds</h2>`;
   if (!report) return `${title}<div class="buttons"><a class="go" href="battle.html?seed=${battle.seed + 1}">Another trial</a><a href="hangar.html">To the hangar</a></div>`;
   const { grown, loot, scrap } = report;
-  return `${title}<ul class="report">${grown.map((g) => `<li>${g.name}: ${g.xp.toLocaleString('en')} experience${g.to > g.from ? `, <strong>now level ${g.to}</strong>` : ''}</li>`).join('')}
+  return `${title}<ul class="report">${grown.map((g) => g.dead ? `<li><strong>${g.name}, level ${g.from}, died when the reactor blew</strong></li>` : `<li>${g.name}: ${g.xp.toLocaleString('en')} experience${g.to > g.from ? `, <strong>now level ${g.to}</strong>` : ''}. ${hurt(g.pilot)}</li>`).join('')}
     ${loot.length ? `<li>Won: ${loot.map(partName).join(', ')}</li>` : ''}<li>Scrap found: ${scrap}</li></ul><div class="buttons"><a class="go" href="hangar.html">Back to the hangar</a></div>`;
 }
 
