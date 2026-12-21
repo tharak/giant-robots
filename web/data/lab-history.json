@@ -82,5 +82,40 @@
     "comebacks": null
    }
   }
+ },
+ {
+  "date": "2026-12-21",
+  "note": "Robots and pilots apart: 260 and 400 points; pilots hurt in the head, and ejecting",
+  "fights": 1000,
+  "results": {
+   "percentile": {
+    "rounds": 10.497,
+    "hitRate": 0.637,
+    "offTorso": 0.765,
+    "broken": 0.993,
+    "disarmed": 0.487,
+    "pilots": 0.899,
+    "breaches": 0.028,
+    "fresh": 0.003,
+    "lost": 1.09,
+    "blue": 0.472,
+    "draws": 0.002,
+    "comebacks": 0.292
+   },
+   "game": {
+    "rounds": 3,
+    "hitRate": 1,
+    "offTorso": null,
+    "broken": null,
+    "disarmed": null,
+    "pilots": null,
+    "breaches": 0,
+    "fresh": 1,
+    "lost": 0,
+    "blue": 1,
+    "draws": 0,
+    "comebacks": null
+   }
+  }
  }
 ]

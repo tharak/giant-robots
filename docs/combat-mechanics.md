@@ -1,8 +1,32 @@
-# The robots' stats, skills and combat, after Rolemaster
+# The robots' and pilots' stats, skills and combat, after Rolemaster
 
 What `web/stat-lab.html` plays, as the code has it on 2026-12-21 (`web/js/lab/percentile.js`, and
 `skills.js` for the map). For where the rules come from, what is ours and how the fights turn out, see
 [stat-systems.md](stat-systems.md). None of it is in the game yet.
+
+## Robots and pilots
+
+A robot is the body, a pilot the mind, the hands and the skills. Any pilot can sit in any robot.
+
+| | Robot | Pilot |
+|---|---|---|
+| Stats | Strength, Constitution, Quickness: 260 points | The other seven: 400 points |
+| Also has | Hull, armor, weapons, parts | Ranks in skills, bought with development points |
+| In a strange robot | nothing changes | Every skill at −10, less the bonus for Empathy |
+| Hurt | Part by part | −5 on every skill for each step of damage to the head, where it sits |
+| When the robot is out | Lost | Ejects: d100 + 3 × Agility's bonus − 10 a step of damage to the head − 40 in a breach. 50 is safe, 20 hurt, under it lost |
+
+Rolemaster's 660 points are shared out between the two. A skill adds its three stats, whoever has them:
+
+| Total | Stats | From |
+|---|---|---|
+| Melee weapon | St Ag St | the robot twice, the pilot once |
+| Hull | Co SD Co | the robot twice, the pilot once |
+| Distance Running | Co Ag St | the robot twice, the pilot once |
+| Defence and turn order | Qu | the robot |
+| Rifle | Ag St Ag | the pilot twice, the robot once |
+| Climbing, Flying/Gliding | Ag Qu Ag | the pilot twice, the robot once |
+| Cannon, Observation, Locate Hidden, Hiding, Foraging, Signaling, Stun Removal | | the pilot alone |
 
 ## The fight and the parts
 
@@ -10,7 +34,7 @@ Six robots, three a side, no map: anyone can reach anyone. Each acts once a roun
 after round 40 is a draw.
 
 **Parts** go from intact through scratched, damaged and critical to destroyed. A blow at a part already
-destroyed goes to the torso. Short of destroyed, a part's condition costs the robot nothing. A destroyed arm takes its hand with it, a leg its foot.
+destroyed goes to the torso. Short of destroyed, a part's condition costs nothing, but for the head's (above). A destroyed arm takes its hand with it, a leg its foot.
 
 | Part destroyed | What it costs the robot | In a fight | On the map |
 |---|---|---|---|
@@ -41,13 +65,15 @@ destroyed goes to the torso. Short of destroyed, a part's condition costs the ro
 | Strength | Melee weapons (twice), the rifle | Distance Running | |
 | Agility | The rifle (twice), melee weapons, the cannon | Climbing and Flying/Gliding (twice), Distance Running, Hiding | yes |
 | Quickness | Defence: 3 × its bonus; turn order | Climbing, Flying/Gliding | |
-| Constitution | Hull (twice) | Distance Running | yes |
+| Constitution | Hull (twice) | Distance Running | |
 | Self discipline | Stun Removal (twice), hull | Observation, Locate Hidden, Hiding, Foraging | yes |
 | Reasoning | The cannon | Observation, Locate Hidden, Signaling | yes |
 | Intuition | The cannon | Observation, Locate Hidden, Hiding, Foraging | |
 | Memory | Nothing | Signaling, Foraging | yes |
 | Empathy | Nothing | Signaling | |
 | Presence | Stun Removal | Nothing | |
+
+Empathy also takes off what a strange robot costs. Strength, Constitution and Quickness are the robot's, the rest the pilot's.
 
 | Stat value | 31–69 | 70 | 75 | 80 | 85 | 90 | 92 | 94 | 96 | 98 | 100 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -58,25 +84,25 @@ Under 31 the bonus is negative: −1 at 26–30, −2 at 21–25, −3 at 20, th
 
 ## Skills
 
-**Development points** = the average of Agility, Constitution, Memory, Reasoning and Self discipline.
-A category or a skill gains 2 ranks at most.
+**Development points** = the average of the pilot's Agility, Memory, Reasoning and Self discipline (the book
+adds Constitution, which is the robot's here). A category or a skill gains 2 ranks at most.
 
 | Skill | Total | Cost of the 1st and 2nd rank | Used for |
 |---|---|---|---|
-| Main weapon | three stat bonuses + 20 + category ranks + skill ranks | 1, 5 (for each of the two) | OB |
-| Spare weapon | the same | 2, 5 (for each) | OB once the main weapon is lost |
+| Weapon | three stat bonuses + 20 + category ranks + skill ranks | 1, 5 in the first category learnt, 2, 5 in the second (for each) | OB |
 | Ramming | Strength twice + Agility − 30 | not trained | OB with no weapon |
-| Body Development | Constitution twice + Self discipline + 10 + 6 a rank | 2, 5 | Hull |
 | Stun Removal | Self discipline twice + Presence + category ranks + skill ranks | 2, 6 (for each) | Shaking off stun |
+| Body Development | Constitution twice + Self discipline + 10 + 24 | none: its 4 ranks come with the robot | Hull |
 
-Category ranks give 2 each and skill ranks 3 each; none at all is −15. Every robot starts with 1 rank in its
-main weapon's category and skill, and 2 in Body Development.
+Category ranks give 2 each and skill ranks 3 each; none at all is −15. A pilot starts with 1 rank in its
+first weapon and in that weapon's category. A category's ranks serve all its weapons: one trained with an axe
+knows something of a saber.
 
 ## An attack, step by step
 
 1. **Roll** an open-ended d100: on 96–100 roll again and add, on 1–5 roll again and take away; either goes on while the new roll is 96 or more.
 2. **Total** = roll + OB − DB.
-   - OB = weapon skill − 10 for a gun fired in medium or heavy armor − lasting penalties − lost sensor or head − what it parries with.
+   - OB = weapon skill − 10 for a gun fired in medium or heavy armor − lasting penalties − lost sensor or head − hurt pilot − what it parries with.
    - DB = 3 × Quickness bonus less what the armor eats + 20 for a shield + parry − lost legs, feet or waist − 25 if knocked down.
 3. **Hits**: under the armor's first number, a miss. Else (1 + points past it ÷ the armor's step) × the weapon's hits, off the hull. A total past 175 counts as 175.
 4. **Critical**: past the armor's critical number, A; each 12 more is one letter worse, up to E.
@@ -103,16 +129,47 @@ main weapon's category and skill, and 2 in Body Development.
 
 **Parrying**: 20 or 40 moves from OB to DB until its next turn. Full parry gives +50 DB and no attack.
 
-## The robots
+## The robots and the pilots
 
-| Robot | Ag | Co | Me | Re | SD | Em | In | Pr | Qu | St | Weapon, armor | OB | DB | Hull | Stun Removal |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Atlas | 85 | 85 | 68 | 70 | 80 | 31 | 31 | 31 | 85 | 92 | saber, medium | +51 | 22 | 45 | +16 |
-| Lancer | 90 | 75 | 66 | 65 | 75 | 31 | 31 | 31 | 94 | 90 | lance, light | +50 | 21 | 40 | +12 |
-| Bastion | 75 | 94 | 65 | 60 | 90 | 31 | 31 | 31 | 65 | 94 | hammer, heavy | +51 | 0 | 53 | +20 |
-| Cinder | 90 | 80 | 60 | 60 | 65 | 31 | 31 | 31 | 94 | 94 | axe, light | +54 | 21 | 40 | +8 |
-| Titan | 92 | 94 | 31 | 90 | 90 | 31 | 90 | 31 | 45 | 52 | cannon, heavy | +41 | 0 | 53 | +20 |
-| Vector | 98 | 70 | 60 | 60 | 70 | 31 | 31 | 31 | 88 | 65 | rifle, light | +53 | 12 | 37 | +10 |
+| Robot | St | Co | Qu | Weapons, armor |
+|---|---|---|---|---|
+| Atlas | 92 | 85 | 81 | saber and shield, medium |
+| Lancer | 90 | 76 | 92 | lance and knife, light |
+| Bastion | 94 | 94 | 48 | hammer, heavy |
+| Cinder | 92 | 72 | 92 | axe and knife, light |
+| Titan | 84 | 94 | 70 | cannon, heavy |
+| Vector | 85 | 85 | 90 | rifle and knife, light |
+
+| Pilot | Knows | Ag | SD | Re | In | Me | Pr | Em | Weapons | Development points spent |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Mara, squad leader | Atlas | 85 | 80 | 70 | 31 | 72 | 31 | 31 | saber | 68 of 77 |
+| Juno, scout | Lancer | 90 | 75 | 70 | 31 | 72 | 31 | 31 | lance, knife | 63 of 77 |
+| Oskar, veteran searcher | Bastion | 75 | 90 | 70 | 31 | 72 | 31 | 31 | hammer | 60 of 77 |
+| Kestrel, duelist | Cinder | 92 | 75 | 70 | 31 | 68 | 31 | 31 | axe, knife | 64 of 76 |
+| Ines, gunner | Titan | 90 | 70 | 90 | 90 | 20 | 20 | 20 | cannon | 64 of 68 |
+| Wren, sniper | Vector | 96 | 70 | 36 | 75 | 31 | 31 | 31 | rifle, knife | 56 of 58 |
+
+Each pilot in the robot it knows:
+
+| | OB | DB | Hull | Stun Removal |
+|---|---|---|---|---|
+| Mara in Atlas | +51 | 20 | 45 | +16 |
+| Juno in Lancer | +50 | 18 | 40 | +12 |
+| Oskar in Bastion | +51 | 0 | 53 | +20 |
+| Kestrel in Cinder | +53 | 18 | 38 | +12 |
+| Ines in Titan | +40 | 0 | 49 | +9 |
+| Wren in Vector | +55 | 15 | 43 | +10 |
+
+Every pilot's skill with every robot's main weapon (before what armor takes off a gun):
+
+| | Atlas | Lancer | Bastion | Cinder | Titan | Vector |
+|---|---|---|---|---|---|---|
+| Mara | +51 | −6 | −2 | +17 | −15 | −8 |
+| Juno | +14 | +50 | −1 | +14 | −14 | −6 |
+| Oskar | −6 | −8 | +51 | −6 | −17 | −12 |
+| Kestrel | +19 | −4 | +0 | +53 | −13 | −4 |
+| Ines | −6 | −8 | −4 | −6 | +50 | −9 |
+| Wren | +17 | −2 | +2 | +17 | −10 | +55 |
 
 ## Critical tables
 
@@ -173,7 +230,7 @@ Eight skills say what a robot could do on the game's map. They give fixed number
 has to know what a robot sees and reaches while planning, and orders all play out at once.
 
 **Total** = three stat bonuses + 2 a category rank + 3 a skill rank (−15 for none of either) − armor (medium 10,
-heavy 20, off running, climbing, gliding and hiding) − lost parts. Ranks from adolescence count (table T-1.6).
+heavy 20, off running, climbing, gliding and hiding) − lost parts − hurt pilot or strange robot. Ranks from adolescence count (table T-1.6).
 
 | Skill | Under 0 | 0 to 14 | 15 to 29 | 30 and up | The game today |
 |---|---|---|---|---|---|
@@ -188,23 +245,23 @@ heavy 20, off running, climbing, gliding and hiding) − lost parts. Ranks from 
 
 The steps, and what each is worth, are ours: Rolemaster rolls these skills against a difficulty.
 
-| Robot | Distance Running | Climbing | Flying/Gliding | Locate Hidden | Observation | Signaling | Foraging | Hiding | Development points spent, fights included |
-|---|---|---|---|---|---|---|---|---|---|
-| Atlas | +16 | −11 | −11 | −7 | +11 | +18 | +10 | +2 | 75 of 78 |
-| Lancer | +20 | +22 | +22 | −9 | +9 | −13 | +16 | +15 | 70 of 74 |
-| Bastion | +1 | −29 | −29 | +17 | +14 | −13 | +19 | −8 | 67 of 77 |
-| Cinder | +27 | +22 | +4 | −11 | +7 | −13 | −11 | +20 | 65 of 71 |
-| Titan | +1 | −21 | −21 | +24 | +27 | +22 | −1 | +1 | 77 of 79 |
-| Vector | +15 | +9 | +27 | −6 | +15 | −13 | −8 | +23 | 63 of 63 |
-
-| Robot | Vision | Moves | Above land | Below land | Hides | Finds | Collects | Signals |
+| | Distance Running | Climbing | Flying/Gliding | Locate Hidden | Observation | Signaling | Foraging | Hiding |
 |---|---|---|---|---|---|---|---|---|
-| Atlas | 3 | 3 | no | no | no | no | no | yes |
-| Lancer | 3 | 3 | 1 a hex | 1 a hex | 1 | no | 1 | no |
-| Bastion | 3 | 2 | no | no | no | 1 | 1 | no |
-| Cinder | 3 | 3 | 1 a hex | 2 a hex | 1 | no | no | no |
-| Titan | 4 | 2 | no | no | no | 1 | no | yes |
-| Vector | 4 | 3 | 2 a hex | 1 a hex | 1 | no | no | no |
+| Mara in Atlas | +16 | −12 | −12 | −7 | +11 | +19 | +11 | +2 |
+| Juno in Lancer | +20 | +21 | +21 | −8 | +10 | −11 | +17 | +15 |
+| Oskar in Bastion | +1 | −29 | −29 | +18 | +15 | −11 | +20 | −8 |
+| Kestrel in Cinder | +25 | +23 | +5 | −8 | +10 | −12 | −9 | +23 |
+| Ines in Titan | +0 | −22 | −22 | +20 | +23 | +16 | −8 | −4 |
+| Wren in Vector | +21 | +8 | +26 | −6 | +15 | −13 | −8 | +22 |
+
+| | Vision | Moves | Above land | Below land | Hides | Finds | Collects | Signals |
+|---|---|---|---|---|---|---|---|---|
+| Mara in Atlas | 3 | 3 | no | no | no | no | no | yes |
+| Juno in Lancer | 3 | 3 | 1 a hex | 1 a hex | 1 | no | 1 | no |
+| Oskar in Bastion | 4 | 2 | no | no | no | 1 | 1 | no |
+| Kestrel in Cinder | 3 | 3 | 1 a hex | 2 a hex | 1 | no | no | no |
+| Ines in Titan | 4 | 2 | no | no | no | 1 | no | yes |
+| Wren in Vector | 4 | 3 | 2 a hex | 1 a hex | 1 | no | no | no |
 
 # Every Rolemaster skill
 

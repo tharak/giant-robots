@@ -31,6 +31,9 @@
   .robot h2 { display: flex; justify-content: space-between; gap: 6px; margin: 0; font-size: 14px; }
   .robot h2 span { color: var(--dim); font-weight: 400; white-space: nowrap; }
   .robot .kit { color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pilot { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
+  .pilot select { flex: 1; min-width: 0; padding: 3px 6px; }
+  #pairs button { min-width: 58px; font-variant-numeric: tabular-nums; }
   .wire { display: block; width: 100%; height: min(33vh, 300px); }
   .part { color: var(--l0); }
   .part polygon, .part polyline, .part circle { stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; fill: currentColor; fill-opacity: .13; }
@@ -127,6 +130,11 @@
     <section class="panel"><h2>Log</h2><div class="log" id="log"></div></section>
   </aside>
   <section class="panel wide" id="reference"></section>
+  <section class="panel wide" id="pairs-panel">
+    <div class="head"><h2>Every pilot in every robot</h2><span id="pair"></span></div>
+    <p class="note">Click a figure to put that pilot in that robot; the two pilots change seats. In a robot that is not their own, a pilot loses 10 on every skill, less their Empathy bonus.</p>
+    <div class="scroll"><table id="pairs"></table></div>
+  </section>
   <section class="panel wide" id="map-panel">
     <h2>On the map</h2>
     <p class="note">What each robot's skills would give it in the game. No dice, so a player knows it while planning. It follows the fight: a lost sensor or leg shows here.</p>

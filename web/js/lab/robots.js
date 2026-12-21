@@ -1,7 +1,7 @@
 // The combat lab's six robots (stat-lab.html): the parts they are made of, their weapons and armor,
-// and how each is built in the two systems there: percentile.js (after Rolemaster) and game.js (the
-// game's own rules). Each build only says what
-// the robot bought: its system works out what that costs and what it comes to.
+// and the six pilots, any of whom can sit in any robot. A robot and its pilot fight as one by
+// percentile.js (after Rolemaster); game.js (the game's own rules) has no pilots. Each build only says
+// what was bought: its system works out what that costs and what it comes to.
 
 /** A robot's parts. */
 export const PARTS = Object.freeze({
@@ -40,51 +40,99 @@ export const WEAPONS = Object.freeze({
 });
 
 /**
- * The robots. `off`: what the left hand holds.
- *
- * `percentile`: the ten stats, bought from 660 points, and the ranks bought with development points, as
- * [category ranks, skill ranks] ('Body Development' has skill ranks only).
- * `learnt`: the ranks bought with the rest of the points, in the skills of the map (skills.js).
- * `game`: the seven stats of the game, 14 points.
+ * The robots: the body. `off`: what the left hand holds. `stats`: the three stats of the body, bought
+ * from 260 points. `game`: the seven stats of the game, 14 points, which know no pilots.
  */
 export const ROBOTS = Object.freeze([
   {
     name: 'Atlas', role: 'line knight', side: 0, armor: 'medium', main: 'saber', off: 'shield',
-    percentile: { stats: { ag: 85, co: 85, me: 68, re: 70, sd: 80, em: 31, in: 31, pr: 31, qu: 85, st: 92 }, ranks: { main: [2, 2], 'Body Development': 2, 'Stun Removal': [2, 2] } },
-    learnt: { categories: { 'Awareness • Searching': 1, 'Athletic • Endurance': 2, Communications: 3 }, skills: { Observation: 1, 'Distance Running': 2, Signaling: 3, Foraging: 1 } },
+    stats: { st: 92, co: 85, qu: 81 },
     game: { melee: 4, ranged: 1, range: 1, armor: 2, hp: 4, move: 1, vision: 1 },
   },
   {
     name: 'Lancer', role: 'fast striker', side: 0, armor: 'light', main: 'lance', off: 'knife',
-    percentile: { stats: { ag: 90, co: 75, me: 66, re: 65, sd: 75, em: 31, in: 31, pr: 31, qu: 94, st: 90 }, ranks: { main: [2, 2], off: [1, 2], 'Body Development': 2, 'Stun Removal': [1, 2] } },
-    learnt: { categories: { 'Awareness • Searching': 1, 'Outdoor • Environmental': 2 }, skills: { Observation: 1, 'Distance Running': 2, Climbing: 1, 'Flying/Gliding': 1, Hiding: 1, Foraging: 2 } },
+    stats: { st: 90, co: 76, qu: 92 },
     game: { melee: 5, ranged: 1, range: 1, armor: 1, hp: 3, move: 2, vision: 1 },
   },
   {
     name: 'Bastion', role: 'siege breaker', side: 0, armor: 'heavy', main: 'hammer', off: null,
-    percentile: { stats: { ag: 75, co: 94, me: 65, re: 60, sd: 90, em: 31, in: 31, pr: 31, qu: 65, st: 94 }, ranks: { main: [2, 2], 'Body Development': 2, 'Stun Removal': [2, 2] } },
-    learnt: { categories: { 'Awareness • Searching': 2, 'Outdoor • Environmental': 2 }, skills: { 'Locate Hidden': 2, Observation: 1, 'Distance Running': 1, Foraging: 2 } },
+    stats: { st: 94, co: 94, qu: 48 },
     game: { melee: 4, ranged: 1, range: 1, armor: 3, hp: 3, move: 1, vision: 1 },
   },
   {
     name: 'Cinder', role: 'duelist', side: 1, armor: 'light', main: 'axe', off: 'knife',
-    percentile: { stats: { ag: 90, co: 80, me: 60, re: 60, sd: 65, em: 31, in: 31, pr: 31, qu: 94, st: 94 }, ranks: { main: [2, 2], 'Body Development': 2, 'Stun Removal': [1, 2] } },
-    learnt: { categories: { 'Awareness • Searching': 1, 'Athletic • Endurance': 2, 'Subterfuge • Stealth': 2 }, skills: { Observation: 1, 'Distance Running': 2, Climbing: 1, Hiding: 2 } },
+    stats: { st: 92, co: 72, qu: 92 },
     game: { melee: 5, ranged: 1, range: 1, armor: 1, hp: 4, move: 1, vision: 1 },
   },
   {
     name: 'Titan', role: 'gun platform', side: 1, armor: 'heavy', main: 'cannon', off: null,
-    percentile: { stats: { ag: 92, co: 94, me: 31, re: 90, sd: 90, em: 31, in: 90, pr: 31, qu: 45, st: 52 }, ranks: { main: [2, 2], 'Body Development': 2, 'Stun Removal': [2, 2] } },
-    learnt: { categories: { 'Awareness • Searching': 2, Communications: 3 }, skills: { Observation: 2, 'Locate Hidden': 1, 'Distance Running': 2, Signaling: 3 } },
+    stats: { st: 84, co: 94, qu: 70 },
     game: { melee: 1, ranged: 4, range: 1, armor: 3, hp: 3, move: 1, vision: 1 },
   },
   {
     name: 'Vector', role: 'marksman', side: 1, armor: 'light', main: 'rifle', off: 'knife',
-    percentile: { stats: { ag: 98, co: 70, me: 31, re: 45, sd: 70, em: 31, in: 75, pr: 31, qu: 88, st: 65 }, ranks: { main: [2, 2], off: [1, 2], 'Body Development': 2, 'Stun Removal': [1, 2] } },
-    learnt: { categories: { 'Awareness • Searching': 2 }, skills: { Observation: 2, Hiding: 2, 'Distance Running': 1, 'Flying/Gliding': 1 } },
+    stats: { st: 85, co: 85, qu: 90 },
     game: { melee: 1, ranged: 5, range: 2, armor: 1, hp: 3, move: 1, vision: 1 },
   },
 ]);
+
+/**
+ * The pilots: the mind, the hands and the skills. Each knows the robot of its own number, and starts there.
+ *
+ * `stats`: the other seven stats, bought from 400 points. The rest are ranks bought with development
+ * points: `weapons`, as [category ranks, skill ranks], in the order the pilot learnt them; `stun`, the
+ * same for Stun Removal; `learnt`, in the skills of the map (skills.js).
+ */
+export const PILOTS = Object.freeze([
+  {
+    name: 'Mara', role: 'squad leader',
+    stats: { ag: 85, sd: 80, re: 70, in: 31, me: 72, pr: 31, em: 31 },
+    weapons: { saber: [2, 2] }, stun: [2, 2],
+    learnt: { categories: { 'Awareness • Searching': 1, 'Athletic • Endurance': 2, Communications: 3 }, skills: { Observation: 1, 'Distance Running': 2, Signaling: 3, Foraging: 1 } },
+  },
+  {
+    name: 'Juno', role: 'scout',
+    stats: { ag: 90, sd: 75, re: 70, in: 31, me: 72, pr: 31, em: 31 },
+    weapons: { lance: [2, 2], knife: [1, 2] }, stun: [1, 2],
+    learnt: { categories: { 'Awareness • Searching': 1, 'Outdoor • Environmental': 2 }, skills: { Observation: 1, 'Distance Running': 2, Climbing: 1, 'Flying/Gliding': 1, Hiding: 1, Foraging: 2 } },
+  },
+  {
+    name: 'Oskar', role: 'veteran searcher',
+    stats: { ag: 75, sd: 90, re: 70, in: 31, me: 72, pr: 31, em: 31 },
+    weapons: { hammer: [2, 2] }, stun: [2, 2],
+    learnt: { categories: { 'Awareness • Searching': 2, 'Outdoor • Environmental': 2 }, skills: { 'Locate Hidden': 2, Observation: 1, 'Distance Running': 1, Foraging: 2 } },
+  },
+  {
+    name: 'Kestrel', role: 'duelist',
+    stats: { ag: 92, sd: 75, re: 70, in: 31, me: 68, pr: 31, em: 31 },
+    weapons: { axe: [2, 2], knife: [0, 2] }, stun: [1, 2],
+    learnt: { categories: { 'Awareness • Searching': 1, 'Athletic • Endurance': 2, 'Subterfuge • Stealth': 2 }, skills: { Observation: 1, 'Distance Running': 2, Climbing: 1, Hiding: 2 } },
+  },
+  {
+    name: 'Ines', role: 'gunner',
+    stats: { ag: 90, sd: 70, re: 90, in: 90, me: 20, pr: 20, em: 20 },
+    weapons: { cannon: [2, 2] }, stun: [2, 2],
+    learnt: { categories: { 'Awareness • Searching': 2, Communications: 3 }, skills: { Observation: 2, 'Locate Hidden': 1, 'Distance Running': 1, Signaling: 3 } },
+  },
+  {
+    name: 'Wren', role: 'sniper',
+    stats: { ag: 96, sd: 70, re: 36, in: 75, me: 31, pr: 31, em: 31 },
+    weapons: { rifle: [2, 2], knife: [1, 2] }, stun: [1, 2],
+    learnt: { categories: { 'Awareness • Searching': 2 }, skills: { Observation: 2, Hiding: 2, 'Distance Running': 1, 'Flying/Gliding': 1 } },
+  },
+]);
+
+/** Every pilot in the robot it knows. */
+export const OWN_CREWS = Object.freeze(ROBOTS.map((_, i) => i));
+
+/** A robot with a pilot in it, ready to fight: all ten stats, the pilot, and whether it is the pilot's own. */
+export const man = (robot, pilot) => ({ ...ROBOTS[robot], pilot: PILOTS[pilot], own: robot === pilot, stats: { ...ROBOTS[robot].stats, ...PILOTS[pilot].stats } });
+
+/** The six robots manned: `crews` gives the number of each one's pilot. */
+export function manned(crews = OWN_CREWS) {
+  if (crews.length !== ROBOTS.length || new Set(crews).size !== ROBOTS.length || crews.some((p) => !PILOTS[p])) throw new Error('Each pilot sits in one robot');
+  return crews.map((p, i) => man(i, p));
+}
 
 const gone = (r, part) => r.parts[part] >= DESTROYED;
 

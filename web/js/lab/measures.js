@@ -8,6 +8,7 @@ export const MEASURES = [
   ['Robots that end a fight without their main weapon, of 6', 'disarmed', 1],
   ['Turns lost to stuns and being down, in a fight', 'lost', 1],
   ['Robots lost to a reactor breach rather than worn down', 'breaches'],
+  ['Pilots who live when their robot is lost', 'pilots'],
   ['Robots put out in one go while unhurt', 'fresh'],
   ['Fights won by the side that lost a robot first', 'comebacks'],
   ['Fights won by Blue', 'blue'],

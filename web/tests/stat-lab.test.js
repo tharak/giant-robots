@@ -3,9 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ROBOTS, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/lab/robots.js';
+import { ROBOTS, PILOTS, man, manned, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/lab/robots.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/lab/criticals.js';
-import { STATS, STAT_POINTS, statCost, bonus, attackResult, onMap, mapTotal, build as percentileBuild } from '../js/lab/percentile.js';
+import { STATS, ROBOT_STATS, PILOT_STATS, ROBOT_POINTS, PILOT_POINTS, pointsOf, training, strangeness, injury, statCost, bonus, attackResult, onMap, mapTotal, percentile, build } from '../js/lab/percentile.js';
 import { CATEGORIES, SKILLS, MAP_SKILLS, step, costOf } from '../js/lab/skills.js';
 import { POINTS, BASE_POINTS, STAT_MIN, STAT_MAX } from '../js/sim/cost.js';
 import { hitDamage } from '../js/sim/rules.js';
@@ -15,12 +15,17 @@ import { wireframe } from '../js/lab/wireframe.js';
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
 test('every robot spends exactly what each system gives it', () => {
+  assert.deepEqual([...ROBOT_STATS, ...PILOT_STATS].sort(), Object.keys(STATS).sort());
+  for (const p of PILOTS) {
+    const t = training(p);
+    assert.deepEqual(Object.keys(p.stats).sort(), [...PILOT_STATS].sort());
+    assert.equal(t.points, PILOT_POINTS, `${p.name}: stat points`);
+    assert.ok(t.spent <= t.development, `${p.name}: ${t.spent} of ${t.development} development points`);
+    assert.ok(Object.values(p.stats).every((v) => v >= 20 && v <= 100));
+  }
   for (const r of ROBOTS) {
-    const p = percentileBuild(r);
-    assert.deepEqual(Object.keys(r.percentile.stats).sort(), Object.keys(STATS).sort());
-    assert.equal(p.points, STAT_POINTS, `${r.name}: stat points`);
-    assert.ok(p.spent <= p.development, `${r.name}: development points`);
-    assert.ok(Object.values(r.percentile.stats).every((v) => v >= 20 && v <= 100));
+    assert.deepEqual(Object.keys(r.stats).sort(), [...ROBOT_STATS].sort());
+    assert.equal(pointsOf(r.stats), ROBOT_POINTS, `${r.name}: stat points`);
     assert.equal(sum(r.game), BASE_POINTS, `${r.name}: the game's points`);
     for (const s of POINTS) assert.ok(r.game[s] >= STAT_MIN[s] && r.game[s] <= STAT_MAX[s], `${r.name}: ${s}`);
   }
@@ -29,7 +34,7 @@ test('every robot spends exactly what each system gives it', () => {
 test("stats above 90 cost what the book says, and weapon skills come to a Fighter's", () => {
   assert.deepEqual([90, 92, 98, 100].map(statCost), [90, 94, 154, 190]);
   // The book's own level 1 Fighter has 50 in its first weapon (T-5.8).
-  for (const r of ROBOTS) assert.ok(Math.abs(percentileBuild(r).main - 50) <= 10, r.name);
+  for (const r of manned()) assert.ok(Math.abs(build(r).main - 50) <= 10, `${r.name} ${build(r).main}`);
 });
 
 test("the game's system fights by the game's rules: no dice, and a round's damage lands together", () => {
@@ -108,14 +113,14 @@ test('neither side starts far ahead', () => {
   assert.ok(m.draws < 0.05);
 });
 
-test("the list of skills: every category's stats are real, and robots only buy skills the map uses", () => {
+test("the list of skills: every category's stats are real, and pilots only buy skills the map uses", () => {
   assert.equal(Object.keys(CATEGORIES).length, 46);
   for (const [id, c] of Object.entries(CATEGORIES)) {
     assert.ok(c.stats[0] === 'realm' || (c.stats.length === 3 && c.stats.every((s) => s in STATS)), id);
     assert.ok(Object.keys(c.skills).length > 0, id);
   }
   for (const s of SKILLS) assert.equal(s.kind === 'none', s.does === '', s.name);
-  for (const r of ROBOTS) for (const s of Object.keys(r.learnt.skills)) assert.ok(MAP_SKILLS.includes(s), `${r.name}: ${s}`);
+  for (const p of PILOTS) for (const s of Object.keys(p.learnt.skills)) assert.ok(MAP_SKILLS.includes(s), `${p.name}: ${s}`);
   assert.equal(costOf({ categories: { Communications: 3 }, skills: { Observation: 2 } }), 9 + 7);
   assert.throws(() => costOf({ categories: {}, skills: { Observation: 3 } }), 'two ranks a level');
 });
@@ -132,6 +137,34 @@ test('skills on the map stay within what the game allows, and damage takes from 
     assert.equal(mapTotal(r, 'Distance Running'), run - 16);
     assert.ok(onMap(r).vision < m.vision);
   }
+});
+
+test('any pilot can sit in any robot: the body stays, the skills move, and a strange robot costs them', () => {
+  assert.throws(() => manned([0, 0, 2, 3, 4, 5]), 'one seat each');
+  const [mara, bastion] = [0, 2];
+  const own = man(bastion, bastion);
+  const swapped = man(bastion, mara);
+  assert.deepEqual(ROBOT_STATS.map((s) => swapped.stats[s]), ROBOT_STATS.map((s) => own.stats[s]));
+  assert.ok(build(swapped).main < build(own).main - 30, 'never trained with a hammer');
+  assert.equal(strangeness(own), 0);
+  assert.equal(strangeness({ own: false, stats: { em: 90 } }), 5);
+  // A pilot trained with an axe knows something of a saber, its category.
+  assert.ok(build(man(0, 3)).main > build(man(0, 1)).main);
+  const b = createBattle('percentile', 5, manned([5, 4, 3, 2, 1, 0]));
+  while (b.winner === null) actAi(b);
+  for (const r of b.robots) assert.equal(r.fate !== null, r.out !== null);
+});
+
+test('the pilot sits in the head: hurt there it does everything worse, and it ejects from a lost robot or not', () => {
+  const b = createBattle('percentile', 1);
+  const r = b.robots[0];
+  const ob = () => percentile.figures(b, r)[0][1];
+  const before = ob();
+  hurtPart(r, 'head', 2);
+  assert.equal(injury(r), 10);
+  assert.equal(ob(), before - 10);
+  const saved = (why) => Array.from({ length: 400 }, () => percentile.eject(b, r, why)).filter((f) => f !== 'lost').length;
+  assert.ok(saved('hull') > saved('breach') && saved('breach') > 0);
 });
 
 test('each robot has a wireframe with every part', () => {

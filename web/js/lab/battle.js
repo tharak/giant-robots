@@ -3,7 +3,7 @@
 // the rest, so all play the same fight. The seed and the orders are the whole fight.
 
 import { Mulberry32 } from '../core/rng.js';
-import { ROBOTS, PART_IDS, weaponOf } from './robots.js';
+import { manned, PART_IDS, weaponOf } from './robots.js';
 import { percentile } from './percentile.js';
 import { game } from './game.js';
 
@@ -11,7 +11,7 @@ export const SYSTEMS = Object.freeze({ percentile, game });
 /** A fight still going after this many rounds is a draw. */
 export const MOST_ROUNDS = 40;
 
-export function createBattle(systemId, seed, specs = ROBOTS) {
+export function createBattle(systemId, seed, specs = manned()) {
   const battle = { system: SYSTEMS[systemId], seed, rng: new Mulberry32(seed), round: 0, order: [], turn: 0, winner: null, log: [], robots: [] };
   battle.robots = specs.map((spec, id) => {
     const r = { id, spec, parts: Object.fromEntries(PART_IDS.map((p) => [p, 0])), out: null };
@@ -84,10 +84,10 @@ export const actAi = (battle) => act(battle, battle.system.choose(battle, curren
  * Plays `count` fights between AIs, from `seed` on, and measures them. `comebacks`: the share won by the
  * side that lost a robot first; `fresh`: the share of robots put out by one attack while unhurt.
  */
-export function measure(systemId, count, seed = 1) {
-  const sum = { fights: count, rounds: 0, attacks: 0, hits: 0, broken: 0, torsoHits: 0, partHits: 0, outs: 0, breaches: 0, fresh: 0, lost: 0, disarmed: 0, blue: 0, draws: 0, firstBlood: 0, firstLosses: 0 };
+export function measure(systemId, count, seed = 1, specs = manned()) {
+  const sum = { fights: count, saved: 0, rounds: 0, attacks: 0, hits: 0, broken: 0, torsoHits: 0, partHits: 0, outs: 0, breaches: 0, fresh: 0, lost: 0, disarmed: 0, blue: 0, draws: 0, firstBlood: 0, firstLosses: 0 };
   for (let i = 0; i < count; i++) {
-    const battle = createBattle(systemId, seed + i);
+    const battle = createBattle(systemId, seed + i, specs);
     let first = null;
     while (battle.winner === null) {
       const before = battle.robots.map((r) => battle.system.health(r).left === battle.system.health(r).most);
@@ -112,6 +112,7 @@ export function measure(systemId, count, seed = 1) {
     }
     sum.rounds += Math.min(battle.round, MOST_ROUNDS);
     sum.disarmed += battle.robots.filter((r) => weaponOf(r).name !== r.spec.main).length;
+    sum.saved += battle.robots.filter((r) => r.out && r.fate !== 'lost').length;
     if (battle.winner === 'draw') sum.draws++;
     else {
       if (battle.winner === 0) sum.blue++;
@@ -128,6 +129,8 @@ export function measure(systemId, count, seed = 1) {
     offTorso: parts ? sum.partHits / Math.max(1, sum.partHits + sum.torsoHits) : null,
     broken: parts ? per(sum.broken) : null,
     disarmed: parts ? per(sum.disarmed) : null,
+    // Null where there are no pilots.
+    pilots: systemId === 'percentile' ? sum.saved / Math.max(1, sum.outs) : null,
     breaches: sum.breaches / Math.max(1, sum.outs),
     fresh: sum.fresh / Math.max(1, sum.outs),
     lost: per(sum.lost),

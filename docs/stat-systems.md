@@ -25,6 +25,19 @@ What it shows: only five or six of the ten stats matter in a fight. Empathy does
 almost nothing, and Intuition and Reasoning only aim a cannon. Fighting skills hardly tell robots apart at
 level 1: a Fighter can buy every rank it may and has about half its points left, for the map.
 
+## Robots and pilots
+
+The 660 points are shared out: 260 for the robot's three stats (Strength, Constitution, Quickness), 400
+for the pilot's seven, who also has all the skills. So a skill's three stats say how much of it is the
+machine and how much the pilot. Any pilot can take any robot.
+
+What it shows: at level 1 a pilot is worth its weapon. In a robot whose weapon it never learnt, its attack
+falls from about 50 to near 0, and to under 20 for a weapon of the same category. Swapping only becomes a
+real choice for pilots with several weapons, or if robots can change weapons.
+
+Ours, not the book's: the split, the penalty in a strange robot and Empathy's part in it, the pilot hurt with the
+head, and ejecting. Presence still has only Stun Removal: leading the units around it needs a map.
+
 ## On the map
 
 Fights left half of each robot's development points, and several stats, with nothing to do. The map uses
@@ -69,14 +82,14 @@ almost never name the hands or the eyes, so our tables spread the wounds more ev
 1000 fights of each, AI against AI, on 2026-12-21. The page keeps these for every version
 (`web/data/lab-history.json`); `node web/tools/lab-history.mjs "what changed"` adds the next.
 
-| | Percentile, by hand | Percentile, by the book | Rings, by hand | Rings, by the book | Ours |
-|---|---:|---:|---:|---:|---:|
-| Rounds | 7.1 | 10.8 | 8.3 | 9.0 | 3.0 |
-| Attacks that hit | 89% | 62% | 73% | 56% | 100% |
-| Parts destroyed in a fight | 2.3 | 1.0 | 7.7 | 5.9 | none |
-| Robots without their main weapon at the end, of 6 | 1.0 | 0.5 | 4.4 | 3.7 | none |
-| Lost to a reactor breach | 11% | 3% | 0% | 0% | 0% |
-| Won by Blue | 52% | 57% | 57% | 49% | 100% |
+| | Percentile, by hand | Percentile, by the book | Robots and pilots | Rings, by hand | Rings, by the book | Ours |
+|---|---:|---:|---:|---:|---:|---:|
+| Rounds | 7.1 | 10.8 | 10.5 | 8.3 | 9.0 | 3.0 |
+| Attacks that hit | 89% | 62% | 64% | 73% | 56% | 100% |
+| Parts destroyed in a fight | 2.3 | 1.0 | 1.0 | 7.7 | 5.9 | none |
+| Robots without their main weapon at the end, of 6 | 1.0 | 0.5 | 0.5 | 4.4 | 3.7 | none |
+| Lost to a reactor breach | 11% | 3% | 3% | 0% | 0% | 0% |
+| Won by Blue | 52% | 57% | 47% | 57% | 49% | 100% |
 
 "By hand" is the first version, whose stats were set by hand. These numbers follow from our builds and
 our AI as much as from the systems.
