@@ -269,6 +269,14 @@ export function emojiHexes(s, faction = null) {
     const cell = cells.get(`${e.to.q},${e.to.r}`);
     cell.glides = [...(cell.glides ?? []), { unit: e.unit, points: walked, event: e }];
   }
+  // The strike of the step just played, over the hex of the one struck: the hits, a critical's grade, a miss, or
+  // what befell it (stunned, out). Only what can be seen.
+  for (const e of s.lastEvents ?? []) {
+    if (e.type !== 'Fought' || !e.hex || !visible(e.hex)) continue;
+    const float = floatOf(e);
+    const cell = float && cells.get(`${e.hex.q},${e.hex.r}`);
+    if (cell) cell.floats = [...(cell.floats ?? []), float];
+  }
   // Between the attack and the damage phase, every unit shot at is marked with how many shots it took.
   for (const a of world.resource('Attacks') ?? []) {
     const at = world.get(a.target, 'HexPos')?.hex;
@@ -326,4 +334,15 @@ function threatened(world, threats, h) {
     const d = distance(u.hex, h);
     return d <= u.reach && (d <= 1 || lineOfSight(world, u.hex, h));
   });
+}
+
+/** The floating text a fight event (`Fought`) shows over its hex, or null: { text, kind }. */
+function floatOf(e) {
+  if (e.tone === 'miss') return { text: 'MISS', kind: 'miss' };
+  if (e.tone === 'critical') return { text: `−${e.hits} ${e.severity}`, kind: 'critical' };
+  if (e.tone === 'hit') return { text: `−${e.hits}`, kind: 'hit' };
+  if (e.tone === 'out') return { text: 'OUT', kind: 'out' };
+  if (e.tone === 'lost') return { text: 'STUNNED', kind: 'effect' };
+  if (e.tone === 'leak') return { text: 'LEAK', kind: 'effect' };
+  return null;
 }

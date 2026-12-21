@@ -16,7 +16,7 @@ import { LESSONS, lessonIsland, checkLesson } from './game/tutorial.js';
 import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
 import { konkrTextToIsland } from './game/konkr-map.js';
 import { islandProblems } from './map/islands.js';
-import { finance, header, panel, hexDetails, log, outcomeText } from './game/text.js';
+import { finance, header, panel, hexDetails, log, logHtml, outcomeText } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawEmojiMap, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
@@ -50,6 +50,7 @@ import {
   sight,
   watchers,
   AI_STEP_MS,
+  STRIKE_MS,
   skip,
   skipDone,
   held,
@@ -321,9 +322,9 @@ function render() {
   // The log tells only of what happened in sight.
   const seen = sight(s);
   // The battle log fills half the side panel: its last 200 lines, scrolled to the newest when it changes.
-  const logText = log(s.world, seen === null ? () => true : (h) => seen.has(`${h.q},${h.r}`), seen === null ? null : watchers(s), 200);
-  if (el('log').textContent !== logText) {
-    el('log').textContent = logText;
+  const logText = logHtml(s.world, seen === null ? () => true : (h) => seen.has(`${h.q},${h.r}`), seen === null ? null : watchers(s), 200);
+  if (el('log').dataset.html !== logText) {
+    setHtml(el('log'), logText);
     el('log').scrollTop = el('log').scrollHeight;
   }
   renderHandover();
@@ -608,7 +609,9 @@ function frame(now) {
     s.aiClock += dt;
     // After a Skip the steps come faster, several in a frame if need be, to end within a second.
     if (skipDone(s)) s.fast = null;
-    const stepMs = s.fast?.stepMs ?? AI_STEP_MS;
+    // A strike stays on screen longer than a step of the moves, so its floating text can be read.
+    const struck = (s.lastEvents ?? []).some((e) => e.type === 'Fought' && e.target !== null);
+    const stepMs = s.fast?.stepMs ?? (struck ? STRIKE_MS : AI_STEP_MS);
     setGlideMs(s.fast ? Math.min(GLIDE_MS_PER_HEX, stepMs * 0.45) : GLIDE_MS_PER_HEX);
     for (let n = 0; s.aiClock >= stepMs && n < 60; n++) {
       s.aiClock -= stepMs;
@@ -619,7 +622,7 @@ function frame(now) {
         break;
       }
     }
-    if (!s.fast && s.aiClock > AI_STEP_MS) s.aiClock = AI_STEP_MS;
+    if (!s.fast && s.aiClock > stepMs) s.aiClock = stepMs;
     if (screen === 'battle' && checkOutcome(s)) setScreen('over');
     if (screen === 'battle') checkLesson(s);
     if (s.dirty) render();

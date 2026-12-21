@@ -12,7 +12,7 @@
 //               grows as it does in the faction's plan. Hexes shared with another side wait for
 //               the damage phase.
 //   5. attack   every armed unit picks the enemy it will strike (combat.js).
-//   6. damage   the robots strike in the order of their initiative, the ones put out are removed, and hexes are settled: a faction alone on a hex
+//   6. damage   the robots strike in the order of their initiative, one a step (Step commands), then the ones put out are removed, and hexes are settled: a faction alone on a hex
 //               takes it. Then the rebels, zombies and spawners act, and what each faction sees is
 //               worked out for the next round (vision.js refreshSight): the fog lifts only here.
 //
@@ -23,7 +23,7 @@ import { FACTIONS, NATURE } from './constants.js';
 import { CommandError } from './errors.js';
 import { checkMove, checkBuy, moveUnit, buy, walk, walkAsFar, settle, takePassed, tickAt, spawnersAct, snapshot, removeUnit } from './rules.js';
 import { incomePhase, upkeepPhase, rebelsAct } from './economy.js';
-import { attackPhase, damagePhase } from './combat.js';
+import { attackPhase, damageStart, damageNext, damageEnd, striking } from './combat.js';
 import { refreshSight, sightOf, hides } from './vision.js';
 import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
@@ -269,7 +269,11 @@ export function step(world) {
       turn.phase = 'damage';
       return attackPhase(world);
     case 'damage': {
-      const events = damagePhase(world);
+      // One robot's strike a step, so each can be seen; then the end of the phase.
+      if (!striking(world)) damageStart(world);
+      const strikes = damageNext(world);
+      if (strikes) return strikes;
+      const events = damageEnd(world);
       // The round's last moves: the rebels, the zombies and the spawners.
       events.push(...rebelsAct(world), ...zombiesAct(world), ...spawnersAct(world));
       refreshSight(world);

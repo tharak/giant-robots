@@ -149,6 +149,16 @@ body[data-screen="sample"] #sample { display: flex; }
 .buy tr.placing td { color: var(--highlight); }
 .buy tr.short td { color: var(--mist); }
 .buy tfoot td { color: var(--mist); text-align: left; padding-top: 4px; border-top: 1px solid var(--slate); }
+/* The log's lines: names in their side's colour (set inline), hits and effects in bold. */
+.log b { color: var(--cream, #fff4d6); font-weight: 700; }
+.log .log-name { font-weight: 700; }
+.log .log-miss { color: var(--mist); }
+.log .log-miss b { color: var(--mist); }
+.log .log-critical b { color: #ff6b6b; }
+.log .log-hit b { color: #ffd166; }
+.log .log-out, .log .log-out b { color: #ff8a8a; }
+.log .log-phase { color: var(--mist); font-style: italic; }
+.log .log-lost, .log .log-leak, .log .log-guard { color: #9fd8ff; }
 .log {
   flex: 0 0 50vh;
   min-height: 0;

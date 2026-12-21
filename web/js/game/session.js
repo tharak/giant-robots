@@ -35,6 +35,8 @@ import { freeLandHexes } from '../sim/sample.js';
 
 /** Milliseconds between rival actions, so the player can follow them. */
 export const AI_STEP_MS = 350;
+/** How long a step that shows a strike stays on screen: its floating text has to be read. */
+export const STRIKE_MS = 1000;
 
 /**
  * A new game on `island` when it is given (see sim/scenario.js islandGame), else on the map of

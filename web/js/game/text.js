@@ -15,6 +15,7 @@ import { basesPerFaction, inGame, winner } from '../sim/world.js';
 import { humans } from '../sim/players.js';
 import { weakestTaker } from './targets.js';
 import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
+import { FACTION_COLOURS, REBEL_BELT, PARASITE, css } from './colours.js';
 
 
 export function outcomeLabel(outcome) {
@@ -438,4 +439,43 @@ export function log(world, shows = () => true, ours = null, last = 8) {
   const name = seats.length > 1 ? (side) => (seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `side ${side}`) : defaultName;
   const lines = events.slice(-last).map((e) => eventLine(e, name));
   return lines.length > 0 ? lines.join('\n') : 'The game begins.';
+}
+
+/** The colour of `side` in the log: a faction's, the rebels' grey, the parasites' green. */
+const sideColour = (side) => css(FACTION_COLOURS[side] ?? (side === ZOMBIES ? PARASITE : REBEL_BELT));
+const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** What the log puts in bold: hits, criticals, misses and what befalls a robot or its pilot. */
+const STRONG = /(\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|reaches level \d+)/g;
+
+/**
+ * The log as HTML, the same lines as `log`: each robot's name in its side's colour, hits and what befalls a robot in
+ * bold, and each line coloured by its kind (a miss dim, a critical red, a phase grey).
+ */
+export function logHtml(world, shows = () => true, ours = null, last = 8) {
+  const quiet = new Set(['Ordered', 'Ready', 'Attacked']);
+  const mine = (e) => ours === null || privateTo(e) === null || ours.includes(privateTo(e));
+  const events = world.resource('EventLog').filter((e) => !quiet.has(e.type) && mine(e) && (!eventHex(e) || shows(eventHex(e))));
+  const seats = humans(world);
+  const name = seats.length > 1 ? (side) => (seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `side ${side}`) : defaultName;
+  const shown = events.slice(-last);
+  if (!shown.length) return 'The game begins.';
+  // The robots' names, and their sides: those on the map, and those the log saw put out.
+  const sides = new Map();
+  for (const u of snapshot(world)) if (u.name) sides.set(u.name, u.side);
+  for (const e of events) {
+    if (e.name && e.side !== undefined) sides.set(e.name, e.side);
+    for (const [id, side] of [[e.unit, e.by], [e.target, e.side]]) {
+      if (id === null || id === undefined || side === null || side === undefined || !world.has?.(id, 'Robot')) continue;
+      const called = world.get(id, 'Robot').spec.called;
+      if (called) sides.set(called, side);
+    }
+  }
+  const names = [...sides.keys()].sort((a, b) => b.length - a.length).map((n) => escHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const nameRe = names.length ? new RegExp(names.join('|'), 'g') : null;
+  const kind = (e) => (e.type === 'Fought' ? `log-${e.tone}` : ['Phase', 'Step', 'Resolving', 'RoundEnded'].includes(e.type) ? 'log-phase' : ['Defeated', 'BaseDestroyed', 'Zombified', 'Haunted'].includes(e.type) ? 'log-out' : '');
+  return shown.map((e) => {
+    let html = escHtml(eventLine(e, name)).replace(STRONG, '<b>$1</b>');
+    if (nameRe) html = html.replace(nameRe, (n) => `<span class="log-name" style="color:${sideColour(sides.get(n.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')))}">${n}</span>`);
+    return `<span class="log-line ${kind(e)}">${html}</span>`;
+  }).join('\n');
 }

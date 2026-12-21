@@ -181,6 +181,16 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       target.style.fontSize = `${Math.max(10, W * 0.22)}px`;
       marks.append(target);
     }
+    // The strike just played: its hits, or a miss, rising and fading over the hex.
+    (c.floats ?? []).forEach((f, i) => {
+      const text = document.createElement('span');
+      text.className = `float-text float-${f.kind}`;
+      text.textContent = f.text;
+      text.style.left = `${x + W / 2}px`;
+      text.style.top = `${y + Ht * 0.1 - i * W * 0.2}px`;
+      text.style.fontSize = `${Math.max(14, W * 0.32)}px`;
+      marks.append(text);
+    });
     if (c.fog || c.shadow) {
       const haze = document.createElement('div');
       haze.className = c.fog ? 'fog-hex shadow-hex' : 'shadow-hex';

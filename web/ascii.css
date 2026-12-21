@@ -214,6 +214,23 @@
   100% { opacity: 1; filter: none; transform: translate(-50%, -100%); }
 }
 /* A unit shot at in the attack phase, until the damage phase. */
+.float-text {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  font: 800 1em/1 system-ui, sans-serif; color: #fff; letter-spacing: .02em;
+  text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 0 #000;
+  animation: float-up 1s ease-out forwards;
+}
+.float-miss { color: #e4e1f0; }
+.float-hit { color: #ffd166; }
+.float-critical { color: #ff3b3b; font-size: 1.15em; }
+.float-out { color: #ff3b3b; }
+.float-effect { color: #7fd4ff; font-weight: 600; }
+@keyframes float-up {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(.8); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -160%) scale(1); }
+}
 .shot-mark { position: absolute; transform: translate(-50%, -50%); line-height: 1; pointer-events: none; filter: drop-shadow(0 0 4px #ff3b3b); animation: shot-pulse 0.6s ease-in-out infinite alternate; }
 @keyframes shot-pulse { from { opacity: 0.6; } to { opacity: 1; } }
 

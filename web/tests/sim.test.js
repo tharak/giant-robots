@@ -666,3 +666,25 @@ test('the alien parasite takes over a robot and its pilot: dead in the assimilat
   }
   assert.ok(seen.dead > 0 && seen.turned > 0, JSON.stringify(seen));
 });
+
+test('the robots strike one a step, so each can be shown, and the damage phase ends as it did', async () => {
+  const { step } = await import('../js/sim/orders.js');
+  const world = emptyWorld();
+  const hexes = [...world.resource('TileIndex').values()].map((t) => world.get(t, 'HexPos').hex);
+  const a = hexes.find((h) => isLand(world, h) && neighbors(h).filter((n) => isLand(world, n)).length >= 2);
+  const [b, c] = neighbors(a).filter((n) => isLand(world, n));
+  unit(world, 0, a, 'villager');
+  unit(world, 1, b, 'villager');
+  unit(world, 2, c, 'villager');
+  attackPhase(world);
+  world.resource('Turn').phase = 'damage';
+  const strikes = [];
+  for (let i = 0; i < 20 && world.resource('Turn').phase === 'damage'; i++) {
+    const events = step(world);
+    const struck = events.filter((e) => e.type === 'Fought' && ['hit', 'critical', 'miss'].includes(e.tone));
+    if (struck.length) strikes.push(new Set(struck.map((e) => e.unit)).size);
+  }
+  assert.equal(world.resource('Turn').phase, 'income', 'the phase ends');
+  assert.ok(strikes.length >= 2, 'several steps strike');
+  assert.ok(strikes.every((n) => n === 1), 'one robot strikes in a step');
+});

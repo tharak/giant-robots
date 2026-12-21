@@ -77,46 +77,86 @@ export function attackPhase(world) {
   return events;
 }
 
-/** The robots act: the strikes of the attack phase are made, the ones put out leave the map, and hexes are settled. Returns the events. */
-export function damagePhase(world) {
+/**
+ * The robots act, one at a time, each a step of its own (orders.js step), so the screen can show every strike:
+ * `damageStart` rolls the initiative, `damageNext` lets the next robot act, and `damageEnd` removes the ones put
+ * out and settles the hexes. The fight's state is kept in the Strikes resource between the steps.
+ */
+export function damageStart(world) {
+  const battle = battleOf(world);
+  const order = Object.values(battle.robots).map((r) => ({ r, roll: percentile.initiative(r, battle.rng) })).sort((a, b) => b.roll - a.roll || a.r.id - b.r.id);
+  world.setResource('Strikes', { order: order.map(({ r }) => r.id), told: [] });
+}
+
+/** Whether the damage phase has begun its strikes. */
+export const striking = (world) => Boolean(world.resource('Strikes'));
+
+/**
+ * The next robot in the initiative order acts, if any: it shakes off what stuns it, then strikes the enemy it
+ * picked (or another, if that one is out). Robots with nothing to show are passed over. Returns the events, or
+ * null when every robot has acted.
+ */
+export function damageNext(world) {
+  const strikes = world.resource('Strikes');
   const attacks = new Map((world.resource('Attacks') ?? []).map((a) => [a.attacker, a.target]));
+  const battle = battleOf(world);
+  const round = world.resource('Turn')?.round ?? 0;
+  while (strikes.order.length) {
+    const id = strikes.order.shift();
+    const r = battle.robots[id];
+    if (!r || r.out) continue;
+    const units = snapshot(world);
+    const viewOf = new Map(units.map((u) => [u.entity, u]));
+    const events = [];
+    // What the fight says of a robot is an event on its hex.
+    const log = (e) => {
+      strikes.told.push(e);
+      const at = viewOf.get(e.target ?? e.actor);
+      events.push({ type: 'Fought', unit: e.actor, target: e.target ?? null, hex: at.hex, side: at.side, by: viewOf.get(e.actor)?.side ?? null, tone: e.tone, hits: e.hits ?? 0, severity: e.severity ?? null, out: e.out ?? null, text: e.text, detail: e.detail ?? null });
+    };
+    r.parrying = null;
+    if (percentile.beforeTurn(battle, r, log) === null) strike(world, battle, r, viewOf.get(id), units, attacks, round, log);
+    if (events.length) return events;
+  }
+  return null;
+}
+
+/** `r` (its unit `u`) strikes: the one it took aim at, or another in reach if that one is out. */
+function strike(world, battle, r, u, units, attacks, round, log) {
+  if ((u.side >= FACTIONS && u.tier !== UnitType.HOST) || !isArmed(r)) return;
+  let target = attacks.get(r.id);
+  if (target === undefined || !battle.robots[target] || battle.robots[target].out) {
+    const now = { ...u, reach: weaponOf(r).ranged ? weaponOf(r).range : 1 };
+    target = pick(battle, now, targetsOf(world, now, units.filter((t) => !t.robot?.out)))?.entity;
+  }
+  if (target === undefined) {
+    r.parry = 50;
+    return;
+  }
+  const t = battle.robots[target];
+  // A hand lost since it took aim may leave it out of reach.
+  if (distance(r.hex, t.hex) > (weaponOf(r).ranged ? weaponOf(r).range : 1)) return;
+  r.fought = round;
+  t.fought = round;
+  r.parrying = target;
+  percentile.attack(battle, r, { target, parry: bestParry(battle, r, t) }, log);
+}
+
+/** The end of the damage phase: leaks and breaches run on, the pilots learn, the ones put out leave the map and hexes are settled. Returns the events. */
+export function damageEnd(world) {
+  const strikes = world.resource('Strikes') ?? { told: [] };
+  world.setResource('Strikes', null);
   const units = snapshot(world);
   const viewOf = new Map(units.map((u) => [u.entity, u]));
   const battle = battleOf(world);
-  const round = world.resource('Turn')?.round ?? 0;
   const events = [];
-  const told = [];
-  // What the fight says of a robot is an event on its hex.
+  const told = strikes.told;
   const log = (e) => {
     told.push(e);
     const at = viewOf.get(e.target ?? e.actor);
-    events.push({ type: 'Fought', unit: e.actor, target: e.target ?? null, hex: at.hex, side: at.side, tone: e.tone, text: e.text, detail: e.detail ?? null });
+    events.push({ type: 'Fought', unit: e.actor, target: e.target ?? null, hex: at.hex, side: at.side, by: viewOf.get(e.actor)?.side ?? null, tone: e.tone, hits: e.hits ?? 0, severity: e.severity ?? null, out: e.out ?? null, text: e.text, detail: e.detail ?? null });
   };
   const robots = Object.values(battle.robots);
-  const order = robots.map((r) => ({ r, roll: percentile.initiative(r, battle.rng) })).sort((a, b) => b.roll - a.roll || a.r.id - b.r.id);
-  for (const { r } of order) {
-    if (r.out) continue;
-    r.parrying = null;
-    if (percentile.beforeTurn(battle, r, log) !== null) continue;
-    const u = viewOf.get(r.id);
-    if (u.side >= FACTIONS || !isArmed(r)) continue;
-    let target = attacks.get(r.id);
-    if (target === undefined || battle.robots[target].out) {
-      const now = { ...u, reach: weaponOf(r).ranged ? weaponOf(r).range : 1 };
-      target = pick(battle, now, targetsOf(world, now, units.filter((t) => !t.robot?.out)))?.entity;
-    }
-    if (target === undefined) {
-      r.parry = 50;
-      continue;
-    }
-    const t = battle.robots[target];
-    // A hand lost since it took aim may leave it out of reach.
-    if (distance(r.hex, t.hex) > (weaponOf(r).ranged ? weaponOf(r).range : 1)) continue;
-    r.fought = round;
-    t.fought = round;
-    r.parrying = target;
-    percentile.attack(battle, r, { target, parry: bestParry(battle, r, t) }, log);
-  }
   for (const r of robots) if (!r.out) percentile.endRound(battle, r, log);
   events.push(...lessons(world, told, battle));
 
@@ -137,6 +177,14 @@ export function damagePhase(world) {
   world.setResource('Attacks', []);
   for (const h of unsettled(world)) events.push(...settle(world, h));
   return events;
+}
+
+/** The whole damage phase at once: every robot acts, then the end. */
+export function damagePhase(world) {
+  damageStart(world);
+  const events = [];
+  for (let e = damageNext(world); e; e = damageNext(world)) events.push(...e);
+  return [...events, ...damageEnd(world)];
 }
 
 /** The pilots learn from what the fight `told` (combat/aim.js learnt). The Fight resource keeps who hurt whom from round to round. */

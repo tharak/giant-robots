@@ -68,7 +68,9 @@ A round has six phases, in order:
    would do the most to, for what that one has left. No one is hurt yet.
 6. **Damage.** The robots act one at a time, in the order of their **initiative**, rolled again
    each round. Each strikes its target (another one if its target is already out), and the dice
-   say what it does (see Combat). Then every hex is settled: a faction alone on a hex takes it;
+   say what it does (see Combat). Each strike is a step of its own: the screen shows it, its hits or
+   its miss floating over the robot struck, before the next. The hosts of the parasites strike too.
+   Then every hex is settled: a faction alone on a hex takes it;
    sides still sharing one keep it **contested**. Then the rebels, the parasites and the spawners
    act, and the shadows are worked out again (see Shadows).
 
