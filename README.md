@@ -238,6 +238,8 @@ politics, swamps and the campaign are not in this version yet.
 - `web/tests/`: `node:test` suites for the core, the simulation and the session.
 - `web/tools/averages.mjs`: writes `docs/pilot-averages.md`, every stat and skill, which ones the game uses, and their
   averages over random pilots and robots at levels 1, 5 and 10. Rerun it after changing how pilots or robots are rolled.
+- `web/tools/skill-extremes.mjs`: writes `docs/skill-extremes.md`, every skill rolled by a pilot with every bonus and one
+  with none, each in a robot with every bonus and one with none: how far the bonuses carry a skill.
 - `web/tools/graph.mjs`: writes `web/graph.html`, the graph of modules, views, components and page elements.
 
 Colours are the Resurrect 64 palette, solid everywhere. A state that needs to
