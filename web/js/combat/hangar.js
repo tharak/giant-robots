@@ -5,7 +5,7 @@
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, WEAPONS, ITEMS } from './robots.js';
-import { MAP_SKILLS, LEARNT_SKILLS, USED_CATEGORIES, CATEGORIES, SKILLS } from './skills.js';
+import { MAP_SKILLS, LEARNT_SKILLS, USED_CATEGORIES, ATHLETIC_CATEGORIES, CATEGORIES, SKILLS } from './skills.js';
 import { STATS, WEAPON_COSTS, SHAKES, developmentOf, build, reaction, grit, injury, statBonus, openEnded } from './percentile.js';
 
 const die = (rng, sides) => rng.range(1, sides + 1);
@@ -204,13 +204,13 @@ export const PART_TABLE = Object.freeze([[15, 'weapon'], [26, 'arm'], [37, 'off'
 /** Its bonus: the odds of the book's special items, put in order (T-1.5). Its plain items give nothing here, and its strange creature, on 100, is our +25. */
 export const BONUS_TABLE = Object.freeze([[5, 0], [34, 5], [85, 10], [95, 15], [99, 20], [100, 25]]);
 
-/** A part: { slot, bonus, kind }, `kind` being the weapon or the shield it is, or for a core the category of skills it adds to. */
+/** A part: { slot, bonus, kind }, `kind` being the weapon or the shield it is, or for a core (any category) and a motor (an athletic one) the category of skills it adds to. */
 export function rollPart(rng, slot = read(PART_TABLE, die(rng, 100))) {
   const bonus = read(BONUS_TABLE, die(rng, 100));
-  const kind = slot === 'weapon' ? pick(rng, MAIN_WEAPONS) : slot === 'off' ? pick(rng, ['shield', 'knife']) : slot === 'core' ? pick(rng, USED_CATEGORIES) : null;
+  const kind = slot === 'weapon' ? pick(rng, MAIN_WEAPONS) : slot === 'off' ? pick(rng, ['shield', 'knife']) : slot === 'core' ? pick(rng, USED_CATEGORIES) : slot === 'legs' ? pick(rng, ATHLETIC_CATEGORIES) : null;
   return { slot, bonus, kind };
 }
-export const partName = (p) => `${p.slot === 'core' ? `Core (${p.kind})` : p.kind ? p.kind[0].toUpperCase() + p.kind.slice(1) : ITEMS[p.slot].name}${p.bonus ? ` +${p.bonus}` : ', plain'}`;
+export const partName = (p) => `${p.slot === 'core' ? `Core (${p.kind})` : p.slot === 'legs' ? `Motor (${(p.kind ?? 'none').replace('Athletic • ', '')})` : p.kind ? p.kind[0].toUpperCase() + p.kind.slice(1) : ITEMS[p.slot].name}${p.bonus ? ` +${p.bonus}` : ', plain'}`;
 
 /** What a part is worth, by its bonus: scrap in the hangar, and part of a robot's price in the game (sim/robots.js). */
 export const WORTH = Object.freeze({ 0: 1, 5: 2, 10: 4, 15: 8, 20: 16, 25: 32 });
@@ -246,6 +246,7 @@ export function assemble(stock, loadout, i, side = 0) {
     main: part('weapon')?.kind ?? 'ram',
     off: part('off')?.kind ?? null,
     core: part('core')?.kind ?? null,
+    motor: part('legs')?.kind ?? null,
     items: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)?.bonus ?? 0])),
     // What is on it, to win.
     equipped: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)])),

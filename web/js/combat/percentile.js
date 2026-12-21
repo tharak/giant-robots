@@ -61,10 +61,12 @@ const EMPTY = Object.freeze({ categories: {}, skills: {} });
 const CATEGORY_OF = Object.freeze(Object.fromEntries(SKILLS.map((s) => [s.name, s.category])));
 /** What the robot's core adds to the skills of `category`: its bonus, if it was rolled for that category (hangar.js rollPart). */
 const coreFor = (spec, category) => (spec.core === category ? spec.items.core ?? 0 : 0);
-/** A skill the pilot learns ranks of (skills.js LEARNT_SKILLS) as it stands in the robot: ranks, stats, bond, what it favours and the core. */
+/** What the motor adds to a skill of `category`: its bonus, if it is the athletic category it was rolled with. */
+const motorFor = (spec, category) => (spec.motor === category ? spec.items.legs ?? 0 : 0);
+/** A skill the pilot learns ranks of (skills.js LEARNT_SKILLS) as it stands in the robot: ranks, stats, bond, what it favours, the core and the motor. */
 export const skillOf = (spec, name) => {
   const category = CATEGORY_OF[name];
-  return skillTotal(name, (s) => statBonus(spec, s), spec.pilot.learnt ?? EMPTY) + liked(spec, name) + bond(spec) + coreFor(spec, category);
+  return skillTotal(name, (s) => statBonus(spec, s), spec.pilot.learnt ?? EMPTY) + liked(spec, name) + bond(spec) + coreFor(spec, category) + motorFor(spec, category);
 };
 /** Ramming is Weight-lifting: what a robot with no weapon attacks with. */
 const ramming = (spec) => skillOf(spec, 'Weight-lifting');
@@ -216,7 +218,7 @@ export const grit = (spec) => 6 + statBonus(spec, 'sd');
 
 /** The item each map skill is used with. The rest are the pilot's alone. */
 const MAP_ITEMS = Object.freeze({ Observation: 'sensor', 'Locate Hidden': 'sensor', Climbing: 'feet', 'Flying/Gliding': 'feet', Hiding: 'feet', Signaling: 'head' });
-/** Whether a skill is athletic: the robot's motor (the item 'legs') powers it, its legs carry it and armor hampers it. */
+/** Whether a skill is athletic: the robot's motor (the item 'legs') powers its category, if it was rolled with it; its legs carry it and armor hampers it. */
 const athletic = (name) => CATEGORY_OF[name].startsWith('Athletic');
 
 /**
@@ -232,7 +234,7 @@ export const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s),
 export function mapTotal(r, name) {
   const sport = athletic(name);
   const category = CATEGORY_OF[name];
-  const item = (MAP_ITEMS[name] ? itemOf(r, MAP_ITEMS[name]) : 0) + (sport ? itemOf(r, 'legs') : 0) + (r.spec.core === category ? itemOf(r, 'core') : 0);
+  const item = (MAP_ITEMS[name] ? itemOf(r, MAP_ITEMS[name]) : 0) + (sport && r.spec.motor === category ? itemOf(r, 'legs') : 0) + (r.spec.core === category ? itemOf(r, 'core') : 0);
   const eyes = ['Observation', 'Locate Hidden'].includes(name) ? 15 * blindness(r) : 0;
   const body = sport || name === 'Hiding' ? burden(r.spec) : 0;
   // Each leg lost is a useless limb; a destroyed waist hampers them as before.

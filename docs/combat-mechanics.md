@@ -36,7 +36,7 @@ As the book has it, a "+10 item" adds 10 to any skill it is used with (table T-1
 | Waist | waist | Defence (DB) |
 | Head | head | Stun Removal and Signaling |
 | Sensor | sensor | Observation and Locate Hidden |
-| Motor | right leg, left leg | Every athletic skill: running, climbing, gliding, jumping, scaling, sprinting and swimming |
+| Motor | right leg, left leg | Every skill of one athletic category (Brawn, Endurance or Gymnastics), rolled with it |
 | Feet | right foot, left foot | Climbing, Flying/Gliding and Hiding |
 | Core | torso, where the reactor is | Every skill of one category, rolled with it: a weapon's, an athletic one, Body Development, an armor's and so on |
 
@@ -419,7 +419,8 @@ Thirteen skills say what a robot could do on the game's map. Twelve give fixed n
 has to know what a robot sees and reaches while planning, and orders all play out at once. Alertness is the
 one rolled, each round when the game works out what everyone sees. The main game uses all thirteen (`web/js/sim/robots.js` `mapFigures`).
 
-Every athletic skill takes the robot's motor (its legs) as its item, and armor's burden off it: medium 10, heavy 20, less
+The robot's motor (its legs) adds its bonus to every skill of one athletic category (Brawn, Endurance or Gymnastics),
+rolled with it, in a fight and on the map. Every athletic skill takes armor's burden off it: medium 10, heavy 20, less
 the pilot's Chain or Plate total, but never less than half. The same lighter burden counts on Hiding and on dodging
 (Swashbuckling); Quickness's bonus loses the whole of it. A core adds its bonus to every skill of its category.
 

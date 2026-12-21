@@ -3,8 +3,8 @@
 //   node web/tools/skill-extremes.mjs
 //
 // The bonuses: a stat's bonus (every stat at 100 gives +10, at 50 none), a favoured stat (+2) and a favoured skill (+5),
-// a part's bonus (every part at +25, the book's best) and the core's (+25, on the category of the skill rolled: a core
-// adds to one category, so each skill is rolled with the core that suits it). Every pilot has the same ranks, those of a
+// a part's bonus (every part at +25, the book's best), the core's and the motor's (+25 each, on the category of the skill
+// rolled: each adds to one category, so each skill is rolled with the core and motor that suit it). Every pilot has the same ranks, those of a
 // level 1 pilot with none learnt (adolescence only), and every robot the same light frame, so only the bonuses differ.
 
 import { writeFileSync } from 'node:fs';
@@ -30,10 +30,10 @@ function pilotSpec(base, best) {
   const likes = best ? { stats: ids, skills: SKILLS.map((s) => s.name) } : { stats: [], skills: [] };
   return { ...base, stats, pilot: { ...base.pilot, stats, potential: stats, likes, learnt: { categories: {}, skills: {} }, level: 1 } };
 }
-/** The pilot in `spec` in a robot: `best` with every part at +25 and its core on `category`, or with plain parts and no core. */
+/** The pilot in `spec` in a robot: `best` with every part at +25 and its core (and, for an athletic category, its motor) on `category`, or with plain parts. */
 function robotSpec(spec, best, category) {
   const items = Object.fromEntries(Object.keys(ITEMS).map((k) => [k, best ? BEST_PART : 0]));
-  return { ...spec, armor: 'light', items, core: best ? category : null };
+  return { ...spec, armor: 'light', items, core: best ? category : null, motor: best && category.startsWith('Athletic') ? category : null };
 }
 
 const base = armyPool(1, 0)[0].spec;
@@ -91,13 +91,13 @@ out('pairings of pilot and robot, and passes past 100, as a hide (Hiding) or the
 out();
 out('- **No bonus**: every stat at 50 (bonus 0), nothing favoured; every part plain, no core.');
 out('- **Best pilot**: every stat at 100 (bonus +10) and favoured (+2), every skill favoured (+5); the plain robot.');
-out(`- **Best robot**: the plain pilot; every part at +${BEST_PART} (the best a part rolls) and a core of +${BEST_PART} on the skill's category.`);
+out(`- **Best robot**: the plain pilot; every part at +${BEST_PART} (the best a part rolls), its core and, for an athletic skill, its motor on the skill's category.`);
 out('- **Both best**: the best pilot in the best robot.');
 out();
 out('Every pilot has the same ranks (a level 1 pilot\'s from adolescence, none learnt) and every robot the same light frame');
 out('(no burden), so only the bonuses differ. A part adds only to the skills it serves: the weapon to its OB, the sensor to');
-out('Observation and Locate Hidden, the feet to Climbing, Flying/Gliding and Hiding, the head to Signaling, the motor to the');
-out('athletics, the core to its category. The skills with no use (could, none) count the pilot alone, as the game would.');
+out('Observation and Locate Hidden, the feet to Climbing, Flying/Gliding and Hiding, the head to Signaling, the motor to');
+out('its athletic category, the core to its category. The skills with no use (could, none) count the pilot alone, as the game would.');
 out(`Left out, having no stats to add: ${unrolled.map((x) => `${x.name} (${x.category})`).join(', ')}.`);
 out();
 const head = ['Skill', 'Category', 'Use', ...PAIRS.map(([n]) => `${n}: total`), ...PAIRS.map(([n]) => `${n}: passes`)];

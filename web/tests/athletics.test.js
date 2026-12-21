@@ -29,12 +29,17 @@ test('a core adds its bonus to every skill of its category, and to no other', ()
   }
 });
 
-test('the motor powers every athletic skill, and the skill of its armor takes its burden off, down to half', () => {
-  const s = { ...spec(), armor: 'heavy' };
+test('the motor adds to every skill of its athletic category, in a fight and on the map, and to no other; the skill of its armor takes its burden off, down to half', () => {
+  const s = { ...spec(), armor: 'heavy', motor: 'Athletic • Endurance' };
   const r = (x) => newRobot(0, x);
   const more = { ...s, items: { ...s.items, legs: s.items.legs + 10 } };
-  for (const name of ['Distance Running', 'Climbing', 'Jumping', 'Scaling', 'Sprinting', 'Swimming']) assert.equal(mapTotal(r(more), name), mapTotal(r(s), name) + 10, name);
-  assert.equal(mapTotal(r(more), 'Observation'), mapTotal(r(s), 'Observation'));
+  for (const name of ['Distance Running', 'Scaling', 'Sprinting', 'Swimming']) assert.equal(mapTotal(r(more), name), mapTotal(r(s), name) + 10, name);
+  for (const name of ['Climbing', 'Jumping', 'Observation']) assert.equal(mapTotal(r(more), name), mapTotal(r(s), name), name);
+  const tumbler = { ...s, motor: 'Athletic • Gymnastics' };
+  assert.equal(skillOf(tumbler, 'Tumbling'), skillOf(s, 'Tumbling') + s.items.legs, 'a Gymnastics motor helps it roll with a blow');
+  assert.equal(r(tumbler).build.acrobatics, r(s).build.acrobatics + s.items.legs);
+  const rammer = { ...s, motor: 'Athletic • Brawn' };
+  assert.equal(skillOf(rammer, 'Weight-lifting'), skillOf(s, 'Weight-lifting') + s.items.legs, 'a Brawn motor rams harder');
   assert.equal(burden({ ...s, armor: 'light' }), 0);
   const trained = learnt(s, { Plate: 30 });
   assert.ok(burden(s) > burden(trained), 'ranks of Plate lighten it');

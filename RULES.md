@@ -213,7 +213,8 @@ What a robot does on the map comes from its pilot's skills and the state of its 
 | Zone | Foraging | How far it collects minerals, 1 and more |
 | Relay | Signaling | Can still be moved when cut off from its side's land |
 
-Every athletic skill runs on the robot's motor (its legs) and is hampered by heavy and medium armor, less
+A robot's motor (its legs) adds its bonus to every skill of one athletic category (Brawn, Endurance or
+Gymnastics), rolled with it, in a fight as on the map. Every athletic skill is hampered by heavy and medium armor, less
 the pilot's Plate or Chain. A core part adds its bonus to every skill of one category, rolled with it. A broken leg,
 sensor or arm takes from these as it takes from the fighting. A heavy robot never enters a nebula, unless it swims.
 

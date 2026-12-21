@@ -124,7 +124,9 @@ test('skills on the map stay within what the game allows, and damage takes from 
     hurtPart(r, 'legR', DESTROYED);
     assert.equal(mapTotal(r, 'Observation'), sight - 15 - item('sensor'));
     // A lost leg is a useless limb: −100, and the robot is left with no moves.
-    assert.equal(mapTotal(r, 'Distance Running'), run - USELESS - item('legs') + itemOf(r, 'legs'));
+    // The motor counts only if it serves Endurance.
+    const motor = r.spec.motor === 'Athletic • Endurance' ? item('legs') - itemOf(r, 'legs') : 0;
+    assert.equal(mapTotal(r, 'Distance Running'), run - USELESS - motor);
     assert.ok(onMap(r).moves <= 0, r.spec.name);
     assert.ok(onMap(r).detects < m.detects);
   }
@@ -143,10 +145,11 @@ test('an item adds its bonus to the skills it is used with, and loses it as its 
   const ob = () => percentile.figures(b, atlas)[0][1];
   assert.equal(ob(), atlas.build.main + atlas.spec.items.weapon + atlas.spec.items.arm);
   assert.equal(atlas.build.hull, atlas.build.body + atlas.spec.items.torso);
-  const whole = mapTotal(atlas, 'Distance Running');
+  // Atlas's motor serves Brawn: Jumping.
+  const whole = mapTotal(atlas, 'Jumping');
   hurtPart(atlas, 'legR', 2);
   assert.equal(itemOf(atlas, 'legs'), 8, 'a quarter of the pair of legs');
-  assert.equal(mapTotal(atlas, 'Distance Running'), whole - 2);
+  assert.equal(mapTotal(atlas, 'Jumping'), whole - 2);
   hurtPart(atlas, 'legR', DESTROYED);
   hurtPart(atlas, 'legL', DESTROYED);
   assert.equal(itemOf(atlas, 'legs'), 0);

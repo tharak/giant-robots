@@ -49,7 +49,7 @@ export const ITEMS = Object.freeze({
   waist: { name: 'Waist', parts: ['waist'], does: 'Defence (DB)' },
   head: { name: 'Head', parts: ['head'], does: 'Stun Removal and Signaling' },
   sensor: { name: 'Sensor', parts: ['sensor'], does: 'Observation and Locate Hidden' },
-  legs: { name: 'Motor', parts: ['legR', 'legL'], does: 'Every athletic skill: running, climbing, gliding, jumping, scaling, sprinting and swimming' },
+  legs: { name: 'Motor', parts: ['legR', 'legL'], does: 'Every skill of one athletic category (Brawn, Endurance or Gymnastics), rolled with it, in a fight and on the map' },
   feet: { name: 'Feet', parts: ['footR', 'footL'], does: 'Climbing, Flying/Gliding and Hiding' },
   core: { name: 'Core', parts: ['torso'], does: 'Every skill of one category, rolled with it' },
 });
@@ -70,27 +70,27 @@ export function itemOf(r, id) {
 export const ROBOTS = Object.freeze([
   {
     name: 'Atlas', role: 'line knight', armor: 'medium', main: 'saber', off: 'shield',
-    items: { weapon: 5, arm: 5, off: 5, torso: 10, waist: 0, head: 10, sensor: 10, legs: 10, feet: 5, core: 0 },
+    items: { weapon: 5, arm: 5, off: 5, torso: 10, waist: 0, head: 10, sensor: 10, legs: 10, feet: 5, core: 0 }, motor: 'Athletic • Brawn',
   },
   {
     name: 'Lancer', role: 'fast striker', armor: 'light', main: 'lance', off: 'knife',
-    items: { weapon: 5, arm: 5, off: 0, torso: 5, waist: 10, head: 5, sensor: 0, legs: 15, feet: 15, core: 0 },
+    items: { weapon: 5, arm: 5, off: 0, torso: 5, waist: 10, head: 5, sensor: 0, legs: 15, feet: 15, core: 0 }, motor: 'Athletic • Endurance',
   },
   {
     name: 'Bastion', role: 'siege breaker', armor: 'heavy', main: 'hammer', off: null,
-    items: { weapon: 10, arm: 5, off: 0, torso: 15, waist: 0, head: 10, sensor: 10, legs: 10, feet: 0, core: 0 },
+    items: { weapon: 10, arm: 5, off: 0, torso: 15, waist: 0, head: 10, sensor: 10, legs: 10, feet: 0, core: 0 }, motor: 'Athletic • Endurance',
   },
   {
     name: 'Cinder', role: 'duelist', armor: 'light', main: 'axe', off: 'knife',
-    items: { weapon: 5, arm: 10, off: 0, torso: 5, waist: 10, head: 5, sensor: 0, legs: 10, feet: 15, core: 0 },
+    items: { weapon: 5, arm: 10, off: 0, torso: 5, waist: 10, head: 5, sensor: 0, legs: 10, feet: 15, core: 0 }, motor: 'Athletic • Gymnastics',
   },
   {
     name: 'Titan', role: 'gun platform', armor: 'heavy', main: 'cannon', off: null,
-    items: { weapon: 10, arm: 5, off: 0, torso: 15, waist: 0, head: 5, sensor: 20, legs: 5, feet: 0, core: 0 },
+    items: { weapon: 10, arm: 5, off: 0, torso: 15, waist: 0, head: 5, sensor: 20, legs: 5, feet: 0, core: 0 }, motor: 'Athletic • Endurance',
   },
   {
     name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: 'knife',
-    items: { weapon: 10, arm: 5, off: 0, torso: 5, waist: 5, head: 5, sensor: 15, legs: 5, feet: 10, core: 0 },
+    items: { weapon: 10, arm: 5, off: 0, torso: 5, waist: 5, head: 5, sensor: 15, legs: 5, feet: 10, core: 0 }, motor: 'Athletic • Gymnastics',
   },
 ]);
 
