@@ -325,7 +325,7 @@ test('a unit with move 0 cannot be dragged, on the battle map or the sample', as
   assert.equal(moveSampleUnit(sample.world, tower.entity, free), false, 'the sample will not move it either');
 });
 
-test('a hidden hex (in shadow, out of sight) shows only its terrain: not who holds it', async () => {
+test('a hex out of sight shows only its terrain: not who holds it', async () => {
   const { emojiHexes } = await import('../js/ascii/view.js');
   const { panel } = await import('../js/game/text.js');
   const s = newSession(1);
@@ -344,7 +344,7 @@ test('a hidden hex (in shadow, out of sight) shows only its terrain: not who hol
   assert.equal(cell.owner, null, 'its owner is not drawn');
   s.hover = rival.h;
   const text = panel(s, seen);
-  assert.match(text, /hidden from you/);
+  assert.match(text, /out of sight/);
   assert.doesNotMatch(text.split('\n')[0], /faction/);
 });
 

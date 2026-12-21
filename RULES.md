@@ -72,35 +72,34 @@ A round has six phases, in order:
    its miss floating over the robot struck, before the next. The hosts of the parasites strike too.
    Then every hex is settled: a faction alone on a hex takes it;
    sides still sharing one keep it **contested**. Then the rebels, the parasites and the spawners
-   act, and the shadows are worked out again (see Shadows).
+   act, the robots that did not strike roll to hide, and sight is worked out again (see Stealth).
 
 A game starts in the plan phase of round 1, its first income and upkeep already run. A faction
 with no units left (no base either) is out: the round no longer waits for it.
 
-## Shadows (sight)
+## Stealth (sight)
 
-- There is no fog of war: every hex is in sight, but the hexes in **shadow**. Above-land
-  terrain casts a shadow over the hexes beside it, and what stands in a shadow is hidden from
-  a faction unless it sees into it, as below. The shadowed hexes are drawn darker; the ones
-  hidden from you, grey and dim.
-- A faction sees every shadowed hex it holds: its provinces light them.
-- It sees every shadowed hex its units could move to this round (see Acting).
-- Every unit also sees the shadowed hexes within its **sight** that it has a line of sight to.
-  A robot's sight is what its pilot reads off the sensor (Observation); each round the pilot rolls
+- There is no fog of war and no shadow: every hex is in sight. What hides is a robot.
+- **Hiding.** At the end of each round, after the damage phase, every robot with a pilot (or a
+  parasite's host) that did **not strike** that round rolls to hide: an open-ended d100 + its pilot's
+  **Hiding**, past 100. On or beside the **asteroids** (above-land terrain) it adds **+20**, the
+  cover of the rocks. A level-1 pilot hides about 1 round in 8 in the open, 1 in 3 by the asteroids.
+  One that struck is seen, and rolls again only after a round without a strike.
+- A hidden robot is found by an enemy unit within **1 hex** of it, and as many more as that unit's
+  pilot's **Locate Hidden** finds, with a line of sight to it. Until then it is not drawn for that
+  faction, and nothing of it aims at it. Your own hidden robots are drawn faded, in a dashed ring.
+- **Striking from hiding** surprises the target: **+20** to the attack (Arms Law 5.5.2, surprise),
+  and the robot is seen again.
+- A robot's **sight** is what its pilot reads off the sensor (Observation); each round the pilot rolls
   to hear the sensor's warnings (an open-ended d100 + Alertness over 50), and one who hears them
-  sees as far as the sensor detects that round. A tower sees 3.
-- A robot whose pilot is good at **Hiding**, standing in a shadow on ground its side does not
-  hold, is found only from nearer: by a unit beside it, or within its sight less the hider's
-  Hiding (Locate Hidden takes off that). Until then it is not drawn, and nothing aims at it. Terrain stands at levels: below land, land, above land. A hex
-  **higher** than the hex a unit stands on blocks its sight of everything beyond it; a unit
-  standing high looks over everything lower. Below land blocks nothing.
+  sees as far as the sensor detects that round. A tower sees 3. Terrain stands at levels: below
+  land, land, above land. A hex **higher** than the hex a unit stands on blocks its sight of
+  everything beyond it; a unit standing high looks over everything lower. Below land blocks nothing.
 - Sight is worked out **once a round, after the damage phase**: what a faction sees then is what it
   sees until the next damage phase. A unit that jumps to the edge of its province and walks out
   sees what is there only next round. Your own units always show.
-- A shadowed hex none of yours sees looks disabled, grey and dim: only the ground shows, its terrain and its fixed features
-  (mines, derelicts, nebulas). Not who holds the hexes, the units on them, or the
-  minerals lying there, and the log tells only of
-  what happens in sight.
+- Every unit's hex is in sight, but a hidden robot is not drawn for those it hides from, and the
+  log tells only of what happens in sight.
 - Every faction plans on that view, the AI and the players alike: the units of other sides it
   cannot see are not on its plan, so the hexes offered and the orders allowed never depend on
   what the fog hides.
@@ -208,9 +207,9 @@ What a robot does on the map comes from its pilot's skills and the state of its 
 | Climbs | Climbing or Scaling, the motor and feet | Walks onto above-land hexes, at a cost a hex |
 | Glides | Flying/Gliding or Jumping, the motor and feet | Crosses below-land hexes, at a cost a hex |
 | Swims | Swimming, the motor | Goes through a nebula, even in heavy armor |
-| Sight | Observation, the sensor | How far it sees into shadow; further in a round its pilot hears the sensor (Alertness) |
-| Hides | Hiding | Found only from nearer, in a shadow (see Shadows) |
-| Finds | Locate Hidden | Finds those that hide from further |
+| Sight | Observation, the sensor | How far it sees; further in a round its pilot hears the sensor (Alertness) |
+| Hides | Hiding | Rolls to hide each round it does not strike, +20 by the asteroids (see Stealth) |
+| Finds | Locate Hidden | Finds hidden robots from further than the next hex |
 | Zone | Foraging | How far it collects minerals, 1 and more |
 | Relay | Signaling | Can still be moved when cut off from its side's land |
 
@@ -651,7 +650,7 @@ the world as it was.
   the units it cannot see taken off (`fogged`), one after another. It steers clear of hexes
   where the rivals' fire would take much of its robot (`danger`).
 - Fog of war is `sim/vision.js`: `visionRange`, `lineOfSight` (along `line` in `core/hex.js`)
-  and `visibleHexes` (held hexes, `moveReach` and sight); `hides` says who hides in a shadow, and
+  and `visibleHexes` (held hexes, `moveReach` and sight); `stealth` rolls who hides, `hides` says who is unseen, and
   `listen` (`sim/robots.js`) rolls each pilot's Alertness once a round. `refreshSight` keeps each faction's
   view in the `Sight` resource after the damage phase (and at setup); `sightOf` reads it. The
   session's `sight` gives the hexes the screen shows units on: the kept view, and wherever the

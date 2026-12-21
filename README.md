@@ -64,7 +64,7 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
   is a frame (Vector, Cinder, Bastion, Atlas, Lancer, Titan) with an armour, a weapon and parts
   that give bonuses; its pilot has ten stats, skills and a level, all rolled at random: nothing is
   bought or chosen. On the map the pilot's skills give its moves (Distance Running), sight
-  (Observation, and the sensor when it hears it: Alertness), hiding in shadow (Hiding) and finding
+  (Observation, and the sensor when it hears it: Alertness), hiding (Hiding) and finding
   those who hide (Locate Hidden), climbing or scaling above land, gliding or leaping over below land,
   sprinting on land and swimming through nebulae, its zone (Foraging) and keeping orders when cut off
   (Signaling); its broken parts take from them. Every athletic skill runs on the robot's motor, Chain and
@@ -108,10 +108,10 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
   and never enter a tower, the unique hero, the dread knight or an infested mothership. Robots strike
   parasites, hosts and rebels in reach like any enemy. Parasites are drawn as a wireframe in a green
   ring; hosts as their robot in one.
-- **Shadows:** there is no fog of war; above-land terrain casts a shadow on the hexes beside it,
-  and a unit standing in shadow is hidden from a faction unless it holds the hex, or one of its
-  units can move there or sees it (its sight, blocked by higher ground). A robot that hides is
-  found only from nearer. Sight is worked out after the damage phase, once a round. The AI plans
+- **Stealth:** there is no fog of war and no shadow. Each round a robot that did not strike rolls
+  to hide (d100 + Hiding past 100, +20 beside the asteroids); a hidden robot is found only from the
+  next hex, or further with Locate Hidden, and strikes from hiding with +20. Sight is worked out
+  after the damage phase, once a round. The AI plans
   on the same view. Random maps are 32 x 22 hexes.
 - **Winning:** no rival has a unit left. You lose when you have none. Past 100
   rounds it is a draw. A unit that puts out another takes its minerals.

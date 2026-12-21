@@ -173,7 +173,7 @@ function fightLines(u) {
 
 /** One line about the hex under the cursor, as `me` sees it: under the fog, only its terrain. */
 function tileLine(world, h, me, fog = false) {
-  if (fog) return `Hex ${h.q},${h.r}: ${terrainName(world, h)}, in shadow: hidden from you`;
+  if (fog) return `Hex ${h.q},${h.r}: ${terrainName(world, h)}, out of sight`;
   const owner = territory.ownerAt(world, h);
   const ownerText = owner === me ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
   const baseText = treasury.isBase(world, h) ? ', mothership' : '';

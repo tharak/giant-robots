@@ -571,7 +571,7 @@ description is only an idea: no code does it.
 |  |  |  | Disguise | Looks like a rival's robot from far |
 |  |  |  | Setting Traps | Leaves a trap on a hex, if the game gets them |
 |  |  |  | Picking Locks, Using/Removing Poison | No use |
-| Subterfuge • Stealth | Ag/Sd/In | 2, 5 | Hiding | **On the map.** In shadow, enemies see it only from nearer |
+| Subterfuge • Stealth | Ag/Sd/In | 2, 5 | Hiding | **On the map.** Hides each round it does not strike; found only from near |
 |  |  |  | Picking Pockets | Takes minerals from the hex beside it |
 |  |  |  | Stalking | Keeps hidden in a round it moved |
 |  |  |  | Trickery | No use |

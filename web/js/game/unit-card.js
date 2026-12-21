@@ -52,7 +52,7 @@ export function cardOfRecruit(recruit) {
     costs: move.costs,
     vision: vision.range,
     zone: zone.range,
-    hidden: vision.hidden,
+    hidden: false,
     relay: move.relay,
     upkeep: robotUpkeep(spec),
     coins: null,
@@ -109,7 +109,7 @@ export function cardHtml(card) {
     const does = [
       card.costs?.[TERRAIN.ABOVE_LAND] ? `climbs, ${card.costs[TERRAIN.ABOVE_LAND]} a hex` : '',
       card.costs?.[TERRAIN.BELOW_LAND] ? `glides over the deep, ${card.costs[TERRAIN.BELOW_LAND]} a hex` : '',
-      card.hidden ? `hides in shadow (${card.hidden})` : '',
+      card.hidden ? 'hidden: seen only from beside it, or as far as an enemy\'s Locate Hidden reaches' : '',
       card.relay ? 'keeps in touch when cut off' : '',
     ].filter(Boolean);
     if (does.length) out.push(line(`On the map: ${esc(does.join(', '))}`, 'does'));

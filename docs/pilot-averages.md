@@ -68,7 +68,7 @@ pilots have a rank in the skill or its category.
 | Observation | Awareness • Searching | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 1 | 31 | 46 | 6 | 62% |
 | Signaling | Communications | Takes orders when cut off from its side | 1 | 31 | 47 | 6 | 57% |
 | Foraging | Outdoor • Environmental | Collects minerals from hexes further off | 3 | 31 | 49 | 3 | 56% |
-| Hiding | Subterfuge • Stealth | In shadow, enemies see it only from nearer | 14 | 35 | 50 | 11 | 57% |
+| Hiding | Subterfuge • Stealth | Hides each round it does not strike; found only from near | 14 | 35 | 50 | 11 | 57% |
 
 ## Every skill
 
@@ -104,7 +104,7 @@ take ranks only in the skills in use, so the others are untrained.
 | Observation | Awareness • Searching | map | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 1 |
 | Signaling | Communications | map | Takes orders when cut off from its side | 1 |
 | Foraging | Outdoor • Environmental | map | Collects minerals from hexes further off | 3 |
-| Hiding | Subterfuge • Stealth | map | In shadow, enemies see it only from nearer | 14 |
+| Hiding | Subterfuge • Stealth | map | Hides each round it does not strike; found only from near | 14 |
 | Rigid Leather | Armor • Light | could | Light armor slows no one here, so nothing | −14 |
 | Soft Leather | Armor • Light | could | Light armor slows no one here, so nothing | −14 |
 | Sense Ambush | Awareness • Perceptions | could | The perks Sneak attack and Ambush do not work on it | 6 |

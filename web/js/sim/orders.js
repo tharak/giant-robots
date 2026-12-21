@@ -24,7 +24,7 @@ import { CommandError } from './errors.js';
 import { checkMove, checkBuy, moveUnit, buy, walk, walkAsFar, settle, takePassed, tickAt, spawnersAct, snapshot, removeUnit } from './rules.js';
 import { incomePhase, upkeepPhase, rebelsAct } from './economy.js';
 import { attackPhase, damageStart, damageNext, damageEnd, striking } from './combat.js';
-import { refreshSight, sightOf, hides } from './vision.js';
+import { refreshSight, sightOf, hides, stealth } from './vision.js';
 import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
 import { applyCommand, inGame } from './world.js';
@@ -276,6 +276,8 @@ export function step(world) {
       const events = damageEnd(world);
       // The round's last moves: the rebels, the zombies and the spawners.
       events.push(...rebelsAct(world), ...zombiesAct(world), ...spawnersAct(world));
+      // The robots that did not strike roll to hide; then what everyone sees is worked out.
+      stealth(world, turn.round);
       refreshSight(world);
       turn.phase = 'income';
       return events;
@@ -418,7 +420,7 @@ export function fogged(view, side) {
   const seen = sightOf(view, [side]);
   const units = snapshot(view);
   for (const u of units) {
-    // One that hides in a shadow is found only from near (vision.js hides).
+    // One that hides is found only from near (vision.js hides).
     if (u.side !== side && (!seen.has(`${u.hex.q},${u.hex.r}`) || hides(view, side, u, units))) removeUnit(view, u.entity);
   }
   return view;

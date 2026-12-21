@@ -6,7 +6,7 @@
 
 import { snapshot, unitSnapshot, MANA_TO_SUMMON } from '../sim/rules.js';
 import { toOffset, sameHex, key, distance } from '../core/hex.js';
-import { shadowHexes, hides, lineOfSight } from '../sim/vision.js';
+import { hides, lineOfSight } from '../sim/vision.js';
 import { FACTIONS, NATURE } from '../sim/constants.js';
 import { featureAt, lootAt } from '../sim/territory.js';
 import { selectionMarks, heldPreview, floating, sight, watchers } from '../game/session.js';
@@ -112,6 +112,7 @@ export const EMOJI_LEGEND = [
   { emoji: '', label: 'A robot in a green ring: a host, taken by the parasite. Its pilot fights for it, or died in the assimilation and gives it nothing' },
   { emoji: 'L3', label: 'The level of its pilot, from the second on' },
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
+  { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it only from beside it, or as far as its pilot\'s Locate Hidden reaches; it strikes from hiding with +20' },
   { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt' },
   { emoji: '', label: 'A robot in a grey ring: a rebel' },
   { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
@@ -141,7 +142,7 @@ const UNKNOWN = '❓';
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there, `size` times its size.
  * `fence` is 1 for a unit that fences (a mothership, a tower), and `range` how far.
  * `fog` marks a hex out of sight (session.js sight): a hex in shadow none of yours sees; its terrain
- * shows, not what stands on it. `shadow` marks a hex in the shadow of above-land terrain. On a contested hex (two factions' units sharing it, rules.js clash) `also` is the second
+ * shows, not what stands on it. On a contested hex (two factions' units sharing it, rules.js clash) `also` is the second
  * unit, drawn beside the first, and `contested` lists both sides.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
@@ -149,8 +150,6 @@ export function emojiHexes(s, faction = null) {
   const world = s.world;
   const seen = sight(s);
   const visible = (h) => seen === null || seen.has(`${h.q},${h.r}`);
-  // The hexes above-land terrain casts its shadow over (sim/vision.js): drawn darker.
-  const shadow = shadowHexes(world);
   const ours = seen === null || !s.game ? [] : watchers(s);
   const cells = new Map();
   const put = (h, fields) => {
@@ -164,7 +163,7 @@ export function emojiHexes(s, faction = null) {
     const fog = !visible(h);
     // Under the fog only the ground shows (its terrain and its fixed features: mines, derelicts,
     // nebulas): not who holds the hex, nor what lies or stands on it.
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, label: null, owner: fog ? null : owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog, shadow: shadow.has(key(h)) });
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, label: null, owner: fog ? null : owner, rebel: false, acted: false, mark: null, feature: featureAt(world, h), loot: fog ? 0 : lootAt(world, h), fog });
   }
   /** What drawing the unit `u` of world `w` puts on its hex. */
   const unitFields = (w, u) => {
@@ -181,7 +180,7 @@ export function emojiHexes(s, faction = null) {
     const crewed = r && r.spec.crew !== false;
     const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}`;
     const hurt = r ? percentile.status(r).join(', ') : '';
-    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, rebel: u.side >= FACTIONS, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName };
+    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, rebel: u.side >= FACTIONS, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden };
   };
   // While a player plans, their units are drawn where they really are (the game), and where a
   // plan sends one (a move, a buy, a merge) a placeholder shows, as a dragged unit leaves one: the

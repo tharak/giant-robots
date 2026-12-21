@@ -8,7 +8,9 @@ import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot, isContested } from '../js/sim/rules.js';
 import { projection, planning, ordersOf, fogged } from '../js/sim/orders.js';
-import { seenBy, visibleHexes, lineOfSight, visionRange, refreshSight, sightOf, shadowHexes } from '../js/sim/vision.js';
+import { seenBy, visibleHexes, lineOfSight, visionRange, refreshSight, sightOf, hides, stealth, inCover, COVER } from '../js/sim/vision.js';
+import { percentile, SURPRISE } from '../js/combat/percentile.js';
+import { unitSnapshot } from '../js/sim/rules.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import * as territory from '../js/sim/territory.js';
 import { fromOffset, key, line } from '../js/core/hex.js';
@@ -131,37 +133,71 @@ test('a unit jumps anywhere in its province, and walks one hex beyond it', () =>
   assert.ok(w.resource('EventLog').some((e) => e.type === 'Moved'));
 });
 
-/** Puts `h` in shadow: the hex beyond it (away from the factions' west) becomes above land. */
+/** Puts asteroids beside `h`: the hex beyond it (away from the factions' west) becomes above land. */
 function shade(w, h) {
   const east = { q: h.q + 1, r: h.r };
   w.get(territory.tileEntity(w, east), 'TileTerrain').terrain = TERRAIN.ABOVE_LAND;
-  w.setResource('Shadow', null);
 }
 
-test('there is no fog: a unit out of shadow is seen from anywhere', () => {
+test('there is no fog and no shadow: every hex is in sight, asteroids or not', () => {
   const w = facing();
   putRobot(w, 0, H(1, 2));
   putRobot(w, 1, H(7, 2));
-  refreshSight(w);
-  assert.ok(sightOf(w, [0]).has(key(H(7, 2))));
-  assert.ok(shadowHexes(w).size === 0, 'no above land, no shadow');
-});
-
-test('a hex beside above land is in shadow: a unit there is hidden until one of yours sees it, after the damage phase', () => {
-  const w = facing();
-  const mine = putRobot(w, 0, H(2, 3));
-  putRobot(w, 1, H(7, 2));
   shade(w, H(7, 2));
   refreshSight(w);
-  assert.ok(shadowHexes(w).has(key(H(7, 2))));
-  assert.ok(!sightOf(w, [0]).has(key(H(7, 2))), 'out of sight at first');
-  applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: mine, to: H(4, 3) } });
-  applyCommand(w, { type: 'Ready', side: 0 });
-  applyCommand(w, { type: 'Ready', side: 1 });
-  applyCommand(w, { type: 'Step' });
-  assert.ok(!sightOf(w, [0]).has(key(H(7, 2))), 'the unit has moved, but sees nothing new yet');
-  while (w.resource('Turn').phase !== 'income') applyCommand(w, { type: 'Step' });
-  assert.ok(sightOf(w, [0]).has(key(H(7, 2))), 'after the damage phase it does');
+  assert.ok(sightOf(w, [0]).has(key(H(7, 2))));
+});
+
+test('a robot that did not strike rolls to hide, better beside the asteroids; one that struck is seen', () => {
+  const w = facing();
+  const id = putRobot(w, 1, H(7, 2));
+  const r = w.get(id, 'Robot');
+  const share = () => {
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+      stealth(w, 5);
+      if (r.hidden) n++;
+    }
+    return n / 400;
+  };
+  const open = share();
+  shade(w, H(7, 2));
+  assert.ok(inCover(w, H(7, 2)) && COVER === 20);
+  const covered = share();
+  assert.ok(covered > open + 0.05, `${open} in the open, ${covered} beside the asteroids`);
+  r.struck = 5;
+  stealth(w, 5);
+  assert.equal(r.hidden, false, 'it struck this round');
+});
+
+test('a hidden robot is seen only from beside it, or as far as the pilot\'s Locate Hidden finds', () => {
+  const w = facing();
+  const mine = putRobot(w, 0, H(2, 3));
+  const theirs = putRobot(w, 1, H(7, 2));
+  w.get(theirs, 'Robot').hidden = true;
+  const units = () => snapshot(w);
+  const t = () => unitSnapshot(w, theirs);
+  assert.ok(hides(w, 0, t(), units()), 'far off, it hides');
+  assert.ok(!hides(w, 1, t(), units()), 'never from its own side');
+  w.get(mine, 'HexPos').hex = H(6, 2);
+  assert.ok(!hides(w, 0, t(), units()), 'beside it, it is found');
+  w.get(theirs, 'Robot').hidden = false;
+  w.get(mine, 'HexPos').hex = H(2, 3);
+  assert.ok(!hides(w, 0, t(), units()), 'not hidden, it is seen');
+});
+
+test('striking from hiding adds the surprise, and gives the robot away', () => {
+  const w = facing();
+  const id = putRobot(w, 0, H(3, 3));
+  const r = w.get(id, 'Robot');
+  const ob = () => percentile.figures({}, r)[0][1];
+  const plain = ob();
+  r.hidden = true;
+  assert.equal(ob(), plain + SURPRISE);
+  putRobot(w, 1, H(4, 3));
+  attackPhase(w);
+  damagePhase(w);
+  assert.equal(r.hidden, false);
 });
 
 test('a faction sees every hex it holds', () => {
@@ -262,12 +298,11 @@ test('a walk the rules refuse when it plays out goes as far as it can and stops'
   assert.equal(w.get(walker, 'Acted').acted, true);
 });
 
-test('a plan is checked against what the faction can see: units hidden in shadow are not on it', () => {
+test('a plan is checked against what the faction can see: hidden robots are not on it', () => {
   const w = facing();
-  shade(w, H(7, 1));
   refreshSight(w);
   const hidden = putRobot(w, 1, H(7, 1));
-  assert.ok(!sightOf(w, [0]).has(key(H(7, 1))));
+  w.get(hidden, 'Robot').hidden = true;
   assert.ok(!snapshot(projection(w, 0)).some((u) => u.entity === hidden), 'the plan leaves it out');
   assert.ok(snapshot(w).some((u) => u.entity === hidden), 'the game has it');
 });

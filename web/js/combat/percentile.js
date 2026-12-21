@@ -248,12 +248,15 @@ export const reachOf = (r) => explore((name) => mapTotal(r, name), mapOwn(r, 'Ob
 /** The chance that the pilot notices a warning: an open-ended d100 + Alertness past 50. */
 export const notices = (r) => { const a = mapTotal(r, 'Alertness'); return rolls().filter((x) => x + a > 50).length / rolls().length; };
 
+/** What striking from hiding adds to the attack: the defender is surprised (Arms Law 5.5.2). */
+export const SURPRISE = 20;
+
 function offence(r, parry) {
   const w = weaponOf(r);
   const skill = w === WEAPONS.ram ? r.build.ram
     : w === WEAPONS[r.spec.main] ? r.build.main + itemOf(r, 'weapon') + itemOf(r, 'arm')
     : r.build.off + itemOf(r, 'off');
-  return skill - r.penalty - 15 * blindness(r) - injury(r) - parry;
+  return skill + (r.hidden ? SURPRISE : 0) - r.penalty - 15 * blindness(r) - injury(r) - parry;
 }
 
 /** What is left of the pilot's Quickness in the robot, for defence: 3 for each point of bonus. A slow robot takes it away, as armor does, and never more than there is. */

@@ -1,14 +1,16 @@
-// What each faction can see. There is no fog of war: every hex is in sight, but for the hexes in
-// shadow. Above-land terrain (mapgen.js TERRAIN.ABOVE_LAND) casts a shadow over the hexes beside it
-// (shadowHexes), and what stands in a shadow is hidden from a faction unless it holds the hex or
-// one of its units sees it: within the unit's vision range (visionRange), with a line of sight to
-// it. A pilot good at Hiding is found only from nearer still (hides). Terrain stands at levels (below land -1, land 0, above land 1): a hex higher than the hex a
+// What each faction can see. There is no fog of war: every hex is in sight. What hides a robot is its
+// pilot's stealth (stealth): at the end of each round every robot that did not strike rolls to hide, an
+// open-ended d100 + its Hiding, past 100, with COVER more on or beside the asteroids (above-land terrain,
+// mapgen.js TERRAIN.ABOVE_LAND). A hidden robot is unseen by a faction until one of its units comes
+// within 1 hex of it, and as many more as its pilot's Locate Hidden finds, with a line of sight (hides).
+// It strikes from hiding with the surprise bonus (combat/percentile.js SURPRISE), and is seen again.
+// Terrain stands at levels (below land -1, land 0, above land 1): a hex higher than the hex a
 // unit stands on blocks its sight of what lies beyond, and a unit standing high looks over
-// everything lower. A hidden hex is still drawn, its terrain and owner, but not what stands on it.
+// everything lower.
 //
 // Sight is worked out once a round, after the damage phase (sim/orders.js): refreshSight keeps what
 // each faction sees in the Sight resource, and that is what it sees until the next round's damage
-// phase. A unit that walks up to a shadow sees what is in it only then.
+// phase. The lab's battles (lab/field.js) still use the old shadows (shadowHexes).
 
 import { within, line, key, distance } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
@@ -16,6 +18,7 @@ import { TERRAIN } from '../map/mapgen.js';
 import * as territory from './territory.js';
 import { moveReach, unitSnapshot } from './rules.js';
 import { listen } from './robots.js';
+import { openEnded, mapTotal } from '../combat/percentile.js';
 
 /** How far the unit `id` sees: as its pilot reads the sensor (sim/robots.js), or a body's own. */
 export const visionRange = (world, id) => world.get(id, 'Vision')?.range ?? 0;
@@ -55,17 +58,40 @@ export function seenFrom(world, id, from) {
 }
 
 /**
- * Whether `t` (a snapshot) hides from `side`: its pilot is good at Hiding, it stands in a shadow on ground that
- * is not `side`'s, and none of `side`'s units among `units` stands beside it, or sees it with its sight short by what `t`
- * hides, less what its own pilot finds (Locate Hidden). Whether its hex is in sight at all is another matter (sightOf).
+ * Whether `t` (a snapshot) hides from `side`: it is hidden (stealth), and none of `side`'s units among `units` is
+ * within 1 hex of it and as many more as its pilot's Locate Hidden finds, with a line of sight to it.
  */
 export function hides(world, side, t, units) {
-  if (!t.hidden || t.side === side || !shadowHexes(world).has(key(t.hex)) || territory.ownerAt(world, t.hex) === side) return false;
-  return !units.some((u) => {
-    if (u.side !== side) return false;
-    const d = distance(u.hex, t.hex);
-    return d <= 1 || (d <= u.vision - Math.max(0, t.hidden - u.finds) && lineOfSight(world, u.hex, t.hex));
-  });
+  if (!t.hidden || t.side === side) return false;
+  return !units.some((u) => u.side === side && distance(u.hex, t.hex) <= 1 + (u.finds ?? 0) && lineOfSight(world, u.hex, t.hex));
+}
+
+/** What the asteroids add to a roll to hide on or beside them: cover. */
+export const COVER = 20;
+
+/** Whether `h` is on or beside the asteroids (above land). */
+export const inCover = (world, h) => within(h, 1).some((n) => level(world, n) === TERRAIN.ABOVE_LAND);
+
+/**
+ * The end of a round's fighting: every robot with a pilot (or a parasite's host) that did not strike in `round` rolls
+ * to hide: an open-ended d100 + its Hiding (mapTotal), + COVER on or beside the asteroids; past 100 it is hidden
+ * until it strikes or the next roll fails. One that struck is seen. Units with no robot, towers and parasites never hide.
+ */
+export function stealth(world, round) {
+  const rng = world.resource('Dice');
+  for (const id of world.query('Robot', 'HexPos')) {
+    const r = world.get(id, 'Robot');
+    if (r.spec.crew === false && !r.spec.host) {
+      r.hidden = false;
+      continue;
+    }
+    if (r.struck === round) {
+      r.hidden = false;
+      continue;
+    }
+    const h = world.get(id, 'HexPos').hex;
+    r.hidden = openEnded(rng) + mapTotal(r, 'Hiding') + (inCover(world, h) ? COVER : 0) > 100;
+  }
 }
 
 /**
@@ -88,27 +114,10 @@ export function shadowHexes(world) {
   return out;
 }
 
-/**
- * The hexes the factions `sides` see now, as keys: every hex out of shadow and, in shadow, the hexes
- * they hold, and those their units see or could move to.
- */
+/** The hexes the factions `sides` see now, as keys: every hex. What hides is a robot, not a hex (hides). */
 export function visibleHexes(world, sides) {
-  const shadow = shadowHexes(world);
   const out = new Set();
-  for (const id of world.resource('TileIndex')?.values() ?? []) {
-    const k = key(world.get(id, 'HexPos').hex);
-    if (!shadow.has(k)) out.add(k);
-  }
-  for (const id of world.resource('TileIndex')?.values() ?? []) {
-    if (sides.includes(world.get(id, 'Owner').owner)) out.add(key(world.get(id, 'HexPos').hex));
-  }
-  for (const id of world.query('HexPos', 'Unit', 'Side', 'Vision')) {
-    const side = world.get(id, 'Side').side;
-    if (side >= FACTIONS || !sides.includes(side)) continue;
-    for (const k of seenBy(world, id)) out.add(k);
-    const u = unitSnapshot(world, id);
-    if (u) for (const k of moveReach(world, u).keys()) out.add(k);
-  }
+  for (const id of world.resource('TileIndex')?.values() ?? []) out.add(key(world.get(id, 'HexPos').hex));
   return out;
 }
 

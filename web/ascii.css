@@ -51,6 +51,8 @@
 .piece-wire::before { content: ''; position: absolute; left: 50%; top: 50%; width: 150%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid var(--side); border-radius: 50%; background: color-mix(in srgb, var(--side) 14%, transparent); box-shadow: 0 0 6px var(--side); }
 .piece-wire.piece-base::before { width: 104%; }
 .piece-wire.acted { filter: brightness(.6); }
+.piece-wire.hiding { opacity: .45; }
+.piece-wire.hiding::before { border-style: dashed; }
 .piece-wire.held > .wire { filter: drop-shadow(0 0 4px #fff); }
 .piece-wire.lifted { opacity: .3; filter: grayscale(1); }
 .legend-emoji.legend-wire { height: 22px; }

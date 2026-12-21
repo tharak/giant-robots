@@ -476,7 +476,7 @@ function setHtml(root, html) {
 }
 
 /**
- * The unit the pointer is over, any side's, if the map shows it (one hidden in shadow or out of sight is not):
+ * The unit the pointer is over, any side's, if the map shows it (one hidden is not):
  * its entity and the world it is drawn from, or null.
  */
 function hoveredUnit() {

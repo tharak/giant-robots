@@ -140,6 +140,9 @@ function strike(world, battle, r, u, units, attacks, round, log) {
   t.fought = round;
   r.parrying = target;
   percentile.attack(battle, r, { target, parry: bestParry(battle, r, t) }, log);
+  // Striking from hiding gave it away; it may hide again only after a round without a strike (vision.js stealth).
+  r.hidden = false;
+  r.struck = round;
 }
 
 /** The end of the damage phase: leaks and breaches run on, the pilots learn, the ones put out leave the map and hexes are settled. Returns the events. */

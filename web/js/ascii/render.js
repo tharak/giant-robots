@@ -73,8 +73,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   pieces.className = 'hexmap-pieces';
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
-  // The shadows of above-land terrain, darker where none of the viewer's units sees into them
-  // (sim/vision.js): a hex out of sight looks disabled, its ground grey and dim.
+  // A hex out of sight (session.js sight) looks disabled, its ground grey and dim.
   const fog = document.createElement('div');
   fog.className = 'hexmap-fog';
   const beacon = beaconElement(W, map.viewer ?? 0);
@@ -191,9 +190,9 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       text.style.fontSize = `${Math.max(14, W * 0.32)}px`;
       marks.append(text);
     });
-    if (c.fog || c.shadow) {
+    if (c.fog) {
       const haze = document.createElement('div');
-      haze.className = c.fog ? 'fog-hex shadow-hex' : 'shadow-hex';
+      haze.className = 'fog-hex shadow-hex';
       haze.style.left = `${x}px`;
       haze.style.top = `${y}px`;
       haze.style.width = `${W}px`;
@@ -750,6 +749,8 @@ export function pieceElement(c, W) {
     piece.append(c.sprite ? spriteElement(c.sprite, (W * 0.55) / 38, { maxHeight: W * 1.1, fallback: emoji }) : emoji());
   }
   if (c.acted) piece.classList.add('acted');
+  // Hidden (sim/vision.js stealth): only its own side sees it, faded.
+  if (c.hiding) piece.classList.add('hiding');
   // The held unit, drawn under the pointer, and the hex it was picked up from.
   if (c.held) piece.classList.add('held');
   if (c.lifted) piece.classList.add('lifted');

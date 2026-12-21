@@ -56,7 +56,7 @@ function unitView(world, id) {
     sprint: move.sprint ?? 0,
     swims: move.swims ?? false,
     vision: vision.range,
-    hidden: vision.hidden,
+    hidden: Boolean(world.get(id, 'Robot')?.hidden),
     finds: vision.finds,
     ...fighting(world, id),
   };
