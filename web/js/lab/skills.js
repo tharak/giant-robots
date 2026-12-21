@@ -97,11 +97,11 @@ export function costOf(learnt) {
     + Object.entries(learnt.skills).reduce((sum, [s, n]) => sum + pay(categoryOf[s], n), 0);
 }
 
-/** The total of the map skill `name`: ranks and the three stats, `bonus` being the stat bonus. */
-export function skillTotal(name, stats, learnt, bonus) {
+/** The total of the map skill `name`: ranks and the three stats, `bonusOf` giving the bonus of each. */
+export function skillTotal(name, bonusOf, learnt) {
   const category = categoryOf[name];
   const c = CATEGORIES[category];
-  return c.stats.reduce((sum, s) => sum + bonus(stats[s]), 0) + c.profession
+  return c.stats.reduce((sum, s) => sum + bonusOf(s), 0) + c.profession
     + categoryRanks(category, (ADOLESCENCE.categories[category] ?? 0) + (learnt.categories[category] ?? 0))
     + skillRanks(category, (ADOLESCENCE.skills[name] ?? 0) + (learnt.skills[name] ?? 0));
 }

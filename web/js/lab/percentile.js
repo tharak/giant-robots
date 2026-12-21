@@ -47,7 +47,7 @@ const STRIKING = 'Martial Arts • Striking';
 const weaponCategory = (weapon) => (weapon === 'ram' ? STRIKING : `Weapon • ${WEAPONS[weapon].category}`);
 
 /** The bond of pilot and robot: Empathy's bonus counts on every skill. */
-export const bond = (spec) => bonus(spec.stats.em);
+export const bond = (spec) => statBonus(spec, 'em');
 
 /** The pilot's skill with `weapon` in the robot `spec`. Ranks in a category serve all its weapons; its first weapon has a rank of each from adolescence. */
 function weaponSkill(spec, weapon) {
@@ -56,9 +56,9 @@ function weaponSkill(spec, weapon) {
   const first = Object.keys(weapons)[0];
   const inCategory = Object.entries(weapons).reduce((sum, [w, [n]]) => sum + (weaponCategory(w) === category ? n : 0), 0) + (weaponCategory(first) === category ? 1 : 0);
   const inSkill = (weapons[weapon]?.[1] ?? 0) + (weapon === first ? 1 : 0);
-  return statsOf(spec, category) + categoryRanks(category, inCategory) + skillRanks(category, inSkill) + bond(spec);
+  return statsOf(spec, category) + categoryRanks(category, inCategory) + skillRanks(category, inSkill) + gift(spec, category === STRIKING ? 'Boxing' : WEAPONS[weapon].category) + bond(spec);
 }
-const statsOf = (spec, category) => CATEGORIES[category].stats.reduce((sum, s) => sum + bonus(spec.stats[s]), 0) + CATEGORIES[category].profession;
+const statsOf = (spec, category) => CATEGORIES[category].stats.reduce((sum, s) => sum + statBonus(spec, s), 0) + CATEGORIES[category].profession;
 
 /** What a pilot spends, in stat points and in development points, and how many of these it has. */
 export function training(pilot) {
@@ -78,12 +78,12 @@ export const pointsOf = (stats) => Object.values(stats).reduce((sum, v) => sum +
 /** The skills of the pilot in `spec` (robots.js man), before the robot's items: weapons (`main`, `off`, `ram`), `stun` and `body`; and the `hull`, with the torso's. */
 export function build(spec) {
   const control = 'Self Control';
-  const body = statsOf(spec, 'Body Development') + skillRanks('Body Development', BODY_BEFORE + spec.pilot.body);
+  const body = statsOf(spec, 'Body Development') + skillRanks('Body Development', BODY_BEFORE + spec.pilot.body) + gift(spec, 'Body Development');
   return {
     main: weaponSkill(spec, spec.main),
     off: spec.off && spec.off !== 'shield' ? weaponSkill(spec, spec.off) : null,
     ram: weaponSkill(spec, 'ram'),
-    stun: statsOf(spec, control) + categoryRanks(control, spec.pilot.stun[0]) + skillRanks(control, spec.pilot.stun[1]) + bond(spec),
+    stun: statsOf(spec, control) + categoryRanks(control, spec.pilot.stun[0]) + skillRanks(control, spec.pilot.stun[1]) + gift(spec, 'Stun Removal') + bond(spec),
     body,
     hull: body + spec.items.torso,
   };
@@ -98,6 +98,13 @@ export function bonus(value) {
   if (value >= 11) return -1 - Math.floor((30 - value) / 5);
   return -5 - Math.floor((10 - value) / 2);
 }
+
+/** What a rolled pilot is born with: 2 on the bonus of two stats, in place of a race, and 5 on a fighting and a map skill (hangar.js rollGifts). */
+export const GIFT_STAT = 2;
+export const GIFT_SKILL = 5;
+/** The bonus of the stat `id` of the pilot in `spec`, with the 2 it may be born with. */
+export const statBonus = (spec, id) => bonus(spec.stats[id]) + (spec.pilot?.gifts?.stats.includes(id) ? GIFT_STAT : 0);
+const gift = (spec, name) => (spec.pilot?.gifts?.skills.includes(name) ? GIFT_SKILL : 0);
 
 /** What wearing the armor takes off the bonus of Quickness (chain and plate). The book's penalty for archers is left out: a robot's gun is part of it. */
 const BURDEN = Object.freeze({ light: 0, medium: 10, heavy: 20 });
@@ -172,13 +179,13 @@ export const SHAKES = Object.freeze({ A: 1, B: 2, C: 3, D: 4, E: 5 });
 /** What a wounded pilot loses on every skill: 2 a wound. */
 export const injury = (r) => 2 * (r.wounds ?? 0);
 /** The wounds that knock the pilot out, and so the robot: 10, and Self discipline's bonus. */
-export const grit = (spec) => 6 + bonus(spec.stats.sd);
+export const grit = (spec) => 6 + statBonus(spec, 'sd');
 
 /** The item each map skill is used with. The rest are the pilot's alone. */
 const MAP_ITEMS = Object.freeze({ Observation: 'sensor', 'Locate Hidden': 'sensor', 'Distance Running': 'legs', Climbing: 'feet', 'Flying/Gliding': 'feet', Hiding: 'feet', Signaling: 'head' });
 
 /** A map skill of the pilot of `r` alone. */
-const mapOwn = (r, name) => skillTotal(name, r.spec.stats, r.spec.pilot.learnt, bonus) + bond(r.spec) - injury(r);
+const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s), r.spec.pilot.learnt) + gift(r.spec, name) + bond(r.spec) - injury(r);
 
 /** The total of a map skill of `r`: the pilot's, and what the robot's item adds, its armor hampers and its lost parts take away. */
 export function mapTotal(r, name) {
@@ -205,7 +212,7 @@ function offence(r, parry) {
 
 /** What is left of the pilot's Quickness in the robot, for defence: 3 for each point of bonus. A slow robot takes it away, as armor does, and never more than there is. */
 export function reaction(spec) {
-  const quickness = 3 * bonus(spec.stats.qu);
+  const quickness = 3 * statBonus(spec, 'qu');
   return quickness > 0 ? Math.max(0, quickness - BURDEN[spec.armor]) : quickness;
 }
 
@@ -224,11 +231,11 @@ export const percentile = {
     const r = { spec, parts: {} };
     // Ranks and stats, then the items, then what they come to.
     const sum = (own, item) => (item ? `${signed(own)} ${signed(item)} = ${signed(own + item)}` : signed(own));
-    const quick = 3 * bonus(spec.stats.qu);
+    const quick = 3 * statBonus(spec, 'qu');
     return {
       budget: `Pilot: ${spec.pilot.rolls ? 'rolled stats' : `${t.points} of ${STAT_POINTS} stat points`} and ${t.spent} of ${t.development} development points. Robot: items of ${Object.values(spec.items).reduce((a, x) => a + x, 0)} in all`,
       groups: [
-        { name: `Pilot: ${spec.pilot.name}`, does: 'All the stats and the ranks', rows: Object.keys(STATS).map((id) => [STATS[id].name, `${spec.stats[id]}${spec.pilot.potential ? ` of ${spec.pilot.potential[id]}` : ''} (${signed(bonus(spec.stats[id]))})`, STATS[id].does]) },
+        { name: `Pilot: ${spec.pilot.name}`, does: 'All the stats and the ranks', rows: Object.keys(STATS).map((id) => [STATS[id].name, `${spec.stats[id]}${spec.pilot.potential ? ` of ${spec.pilot.potential[id]}` : ''} (${signed(statBonus(spec, id))})`, STATS[id].does]) },
         { name: `Robot: ${spec.name}`, does: 'Armor, and items that add to the skills they are used with', rows: Object.entries(ITEMS).map(([id, item]) => [item.name, spec.items[id] ? `+${spec.items[id]}` : '–', item.does]) },
         { name: 'Fighting: pilot, robot', does: "The pilot's skill, and what the robot's items add", rows: [
           [`${WEAPONS[spec.main].category}: ${spec.main}`, sum(b.main, spec.items.weapon + spec.items.arm), 'Its offence (OB)'],
@@ -374,7 +381,7 @@ export const percentile = {
 
   /** What becomes of the pilot when its robot is out: d100 + 3 × Agility's bonus, −3 for each of its wounds, −40 in a breach. 50 is safe, 20 is hurt. */
   eject(battle, t, why) {
-    const total = d100(battle.rng) + 3 * bonus(t.spec.stats.ag) - 3 * t.wounds - (why === 'breach' ? 40 : 0);
+    const total = d100(battle.rng) + 3 * statBonus(t.spec, 'ag') - 3 * t.wounds - (why === 'breach' ? 40 : 0);
     return total >= 50 ? 'safe' : total >= 20 ? 'hurt' : 'lost';
   },
 

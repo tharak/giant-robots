@@ -62,6 +62,11 @@ export function rollStats(rng) {
   return { stats, rolls, potential };
 }
 
+/** The skills a pilot may be born good at, one of each: +5. The weapons' are their categories. */
+export const FIGHTING_SKILLS = Object.freeze(['1-H Edged', '2-Handed', 'Pole Arms', 'Missile', 'Missile Artillery', 'Boxing', 'Body Development', 'Stun Removal']);
+/** In place of the book's race and profession: two stats with 2 more bonus, a fighting skill and a map skill with 5 more. */
+export const rollGifts = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: [pick(rng, FIGHTING_SKILLS), pick(rng, MAP_SKILLS)] });
+
 const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato Lio Mika Nadir Odile Pax Quill Rhea Sol Tamsin Ugo Vesna Wim Xan Yara Zeno Arlo Beryl Cyra Dov Edda Finch Greta Hugo Ilse Joss Kaya Lars Moss Nell'.split(' '));
 /** The weapons a frame's right hand can hold. */
 export const MAIN_WEAPONS = Object.freeze(['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon']);
@@ -72,7 +77,7 @@ export function rollPilot(rng, name = pick(rng, NAMES)) {
   const rolled = rollStats(rng);
   const first = pick(rng, MAIN_WEAPONS);
   const second = pick(rng, MAIN_WEAPONS.filter((w) => WEAPONS[w].category !== WEAPONS[first].category));
-  const pilot = { name, role: `trained with the ${first}`, ...rolled, weapons: { [first]: [1, 1] }, stun: [0, 0], body: 0, learnt: { categories: {}, skills: {} } };
+  const pilot = { name, role: `trained with the ${first}`, ...rolled, gifts: rollGifts(rng), weapons: { [first]: [1, 1] }, stun: [0, 0], body: 0, learnt: { categories: {}, skills: {} } };
   const { learnt, weapons } = pilot;
   // What can be bought: how often the dice fall on it, its ranks, the cost of each, and how to add one.
   const wares = [
@@ -148,7 +153,7 @@ const permutations = (list) => (list.length ? list.flatMap((x, i) => permutation
 export function autoEquip(stock) {
   const out = bare();
   const best = (options, worth) => options.reduce((a, b) => (worth(b) > worth(a) ? b : a));
-  const seats = best(permutations(stock.pilots.map((_, i) => i)), (order) => order.reduce((sum, p, i) => sum + reaction({ stats: stock.pilots[p].stats, armor: ROBOTS[stock.frames[i]].armor }), 0));
+  const seats = best(permutations(stock.pilots.map((_, i) => i)), (order) => order.reduce((sum, p, i) => sum + reaction({ pilot: stock.pilots[p], stats: stock.pilots[p].stats, armor: ROBOTS[stock.frames[i]].armor }), 0));
   seats.forEach((p, i) => { out[i].pilot = p; });
   const of = (slot) => stock.parts.map((p, i) => i).filter((i) => stock.parts[i].slot === slot);
   // Attack and how hard the weapon hits, for every pilot with every weapon.

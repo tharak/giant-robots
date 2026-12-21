@@ -3,9 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { ROBOTS, ITEMS, WEAPONS } from '../js/lab/robots.js';
-import { STATS, training } from '../js/lab/percentile.js';
+import { STATS, training, build, bonus, statBonus, mapTotal } from '../js/lab/percentile.js';
+import { MAP_SKILLS } from '../js/lab/skills.js';
 import { createBattle, actAi } from '../js/lab/battle.js';
-import { START, STAT_START, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, rollStart, bare, put, autoEquip, assemble, squad, match, pack, unpack, chances } from '../js/lab/hangar.js';
+import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, rollStart, bare, put, autoEquip, assemble, squad, match, pack, unpack, chances } from '../js/lab/hangar.js';
 
 test('a stat gain roll reads its two dice as table T-2.3 does', () => {
   assert.deepEqual([1, 5, 6, 10].map((n) => statGain(n, n, 30)), [-1, -5, 12, 20]);
@@ -36,6 +37,27 @@ test('pilots are rolled: from 20, two rolls for each stat, then one more for two
     assert.ok(spent <= development && development - spent < 7, `${spent} of ${development}`);
   }
   assert.ok(Object.values(most).every((n) => n > 50 && n < 110), `any stat may have the most rolls: ${JSON.stringify(most)}`);
+});
+
+test('a pilot is born with 2 more on two stat bonuses, and 5 more in a fighting and a map skill', () => {
+  const rng = new Mulberry32(8);
+  const seen = new Set();
+  const spec = (pilot) => ({ ...ROBOTS[0], main: 'saber', off: null, pilot, stats: pilot.stats });
+  for (let i = 0; i < 300; i++) {
+    const p = rollPilot(rng);
+    assert.equal(new Set(p.gifts.stats).size, 2);
+    assert.ok(FIGHTING_SKILLS.includes(p.gifts.skills[0]) && MAP_SKILLS.includes(p.gifts.skills[1]));
+    p.gifts.skills.forEach((s) => seen.add(s));
+    for (const s of Object.keys(STATS)) assert.equal(statBonus(spec(p), s) - bonus(p.stats[s]), p.gifts.stats.includes(s) ? 2 : 0);
+    // The same pilot without the skills: 5 less in each, and nothing else.
+    const plain = { ...p, gifts: { ...p.gifts, skills: [] } };
+    const [a, b] = [build(spec(p)), build(spec(plain))];
+    const [fight, map] = p.gifts.skills;
+    const more = { main: '1-H Edged', ram: 'Boxing', stun: 'Stun Removal', body: 'Body Development' };
+    for (const [k, skill] of Object.entries(more)) assert.equal(a[k] - b[k], fight === skill ? 5 : 0, k);
+    for (const s of MAP_SKILLS) assert.equal(mapTotal({ spec: spec(p), parts: {} }, s) - mapTotal({ spec: spec(plain), parts: {} }, s), map === s ? 5 : 0, s);
+  }
+  assert.equal(seen.size, FIGHTING_SKILLS.length + MAP_SKILLS.length, 'any of them');
 });
 
 test('the same seed rolls the same start: 3 pilots, 3 frames and 20 parts, 3 weapons at least', () => {

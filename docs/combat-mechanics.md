@@ -69,8 +69,8 @@ Rolemaster's steps, and what they become:
 
 | Step in the book | For the pilot | For the robot |
 |---|---|---|
-| 1. Race: stat bonuses, background options | A Common Man. Its +2 to Self discipline and Strength is not used yet | The model could be its race |
-| 2. Profession: costs and bonuses | Fighter: weapons +20, Body Development +10. Others would make other pilots: a Ranger scouts, a Rogue sneaks | |
+| 1. Race: stat bonuses, background options | Rolled pilots: +2 on the bonus of two random stats in place of a race | |
+| 2. Profession: costs and bonuses | None to choose: all learn at a Fighter's costs, with its weapons +20 and Body Development +10. Rolled pilots have +5 to a random fighting skill and to a random map skill to tell them apart | |
 | 3. Stats: 660 points; above 90, 90 + the square of the rest | As the book | None |
 | 4. Potential stats, and stat gain each level | Rolled pilots have potentials; gains at a new level are not used yet | |
 | 5. Adolescence: free ranks (T-1.6) | As the book, for the skills used. The 12 hobby ranks are not used yet | |
@@ -94,6 +94,7 @@ frames, with pilots and parts rolled the same way. The code is `web/js/lab/hanga
 |---|---|---|
 | Start | Every stat at 20 | Ours |
 | Stat gain rolls | Two for each of the ten stats; then two stats, by chance, drop out and the other eight roll once more; then six, four and two | T-2.3; making a pilot with it is ours |
+| Born with | +2 on the bonus of two stats, by chance; +5 to one fighting skill of eight and to one map skill of nine, by chance | In place of the book's race, and of choosing a profession; ours |
 | Potential, the most a stat can ever be | From where it ended: at 20–24, 20 + 8d10; at 25–34, 30 + 7d10; and so on up | T-1.3 |
 | Training | Development points on ranks by chance: most often the first weapon, then Body Development | The book's costs; the chance is ours |
 

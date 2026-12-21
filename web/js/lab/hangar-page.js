@@ -2,7 +2,7 @@
 // the fight in the combat lab. The start and the loadout are in the address, so a link keeps both.
 
 import { ROBOTS, ITEMS, WEAPONS } from './robots.js';
-import { STATS, bonus, build, percentile, onMap } from './percentile.js';
+import { STATS, GIFT_STAT, GIFT_SKILL, statBonus, build, percentile, onMap } from './percentile.js';
 import { createBattle } from './battle.js';
 import { rollStart, bare, autoEquip, put, pack, unpack, assemble, match, chances, partName } from './hangar.js';
 import { wireframe } from './wireframe.js';
@@ -75,11 +75,12 @@ function draw() {
   }));
   const spare = parts.filter((p, n) => userOf(p.slot, n) < 0).sort((a, b) => b.bonus - a.bonus);
   $('spares').innerHTML = spare.map((p) => `<li title="${ITEMS[p.slot].does}">${partName(p)}</li>`).join('') || '<li>None</li>';
-  $('pilots').innerHTML = `<thead><tr><th>Pilot</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p) => `<tr><th>${p.name}</th>${Object.keys(STATS).map((s) => {
-    const b = bonus(p.stats[s]);
+  $('pilots').innerHTML = `<thead><tr><th>Pilot</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Born with</th><th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p) => `<tr><th>${p.name}</th>${Object.keys(STATS).map((s) => {
+    const b = statBonus({ stats: p.stats, pilot: p }, s);
+    const born = p.gifts.stats.includes(s);
     const n = p.rolls[s];
-    return `<td title="${n} roll${n === 1 ? '' : 's'}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''} <small>of ${p.potential[s]}</small></td>`;
-  }).join('')}<td>${Object.keys(p.weapons).join(', ')}</td></tr>`).join('')}</tbody>`;
+    return `<td title="${n} rolls${born ? `, born with +${GIFT_STAT}` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${born ? ' ★' : ''} <small>of ${p.potential[s]}</small></td>`;
+  }).join('')}<td>${p.gifts.skills.map((s) => `${s} +${GIFT_SKILL}`).join(', ')}</td><td>${Object.keys(p.weapons).join(', ')}</td></tr>`).join('')}</tbody>`;
   const against = start.enemy.frames.map((n) => ROBOTS[n].name).join(', ');
   const ready = loadout.every((o) => o.pilot !== null);
   $('fight').disabled = !ready;
