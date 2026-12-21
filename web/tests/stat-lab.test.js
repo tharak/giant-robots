@@ -3,25 +3,62 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ROBOTS, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/lab/robots.js';
+import { ROBOTS, PARTS, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/lab/robots.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/lab/criticals.js';
-import { STATS, bonus, attackResult } from '../js/lab/percentile.js';
-import { RINGS, TRAITS, rollKeep, woundRank, toughness, rings } from '../js/lab/rings.js';
-import { createBattle, current, act, actAi, measure } from '../js/lab/battle.js';
+import { STATS, STAT_POINTS, statCost, bonus, attackResult, build as percentileBuild } from '../js/lab/percentile.js';
+import { EXPERIENCE, START_MOST, build as ringsBuild, rollKeep, woundRank, toughness, rings } from '../js/lab/rings.js';
+import { POINTS, BASE_POINTS, STAT_MIN, STAT_MAX } from '../js/sim/cost.js';
+import { hitDamage } from '../js/sim/rules.js';
+import { createBattle, current, act, actAi, measure, SYSTEMS } from '../js/lab/battle.js';
 import { wireframe } from '../js/lab/wireframe.js';
 import { Mulberry32 } from '../js/core/rng.js';
 
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
-test('ten stats in each system, spread over the same total for every robot', () => {
-  assert.equal(Object.keys(STATS).length, 10);
-  assert.equal(Object.keys(RINGS).length, 5);
-  assert.deepEqual(Object.values(RINGS).flatMap((r) => r.traits), Object.keys(TRAITS));
+test('every robot spends exactly what each system gives it', () => {
   for (const r of ROBOTS) {
-    assert.deepEqual(Object.keys(r.percentile).sort(), Object.keys(STATS).sort());
-    assert.deepEqual(Object.keys(r.rings), Object.keys(TRAITS));
-    assert.equal(sum(r.percentile), sum(ROBOTS[0].percentile), r.name);
-    assert.equal(sum(r.rings), sum(ROBOTS[0].rings), r.name);
+    const p = percentileBuild(r);
+    assert.deepEqual(Object.keys(r.percentile.stats).sort(), Object.keys(STATS).sort());
+    assert.equal(p.points, STAT_POINTS, `${r.name}: stat points`);
+    assert.ok(p.spent <= p.development, `${r.name}: development points`);
+    assert.ok(Object.values(r.percentile.stats).every((v) => v >= 20 && v <= 100));
+    const l = ringsBuild(r);
+    assert.equal(l.spent, EXPERIENCE, `${r.name}: experience`);
+    assert.notEqual(r.rings.family, r.rings.school);
+    assert.ok([...Object.values(l.traits), ...Object.values(l.skills)].every((v) => v <= START_MOST), `${r.name}: nothing past ${START_MOST}`);
+    assert.equal(sum(r.game), BASE_POINTS, `${r.name}: the game's points`);
+    for (const s of POINTS) assert.ok(r.game[s] >= STAT_MIN[s] && r.game[s] <= STAT_MAX[s], `${r.name}: ${s}`);
+  }
+});
+
+test('stats above 90, traits, Void and skills cost what the books say', () => {
+  assert.deepEqual([90, 92, 98, 100].map(statCost), [90, 94, 154, 190]);
+  const spec = { ...ROBOTS[0], rings: { family: 'agility', school: 'stamina', traits: { reflexes: 3, void: 3 }, skills: { Kenjutsu: 3, Knives: 1 } } };
+  assert.equal(ringsBuild(spec).spent, 12 + 18 + (2 + 3) + 1);
+  // The book's own level 1 Fighter has 50 in its first weapon (T-5.8).
+  for (const r of ROBOTS) assert.ok(Math.abs(percentileBuild(r).main - 50) <= 10, r.name);
+});
+
+test("the game's system fights by the game's rules: no dice, and a round's damage lands together", () => {
+  const b = createBattle('game', 1);
+  const t = b.robots.find((r) => r.spec.side === 1);
+  act(b, { target: t.id });
+  assert.equal(b.system.health(t).left, t.spec.game.hp, 'not yet');
+  assert.equal(t.incoming, hitDamage(ROBOTS[0].game.melee, t.spec.game.armor));
+  assert.throws(() => act(b, { guard: true }));
+  const log = (seed) => { const x = createBattle('game', seed); while (x.winner === null) actAi(x); return x.log; };
+  assert.deepEqual(log(1), log(2));
+});
+
+test('no more Raises than Void', () => {
+  const b = createBattle('rings', 1);
+  const r = current(b);
+  const t = b.robots.find((o) => o.spec.side !== r.spec.side);
+  assert.throws(() => act(b, { target: t.id, part: 'sensor' }));
+  while (b.winner === null) {
+    const o = b.system.choose(b, current(b));
+    assert.ok(PARTS[o.part].raises <= current(b).build.traits.void);
+    act(b, o);
   }
 });
 
@@ -88,7 +125,7 @@ test('a critical on a part already gone goes through to the torso', () => {
 });
 
 test('the same seed is the same fight, and every fight ends', () => {
-  for (const system of ['percentile', 'rings']) {
+  for (const system of Object.keys(SYSTEMS)) {
     const run = () => { const b = createBattle(system, 42); while (b.winner === null) actAi(b); return b; };
     const a = run();
     assert.deepEqual(a.log, run().log);

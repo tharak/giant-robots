@@ -1,11 +1,11 @@
 // The combat lab's page (stat-lab.html): six wireframes, the orders of the robot whose turn it is, the
-// log, the critical table or the aiming table, and the measures of both systems side by side.
+// log, the critical table or the aiming table, and the measures of the systems side by side and over time.
 
 import { PARTS, PART_IDS, CONDITIONS, DESTROYED, weaponOf } from './robots.js';
 import { CRITICALS, SEVERITIES, parseCell, describe } from './criticals.js';
-import { STATS, bonus } from './percentile.js';
-import { RINGS, TRAITS, ringOf } from './rings.js';
-import { createBattle, current, act, actAi, measure } from './battle.js';
+import { mostRaises } from './rings.js';
+import { createBattle, current, act, actAi, measure, SYSTEMS } from './battle.js';
+import { MEASURES, showMeasure } from './measures.js';
 import { wireframe, paint } from './wireframe.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@ const FIGHTS = 300;
 const PAUSE = 750;
 
 const asked = new URLSearchParams(location.search);
-let systemId = asked.get('system') === 'rings' ? 'rings' : 'percentile';
+let systemId = Object.hasOwn(SYSTEMS, asked.get('system') ?? '') ? asked.get('system') : 'percentile';
 let battle;
 let order = {}; // what the player has picked for the acting robot
 let table = 'slash'; // the critical table shown
@@ -39,16 +39,11 @@ function start() {
   refresh([]);
 }
 
-function statsList(spec) {
-  if (systemId === 'percentile') {
-    return Object.entries(STATS).map(([id, s]) => {
-      const v = spec.percentile[id];
-      const plus = bonus(v);
-      return `<dt title="${s.does}">${s.name}</dt><dd>${v} (${plus >= 0 ? '+' : '−'}${Math.abs(plus)})</dd>`;
-    }).join('');
-  }
-  return Object.entries(RINGS).map(([id, ring]) => `<dt class="ring" title="${ring.does}">${ring.name}</dt><dd class="ring">${ringOf(spec, id)}</dd>`
-    + ring.traits.map((t) => `<dt title="${TRAITS[t]}">${cap(t)}</dt><dd>${spec.rings[t]}</dd>`).join('')).join('');
+/** The robot's build in the system shown: what it spent, then its stats and skills. */
+function sheet(spec) {
+  const { budget, groups } = battle.system.sheet(spec);
+  return `<p class="budget">${budget}.</p><dl class="stats">${groups.map((g) => `<dt class="ring" title="${g.does ?? ''}">${g.name}</dt><dd></dd>`
+    + g.rows.map(([name, value, does]) => `<dt title="${does}">${name}</dt><dd>${value}</dd>`).join('')).join('')}</dl>`;
 }
 
 function drawFrames() {
@@ -60,7 +55,7 @@ function drawFrames() {
       <div class="bar"><i></i></div>
       <div class="line"><span class="health"></span><span class="figures"></span></div>
       <div class="state"></div>
-      <details><summary>Stats</summary><dl class="stats">${statsList(r.spec)}</dl></details>
+      <details><summary>Stats and skills</summary>${sheet(r.spec)}</details>
     </article>`).join('');
   // The six cards open together, to compare the robots.
   const all = [...document.querySelectorAll('.robot details')];
@@ -82,7 +77,7 @@ function refresh(events) {
     card.classList.toggle('target', Boolean(mine && order.target === r.id));
     card.classList.toggle('out', Boolean(r.out));
     card.dataset.out = r.out === 'breach' ? 'REACTOR BREACH' : 'OUT';
-    card.querySelector('.kit').textContent = [weaponOf(r).name, r.spec.off === 'shield' ? 'shield' : '', `${r.spec.armor} armor`].filter(Boolean).join(', ');
+    card.querySelector('.kit').textContent = [battle.system.parts ? weaponOf(r).name : r.spec.main, r.spec.off === 'shield' ? 'shield' : '', `${r.spec.armor} armor`].filter(Boolean).join(', ');
     const bar = card.querySelector('.bar i');
     const share = left / most;
     bar.style.width = percent(share);
@@ -112,11 +107,15 @@ function fixOrder(r) {
   if (!foes.some((t) => t.id === order.target)) order = { target: foes[0].id };
   const target = battle.robots[order.target];
   if (systemId === 'percentile') order = { target: order.target, parry: order.parry ?? 0 };
+  else if (systemId === 'game') order = { target: order.target };
   else {
-    const part = order.part && (order.part === 'torso' || target.parts[order.part] < DESTROYED) ? order.part : 'torso';
+    const part = order.part && canAim(r, target, order.part) ? order.part : 'torso';
     order = { target: order.target, part, stance: weaponOf(r).ranged ? 'attack' : order.stance ?? 'attack', spend: Boolean(order.spend) && r.points > 0 };
   }
 }
+
+/** Whether `r` can aim at `part` of `target`: it has the Void for the Raises, and the part is still there. */
+const canAim = (r, target, part) => part === 'torso' || (PARTS[part].raises <= mostRaises(r) && target.parts[part] < DESTROYED);
 
 const choice = (name, options, picked) => `<span class="choice" role="group">${options.map(([value, text, off]) => `<button data-set="${name}" data-value="${value}" aria-pressed="${String(value) === String(picked)}" ${off ? 'disabled' : ''}>${text}</button>`).join('')}</span>`;
 
@@ -137,18 +136,19 @@ function drawOrders(actor) {
   const pick = (name, options, picked) => `<select data-pick="${name}">${options.map(([v, text]) => `<option value="${v}" ${String(v) === String(picked) ? 'selected' : ''}>${text}</option>`).join('')}</select>`;
   let fields = `<label class="field">Target ${pick('target', foes.map((t) => [t.id, t.spec.name]), order.target)}</label>`;
   let more;
-  if (systemId === 'percentile') {
+  if (systemId === 'game') more = `${odds.damage} damage when the round ends`;
+  else if (systemId === 'percentile') {
     fields += `<div class="field"><span>Parry</span>${choice('parry', [[0, 'None'], [20, '20'], [40, '40']], order.parry)}</div>`;
     more = `${percent(odds.critical)} for a critical`;
   } else {
-    const parts = PART_IDS.filter((p) => p === 'torso' || target.parts[p] < DESTROYED).sort((a, b) => PARTS[a].raises - PARTS[b].raises);
+    const parts = PART_IDS.filter((p) => canAim(actor, target, p)).sort((a, b) => PARTS[a].raises - PARTS[b].raises);
     fields += `<label class="field">Aim at ${pick('part', parts.map((p) => [p, `${cap(PARTS[p].name)}${PARTS[p].raises ? ` (+${PARTS[p].raises})` : ''}`]), order.part)}</label>`
       + `<div class="field"><span>Stance</span>${choice('stance', [['attack', 'Attack'], ['full', 'All-out', weaponOf(actor).ranged]], order.stance)}</div>`
       + `<label class="field">Spend a void point (${actor.points} left) <input type="checkbox" data-pick="spend" ${order.spend ? 'checked' : ''} ${actor.points ? '' : 'disabled'}></label>`;
     more = order.part === 'torso' ? `about ${Math.round(odds.damage / Math.max(0.01, odds.hit))} damage` : `${percent(odds.breaks)} to destroy the ${PARTS[order.part].name}`;
   }
   box.innerHTML = `${title}${fields}<p class="odds"><strong>${percent(odds.hit)}</strong> to hit, ${more}<small>${cap(weaponOf(actor).name)}: ${odds.note}</small></p>
-    <div class="buttons"><button class="go" data-do="attack">Attack</button><button data-do="guard">${systemId === 'percentile' ? 'Full parry' : 'Guard'}</button><button data-do="ai">AI plays this turn</button><button data-do="finish">Finish the fight</button></div>`;
+    <div class="buttons"><button class="go" data-do="attack">Attack</button>${battle.system.guard ? `<button data-do="guard">${systemId === 'percentile' ? 'Full parry' : 'Full defence'}</button>` : ''}<button data-do="ai">AI plays this turn</button><button data-do="finish">Finish the fight</button></div>`;
 }
 
 function drawLog() {
@@ -175,16 +175,20 @@ function drawReference(actor) {
       <div class="scroll"><table><thead><tr><th>d100</th><th>Part</th>${[...SEVERITIES].map((s) => `<th>${s}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
     return;
   }
+  if (systemId === 'game') {
+    box.innerHTML = '<div class="head"><h2>The game\'s own rules</h2></div><p class="note">Every attack hits, for its power less the target\'s armor, and a round\'s damage lands when the round ends. There are no dice, so every seed gives the same fight, and no parts, so the whole wireframe takes the colour of the HP left. Read from the game\'s code: it changes when the game does.</p>';
+    return;
+  }
   const mine = actor && commanded(actor);
   const head = '<div class="head"><h2>Aiming</h2></div>';
   if (!mine) { box.innerHTML = `${head}<p class="note">On your robot's turn, this lists its odds against each part of its target.</p>`; return; }
   const t = battle.robots[order.target];
   const rows = [...PART_IDS].sort((a, b) => PARTS[a].raises - PARTS[b].raises).map((p) => {
-    const gone = p !== 'torso' && t.parts[p] >= DESTROYED;
+    const gone = !canAim(actor, t, p);
     const o = gone ? null : battle.system.odds(battle, actor, { ...order, part: p });
     return `<tr class="${p === order.part ? 'now' : ''}"><th>${cap(PARTS[p].name)}</th><td>${PARTS[p].raises}</td><td>${CONDITIONS[t.parts[p]]}</td><td>${o ? percent(o.hit) : '–'}</td><td>${o && p !== 'torso' ? percent(o.breaks) : '–'}</td><td>${LOSS[p]}</td></tr>`;
   }).join('');
-  box.innerHTML = `${head}<p class="note">${actor.spec.name} against ${t.spec.name}. Each Raise adds 5 to the number to beat. Click a part of the wireframe to aim at it.</p>
+  box.innerHTML = `${head}<p class="note">${actor.spec.name} against ${t.spec.name}. Each Raise adds 5 to the number to beat, and its Void allows ${mostRaises(actor)}. Click a part of the wireframe to aim at it.</p>
     <div class="scroll"><table><thead><tr><th>Part</th><th>Raises</th><th>Condition</th><th>To hit</th><th>To destroy it</th><th>What its loss does</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 const CONDITION_STEPS = ['', '1 wound', '2 wounds', '3 wounds', 'part destroyed'];
@@ -193,31 +197,24 @@ const LOSS = {
   armL: 'Loses its shield or knife', handL: 'Loses its shield or knife', legR: 'Dodges worse', legL: 'Dodges worse', footR: 'Dodges a little worse', footL: 'Dodges a little worse',
 };
 
-const MEASURES = [
-  ['Rounds a fight lasts', 'rounds', 1],
-  ['Attacks that hit', 'hitRate'],
-  ['Wounds that land off the torso', 'offTorso'],
-  ['Parts destroyed in a fight', 'broken', 1],
-  ['Robots that end a fight without their main weapon, of 6', 'disarmed', 1],
-  ['Turns lost to stuns and being down, in a fight', 'lost', 1],
-  ['Robots lost to a reactor breach rather than worn down', 'breaches'],
-  ['Robots put out by one attack while unhurt', 'fresh'],
-  ['Fights won by the side that lost a robot first', 'comebacks'],
-  ['Fights won by Blue', 'blue'],
-];
-
 let firstSeed = 1;
 function compare() {
   $('measure').disabled = true;
   $('measured').textContent = 'Fighting…';
   setTimeout(() => {
-    const results = ['percentile', 'rings'].map((s) => measure(s, FIGHTS, firstSeed));
-    const show = (v, digits) => (digits === undefined ? percent(v) : v.toFixed(digits));
-    $('compare').innerHTML = `<thead><tr><th>AI against AI</th><th>Percentile</th><th>Rings</th></tr></thead><tbody>${MEASURES.map(([text, key, digits]) => `<tr><th>${text}</th>${results.map((r) => `<td>${show(r[key], digits)}</td>`).join('')}</tr>`).join('')}</tbody>`;
-    $('measured').textContent = `${FIGHTS} fights of each, seeds ${firstSeed} to ${firstSeed + FIGHTS - 1}, the same six robots.`;
+    const results = Object.keys(SYSTEMS).map((s) => measure(s, FIGHTS, firstSeed));
+    $('compare').innerHTML = `<thead><tr><th>AI against AI</th>${Object.values(SYSTEMS).map((s) => `<th>${s.name}</th>`).join('')}</tr></thead><tbody>${MEASURES.map(([text, key, digits]) => `<tr><th>${text}</th>${results.map((r) => `<td>${showMeasure(r[key], digits)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+    $('measured').textContent = `${FIGHTS} fights of each, seeds ${firstSeed} to ${firstSeed + FIGHTS - 1}, the same six robots. Ours has no dice, so all its fights are the same one.`;
     firstSeed += FIGHTS;
     $('measure').disabled = false;
   }, 30);
+}
+
+let past = [];
+/** The system shown, over the versions kept in data/lab-history.json. */
+function drawHistory() {
+  const kept = past.filter((e) => e.results[systemId]);
+  $('history').innerHTML = kept.length === 0 ? '' : `<thead><tr><th>${SYSTEMS[systemId].name}</th>${kept.map((e) => `<th>${e.date}<br>${e.note}</th>`).join('')}</tr></thead><tbody>${MEASURES.map(([text, key, digits]) => `<tr><th>${text}</th>${kept.map((e) => `<td>${showMeasure(e.results[systemId][key], digits)}</td>`).join('')}</tr>`).join('')}</tbody>`;
 }
 
 const play = (o) => refresh(act(battle, o));
@@ -231,7 +228,7 @@ function set(name, value) {
 document.addEventListener('click', (event) => {
   const el = event.target.closest('[data-do], [data-set], [data-system], .robot.foe .part, .robot.foe .wire');
   if (!el) return;
-  if (el.dataset.system) { systemId = el.dataset.system; drawSystems(); start(); return; }
+  if (el.dataset.system) { systemId = el.dataset.system; drawSystems(); drawHistory(); start(); return; }
   if (el.dataset.set) {
     const { set: name, value } = el.dataset;
     set(name, value);
@@ -275,3 +272,6 @@ if (asked.get('seed')) $('seed').value = asked.get('seed');
 drawSystems();
 start();
 compare();
+const kept = await fetch('data/lab-history.json');
+past = kept.ok ? await kept.json() : [];
+drawHistory();

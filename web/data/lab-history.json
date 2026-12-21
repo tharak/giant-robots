@@ -1,0 +1,86 @@
+[
+ {
+  "date": "2026-12-21",
+  "note": "First version: stats and skills set by hand",
+  "fights": 1000,
+  "results": {
+   "percentile": {
+    "rounds": 7.131,
+    "hitRate": 0.894,
+    "aimed": 0,
+    "offTorso": 0.744,
+    "broken": 2.299,
+    "disarmed": 0.991,
+    "breaches": 0.106,
+    "fresh": 0.018,
+    "lost": 2.381,
+    "blue": 0.519,
+    "draws": 0.001,
+    "comebacks": 0.224
+   },
+   "rings": {
+    "rounds": 8.301,
+    "hitRate": 0.729,
+    "aimed": 0.626,
+    "offTorso": 0.698,
+    "broken": 7.724,
+    "disarmed": 4.368,
+    "breaches": 0,
+    "fresh": 0.002,
+    "lost": 2.28,
+    "blue": 0.569,
+    "draws": 0.002,
+    "comebacks": 0.27
+   }
+  }
+ },
+ {
+  "date": "2026-12-21",
+  "note": "Built by each system's own rules, with skills; the game's rules added",
+  "fights": 1000,
+  "results": {
+   "percentile": {
+    "rounds": 10.833,
+    "hitRate": 0.621,
+    "aimed": 0,
+    "offTorso": 0.767,
+    "broken": 0.955,
+    "disarmed": 0.494,
+    "breaches": 0.027,
+    "fresh": 0.004,
+    "lost": 1.035,
+    "blue": 0.565,
+    "draws": 0.003,
+    "comebacks": 0.286
+   },
+   "rings": {
+    "rounds": 8.985,
+    "hitRate": 0.562,
+    "aimed": 0.431,
+    "offTorso": 0.568,
+    "broken": 5.941,
+    "disarmed": 3.704,
+    "breaches": 0,
+    "fresh": 0.035,
+    "lost": 2.692,
+    "blue": 0.487,
+    "draws": 0.003,
+    "comebacks": 0.283
+   },
+   "game": {
+    "rounds": 3,
+    "hitRate": 1,
+    "aimed": 0,
+    "offTorso": null,
+    "broken": null,
+    "disarmed": null,
+    "breaches": 0,
+    "fresh": 1,
+    "lost": 0,
+    "blue": 1,
+    "draws": 0,
+    "comebacks": null
+   }
+  }
+ }
+]

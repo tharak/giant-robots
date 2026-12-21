@@ -1,28 +1,88 @@
-// The first system of the combat lab: ten stats out of 100 and critical tables, after Rolemaster.
+// The first system of the combat lab: ten stats out of 100, skills and critical tables, after Rolemaster
+// (the rules and costs as tharak/rolemaster-fieldbook has them).
 //
-// An attack is an open-ended d100 + the attacker's offence (OB) − the target's defence (DB). The
+// A robot is a level 1 Fighter. Its stats are bought from 660 points, and give its development points,
+// the average of its first five, which buy ranks in skills. A skill is its ranks' bonus, its
+// category's, the bonuses of the category's three stats and the Fighter's own.
+//
+// An attack is an open-ended d100 + the weapon's skill (OB) − the target's defence (DB). The
 // total is read against the target's armor: heavy armor is easy to touch and hard to hurt, light
 // armor the other way round. It gives hits, which come off the hull, and past a point a critical,
 // A to E. A second d100 is rolled on the table of the weapon's type (criticals.js), which decides
 // the part struck and what happens to it. No one aims: the dice pick the part.
+//
+// The attack formula and the critical tables are ours, in the shape of the book's.
 
-import { weaponOf, hasShield, blindness, lameness, hurtPart, PARTS, DESTROYED } from './robots.js';
+import { weaponOf, hasShield, blindness, lameness, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
 import { lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
 
-/** The ten stats, and what each does here. The last five have no use in Rolemaster's own melee: these uses are ours. */
+/** The ten stats, and what each does here. The first five give the development points. */
 export const STATS = Object.freeze({
-  st: { name: 'Strength', does: 'Offence in melee: 3 for each point of bonus' },
-  ag: { name: 'Agility', does: 'Offence with guns: 3 for each point of bonus' },
+  ag: { name: 'Agility', does: 'Part of every weapon skill: most of a rifle, some of a blade' },
+  co: { name: 'Constitution', does: 'Most of Body Development, the hull' },
+  me: { name: 'Memory', does: 'Development points only' },
+  re: { name: 'Reasoning', does: 'Development points, and part of a cannon' },
+  sd: { name: 'Self discipline', does: 'Stun Removal, and part of the hull' },
+  em: { name: 'Empathy', does: 'Nothing in a fight: it is for spells' },
+  in: { name: 'Intuition', does: 'Part of a cannon; otherwise nothing in a fight' },
+  pr: { name: 'Presence', does: 'Part of Stun Removal' },
   qu: { name: 'Quickness', does: 'Defence, 3 for each point of bonus, and initiative' },
-  co: { name: 'Constitution', does: 'Hull: 5 hits for each point of bonus' },
-  sd: { name: 'Self discipline', does: 'Shaking off a stun early' },
-  em: { name: 'Empathy', does: 'Pilot sync: takes 3 a point off its wound penalty' },
-  in: { name: 'Intuition', does: 'Rolls with the blow: comes off critical rolls against it' },
-  re: { name: 'Reasoning', does: 'Finds the weak spot: added to its critical rolls' },
-  me: { name: 'Memory', does: 'Offence against a robot it has attacked before, 2 a point' },
-  pr: { name: 'Presence', does: 'Command: added to the offence of each ally' },
+  st: { name: 'Strength', does: 'Most of a melee weapon' },
 });
+
+/** The points the stats are bought from, and what a stat costs: above 90, the square of what is above. */
+export const STAT_POINTS = 660;
+export const statCost = (value) => (value <= 90 ? value : 90 + (value - 90) ** 2);
+
+/** The skill categories used here: their three stats, and the Fighter's bonus. */
+const CATEGORIES = Object.freeze({
+  '1-H Edged': { stats: ['st', 'ag', 'st'], profession: 20 },
+  '2-Handed': { stats: ['st', 'ag', 'st'], profession: 20 },
+  'Pole Arms': { stats: ['st', 'ag', 'st'], profession: 20 },
+  Missile: { stats: ['ag', 'st', 'ag'], profession: 20 },
+  'Missile Artillery': { stats: ['in', 'ag', 're'], profession: 20 },
+  Striking: { stats: ['st', 'ag', 'st'], profession: 0 },
+  'Body Development': { stats: ['co', 'sd', 'co'], profession: 10 },
+  'Self Control': { stats: ['sd', 'pr', 'sd'], profession: 0 },
+});
+/** What each rank of a level costs a Fighter in development points: the first, then the second. */
+const COSTS = Object.freeze({ main: [1, 5], off: [2, 5], 'Body Development': [2, 5], 'Stun Removal': [2, 6] });
+/** Ranks from adolescence, as a Common Man's: the first weapon's (whatever it is) and the hull's. */
+const ADOLESCENCE = Object.freeze({ main: 1, off: 0, 'Body Development': 2, 'Stun Removal': 0 });
+
+const standardRanks = (n) => (n === 0 ? -15 : 3 * n);
+const categoryRanks = (n) => (n === 0 ? -15 : 2 * n);
+// A level 1 robot never has more than ten ranks, so the tables' later steps are left out.
+
+/**
+ * A robot's build, worked out: what its stats cost, its development points and what it spent of
+ * them, its hull, and the totals of its skills (`main`, `off`, `ram`, `stun`).
+ */
+export function build(spec) {
+  const { stats, ranks } = spec.percentile;
+  const b = (category) => CATEGORIES[category].stats.reduce((sum, s) => sum + bonus(stats[s]), 0) + CATEGORIES[category].profession;
+  const cost = (id, n) => COSTS[id].slice(0, n).reduce((a, x) => a + x, 0);
+  let spent = 0;
+  const skill = (id, category) => {
+    const [inCategory, inSkill] = ranks[id] ?? [0, 0];
+    spent += cost(id, inCategory) + cost(id, inSkill);
+    return b(category) + categoryRanks(ADOLESCENCE[id] + inCategory) + standardRanks(ADOLESCENCE[id] + inSkill);
+  };
+  const body = ranks['Body Development'] ?? 0;
+  spent += cost('Body Development', body);
+  const main = skill('main', WEAPONS[spec.main].category);
+  const armed = spec.off && spec.off !== 'shield';
+  const off = armed ? skill('off', WEAPONS[spec.off].category) : null;
+  const stun = skill('Stun Removal', 'Self Control');
+  return {
+    points: Object.values(stats).reduce((sum, v) => sum + statCost(v), 0),
+    development: Math.round((stats.ag + stats.co + stats.me + stats.re + stats.sd) / 5),
+    spent, main, off, stun,
+    ram: b('Striking') + categoryRanks(0) + standardRanks(0),
+    hull: b('Body Development') + 6 * (ADOLESCENCE['Body Development'] + body),
+  };
+}
 
 /** A stat's bonus, −10 to 10 (Rolemaster's basic stat bonus). */
 export function bonus(value) {
@@ -33,6 +93,9 @@ export function bonus(value) {
   if (value >= 11) return -1 - Math.floor((30 - value) / 5);
   return -5 - Math.floor((10 - value) / 2);
 }
+
+/** What wearing the armor takes off the bonus of Quickness, and off the attack with a gun (soft leather, chain and plate). */
+const BURDEN = Object.freeze({ light: { quickness: 0, gun: 0 }, medium: { quickness: 10, gun: 10 }, heavy: { quickness: 20, gun: 10 } });
 
 /** Where each armor starts to be hit, how many points of total make a hit, and where criticals start. */
 export const ARMORS = Object.freeze({
@@ -99,35 +162,50 @@ function oddsOf(shift, armor, weapon) {
   return oddsKept.get(key);
 }
 
-const b = (r, stat) => bonus(r.spec.percentile[stat]);
-const penalty = (r) => Math.max(0, r.penalty - 3 * Math.max(0, b(r, 'em')));
-
-function offence(battle, r, target, parry) {
+function offence(r, parry) {
   const w = weaponOf(r);
-  const presence = Math.max(0, ...battle.robots.filter((o) => o !== r && o.spec.side === r.spec.side && !o.out).map((o) => b(o, 'pr')));
-  const known = r.known.includes(target.id) ? 2 * b(r, 'me') : 0;
-  return r.spec.skill + w.ob + 3 * b(r, w.ranged ? 'ag' : 'st') + presence + known - penalty(r) - 15 * blindness(r) - parry;
+  const skill = w === WEAPONS.ram ? r.build.ram : w === WEAPONS[r.spec.main] ? r.build.main : r.build.off;
+  return skill - (w.ranged ? BURDEN[r.spec.armor].gun : 0) - r.penalty - 15 * blindness(r) - parry;
 }
 
 function defence(r) {
-  const dodge = r.stun > 0 ? 0 : 3 * b(r, 'qu') + r.parry;
+  // Armor takes away what Quickness gives, never more.
+  const quickness = 3 * bonus(r.spec.percentile.stats.qu);
+  const dodge = r.stun > 0 ? 0 : (quickness > 0 ? Math.max(0, quickness - BURDEN[r.spec.armor].quickness) : quickness) + r.parry;
   const shield = hasShield(r) && r.stun === 0 ? 20 : 0;
   return dodge + shield - 8 * lameness(r) - (r.down ? 25 : 0);
 }
 
-const hullOf = (r) => 50 + 5 * b(r, 'co');
-
 export const percentile = {
+  /** The robot's build, for its card: what it spent, and its stats and skills as [name, value, what it does]. */
+  sheet(spec) {
+    const b = build(spec);
+    const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
+    return {
+      budget: `${b.points} of ${STAT_POINTS} stat points; ${b.spent} of ${b.development} development points, the rest for skills with no use here`,
+      groups: [
+        { name: 'Stats', rows: Object.entries(STATS).map(([id, s]) => [s.name, `${spec.percentile.stats[id]} (${signed(bonus(spec.percentile.stats[id]))})`, s.does]) },
+        { name: 'Skills', rows: [
+          [`${WEAPONS[spec.main].category}: ${spec.main}`, signed(b.main), 'Its offence (OB)'],
+          ...(b.off === null ? [] : [[`${WEAPONS[spec.off].category}: ${spec.off}`, signed(b.off), 'Its offence once the main weapon is lost']]),
+          ['Body Development', signed(b.hull), 'Its hull'],
+          ['Stun Removal', signed(b.stun), 'With a d100, past 100 it shakes off a turn of stun'],
+        ] },
+      ],
+    };
+  },
+
   id: 'percentile',
   name: 'Percentile',
+  parts: true,
 
   create(r) {
-    Object.assign(r, { taken: 0, stun: 0, defend: 0, penalty: 0, leak: 0, down: false, breach: null, parry: 0, known: [] });
+    Object.assign(r, { taken: 0, stun: 0, defend: 0, penalty: 0, leak: 0, down: false, breach: null, parry: 0, build: build(r.spec) });
   },
 
   /** The bar under the robot: how much it can still take. */
   health(r) {
-    const most = hullOf(r);
+    const most = r.build.hull;
     return { left: Math.max(0, most - r.taken), most, label: 'Hull' };
   },
 
@@ -136,7 +214,7 @@ export const percentile = {
       r.stun ? `stunned ${r.stun}` : '',
       r.defend ? `must defend ${r.defend}` : '',
       r.down ? 'down' : '',
-      penalty(r) ? `−${penalty(r)}` : '',
+      r.penalty ? `−${r.penalty}` : '',
       r.leak ? `leaking ${r.leak}` : '',
       r.breach !== null ? `breach in ${r.breach}` : '',
       r.parry ? `parry ${r.parry}` : '',
@@ -144,19 +222,17 @@ export const percentile = {
   },
 
   /** What the robot fights with now, for its card. */
-  figures: (battle, r) => {
-    const foe = battle.robots.find((o) => o.spec.side !== r.spec.side && !o.out) ?? r;
-    return [['OB', offence(battle, r, foe, 0)], ['DB', defence(r)]];
-  },
+  figures: (battle, r) => [['OB', offence(r, 0)], ['DB', defence(r)]],
 
-  initiative: (r, rng) => rng.range(1, 11) + rng.range(1, 11) + b(r, 'qu') - Math.round(penalty(r) / 10),
+  initiative: (r, rng) => rng.range(1, 11) + rng.range(1, 11) + bonus(r.spec.percentile.stats.qu),
 
   /** Before its turn: a stunned robot loses it, one that must defend parries with all it has. Returns why, or null to act. */
   beforeTurn(battle, r, log) {
     r.parry = 0;
     if (r.stun > 0) {
       r.stun--;
-      if (r.stun > 0 && d100(battle.rng) + 5 * b(r, 'sd') > 75) r.stun--;
+      // Stun Removal: a roll past 100 shakes off one more.
+      if (r.stun > 0 && openEnded(battle.rng) + r.build.stun > 100) r.stun--;
       log({ actor: r.id, tone: 'lost', text: `${r.spec.name} is stunned and loses its turn.` });
       return 'stunned';
     }
@@ -178,7 +254,7 @@ export const percentile = {
   odds(battle, r, order) {
     const t = battle.robots[order.target];
     const w = weaponOf(r);
-    const shift = offence(battle, r, t, order.parry ?? 0) - defence(t);
+    const shift = offence(r, order.parry ?? 0) - defence(t);
     return {
       ...oddsOf(shift, t.spec.armor, w),
       note: `d100 ${shift >= 0 ? '+' : '−'} ${Math.abs(shift)}, needs ${ARMORS[t.spec.armor].from}`,
@@ -191,11 +267,10 @@ export const percentile = {
     const w = weaponOf(r);
     const parry = order.parry ?? 0;
     const roll = openEnded(rng);
-    const ob = offence(battle, r, t, parry);
+    const ob = offence(r, parry);
     const db = defence(t);
     const total = roll + ob - db;
     r.parry = parry;
-    if (!r.known.includes(t.id)) r.known.push(t.id);
     const { hits, severity } = attackResult(total, t.spec.armor, w);
     const sum = `d100 ${roll} + ${ob} OB ${db < 0 ? '+' : '−'} ${Math.abs(db)} DB = ${total}`;
     if (hits === 0) {
@@ -206,7 +281,7 @@ export const percentile = {
     if (!severity) {
       log({ actor: r.id, target: t.id, tone: 'hit', hit: true, text: `${r.spec.name}'s ${w.name} hits ${t.spec.name}: ${hits} hits, no critical.`, detail: sum });
     } else {
-      const crit = lookup(w.type, severity, d100(rng) + Math.max(0, b(r, 're')) - Math.max(0, b(t, 'in')));
+      const crit = lookup(w.type, severity, d100(rng));
       const { part, broke } = this.applyCritical(t, crit);
       const said = describe(crit.effects);
       log({
@@ -239,7 +314,7 @@ export const percentile = {
   },
 
   checkOut(t, log) {
-    const why = t.breach === 0 || t.parts.torso >= DESTROYED ? 'breach' : t.taken >= hullOf(t) ? 'hull' : null;
+    const why = t.breach === 0 || t.parts.torso >= DESTROYED ? 'breach' : t.taken >= t.build.hull ? 'hull' : null;
     if (!why || t.out) return;
     t.out = why;
     log({ actor: t.id, tone: 'out', out: why, text: why === 'breach' ? `${t.spec.name}'s reactor blows.` : `${t.spec.name}'s hull gives out.` });

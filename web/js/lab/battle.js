@@ -1,13 +1,14 @@
 // A fight in the combat lab: three robots against three, no map, everyone in reach. Each round the
-// robots act once, in the order of their initiative. The system (percentile.js or rings.js) does
-// the rest, so both play the same fight. The seed and the orders are the whole fight.
+// robots act once, in the order of their initiative. The system (percentile.js, rings.js or game.js) does
+// the rest, so all play the same fight. The seed and the orders are the whole fight.
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, PART_IDS, weaponOf } from './robots.js';
 import { percentile } from './percentile.js';
 import { rings } from './rings.js';
+import { game } from './game.js';
 
-export const SYSTEMS = Object.freeze({ percentile, rings });
+export const SYSTEMS = Object.freeze({ percentile, rings, game });
 /** A fight still going after this many rounds is a draw. */
 export const MOST_ROUNDS = 40;
 
@@ -64,8 +65,10 @@ export function act(battle, order) {
   if (!r) throw new Error('The fight is over');
   const from = battle.log.length;
   const log = logger(battle);
-  if (order.guard) battle.system.guard(battle, r, log);
-  else {
+  if (order.guard) {
+    if (!battle.system.guard) throw new Error('No guarding in this system');
+    battle.system.guard(battle, r, log);
+  } else {
     const t = battle.robots[order.target];
     if (!t || t.out || t.spec.side === r.spec.side) throw new Error('No such target');
     battle.system.attack(battle, r, order, log);
@@ -83,13 +86,17 @@ export const actAi = (battle) => act(battle, battle.system.choose(battle, curren
  * side that lost a robot first; `fresh`: the share of robots put out by one attack while unhurt.
  */
 export function measure(systemId, count, seed = 1) {
-  const sum = { fights: count, rounds: 0, attacks: 0, hits: 0, aimed: 0, broken: 0, torsoHits: 0, partHits: 0, outs: 0, breaches: 0, fresh: 0, lost: 0, disarmed: 0, blue: 0, draws: 0, firstBlood: 0 };
+  const sum = { fights: count, rounds: 0, attacks: 0, hits: 0, aimed: 0, broken: 0, torsoHits: 0, partHits: 0, outs: 0, breaches: 0, fresh: 0, lost: 0, disarmed: 0, blue: 0, draws: 0, firstBlood: 0, firstLosses: 0 };
   for (let i = 0; i < count; i++) {
     const battle = createBattle(systemId, seed + i);
     let first = null;
     while (battle.winner === null) {
       const before = battle.robots.map((r) => battle.system.health(r).left === battle.system.health(r).most);
-      for (const e of actAi(battle)) {
+      const events = actAi(battle);
+      // The side that lost a robot first, unless both did at once.
+      const losers = new Set(events.filter((e) => e.out).map((e) => battle.robots[e.actor].spec.side));
+      if (first === null && losers.size) first = losers.size === 1 ? [...losers][0] : 'both';
+      for (const e of events) {
         if (e.target !== undefined) {
           sum.attacks++;
           if (e.hit) sum.hits++;
@@ -102,7 +109,6 @@ export function measure(systemId, count, seed = 1) {
           sum.outs++;
           if (e.out === 'breach') sum.breaches++;
           if (before[e.actor]) sum.fresh++;
-          first ??= battle.robots[e.actor].spec.side;
         }
       }
     }
@@ -111,22 +117,25 @@ export function measure(systemId, count, seed = 1) {
     if (battle.winner === 'draw') sum.draws++;
     else {
       if (battle.winner === 0) sum.blue++;
-      if (first !== battle.winner) sum.firstBlood++;
+      if (first !== 'both') sum.firstLosses++;
+      if (first === 1 - battle.winner) sum.firstBlood++;
     }
   }
   const per = (n) => n / count;
+  const { parts } = SYSTEMS[systemId];
   return {
     rounds: per(sum.rounds),
     hitRate: sum.hits / sum.attacks,
     aimed: sum.aimed / sum.attacks,
-    offTorso: sum.partHits / Math.max(1, sum.partHits + sum.torsoHits),
-    broken: per(sum.broken),
-    disarmed: per(sum.disarmed),
+    // Null where the system has no parts to strike.
+    offTorso: parts ? sum.partHits / Math.max(1, sum.partHits + sum.torsoHits) : null,
+    broken: parts ? per(sum.broken) : null,
+    disarmed: parts ? per(sum.disarmed) : null,
     breaches: sum.breaches / Math.max(1, sum.outs),
     fresh: sum.fresh / Math.max(1, sum.outs),
     lost: per(sum.lost),
     blue: per(sum.blue),
     draws: per(sum.draws),
-    comebacks: 1 - sum.firstBlood / Math.max(1, count - sum.draws),
+    comebacks: sum.firstLosses ? 1 - sum.firstBlood / sum.firstLosses : null,
   };
 }

@@ -17,6 +17,7 @@
   button:disabled { opacity: .45; cursor: default; }
   :focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 1px; }
   .choice { display: inline-flex; }
+  #systems { flex-wrap: wrap; }
   .choice button { border-radius: 0; margin-left: -1px; }
   .choice button[aria-pressed=true] { background: #3b2b8f; border-color: var(--neon-cyan); position: relative; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 14px 16px 40px; max-width: 1500px; margin: 0 auto; }
@@ -57,6 +58,7 @@
   .stats { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; margin: 4px 0 0; }
   .stats dt { overflow: hidden; text-overflow: ellipsis; }
   .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .budget { margin: 4px 0; color: var(--dim); }
   .stats .ring { color: var(--neon-cyan); font-weight: 600; }
   aside { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .panel { background: var(--glass); border: 1px solid var(--glass-line); padding: 12px; }
@@ -104,6 +106,7 @@
   <div class="choice" id="systems" role="group" aria-label="Stat system">
     <button data-system="percentile">Percentile (Rolemaster)</button>
     <button data-system="rings">Rings (L5R)</button>
+    <button data-system="game">Ours (the game)</button>
   </div>
   <div class="tools">
     <label>You command <select id="command"><option value="blue">Blue</option><option value="both">both teams</option><option value="none">no one: watch</option></select></label>
@@ -123,9 +126,14 @@
   </aside>
   <section class="panel wide" id="reference"></section>
   <section class="panel wide">
-    <div class="head"><h2>The two systems over many fights</h2><button id="measure">Measure other seeds</button></div>
+    <div class="head"><h2>The systems over many fights</h2><button id="measure">Measure other seeds</button></div>
     <p class="note" id="measured"></p>
     <div class="scroll"><table id="compare"></table></div>
+  </section>
+  <section class="panel wide">
+    <h2>How the battles have changed</h2>
+    <p class="note">The system shown, measured at each change of its rules.</p>
+    <div class="scroll"><table id="history"></table></div>
   </section>
 </main>
 <script type="module" src="js/lab/app.js"></script>

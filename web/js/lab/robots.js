@@ -1,6 +1,7 @@
 // The combat lab's six robots (stat-lab.html): the parts they are made of, their weapons and armor,
-// and their stats in each of the two systems tried there (percentile.js, rings.js). Nothing here
-// is read by the game itself.
+// and how each is built in the three systems tried there: percentile.js (after Rolemaster), rings.js
+// (after Legend of the Five Rings) and game.js (the game's own rules). Each build only says what
+// the robot bought: its system works out what that costs and what it comes to.
 
 /** A robot's parts. `raises`: how hard the part is to aim at (rings.js), as L5R's Called Shot has it. */
 export const PARTS = Object.freeze({
@@ -23,49 +24,66 @@ export const PART_IDS = Object.freeze(Object.keys(PARTS));
 export const CONDITIONS = Object.freeze(['intact', 'scratched', 'damaged', 'critical', 'destroyed']);
 export const DESTROYED = 4;
 
-/** Weapons: the critical they cause, their bonus to hit and hits (percentile), their damage dice (rings). */
+/**
+ * Weapons. `type`: the critical they cause; `hits`: how hard they hit (percentile). `category`: the
+ * Rolemaster skill category. `skill` and `dice`: the L5R skill and damage, those of the weapon named
+ * beside it; a gun's dice hold a bow's strength, as nothing is added to them.
+ */
 export const WEAPONS = Object.freeze({
-  saber: { name: 'saber', type: 'slash', ob: 10, hits: 1, dice: [3, 2] },
-  axe: { name: 'axe', type: 'slash', ob: 5, hits: 1.15, dice: [3, 2] },
-  lance: { name: 'lance', type: 'puncture', ob: 10, hits: 1, dice: [3, 2] },
-  hammer: { name: 'hammer', type: 'crush', ob: 0, hits: 1.3, dice: [2, 2] },
-  rifle: { name: 'rifle', type: 'puncture', ranged: true, ob: 10, hits: 1.1, dice: [5, 2] },
-  cannon: { name: 'cannon', type: 'crush', ranged: true, ob: 5, hits: 1.4, dice: [6, 2] },
-  knife: { name: 'knife', type: 'slash', ob: 0, hits: 0.7, dice: [1, 2] },
-  ram: { name: 'ram', type: 'crush', ob: -20, hits: 0.6, dice: [0, 1] },
+  saber: { name: 'saber', type: 'slash', hits: 1, category: '1-H Edged', skill: 'Kenjutsu', dice: [3, 2] }, // katana
+  axe: { name: 'axe', type: 'slash', hits: 1.15, category: '1-H Edged', skill: 'Heavy Weapons', dice: [0, 4] }, // ono
+  lance: { name: 'lance', type: 'puncture', hits: 1, category: 'Pole Arms', skill: 'Spears', dice: [2, 2] }, // yari
+  hammer: { name: 'hammer', type: 'crush', hits: 1.3, category: '2-Handed', skill: 'Heavy Weapons', dice: [3, 3] }, // tetsubo
+  rifle: { name: 'rifle', type: 'puncture', ranged: true, hits: 1.1, category: 'Missile', skill: 'Kyujutsu', dice: [5, 2] }, // yumi
+  cannon: { name: 'cannon', type: 'crush', ranged: true, hits: 1.4, category: 'Missile Artillery', skill: 'Kyujutsu', dice: [6, 2] }, // dai-kyu
+  knife: { name: 'knife', type: 'slash', hits: 0.7, category: '1-H Edged', skill: 'Knives', dice: [1, 1] }, // tanto
+  ram: { name: 'ram', type: 'crush', hits: 0.6, category: 'Striking', skill: 'Jiujutsu', dice: [0, 1] }, // unarmed
 });
 
-/** The robots. `off`: what the left hand holds. Each system's stats add up to the same for all six. */
+/**
+ * The robots. `off`: what the left hand holds.
+ *
+ * `percentile`: the ten stats, bought from 660 points, and the ranks bought with development points, as
+ * [category ranks, skill ranks] ('Body Development' has skill ranks only).
+ * `rings`: the traits its family and its school raise, and the ranks bought with 40 experience.
+ * `game`: the seven stats of the game, 14 points.
+ */
 export const ROBOTS = Object.freeze([
   {
-    name: 'Atlas', role: 'line knight', side: 0, armor: 'medium', main: 'saber', off: 'shield', skill: 60, rank: 2,
-    percentile: { ag: 80, co: 80, me: 75, re: 70, sd: 75, em: 75, in: 70, pr: 75, qu: 60, st: 80 },
-    rings: { reflexes: 3, awareness: 3, stamina: 3, willpower: 4, agility: 4, intelligence: 3, strength: 3, perception: 3, sync: 3, focus: 3 },
+    name: 'Atlas', role: 'line knight', side: 0, armor: 'medium', main: 'saber', off: 'shield',
+    percentile: { stats: { ag: 85, co: 85, me: 68, re: 70, sd: 80, em: 31, in: 31, pr: 31, qu: 85, st: 92 }, ranks: { main: [2, 2], 'Body Development': 2, 'Stun Removal': [2, 2] } },
+    rings: { family: 'agility', school: 'stamina', traits: { willpower: 3, reflexes: 3 }, skills: { Kenjutsu: 4, Defense: 3, Jiujutsu: 1, Knives: 1 } },
+    game: { melee: 4, ranged: 1, range: 1, armor: 2, hp: 4, move: 1, vision: 1 },
   },
   {
-    name: 'Lancer', role: 'fast striker', side: 0, armor: 'light', main: 'lance', off: 'knife', skill: 60, rank: 2,
-    percentile: { ag: 92, co: 65, me: 65, re: 70, sd: 65, em: 75, in: 80, pr: 50, qu: 98, st: 80 },
-    rings: { reflexes: 4, awareness: 3, stamina: 3, willpower: 3, agility: 4, intelligence: 3, strength: 3, perception: 3, sync: 3, focus: 3 },
+    name: 'Lancer', role: 'fast striker', side: 0, armor: 'light', main: 'lance', off: 'knife',
+    percentile: { stats: { ag: 90, co: 75, me: 66, re: 65, sd: 75, em: 31, in: 31, pr: 31, qu: 94, st: 90 }, ranks: { main: [2, 2], off: [1, 2], 'Body Development': 2, 'Stun Removal': [1, 2] } },
+    rings: { family: 'reflexes', school: 'agility', traits: { reflexes: 4, agility: 4 }, skills: { Spears: 3, Defense: 2, Knives: 1 } },
+    game: { melee: 5, ranged: 1, range: 1, armor: 1, hp: 3, move: 2, vision: 1 },
   },
   {
-    name: 'Bastion', role: 'siege breaker', side: 0, armor: 'heavy', main: 'hammer', off: null, skill: 60, rank: 2,
-    percentile: { ag: 65, co: 98, me: 60, re: 60, sd: 90, em: 70, in: 75, pr: 75, qu: 50, st: 97 },
-    rings: { reflexes: 2, awareness: 3, stamina: 4, willpower: 4, agility: 3, intelligence: 2, strength: 5, perception: 2, sync: 3, focus: 4 },
+    name: 'Bastion', role: 'siege breaker', side: 0, armor: 'heavy', main: 'hammer', off: null,
+    percentile: { stats: { ag: 75, co: 94, me: 65, re: 60, sd: 90, em: 31, in: 31, pr: 31, qu: 65, st: 94 }, ranks: { main: [2, 2], 'Body Development': 2, 'Stun Removal': [2, 2] } },
+    rings: { family: 'strength', school: 'stamina', traits: { willpower: 3, agility: 3 }, skills: { 'Heavy Weapons': 4, Defense: 3, Jiujutsu: 1, Knives: 1 } },
+    game: { melee: 4, ranged: 1, range: 1, armor: 3, hp: 3, move: 1, vision: 1 },
   },
   {
-    name: 'Cinder', role: 'duelist', side: 1, armor: 'light', main: 'axe', off: 'knife', skill: 60, rank: 2,
-    percentile: { ag: 88, co: 75, me: 75, re: 65, sd: 60, em: 72, in: 70, pr: 55, qu: 90, st: 90 },
-    rings: { reflexes: 4, awareness: 3, stamina: 3, willpower: 3, agility: 5, intelligence: 2, strength: 4, perception: 2, sync: 3, focus: 3 },
+    name: 'Cinder', role: 'duelist', side: 1, armor: 'light', main: 'axe', off: 'knife',
+    percentile: { stats: { ag: 90, co: 80, me: 60, re: 60, sd: 65, em: 31, in: 31, pr: 31, qu: 94, st: 94 }, ranks: { main: [2, 2], 'Body Development': 2, 'Stun Removal': [1, 2] } },
+    rings: { family: 'strength', school: 'agility', traits: { agility: 4, reflexes: 3 }, skills: { 'Heavy Weapons': 4, Defense: 2, Knives: 1 } },
+    game: { melee: 5, ranged: 1, range: 1, armor: 1, hp: 4, move: 1, vision: 1 },
   },
   {
-    name: 'Titan', role: 'gun platform', side: 1, armor: 'heavy', main: 'cannon', off: null, skill: 60, rank: 2,
-    percentile: { ag: 94, co: 98, me: 75, re: 80, sd: 80, em: 60, in: 60, pr: 90, qu: 40, st: 63 },
-    rings: { reflexes: 2, awareness: 2, stamina: 4, willpower: 4, agility: 3, intelligence: 3, strength: 4, perception: 3, sync: 3, focus: 4 },
+    name: 'Titan', role: 'gun platform', side: 1, armor: 'heavy', main: 'cannon', off: null,
+    percentile: { stats: { ag: 92, co: 94, me: 31, re: 90, sd: 90, em: 31, in: 90, pr: 31, qu: 45, st: 52 }, ranks: { main: [2, 2], 'Body Development': 2, 'Stun Removal': [2, 2] } },
+    rings: { family: 'stamina', school: 'reflexes', traits: { willpower: 3, reflexes: 4 }, skills: { Kyujutsu: 4, Defense: 2, Jiujutsu: 1 } },
+    game: { melee: 1, ranged: 4, range: 1, armor: 3, hp: 3, move: 1, vision: 1 },
   },
   {
-    name: 'Vector', role: 'marksman', side: 1, armor: 'medium', main: 'rifle', off: 'knife', skill: 60, rank: 2,
-    percentile: { ag: 98, co: 60, me: 90, re: 92, sd: 70, em: 80, in: 75, pr: 45, qu: 85, st: 45 },
-    rings: { reflexes: 4, awareness: 3, stamina: 3, willpower: 3, agility: 2, intelligence: 4, strength: 2, perception: 5, sync: 3, focus: 3 },
+    name: 'Vector', role: 'marksman', side: 1, armor: 'light', main: 'rifle', off: 'knife',
+    percentile: { stats: { ag: 98, co: 70, me: 60, re: 60, sd: 70, em: 31, in: 31, pr: 31, qu: 88, st: 65 }, ranks: { main: [2, 2], off: [1, 2], 'Body Development': 2, 'Stun Removal': [1, 2] } },
+    rings: { family: 'reflexes', school: 'stamina', traits: { reflexes: 4, void: 3 }, skills: { Kyujutsu: 3, Defense: 1, Knives: 1 } },
+    game: { melee: 1, ranged: 5, range: 2, armor: 1, hp: 3, move: 1, vision: 1 },
   },
 ]);
 
