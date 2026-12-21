@@ -469,12 +469,29 @@ function setHtml(root, html) {
   root.dataset.html = html;
 }
 
-/** The unit you selected or hold, or the recruit you are deploying: its card along the bottom of the map (desktop) and in the sheet (mobile). */
+/**
+ * The unit the pointer is over, any side's, if the map shows it (one hidden in shadow or out of sight is not):
+ * its entity and the world it is drawn from, or null.
+ */
+function hoveredUnit() {
+  if (!s.hover) return null;
+  const cell = emojiHexes(s).cells.find((c) => sameHex(c.h, s.hover));
+  const id = cell?.entity;
+  if (id === undefined || id === null) return null;
+  const world = s.world.has(id, 'Unit') ? s.world : s.game?.has(id, 'Unit') ? s.game : null;
+  return world ? { id, world } : null;
+}
+
+/**
+ * The card along the bottom of the map (desktop) and in the sheet (mobile): the unit the pointer is over, yours or an
+ * enemy's; else the unit you selected or hold, or the recruit you are deploying.
+ */
 function renderUnitCard() {
   const shown = screen === 'battle' && s.handover === null;
   const id = shown ? (held(s)?.unit ?? s.selected) : null;
   const recruit = shown && s.placing !== null && s.recruit ? reserveRecruit(s.world, s.me, s.recruit) : null;
-  const card = recruit ? cardOfRecruit(recruit) : id !== null && !s.autoSelected ? cardOfUnit(s.world, id) : null;
+  const over = shown ? hoveredUnit() : null;
+  const card = over ? cardOfUnit(over.world, over.id) : recruit ? cardOfRecruit(recruit) : id !== null && !s.autoSelected ? cardOfUnit(s.world, id) : null;
   const html = card ? cardHtml(card) : '';
   for (const root of [el('unit-bar'), el('unit-sheet')]) {
     root.hidden = !card;

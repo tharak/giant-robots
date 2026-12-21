@@ -264,9 +264,12 @@ export function panel(s, seen = null) {
       lines.push(`Holds ${u.coins} minerals`);
       if (u.canMove.length === 0) lines.push("It can't move");
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
+      // A unit out on land no one holds stands in no province.
       const p = territory.provinceOf(world, u.hex);
-      lines.push('');
-      provinceLines(world, p, lines);
+      if (p) {
+        lines.push('');
+        provinceLines(world, p, lines);
+      }
     }
   } else {
     const mine = snapshot(world).filter((u) => u.side === me && u.upkeep > 0).length;
