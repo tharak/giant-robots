@@ -53,11 +53,10 @@ test('a pilot is born with 2 more on two stat bonuses, and 5 more in a fighting 
     const plain = { ...p, gifts: { ...p.gifts, skills: [] } };
     const [a, b] = [build(spec(p)), build(spec(plain))];
     const [fight, map] = p.gifts.skills;
-    const more = { main: '1-H Edged', ram: 'Boxing', stun: 'Stun Removal', body: 'Body Development' };
+    const more = { main: '1-H Edged', ram: null, stun: 'Stun Removal', body: 'Body Development' };
     for (const [k, skill] of Object.entries(more)) assert.equal(a[k] - b[k], fight === skill ? 5 : 0, k);
     for (const s of MAP_SKILLS) assert.equal(mapTotal({ spec: spec(p), parts: {} }, s) - mapTotal({ spec: spec(plain), parts: {} }, s), map === s ? 5 : 0, s);
   }
-  assert.ok(!seen.has('Boxing'));
   assert.equal(seen.size, FIGHTING_SKILLS.length + MAP_SKILLS.length, 'any of them');
 });
 

@@ -36,7 +36,7 @@ export const WEAPONS = Object.freeze({
   rifle: { name: 'rifle', type: 'puncture', ranged: true, hits: 1.8, category: 'Missile' },
   cannon: { name: 'cannon', type: 'crush', ranged: true, hits: 2.4, category: 'Missile Artillery' },
   knife: { name: 'knife', type: 'slash', hits: 0.7, category: '1-H Edged' },
-  ram: { name: 'ram', type: 'crush', hits: 0.6, category: 'Striking' },
+  ram: { name: 'ram', type: 'crush', hits: 0.6, category: null },
 });
 
 /**

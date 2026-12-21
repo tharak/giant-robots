@@ -44,7 +44,7 @@ const LIST = {
   'Lore • Magical': cat('me/re/me', [6], { 'Artifact Lore': '?Gets more from a derelict mothership', 'Spell Lore': '', 'Undead Lore': '?Fights zombies better' }),
   'Lore • Obscure': cat('me/re/me', [3, 7], none('Demon/Devil Lore|Dragon Lore|Faerie Lore|Xeno-Lores')),
   'Lore • Technical': cat('me/re/me', [2, 6], { ...none('Herb Lore|Lock Lore|Poison Lore|Trading Lore'), 'Metal Lore': '?Sees what minerals a hex holds in the shadow', 'Stone Lore': '?Sees what minerals a hex holds in the shadow' }),
-  'Martial Arts • Striking': cat('st/ag/st', [3, 5], { Boxing: '!Ramming, once both weapons are lost (no robot has trained it)', Tackling: '?Knocks down in place of a wound' }),
+  'Martial Arts • Striking': cat('st/ag/st', [3, 5], { Boxing: '', Tackling: '?Knocks down in place of a wound' }),
   'Outdoor • Animal': cat('em/ag/em', [1, 4], none('Animal Handling|Animal Training|Driving|Riding')),
   'Outdoor • Environmental': cat('sd/in/me', [2, 5], { ...none('Weather Watching'), Caving: '?Moves at no loss in a nebula', Foraging: '+Collects minerals from hexes further off', Hunting: '?Bunnies and other pests do not get away', 'Star-gazing': '?Sees further from above-land hexes', Survival: '?Costs no upkeep away from its provinces' }),
   'Power Awareness': cat('em/in/pr', [8], none('Attunement|Read Runes')),

@@ -94,7 +94,7 @@ frames, with pilots and parts rolled the same way. The code is `web/js/lab/hanga
 |---|---|---|
 | Start | Every stat at 20 | Ours |
 | Stat gain rolls | Two for each of the ten stats; then two stats, by chance, drop out and the other eight roll once more; then six, four and two | T-2.3; making a pilot with it is ours |
-| Born with | +2 on the bonus of two stats, by chance; +5 to one fighting skill of seven (not Boxing) and to one map skill of nine, by chance | In place of the book's race, and of choosing a profession; ours |
+| Born with | +2 on the bonus of two stats, by chance; +5 to one fighting skill of seven and to one map skill of nine, by chance | In place of the book's race, and of choosing a profession; ours |
 | Potential, the most a stat can ever be | From where it ended: at 20–24, 20 + 8d10; at 25–34, 30 + 7d10; and so on up | T-1.3 |
 | Training | Development points on ranks by chance: most often the first weapon, then Body Development | The book's costs; the chance is ours |
 
@@ -157,7 +157,7 @@ destroyed goes to the torso. Each step takes a quarter of its item's bonus (the 
 | Rifle (gun) | puncture | Missile | 1.8 |
 | Cannon (gun) | crush | Missile Artillery | 2.4 |
 | Knife | slash | 1-H Edged | 0.7 |
-| Ramming | crush | Striking | 0.6 |
+| Ramming | crush | none | 0.6 |
 
 ## Stats
 
@@ -191,7 +191,7 @@ A category or a skill gains 2 ranks at most.
 | Skill | Total | Cost of the 1st and 2nd rank | Used for |
 |---|---|---|---|
 | Weapon | three stat bonuses + 20 + category ranks + skill ranks | 1, 5 in the first category learnt, 2, 5 in the second (for each) | OB |
-| Ramming | Strength twice + Agility − 30 | not trained | OB with no weapon |
+| Ramming, no skill | Strength twice + Agility − 30 | cannot be trained | OB with no weapon |
 | Stun Removal | Self discipline twice + Presence + category ranks + skill ranks | 2, 6 (for each) | Shaking off stun |
 | Body Development | Constitution twice + Self discipline + 10 + 6 a rank | 2, 5 | Hull |
 
@@ -360,7 +360,7 @@ With the test pilot, who has one rank of each and of three of the categories:
 
 # Every Rolemaster skill
 
-All 168, by category (tables T-2.5 and T-2.8): 9 worked out on the map, 8 used in fights, 69 that could work and 82 with no use. A skill that stands for several
+All 168, by category (tables T-2.5 and T-2.8): 9 worked out on the map, 7 used in fights, 69 that could work and 83 with no use. A skill that stands for several
 in the book (a weapon, a language, a lore) is one here. The cost is a Fighter's, for each rank in a level. A plain
 description is only an idea: no code does it.
 
@@ -428,8 +428,8 @@ description is only an idea: no code does it.
 | Lore • Technical | Me/Re/Me | 2, 6 | Metal Lore | Sees what minerals a hex holds in the shadow |
 |  |  |  | Stone Lore | Sees what minerals a hex holds in the shadow |
 |  |  |  | Herb Lore, Lock Lore, Poison Lore, Trading Lore | No use |
-| Martial Arts • Striking | St/Ag/St | 3, 5 | Boxing | **In fights.** Ramming, once both weapons are lost (no robot has trained it) |
-|  |  |  | Tackling | Knocks down in place of a wound |
+| Martial Arts • Striking | St/Ag/St | 3, 5 | Tackling | Knocks down in place of a wound |
+|  |  |  | Boxing | No use |
 | Outdoor • Animal | Em/Ag/Em | 1, 4 | Animal Handling, Animal Training, Driving, Riding | No use |
 | Outdoor • Environmental | Sd/In/Me | 2, 5 | Caving | Moves at no loss in a nebula |
 |  |  |  | Foraging | **On the map.** Collects minerals from hexes further off |

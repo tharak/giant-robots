@@ -43,8 +43,7 @@ export const BODY_COST = Object.freeze([2, 5]);
 /** Ranks of Body Development from adolescence. */
 const BODY_BEFORE = 2;
 
-const STRIKING = 'Martial Arts • Striking';
-const weaponCategory = (weapon) => (weapon === 'ram' ? STRIKING : `Weapon • ${WEAPONS[weapon].category}`);
+const weaponCategory = (weapon) => `Weapon • ${WEAPONS[weapon].category}`;
 
 /** The bond of pilot and robot: Empathy's bonus counts on every skill. */
 export const bond = (spec) => statBonus(spec, 'em');
@@ -56,8 +55,10 @@ function weaponSkill(spec, weapon) {
   const first = Object.keys(weapons)[0];
   const inCategory = Object.entries(weapons).reduce((sum, [w, [n]]) => sum + (weaponCategory(w) === category ? n : 0), 0) + (weaponCategory(first) === category ? 1 : 0);
   const inSkill = (weapons[weapon]?.[1] ?? 0) + (weapon === first ? 1 : 0);
-  return statsOf(spec, category) + categoryRanks(category, inCategory) + skillRanks(category, inSkill) + gift(spec, category === STRIKING ? 'Boxing' : WEAPONS[weapon].category) + bond(spec);
+  return statsOf(spec, category) + categoryRanks(category, inCategory) + skillRanks(category, inSkill) + gift(spec, WEAPONS[weapon].category) + bond(spec);
 }
+/** Ramming is no skill: Strength twice and Agility, always at the 30 less of someone untrained. */
+const ramming = (spec) => 2 * statBonus(spec, 'st') + statBonus(spec, 'ag') + bond(spec) - 30;
 const statsOf = (spec, category) => CATEGORIES[category].stats.reduce((sum, s) => sum + statBonus(spec, s), 0) + CATEGORIES[category].profession;
 
 /** What a pilot spends, in stat points and in development points, and how many of these it has. */
@@ -80,9 +81,9 @@ export function build(spec) {
   const control = 'Self Control';
   const body = statsOf(spec, 'Body Development') + skillRanks('Body Development', BODY_BEFORE + spec.pilot.body) + gift(spec, 'Body Development');
   return {
-    main: weaponSkill(spec, spec.main),
+    main: spec.main === 'ram' ? ramming(spec) : weaponSkill(spec, spec.main),
     off: spec.off && spec.off !== 'shield' ? weaponSkill(spec, spec.off) : null,
-    ram: weaponSkill(spec, 'ram'),
+    ram: ramming(spec),
     stun: statsOf(spec, control) + categoryRanks(control, spec.pilot.stun[0]) + skillRanks(control, spec.pilot.stun[1]) + gift(spec, 'Stun Removal') + bond(spec),
     body,
     hull: body + spec.items.torso,
@@ -238,7 +239,7 @@ export const percentile = {
         { name: `Pilot: ${spec.pilot.name}`, does: 'All the stats and the ranks', rows: Object.keys(STATS).map((id) => [STATS[id].name, `${spec.stats[id]}${spec.pilot.potential ? ` of ${spec.pilot.potential[id]}` : ''} (${signed(statBonus(spec, id))})`, STATS[id].does]) },
         { name: `Robot: ${spec.name}`, does: 'Armor, and items that add to the skills they are used with', rows: Object.entries(ITEMS).map(([id, item]) => [item.name, spec.items[id] ? `+${spec.items[id]}` : '–', item.does]) },
         { name: 'Fighting: pilot, robot', does: "The pilot's skill, and what the robot's items add", rows: [
-          [`${WEAPONS[spec.main].category}: ${spec.main}`, sum(b.main, spec.items.weapon + spec.items.arm), 'Its offence (OB)'],
+          [spec.main === 'ram' ? 'Ramming, with no weapon' : `${WEAPONS[spec.main].category}: ${spec.main}`, sum(b.main, spec.items.weapon + spec.items.arm), 'Its offence (OB)'],
           ...(b.off === null ? [] : [[`${WEAPONS[spec.off].category}: ${spec.off}`, sum(b.off, spec.items.off), 'Its offence once the main weapon is lost']]),
           ['Reaction', reaction(spec) === quick ? signed(quick) : `${signed(quick)} ${signed(reaction(spec) - quick)} = ${signed(reaction(spec))}`, 'Defence from Quickness, less what a slow robot takes away; turn order too'],
           ['Body Development', sum(b.body, spec.items.torso), 'Its hull'],
