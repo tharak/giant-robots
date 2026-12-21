@@ -84,7 +84,7 @@ The book prices an item by its bonus (T-5.3): +5 costs 10 times the plain item, 
 
 ## What a player starts with
 
-`web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**. The player seats a pilot in each frame and equips it, then
+`web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**, and each pilot brings a weapon of the kind it knows best, with no bonus. The player seats a pilot in each frame and equips it, then
 fights three against three. A frame is a robot with nothing on it: its armor and its looks. The enemy has the other three
 frames, with pilots and parts rolled the same way. The code is `web/js/lab/hangar.js`.
 
@@ -151,7 +151,7 @@ On average, the skill with the pilot's own weapon and the hull, before any part:
 | 5 | 90, hull 88 | 85, hull 76 | 72, hull 70 | 78, hull 68 |
 | 10 | 119, hull 137 | 114, hull 120 | 101, hull 108 | 107, hull 106 |
 
-**A part is two d100.** Three of the twenty are always weapons, so that no frame must go without.
+**A part is two d100.**
 
 | d100 | Part | | d100 | Bonus |
 |---|---|---|---|---|

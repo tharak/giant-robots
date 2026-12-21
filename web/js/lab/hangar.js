@@ -153,19 +153,18 @@ export function rollPart(rng, slot = read(PART_TABLE, die(rng, 100))) {
 export const partName = (p) => `${p.kind ? p.kind[0].toUpperCase() + p.kind.slice(1) : ITEMS[p.slot].name}${p.bonus ? ` +${p.bonus}` : ', plain'}`;
 
 export const START = Object.freeze({ pilots: 3, frames: 3, parts: 20 });
-/** Of the parts, this many are sure to be weapons, so that no robot has to go without. */
-const SURE_WEAPONS = 3;
+/** The weapon a pilot brings: the one it knows best, with no bonus. So none is ever without. */
+export const ownWeapon = (pilot) => ({ slot: 'weapon', bonus: 0, kind: pilot.trained[0] });
 
 /** What a player starts with from `seed`, with every pilot grown to `level`, and what the enemy does, by the same rolls: the enemy has the other three frames. */
 export function rollStart(seed, level = 1) {
   const rng = new Mulberry32(seed);
   const deck = shuffle(rng, ROBOTS.map((_, i) => i));
   const names = [...NAMES];
-  const side = (frames) => ({
-    frames,
-    pilots: Array.from({ length: START.pilots }, () => atLevel(rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0]), level)),
-    parts: Array.from({ length: START.parts }, (_, i) => rollPart(rng, i < SURE_WEAPONS ? 'weapon' : undefined)),
-  });
+  const side = (frames) => {
+    const pilots = Array.from({ length: START.pilots }, () => atLevel(rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0]), level));
+    return { frames, pilots, parts: [...Array.from({ length: START.parts }, () => rollPart(rng)), ...pilots.map(ownWeapon)] };
+  };
   return { player: side(deck.slice(0, START.frames)), enemy: side(deck.slice(START.frames)) };
 }
 

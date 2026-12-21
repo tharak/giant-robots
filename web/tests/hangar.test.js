@@ -89,15 +89,15 @@ test('a pilot grows by itself: always the same way, within its potential, and in
   }
 });
 
-test('the same seed rolls the same start: 3 pilots, 3 frames and 20 parts, 3 weapons at least', () => {
+test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 frames and 20 parts', () => {
   assert.deepEqual(rollStart(12), rollStart(12));
   for (let seed = 1; seed <= 60; seed++) {
     const { player, enemy } = rollStart(seed);
     assert.deepEqual([...player.frames, ...enemy.frames].sort(), ROBOTS.map((_, i) => i));
     assert.equal(new Set([...player.pilots, ...enemy.pilots].map((p) => p.name)).size, 6);
     for (const side of [player, enemy]) {
-      assert.deepEqual([side.pilots.length, side.frames.length, side.parts.length], [START.pilots, START.frames, START.parts]);
-      assert.ok(side.parts.filter((p) => p.slot === 'weapon').length >= 3);
+      assert.deepEqual([side.pilots.length, side.frames.length, side.parts.length], [START.pilots, START.frames, START.parts + START.pilots]);
+      assert.deepEqual(side.parts.slice(START.parts), side.pilots.map((p) => ({ slot: 'weapon', bonus: 0, kind: Object.keys(p.weapons)[0] })));
       for (const p of side.parts) assert.ok(ITEMS[p.slot] && (p.kind === null || p.kind === 'shield' || WEAPONS[p.kind]));
     }
   }
