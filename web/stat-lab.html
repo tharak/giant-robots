@@ -114,6 +114,7 @@
   <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md">How it all works</a>
   <div class="tools">
     <label>You command <select id="command"><option value="blue">Blue</option><option value="both">both robots</option><option value="none">no one: watch</option></select></label>
+    <label>Pilot of both <select id="pilot"></select></label>
     <label>Seed <input id="seed" type="number" min="1" max="999999" value="1"></label>
     <button id="restart">Restart</button>
     <button id="fresh">New fight</button>
@@ -136,7 +137,7 @@
   </section>
   <section class="panel wide" id="map-panel">
     <h2>On the map</h2>
-    <p class="note">What each robot's skills would give it in the game. No dice, so a player knows it while planning. It follows the fight: a lost sensor or leg shows here.</p>
+    <p class="note">What each robot's skills would give it in the game. A player knows all of it while planning, but for the warnings: whether the pilot notices one is rolled each round. It follows the fight: a lost sensor or leg shows here.</p>
     <div class="scroll"><table id="map"></table></div>
   </section>
   <section class="panel wide">

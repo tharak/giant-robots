@@ -86,9 +86,9 @@ export const PAIRS = Object.freeze(ROBOTS.flatMap((_, i) => ROBOTS.slice(i + 1).
 /**
  * Plays `each` fights between AIs of every two robots, from `seed` on, changing sides every fight, and
  * measures them. `wins[i][k]`: the share robot `i` wins against `k` (a draw is half a win each);
- * `robots`: the share each wins in all; `fresh`: the share put out by one attack while unhurt.
+ * `robots`: the share each wins in all; `pilot`: the one in every robot; `fresh`: the share put out by one attack while unhurt.
  */
-export function measure(systemId, each, seed = 1) {
+export function measure(systemId, each, seed = 1, pilot = undefined) {
   const count = PAIRS.length * each;
   const sum = { rounds: 0, attacks: 0, hits: 0, broken: 0, torsoHits: 0, partHits: 0, outs: 0, saved: 0, breaches: 0, knockouts: 0, fresh: 0, lost: 0, disarmed: 0, draws: 0 };
   const wins = ROBOTS.map(() => ROBOTS.map(() => null));
@@ -96,7 +96,7 @@ export function measure(systemId, each, seed = 1) {
     let won = 0;
     for (let i = 0; i < each; i++) {
       const [blue, red] = i % 2 ? [pair[1], pair[0]] : pair;
-      const battle = createBattle(systemId, seed + i, duel(blue, red));
+      const battle = createBattle(systemId, seed + i, duel(blue, red, pilot));
       while (battle.winner === null) {
         const before = battle.robots.map((r) => battle.system.health(r).left === battle.system.health(r).most);
         for (const e of actAi(battle)) {

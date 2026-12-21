@@ -1,5 +1,5 @@
 // Rolemaster's full list of skills (tables T-2.5 and T-2.8), what a Fighter pays for them, and what each
-// could do in the game. Eight of them work on the map (MAP_SKILLS): `explore` turns them into how
+// could do in the game. Nine of them work on the map (MAP_SKILLS): `explore` turns them into how
 // far a robot sees, how far it moves and so on, in the game's own units. The lab has no map: these are
 // the figures the game would use.
 
@@ -31,8 +31,8 @@ const LIST = {
   'Athletic • Brawn': cat('st/co/ag', [2, 5], { ...none('Athletic Games (Brawn)'), Jumping: '?Crosses one hex below land in a leap', 'Weight-lifting': '?Carries minerals home, or a damaged ally' }),
   'Athletic • Endurance': cat('co/ag/st', [2, 6], { ...none('Athletic Games (Endurance)|Rowing'), 'Distance Running': '+Moves: hexes it walks in a round', Scaling: '?Attacks from below at no loss, if height ever counts', Sprinting: '?One long move, then a round without one', Swimming: '?Nothing now: below land is empty space, so Flying/Gliding does it' }),
   'Athletic • Gymnastics': cat('ag/qu/ag', [2, 5], { ...none('Athletic Games (Gymnastics)|Contortions|Juggling'), Acrobatics: '?Walks on past a unit it meets (as the perk Charge, with no kill)', Climbing: '+Walks onto above-land hexes', Diving: '?Steps to a free hex when killed (the perk Evasive)', 'Flying/Gliding': '+Crosses below-land hexes', Tumbling: '?Steps back when it is stopped (the perk Retreat)' }),
-  'Awareness • Perceptions': cat('in/sd/in', [2, 9], { Alertness: '?Fires back at a unit that walks into its range', 'Sense Ambush': '?The perks Sneak attack and Ambush do not work on it' }, 'limited'),
-  'Awareness • Searching': cat('in/re/sd', [2, 5], { 'Detect Traps': '?Sees traps, if the game gets them', 'Lie Perception': '', 'Locate Hidden': '+Sees robots that hide, from further', Observation: '+Vision: how far it sees', 'Poison Perception': '', 'Reading Tracks': '?Shows which units crossed a hex last round', Surveillance: '?Sees better the longer it stands still', Tracking: '?Keeps a unit it has seen in sight for a round more' }),
+  'Awareness • Perceptions': cat('in/sd/in', [2, 9], { Alertness: '+Notices a warning of its robot\'s sensors, past what it reads', 'Sense Ambush': '?The perks Sneak attack and Ambush do not work on it' }, 'limited'),
+  'Awareness • Searching': cat('in/re/sd', [2, 5], { 'Detect Traps': '?Sees traps, if the game gets them', 'Lie Perception': '', 'Locate Hidden': '+Sees robots that hide, from further', Observation: '+Vision: how far the pilot reads its robot\'s sensors', 'Poison Perception': '', 'Reading Tracks': '?Shows which units crossed a hex last round', Surveillance: '?Sees better the longer it stands still', Tracking: '?Keeps a unit it has seen in sight for a round more' }),
   'Awareness • Senses': cat('in/sd/in', [2, 6], { 'Direction Sense': '?Moves at no loss in a nebula or out of sight', 'Sense Awareness': '?Sees over higher ground (the perk Sensor array)', 'Situational Awareness': '?In a fight, two attackers get no advantage on it', 'Time Sense': '' }),
   'Body Development': cat('co/sd/co', [2, 5], { 'Body Development': '!Its hull' }, 'special', 10),
   'Combat Maneuvers': cat('ag/qu/sd', [3, 9], { 'Mounted Combat': '', Quickdraw: '?Acts earlier in the first round', Swashbuckling: '?Defends better in light armor', 'Two-weapon Combat': '?Attacks with both hands' }, 'combined', 10),
@@ -76,7 +76,7 @@ const categoryOf = Object.fromEntries(SKILLS.map((s) => [s.name, s.category]));
 /** Ranks from adolescence, a Common Man's (table T-1.6): those of the map's skills and their categories. */
 const ADOLESCENCE = Object.freeze({
   categories: { 'Athletic • Endurance': 1, 'Athletic • Gymnastics': 1, 'Awareness • Searching': 1, Communications: 1, 'Outdoor • Environmental': 2, 'Subterfuge • Stealth': 1 },
-  skills: { Hiding: 1 },
+  skills: { Hiding: 1, Alertness: 2 },
 });
 
 const count = ([untrained, each], n) => (n === 0 ? untrained : each * n);
@@ -114,13 +114,19 @@ export const USUAL = Object.freeze({ vision: 3, moves: 2 });
 
 /**
  * What a robot can do on the map. `total(name)`: its skill's total, less what armor and damage take.
- * No dice: a player has to know what a robot sees and reaches while planning.
+ * `sensors`: how far the robot detects. It sees for sure only what its pilot reads too; past that its
+ * sensors give a warning, which the pilot may miss (percentile.js notices).
+ * But for that no dice: a player has to know what a robot sees and reaches while planning.
  */
-export function explore(total) {
+export function explore(total, sensors) {
   const s = (name) => step(total(name));
+  const reads = USUAL.vision + s('Observation');
   const cross = (name) => [null, 2, 1, 1][s(name) + 1];
   return {
-    vision: USUAL.vision + s('Observation'),
+    sensors,
+    reads,
+    vision: Math.min(sensors, reads),
+    warns: Math.max(0, sensors - reads),
     moves: USUAL.moves + s('Distance Running'),
     // Moves a hex of that terrain costs, or null: it cannot go there.
     above: cross('Climbing'),

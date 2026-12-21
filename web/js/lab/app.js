@@ -1,7 +1,7 @@
 // The combat lab's page (stat-lab.html): two wireframes, the orders of the robot whose turn it is, the
 // log, the critical tables, what the robots can do on the map, the list of skills, and the measures of the systems side by side and over time.
 
-import { ROBOTS, duel, PARTS, PART_IDS, CONDITIONS, DESTROYED, weaponOf } from './robots.js';
+import { ROBOTS, TEST_PILOTS, duel, PARTS, PART_IDS, CONDITIONS, DESTROYED, weaponOf } from './robots.js';
 import { CRITICALS, SEVERITIES, parseCell, describe } from './criticals.js';
 import { CATEGORIES, SKILLS, USUAL } from './skills.js';
 import { onMap } from './percentile.js';
@@ -22,6 +22,8 @@ let battle;
 /** The numbers of the two robots: Blue's and Red's. */
 let fighters = asked.get('fight')?.split('-').map(Number) ?? [];
 if (fighters.length !== 2 || fighters[0] === fighters[1] || fighters.some((n) => !ROBOTS[n])) fighters = [0, 3];
+/** The pilot of both robots, one of TEST_PILOTS. */
+let pilotId = Object.hasOwn(TEST_PILOTS, asked.get('pilot') ?? '') ? asked.get('pilot') : 'sharp';
 let order = {}; // what the player has picked for the acting robot
 let table = 'slash'; // the critical table shown
 let struck = null; // the last critical
@@ -34,8 +36,8 @@ function start() {
   clearTimeout(timer);
   const seed = Math.max(1, Math.min(999999, Math.floor(Number($('seed').value)) || 1));
   $('seed').value = seed;
-  history.replaceState(null, '', `?system=${systemId}&seed=${seed}&fight=${fighters.join('-')}`);
-  battle = createBattle(systemId, seed, duel(...fighters));
+  history.replaceState(null, '', `?system=${systemId}&seed=${seed}&fight=${fighters.join('-')}${pilotId === 'sharp' ? '' : `&pilot=${pilotId}`}`);
+  battle = createBattle(systemId, seed, duel(...fighters, TEST_PILOTS[pilotId]));
   order = {};
   struck = null;
   fast = false;
@@ -182,7 +184,10 @@ const CONDITION_STEPS = ['', '1 wound', '2 wounds', '3 wounds', 'part destroyed'
 
 const crossing = (cost) => (cost === null ? 'no' : `yes, ${cost} move${cost > 1 ? 's' : ''} a hex`);
 const MAP_ROWS = [
-  ['Sees', 'Observation', (m) => `${m.vision} hexes`, `${USUAL.vision}`],
+  ['Its sensors detect to', 'Sensors (robot)', (m) => `${m.sensors} hexes`, '–'],
+  ['Its pilot reads them to', 'Observation', (m) => `${m.reads} hexes`, '–'],
+  ['So it sees for sure', 'the lower', (m) => `${m.vision} hexes`, `${USUAL.vision}`],
+  ['Past that, notices a warning', 'Alertness', (m) => (m.warns ? `${percent(m.notices)}, to ${m.sensors} hexes` : 'no warnings to miss'), '–'],
   ['Moves', 'Distance Running', (m) => `${m.moves}`, `${USUAL.moves}`],
   ['Walks onto above-land hexes', 'Climbing', (m) => crossing(m.above), 'only with Jetpack'],
   ['Crosses below-land hexes', 'Flying/Gliding', (m) => crossing(m.below), 'only with Jetpack'],
@@ -230,10 +235,10 @@ function compare() {
   $('measure').disabled = true;
   $('measured').textContent = 'Fighting…';
   setTimeout(() => {
-    measured = Object.fromEntries(Object.keys(SYSTEMS).map((s) => [s, measure(s, FIGHTS, firstSeed)]));
+    measured = Object.fromEntries(Object.keys(SYSTEMS).map((s) => [s, measure(s, FIGHTS, firstSeed, TEST_PILOTS[pilotId])]));
     const results = Object.values(measured);
     $('compare').innerHTML = `<thead><tr><th>AI against AI</th>${Object.values(SYSTEMS).map((s) => `<th>${s.name}</th>`).join('')}</tr></thead><tbody>${rowsOf(results)}</tbody>`;
-    $('measured').textContent = `${FIGHTS} fights of every two robots, seeds ${firstSeed} to ${firstSeed + FIGHTS - 1}, changing sides. Ours has no dice, so two robots always fight the same fight.`;
+    $('measured').textContent = `${FIGHTS} fights of every two robots, seeds ${firstSeed} to ${firstSeed + FIGHTS - 1}, changing sides, with the pilot who is ${TEST_PILOTS[pilotId].label}. Ours has no dice, so two robots always fight the same fight.`;
     firstSeed += FIGHTS;
     $('measure').disabled = false;
     drawPairs();
@@ -298,6 +303,8 @@ function drawSystems() {
   for (const b of $('systems').children) b.setAttribute('aria-pressed', b.dataset.system === systemId);
 }
 
+$('pilot').innerHTML = Object.entries(TEST_PILOTS).map(([id, p]) => `<option value="${id}" ${id === pilotId ? 'selected' : ''}>${p.label}</option>`).join('');
+$('pilot').addEventListener('change', () => { pilotId = $('pilot').value; firstSeed = 1; start(); compare(); });
 $('restart').addEventListener('click', start);
 $('seed').addEventListener('change', start);
 $('fresh').addEventListener('click', () => { $('seed').value = 1 + Math.floor(Math.random() * 999999); start(); });

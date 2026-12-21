@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ROBOTS, PILOTS, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/lab/robots.js';
+import { ROBOTS, PILOTS, TEST_PILOT, TEST_PILOTS, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/lab/robots.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/lab/criticals.js';
 import { STATS, ROBOT_STATS, PILOT_STATS, ROBOT_POINTS, PILOT_POINTS, pointsOf, training, bond, injury, grit, SHAKES, statCost, bonus, attackResult, onMap, mapTotal, percentile, build } from '../js/lab/percentile.js';
 import { CATEGORIES, SKILLS, MAP_SKILLS, step, costOf } from '../js/lab/skills.js';
@@ -15,7 +15,7 @@ import { wireframe } from '../js/lab/wireframe.js';
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 
 test('every robot spends exactly what each system gives it', () => {
-  assert.deepEqual([...ROBOT_STATS, ...PILOT_STATS].sort(), Object.keys(STATS).sort());
+  assert.deepEqual([...new Set([...ROBOT_STATS, ...PILOT_STATS])].sort(), Object.keys(STATS).sort());
   for (const p of PILOTS) {
     const t = training(p);
     assert.deepEqual(Object.keys(p.stats).sort(), [...PILOT_STATS].sort());
@@ -131,18 +131,17 @@ test('skills on the map stay within what the game allows, and damage takes from 
   for (const r of createBattle('percentile', 1).robots) {
     const m = onMap(r);
     assert.ok(m.vision >= STAT_MIN.vision && m.vision <= STAT_MAX.vision && m.moves >= STAT_MIN.move && m.moves <= STAT_MAX.move, r.spec.name);
-    const [sight, run] = [mapTotal(r, 'Observation'), mapTotal(r, 'Distance Running')];
+    const run = mapTotal(r, 'Distance Running');
     hurtPart(r, 'sensor', DESTROYED);
     hurtPart(r, 'legR', DESTROYED);
-    assert.equal(mapTotal(r, 'Observation'), sight - 15);
     assert.equal(mapTotal(r, 'Distance Running'), run - 16);
-    assert.ok(onMap(r).vision < m.vision);
+    assert.equal(onMap(r).vision, 1, 'no sensor, no warning past the next hex');
   }
 });
 
 test('the same pilot sits in both robots, trained the same with whatever they hold', () => {
   const [a, b] = duel(0, 5);
-  assert.deepEqual(PILOT_STATS.map((s) => a.stats[s]), PILOT_STATS.map((s) => b.stats[s]));
+  assert.deepEqual(PILOT_STATS.map((s) => a.pilot.stats[s]), PILOT_STATS.map((s) => b.pilot.stats[s]));
   assert.deepEqual([a.side, b.side], [0, 1]);
   assert.deepEqual([Object.values(a.pilot.weapons)[0], Object.values(b.pilot.weapons)[0]], [[2, 2], [2, 2]]);
   ROBOTS.forEach((r, i) => {
@@ -150,6 +149,26 @@ test('the same pilot sits in both robots, trained the same with whatever they ho
     assert.equal(t.points, PILOT_POINTS);
     assert.ok(t.spent <= t.development, r.name);
   });
+});
+
+test('the slower of robot and pilot sets the reaction', () => {
+  const [lancer, bastion] = [1, 2];
+  ROBOTS.forEach((r, i) => assert.equal(man(i).stats.qu, r.stats.qu, `the test pilot holds ${r.name} back`));
+  const defence = (robot, pilot) => percentile.figures(null, createBattle('percentile', 1, [man(robot, pilot), man(0, pilot, 1)]).robots[0])[1][1];
+  assert.equal(man(bastion).stats.qu, ROBOTS[bastion].stats.qu, 'a quick pilot waits for a slow robot');
+  assert.equal(man(lancer, TEST_PILOTS.slow).stats.qu, 40, 'a slow pilot wastes a quick robot');
+  assert.ok(defence(lancer, TEST_PILOTS.slow) < defence(lancer, TEST_PILOT));
+  assert.equal(defence(bastion, TEST_PILOTS.slow), defence(bastion, TEST_PILOT));
+});
+
+test('a robot sees for sure what its sensors detect and its pilot reads; past that the pilot may miss the warning', () => {
+  const map = (robot, pilot) => onMap({ spec: man(robot, pilot), parts: {} });
+  const titan = map(4);
+  assert.deepEqual([titan.sensors, titan.reads, titan.vision, titan.warns], [5, 3, 3, 2]);
+  assert.ok(titan.notices > 0.3 && titan.notices < 0.8);
+  const missed = map(4, TEST_PILOTS.distracted);
+  assert.ok(missed.vision < titan.vision && missed.notices < titan.notices);
+  assert.equal(map(0).warns, 0, 'nothing detected past what the pilot reads');
 });
 
 test("Empathy's bonus counts on every skill, and nothing else in a robot the pilot has not learnt", () => {

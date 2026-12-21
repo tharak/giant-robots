@@ -18,7 +18,7 @@ import { CATEGORIES, SKILLS, categoryRanks, skillRanks, skillTotal, costOf, expl
 import { lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
 
-/** The ten stats, and what each does here. The first five give the development points. */
+/** The ten stats and Sensors, which is ours, and what each does here. The first five give the development points. */
 export const STATS = Object.freeze({
   ag: { name: 'Agility', does: 'Part of every weapon skill, and of running, climbing, gliding and hiding' },
   co: { name: 'Constitution', does: 'Most of Body Development, the hull, and part of running' },
@@ -28,17 +28,18 @@ export const STATS = Object.freeze({
   em: { name: 'Empathy', does: 'The bond with the robot: its bonus counts on every skill' },
   in: { name: 'Intuition', does: 'Part of a cannon, of finding, of hiding and of foraging' },
   pr: { name: 'Presence', does: 'Part of Stun Removal' },
-  qu: { name: 'Quickness', does: 'Defence, 3 for each point of bonus, initiative, and part of climbing and gliding' },
+  qu: { name: 'Quickness', does: 'Reaction: defence, 3 for each point of bonus, turn order, and part of climbing and gliding. The lower of the robot\'s and the pilot\'s counts' },
+  sn: { name: 'Sensors', does: 'How far the robot detects' },
   st: { name: 'Strength', does: 'Most of a melee weapon, and part of running' },
 });
 
-/** The stats of the robot, its body, and those of the pilot. */
-export const ROBOT_STATS = Object.freeze(['st', 'co', 'qu']);
-export const PILOT_STATS = Object.freeze(['ag', 'sd', 're', 'in', 'me', 'pr', 'em']);
+/** The stats of the robot, its body, and those of the pilot. Quickness is in both, and the lower one counts (robots.js man). */
+export const ROBOT_STATS = Object.freeze(['st', 'co', 'qu', 'sn']);
+export const PILOT_STATS = Object.freeze(['qu', 'ag', 'sd', 're', 'in', 'me', 'pr', 'em']);
 
-/** The points the stats are bought from, Rolemaster's 660 shared out, and what a stat costs: above 90, the square of what is above. */
-export const ROBOT_POINTS = 260;
-export const PILOT_POINTS = 400;
+/** The points the stats are bought from, Rolemaster's 660 shared out and more for Sensors and the second Quickness, and what a stat costs: above 90, the square of what is above. */
+export const ROBOT_POINTS = 330;
+export const PILOT_POINTS = 475;
 export const statCost = (value) => (value <= 90 ? value : 90 + (value - 90) ** 2);
 
 /** What each rank of a level costs a Fighter in development points: weapon categories, in the order learnt, and Stun Removal. */
@@ -179,14 +180,24 @@ export const grit = (spec) => 6 + bonus(spec.stats.sd);
 /** The total of a map skill of `r`, less what its armor and its lost parts take off it. */
 export function mapTotal(r, name) {
   const { armor, stats, pilot: { learnt } } = r.spec;
-  const eyes = name === 'Observation' || name === 'Locate Hidden' ? 15 * blindness(r) : 0;
+  // A lost sensor cuts what the robot detects (sensorRange), not what the pilot reads.
+  const eyes = name === 'Observation' || name === 'Alertness' ? (r.parts.head >= DESTROYED ? 30 : 0) : name === 'Locate Hidden' ? 15 * blindness(r) : 0;
   const body = ['Distance Running', 'Climbing', 'Flying/Gliding', 'Hiding'].includes(name) ? BURDEN[armor] : 0;
   const legs = ['Distance Running', 'Climbing', 'Flying/Gliding'].includes(name) ? 8 * lameness(r) : 0;
   return skillTotal(name, stats, learnt, bonus) + bond(r.spec) - injury(r) - eyes - body - legs;
 }
 
 /** What `r` can do on the map as it is now (skills.js explore). */
-export const onMap = (r) => explore((name) => mapTotal(r, name));
+export const onMap = (r) => ({ ...explore((name) => mapTotal(r, name), sensorRange(r)), notices: notices(r) });
+
+/** How far the robot detects, in hexes: 2 for a bonus under 0, 3 to +2, 4 to +5, 5 from +6; 1 with its sensor destroyed. */
+export function sensorRange(r) {
+  if (r.parts.sensor >= DESTROYED) return 1;
+  const b = bonus(r.spec.stats.sn);
+  return b < 0 ? 2 : b < 3 ? 3 : b < 6 ? 4 : 5;
+}
+/** The chance that the pilot notices a warning: an open-ended d100 + Alertness past 50. */
+export const notices = (r) => { const a = mapTotal(r, 'Alertness'); return rolls().filter((x) => x + a > 50).length / rolls().length; };
 
 function offence(r, parry) {
   const w = weaponOf(r);
@@ -208,13 +219,15 @@ export const percentile = {
     const b = build(spec);
     const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
     const t = training(spec.pilot);
-    const stats = (ids) => ids.map((id) => [STATS[id].name, `${spec.stats[id]} (${signed(bonus(spec.stats[id]))})`, STATS[id].does]);
+    const stats = (ids, from) => ids.map((id) => [STATS[id].name, `${from[id]} (${signed(bonus(from[id]))})`, STATS[id].does]);
+    const [fast, slow] = [spec.body.qu, spec.pilot.stats.qu];
     return {
       budget: `Robot ${pointsOf(ROBOTS.find((r) => r.name === spec.name).stats)} of ${ROBOT_POINTS} points; pilot ${t.points} of ${PILOT_POINTS}, and ${t.spent} of ${t.development} development points`,
       groups: [
-        { name: `Robot: ${spec.name}`, does: 'The body', rows: stats(ROBOT_STATS) },
-        { name: `Pilot: ${spec.pilot.name}`, does: 'The mind and the hands', rows: stats(PILOT_STATS) },
+        { name: `Robot: ${spec.name}`, does: 'The body', rows: stats(ROBOT_STATS, spec.body) },
+        { name: `Pilot: ${spec.pilot.name}`, does: 'The mind and the hands', rows: stats(PILOT_STATS, spec.pilot.stats) },
         { name: 'Together', does: "The pilot's skills with both their stats", rows: [
+          ['Reaction', `${spec.stats.qu} (${signed(bonus(spec.stats.qu))})${fast === slow ? '' : `, held by the ${fast < slow ? 'robot' : 'pilot'}`}`, 'The lower Quickness of the two'],
           [`${WEAPONS[spec.main].category}: ${spec.main}`, signed(b.main), 'Its offence (OB)'],
           ...(b.off === null ? [] : [[`${WEAPONS[spec.off].category}: ${spec.off}`, signed(b.off), 'Its offence once the main weapon is lost']]),
           ['Body Development', signed(b.hull), 'Its hull'],

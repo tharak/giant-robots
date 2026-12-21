@@ -27,15 +27,16 @@ level 1: a Fighter can buy every rank it may and has about half its points left,
 
 ## Robots and pilots
 
-The 660 points are shared out: 260 for the robot's three stats (Strength, Constitution, Quickness), 400
-for the pilot's seven, who also has all the skills. So a skill's three stats say how much of it is the
+The points are shared out: 330 for the robot's four stats (Strength, Constitution, Quickness, Sensors), 475
+for the pilot's eight, who also has all the skills. Quickness is in both and the lower one counts: a slow robot
+holds a quick pilot back, and a slow pilot wastes a quick robot. Sensors and Observation do the same for sight. So a skill's three stats say how much of it is the
 machine and how much the pilot. Any pilot can take any robot.
 
 What it showed, with six pilots changing seats (commit `6f4a84e`): at level 1 a pilot is worth its weapon. In a
 robot whose weapon it never learnt, its attack falls from about 50 to near 0. So the pilots wait: one test pilot
 sits in every robot until the robots are balanced.
 
-Ours, not the book's: the split, Empathy's bonus on every skill, criticals wounding the pilot, and ejecting. Presence
+Ours, not the book's: the split, Sensors, the second Quickness, Empathy's bonus on every skill, criticals wounding the pilot, and ejecting. Presence
 still has only Stun Removal: leading the units around it needs a map.
 
 ## Balancing the robots
@@ -49,15 +50,16 @@ rather than the book's:
 | Heavy armor: one more hit every | 7 | 12 |
 | Heavy armor: criticals from | 108 | 117 |
 | Guns fired in medium or heavy armor | −10 | no loss |
-| Cannon, rifle: hits × | 1.4, 1.1 | 2.4, 1.6 |
+| Cannon, rifle: hits × | 1.4, 1.1 | 2.5, 1.8 |
 | Saber, axe: hits × | 1, 1.15 | 0.95, 0.9 |
 
-Now each wins 46% to 54%, and no pair is past 62%. A gun has no use for its range here: on a map these numbers will need another look.
+Now each wins 46% to 54%, and no pair is past 62%. That is with a pilot quick enough for any of
+them: with a slow one, the light robots win a third of their fights and the heavy ones two thirds. A gun has no use for its range here: on a map these numbers will need another look.
 
 ## On the map
 
 Fights left half of each robot's development points, and several stats, with nothing to do. The map uses
-them: eight skills give vision, moves, climbing, gliding, hiding, finding, collecting and signaling
+them: nine skills give vision, warnings, moves, climbing, gliding, hiding, finding, collecting and signaling
 (`skills.js`, with all of Rolemaster's skills and what each could do). Only the lab works them out: the
 game still has every unit at its own vision and moves.
 
@@ -110,5 +112,5 @@ AI against AI, on 2026-12-21: 1000 fights, three against three. The page keeps t
 "By hand" is the first version, whose stats were set by hand. These numbers follow from our builds and
 our AI as much as from the systems.
 
-One against one, 1000 fights of every two robots: 7.3 rounds, 52% of attacks hit, 14% of the robots lost had their pilot
+One against one, 1000 fights of every two robots: 7.2 rounds, 52% of attacks hit, 14% of the robots lost had their pilot
 knocked out, 3% went in a breach.

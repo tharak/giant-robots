@@ -270,5 +270,158 @@
     ]
    }
   }
+ },
+ {
+  "date": "2026-12-21",
+  "note": "The lower Quickness of robot and pilot counts; sensors apart from what the pilot reads",
+  "fights": 1000,
+  "results": {
+   "percentile": {
+    "rounds": 7.237,
+    "hitRate": 0.518,
+    "offTorso": 0.763,
+    "broken": 0.213,
+    "disarmed": 0.05,
+    "pilots": 0.756,
+    "knockouts": 0.143,
+    "breaches": 0.031,
+    "fresh": 0.034,
+    "lost": 0.43,
+    "draws": 0.002,
+    "best": 0.536,
+    "worst": 0.464,
+    "robots": [
+     0.536,
+     0.499,
+     0.497,
+     0.516,
+     0.464,
+     0.487
+    ],
+    "wins": [
+     [
+      null,
+      0.581,
+      0.442,
+      0.603,
+      0.469,
+      0.587
+     ],
+     [
+      0.419,
+      null,
+      0.526,
+      0.436,
+      0.57,
+      0.542
+     ],
+     [
+      0.558,
+      0.474,
+      null,
+      0.519,
+      0.491,
+      0.442
+     ],
+     [
+      0.397,
+      0.564,
+      0.481,
+      null,
+      0.531,
+      0.609
+     ],
+     [
+      0.53,
+      0.43,
+      0.509,
+      0.469,
+      null,
+      0.384
+     ],
+     [
+      0.413,
+      0.458,
+      0.558,
+      0.391,
+      0.616,
+      null
+     ]
+    ]
+   },
+   "game": {
+    "rounds": 1.467,
+    "hitRate": 1,
+    "offTorso": null,
+    "broken": null,
+    "disarmed": null,
+    "pilots": null,
+    "knockouts": null,
+    "breaches": 0,
+    "fresh": 0.545,
+    "lost": 0,
+    "draws": 0.467,
+    "best": 0.8,
+    "worst": 0.2,
+    "robots": [
+     0.5,
+     0.2,
+     0.8,
+     0.5,
+     0.8,
+     0.2
+    ],
+    "wins": [
+     [
+      null,
+      1,
+      0,
+      0.5,
+      0,
+      1
+     ],
+     [
+      0,
+      null,
+      0,
+      0.5,
+      0,
+      0.5
+     ],
+     [
+      1,
+      1,
+      null,
+      0.5,
+      0.5,
+      1
+     ],
+     [
+      0.5,
+      0.5,
+      0.5,
+      null,
+      0.5,
+      0.5
+     ],
+     [
+      1,
+      1,
+      0.5,
+      0.5,
+      null,
+      1
+     ],
+     [
+      0,
+      0.5,
+      0,
+      0.5,
+      0,
+      null
+     ]
+    ]
+   }
+  }
  }
 ]

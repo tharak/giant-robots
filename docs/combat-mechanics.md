@@ -11,24 +11,50 @@ robot**, trained the same with whatever weapons it holds, so that only the robot
 
 | | Robot | Pilot |
 |---|---|---|
-| Stats | Strength, Constitution, Quickness: 260 points | The other seven: 400 points |
+| Stats | Strength, Constitution, Quickness, Sensors: 330 points | The seven others and Quickness: 475 points |
 | Also has | Hull, armor, weapons, parts | Ranks in skills, bought with development points |
 | Their bond | | Empathy's bonus counts on every skill |
 | Hurt | Part by part | By every critical its robot takes: A 1, B 2, C 3, D 4, E 5 wounds. Each is −2 on every skill |
 | Out | Hull at 0, torso destroyed or a breach | At 6 + Self discipline's bonus in wounds, it is knocked out, and the robot stops with it |
 | When the robot is lost | | Ejects: d100 + 3 × Agility's bonus − 3 a wound − 40 in a breach. 50 is safe, 20 hurt, under it lost |
 
-Rolemaster's 660 points are shared out between the two. A skill adds its three stats, whoever has them:
+Rolemaster's 660 points are shared out between the two, with more for Sensors, which is ours, and for the
+second Quickness.
+
+## What limits what
+
+Where both have a part, the weaker one holds the other back.
+
+| | The robot has | The pilot has | What counts |
+|---|---|---|---|
+| Reaction: DB, turn order, climbing, gliding | Quickness: how fast it answers | Quickness: how fast they order | The lower of the two |
+| Detection | Sensors: how far it detects | Observation: how far they read the sensors | It sees for sure to the lower of the two |
+| Warnings, between what is read and what is detected | A warning lights up | Alertness: an open-ended d100 + the skill past 50 notices it | Rolled each round, on the map |
+
+| Sensors, bonus | under 0 | 0 to +2 | +3 to +5 | +6 and up | sensor destroyed |
+|---|---|---|---|---|---|
+| Detects to, in hexes | 2 | 3 | 4 | 5 | 1 |
+
+What the pilot's Quickness costs each robot, in fights won over 1000 of each pair, with the same pilot in both:
+
+| Pilot | Atlas | Lancer | Bastion | Cinder | Titan | Vector |
+|---|---|---|---|---|---|---|
+| Quick and alert: Quickness 92 | 54% | 50% | 50% | 52% | 46% | 49% |
+| Slow: Quickness 40 | 66% | 33% | 68% | 31% | 65% | 36% |
+
+## How skills add up
+
+A skill adds its three stats, whoever has them:
 
 | Total | Stats | From |
 |---|---|---|
 | Melee weapon | St Ag St | the robot twice, the pilot once |
 | Hull | Co SD Co | the robot twice, the pilot once |
 | Distance Running | Co Ag St | the robot twice, the pilot once |
-| Defence and turn order | Qu | the robot |
+| Defence and turn order | Qu | the lower of the two |
 | Rifle | Ag St Ag | the pilot twice, the robot once |
-| Climbing, Flying/Gliding | Ag Qu Ag | the pilot twice, the robot once |
-| Cannon, Observation, Locate Hidden, Hiding, Foraging, Signaling, Stun Removal | | the pilot alone |
+| Climbing, Flying/Gliding | Ag Qu Ag | the pilot twice, the lower Quickness once |
+| Cannon, Observation, Locate Hidden, Hiding, Foraging, Signaling, Alertness, Stun Removal | | the pilot alone |
 
 ## The fight and the parts
 
@@ -42,8 +68,8 @@ destroyed goes to the torso. Short of destroyed, a part's condition costs nothin
 |---|---|---|---|
 | Right arm or hand | Its main weapon: it uses the left hand's, or rams | that weapon's OB | |
 | Left arm or hand | Its shield or spare weapon | −20 DB for a shield | |
-| Sensor | Aim and sight: 1 step | −15 OB | −15 Observation and Locate Hidden |
-| Head | Aim and sight: 2 steps more | −30 OB | −30 to the same |
+| Sensor | Aim and sight: 1 step | −15 OB | It detects to 1 hex; −15 Locate Hidden |
+| Head | Aim and sight: 2 steps more | −30 OB | −30 Observation, Alertness and Locate Hidden |
 | A foot | Dodging and moving: 1 step | −8 DB | −8 running, climbing and gliding |
 | A leg (with its foot) | 2 steps | −16 DB | −16 to the same |
 | Waist | 2 steps, 4 at most in all | −16 DB | −16 to the same |
@@ -55,8 +81,8 @@ destroyed goes to the torso. Short of destroyed, a part's condition costs nothin
 | Axe | slash | 1-H Edged | 0.9 |
 | Lance | puncture | Pole Arms | 1 |
 | Hammer | crush | 2-Handed | 1.3 |
-| Rifle (gun) | puncture | Missile | 1.6 |
-| Cannon (gun) | crush | Missile Artillery | 2.4 |
+| Rifle (gun) | puncture | Missile | 1.8 |
+| Cannon (gun) | crush | Missile Artillery | 2.5 |
 | Knife | slash | 1-H Edged | 0.7 |
 | Ramming | crush | Striking | 0.6 |
 
@@ -67,6 +93,7 @@ destroyed goes to the torso. Short of destroyed, a part's condition costs nothin
 | Strength | Melee weapons (twice), the rifle | Distance Running | |
 | Agility | The rifle (twice), melee weapons, the cannon | Climbing and Flying/Gliding (twice), Distance Running, Hiding | yes |
 | Quickness | Defence: 3 × its bonus; turn order | Climbing, Flying/Gliding | |
+| Sensors | Nothing | How far the robot detects | |
 | Constitution | Hull (twice) | Distance Running | |
 | Self discipline | Stun Removal (twice), hull, wounds the pilot stands | Observation, Locate Hidden, Hiding, Foraging | yes |
 | Reasoning | The cannon | Observation, Locate Hidden, Signaling | yes |
@@ -75,7 +102,7 @@ destroyed goes to the torso. Short of destroyed, a part's condition costs nothin
 | Empathy | Its bonus counts on every skill | The same, and once more in Signaling | |
 | Presence | Stun Removal | Nothing | |
 
-Strength, Constitution and Quickness are the robot's, the rest the pilot's.
+Strength, Constitution and Sensors are the robot's, Quickness is in both, the rest are the pilot's.
 
 | Stat value | 31–69 | 70 | 75 | 80 | 85 | 90 | 92 | 94 | 96 | 98 | 100 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -134,27 +161,28 @@ knows something of a saber.
 
 ## The robots
 
-With the test pilot (Agility 75, Self discipline 70, Reasoning 70, Intuition 70, Memory 45, Presence 35, Empathy 35) in each:
+With the test pilot (Agility 75, Self discipline 70, Reasoning 70, Intuition 70, Memory 34, Presence 31, Empathy 31, Quickness 92) in each. That
+Quickness is so high to hold no robot back.
 
-| Robot | St | Co | Qu | Weapons, armor | OB | DB | Hull | Wins |
-|---|---|---|---|---|---|---|---|---|
-| Atlas | 92 | 85 | 81 | saber and shield, medium | +49 | 20 | 43 | 54% |
-| Lancer | 90 | 76 | 92 | lance and knife, light | +47 | 18 | 39 | 50% |
-| Bastion | 94 | 94 | 48 | hammer, heavy | +51 | 0 | 49 | 50% |
-| Cinder | 92 | 72 | 92 | axe and knife, light | +49 | 18 | 37 | 51% |
-| Titan | 84 | 94 | 70 | cannon, heavy | +39 | 0 | 49 | 46% |
-| Vector | 85 | 85 | 90 | rifle and knife, light | +43 | 15 | 43 | 50% |
+| Robot | St | Co | Qu | Sensors | Weapons, armor | OB | DB | Hull | Wins |
+|---|---|---|---|---|---|---|---|---|---|
+| Atlas | 92 | 85 | 80 | 71 | saber and shield, medium | +49 | 20 | 43 | 54% |
+| Lancer | 90 | 75 | 92 | 71 | lance and knife, light | +47 | 18 | 39 | 50% |
+| Bastion | 94 | 94 | 31 | 87 | hammer, heavy | +51 | 0 | 49 | 50% |
+| Cinder | 92 | 70 | 92 | 72 | axe and knife, light | +49 | 18 | 37 | 52% |
+| Titan | 70 | 94 | 60 | 92 | cannon, heavy | +39 | 0 | 49 | 46% |
+| Vector | 75 | 85 | 90 | 80 | rifle and knife, light | +41 | 15 | 43 | 49% |
 
 How often the robot of the row beats the one of the column, over 1000 fights of each pair:
 
 | | Atlas | Lancer | Bastion | Cinder | Titan | Vector |
 |---|---|---|---|---|---|---|
-| Atlas |  | 58% | 44% | 60% | 48% | 58% |
-| Lancer | 42% |  | 53% | 44% | 58% | 52% |
-| Bastion | 56% | 47% |  | 52% | 49% | 45% |
-| Cinder | 40% | 56% | 48% |  | 54% | 59% |
-| Titan | 52% | 42% | 51% | 46% |  | 39% |
-| Vector | 42% | 48% | 55% | 41% | 62% |  |
+| Atlas |  | 58% | 44% | 60% | 47% | 59% |
+| Lancer | 42% |  | 53% | 44% | 57% | 54% |
+| Bastion | 56% | 47% |  | 52% | 49% | 44% |
+| Cinder | 40% | 56% | 48% |  | 53% | 61% |
+| Titan | 53% | 43% | 51% | 47% |  | 38% |
+| Vector | 41% | 46% | 56% | 39% | 62% |  |
 
 Six pilots of their own (Mara, Juno, Oskar, Kestrel, Ines, Wren) wait in `robots.js` until the robots are settled.
 
@@ -213,15 +241,16 @@ Six pilots of their own (Mara, Juno, Oskar, Kestrel, Ines, Wren) wait in `robots
 
 # On the map
 
-Eight skills say what a robot could do on the game's map. They give fixed numbers, not rolls: a player
-has to know what a robot sees and reaches while planning, and orders all play out at once.
+Nine skills say what a robot could do on the game's map. Eight give fixed numbers, not rolls: a player
+has to know what a robot sees and reaches while planning, and orders all play out at once. Alertness is the
+one rolled, each round when the game works out what everyone sees.
 
 **Total** = three stat bonuses + 2 a category rank + 3 a skill rank (−15 for none of either) − armor (medium 10,
 heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot + Empathy's bonus. Ranks from adolescence count (table T-1.6).
 
 | Skill | Under 0 | 0 to 14 | 15 to 29 | 30 and up | The game today |
 |---|---|---|---|---|---|
-| Observation: vision, in hexes | 2 | 3 | 4 | 5 | 3 for most |
+| Observation: reads the sensors to, in hexes | 2 | 3 | 4 | 5 | 3 for most |
 | Distance Running: moves | 1 | 2 | 3 | 4 | 2 |
 | Climbing: onto above-land hexes | no | 2 moves a hex | 1 move | 1 move | only with Jetpack |
 | Flying/Gliding: across below-land hexes | no | 2 moves a hex | 1 move | 1 move | only with Jetpack |
@@ -234,27 +263,27 @@ The steps, and what each is worth, are ours: Rolemaster rolls these skills again
 
 With the test pilot, who has one rank of each and of three of the categories:
 
-| | Distance Running | Climbing | Flying/Gliding | Locate Hidden | Observation | Signaling | Foraging | Hiding |
-|---|---|---|---|---|---|---|---|---|
-| Atlas | +9 | +4 | +4 | +10 | +10 | +6 | +9 | +2 |
-| Lancer | +16 | +17 | +17 | +10 | +10 | +6 | +9 | +12 |
-| Bastion | +3 | −9 | −9 | +10 | +10 | +6 | +9 | −8 |
-| Cinder | +16 | +17 | +17 | +10 | +10 | +6 | +9 | +12 |
-| Titan | −1 | −8 | −8 | +10 | +10 | +6 | +9 | −8 |
-| Vector | +17 | +16 | +16 | +10 | +10 | +6 | +9 | +12 |
+| | Distance Running | Climbing | Flying/Gliding | Alertness | Locate Hidden | Observation | Signaling | Foraging | Hiding |
+|---|---|---|---|---|---|---|---|---|---|
+| Atlas | +9 | +4 | +4 | +5 | +10 | +10 | +6 | +9 | +2 |
+| Lancer | +16 | +17 | +17 | +5 | +10 | +10 | +6 | +9 | +12 |
+| Bastion | +3 | −9 | −9 | +5 | +10 | +10 | +6 | +9 | −8 |
+| Cinder | +16 | +17 | +17 | +5 | +10 | +10 | +6 | +9 | +12 |
+| Titan | −3 | −9 | −9 | +5 | +10 | +10 | +6 | +9 | −8 |
+| Vector | +15 | +16 | +16 | +5 | +10 | +10 | +6 | +9 | +12 |
 
-| | Vision | Moves | Above land | Below land | Hides | Finds | Collects | Signals |
-|---|---|---|---|---|---|---|---|---|
-| Atlas | 3 | 2 | 2 a hex | 2 a hex | no | no | no | no |
-| Lancer | 3 | 3 | 1 a hex | 1 a hex | no | no | no | no |
-| Bastion | 3 | 2 | no | no | no | no | no | no |
-| Cinder | 3 | 3 | 1 a hex | 1 a hex | no | no | no | no |
-| Titan | 3 | 1 | no | no | no | no | no | no |
-| Vector | 3 | 3 | 1 a hex | 1 a hex | no | no | no | no |
+| | Detects | Reads | Sees for sure | Notices a warning | Moves | Above land | Below land | Hides | Finds | Collects | Signals |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Atlas | 3 | 3 | 3 | none to notice | 2 | 2 a hex | 2 a hex | no | no | no | no |
+| Lancer | 3 | 3 | 3 | none to notice | 3 | 1 a hex | 1 a hex | no | no | no | no |
+| Bastion | 4 | 3 | 3 | 55%, to 4 | 2 | no | no | no | no | no | no |
+| Cinder | 3 | 3 | 3 | none to notice | 3 | 1 a hex | 1 a hex | no | no | no | no |
+| Titan | 5 | 3 | 3 | 55%, to 5 | 1 | no | no | no | no | no | no |
+| Vector | 4 | 3 | 3 | 55%, to 4 | 3 | 1 a hex | 1 a hex | no | no | no | no |
 
 # Every Rolemaster skill
 
-All 168, by category (tables T-2.5 and T-2.8): 8 worked out on the map, 8 used in fights, 70 that could work and 82 with no use. A skill that stands for several
+All 168, by category (tables T-2.5 and T-2.8): 9 worked out on the map, 8 used in fights, 69 that could work and 82 with no use. A skill that stands for several
 in the book (a weapon, a language, a lore) is one here. The cost is a Fighter's, for each rank in a level. A plain
 description is only an idea: no code does it.
 
@@ -280,11 +309,11 @@ description is only an idea: no code does it.
 |  |  |  | Flying/Gliding | **On the map.** Crosses below-land hexes |
 |  |  |  | Tumbling | Steps back when it is stopped (the perk Retreat) |
 |  |  |  | Athletic Games (Gymnastics), Contortions, Juggling | No use |
-| Awareness • Perceptions | In/Sd/In | 2, 9 | Alertness | Fires back at a unit that walks into its range |
+| Awareness • Perceptions | In/Sd/In | 2, 9 | Alertness | **On the map.** Notices a warning of its robot's sensors, past what it reads |
 |  |  |  | Sense Ambush | The perks Sneak attack and Ambush do not work on it |
 | Awareness • Searching | In/Re/Sd | 2, 5 | Detect Traps | Sees traps, if the game gets them |
 |  |  |  | Locate Hidden | **On the map.** Sees robots that hide, from further |
-|  |  |  | Observation | **On the map.** Vision: how far it sees |
+|  |  |  | Observation | **On the map.** Vision: how far the pilot reads its robot's sensors |
 |  |  |  | Reading Tracks | Shows which units crossed a hex last round |
 |  |  |  | Surveillance | Sees better the longer it stands still |
 |  |  |  | Tracking | Keeps a unit it has seen in sight for a round more |
