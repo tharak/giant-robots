@@ -9,7 +9,7 @@ import { CATEGORIES, SKILLS, USED_CATEGORIES } from '../combat/skills.js';
 export const COLUMNS = Object.freeze(['socket', 'part', 'skill', 'category']);
 
 /** The skills as the game counts them: a weapon category has one for each of its weapons. */
-function skillsOf(category) {
+export function skillsOf(category) {
   const rows = SKILLS.filter((s) => s.category === category);
   if (!category.startsWith('Weapon')) return rows;
   const weapons = Object.entries(WEAPONS).filter(([, w]) => w.category && `Weapon • ${w.category}` === category);
