@@ -41,20 +41,26 @@ export const WEAPONS = Object.freeze({
 /** The sizes of weapons and attachments, the smallest first. */
 export const SIZES = Object.freeze(['light', 'medium', 'heavy']);
 
+/** The skill of a weapon has its name. */
+const skillName = (weapon) => `${weapon[0].toUpperCase()}${weapon.slice(1)}`;
+const WEAPON_SKILLS = Object.freeze(Object.keys(WEAPONS).filter((w) => !['shield', 'ram'].includes(w)).map(skillName));
+const LEG_SKILLS = Object.freeze(['Climbing', 'Flying/Gliding', 'Hiding']);
+
 /**
  * A robot has no stats and no ranks: it is worn, as armor is, and its parts are items. As Rolemaster has it, a
  * "+10 item" adds 10 to every skill it is used with. A frame with a core in it is a working robot, naked: all the rest
- * only adds bonuses, each to skills. Each slot of a frame: what it is of the robot, by whose damage it loses its bonus, and what it helps.
+ * only adds bonuses, each to skills. Each slot of a frame: what it is of the robot, by whose damage it loses its bonus, and what it helps:
+ * `helps`, the skills by name (a core's depend on its category), and `does`, in words.
  */
 export const ITEMS = Object.freeze({
-  core: { name: 'Core', parts: ['chest'], does: 'Powers the frame, which does not work without one. Every skill of one category, rolled with it' },
-  head: { name: 'Head', parts: ['head'], does: 'Stun Removal and Signaling' },
-  chest: { name: 'Chest', parts: ['chest'], does: 'Body Development: the hull' },
-  waist: { name: 'Waist', parts: ['waist'], does: 'Swashbuckling: all of its bonus is defence (DB)' },
-  armR: { name: 'Right arm', parts: ['armR'], does: 'Every weapon skill (OB): half its bonus, the left arm gives the other half' },
-  armL: { name: 'Left arm', parts: ['armL'], does: 'Every weapon skill (OB): half its bonus, the right arm gives the other half' },
-  legR: { name: 'Right leg', parts: ['legR', 'footR'], does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the left leg gives the other half' },
-  legL: { name: 'Left leg', parts: ['legL', 'footL'], does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the right leg gives the other half' },
+  core: { name: 'Core', parts: ['chest'], helps: [], does: 'Powers the frame, which does not work without one. Every skill of one category, rolled with it' },
+  head: { name: 'Head', parts: ['head'], helps: ['Stun Removal', 'Signaling'], does: 'Stun Removal and Signaling' },
+  chest: { name: 'Chest', parts: ['chest'], helps: ['Body Development'], does: 'Body Development: the hull' },
+  waist: { name: 'Waist', parts: ['waist'], helps: ['Swashbuckling'], does: 'Swashbuckling: all of its bonus is defence (DB)' },
+  armR: { name: 'Right arm', parts: ['armR'], helps: WEAPON_SKILLS, does: 'Every weapon skill (OB): half its bonus, the left arm gives the other half' },
+  armL: { name: 'Left arm', parts: ['armL'], helps: WEAPON_SKILLS, does: 'Every weapon skill (OB): half its bonus, the right arm gives the other half' },
+  legR: { name: 'Right leg', parts: ['legR', 'footR'], helps: LEG_SKILLS, does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the left leg gives the other half' },
+  legL: { name: 'Left leg', parts: ['legL', 'footL'], helps: LEG_SKILLS, does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the right leg gives the other half' },
 });
 /** The slots that take a body part, which has a design: the frame it was made for (hangar.js rollPart). */
 export const BODY_SLOTS = Object.freeze(['head', 'chest', 'waist', 'armR', 'armL', 'legR', 'legL']);
@@ -66,7 +72,7 @@ export const BODY_SLOTS = Object.freeze(['head', 'chest', 'waist', 'armR', 'armL
  */
 export const ATTACHMENTS = Object.freeze({
   ...Object.fromEntries(Object.entries(WEAPONS).filter(([kind]) => kind !== 'ram').map(([kind, w]) => {
-    const name = `${kind[0].toUpperCase()}${kind.slice(1)}`;
+    const name = skillName(kind);
     return [kind, { name, size: w.size, helps: [kind === 'shield' ? 'Swashbuckling' : name] }];
   })),
   sensor: { name: 'Sensor', size: 'light', helps: ['Observation', 'Locate Hidden'] },

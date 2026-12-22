@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dominion Isles: parts and skills</title>
+<style>
+  :root { --text: #dfe6ff; --dim: #9aa3c7; --core: #d28e05; --body: #338ced; --light: #e76624; --medium: #00a888; --heavy: #9887ef; --plain: #7c86b0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  header label { display: flex; align-items: center; gap: 7px; margin-left: auto; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 1px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; padding: 14px 16px 40px; max-width: 1460px; margin: 0 auto; align-items: start; }
+  .panel { background: var(--glass); border: 1px solid var(--glass-line); padding: 12px; min-width: 0; }
+  .scroll { overflow-x: auto; }
+  #about { position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; }
+  h2 { margin: 0 0 6px; font-size: 15px; }
+  h3 { margin: 12px 0 5px; font-size: 12px; font-weight: 600; color: var(--dim); }
+  p { margin: 0 0 8px; }
+  .note { color: var(--dim); max-width: 95ch; }
+  #about ul { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  #about button { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 3px; cursor: pointer; text-align: left; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 10px; padding: 0; list-style: none; font-size: 13px; color: var(--dim); }
+  .key i { display: inline-block; width: 18px; height: 0; margin-right: 7px; vertical-align: middle; border-top: 3px solid var(--c); }
+  .key i.box { width: 16px; height: 12px; border: 1px solid var(--plain); border-radius: 2px; }
+  .key i.dashed { border-style: dashed; }
+  .key i.faint { opacity: .45; }
+
+  .g-core { --c: var(--core); } .g-body { --c: var(--body); } .g-light { --c: var(--light); }
+  .g-medium { --c: var(--medium); } .g-heavy { --c: var(--heavy); }
+  .g-in, .g-frame, .g-used, .g-unused, .g-helped { --c: var(--plain); }
+  svg { display: block; }
+  svg text { font: 12px system-ui, sans-serif; fill: var(--text); }
+  svg .title { font-size: 13px; font-weight: 600; }
+  svg .head { fill: var(--dim); font-size: 11.5px; }
+  .ground { fill: transparent; }
+  .edge { fill: none; stroke: var(--c); stroke-width: 1.4; stroke-opacity: .5; pointer-events: none; }
+  .edge.core { stroke-opacity: .18; }
+  .edge.in { stroke-opacity: .35; }
+  .node { cursor: pointer; }
+  .node rect { fill: #14102f; stroke: var(--plain); stroke-opacity: .7; }
+  .node.part rect.tab { fill: var(--c); stroke: none; }
+  /* A skill only a core helps is dashed; what the game does not use is faint. */
+  .node.skill.g-core rect { stroke: var(--core); stroke-opacity: 1; stroke-dasharray: 4 3; }
+  .node.g-unused { opacity: .5; }
+  .node:hover rect:not(.tab), .node.picked rect:not(.tab) { stroke: var(--text); stroke-opacity: 1; stroke-width: 2; }
+  .some .node { opacity: .22; }
+  .some .node.lit { opacity: 1; }
+  .some .edge { stroke-opacity: .04; }
+  .some .edge.lit { stroke-opacity: .95; stroke-width: 2; }
+  details { grid-column: 1 / -1; }
+  summary { cursor: pointer; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 13px; }
+  th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--glass-line); }
+  thead th { color: var(--dim); }
+  tbody th { font-weight: 600; }
+  @media (max-width: 1000px) {
+    main { grid-template-columns: minmax(0, 1fr); padding: 10px 8px 30px; }
+    header label { margin-left: 0; min-height: 40px; }
+    /* What is picked stays in sight under the graph. */
+    #about { top: auto; bottom: 0; max-height: 38vh; background: #0e0b26; }
+    #about button { min-height: 32px; }
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header>
+  <h1>Parts and skills</h1>
+  <a href="hangar.html">Hangar</a>
+  <a href="index.html">All pages</a>
+  <label><input type="checkbox" id="all"> Show the skills the game does not use</label>
+</header>
+<main>
+  <section class="panel">
+    <p class="note">A socket takes a part, a part adds its bonus to skills, and each skill belongs to a category. A core adds its bonus to every skill of one category, chosen by chance.</p>
+    <ul class="key">
+      <li class="g-core"><i></i>Core</li>
+      <li class="g-body"><i></i>Body part</li>
+      <li class="g-light"><i></i>Light attachment</li>
+      <li class="g-medium"><i></i>Medium attachment</li>
+      <li class="g-heavy"><i></i>Heavy attachment</li>
+      <li><i class="box dashed" style="border-color: var(--core)"></i>Skill only a core helps</li>
+      <li id="unused" hidden><i class="box faint"></i>Not used by the game</li>
+    </ul>
+    <div class="scroll" id="graph"></div>
+  </section>
+  <aside class="panel" id="about" aria-live="polite"></aside>
+  <details class="panel">
+    <summary>The same as a table</summary>
+    <div class="scroll"><table><thead><tr><th>Category</th><th>Skill</th><th>Helped by</th><th>What it does</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </details>
+</main>
+<script type="module" src="js/lab/parts-graph-page.js"></script>
+</body>
+</html>
