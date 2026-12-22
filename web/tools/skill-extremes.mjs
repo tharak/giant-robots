@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { Mulberry32 } from '../js/core/rng.js';
 import { STATS, build, mapTotal, skillOf, openEnded } from '../js/combat/percentile.js';
 import { SKILLS } from '../js/combat/skills.js';
-import { ITEMS, WEAPONS, ATTACHMENTS } from '../js/combat/robots.js';
+import { ITEMS, WEAPONS, ATTACHMENTS, armsOf, attached } from '../js/combat/robots.js';
 import { armyPool } from '../js/sim/roster.js';
 import { newRobot } from '../js/sim/robots.js';
 
@@ -49,7 +49,7 @@ const MAIN = Object.keys(WEAPONS).filter((w) => !['knife', 'shield', 'ram'].incl
 /** The total of `skill` for one pairing: a weapon's OB, a built figure, a map skill with the robot, or the pilot's own. */
 function totalOf(skill, pilotBest, robotBest) {
   const spec = robotSpec(pilotSpec(base, pilotBest), robotBest, skill.category);
-  if (skill.weapon) return build({ ...spec, main: skill.weapon, off: null }).main;
+  if (skill.weapon) return build({ ...spec, main: skill.weapon, off: null }).main + armsOf({ spec, parts: {} }) + attached(spec, skill.name);
   const r = newRobot(0, spec);
   if (FIGHT[skill.name]) return FIGHT[skill.name](r);
   if (skill.kind === 'map') return mapTotal(r, skill.name);
@@ -95,7 +95,7 @@ out(`- **Best robot**: the plain pilot; every part at +${BEST_PART} (the best a 
 out('- **Both best**: the best pilot in the best robot.');
 out();
 out('Every pilot has the same ranks (a level 1 pilot\'s from adolescence, none learnt) and every robot the same light frame');
-out('(no burden), so only the bonuses differ. A part adds only to the skills it serves: the weapon to its OB, the legs to');
+out('(no burden), so only the bonuses differ. A part adds only to the skills it serves: the arms to every weapon, the legs to');
 out('Climbing, Flying/Gliding and Hiding, the head to Signaling, each attachment to its own skills, the core to its category.');
 out(' The skills with no use (could, none) count the pilot alone, as the game would.');
 out(`Left out, having no stats to add: ${unrolled.map((x) => `${x.name} (${x.category})`).join(', ')}.`);

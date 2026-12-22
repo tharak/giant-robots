@@ -144,7 +144,7 @@ const share = (level, f) => {
 out(`- **Frames, level 1:** ${share(1, (s) => s.name)}.`);
 out(`- **Armour:** ${share(1, (s) => s.armor)}.`);
 out(`- **Main weapon:** ${share(1, (s) => s.main)}.`);
-out(`- **Left hand:** ${share(1, (s) => s.off ?? 'nothing')}.`);
+out(`- **Shield, or second weapon:** ${share(1, (s) => s.off ?? 'nothing')}.`);
 out(`- **Core, the category it adds to:** ${share(1, (s) => s.core ?? 'none')}.`);
 out();
 out('### Parts');

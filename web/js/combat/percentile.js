@@ -13,7 +13,7 @@
 //
 // The attack formula and the critical tables are ours, in the shape of the book's.
 
-import { ITEMS, MOUNTS, ATTACHMENTS, itemOf, legsOf, attached, pointsIn, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
+import { ITEMS, MOUNTS, ATTACHMENTS, itemOf, legsOf, armsOf, attached, weaponsOn, pointsIn, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
 import { CATEGORIES, SKILLS, categoryRanks, skillRanks, skillTotal, costOf, explore } from './skills.js';
 import { lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
@@ -88,13 +88,13 @@ export function training(pilot) {
 /** What `stats` cost in points. */
 export const pointsOf = (stats) => Object.values(stats).reduce((sum, v) => sum + statCost(v), 0);
 
-/** The skills of the pilot in `spec` (robots.js man), before the robot's items: weapons (`main`, `off`, `ram`), `stun`, `dodge` and `body`; and the `hull`, with the chest's and its plating's. */
+/** The skills of the pilot in `spec` (robots.js man), before the robot's items: weapons (`main`, `ram`, and all it carries in `weapons`), `stun`, `dodge` and `body`; and the `hull`, with the chest's and its plating's. */
 export function build(spec) {
   const control = 'Self Control';
   const body = statsOf(spec, 'Body Development') + skillRanks('Body Development', BODY_BEFORE + spec.pilot.body) + liked(spec, 'Body Development') + coreFor(spec, 'Body Development');
   return {
     main: spec.main === 'ram' ? ramming(spec) : weaponSkill(spec, spec.main) + coreFor(spec, weaponCategory(spec.main)),
-    off: spec.off && spec.off !== 'shield' ? weaponSkill(spec, spec.off) + coreFor(spec, weaponCategory(spec.off)) : null,
+    weapons: Object.fromEntries(weaponsOn(spec).map((w) => [w, weaponSkill(spec, w) + coreFor(spec, weaponCategory(w))])),
     ram: ramming(spec),
     stun: statsOf(spec, control) + categoryRanks(control, spec.pilot.stun[0]) + skillRanks(control, spec.pilot.stun[1]) + liked(spec, 'Stun Removal') + bond(spec) + coreFor(spec, control),
     dodge: statsOf(spec, 'Combat Maneuvers') + skillRanks('Combat Maneuvers', spec.pilot.dodge ?? 0) + liked(spec, 'Swashbuckling') + bond(spec) + coreFor(spec, 'Combat Maneuvers'),
@@ -255,8 +255,7 @@ export const SURPRISE = 20;
 function offence(r, parry) {
   const w = weaponOf(r);
   const skill = w === WEAPONS.ram ? r.build.ram
-    : w === WEAPONS[r.spec.main] ? r.build.main + itemOf(r, 'handR') + itemOf(r, 'armR')
-    : r.build.off + itemOf(r, 'handL') + itemOf(r, 'armL');
+    : r.build.weapons[w.name] + armsOf(r) + attached(r.spec, ATTACHMENTS[w.name].name, r.parts);
   return skill + (r.hidden ? SURPRISE : 0) - r.penalty - 15 * blindness(r) - injury(r) - parry;
 }
 
@@ -269,9 +268,10 @@ export function reaction(spec) {
 /** What Swashbuckling adds to defence: half of what is left of it in this armor. With no ranks, nothing. */
 export const dodging = (spec, skill) => (spec.pilot.dodge ? Math.max(0, Math.round((skill - burden(spec)) / 2)) : 0);
 
+/** Defence. The robot's bonuses to Swashbuckling, its waist's and its shield's, count in full; the pilot's own skill for half (dodging). */
 function defence(r) {
   const dodge = r.stun > 0 ? 0 : reaction(r.spec) + dodging(r.spec, r.build.dodge) + itemOf(r, 'waist') + r.parry;
-  const shield = hasShield(r) && r.stun === 0 ? 20 + itemOf(r, 'handL') + itemOf(r, 'armL') : 0;
+  const shield = hasShield(r) && r.stun === 0 ? 20 + attached(r.spec, 'Swashbuckling', r.parts) : 0;
   return dodge + shield - 8 * lameness(r) - (r.down ? 25 : 0);
 }
 
@@ -299,8 +299,8 @@ export const percentile = {
           ...(spec.attachments ?? []).map((a) => [ATTACHMENTS[a.kind].name, `+${a.bonus}`, `${MOUNTS[a.on].name}: ${ATTACHMENTS[a.kind].helps.join(', ')}`]),
         ] },
         { name: 'Fighting: pilot, robot', does: "The pilot's skill, and what the robot's items add", rows: [
-          [spec.main === 'ram' ? 'Ramming, with no weapon' : `${WEAPONS[spec.main].category}: ${spec.main}`, sum(b.main, spec.items.handR + spec.items.armR), 'Its offence (OB)'],
-          ...(b.off === null ? [] : [[`${WEAPONS[spec.off].category}: ${spec.off}`, sum(b.off, spec.items.handL + spec.items.armL), 'Its offence once the main weapon is lost']]),
+          ...(spec.main === 'ram' ? [['Ramming, with no weapon', signed(b.ram), 'Its offence (OB)']] : []),
+          ...Object.entries(b.weapons).map(([w, own], i) => [`${WEAPONS[w].category}: ${w}`, sum(own, armsOf(r) + attached(spec, ATTACHMENTS[w].name)), i ? 'Its offence once the weapons before it are lost' : 'Its offence (OB)']),
           ['Reaction', reaction(spec) === quick ? signed(quick) : `${signed(quick)} ${signed(reaction(spec) - quick)} = ${signed(reaction(spec))}`, 'Defence from Quickness, less what a slow robot takes away; turn order too'],
           ...(spec.pilot.dodge ? [['Swashbuckling', `${signed(b.dodge)}: ${signed(dodging(spec, b.dodge))}`, 'Dodging: half of it, less the armor, is defence']] : []),
           ['Body Development', sum(b.body, b.hull - b.body), 'Its hull'],

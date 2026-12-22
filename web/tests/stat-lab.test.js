@@ -119,7 +119,7 @@ test('skills on the map stay within what the game allows, and damage takes from 
     const m = onMap(r);
     assert.ok(m.vision >= 1 && m.vision <= 6 && m.moves >= 1 && m.moves <= 4, r.spec.name);
     const [sight, run] = [mapTotal(r, 'Observation'), mapTotal(r, 'Distance Running')];
-    const sensor = r.spec.attachments[0]?.bonus ?? 0;
+    const sensor = r.spec.attachments.find((a) => a.kind === 'sensor')?.bonus ?? 0;
     hurtPart(r, 'sensor', DESTROYED);
     hurtPart(r, 'head', DESTROYED);
     hurtPart(r, 'legR', DESTROYED);
@@ -142,7 +142,7 @@ test('an item adds its bonus to the skills it is used with, and loses it as its 
   const b = createBattle('percentile', 1, duel(0, 5));
   const [atlas] = b.robots;
   const ob = () => percentile.figures(b, atlas)[0][1];
-  assert.equal(ob(), atlas.build.main + atlas.spec.items.handR + atlas.spec.items.armR);
+  assert.equal(ob(), atlas.build.main + atlas.spec.items.armR + 5, 'the arms, and its saber +5');
   assert.equal(atlas.build.hull, atlas.build.body + atlas.spec.items.chest);
   // Atlas's core serves Brawn: Jumping.
   const whole = mapTotal(atlas, 'Jumping');

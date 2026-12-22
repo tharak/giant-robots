@@ -24,7 +24,7 @@ export const DESTROYED = 4;
 
 /**
  * Weapons. `type`: the critical they cause; `hits`: how hard they hit (percentile). `category`: the
- * Rolemaster skill category. `size`: light, medium or heavy; nothing depends on it yet. A shield does not strike. On a map (field.js), a gun shoots to `range` hexes, with 10 less for each past `near`.
+ * Rolemaster skill category. `size`: where it can be mounted (MOUNTS). A shield does not strike. On a map (field.js), a gun shoots to `range` hexes, with 10 less for each past `near`.
  */
 export const WEAPONS = Object.freeze({
   saber: { name: 'saber', size: 'medium', type: 'slash', hits: 1, category: '1-H Edged' },
@@ -44,28 +44,31 @@ export const SIZES = Object.freeze(['light', 'medium', 'heavy']);
 /**
  * A robot has no stats and no ranks: it is worn, as armor is, and its parts are items. As Rolemaster has it, a
  * "+10 item" adds 10 to every skill it is used with. A frame with a core in it is a working robot, naked: all the rest
- * only adds bonuses. Each slot of a frame: what it is of the robot, by whose damage it loses its bonus, and what it helps.
+ * only adds bonuses, each to skills. Each slot of a frame: what it is of the robot, by whose damage it loses its bonus, and what it helps.
  */
 export const ITEMS = Object.freeze({
   core: { name: 'Core', parts: ['chest'], does: 'Powers the frame, which does not work without one. Every skill of one category, rolled with it' },
   head: { name: 'Head', parts: ['head'], does: 'Stun Removal and Signaling' },
   chest: { name: 'Chest', parts: ['chest'], does: 'Body Development: the hull' },
-  waist: { name: 'Waist', parts: ['waist'], does: 'Defence (DB)' },
-  armR: { name: 'Right arm', parts: ['armR'], does: 'Attacks with the main weapon (OB)' },
-  armL: { name: 'Left arm', parts: ['armL'], does: 'What the left hand holds: defence with a shield, or attacks with the spare weapon' },
+  waist: { name: 'Waist', parts: ['waist'], does: 'Swashbuckling: all of its bonus is defence (DB)' },
+  armR: { name: 'Right arm', parts: ['armR'], does: 'Every weapon skill (OB): half its bonus, the left arm gives the other half' },
+  armL: { name: 'Left arm', parts: ['armL'], does: 'Every weapon skill (OB): half its bonus, the right arm gives the other half' },
   legR: { name: 'Right leg', parts: ['legR', 'footR'], does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the left leg gives the other half' },
   legL: { name: 'Left leg', parts: ['legL', 'footL'], does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the right leg gives the other half' },
-  handR: { name: 'Main weapon', parts: ['handR'], does: 'Attacks with it (OB)' },
-  handL: { name: 'Left hand', parts: ['handL'], does: 'A shield, for defence, or a knife, for when the main weapon is lost' },
 });
 /** The slots that take a body part, which has a design: the frame it was made for (hangar.js rollPart). */
 export const BODY_SLOTS = Object.freeze(['head', 'chest', 'waist', 'armR', 'armL', 'legR', 'legL']);
 
 /**
  * Attachments: they are no part of the body, but are fixed on one. `size`: where they fit (MOUNTS). `helps`: the
- * skills they add their bonus to; Body Development is the hull.
+ * skills they add their bonus to; Body Development is the hull. A weapon is one too, and helps the skill of its own name;
+ * a shield helps Swashbuckling, all of its bonus defence.
  */
 export const ATTACHMENTS = Object.freeze({
+  ...Object.fromEntries(Object.entries(WEAPONS).filter(([kind]) => kind !== 'ram').map(([kind, w]) => {
+    const name = `${kind[0].toUpperCase()}${kind.slice(1)}`;
+    return [kind, { name, size: w.size, helps: [kind === 'shield' ? 'Swashbuckling' : name] }];
+  })),
   sensor: { name: 'Sensor', size: 'light', helps: ['Observation', 'Locate Hidden'] },
   antenna: { name: 'Antenna', size: 'light', helps: ['Signaling'] },
   camouflage: { name: 'Camouflage', size: 'light', helps: ['Hiding'] },
@@ -81,13 +84,14 @@ export const MOUNTS = Object.freeze({
   onHead: { name: 'On the head', part: 'head', size: 'light' },
   onArmR: { name: 'On the right arm', part: 'armR', size: 'medium' },
   onArmL: { name: 'On the left arm', part: 'armL', size: 'medium' },
+  onWaist: { name: 'On the waist', part: 'waist', size: 'medium' },
   onLegR: { name: 'On the right leg', part: 'legR', size: 'medium' },
   onLegL: { name: 'On the left leg', part: 'legL', size: 'medium' },
   onChest: { name: 'On the chest', part: 'chest', size: 'heavy' },
 });
 /** Whether the attachment `kind` can be fixed on `mount`: one of its size or smaller. */
 export const mounts = (mount, kind) => SIZES.indexOf(ATTACHMENTS[kind].size) <= SIZES.indexOf(MOUNTS[mount].size);
-/** Every slot of a frame: for its core, body parts and weapons, then its mounts. */
+/** Every slot of a frame: for its core and body parts, then its mounts. */
 export const SLOTS = Object.freeze({ ...ITEMS, ...MOUNTS });
 
 /** What the items of every robot add up to, and the most in one: the highest the book prices (T-5.3). */
@@ -113,44 +117,47 @@ export function attached(spec, skill, parts = {}) {
     .map((a) => Math.round((a.bonus * (DESTROYED - (parts[MOUNTS[a.on].part] ?? 0))) / DESTROYED)));
 }
 
-/** What the items of `spec` add up to: a leg gives half its bonus, so it counts for half. */
-export const pointsIn = (spec) => Object.entries(spec.items).reduce((sum, [slot, n]) => sum + (slot === 'legR' || slot === 'legL' ? n / 2 : n), 0)
+/** What the two arms give together, the same way. */
+export const armsOf = (r) => Math.round((itemOf(r, 'armR') + itemOf(r, 'armL')) / 2);
+
+/** What the items of `spec` add up to: an arm or a leg gives half its bonus, so it counts for half. */
+export const pointsIn = (spec) => Object.entries(spec.items).reduce((sum, [slot, n]) => sum + (/^(arm|leg)/.test(slot) ? n / 2 : n), 0)
   + (spec.attachments ?? []).reduce((sum, a) => sum + a.bonus, 0);
 
 /**
- * The robots. `off`: what the left hand holds. `items` and `attachments`: the bonus of each, 60 in all
+ * The robots. `main`, `off`: its weapon, and its shield or spare one, as they are among its `attachments`. `items` and `attachments`: the bonus of each, 60 in all
  * (pointsIn), by steps of 5. `core`: the category of skills its core helps.
  */
 export const ROBOTS = Object.freeze([
   {
     name: 'Atlas', role: 'line knight', armor: 'medium', main: 'saber', off: 'shield',
-    items: { core: 10, head: 10, chest: 10, waist: 0, armR: 5, armL: 5, legR: 5, legL: 5, handR: 5, handL: 0 },
-    attachments: [{ kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Brawn',
+    items: { core: 10, head: 10, chest: 10, waist: 0, armR: 5, armL: 5, legR: 5, legL: 5 },
+    attachments: [{ kind: 'saber', bonus: 5, on: 'onArmR' }, { kind: 'shield', bonus: 5, on: 'onArmL' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Brawn',
   },
   {
     name: 'Lancer', role: 'fast striker', armor: 'light', main: 'lance', off: 'knife',
-    items: { core: 15, head: 5, chest: 5, waist: 10, armR: 5, armL: 0, legR: 15, legL: 15, handR: 5, handL: 0 },
-    attachments: [], core: 'Athletic • Endurance',
+    items: { core: 15, head: 5, chest: 5, waist: 10, armR: 5, armL: 5, legR: 15, legL: 15 },
+    attachments: [{ kind: 'lance', bonus: 5, on: 'onChest' }, { kind: 'knife', bonus: 0, on: 'onArmL' }], core: 'Athletic • Endurance',
   },
   {
     name: 'Bastion', role: 'siege breaker', armor: 'heavy', main: 'hammer', off: null,
-    items: { core: 10, head: 10, chest: 15, waist: 0, armR: 5, armL: 0, legR: 0, legL: 0, handR: 10, handL: 0 },
-    attachments: [{ kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Endurance',
+    items: { core: 10, head: 10, chest: 15, waist: 0, armR: 5, armL: 5, legR: 0, legL: 0 },
+    attachments: [{ kind: 'hammer', bonus: 10, on: 'onChest' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Endurance',
   },
   {
     name: 'Cinder', role: 'duelist', armor: 'light', main: 'axe', off: 'knife',
-    items: { core: 10, head: 5, chest: 5, waist: 10, armR: 10, armL: 0, legR: 15, legL: 15, handR: 5, handL: 0 },
-    attachments: [], core: 'Athletic • Gymnastics',
+    items: { core: 10, head: 5, chest: 5, waist: 10, armR: 10, armL: 10, legR: 15, legL: 15 },
+    attachments: [{ kind: 'axe', bonus: 5, on: 'onArmR' }, { kind: 'knife', bonus: 0, on: 'onArmL' }], core: 'Athletic • Gymnastics',
   },
   {
     name: 'Titan', role: 'gun platform', armor: 'heavy', main: 'cannon', off: null,
-    items: { core: 5, head: 5, chest: 15, waist: 0, armR: 5, armL: 0, legR: 0, legL: 0, handR: 10, handL: 0 },
-    attachments: [{ kind: 'sensor', bonus: 20, on: 'onHead' }], core: 'Athletic • Endurance',
+    items: { core: 5, head: 5, chest: 15, waist: 0, armR: 5, armL: 5, legR: 0, legL: 0 },
+    attachments: [{ kind: 'cannon', bonus: 10, on: 'onChest' }, { kind: 'sensor', bonus: 20, on: 'onHead' }], core: 'Athletic • Endurance',
   },
   {
     name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: 'knife',
-    items: { core: 5, head: 5, chest: 5, waist: 5, armR: 5, armL: 0, legR: 10, legL: 10, handR: 10, handL: 0 },
-    attachments: [{ kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
+    items: { core: 5, head: 5, chest: 5, waist: 5, armR: 5, armL: 5, legR: 10, legL: 10 },
+    attachments: [{ kind: 'rifle', bonus: 10, on: 'onArmR' }, { kind: 'knife', bonus: 0, on: 'onArmL' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
   },
 ]);
 
@@ -239,16 +246,26 @@ export const duel = (blue, red, pilot = TEST_PILOT) => [man(blue, pilot), man(re
 
 const gone = (r, part) => r.parts[part] >= DESTROYED;
 
-/** The weapon `r` fights with: the right hand's, else the left's, else it rams. */
-export function weaponOf(r) {
-  if (!gone(r, 'armR') && !gone(r, 'handR')) return WEAPONS[r.spec.main];
-  const off = r.spec.off;
-  if (off && off !== 'shield' && !gone(r, 'armL') && !gone(r, 'handL')) return WEAPONS[off];
-  return WEAPONS.ram;
-}
+/** Whether what is on `mount` of `r` still works: the part is not destroyed, nor the hand of an arm. */
+const holds = (r, mount) => { const { part } = MOUNTS[mount]; return !gone(r, part) && !(HANDS[part] && gone(r, HANDS[part])); };
+const HANDS = Object.freeze({ armR: 'handR', armL: 'handL' });
+const isWeapon = (a) => a.kind !== 'shield' && a.kind in WEAPONS;
 
-/** Whether `r` still holds a shield. */
-export const hasShield = (r) => r.spec.off === 'shield' && !gone(r, 'armL') && !gone(r, 'handL');
+/** The weapon `r` fights with: the first of its attachments that still works (they are in order, hangar.js assemble), or it rams. */
+export function weaponOf(r) {
+  const a = (r.spec.attachments ?? []).find((x) => isWeapon(x) && holds(r, x.on));
+  return a ? WEAPONS[a.kind] : WEAPONS.ram;
+}
+/** The weapons and shield among `attachments`, as a robot is drawn and named: `main`, its first weapon, and `off`, a shield or its second. */
+export function armsIn(attachments) {
+  const [main, second] = attachments.filter(isWeapon).map((a) => a.kind);
+  return { main: main ?? 'ram', off: attachments.some((a) => a.kind === 'shield') ? 'shield' : second ?? null };
+}
+/** The weapons on `spec`, by kind. */
+export const weaponsOn = (spec) => (spec.attachments ?? []).filter(isWeapon).map((a) => a.kind);
+
+/** Whether `r` still has a shield that works. */
+export const hasShield = (r) => (r.spec.attachments ?? []).some((a) => a.kind === 'shield' && holds(r, a.on));
 
 /** How badly `r` aims for want of a sensor and a head, in steps: 0 to 3. */
 export const blindness = (r) => (gone(r, 'sensor') ? 1 : 0) + (gone(r, 'head') ? 2 : 0);

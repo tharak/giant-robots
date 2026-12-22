@@ -9,19 +9,19 @@ pairings of pilot and robot, and passes past 100, as a hide (Hiding) or the sens
 - **Both best**: the best pilot in the best robot.
 
 Every pilot has the same ranks (a level 1 pilot's from adolescence, none learnt) and every robot the same light frame
-(no burden), so only the bonuses differ. A part adds only to the skills it serves: the weapon to its OB, the legs to
+(no burden), so only the bonuses differ. A part adds only to the skills it serves: the arms to every weapon, the legs to
 Climbing, Flying/Gliding and Hiding, the head to Signaling, each attachment to its own skills, the core to its category.
  The skills with no use (could, none) count the pilot alone, as the game would.
 Left out, having no stats to add: Power Point Development (Power Point Development), Spell list (Spells • Own Realm Closed Lists), Spell list (Spells • Own Realm Open Lists), Spell list (Spells • Own Realm Own Base Lists).
 
 | Skill | Category | Use | No bonus: total | Best pilot: total | Best robot: total | Both best: total | No bonus: passes | Best pilot: passes | Best robot: passes | Both best: passes |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Saber | Weapon • 1-H Edged | fight | −10 | 38 | 15 | 63 | 5% | 38% | 15% | 62% |
-| Axe | Weapon • 1-H Edged | fight | −10 | 38 | 15 | 63 | 4% | 38% | 16% | 62% |
-| Lance | Weapon • Pole Arms | fight | −10 | 38 | 15 | 63 | 5% | 36% | 17% | 64% |
-| Hammer | Weapon • 2-Handed | fight | −10 | 38 | 15 | 63 | 4% | 37% | 15% | 61% |
-| Rifle | Weapon • Missile | fight | 9 | 57 | 34 | 82 | 10% | 57% | 34% | 82% |
-| Cannon | Weapon • Missile Artillery | fight | 40 | 88 | 65 | 113 | 39% | 88% | 64% | 96% |
+| Saber | Weapon • 1-H Edged | fight | −10 | 38 | 65 | 113 | 5% | 38% | 65% | 95% |
+| Axe | Weapon • 1-H Edged | fight | −10 | 38 | 65 | 113 | 4% | 38% | 66% | 96% |
+| Lance | Weapon • Pole Arms | fight | −10 | 38 | 65 | 113 | 5% | 36% | 66% | 96% |
+| Hammer | Weapon • 2-Handed | fight | −10 | 38 | 65 | 113 | 4% | 37% | 65% | 96% |
+| Rifle | Weapon • Missile | fight | 9 | 57 | 84 | 132 | 10% | 57% | 84% | 97% |
+| Cannon | Weapon • Missile Artillery | fight | 40 | 88 | 115 | 163 | 39% | 88% | 96% | 98% |
 | Plate | Armor • Heavy | fight | −20 | 33 | 5 | 58 | 3% | 33% | 5% | 57% |
 | Chain | Armor • Medium | fight | −20 | 33 | 5 | 58 | 4% | 32% | 5% | 58% |
 | Weight-lifting | Athletic • Brawn | fight | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
@@ -186,8 +186,8 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 |---|---:|---:|---:|
 | No bonus | −24 | 27 | 4% |
 | Best pilot | 29 | 80 | 29% |
-| Best robot | 4 | 55 | 11% |
-| Both best | 57 | 107 | 56% |
+| Best robot | 6 | 56 | 12% |
+| Both best | 59 | 109 | 57% |
 
 What the best pilot adds to a skill: 41 to 53. What the best robot adds: 25 to 75 (nothing to a skill no part serves).
 Both: 66 to 128.

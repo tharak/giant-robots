@@ -27,25 +27,22 @@ robot**, trained the same with whatever weapons it holds, so that only the robot
 
 As the book has it, a "+10 item" adds 10 to any skill it is used with (table T-1.5).
 
-**A frame with a core in it is a working robot, naked.** The frame gives the armor. Every other part only adds bonuses.
+**A frame with a core in it is a working robot, naked.** The frame gives the armor. Every other part only adds bonuses, each to skills.
 
 | Slot | Made of | Helps |
 |---|---|---|
 | Core | chest, where the reactor is | Every skill of one category, rolled with it: a weapon's, an athletic one, Body Development, an armor's and so on. Each frame comes with a plain one, which helps nothing |
 | Head | head | Stun Removal and Signaling |
 | Chest | chest | Body Development: the hull |
-| Waist | waist | Defence (DB) |
-| Right arm | right arm | Attacks with the main weapon (OB) |
-| Left arm | left arm | What the left hand holds |
+| Waist | waist | Swashbuckling: all of its bonus is defence (DB), where the pilot's own skill gives half |
+| Right arm, left arm | the arm | Every weapon skill (OB): the average of the two |
 | Right leg, left leg | the leg and its foot | Climbing, Flying/Gliding and Hiding: the average of the two |
-| Main weapon | right hand | Attacks with it (OB) |
-| Left hand | left hand | A shield (+20 DB and its bonus), or a knife for when the main weapon is lost |
 
 A body part (head to legs) also has a **design**, the frame it was made for (`make`). Any design fits any frame. So far a design
 changes only the part's name.
 
-**Attachments** are no part of the body, but are fixed on one, which carries them up to a size: the head light, arms and
-legs medium, the chest heavy. The waist carries none. Each place takes one. Its bonus fades with the part it is on, and of two
+**Attachments** are no part of the body, but are fixed on one, which carries them up to a size: the head light, arms,
+waist and legs medium, the chest heavy. Each place takes one. Its bonus fades with the part it is on, and of two
 that help the same skill the better counts.
 
 | Attachment | Size | Helps |
@@ -59,20 +56,26 @@ that help the same skill the better counts.
 | Jetpack | heavy | Flying/Gliding, Jumping |
 | Plating | heavy | Body Development: the hull |
 | Cargo pack | heavy | Foraging, Survival |
+| Knife | light | Knife |
+| Saber, Axe, Rifle | medium | The skill of the same name |
+| Lance, Hammer, Cannon | heavy | The skill of the same name |
+| Shield | medium | Swashbuckling, all of it defence (DB), and 20 more |
 
-**Weapons** have sizes too, which change nothing yet: the knife is light; the saber, axe, rifle and shield medium; the lance, hammer
-and cannon heavy.
+**A weapon is an attachment** like the others. A robot may carry several, and fights with the one that is best in its pilot's hands
+(its attack, and how hard it hits) of those that still work: one is lost when the part it is on is destroyed, or for an arm its hand.
+With none left, it rams. A heavy weapon goes on the chest, so it is never lost before the robot, but takes the place of a jetpack,
+plating or cargo pack.
 
 The lab's six robots, whose cores help one athletic category and whose sensors are on the head:
 
-| Robot | Core | Head | Chest | Waist | Right arm | Left arm | Each leg | Main weapon | Sensor |
+| Robot | Core | Head | Chest | Waist | Each arm | Each leg | Weapon | Second | Sensor |
 |---|---|---|---|---|---|---|---|---|---|
-| Atlas | +10 Brawn | +10 | +10 |  | +5 | +5 | +5 | +5 | +10 |
-| Lancer | +15 Endurance | +5 | +5 | +10 | +5 |  | +15 | +5 |  |
-| Bastion | +10 Endurance | +10 | +15 |  | +5 |  |  | +10 | +10 |
-| Cinder | +10 Gymnastics | +5 | +5 | +10 | +10 |  | +15 | +5 |  |
-| Titan | +5 Endurance | +5 | +15 |  | +5 |  |  | +10 | +20 |
-| Vector | +5 Gymnastics | +5 | +5 | +5 | +5 |  | +10 | +10 | +15 |
+| Atlas | +10 Brawn | +10 | +10 |  | +5 | +5 | Saber +5 | Shield +5 | +10 |
+| Lancer | +15 Endurance | +5 | +5 | +10 | +5 | +15 | Lance +5 | Knife |  |
+| Bastion | +10 Endurance | +10 | +15 |  | +5 |  | Hammer +10 |  | +10 |
+| Cinder | +10 Gymnastics | +5 | +5 | +10 | +10 | +15 | Axe +5 | Knife |  |
+| Titan | +5 Endurance | +5 | +15 |  | +5 |  | Cannon +10 |  | +20 |
+| Vector | +5 Gymnastics | +5 | +5 | +5 | +5 | +10 | Rifle +10 | Knife | +15 |
 
 ## How each holds the other back
 
@@ -205,13 +208,12 @@ The hangar is kept in the browser. A new start replaces it.
 
 | d100 | Part | | d100 | Bonus |
 |---|---|---|---|---|
-| 1–22 | Weapon, one of eight: a shield and a knife too | | 1–5 | plain |
-| 23–35 | Attachment, one of nine | | 6–34 | +5 |
-| 36–47 | Core, for one of the 18 categories with a skill in use | | 35–85 | +10 |
-| 48–55 | Head | | 86–95 | +15 |
-| 56–64 | Chest | | 96–99 | +20 |
-| 65–72 | Waist | | 100 | +25 |
-| 73–80 | Right arm | | | |
+| 1–35 | Attachment, one of 17, eight of them weapons and a shield | | 1–5 | plain |
+| 36–47 | Core, for one of the 18 categories with a skill in use | | 6–34 | +5 |
+| 48–55 | Head | | 35–85 | +10 |
+| 56–64 | Chest | | 86–95 | +15 |
+| 65–72 | Waist | | 96–99 | +20 |
+| 73–80 | Right arm | | 100 | +25 |
 | 81–88 | Left arm | | | |
 | 89–94 | Right leg | | | |
 | 95–100 | Left leg | | | |
@@ -229,8 +231,7 @@ destroyed goes to the chest. Each step takes a quarter of its item's bonus (the 
 
 | Part destroyed | What it costs the robot | In a fight | On the map |
 |---|---|---|---|
-| Right arm or hand | Its main weapon: it uses the left hand's, or rams | that weapon's OB | |
-| Left arm or hand | Its shield or spare weapon | −20 DB for a shield | |
+| An arm or its hand | The weapon or shield on that arm: it uses its next weapon, or rams | that weapon's OB, or −20 DB for a shield | |
 | Sensor | Aim and sight: 1 step | −15 OB | −15 Observation and Locate Hidden |
 | Head | Aim and sight: 2 steps more | −30 OB | −30 to the same |
 | A foot | Dodging and moving: 1 step | −8 DB | −8 running, climbing and gliding |

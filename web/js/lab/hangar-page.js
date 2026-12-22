@@ -1,10 +1,10 @@
 // The hangar's page (hangar.html): the campaign kept in this browser (campaign.js). Its frames are equipped and
 // its pilots seated here, spare parts are sold and boxes bought, and from here it goes to the next battle: a game (game.html?campaign).
 
-import { ROBOTS, ITEMS, SLOTS, MOUNTS, BODY_SLOTS, WEAPONS } from '../combat/robots.js';
+import { ROBOTS, ITEMS, SLOTS, MOUNTS, BODY_SLOTS, WEAPONS, ATTACHMENTS, armsIn, armsOf, attached } from '../combat/robots.js';
 import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, onMap } from '../combat/percentile.js';
 import { createBattle } from './battle.js';
-import { autoEquip, bare, put, assemble, works, fits, partName, partDoes, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
+import { autoEquip, bare, put, assemble, works, fits, attachmentsOn, partName, partDoes, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
 import { newCampaign, load, save, sell, canSell, buyBox, battleOf, nextEnemy, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
 import { playOut } from '../sim/world.js';
 import { wireframe } from '../combat/wireframe.js';
@@ -36,9 +36,9 @@ function menu(i, slot) {
   const options = slot === 'pilot'
     ? pilots.map((p, n) => ({ n, text: `${p.name}, level ${p.level}, ${p.role}${fit(p) ? woundsOf(p) ? `, hurt −${2 * woundsOf(p)}` : '' : ', cannot fight'}`, no: !fit(p) }))
     : parts.map((p, n) => ({ n, p })).filter(({ p }) => fits(p, slot)).sort((a, b) => b.p.bonus - a.p.bonus).map(({ n, p }) => {
-      if (slot !== 'handR' || loadout[i].pilot === null) return { n, text: partName(p) };
-      const spec = assemble(state, loadout.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, handR: n } } : o)), i);
-      return { n, text: `${partName(p)}: OB ${build(spec).main + spec.items.handR + spec.items.armR}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
+      if (!(p.kind in WEAPONS) || p.kind === 'shield' || loadout[i].pilot === null) return { n, text: partName(p) };
+      const spec = assemble(state, loadout.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, [slot]: n } } : o)), i);
+      return { n, text: `${partName(p)}: OB ${build(spec).weapons[p.kind] + armsOf({ spec, parts: {} }) + attached(spec, ATTACHMENTS[p.kind].name)}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
     });
   const label = slot === 'pilot' ? 'Pilot' : SLOTS[slot].name;
   return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : MOUNTS[slot] ? `An attachment, ${MOUNTS[slot].size} at most` : ITEMS[slot].does}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
@@ -78,9 +78,8 @@ function draw() {
   const { frames, pilots, parts, loadout } = state;
   $('frames').innerHTML = frames.map((n, i) => {
     const frame = ROBOTS[n];
-    const held = (slot) => (loadout[i].parts[slot] === null ? null : parts[loadout[i].parts[slot]].kind);
     return `<article class="frame" data-frame="${i}"><h2>${frame.name}<span>${frame.armor} armor</span></h2>
-      ${wireframe({ ...frame, main: held('handR'), off: held('handL') })}
+      ${wireframe({ ...frame, ...armsIn(attachmentsOn(state, loadout[i].parts, pilots[loadout[i].pilot])) })}
       ${['pilot', ...Object.keys(SLOTS)].map((slot) => menu(i, slot)).join('')}${figures(i)}</article>`;
   }).join('');
   // Where the frame is naked, it is grey.

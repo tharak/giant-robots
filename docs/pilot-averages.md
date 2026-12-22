@@ -48,28 +48,28 @@ pilots have a rank in the skill or its category.
 | Chain | Armor • Medium | Takes the burden of medium armor off its maneuvers, down to half | −2 | 35 | 51 |
 | Plate | Armor • Heavy | Takes the burden of heavy armor off its maneuvers, down to half | −3 | 34 | 51 |
 | Weight-lifting | Athletic • Brawn | Ramming: what a robot with no weapon attacks with | −12 | 24 | 41 |
-| Acrobatics | Athletic • Gymnastics | Springs back up when a critical knocks it down: a roll past 100 | 1 | 29 | 45 |
+| Acrobatics | Athletic • Gymnastics | Springs back up when a critical knocks it down: a roll past 100 | 1 | 30 | 45 |
 | Diving | Athletic • Gymnastics | Dives clear: adds to the pilot's roll to eject when the robot is out | 0 | 28 | 44 |
-| Tumbling | Athletic • Gymnastics | Rolls with a blow: a roll past 100 takes a round off a critical's stun | 1 | 29 | 44 |
+| Tumbling | Athletic • Gymnastics | Rolls with a blow: a roll past 100 takes a round off a critical's stun | 2 | 30 | 45 |
 
 ### On the map
 
 | Skill | Category | What it does | Pilot, level 1 | Pilot, level 5 | Pilot, level 10 | With the robot, level 1 | Ranked, level 1 |
 |---|---|---|---:|---:|---:|---:|---:|
-| Jumping | Athletic • Brawn | Leaps over below-land hexes: the better of it and Flying/Gliding counts | −11 | 26 | 44 | −17 | 55% |
-| Distance Running | Athletic • Endurance | Moves: hexes it walks in a round | 1 | 32 | 48 | −5 | 63% |
-| Scaling | Athletic • Endurance | Scales above-land hexes: the better of it and Climbing counts | 1 | 32 | 48 | −5 | 64% |
+| Jumping | Athletic • Brawn | Leaps over below-land hexes: the better of it and Flying/Gliding counts | −11 | 26 | 44 | −18 | 55% |
+| Distance Running | Athletic • Endurance | Moves: hexes it walks in a round | 1 | 32 | 48 | −4 | 63% |
+| Scaling | Athletic • Endurance | Scales above-land hexes: the better of it and Climbing counts | 1 | 32 | 48 | −4 | 64% |
 | Sprinting | Athletic • Endurance | One more move a step, on a round it walks only on land | 2 | 33 | 48 | −4 | 65% |
 | Swimming | Athletic • Endurance | Goes through a nebula, even in heavy armor | 1 | 32 | 48 | −6 | 63% |
 | Climbing | Athletic • Gymnastics | Walks onto above-land hexes | 1 | 30 | 46 | −1 | 58% |
 | Flying/Gliding | Athletic • Gymnastics | Crosses below-land hexes | 1 | 29 | 46 | −2 | 58% |
 | Alertness | Awareness • Perceptions | Notices a warning of the sensor, past what the pilot reads alone | 9 | 20 | 24 | 9 | 36% |
-| Locate Hidden | Awareness • Searching | Sees robots that hide, from further | 1 | 30 | 47 | 2 | 59% |
-| Observation | Awareness • Searching | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 1 | 30 | 47 | 2 | 60% |
+| Locate Hidden | Awareness • Searching | Sees robots that hide, from further | 1 | 30 | 47 | 3 | 59% |
+| Observation | Awareness • Searching | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 1 | 30 | 47 | 3 | 60% |
 | Signaling | Communications | Takes orders when cut off from its side | 0 | 30 | 47 | 6 | 54% |
 | Foraging | Outdoor • Environmental | Collects minerals from hexes further off | 3 | 32 | 48 | 4 | 61% |
 | Survival | Outdoor • Environmental | Rounds it fights on while it needs supply: 1, and 1 more a step | 3 | 32 | 48 | 4 | 61% |
-| Hiding | Subterfuge • Stealth | Hides each round it does not strike; found only from near | 14 | 33 | 48 | 11 | 57% |
+| Hiding | Subterfuge • Stealth | Hides each round it does not strike; found only from near | 14 | 33 | 48 | 12 | 57% |
 
 ## Every skill
 
@@ -84,7 +84,7 @@ take ranks only in the skills in use, so the others are untrained.
 | Weight-lifting | Athletic • Brawn | fight | Ramming: what a robot with no weapon attacks with | −12 |
 | Acrobatics | Athletic • Gymnastics | fight | Springs back up when a critical knocks it down: a roll past 100 | 1 |
 | Diving | Athletic • Gymnastics | fight | Dives clear: adds to the pilot's roll to eject when the robot is out | 0 |
-| Tumbling | Athletic • Gymnastics | fight | Rolls with a blow: a roll past 100 takes a round off a critical's stun | 1 |
+| Tumbling | Athletic • Gymnastics | fight | Rolls with a blow: a roll past 100 takes a round off a critical's stun | 2 |
 | Body Development | Body Development | fight | Its hull | 37 |
 | Swashbuckling | Combat Maneuvers | fight | Dodging: half of it is defence (DB), the less the heavier the armor | 13 |
 | Stun Removal | Self Control | fight | Shakes off turns of stun | −1 |
@@ -98,11 +98,11 @@ take ranks only in the skills in use, so the others are untrained.
 | Scaling | Athletic • Endurance | map | Scales above-land hexes: the better of it and Climbing counts | 3 |
 | Sprinting | Athletic • Endurance | map | One more move a step, on a round it walks only on land | 3 |
 | Swimming | Athletic • Endurance | map | Goes through a nebula, even in heavy armor | 1 |
-| Climbing | Athletic • Gymnastics | map | Walks onto above-land hexes | 2 |
+| Climbing | Athletic • Gymnastics | map | Walks onto above-land hexes | 3 |
 | Flying/Gliding | Athletic • Gymnastics | map | Crosses below-land hexes | 2 |
 | Alertness | Awareness • Perceptions | map | Notices a warning of the sensor, past what the pilot reads alone | 9 |
-| Locate Hidden | Awareness • Searching | map | Sees robots that hide, from further | 2 |
-| Observation | Awareness • Searching | map | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 2 |
+| Locate Hidden | Awareness • Searching | map | Sees robots that hide, from further | 3 |
+| Observation | Awareness • Searching | map | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 3 |
 | Signaling | Communications | map | Takes orders when cut off from its side | 2 |
 | Foraging | Outdoor • Environmental | map | Collects minerals from hexes further off | 4 |
 | Survival | Outdoor • Environmental | map | Rounds it fights on while it needs supply: 1, and 1 more a step | 4 |
@@ -252,8 +252,8 @@ take ranks only in the skills in use, so the others are untrained.
 
 - **Frames, level 1:** Cinder 18%, Titan 18%, Vector 17%, Lancer 17%, Bastion 16%, Atlas 14%.
 - **Armour:** light 52%, heavy 34%, medium 14%.
-- **Main weapon:** cannon 22%, rifle 20%, hammer 18%, lance 17%, saber 12%, axe 12%.
-- **Left hand:** nothing 69%, shield 18%, knife 13%.
+- **Main weapon:** cannon 21%, rifle 19%, hammer 18%, lance 17%, saber 13%, axe 12%.
+- **Shield, or second weapon:** nothing 44%, shield 14%, axe 10%, saber 9%, knife 8%, rifle 8%, hammer 3%, lance 3%, cannon 2%.
 - **Core, the category it adds to:** none 40%, Awareness • Searching 4%, Subterfuge • Stealth 4%, Weapon • Missile 4%, Athletic • Brawn 4%, Armor • Heavy 4%, Self Control 3%, Awareness • Perceptions 3%, Armor • Medium 3%, Weapon • 2-Handed 3%, Weapon • Pole Arms 3%, Athletic • Endurance 3%, Body Development 3%, Athletic • Gymnastics 3%, Communications 3%, Combat Maneuvers 3%, Weapon • 1-H Edged 3%, Outdoor • Environmental 3%, Weapon • Missile Artillery 2%.
 
 ### Parts
@@ -265,52 +265,58 @@ A robot's parts are items: each gives a bonus to what it helps, rolled from the 
 | Core | Powers the frame, which does not work without one. Every skill of one category, rolled with it | +6.0 | +6.0 | +5.9 | 100% |
 | Head | Stun Removal and Signaling | +4.1 | +4.2 | +4.1 | 43% |
 | Chest | Body Development: the hull | +4.5 | +4.8 | +4.6 | 46% |
-| Waist | Defence (DB) | +4.4 | +4.4 | +4.1 | 46% |
-| Right arm | Attacks with the main weapon (OB) | +4.4 | +4.7 | +4.6 | 46% |
-| Left arm | What the left hand holds: defence with a shield, or attacks with the spare weapon | +4.0 | +4.3 | +4.4 | 41% |
+| Waist | Swashbuckling: all of its bonus is defence (DB) | +4.4 | +4.4 | +4.1 | 46% |
+| Right arm | Every weapon skill (OB): half its bonus, the left arm gives the other half | +4.4 | +4.7 | +4.6 | 46% |
+| Left arm | Every weapon skill (OB): half its bonus, the right arm gives the other half | +4.0 | +4.3 | +4.4 | 41% |
 | Right leg | Climbing, Flying/Gliding and Hiding: half its bonus, the left leg gives the other half | +3.6 | +3.1 | +3.5 | 36% |
 | Left leg | Climbing, Flying/Gliding and Hiding: half its bonus, the right leg gives the other half | +3.4 | +3.3 | +3.1 | 37% |
-| Main weapon | Attacks with it (OB) | +2.1 | +1.9 | +1.9 | 100% |
-| Left hand | A shield, for defence, or a knife, for when the main weapon is lost | +2.9 | +3.0 | +3.2 | 32% |
 
 ### Attachments
 
-Fixed on a part of the body that carries their size: head up to light, right arm up to medium, left arm up to medium, right leg up to medium, left leg up to medium, chest up to heavy.
+Fixed on a part of the body that carries their size: head up to light, right arm up to medium, left arm up to medium, waist up to medium, right leg up to medium, left leg up to medium, chest up to heavy.
 
 | Attachment | Size | Helps | Has one, level 1 |
 |---|---|---|---:|
-| Sensor | light | Observation, Locate Hidden | 9% |
-| Antenna | light | Signaling | 11% |
-| Camouflage | light | Hiding | 9% |
-| Propulsor | medium | Distance Running, Sprinting | 11% |
-| Grapple | medium | Climbing, Scaling | 10% |
-| Gyro | medium | Acrobatics, Tumbling | 11% |
-| Jetpack | heavy | Flying/Gliding, Jumping | 9% |
-| Plating | heavy | Body Development | 8% |
-| Cargo pack | heavy | Foraging, Survival | 8% |
+| Saber | medium | Saber | 24% |
+| Axe | medium | Axe | 25% |
+| Lance | heavy | Lance | 21% |
+| Hammer | heavy | Hammer | 22% |
+| Rifle | medium | Rifle | 30% |
+| Cannon | heavy | Cannon | 24% |
+| Knife | light | Knife | 14% |
+| Shield | medium | Swashbuckling | 14% |
+| Sensor | light | Observation, Locate Hidden | 14% |
+| Antenna | light | Signaling | 12% |
+| Camouflage | light | Hiding | 12% |
+| Propulsor | medium | Distance Running, Sprinting | 13% |
+| Grapple | medium | Climbing, Scaling | 14% |
+| Gyro | medium | Acrobatics, Tumbling | 14% |
+| Jetpack | heavy | Flying/Gliding, Jumping | 6% |
+| Plating | heavy | Body Development | 4% |
+| Cargo pack | heavy | Foraging, Survival | 6% |
 
 ### What they come to
 
 | Figure | Level 1 | Level 5 | Level 10 |
 |---|---:|---:|---:|
 | OB (attack) | 54 | 98 | 125 |
-| DB (defence) | 19 | 43 | 57 |
-| Hull | 42 | 87 | 130 |
+| DB (defence) | 17 | 41 | 55 |
+| Hull | 42 | 86 | 129 |
 | Armor's burden on maneuvers (medium and heavy) | 14.9 | 8.5 | 8.4 |
 | Price | 13 | 29 | 49 |
 | Upkeep | 2 | 6 | 11 |
-| Moves | 1.45 | 3.32 | 3.97 |
+| Moves | 1.46 | 3.34 | 3.98 |
 | Sight, in hexes | 2.56 | 4.39 | 5.07 |
-| Detects with the sensor | 2.65 | 4.45 | 5.11 |
+| Detects with the sensor | 2.69 | 4.47 | 5.12 |
 | Hears the sensor's warning | 59% | 70% | 74% |
 | Hides by, in hexes | NaN | NaN | NaN |
-| Finds by, in hexes | 0.19 | 1.48 | 2.12 |
-| Zone (collects), in hexes | 1.22 | 2.60 | 3.12 |
+| Finds by, in hexes | 0.20 | 1.50 | 2.13 |
+| Zone (collects), in hexes | 1.22 | 2.59 | 3.12 |
 | Climbs or scales above land | 60% | 100% | 100% |
 | Glides or leaps over below land | 49% | 100% | 100% |
-| Sprints: more moves on land | 0.11 | 1.38 | 2.00 |
+| Sprints: more moves on land | 0.11 | 1.39 | 2.01 |
 | Swims through a nebula in heavy armor | 0% | 73% | 98% |
-| Keeps in touch cut off | 26% | 93% | 100% |
+| Keeps in touch cut off | 26% | 94% | 100% |
 
-Moves, robot by robot: level 1, 1: 66%, 2: 24%, 3: 10%, 4: 1%; level 5, 1: 3%, 2: 11%, 3: 40%, 4: 42%, 5: 4%; level 10, 2: 1%, 3: 16%, 4: 68%, 5: 14%, 6: 1%. A robot that loses a leg (the leg or its foot destroyed) takes −100 on running, climbing and gliding, and is left with no moves.
+Moves, robot by robot: level 1, 1: 65%, 2: 26%, 3: 9%, 4: 1%; level 5, 1: 3%, 2: 11%, 3: 40%, 4: 42%, 5: 4%; level 10, 2: 1%, 3: 16%, 4: 68%, 5: 15%, 6: 1%. A robot that loses a leg (the leg or its foot destroyed) takes −100 on running, climbing and gliding, and is left with no moves.
 

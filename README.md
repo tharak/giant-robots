@@ -69,8 +69,8 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
   those who hide (Locate Hidden), climbing or scaling above land, gliding or leaping over below land,
   sprinting on land and swimming through nebulae, its zone (Foraging) and keeping orders when cut off
   (Signaling); its broken parts take from them. Chain and Plate lighten its armour. A frame needs a
-  core, which adds its bonus to every skill of one category; body parts, weapons and attachments (sensors, propulsors
-  and so on: light on the head, up to medium on arms and legs, any on the chest) only add bonuses. A
+  core, which adds its bonus to every skill of one category; body parts and attachments (weapons, sensors, propulsors
+  and so on: light on the head, up to medium on arms, waist and legs, any on the chest) only add bonuses to skills. A
   robot's price is 8 minerals, 4 a pilot's level past the first and a fifth of its parts' worth;
   its upkeep 1 and the pilot's level.
 - **Your pool:** each game is one battle. Units are not bought: each faction starts with its

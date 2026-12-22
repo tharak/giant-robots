@@ -32,9 +32,10 @@ const NOBODY = Object.freeze({ name: '', level: 1, stats: Object.freeze({ ag: 50
 function bodySpec(tier) {
   const { unitName: name, body: { armor, hull, db, weapon = null, ob = 0 } } = TIERS[tier];
   const main = weapon ?? 'ram';
-  const plain = { name, armor, main, off: null, items: nothing, pilot: { ...NOBODY, weapons: { [weapon ?? 'knife']: [0, 0] } }, stats: NOBODY.stats, crew: false, armed: Boolean(weapon) };
+  const mounted = (bonus) => (weapon ? [{ kind: weapon, bonus, on: 'onArmR' }] : []);
+  const plain = { name, armor, main, off: null, attachments: mounted(0), items: nothing, pilot: { ...NOBODY, weapons: { [weapon ?? 'knife']: [0, 0] } }, stats: NOBODY.stats, crew: false, armed: Boolean(weapon) };
   const own = build(plain);
-  return Object.freeze({ ...plain, items: { ...nothing, chest: hull - own.hull, waist: db, handR: weapon ? ob - own.main : 0 } });
+  return Object.freeze({ ...plain, items: { ...nothing, chest: hull - own.hull, waist: db }, attachments: mounted(ob - own.main) });
 }
 const bodies = new Map();
 const bodyOf = (tier) => bodies.get(tier) ?? bodies.set(tier, bodySpec(tier)).get(tier);
@@ -149,7 +150,7 @@ export function mightOf(r) {
   };
 }
 /** About the average robot with a pilot of level 1 (combat/hangar.js rollRobot). */
-const MIDDLING = { ob: 55, db: 19, armor: 'medium', weapon: weaponOf({ spec: ROBOTS[5], parts: {} }) };
+const MIDDLING = { ob: 55, db: 17, armor: 'medium', weapon: weaponOf({ spec: ROBOTS[5], parts: {} }) };
 MIDDLING.strike = (() => { const o = percentile.oddsOf(MIDDLING.ob - MIDDLING.db, MIDDLING.armor, MIDDLING.weapon); return o.damage + 5 * o.critical; })();
 
 /** What a robot costs to deploy, by its pilot's level and its parts, and what it costs each round. */

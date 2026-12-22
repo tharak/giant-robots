@@ -199,7 +199,7 @@ no regard. A rebel base is a unit too: struck down, it is gone, and whoever put 
 Every unit that moves is a **robot** with a **pilot** in it (`sim/robots.js`), built and fought
 by the combat rules of the lab (`combat/percentile.js`, after Rolemaster; see
 docs/combat-mechanics.md). The robot is one of six frames (Vector, Cinder, Bastion, Atlas, Lancer,
-Titan), which gives its armour, with a core that powers it, and body parts, weapons and attachments that give bonuses; the pilot has ten stats, skills and a
+Titan), which gives its armour, with a core that powers it, and body parts and attachments (weapons too) that give bonuses to skills; the pilot has ten stats, skills and a
 level, all rolled (`combat/hangar.js rollRobot`). Nothing about them is bought or chosen.
 
 What a robot does on the map comes from its pilot's skills and the state of its parts:
@@ -219,7 +219,7 @@ What a robot does on the map comes from its pilot's skills and the state of its 
 | Supplies | Survival, a cargo pack | Rounds it fights on while it needs supply: 1, and 1 more a step (see Supply) |
 
 A robot's core adds its bonus to every skill of one category, rolled with it, in a fight as on the map.
-Attachments are fixed on a part of the body, by size: light on the head, up to medium on arms and legs, any on the chest. Every athletic skill is hampered by heavy and medium armor, less
+Attachments are fixed on a part of the body, by size: light on the head, up to medium on arms, waist and legs, any on the chest. Every athletic skill is hampered by heavy and medium armor, less
 the pilot's Plate or Chain. A broken part
 takes what it gives, and what is fixed on it, from these as from the fighting. A heavy robot never enters a nebula, unless it swims.
 

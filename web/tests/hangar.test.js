@@ -2,8 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
-import { ROBOTS, ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, attached, mounts } from '../js/combat/robots.js';
-import { STATS, build, bonus, statBonus, mapTotal } from '../js/combat/percentile.js';
+import { newRobot } from '../js/sim/robots.js';
+import { ROBOTS, ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, attached, mounts, weaponOf, DESTROYED } from '../js/combat/robots.js';
+import { STATS, build, bonus, statBonus, mapTotal, percentile } from '../js/combat/percentile.js';
 import { SKILLS, MAP_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
 import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, MAKES } from '../js/combat/hangar.js';
 
@@ -99,7 +100,7 @@ test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 f
     assert.equal(new Set([...player.pilots, ...enemy.pilots].map((p) => p.name)).size, 6);
     for (const side of [player, enemy]) {
       assert.deepEqual([side.pilots.length, side.frames.length, side.parts.length], [START.pilots, START.frames, START.parts + START.pilots + START.frames]);
-      assert.deepEqual(side.parts.slice(START.parts), [...side.pilots.map((p) => ({ slot: 'weapon', bonus: 0, kind: Object.keys(p.weapons)[0], make: null })), ...side.frames.map(() => ({ slot: 'core', bonus: 0, kind: null, make: null }))]);
+      assert.deepEqual(side.parts.slice(START.parts), [...side.pilots.map((p) => ({ slot: 'attachment', bonus: 0, kind: Object.keys(p.weapons)[0], make: null })), ...side.frames.map(() => ({ slot: 'core', bonus: 0, kind: null, make: null }))]);
       for (const p of side.parts) {
         assert.ok(Object.keys(SLOTS).some((s) => fits(p, s)), JSON.stringify(p));
         assert.equal(BODY_SLOTS.includes(p.slot), MAKES.includes(p.make), 'body parts have a design');
@@ -123,7 +124,7 @@ test('equipping gives the frame its bonuses, and a frame with no weapon rams', (
   const l = autoEquip(player);
   const spec = assemble(player, l, 0);
   for (const slot of Object.keys(ITEMS)) assert.equal(spec.items[slot], l[0].parts[slot] === null ? 0 : player.parts[l[0].parts[slot]].bonus);
-  assert.equal(assemble(player, put(l, 0, 'handR', null), 0).main, 'ram');
+  assert.equal(assemble(player, Object.keys(MOUNTS).reduce((o, m) => put(o, 0, m, null), l), 0).main, 'ram');
 });
 
 test('a frame works with a core and a pilot, and nothing else on it', () => {
@@ -141,10 +142,10 @@ test('a frame works with a core and a pilot, and nothing else on it', () => {
 
 test('attachments go where their size fits: light on the head, up to medium on the limbs, any on the chest', () => {
   const on = (size) => Object.keys(MOUNTS).filter((m) => mounts(m, Object.keys(ATTACHMENTS).find((k) => ATTACHMENTS[k].size === size)));
-  assert.deepEqual(SIZES.map((s) => on(s).length), [6, 5, 1]);
+  assert.deepEqual(SIZES.map((s) => on(s).length), [7, 6, 1]);
   assert.deepEqual(on('heavy'), ['onChest']);
   assert.ok(!on('medium').includes('onHead'));
-  for (const [kind, a] of Object.entries(ATTACHMENTS)) for (const s of a.helps) assert.ok(['fight', 'map'].includes(SKILLS.find((x) => x.name === s)?.kind), `${kind}: ${s}`);
+  for (const [kind, a] of Object.entries(ATTACHMENTS)) for (const s of a.helps) assert.ok((WEAPONS[kind] && s === a.name) || ['fight', 'map'].includes(SKILLS.find((x) => x.name === s)?.kind), `${kind}: ${s}`);
   for (const w of Object.values(WEAPONS)) assert.ok(w.name === 'ram' || SIZES.includes(w.size), w.name);
   // Every robot that equips itself keeps to it, and never has two of a kind.
   for (let seed = 1; seed <= 100; seed++) {
@@ -177,5 +178,22 @@ test('a rolled body part has a design of any frame', () => {
   const rng = new Mulberry32(2);
   const seen = new Set(Array.from({ length: 200 }, () => rollPart(rng, 'armR').make));
   assert.equal(seen.size, ROBOTS.length);
-  assert.equal(rollPart(rng, 'weapon').make, null);
+  assert.equal(rollPart(rng, 'attachment').make, null);
+});
+
+test('a weapon is an attachment that helps its own skill; the best in the pilot\'s hands fights, and the next takes over', () => {
+  const { player } = rollStart(5);
+  const [knows] = player.pilots[0].trained;
+  const stock = { ...player, parts: [{ slot: 'core', bonus: 0, kind: null }, { slot: 'attachment', bonus: 0, kind: 'knife' }, { slot: 'attachment', bonus: 25, kind: knows }] };
+  const l = put(put(put(put(bare(), 0, 'pilot', 0), 0, 'core', 0), 0, 'onArmR', 1), 0, 'onChest', 2);
+  const spec = assemble(stock, l, 0);
+  assert.deepEqual([spec.main, spec.off], [knows, 'knife']);
+  assert.equal(weaponOf({ spec, parts: {} }).name, knows);
+  assert.equal(weaponOf({ spec, parts: { chest: DESTROYED } }).name, 'knife');
+  assert.equal(weaponOf({ spec, parts: { chest: DESTROYED, handR: DESTROYED } }).name, 'ram', 'a lost hand loses what is on its arm');
+  const ob = (x) => percentile.figures(null, newRobot(0, x))[0][1];
+  const plain = { ...spec, attachments: spec.attachments.map((a) => ({ ...a, bonus: 0 })) };
+  assert.equal(ob(spec), ob(plain) + 25);
+  // The waist carries one too.
+  assert.ok(fits(stock.parts[1], 'onWaist') && !fits({ slot: 'attachment', kind: 'cannon' }, 'onWaist'));
 });

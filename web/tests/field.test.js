@@ -1,4 +1,5 @@
 // The hangar's campaign (campaign.js), whose battles are games (sim/scenario.js fieldGame, played in game.html?campaign).
+import { WEAPONS } from '../js/combat/robots.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { step } from '../js/combat/skills.js';
@@ -50,12 +51,13 @@ test('the shop: parts are sold for scrap, also off a frame, and scrap buys a box
   const start = newCampaign(6);
   const c = { ...start, loadout: autoEquip(start) };
   const kept = (s) => s.loadout.map((o) => Object.values(o.parts).map((n) => (n === null ? null : s.parts[n])));
-  const n = c.loadout[0].parts.handR;
+  const mount = Object.keys(c.loadout[0].parts).find((m) => c.parts[c.loadout[0].parts[m]]?.kind in WEAPONS);
+  const n = c.loadout[0].parts[mount];
   const sold = sell(c, n);
   assert.equal(sold.scrap, WORTH[c.parts[n].bonus]);
   assert.equal(sold.parts.length, c.parts.length - 1);
   const want = kept(c);
-  want[0][Object.keys(c.loadout[0].parts).indexOf('handR')] = null;
+  want[0][Object.keys(c.loadout[0].parts).indexOf(mount)] = null;
   assert.deepEqual(kept(sold), want, 'the others stay where they were');
   assert.throws(() => buyBox({ ...c, scrap: BOX_PRICE - 1 }), /scrap/);
   const rich = { ...c, scrap: 3 * BOX_PRICE };
@@ -157,7 +159,7 @@ test('pilots for hire are new every turn, cost by level, and bring a weapon; a r
   // With three of four, whoever is best sits; with nobody left, there is still a loadout.
   assert.equal(new Set(autoEquip(with4).map((o) => o.pilot)).size, 3);
   assert.ok(autoEquip({ ...c, pilots: [] }).every((o) => o.pilot === null));
-  assert.ok(autoEquip({ ...c, parts: [] }).every((o) => o.pilot !== null && o.parts.handR === null));
+  assert.ok(autoEquip({ ...c, parts: [] }).every((o) => o.pilot !== null && Object.values(o.parts).every((n) => n === null)));
 });
 
 test('a frame always keeps a core: the last ones cannot be sold', () => {
@@ -173,9 +175,17 @@ const OLD_PARTS = [['weapon', 10, 'saber'], ['off', 5, 'shield'], ['off', 10, 'k
 test('a hangar kept from before attachments has its parts made into those of now, and can fight', () => {
   const { pilots, ...rest } = newCampaign(3);
   const state = load({ getItem: () => JSON.stringify({ ...rest, pilots, version: 2, parts: OLD_PARTS, loadout: [{ pilot: 0, parts: { weapon: 0 } }] }) });
-  assert.deepEqual(state.parts.map((p) => p.slot), ['weapon', 'weapon', 'weapon', 'core', 'core', 'attachment', 'legR', 'legL', 'chest', 'armR', 'waist', 'head', 'core', 'core', 'core']);
+  assert.deepEqual(state.parts.map((p) => p.slot), ['attachment', 'attachment', 'attachment', 'core', 'core', 'attachment', 'legR', 'legL', 'chest', 'armR', 'waist', 'head', 'core', 'core', 'core']);
   assert.equal(matchOf(state).filter((s) => s.side === 0).length, 3);
   assert.deepEqual(state.pilots, pilots);
+});
+
+test('a hangar kept from before weapons were attachments has them mounted', () => {
+  const now = newCampaign(3);
+  const parts = now.parts.map((p) => (p.kind in WEAPONS ? { ...p, slot: 'weapon' } : p));
+  const state = load({ getItem: () => JSON.stringify({ ...now, version: 3, parts }) });
+  assert.deepEqual(state.parts, now.parts);
+  assert.ok(matchOf(state).every((s) => s.main !== 'ram'));
 });
 
 test('a hangar kept from before pilots could be hurt still opens', () => {

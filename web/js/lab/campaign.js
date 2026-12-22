@@ -21,7 +21,7 @@ export function newCampaign(seed, level = 1) {
   const { player } = rollStart(seed, level);
   return withRecruits({ version: VERSION, seed, ...player, loadout: bare(), scrap: 0, boxes: 0, battles: 0, wins: 0, turn: 0, fallen: [] });
 }
-const VERSION = 3;
+const VERSION = 4;
 
 /** How many pilots look for work each turn. */
 export const RECRUITS = 3;
@@ -178,18 +178,24 @@ function xpBetween(from, to) {
 
 /**
  * A hangar of before version 3, with its parts made into those of now: motors into cores, sensors into attachments, what
- * the left arm held into weapons, and a pair of feet into two legs. Every frame gets a core, and is equipped again.
+ * it held into attachments, and a pair of feet into two legs. Every frame gets a core, and is equipped again.
  */
 function withNewParts(state) {
   const rng = new Mulberry32(state.seed + 3);
   const part = (slot, { bonus }, kind = null) => ({ slot, bonus, kind, make: BODY_SLOTS.includes(slot) ? MAKES[rng.range(0, MAKES.length)] : null });
   const now = {
-    weapon: (p) => [part('weapon', p, p.kind)], off: (p) => [part('weapon', p, p.kind)],
+    weapon: (p) => [part('attachment', p, p.kind)], off: (p) => [part('attachment', p, p.kind)],
     core: (p) => [part('core', p, p.kind)], legs: (p) => [part('core', p, p.kind)],
     sensor: (p) => [part('attachment', p, 'sensor')], feet: (p) => [part('legR', p), part('legL', p)],
     arm: (p) => [part('armR', p)], torso: (p) => [part('chest', p)], waist: (p) => [part('waist', p)], head: (p) => [part('head', p)],
   };
   const next = { ...state, version: VERSION, parts: [...state.parts.flatMap((p) => now[p.slot](p)), ...state.frames.map(plainCore)] };
+  return { ...next, loadout: autoEquip(next) };
+}
+
+/** A hangar of version 3, when weapons were not attachments: they are now, and every frame is equipped again. */
+function withWeaponsMounted(state) {
+  const next = { ...state, version: VERSION, parts: state.parts.map((p) => (p.slot === 'weapon' ? { ...p, slot: 'attachment' } : p)) };
   return { ...next, loadout: autoEquip(next) };
 }
 
@@ -201,6 +207,7 @@ export function load(storage = globalThis.localStorage) {
     // Before version 2 nobody was hurt, hired or dead.
     if (state?.version === 1) return withNewParts(withRecruits({ ...state, turn: state.battles, fallen: [] }));
     if (state?.version === 2) return withNewParts(state);
+    if (state?.version === 3) return withWeaponsMounted(state);
     return state?.version === VERSION ? state : null;
   } catch { return null; }
 }
