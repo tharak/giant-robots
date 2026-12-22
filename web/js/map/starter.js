@@ -3,10 +3,11 @@
 // so rebels and rebel bases are on the map from the first turn.
 
 import { fromOffset } from '../core/hex.js';
+import { TERRAIN } from './mapgen.js';
+
 /** The starter map's size, in hexes. */
 const COLS = 24;
 const ROWS = 16;
-import { TERRAIN } from './mapgen.js';
 
 /** The terrain each painted obstacle is. */
 const TERRAIN_OF = { below: TERRAIN.BELOW_LAND, above: TERRAIN.ABOVE_LAND };
@@ -31,7 +32,10 @@ const PAINT = [
 /** The seed that means "the starter map" in the game. */
 export const STARTER_SEED = 0;
 
-/** The starter map as { seed, tiles }, the same shape `generate` returns. */
+/** Rebel patch on neutral land: a rebel beside a rebel base, in the middle of the map. */
+const REBEL_PATCH = [{ hex: fromOffset(11, 7), kind: 'rebel' }, { hex: fromOffset(12, 7), kind: 'rebelBase' }];
+
+/** The starter map as { seed, tiles, extras }, the same shape islands.js islandMap returns. */
 export function starterMap() {
   const tiles = [];
   for (let row = 0; row < ROWS; row++) {
@@ -51,8 +55,5 @@ export function starterMap() {
       tiles.push({ hex, biome: 'plains', terrain, region });
     }
   }
-  return { seed: STARTER_SEED, tiles };
+  return { seed: STARTER_SEED, tiles, extras: REBEL_PATCH };
 }
-
-/** Rebel patch on neutral land: a rebel villager beside a rebel base, in the middle of the map. */
-export const REBEL_PATCH = { villager: fromOffset(11, 7), base: fromOffset(12, 7) };

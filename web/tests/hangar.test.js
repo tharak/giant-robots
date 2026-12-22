@@ -5,9 +5,9 @@ import { Mulberry32 } from '../js/core/rng.js';
 import { SETS, setBonuses } from '../js/combat/sets.js';
 import { newRobot } from '../js/sim/robots.js';
 import { ROBOTS, ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, attached, mounts, weaponOf, DESTROYED } from '../js/combat/robots.js';
-import { STATS, build, bonus, statBonus, mapTotal, percentile } from '../js/combat/percentile.js';
-import { SKILLS, MAP_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
-import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, MAKES, partName, partDoes } from '../js/combat/hangar.js';
+import { STATS, build, bonus, statBonus, skillNow, percentile } from '../js/combat/percentile.js';
+import { SKILLS, LEARNT_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
+import { START, STAT_START, FAVOURITES, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, MAKES, partName, partDoes } from '../js/combat/hangar.js';
 
 test('a stat gain roll reads its two dice as table T-2.3 does', () => {
   assert.deepEqual([1, 5, 6, 10].map((n) => statGain(n, n, 30)), [-1, -5, 12, 20]);
@@ -39,25 +39,27 @@ test('pilots are rolled: from 20, two rolls for each stat, then one more for two
   assert.ok(Object.values(most).every((n) => n > 50 && n < 110), `any stat may have the most rolls: ${JSON.stringify(most)}`);
 });
 
-test('a pilot prefers two stats, with 2 more bonus, and a fighting and a map skill, with 5 more', () => {
+test('a pilot prefers two stats, with 2 more bonus, and two skills, with 5 more', () => {
   const rng = new Mulberry32(8);
   const seen = new Set();
-  const spec = (pilot) => ({ ...ROBOTS[0], main: 'saber', off: null, pilot, stats: pilot.stats });
+  // In light armor: a favourite in Chain or Plate would lighten the others.
+  const spec = (pilot) => ({ ...ROBOTS[0], armor: 'light', main: 'saber', off: null, pilot, stats: pilot.stats });
   for (let i = 0; i < 300; i++) {
     const p = rollPilot(rng);
     assert.equal(new Set(p.likes.stats).size, 2);
-    assert.ok(FIGHTING_SKILLS.includes(p.likes.skills[0]) && MAP_SKILLS.includes(p.likes.skills[1]));
+    assert.equal(new Set(p.likes.skills).size, 2);
+    assert.ok(p.likes.skills.every((s) => FAVOURITES.includes(s)));
     p.likes.skills.forEach((s) => seen.add(s));
     for (const s of Object.keys(STATS)) assert.equal(statBonus(spec(p), s) - bonus(p.stats[s]), p.likes.stats.includes(s) ? 2 : 0);
     // The same pilot without the skills: 5 less in each, and nothing else.
     const plain = { ...p, likes: { ...p.likes, skills: [] } };
     const [a, b] = [build(spec(p)), build(spec(plain))];
-    const [fight, map] = p.likes.skills;
-    const more = { main: '1-H Edged', ram: null, stun: 'Stun Removal', dodge: 'Swashbuckling', body: 'Body Development' };
-    for (const [k, skill] of Object.entries(more)) assert.equal(a[k] - b[k], fight === skill ? 5 : 0, k);
-    for (const s of MAP_SKILLS) assert.equal(mapTotal({ spec: spec(p), parts: {} }, s) - mapTotal({ spec: spec(plain), parts: {} }, s), map === s ? 5 : 0, s);
+    const liked = (s) => (p.likes.skills.includes(s) ? 5 : 0);
+    const more = { main: '1-H Edged', ram: 'Weight-lifting', stun: 'Stun Removal', dodge: 'Swashbuckling', body: 'Body Development' };
+    for (const [k, skill] of Object.entries(more)) assert.equal(a[k] - b[k], liked(skill), k);
+    for (const s of LEARNT_SKILLS) assert.equal(skillNow({ spec: spec(p), parts: {} }, s) - skillNow({ spec: spec(plain), parts: {} }, s), liked(s), s);
   }
-  assert.equal(seen.size, FIGHTING_SKILLS.length + MAP_SKILLS.length, 'any of them');
+  assert.equal(seen.size, FAVOURITES.length, 'any of them');
 });
 
 test('ranks count for less past 10, 20 and 30, as in table T-2.2', () => {
@@ -86,11 +88,11 @@ test('a pilot grows by itself, with no most level: always the same way, within i
   });
   assert.ok(way(true) > way(false) + 3, `${way(true)}, ${way(false)}`);
   for (const [k, skill] of [['body', 'Body Development'], ['dodge', 'Swashbuckling']]) {
-    const by = (liked) => mean(grown.filter((p) => (p.likes.skills[0] === skill) === liked), (p) => build(spec(p))[k]);
+    const by = (liked) => mean(grown.filter((p) => p.likes.skills.includes(skill) === liked), (p) => build(spec(p))[k]);
     assert.ok(by(true) > by(false) + 8, `${skill}: ${by(true)}, ${by(false)}`);
   }
-  const map = (liked) => mean(grown, (p) => { const of = MAP_SKILLS.filter((s) => (p.likes.skills[1] === s) === liked); return of.reduce((a, s) => a + mapTotal({ spec: spec(p), parts: {} }, s), 0) / of.length; });
-  assert.ok(map(true) > map(false) + 10);
+  const other = (liked) => mean(grown.filter((p) => !liked || p.likes.skills.some((s) => LEARNT_SKILLS.includes(s))), (p) => { const of = LEARNT_SKILLS.filter((s) => p.likes.skills.includes(s) === liked); return of.reduce((a, s) => a + skillNow({ spec: spec(p), parts: {} }, s), 0) / of.length; });
+  assert.ok(other(true) > other(false) + 10);
 });
 
 test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 frames with a plain core each, and 20 parts', () => {
@@ -147,7 +149,7 @@ test('attachments go on mounts of their own size: light on the head, medium on l
   assert.deepEqual(on('heavy'), ['onBack']);
   assert.deepEqual(on('light'), ['onHead']);
   for (const r of ROBOTS) for (const a of r.attachments) assert.ok(mounts(a.on, a.kind), `${r.name}: ${a.kind}`);
-  for (const [kind, a] of Object.entries(ATTACHMENTS)) for (const s of a.helps) assert.ok((WEAPONS[kind] && s === a.name) || ['fight', 'map'].includes(SKILLS.find((x) => x.name === s)?.kind), `${kind}: ${s}`);
+  for (const [kind, a] of Object.entries(ATTACHMENTS)) for (const s of a.helps) assert.ok((WEAPONS[kind] && s === a.name) || SKILLS.find((x) => x.name === s)?.kind === 'used', `${kind}: ${s}`);
   for (const w of Object.values(WEAPONS)) assert.ok(w.name === 'ram' || SIZES.includes(w.size), w.name);
   // Every robot that equips itself keeps to it, and never has two of a kind.
   for (let seed = 1; seed <= 100; seed++) {
@@ -159,7 +161,7 @@ test('attachments go on mounts of their own size: light on the head, medium on l
 
 test('an attachment adds its bonus to what it helps, the better of two counts, and it fades with the part it is on', () => {
   const spec = { ...rollRobot(new Mulberry32(3)), attachments: [] };
-  const run = (attachments, parts = {}) => mapTotal({ spec: { ...spec, attachments }, parts }, 'Distance Running');
+  const run = (attachments, parts = {}) => skillNow({ spec: { ...spec, attachments }, parts }, 'Distance Running');
   const propulsor = (bonus, on) => ({ kind: 'propulsor', bonus, on });
   assert.equal(run([propulsor(20, 'onArmL')]), run([]) + 20);
   assert.equal(run([propulsor(20, 'onArmL'), propulsor(10, 'onArmR')]), run([]) + 20);
@@ -209,7 +211,7 @@ test('the twelve sets: seven body parts and a weapon, each with a name of its ow
   const names = Object.values(SETS).flatMap((s) => [...Object.values(s.parts).map((p) => p.name), s.weapon.name]);
   assert.equal(new Set(names).size, 12 * (BODY_SLOTS.length + 1), 'no two items share a name');
   const weapons = Object.keys(WEAPONS).filter((w) => !['ram', 'shield'].includes(w));
-  const used = [...SKILLS.filter((s) => ['fight', 'map'].includes(s.kind)).map((s) => s.name), ...weapons.map((w) => ATTACHMENTS[w].name)];
+  const used = [...SKILLS.filter((s) => s.kind === 'used').map((s) => s.name), ...weapons.map((w) => ATTACHMENTS[w].name)];
   for (const [make, set] of Object.entries(SETS)) {
     assert.deepEqual(Object.keys(set.parts), BODY_SLOTS, make);
     assert.ok(USED_CATEGORIES.includes(set.core), make);
@@ -235,7 +237,7 @@ test('three items of a set add 5 to its category, all eight 10; one on a destroy
     return assemble({ ...player, parts }, l, 0);
   };
   const mixed = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Virgo', 'Libra', 'Scorpio'];
-  const jump = (spec, parts = {}) => mapTotal({ spec, parts }, 'Jumping');
+  const jump = (spec, parts = {}) => skillNow({ spec, parts }, 'Jumping');
   const none = wear(mixed);
   assert.deepEqual(setBonuses(none), []);
   const three = wear(['Aries', 'Aries', ...mixed.slice(2)], 'Aries');

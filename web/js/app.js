@@ -2,22 +2,16 @@
 // ascii/ (the emoji hex map), and the words in game/text.js. This file only connects them to the DOM.
 
 import { BUILD } from './build.js';
-import { ALL_TIERS } from './sim/tier.js';
 import { STARTER_SEED } from './map/starter.js';
 import { ISLANDS, islandMap } from './map/islands.js';
-import { KONKR_SECTIONS } from './map/konkr-islands.js';
 import { FORMULAS, formulaMap } from './map/formulas.js';
 import { skirmishMap } from './sim/scenario.js';
 import { COLS, ROWS } from './sim/constants.js';
 import { drawPreview } from './game/preview.js';
 import { continent, islandButton } from './game/world-map.js';
 import { worldView } from './game/world-view.js';
-import { LESSONS, lessonIsland, checkLesson } from './game/tutorial.js';
-import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
-import { konkrTextToIsland } from './game/konkr-map.js';
-import { islandProblems } from './map/islands.js';
 import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, battleSeed } from './lab/campaign.js';
-import { finance, header, panel, hexDetails, log, logHtml, outcomeText } from './game/text.js';
+import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawEmojiMap, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
@@ -35,7 +29,6 @@ import {
   aiStep,
   checkOutcome,
   callRecruit,
-  buyTier,
   click,
   draggable,
   grab,
@@ -48,7 +41,6 @@ import {
   endTurn,
   takeOver,
   seatName,
-  sight,
   watchers,
   AI_STEP_MS,
   STRIKE_MS,
@@ -57,7 +49,7 @@ import {
   held,
 } from './game/session.js';
 import { cardOfUnit, cardOfRecruit, cardHtml } from './game/unit-card.js';
-import { isRostered, reserves, rosterOf, reserveRecruit } from './sim/roster.js';
+import { reserves, reserveRecruit } from './sim/roster.js';
 import { watchUi, uiMode, setUiMode, currentUi, UI_MODES } from './game/ui-mode.js';
 import { sameHex } from './core/hex.js';
 
@@ -85,8 +77,6 @@ const MAX_PLAYERS = 6;
 let s = newSession(STARTER_SEED, ISLANDS[0]);
 let last = performance.now();
 
-const DIGIT_TIERS = { Digit1: ALL_TIERS[0], Digit2: ALL_TIERS[1], Digit3: ALL_TIERS[2], Digit4: ALL_TIERS[3], Digit5: ALL_TIERS[4] };
-
 function setScreen(next) {
   screen = next;
   document.body.dataset.screen = next;
@@ -97,28 +87,18 @@ function setScreen(next) {
 
 /** The sections of the menu, in order: a heading for each and where its maps come from, over its cards. */
 const SECTIONS = [
-  { id: 'custom', title: 'Your map', from: "The map you imported from Konkr's map editor, kept in this browser." },
+  { id: 'islands', title: 'Islands', from: 'Drawn by hand (map/islands.js).' },
   { id: 'random', title: 'Random', from: 'Grown from a seed by the map generator (map/mapgen.js), with equal starts.' },
   { id: 'formula', title: 'Formulas', from: 'Drawn by famous formulas, the same from each of the three starts (map/formulas.js).' },
-  // Konkr's expeditions and test maps (map/konkr-islands.js, converted by tools/konkr-islands.mjs).
-  ...KONKR_SECTIONS,
 ];
 
-/**
- * What the menu offers, in the order of SECTIONS: the map imported from Konkr if there is one, a
- * random island, then Konkr's expeditions and test maps. Each is { name, blurb, section, island }
- * or { name, blurb, section, seed }.
- */
+/** What the menu offers, in the order of SECTIONS: each { name, blurb, section, island } or { name, blurb, section, seed }. */
 function menuChoices() {
-  const card = (island) => ({ name: island.name, blurb: island.blurb, section: island.section, island });
-  const choices = [];
-  const custom = loadCustomMap();
-  if (custom) choices.push({ name: custom.name || 'Your map', blurb: custom.blurb || 'The map you imported from Konkr.', section: 'custom', island: custom, custom: true });
-  choices.push({ name: `Seed ${seed}`, blurb: `A random island grown from seed ${seed}, every start the same size. Roll a new seed (or press R) for another.`, section: 'random', seed });
-  for (const f of FORMULAS) choices.push({ name: f.name, blurb: `${f.blurb} Three players, each start the same.`, section: 'formula', island: { formula: f.id, seed: 1, name: f.name, blurb: f.blurb } });
-  // Konkr's maps, section by section in the order of SECTIONS.
-  for (const sec of KONKR_SECTIONS) choices.push(...ISLANDS.filter((i) => i.section === sec.id).map(card));
-  return choices;
+  return [
+    ...ISLANDS.map((island) => ({ name: island.name, blurb: island.blurb, section: 'islands', island })),
+    { name: `Seed ${seed}`, blurb: `A random island grown from seed ${seed}, every start the same size. Roll a new seed (or press R) for another.`, section: 'random', seed },
+    ...FORMULAS.map((f) => ({ name: f.name, blurb: `${f.blurb} Three players, each start the same.`, section: 'formula', island: { formula: f.id, seed: 1, name: f.name, blurb: f.blurb } })),
+  ];
 }
 
 /** The map a choice plays on, for its picture. */
@@ -192,7 +172,7 @@ function rollButton() {
   return button;
 }
 
-/** Moves the pick along the cards, without redrawing them: there are a few hundred. */
+/** Moves the pick along the cards, without redrawing them. */
 function movePick(step) {
   const cards = [...el('islands').querySelectorAll('.island')];
   const n = cards.length;
@@ -248,41 +228,7 @@ function startBattle() {
 
 /** The battle's "New seed" button shows only on a random island. */
 function showRollInBattle() {
-  el('new-seed').hidden = !s || s.island !== null || Boolean(s.tutorial);
-}
-
-/** Starts lesson `index` of the tutorial; past the last one, back to the menu. */
-function startLesson(index) {
-  if (index >= LESSONS.length) {
-    setScreen('menu');
-    return;
-  }
-  s = newSession(STARTER_SEED, lessonIsland(index));
-  s.tutorial = { index, done: false, failed: false };
-  s.message = 'Read the lesson on the right, then play.';
-  setScreen('battle');
-}
-
-/** The lesson box in the side panel: the lesson's text and goal, shown only in the tutorial. */
-function renderLesson() {
-  const box = el('lesson');
-  box.hidden = !s.tutorial;
-  if (!s.tutorial) return;
-  const lesson = LESSONS[s.tutorial.index];
-  el('lesson-step').textContent = `Lesson ${s.tutorial.index + 1} of ${LESSONS.length}`;
-  el('lesson-title').textContent = lesson.title;
-  el('lesson-text').replaceChildren(
-    ...lesson.text.map((t) => {
-      const p = document.createElement('p');
-      p.textContent = t;
-      return p;
-    }),
-  );
-  el('lesson-goal').textContent = `${s.tutorial.done ? '✓' : 'Goal:'} ${lesson.goal}`;
-  el('lesson-goal').classList.toggle('done', s.tutorial.done);
-  const last = s.tutorial.index + 1 >= LESSONS.length;
-  el('lesson-next').textContent = s.tutorial.done ? (last ? 'Finish (N)' : 'Next lesson (N)') : 'Skip lesson';
-  el('lesson-next').classList.toggle('ready', s.tutorial.done);
+  el('new-seed').hidden = !s || s.island !== null;
 }
 
 /**
@@ -304,7 +250,7 @@ function fitView() {
 /**
  * The battle map's zoom and drag, the same code as every hex map's: the wheel zooms about the
  * pointer, a drag moves round the map. It goes from the furthest out (0.75x) to the closest view
- * (5x, or closer when a small map, such as a tutorial lesson's, fits the screen closer).
+ * (5x, or closer when a small map fits the screen closer).
  */
 const battleZoom = zoomable(stage, () => {
   s.dirty = true;
@@ -330,17 +276,15 @@ function render() {
   renderBuy(el('buy'), s);
   const mine = playerTurn(s);
   el('act-end').disabled = !mine;
-  el('act-drop').disabled = !mine || (s.placing === null && (s.selected === null || s.autoSelected));
+  el('act-drop').disabled = !mine || (s.recruit === null && (s.selected === null || s.autoSelected));
   el('act-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   el('act-skip').disabled = mine || Boolean(s.fast) || s.handover !== null || (s.outcome !== 'ongoing' && !s.replay);
   renderUnitCard();
-  el('panel-text').textContent = panel(s, sight(s));
-  renderLesson();
+  el('panel-text').textContent = panel(s);
   renderMobile(f);
-  // The log tells only of what happened in sight.
-  const seen = sight(s);
-  // The battle log fills half the side panel: its last 200 lines, scrolled to the newest when it changes.
-  const logText = logHtml(s.world, seen === null ? () => true : (h) => seen.has(`${h.q},${h.r}`), seen === null ? null : watchers(s), 200);
+  // The battle log fills half the side panel: its last 200 lines, scrolled to the newest when it changes. While the
+  // game is on it leaves out the rivals' own business.
+  const logText = logHtml(s.world, s.outcome === 'ongoing' ? watchers(s) : null);
   if (el('log').dataset.html !== logText) {
     setHtml(el('log'), logText);
     el('log').scrollTop = el('log').scrollHeight;
@@ -358,12 +302,11 @@ function renderHandover() {
   card.hidden = screen !== 'battle' || s.handover === null;
   if (card.hidden) return;
   el('handover-title').textContent = `${seatName(s, s.handover)}'s orders`;
-  el('handover-text').textContent = `Pass the screen to ${seatName(s, s.handover)}. The others look away: the map shows what ${seatName(s, s.handover)} can see.`;
+  el('handover-text').textContent = `Pass the screen to ${seatName(s, s.handover)}. The others look away.`;
 }
 /**
  * The mobile UI's parts (mobile.css): the top bar's round and minerals, the news line, the bottom
- * bar's buttons, and which sheet is up. The unit's panel comes up by itself for a unit you tapped
- * (or a lesson); Buy, the log and help come up from their buttons, one sheet at a time.
+ * bar's buttons, and which sheet is up. The unit's panel comes up by itself for a unit you tapped; Buy, the log and help come up from their buttons, one sheet at a time.
  */
 function renderMobile(f) {
   if (document.body.dataset.ui !== 'mobile') return;
@@ -371,7 +314,7 @@ function renderMobile(f) {
   el('m-money').innerHTML = `◆ ${f.coins}<small class="${f.short > 0 ? 'short' : ''}">${f.short > 0 ? 'needs supply!' : `next ${f.next}`}</small>`;
   el('m-toast').textContent = touchWords(s.message ?? '');
   const mine = playerTurn(s);
-  const held = s.placing !== null || (s.selected !== null && !s.autoSelected);
+  const held = s.recruit !== null || (s.selected !== null && !s.autoSelected);
   el('m-buy').disabled = !mine;
   el('m-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   el('m-drop').disabled = !mine || !held;
@@ -379,7 +322,7 @@ function renderMobile(f) {
   el('m-end').textContent = skipping ? 'Skip' : 'End turn';
   el('m-end').disabled = !mine && !skipping;
   if (!mine) mobile.sheet = mobile.sheet === 'buy' ? null : mobile.sheet;
-  const unitUp = !el('lesson').hidden || (s.selected !== null && !s.autoSelected && s.placing === null);
+  const unitUp = s.selected !== null && !s.autoSelected && s.recruit === null;
   const sheet = mobile.sheet ?? (unitUp ? 'panel' : null);
   for (const name of ['panel', 'buy', 'log', 'help']) document.body.classList.toggle(`m-${name}`, sheet === name || (name === 'panel' && sheet === 'help'));
   document.body.classList.toggle('m-sheet', sheet !== null);
@@ -513,7 +456,7 @@ function hoveredUnit() {
 function renderUnitCard() {
   const shown = screen === 'battle' && s.handover === null;
   const id = shown ? (held(s)?.unit ?? s.selected) : null;
-  const recruit = shown && s.placing !== null && s.recruit ? reserveRecruit(s.world, s.me, s.recruit) : null;
+  const recruit = shown && s.recruit ? reserveRecruit(s.world, s.me, s.recruit) : null;
   const over = shown ? hoveredUnit() : null;
   const card = over ? cardOfUnit(over.world, over.id) : recruit ? cardOfRecruit(recruit) : id !== null && !s.autoSelected ? cardOfUnit(s.world, id) : null;
   const html = card ? cardHtml(card) : '';
@@ -642,7 +585,6 @@ function frame(now) {
     }
     if (!s.fast && s.aiClock > stepMs) s.aiClock = stepMs;
     if (screen === 'battle' && checkOutcome(s)) setScreen('over');
-    if (screen === 'battle') checkLesson(s);
     if (s.dirty) render();
   }
   if (screen === 'sample') {
@@ -677,7 +619,7 @@ function pressHex(h, button) {
   if (screen !== 'battle' || !playerTurn(s)) return;
   if (button === 2) {
     // The right button lets go of a unit you hold (picked up or bought); otherwise it undoes the last action.
-    if (s.placing !== null || (s.selected !== null && !s.autoSelected)) {
+    if (s.recruit !== null || (s.selected !== null && !s.autoSelected)) {
       clearSelection(s);
       s.message = '';
     } else {
@@ -695,8 +637,6 @@ function pressHex(h, button) {
 stage.addEventListener('contextmenu', (event) => event.preventDefault());
 
 window.addEventListener('keydown', (event) => {
-  // Typing in a text box (the Konkr import) is not a game key.
-  if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return;
   // V shows the sample map from the islands, and goes back to them.
   if (event.code === 'KeyV' && (screen === 'menu' || screen === 'sample')) {
     setScreen(screen === 'menu' ? 'sample' : 'menu');
@@ -740,11 +680,6 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Equal') battleZoom.zoomBy(1 / 0.9);
   if (event.code === 'Minus') battleZoom.zoomBy(0.9);
   if (event.code === 'Equal' || event.code === 'Minus') s.dirty = true;
-  // N goes on to the next lesson once this one is done.
-  if (event.code === 'KeyN' && s.tutorial?.done) {
-    startLesson(s.tutorial.index + 1);
-    return;
-  }
   if (s.handover !== null && event.code === 'Enter') {
     takeOver(s);
     return;
@@ -756,14 +691,14 @@ window.addEventListener('keydown', (event) => {
   if (!playerTurn(s)) return;
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
-  else if (/^Digit[1-9]$/.test(event.code) && isRostered(s.world, s.me)) {
-    // In a battle the number keys deploy the recruits of your pool, as the Key lists them.
+  else if (/^Digit[1-9]$/.test(event.code)) {
+    // The number keys deploy the recruits of your pool, as the Key lists them.
     const r = reserves(s.world, s.me)[Number(event.code.slice(5)) - 1];
     if (r) callRecruit(s, r.id);
-  } else if (DIGIT_TIERS[event.code]) buyTier(s, DIGIT_TIERS[event.code]);
+  }
 });
 
-// The mouse can do all the keys do: the action bar, a click on a row of the Key to buy that unit.
+// The mouse can do all the keys do: the action bar, a click on a row of the Key to deploy that robot.
 el('act-end').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) endTurn(s);
 });
@@ -779,10 +714,9 @@ el('act-undo').addEventListener('click', () => {
 el('act-zoom-in').addEventListener('click', () => battleZoom.zoomBy(1 / 0.9));
 el('act-zoom-out').addEventListener('click', () => battleZoom.zoomBy(0.9));
 el('buy').addEventListener('click', (event) => {
-  const row = event.target.closest('tr[data-tier], tr[data-recruit]');
+  const row = event.target.closest('tr[data-recruit]');
   if (screen !== 'battle' || !row || !playerTurn(s)) return;
-  if (row.dataset.recruit) callRecruit(s, row.dataset.recruit);
-  else buyTier(s, row.dataset.tier);
+  callRecruit(s, row.dataset.recruit);
   // On mobile the Key's sheet goes down, to show where the unit can go.
   if (mobile.sheet === 'buy') mobile.sheet = null;
 });
@@ -818,60 +752,18 @@ el('new-seed').addEventListener('click', () => {
   if (screen !== 'battle' || s.island !== null) return;
   rollSeed();
   picked = menuChoices().findIndex((c) => c.seed !== undefined);
-  s = newSession(seed, null, 1);
+  s = newSession(seed, null, players);
   setScreen('battle');
 });
-el('lesson-next').addEventListener('click', () => {
-  if (s.tutorial) startLesson(s.tutorial.index + 1);
-});
-
 window.addEventListener('resize', () => {
   if (s) s.dirty = true;
-});
-
-// Importing a map made in Konkr's map editor: it becomes the player's map on the menu.
-const konkrStatus = (text) => {
-  el('konkr-status').textContent = text;
-};
-function openKonkrImport(open) {
-  el('konkr-import').hidden = !open;
-  konkrStatus('');
-  if (open) el('konkr-text').focus();
-}
-async function importKonkr(text) {
-  let island;
-  try {
-    island = await konkrTextToIsland(text);
-  } catch (e) {
-    konkrStatus(`Can't import it: ${e.message}.`);
-    return;
-  }
-  const problems = islandProblems(island);
-  if (problems.length) {
-    konkrStatus(`It can't be played here: ${problems.join('; ')}.`);
-    return;
-  }
-  saveCustomMap(island);
-  picked = menuChoices().findIndex((c) => c.custom);
-  showMenu();
-  el('konkr-text').value = '';
-  konkrStatus(`Imported ${island.name}: it is picked on the menu.${island.notes.length ? `\n${island.notes.join('.\n')}.` : ''}`);
-}
-el('konkr-open').addEventListener('click', () => openKonkrImport(el('konkr-import').hidden));
-el('konkr-close').addEventListener('click', () => openKonkrImport(false));
-el('konkr-import-go').addEventListener('click', () => importKonkr(el('konkr-text').value));
-el('konkr-file-open').addEventListener('click', () => el('konkr-file').click());
-el('konkr-file').addEventListener('change', async (event) => {
-  const file = event.target.files[0];
-  if (file) await importKonkr(await file.text());
-  event.target.value = '';
 });
 
 // game.html?campaign: the battle of the hangar's campaign (lab/campaign.js), a game on its small map.
 const kept = new URLSearchParams(location.search).has('campaign') ? loadCampaign() : null;
 if (kept?.loadout.some((o) => o.pilot !== null)) {
   campaign = { state: kept, result: null };
-  s = newSession(battleSeed(kept), { name: 'Hangar battle', build: () => battleOf(kept) }, 1, { pools: false });
+  s = newSession(battleSeed(kept), { name: 'Hangar battle', build: () => battleOf(kept) });
   s.message = 'Your squad waits at the mothership: deploy it, then end the turn.';
   el('over-menu').textContent = 'Hangar';
   el('over-again').hidden = true;

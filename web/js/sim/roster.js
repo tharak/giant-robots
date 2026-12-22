@@ -1,15 +1,13 @@
 // Pools. In a battle every faction has a pool of POOL_SIZE robots, each rolled whole: a pilot, a frame and
-// its parts (armyPool). It deploys them for minerals, and buys no units otherwise (rules.js checkBuy). A
+// its parts (armyPool). It deploys them for minerals: that is all there is to buy (rules.js checkBuy). A
 // robot put out is lost to the battle, but its pilot ejects and comes back to the pool, unless it died in
 // a reactor's blast. There it heals a turn each round, by the hangar's rules, and once it is fit it can be
 // deployed again, for the price of a robot like the one it had.
 //
-// The game holds every faction's pool in the Roster resource (one list per side, or null for a side
-// that buys plain units, as in the tutorial), so the seed, the Players and the commands are the whole
-// game. A recruit is { id, tier, spec, out }: `spec` is its robot (sim/robots.js), `out` says it is on the
+// The game holds every faction's pool in the Roster resource (one list per side), so the seed, the Players and
+// the commands are the whole game. A recruit is { id, spec, out }: `spec` is its robot (sim/robots.js), `out` says it is on the
 // map, where its unit carries a Recruit component { id }.
 
-import { UnitType } from './tier.js';
 import { rollRobot, seat, heal, fit, NAMES } from '../combat/hangar.js';
 import { named, pilotOf, robotPrice } from './robots.js';
 import { Mulberry32 } from '../core/rng.js';
@@ -23,13 +21,8 @@ export function armyPool(seed, side, size = POOL_SIZE) {
   const names = [...NAMES];
   return Array.from({ length: size }, (_, i) => {
     const [name] = names.splice(rng.range(0, names.length), 1);
-    return { id: `r${side}-${i}`, tier: UnitType.VILLAGER, spec: named(rollRobot(rng, 1, name)) };
+    return { id: `r${side}-${i}`, spec: named(rollRobot(rng, 1, name)), out: false };
   });
-}
-
-/** Whether `side` deploys its units from a pool (else it buys them). */
-export function isRostered(world, side) {
-  return Array.isArray(world.resource('Roster')?.[side]);
 }
 
 /** `side`'s pool in the game, those on the map too, or an empty list. */
@@ -55,7 +48,7 @@ export const recruitPrice = (recruit) => robotPrice(recruit.spec);
 export function comeHome(world, id) {
   const recruit = world.get(id, 'Recruit');
   const side = world.get(id, 'Side').side;
-  if (!recruit || !isRostered(world, side)) return;
+  if (!recruit) return;
   const list = rosterOf(world, side);
   const at = list.findIndex((r) => r.id === recruit.id);
   if (at < 0) return;
@@ -64,7 +57,7 @@ export function comeHome(world, id) {
   else list[at] = { ...list[at], out: false, spec: seat(r.spec, pilotOf(world.resource('Dice'), r)) };
 }
 
-/** The unit `id` has gone over to the rebels, robot and pilot: its recruit leaves the pool of `side`. */
+/** The parasites took the unit `id`, robot and pilot (zombies.js): its recruit leaves the pool of `side`. */
 export function desert(world, id, side) {
   const recruit = world.get(id, 'Recruit');
   if (!recruit) return;

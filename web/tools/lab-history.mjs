@@ -4,7 +4,7 @@
 //   node web/tools/lab-history.mjs "what changed"
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { measure, SYSTEMS } from '../js/lab/battle.js';
+import { measure } from '../js/lab/battle.js';
 
 const FIGHTS = 1000; // of every two robots
 const FILE = new URL('../data/lab-history.json', import.meta.url);
@@ -15,7 +15,7 @@ if (!note) {
 }
 const history = JSON.parse(readFileSync(FILE, 'utf8'));
 const round = (key, value) => (typeof value === 'number' ? Number(value.toFixed(3)) : value);
-const results = Object.fromEntries(Object.keys(SYSTEMS).map((s) => [s, JSON.parse(JSON.stringify(measure(s, FIGHTS), round))]));
+const results = JSON.parse(JSON.stringify(measure(FIGHTS), round));
 history.push({ date: new Date().toISOString().slice(0, 10), note, fights: FIGHTS, results });
 writeFileSync(FILE, `${JSON.stringify(history, null, 1)}\n`);
-for (const [s, r] of Object.entries(results)) console.log(s, r.robots.join(' '), r);
+console.log(results);

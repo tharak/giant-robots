@@ -4,7 +4,7 @@ Where the combat lab's rules come from. Look here before making up a rule.
 
 | Source | What it has | Used for |
 |---|---|---|
-| `rolemaster-fieldbook` | The tables and rules as data and code | The numbers in `web/js/lab/`: stats, costs, ranks, armor, items, critical tables |
+| `rolemaster-fieldbook` | The tables and rules as data and code | The numbers in `web/js/combat/`: stats, costs, ranks, armor, items, critical tables |
 | [iRoleMaster help](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html) ([repo](https://github.com/Skippern/iRoleMaster.help)) | The text of the *Rolemaster Standard System*, with examples, and of its companion books | How a rule is meant to be played; rules the tables leave out |
 
 The numbers of the tables we use agree (T-1.3, T-2.3), but section numbers do not always: magic items are 24.2 in the fieldbook
@@ -24,6 +24,8 @@ A link to a section is the book's page with `#RMSR_` and its number.
 | [14.0](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_14.0) | Background options: special items, extra stat gain rolls | The odds of special items are used for parts |
 | [15.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_15.3) | Training packages | Not used |
 | [18.1](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_18.1) | The order of a round | Not used: the lab has a simpler round |
+| [20.0](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_20.0) | How much of a round an action takes | Used for Observation: looking on purpose costs time that moving and striking take too |
+| [21.2](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_21.2), with table T-4.8.7 | Static maneuvers: difficulties, and what each total comes to | Used to notice a hidden robot: Extremely Hard, −30; 111 succeeds, 76 is a partial success |
 | [23.2.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.2.6) | Parrying | Used on the map; a simpler version in the lab |
 | [23.2.7](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.2.7) | Quickness in defence | Used, with armor taking it away |
 | [23.3.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.3.6) | Range of missile attacks | The idea is used on the map, with our own numbers |
@@ -35,7 +37,7 @@ A link to a section is the book's page with `#RMSR_` and its number.
 
 | Book | Could help with |
 |---|---|
-| [Appendices](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500A.html) | Every skill described |
+| [Appendices](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500A.html) | Every skill described. A-1.7 and A-1.8, the Awareness skills: Alertness is passive and always counts, Observation is active |
 | [Arms Law](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5520.html) | How attacks and criticals work |
 | [Weapon Law: Firearms](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5524.html) | Rifles and cannons: single, burst and suppression fire, reloading, cover, tripods, better ammunition |
 | [Treasure Companion](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5601.html) | Prices to buy and sell items (6.0, 10.0) and rolling treasure (14.0): the shop, and parts won in fights |

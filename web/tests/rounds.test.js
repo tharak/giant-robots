@@ -1,5 +1,5 @@
 // Every faction plans at once and the round plays out phase by phase (sim/orders.js): the orders
-// move the units, then every robot strikes (sim/combat.js); and sight, the shadows (sim/vision.js).
+// move the units, then every robot strikes (sim/combat.js); and who hides and who notices (sim/vision.js).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,9 +7,9 @@ import assert from 'node:assert/strict';
 import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot, isContested } from '../js/sim/rules.js';
-import { projection, planning, ordersOf, fogged } from '../js/sim/orders.js';
-import { seenBy, visibleHexes, lineOfSight, visionRange, refreshSight, sightOf, hides, stealth, inCover, COVER } from '../js/sim/vision.js';
-import { percentile, SURPRISE } from '../js/combat/percentile.js';
+import { projection, planning, ordersOf } from '../js/sim/orders.js';
+import { lineOfSight, hides, stealth, notice, watching, inCover, COVER, AWARE } from '../js/sim/vision.js';
+import { percentile, noticing, SURPRISE } from '../js/combat/percentile.js';
 import { unitSnapshot } from '../js/sim/rules.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import * as territory from '../js/sim/territory.js';
@@ -23,7 +23,7 @@ const unitsAt = (w, c, r) => snapshot(w).filter((u) => u.hex.q === H(c, r).q && 
 
 /**
  * Plays every faction's given orders: each gives them and is ready, then the move, attack and
- * damage phases run, stopping before the next income (so no upkeep is paid and no one rebels).
+ * damage phases run, stopping before the next income (so no upkeep is paid).
  */
 function playRound(w, ordersBySide) {
   for (const [side, orders] of Object.entries(ordersBySide)) {
@@ -58,8 +58,12 @@ test('an order waits: the game does not change until every faction is ready', ()
 test('a faction cannot order another faction\'s unit', () => {
   const w = facing();
   const theirs = putRobot(w, 1, H(5, 3));
-  // Out of sight it is not even on the faction's plan (NoSuchUnit); in sight it is not its own (NotYours).
-  assert.throws(() => applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: theirs, to: H(4, 3) } }), (e) => ['NotYours', 'NoSuchUnit'].includes(e.code));
+  const order = { type: 'Order', side: 0, order: { type: 'Move', unit: theirs, to: H(4, 3) } };
+  assert.throws(() => applyCommand(w, order), (e) => e.code === 'NotYours');
+  // Hidden, it is not even on the faction's plan.
+  w.get(theirs, 'Robot').hidden = true;
+  w.get(theirs, 'HexPos').hex = H(6, 3);
+  assert.throws(() => applyCommand(w, order), (e) => e.code === 'NoSuchUnit');
 });
 
 test('two equal units that reach the same hex together share it, contested, and it earns no one anything', () => {
@@ -139,15 +143,6 @@ function shade(w, h) {
   w.get(territory.tileEntity(w, east), 'TileTerrain').terrain = TERRAIN.ABOVE_LAND;
 }
 
-test('there is no fog and no shadow: every hex is in sight, asteroids or not', () => {
-  const w = facing();
-  putRobot(w, 0, H(1, 2));
-  putRobot(w, 1, H(7, 2));
-  shade(w, H(7, 2));
-  refreshSight(w);
-  assert.ok(sightOf(w, [0]).has(key(H(7, 2))));
-});
-
 test('a robot that did not strike rolls to hide, better beside the asteroids; one that struck is seen', () => {
   const w = facing();
   const id = putRobot(w, 1, H(7, 2));
@@ -170,7 +165,7 @@ test('a robot that did not strike rolls to hide, better beside the asteroids; on
   assert.equal(r.hidden, false, 'it struck this round');
 });
 
-test('a hidden robot is seen only from beside it, or as far as the pilot\'s Locate Hidden finds', () => {
+test('a hidden robot is seen from beside it, as far as the pilot\'s Locate Hidden finds, or by a side that noticed it', () => {
   const w = facing();
   const mine = putRobot(w, 0, H(2, 3));
   const theirs = putRobot(w, 1, H(7, 2));
@@ -181,9 +176,48 @@ test('a hidden robot is seen only from beside it, or as far as the pilot\'s Loca
   assert.ok(!hides(w, 1, t(), units()), 'never from its own side');
   w.get(mine, 'HexPos').hex = H(6, 2);
   assert.ok(!hides(w, 0, t(), units()), 'beside it, it is found');
-  w.get(theirs, 'Robot').hidden = false;
   w.get(mine, 'HexPos').hex = H(2, 3);
+  w.get(theirs, 'Robot').seenBy = [0];
+  assert.ok(!hides(w, 0, t(), units()), 'noticed, it is seen');
+  assert.ok(hides(w, 2, t(), units()), 'but only by the side that noticed it');
+  Object.assign(w.get(theirs, 'Robot'), { hidden: false, seenBy: [] });
   assert.ok(!hides(w, 0, t(), units()), 'not hidden, it is seen');
+});
+
+test('noticing one that hides, by the Rolemaster rules: Alertness always, Observation by what the robot did', () => {
+  assert.equal(watching(false, false), 0, 'standing still, Observation counts whole');
+  assert.equal(watching(true, false), -20, 'less after a move');
+  assert.equal(watching(false, true), -40, 'and after a strike');
+  assert.equal(watching(true, true), null, 'after both, only Alertness');
+
+  const w = facing();
+  const mine = putRobot(w, 0, H(3, 3));
+  const theirs = putRobot(w, 1, H(6, 3));
+  const t = w.get(theirs, 'Robot');
+  const tries = (n = 3000) => {
+    const seen = { Noticed: 0, Sensed: 0 };
+    for (let i = 0; i < n; i++) {
+      Object.assign(t, { hidden: true, seenBy: [] });
+      for (const e of notice(w, 5)) if (e.side === 0) seen[e.type]++;
+    }
+    return { noticed: seen.Noticed / n, sensed: seen.Sensed / n };
+  };
+  const chance = noticing(w.get(mine, 'Robot'));
+  const still = tries();
+  assert.ok(Math.abs(still.noticed - chance.looking) < 0.03, `${still.noticed} seen, ${chance.looking} on the card`);
+  assert.ok(still.sensed > 0, 'a lesser roll only tells that something hides');
+  w.get(mine, 'HexPos').hex = H(0, 3);
+  assert.ok(AWARE < 6);
+  assert.deepEqual(tries(300), { noticed: 0, sensed: 0 }, 'not from further than 5 hexes');
+});
+
+test('a robot noticed is seen by that side until it hides again', () => {
+  const w = facing();
+  const theirs = putRobot(w, 1, H(7, 2));
+  const t = w.get(theirs, 'Robot');
+  Object.assign(t, { hidden: true, seenBy: [0] });
+  stealth(w, 5);
+  assert.deepEqual(t.seenBy, []);
 });
 
 test('striking from hiding adds the surprise, and gives the robot away', () => {
@@ -198,18 +232,6 @@ test('striking from hiding adds the surprise, and gives the robot away', () => {
   attackPhase(w);
   damagePhase(w);
   assert.equal(r.hidden, false);
-});
-
-test('a faction sees every hex it holds', () => {
-  const w = facing();
-  assert.ok(visibleHexes(w, [0]).has(key(H(3, 3))), 'a held hex with no unit near');
-});
-
-test('a robot sees as far as its pilot reads the sensor', () => {
-  const w = facing();
-  const id = putRobot(w, 0, H(3, 3));
-  assert.equal(visionRange(w, id), 3);
-  assert.ok(seenBy(w, id).has(key(H(6, 3))), 'three hexes away');
 });
 
 test('a blade reaches its own hex and the hexes beside it; a gun its range, with a line of sight', () => {
@@ -264,12 +286,6 @@ test('a world copy is a copy: changing it leaves the original as it was', () => 
   assert.notEqual(copy.resource('Rng').state, w.resource('Rng').state);
 });
 
-test('a tower sees 3 hexes', () => {
-  const w = facing();
-  const tower = spawnUnit(w, 0, H(2, 3), 'tower', false);
-  assert.equal(visionRange(w, tower), 3);
-});
-
 test('a shot needs a line of sight: higher ground between blocks it', () => {
   const w = facing();
   const gun = putRobot(w, 0, H(3, 3), 'Titan');
@@ -289,7 +305,7 @@ test('a walk the rules refuse when it plays out goes as far as it can and stops'
   // Planned: jump to (3,3), the edge of the province (1 move), then walk (4,3), (5,3) (2 more).
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: walker, to } });
   // Before the walk plays out, a tower of yours appears on (5,3): the move is now Blocked.
-  spawnUnit(w, 0, to, 'tower', false);
+  spawnUnit(w, 0, to, 'tower');
   applyCommand(w, { type: 'Ready', side: 0 });
   applyCommand(w, { type: 'Ready', side: 1 });
   const events = applyCommand(w, { type: 'Step' });
@@ -298,9 +314,8 @@ test('a walk the rules refuse when it plays out goes as far as it can and stops'
   assert.equal(w.get(walker, 'Acted').acted, true);
 });
 
-test('a plan is checked against what the faction can see: hidden robots are not on it', () => {
+test('a plan is made on what the faction knows: hidden robots are not on it', () => {
   const w = facing();
-  refreshSight(w);
   const hidden = putRobot(w, 1, H(7, 1));
   w.get(hidden, 'Robot').hidden = true;
   assert.ok(!snapshot(projection(w, 0)).some((u) => u.entity === hidden), 'the plan leaves it out');
@@ -332,13 +347,12 @@ test('a path keeps clear of the moves of its faction given before it: a hex an a
   assert.equal(ordersOf(w, 0).length, 1);
 });
 
-test('moving into the hex an ally just left is no crossing', () => {
+test('a unit may move into the hex an ally just left', () => {
   const w = facing();
   const a = putRobot(w, 0, H(3, 3));
   const b = putRobot(w, 0, H(2, 3));
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: a, to: H(4, 3) } });
   applyCommand(w, { type: 'Order', side: 0, order: { type: 'Move', unit: b, to: H(3, 3) } });
-  assert.ok(!ordersOf(w, 0)[1].crosses);
   playRound(w, { 0: [], 1: [] });
   assert.deepEqual(unitsAt(w, 3, 3).map((u) => u.entity), [b]);
 });
@@ -367,8 +381,6 @@ for (const backFirst of [false, true]) {
       { type: 'Move', unit: back, to: H(4, 3) },
     ];
     for (const order of backFirst ? orders.reverse() : orders) applyCommand(w, { type: 'Order', side: 0, order });
-    const given = ordersOf(w, 0);
-    assert.ok(given.every((o) => !o.crosses), `no collision: each enters a hex the other has left ${JSON.stringify(given)}`);
     const plan = projection(w, 0);
     assert.deepEqual(unitsAt(plan, 5, 3).map((u) => u.entity), [front], 'the plan shows the front robot at (5,3)');
     assert.deepEqual(unitsAt(plan, 4, 3).map((u) => u.entity), [back], 'and the back robot behind it');

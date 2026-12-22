@@ -8,7 +8,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Mulberry32 } from '../js/core/rng.js';
 import { rollRobot } from '../js/combat/hangar.js';
-import { STATS, statBonus, build, mapOwn, mapTotal, reachOf, notices, skillOf, burden } from '../js/combat/percentile.js';
+import { STATS, statBonus, build, ownSkill, skillNow, reachOf, noticing, skillOf, burden } from '../js/combat/percentile.js';
 import { SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { WEAPONS, ITEMS, ATTACHMENTS, MOUNTS } from '../js/combat/robots.js';
 import { setBonuses } from '../js/combat/sets.js';
@@ -29,7 +29,7 @@ const rolled = Object.fromEntries(LEVELS.map((l) => [l, specsAt(l)]));
 const mean = (xs) => xs.reduce((a, x) => a + x, 0) / xs.length;
 const avg = (xs, digits = 0) => mean(xs).toFixed(digits);
 const pct = (xs) => `${Math.round(100 * mean(xs.map(Number)))}%`;
-const signed = (s) => (s.startsWith('-') ? `−${s.slice(1)}` : s);
+const signed = (s) => (/^-0(\.0)?$/.test(s) ? s.slice(1) : s.startsWith('-') ? `−${s.slice(1)}` : s);
 const at = (level, f) => rolled[level].map(f);
 const robotOf = (spec) => newRobot(0, spec);
 const robots = Object.fromEntries(LEVELS.map((l) => [l, rolled[l].map(robotOf)]));
@@ -85,46 +85,37 @@ out('## Skills in use');
 out();
 out('The skills the game reads. The pilot\'s total is its three stats\' bonuses, its ranks (−15 or −30 with none), its');
 out('bond with the robot (Empathy\'s bonus), +5 if it favours the skill and the core\'s bonus if it is for the skill\'s category.');
-out('On the map, the robot adds its part\'s bonus (its legs, head, core and attachments) and its armour takes off its burden');
+out('The robot adds what its parts, attachments, core and sets give, and its armour takes off its burden');
 out('(medium 10, heavy 20, less the Chain or Plate total, down to half) from athletics and hiding. "Ranked" is how many');
 out('pilots have a rank in the skill or its category.');
 out();
-out('### In a fight');
-out();
-table(
-  ['Skill', 'Category', 'What it does', ...LEVELS.map((l) => `Pilot, level ${l}`)],
-  [
-    ['Its own weapon', 'Weapon', 'The one it brings and knows best: the one it fights with', ...LEVELS.map((l) => signed(avg(each(l, (r) => r.build.main))))],
-    ...MAIN.map((w) => [`${w[0].toUpperCase()}${w.slice(1)}`, `Weapon • ${WEAPONS[w].category}`, `Attack with ${w === 'axe' ? 'an' : 'a'} ${w}: most of its OB`, ...LEVELS.map((l) => signed(avg(at(l, (spec) => weaponTotal(spec, w)))))]),
-    ...Object.entries(FIGHT).map(([name, f]) => {
-      const row = SKILLS.find((s) => s.name === name);
-      return [name, row.category, row.does, ...LEVELS.map((l) => signed(avg(each(l, f))))];
-    }),
-    ...SKILLS.filter((s) => s.kind === 'fight' && LEARNT_SKILLS.includes(s.name)).map((s) => [s.name, s.category, s.does, ...LEVELS.map((l) => signed(avg(at(l, (spec) => skillOf(spec, s.name)))))]),
-  ],
-  3,
-);
-out('### On the map');
-out();
 table(
   ['Skill', 'Category', 'What it does', ...LEVELS.map((l) => `Pilot, level ${l}`), 'With the robot, level 1', 'Ranked, level 1'],
-  SKILLS.filter((s) => s.kind === 'map').map((s) => [
-    s.name, s.category, s.does,
-    ...LEVELS.map((l) => signed(avg(each(l, (r) => mapOwn(r, s.name))))),
-    signed(avg(each(1, (r) => mapTotal(r, s.name)))),
-    pct(at(1, (spec) => (spec.pilot.learnt.skills[s.name] ?? 0) + (spec.pilot.learnt.categories[s.category] ?? 0) > 0)),
-  ]),
+  [
+    ['Its own weapon', 'Weapon', 'The one it brings and knows best: the one it fights with', ...LEVELS.map((l) => signed(avg(each(l, (r) => r.build.main)))), signed(avg(each(1, (r) => figuresOf(r).ob))), '100%'],
+    ...MAIN.map((w) => [`${w[0].toUpperCase()}${w.slice(1)}`, `Weapon • ${WEAPONS[w].category}`, `Attack with ${w === 'axe' ? 'an' : 'a'} ${w}: most of its OB`, ...LEVELS.map((l) => signed(avg(at(l, (spec) => weaponTotal(spec, w))))), '', pct(at(1, (spec) => w in spec.pilot.weapons))]),
+    ...Object.entries(FIGHT).map(([name, f]) => {
+      const row = SKILLS.find((s) => s.name === name);
+      return [name, row.category, row.does, ...LEVELS.map((l) => signed(avg(each(l, f)))), '', ''];
+    }),
+    ...SKILLS.filter((s) => LEARNT_SKILLS.includes(s.name)).map((s) => [
+      s.name, s.category, s.does,
+      ...LEVELS.map((l) => signed(avg(each(l, (r) => ownSkill(r, s.name))))),
+      signed(avg(each(1, (r) => skillNow(r, s.name)))),
+      pct(at(1, (spec) => (spec.pilot.learnt.skills[s.name] ?? 0) + (spec.pilot.learnt.categories[s.category] ?? 0) > 0)),
+    ]),
+  ],
   3,
 );
 
 // ---------------------------------------------------------------- Every skill
 out('## Every skill');
 out();
-out('All of Rolemaster\'s skills, with what each does here: **fight** and **map** are in use; **could** is an idea, not');
+out('All of Rolemaster\'s skills, with what each does here: **used** is in use; **could** is an idea, not');
 out('in the game; **none** has no use yet. The average is a level 1 pilot\'s total, as the skills in use count it: pilots');
 out('take ranks only in the skills in use, so the others are untrained.');
 out();
-const KIND_ORDER = ['fight', 'map', 'could', 'none'];
+const KIND_ORDER = ['used', 'could', 'none'];
 table(
   ['Skill', 'Category', 'Use', 'What it does', 'Pilot, level 1'],
   [...SKILLS].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name)).map((s) => {
@@ -182,11 +173,10 @@ table(
     ['Price', ...LEVELS.map((l) => avg(at(l, robotPrice)))],
     ['Upkeep', ...LEVELS.map((l) => avg(at(l, robotUpkeep)))],
     ['Moves', ...LEVELS.map((l) => avg(map(l, (m) => m.move.amount), 2))],
-    ['Sight, in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.vision.range), 2))],
-    ['Detects with the sensor', ...LEVELS.map((l) => avg(each(l, (r) => reachOf(r).detects), 2))],
-    ['Hears the sensor\'s warning', ...LEVELS.map((l) => pct(each(l, notices)))],
-    ['Hides by, in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.vision.hidden), 2))],
-    ['Finds by, in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.vision.finds), 2))],
+    ['Notices one that hides, a round, moving and striking', ...LEVELS.map((l) => pct(each(l, (r) => noticing(r).idle)))],
+    ['Notices one that hides, a round, standing still', ...LEVELS.map((l) => pct(each(l, (r) => noticing(r).looking)))],
+    ['Finds one that hides from, in hexes', ...LEVELS.map((l) => avg(map(l, (m) => 1 + m.finds.range), 2))],
+    ['Rounds it fights on without supply', ...LEVELS.map((l) => avg(each(l, (r) => reachOf(r).supplies), 2))],
     ['Zone (collects), in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.zone.range), 2))],
     ['Climbs or scales above land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[1] !== null)))],
     ['Glides or leaps over below land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[-1] !== null)))],

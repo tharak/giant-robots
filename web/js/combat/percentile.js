@@ -15,7 +15,7 @@
 
 import { ITEMS, MOUNTS, ATTACHMENTS, itemOf, helpsOf, bodyFor, attached, weaponsOn, pointsIn, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
 import { setFor, setBonuses } from './sets.js';
-import { CATEGORIES, SKILLS, categoryRanks, skillRanks, skillTotal, costOf, explore } from './skills.js';
+import { CATEGORIES, SKILLS, LEARNT_SKILLS, HIDDEN_WELL, SEES, categoryRanks, skillRanks, skillTotal, costOf, explore } from './skills.js';
 import { lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
 
@@ -27,7 +27,7 @@ export const STATS = Object.freeze({
   re: { name: 'Reasoning', does: 'Development points, and part of a cannon, of Observation and of Signaling' },
   sd: { name: 'Self discipline', does: 'Stun Removal, the wounds the pilot stands, and part of the hull, of Observation, of hiding and of foraging' },
   em: { name: 'Empathy', does: 'The bond with the robot: its bonus counts on every skill' },
-  in: { name: 'Intuition', does: 'Part of a cannon, of finding, of hiding and of foraging' },
+  in: { name: 'Intuition', does: 'Part of a cannon, of noticing, finding and hiding, and of foraging' },
   pr: { name: 'Presence', does: 'Part of Stun Removal' },
   qu: { name: 'Quickness', does: 'Reaction: defence, 3 for each point of bonus, turn order, and part of climbing and gliding. A slow robot takes the defence away' },
   st: { name: 'Strength', does: 'Most of a melee weapon, and part of running' },
@@ -101,7 +101,7 @@ export function build(spec) {
     dodge: statsOf(spec, 'Combat Maneuvers') + skillRanks('Combat Maneuvers', spec.pilot.dodge ?? 0) + liked(spec, 'Swashbuckling') + bond(spec) + coreFor(spec, 'Combat Maneuvers'),
     body,
     hull: body + bodyFor(spec, 'Body Development') + attached(spec, 'Body Development'),
-    // The athletics of a fight: getting up, rolling with a blow, diving clear.
+    // Getting up, rolling with a blow, diving clear.
     acrobatics: skillOf(spec, 'Acrobatics'),
     tumbling: skillOf(spec, 'Tumbling'),
     diving: skillOf(spec, 'Diving'),
@@ -118,7 +118,7 @@ export function bonus(value) {
   return -5 - Math.floor((10 - value) / 2);
 }
 
-/** What a rolled pilot's preferences add: 2 to the bonus of two stats, 5 to a fighting and a map skill (hangar.js rollLikes). */
+/** What a rolled pilot's preferences add: 2 to the bonus of two stats, 5 to two skills (hangar.js rollLikes). */
 export const LIKED_STAT = 2;
 export const LIKED_SKILL = 5;
 /** The bonus of the stat `id` of the pilot in `spec`, with the 2 of a preferred one. */
@@ -215,8 +215,8 @@ export const injury = (r) => (r.spec?.crew === false ? 0 : 2 * (r.wounds ?? 0));
 /** The wounds that knock the pilot out, and so the robot: 10, and Self discipline's bonus. */
 export const grit = (spec) => 6 + statBonus(spec, 'sd');
 
-/** Whether a skill is athletic: the robot's legs carry it and armor hampers it. */
-const athletic = (name) => CATEGORY_OF[name].startsWith('Athletic');
+/** Whether the robot's legs carry a skill and armor hampers it: the athletic ones, but those rolled in the thick of a blow and ramming. */
+const onLegs = (name) => CATEGORY_OF[name].startsWith('Athletic') && !['Acrobatics', 'Tumbling', 'Diving', 'Weight-lifting'].includes(name);
 
 /**
  * What a useless limb takes off what needs it: −100, as the book has it for an organ or appendage
@@ -224,28 +224,30 @@ const athletic = (name) => CATEGORY_OF[name].startsWith('Athletic');
  */
 export const USELESS = 100;
 
-/** A map skill of the pilot of `r` alone. */
-export const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s), r.spec.pilot.learnt ?? EMPTY) + liked(r.spec, name) + bond(r.spec) - injury(r);
+/** A skill the pilot of `r` learns ranks of, the pilot's alone. */
+export const ownSkill = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s), r.spec.pilot.learnt ?? EMPTY) + liked(r.spec, name) + bond(r.spec) - injury(r);
 
-/** The total of a map skill of `r`: the pilot's, and what the robot's item adds, its armor hampers and its lost parts take away. */
-export function mapTotal(r, name) {
-  const sport = athletic(name);
+/** The same as it is now: with what the robot's items add, and less what its armor hampers and its lost parts take away. */
+export function skillNow(r, name) {
+  const sport = onLegs(name);
   const category = CATEGORY_OF[name];
   const item = bodyFor(r.spec, name, r.parts) + (r.spec.core === category ? itemOf(r, 'core') : 0) + setFor(r.spec, category, r.parts) + attached(r.spec, name, r.parts);
   const eyes = ['Observation', 'Locate Hidden'].includes(name) ? 15 * blindness(r) : 0;
   const body = sport || name === 'Hiding' ? burden(r.spec) : 0;
   // Each leg lost is a useless limb; a destroyed waist hampers them as before.
   const legs = sport ? USELESS * legsLost(r) + (r.parts.waist >= DESTROYED ? 16 : 0) : 0;
-  return mapOwn(r, name) + item - eyes - body - legs;
+  return ownSkill(r, name) + item - eyes - body - legs;
 }
 
-/** What `r` can do on the map as it is now (skills.js explore). */
-export const onMap = (r) => ({ ...reachOf(r), notices: notices(r) });
-/** The same, but for the chance to notice a warning, which takes longer to work out. */
-export const reachOf = (r) => explore((name) => mapTotal(r, name), mapOwn(r, 'Observation'));
+/** What `r` can do as it is now (skills.js explore). */
+export const reachOf = (r) => explore((name) => skillNow(r, name));
 
-/** The chance that the pilot notices a warning: an open-ended d100 + Alertness past 50. */
-export const notices = (r) => { const a = mapTotal(r, 'Alertness'); return rolls().filter((x) => x + a > 50).length / rolls().length; };
+/** The chance, for each hidden robot around it, that the pilot sees it: `idle` by Alertness, whatever it does; `looking`, in a round it neither moves nor strikes, by the better of that and Observation (sim/vision.js notice). */
+export function noticing(r) {
+  const chance = (skill) => rolls().filter((x) => x - HIDDEN_WELL + skill >= SEES).length / rolls().length;
+  const idle = chance(skillNow(r, 'Alertness'));
+  return { idle, looking: Math.max(idle, chance(skillNow(r, 'Observation'))) };
+}
 
 /** What striking from hiding adds to the attack: the defender is surprised (Arms Law 5.5.2). */
 export const SURPRISE = 20;
@@ -297,15 +299,15 @@ export const percentile = {
           ...setBonuses(spec).map((x) => [`${x.make} set, ${x.count} items`, `+${x.bonus}`, `Every skill of ${x.category}`]),
           ...(spec.attachments ?? []).map((a) => [ATTACHMENTS[a.kind].name, `+${a.bonus}`, `${MOUNTS[a.on].name}: ${ATTACHMENTS[a.kind].helps.join(', ')}`]),
         ] },
-        { name: 'Fighting: pilot, robot', does: "The pilot's skill, and what the robot's items add", rows: [
+        { name: 'Skills: pilot, robot', does: "The pilot's skill, and what the robot's items add, with no damage. Armor counts as the robot", rows: [
           ...(spec.main === 'ram' ? [['Ramming, with no weapon', signed(b.ram), 'Its offence (OB)']] : []),
           ...Object.entries(b.weapons).map(([w, own], i) => [`${WEAPONS[w].category}: ${w}`, sum(own, bodyFor(spec, ATTACHMENTS[w].name) + attached(spec, ATTACHMENTS[w].name)), i ? 'Its offence once the weapons before it are lost' : 'Its offence (OB)']),
           ['Reaction', reaction(spec) === quick ? signed(quick) : `${signed(quick)} ${signed(reaction(spec) - quick)} = ${signed(reaction(spec))}`, 'Defence from Quickness, less what a slow robot takes away; turn order too'],
           ...(spec.pilot.dodge ? [['Swashbuckling', `${signed(b.dodge)}: ${signed(dodging(spec, b.dodge))}`, 'Dodging: half of it, less the armor, is defence']] : []),
           ['Body Development', sum(b.body, b.hull - b.body), 'Its hull'],
           ['Stun Removal', sum(b.stun, bodyFor(spec, 'Stun Removal')), 'With a d100, past 100 it shakes off a turn of stun'],
+          ...SKILLS.filter((s) => LEARNT_SKILLS.includes(s.name)).map((s) => [s.name, sum(ownSkill(r, s.name), skillNow(r, s.name) - ownSkill(r, s.name)), s.does]),
         ] },
-        { name: 'On the map: pilot, robot', does: 'With no damage. Armor counts as the robot', rows: SKILLS.filter((s) => s.kind === 'map').map((s) => [s.name, sum(mapOwn(r, s.name), mapTotal(r, s.name) - mapOwn(r, s.name)), s.does]) },
       ],
     };
   },

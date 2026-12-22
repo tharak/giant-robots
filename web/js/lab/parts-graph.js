@@ -13,7 +13,7 @@ export function skillsOf(category) {
   const rows = SKILLS.filter((s) => s.category === category);
   if (!category.startsWith('Weapon')) return rows;
   const weapons = Object.entries(WEAPONS).filter(([, w]) => w.category && `Weapon • ${w.category}` === category);
-  return weapons.map(([kind, w]) => ({ category, name: ATTACHMENTS[kind]?.name ?? w.name, kind: 'fight', does: `Attacks with the ${w.name} (OB)` })).filter((s) => s.name !== 'ram');
+  return weapons.map(([kind, w]) => ({ category, name: ATTACHMENTS[kind]?.name ?? w.name, kind: 'used', does: `Attacks with the ${w.name} (OB)` })).filter((s) => s.name !== 'ram');
 }
 
 /** The items of the set `make`: its body parts, then its weapon: { slot, name, where, helps }. */
@@ -58,7 +58,7 @@ export function graphOf({ all = false } = {}) {
   }
   // What the game uses comes first, so it stays near the parts.
   const isUsed = (c) => USED_CATEGORIES.includes(c);
-  const inUseOf = (s) => s.kind === 'fight' || s.kind === 'map';
+  const inUseOf = (s) => s.kind === 'used';
   for (const category of Object.keys(CATEGORIES).sort((a, b) => isUsed(b) - isUsed(a))) {
     const used = isUsed(category);
     if (!used && !all) continue;

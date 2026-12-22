@@ -45,7 +45,7 @@ body > header {
 header h1 { text-shadow: 0 0 8px rgba(123, 77, 255, .8); }
 
 /* Panels and cards: dark glass with a neon violet edge. */
-.card, a.card, .example, .page-legend, .side, #panel, .konkr-import, .island-info {
+.card, a.card, .example, .page-legend, .side, #panel, .island-info {
   background: var(--glass);
   border-color: var(--glass-line);
 }

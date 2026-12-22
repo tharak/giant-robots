@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Mulberry32 } from '../js/core/rng.js';
-import { STATS, build, mapTotal, skillOf, openEnded } from '../js/combat/percentile.js';
+import { STATS, build, skillNow, skillOf, openEnded } from '../js/combat/percentile.js';
 import { SKILLS } from '../js/combat/skills.js';
 import { ITEMS, WEAPONS, ATTACHMENTS, bodyFor, attached, BODY_SLOTS } from '../js/combat/robots.js';
 import { SETS } from '../js/combat/sets.js';
@@ -47,13 +47,13 @@ const PAIRS = [
 const FIGHT = { 'Body Development': (r) => r.build.body, 'Stun Removal': (r) => r.build.stun, Swashbuckling: (r) => r.build.dodge };
 const MAIN = Object.keys(WEAPONS).filter((w) => !['knife', 'shield', 'ram'].includes(w));
 
-/** The total of `skill` for one pairing: a weapon's OB, a built figure, a map skill with the robot, or the pilot's own. */
+/** The total of `skill` for one pairing: a weapon's OB, a built figure, a skill in use with the robot, or the pilot's own. */
 function totalOf(skill, pilotBest, robotBest) {
   const spec = robotSpec(pilotSpec(base, pilotBest), robotBest, skill.category, skill.name);
   if (skill.weapon) return build({ ...spec, main: skill.weapon, off: null }).main + bodyFor(spec, skill.name) + attached(spec, skill.name);
   const r = newRobot(0, spec);
   if (FIGHT[skill.name]) return FIGHT[skill.name](r);
-  if (skill.kind === 'map') return mapTotal(r, skill.name);
+  if (skill.kind === 'used') return skillNow(r, skill.name);
   return skillOf(spec, skill.name);
 }
 
@@ -71,9 +71,9 @@ function roll(total) {
 }
 
 const signed = (n) => (n < 0 ? `−${-n}` : `${n}`);
-const KIND_ORDER = ['fight', 'map', 'could', 'none'];
+const KIND_ORDER = ['used', 'could', 'none'];
 const skills = [
-  ...MAIN.map((w) => ({ name: `${w[0].toUpperCase()}${w.slice(1)}`, category: `Weapon • ${WEAPONS[w].category}`, kind: 'fight', weapon: w })),
+  ...MAIN.map((w) => ({ name: `${w[0].toUpperCase()}${w.slice(1)}`, category: `Weapon • ${WEAPONS[w].category}`, kind: 'used', weapon: w })),
   ...[...SKILLS].filter((s) => !s.category.startsWith('Weapon')).sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name)),
 ];
 // The magic skills (power points, spell lists) add up no stats: they have no total to roll.
@@ -88,7 +88,7 @@ const out = (t = '') => lines.push(t);
 out('# Skills at the extremes: every bonus against none');
 out();
 out(`Written by \`web/tools/skill-extremes.mjs\`. Every skill is rolled ${ROLLS} times (an open-ended d100 + its total) by four`);
-out('pairings of pilot and robot, and passes past 100, as a hide (Hiding) or the sensor (Alertness) does on the map:');
+out('pairings of pilot and robot, and passes past 100, as a hide (Hiding) does:');
 out();
 out('- **No bonus**: every stat at 50 (bonus 0), nothing favoured; every part plain.');
 out('- **Best pilot**: every stat at 100 (bonus +10) and favoured (+2), every skill favoured (+5); the plain robot.');

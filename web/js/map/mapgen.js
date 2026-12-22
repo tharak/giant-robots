@@ -50,7 +50,7 @@ export function terrainOf(biome, h, seed) {
 
 const M64 = (1n << 64n) - 1n;
 
-/** A well-mixed hash of a hex and the seed (64-bit, as in the Rust build). */
+/** A well-mixed hash of a hex and the seed (64-bit). */
 function hash(seed, h) {
   let x = BigInt(seed >>> 0) ^ (BigInt(h.q >>> 0) << 32n) ^ ((BigInt(h.r >>> 0) * 0x9e3779b97f4a7c15n) & M64);
   x = ((x ^ (x >> 30n)) * 0xbf58476d1ce4e5b9n) & M64;

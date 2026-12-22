@@ -1,11 +1,11 @@
 // The combat lab's page (stat-lab.html): two wireframes, the orders of the robot whose turn it is, the
-// log, the critical tables, what the robots can do on the map, the list of skills, and the measures of the rules, now and over time.
+// log, the critical tables, what the robots can do, the list of skills, and the measures of the rules, now and over time.
 
-import { ROBOTS, TEST_PILOTS, duel, PARTS, PART_IDS, CONDITIONS, DESTROYED, weaponOf } from '../combat/robots.js';
+import { ROBOTS, TEST_PILOTS, duel, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { CRITICALS, SEVERITIES, parseCell, describe } from '../combat/criticals.js';
-import { CATEGORIES, SKILLS, USUAL } from '../combat/skills.js';
-import { onMap } from '../combat/percentile.js';
-import { createBattle, current, act, actAi, measure, SYSTEMS } from './battle.js';
+import { CATEGORIES, SKILLS } from '../combat/skills.js';
+import { percentile, reachOf, noticing } from '../combat/percentile.js';
+import { createBattle, current, act, actAi, measure } from './battle.js';
 import { MEASURES, showMeasure } from './measures.js';
 import { wireframe, paint } from '../combat/wireframe.js';
 
@@ -17,7 +17,6 @@ const FIGHTS = 200;
 const PAUSE = 750;
 
 const asked = new URLSearchParams(location.search);
-let systemId = Object.hasOwn(SYSTEMS, asked.get('system') ?? '') ? asked.get('system') : 'percentile';
 let battle;
 /** The numbers of the two robots: Blue's and Red's. */
 let fighters = asked.get('fight')?.split('-').map(Number) ?? [];
@@ -36,8 +35,8 @@ function start() {
   clearTimeout(timer);
   const seed = Math.max(1, Math.min(999999, Math.floor(Number($('seed').value)) || 1));
   $('seed').value = seed;
-  history.replaceState(null, '', `?system=${systemId}&seed=${seed}&fight=${fighters.join('-')}${pilotId === 'sharp' ? '' : `&pilot=${pilotId}`}`);
-  battle = createBattle(systemId, seed, duel(...fighters, TEST_PILOTS[pilotId]));
+  history.replaceState(null, '', `?seed=${seed}&fight=${fighters.join('-')}${pilotId === 'sharp' ? '' : `&pilot=${pilotId}`}`);
+  battle = createBattle(seed, duel(...fighters, TEST_PILOTS[pilotId]));
   order = {};
   struck = null;
   fast = false;
@@ -53,9 +52,9 @@ function field(side, robot) {
   start();
 }
 
-/** The robot's build in the system shown: what it spent, then its stats and skills. */
+/** The robot's build: what it spent, then its stats and skills. */
 function sheet(spec) {
-  const { budget, groups } = battle.system.sheet(spec);
+  const { budget, groups } = percentile.sheet(spec);
   return `<p class="budget">${budget}.</p><dl class="stats">${groups.map((g) => `<dt class="ring" title="${g.does ?? ''}">${g.name}</dt><dd></dd>`
     + g.rows.map(([name, value, does]) => `<dt title="${does}">${name}</dt><dd>${value}</dd>`).join('')).join('')}</dl>`;
 }
@@ -86,21 +85,21 @@ function refresh(events) {
   for (const r of battle.robots) {
     const card = document.querySelector(`[data-robot="${r.id}"]`);
     const mine = actor && commanded(actor);
-    const { left, most, label } = battle.system.health(r);
+    const { left, most, label } = percentile.health(r);
     paint(card.querySelector('.wire'), r);
     card.classList.toggle('acting', actor === r);
     card.classList.toggle('foe', Boolean(mine && !r.out && r.spec.side !== actor.spec.side));
     card.classList.toggle('target', Boolean(mine && order.target === r.id));
     card.classList.toggle('out', Boolean(r.out));
     card.dataset.out = { breach: 'REACTOR BREACH', pilot: 'PILOT KNOCKED OUT' }[r.out] ?? 'OUT';
-    card.querySelector('.kit').textContent = [battle.system.parts ? weaponOf(r).name : r.spec.main, r.spec.off === 'shield' ? 'shield' : '', `${r.spec.armor} armor`].filter(Boolean).join(', ');
+    card.querySelector('.kit').textContent = [weaponOf(r).name, r.spec.off === 'shield' ? 'shield' : '', `${r.spec.armor} armor`].filter(Boolean).join(', ');
     const bar = card.querySelector('.bar i');
     const share = left / most;
     bar.style.width = percent(share);
     bar.style.background = `var(--l${share > 0.66 ? 0 : share > 0.4 ? 1 : share > 0.2 ? 2 : 3})`;
     card.querySelector('.health').textContent = `${label} ${left}/${most}`;
-    card.querySelector('.figures').textContent = r.out ? '' : battle.system.figures(battle, r).map(([k, v]) => `${k} ${v}`).join(' · ');
-    card.querySelector('.state').textContent = r.out ? (r.fate ? `Its pilot ${FATES[r.fate]}` : '') : battle.system.status(r).join(', ');
+    card.querySelector('.figures').textContent = r.out ? '' : percentile.figures(battle, r).map(([k, v]) => `${k} ${v}`).join(' · ');
+    card.querySelector('.state').textContent = r.out ? (r.fate ? `Its pilot ${FATES[r.fate]}` : '') : percentile.status(r).join(', ');
     for (const g of card.querySelectorAll('.part')) {
       g.classList.remove('struck');
     }
@@ -110,7 +109,7 @@ function refresh(events) {
   drawOrders(actor);
   drawLog();
   drawReference();
-  drawMap();
+  drawDoes();
   if (actor && !commanded(actor) && !fast) {
     clearTimeout(timer);
     timer = setTimeout(() => refresh(actAi(battle)), PAUSE);
@@ -122,8 +121,7 @@ function fixOrder(r) {
   const foes = battle.robots.filter((t) => !t.out && t.spec.side !== r.spec.side);
   if (!foes.some((t) => t.id === order.target)) order = { target: foes[0].id };
   const target = battle.robots[order.target];
-  if (systemId === 'percentile') order = { target: order.target, parry: order.parry ?? 0 };
-  else order = { target: order.target };
+  order = { target: order.target, parry: order.parry ?? 0 };
 }
 
 const choice = (name, options, picked) => `<span class="choice" role="group">${options.map(([value, text, off]) => `<button data-set="${name}" data-value="${value}" aria-pressed="${String(value) === String(picked)}" ${off ? 'disabled' : ''}>${text}</button>`).join('')}</span>`;
@@ -141,13 +139,13 @@ function drawOrders(actor) {
   }
   const foes = battle.robots.filter((t) => !t.out && t.spec.side !== actor.spec.side);
   const target = battle.robots[order.target];
-  const odds = battle.system.odds(battle, actor, order);
+  const odds = percentile.odds(battle, actor, order);
   const pick = (name, options, picked) => `<select data-pick="${name}">${options.map(([v, text]) => `<option value="${v}" ${String(v) === String(picked) ? 'selected' : ''}>${text}</option>`).join('')}</select>`;
   let fields = `<label class="field">Target ${pick('target', foes.map((t) => [t.id, t.spec.name]), order.target)}</label>`;
   fields += `<div class="field"><span>Parry</span>${choice('parry', [[0, 'None'], [20, '20'], [40, '40']], order.parry)}</div>`;
   const more = `${percent(odds.critical)} for a critical`;
   box.innerHTML = `${title}${fields}<p class="odds"><strong>${percent(odds.hit)}</strong> to hit, ${more}<small>${cap(weaponOf(actor).name)}: ${odds.note}</small></p>
-    <div class="buttons"><button class="go" data-do="attack">Attack</button>${battle.system.guard ? `<button data-do="guard">Full parry</button>` : ''}<button data-do="ai">AI plays this turn</button><button data-do="finish">Finish the fight</button></div>`;
+    <div class="buttons"><button class="go" data-do="attack">Attack</button><button data-do="guard">Full parry</button><button data-do="ai">AI plays this turn</button><button data-do="finish">Finish the fight</button></div>`;
 }
 
 function drawLog() {
@@ -162,58 +160,55 @@ function drawLog() {
 
 function drawReference() {
   const box = $('reference');
-  if (systemId === 'percentile') {
-    const rows = CRITICALS[table].map((row, i) => `<tr><th>${row.from === row.to ? row.from : `${row.from}–${row.to}`}</th><th>${cap(PARTS[row.part].name)}</th>${row.cells.map((cell, k) => {
-      const e = parseCell(cell);
-      const now = struck && struck.type === table && struck.row === i && struck.column === k;
-      const words = [e.w ? CONDITION_STEPS[e.w] : '', ...describe(e)].filter(Boolean).join(', ');
-      return `<td class="${now ? 'now' : ''}">${words || 'nothing'}</td>`;
-    }).join('')}</tr>`).join('');
-    box.innerHTML = `<div class="head"><h2>Critical tables</h2>${choice('table', Object.keys(CRITICALS).map((t) => [t, cap(t)]), table)}</div>
-      <p class="note">The attack gives the column, a second d100 the row. The last critical is lit. Wounds are steps along the wireframe's colours.</p>
-      <div class="scroll"><table><thead><tr><th>d100</th><th>Part</th>${[...SEVERITIES].map((s) => `<th>${s}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
-    return;
-  }
-  box.innerHTML = '<div class="head"><h2>The game\'s own rules</h2></div><p class="note">Every attack hits, for its power less the target\'s armor, and a round\'s damage lands when the round ends. There are no dice, so every seed gives the same fight, and no parts, so the whole wireframe takes the colour of the HP left. Read from the game\'s code: it changes when the game does.</p>';
+  const rows = CRITICALS[table].map((row, i) => `<tr><th>${row.from === row.to ? row.from : `${row.from}–${row.to}`}</th><th>${cap(PARTS[row.part].name)}</th>${row.cells.map((cell, k) => {
+    const e = parseCell(cell);
+    const now = struck && struck.type === table && struck.row === i && struck.column === k;
+    const words = [e.w ? CONDITION_STEPS[e.w] : '', ...describe(e)].filter(Boolean).join(', ');
+    return `<td class="${now ? 'now' : ''}">${words || 'nothing'}</td>`;
+  }).join('')}</tr>`).join('');
+  box.innerHTML = `<div class="head"><h2>Critical tables</h2>${choice('table', Object.keys(CRITICALS).map((t) => [t, cap(t)]), table)}</div>
+    <p class="note">The attack gives the column, a second d100 the row. The last critical is lit. Wounds are steps along the wireframe's colours.</p>
+    <div class="scroll"><table><thead><tr><th>d100</th><th>Part</th>${[...SEVERITIES].map((s) => `<th>${s}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 const CONDITION_STEPS = ['', '1 wound', '2 wounds', '3 wounds', 'part destroyed'];
 
 const crossing = (cost) => (cost === null ? 'no' : `yes, ${cost} move${cost > 1 ? 's' : ''} a hex`);
-const MAP_ROWS = [
-  ['Its pilot sees for sure to', 'Observation, the pilot alone', (m) => `${m.vision} hexes`, `${USUAL.vision}`],
-  ['Its sensor detects to', 'Observation, with the sensor', (m) => `${m.detects} hexes`, '–'],
-  ['Notices a warning in between', 'Alertness', (m) => (m.detects > m.vision ? percent(m.notices) : 'none to miss'), '–'],
-  ['Moves', 'Distance Running', (m) => `${m.moves}`, `${USUAL.moves}`],
-  ['Walks onto above-land hexes', 'Climbing', (m) => crossing(m.above), 'only with Jetpack'],
-  ['Crosses below-land hexes', 'Flying/Gliding', (m) => crossing(m.below), 'only with Jetpack'],
-  ['In shadow, seen from fewer hexes', 'Hiding', (m) => (m.hidden ? `${m.hidden} fewer` : 'no'), 'no'],
-  ['Undoes hiding', 'Locate Hidden', (m) => (m.finds ? `by ${m.finds}` : 'no'), 'no'],
-  ['Collects minerals from', 'Foraging', (m) => (m.collects ? `${m.collects} hex${m.collects > 1 ? 'es' : ''} away` : 'its own hex'), 'its own hex'],
-  ['Takes orders when cut off', 'Signaling', (m) => (m.relay ? 'yes' : 'no'), 'only with Relay'],
+const yes = (x) => (x ? 'yes' : 'no');
+/** What a robot's skills come to: [what it is, its skills, how it shows]. */
+const DOES = [
+  ['Moves a round', 'Distance Running', (m) => `${m.moves}`],
+  ['More, walking only on land', 'Sprinting', (m) => `${m.sprint}`],
+  ['Crosses above land', 'Climbing, Scaling', (m) => crossing(m.above)],
+  ['Crosses below land', 'Flying/Gliding, Jumping', (m) => crossing(m.below)],
+  ['Goes through a nebula in heavy armor', 'Swimming', (m) => yes(m.swims)],
+  ['Sees an enemy hiding within 5 hexes, a round', 'Alertness, Observation', (m) => (m.idle === m.looking ? percent(m.idle) : `${percent(m.idle)}, ${percent(m.looking)} when it stands still`)],
+  ['Finds one hiding within', 'Locate Hidden', (m) => `${1 + m.finds} hex${m.finds ? 'es' : ''}`],
+  ['Collects minerals from', 'Foraging', (m) => `${1 + m.collects} hex${m.collects ? 'es' : ''} away`],
+  ['Fights on while it needs supply', 'Survival', (m) => `${m.supplies} round${m.supplies > 1 ? 's' : ''}`],
+  ['Takes orders when cut off', 'Signaling', (m) => yes(m.relay)],
 ];
-/** What each robot could do on the map, as it stands now: lost sensors and legs count. */
-function drawMap() {
-  $('map-panel').hidden = systemId !== 'percentile';
-  if (systemId !== 'percentile') return;
-  const all = battle.robots.map((r) => (r.out ? null : onMap(r)));
-  const whole = battle.robots.map((r) => onMap({ spec: r.spec, parts: {} }));
-  $('map').innerHTML = `<thead><tr><th></th><th>Skill</th>${battle.robots.map((r) => `<th>${r.spec.name}</th>`).join('')}<th>Any robot of the game today</th></tr></thead><tbody>${MAP_ROWS.map(([text, skill, show, today]) => `<tr><th>${text}</th><td>${skill}</td>${all.map((m, i) => {
+const does = (r) => ({ ...reachOf(r), ...noticing(r) });
+/** What each robot's skills let it do, as it stands now: lost sensors and legs count. */
+function drawDoes() {
+  const all = battle.robots.map((r) => (r.out ? null : does(r)));
+  const whole = battle.robots.map((r) => does({ spec: r.spec, parts: {} }));
+  $('does').innerHTML = `<thead><tr><th></th><th>Skill</th>${battle.robots.map((r) => `<th>${r.spec.name}</th>`).join('')}</tr></thead><tbody>${DOES.map(([text, skill, show]) => `<tr><th>${text}</th><td>${skill}</td>${all.map((m, i) => {
     if (!m) return '<td>out</td>';
     const hurt = show(m) !== show(whole[i]);
     return `<td class="${hurt ? 'hurt' : ''}">${show(m)}${hurt ? ` (was ${show(whole[i])})` : ''}</td>`;
-  }).join('')}<td>${today}</td></tr>`).join('')}</tbody>`;
+  }).join('')}</tr>`).join('')}</tbody>`;
 }
 
 let measured = null;
-/** How often each robot beats each other, in the system shown. The robots of the fight are lit; a click picks two others. */
+/** How often each robot beats each other. The robots of the fight are lit; a click picks two others. */
 function drawPairs() {
   if (!measured) return;
-  const { wins, robots } = measured[systemId];
+  const { wins, robots } = measured;
   $('pairs').innerHTML = `<thead><tr><th>Wins</th>${ROBOTS.map((r) => `<th>against ${r.name}</th>`).join('')}<th>In all</th></tr></thead><tbody>${ROBOTS.map((r, i) => `<tr><th>${r.name}, ${r.main}, ${r.armor} armor</th>${wins[i].map((x, k) => (x === null ? '<td></td>' : `<td class="${fighters[0] === i && fighters[1] === k ? 'now' : ''}"><button data-do="fight" data-pair="${i}-${k}" aria-label="${r.name} against ${ROBOTS[k].name}: ${percent(x)}">${percent(x)}</button></td>`)).join('')}<th>${percent(robots[i])}</th></tr>`).join('')}</tbody>`;
 }
 
-const SHOWN = { map: 'On the map', fight: 'In fights', could: 'Could work', none: 'No use', all: 'All' };
-let kind = 'map';
+const SHOWN = { used: 'In use', could: 'Could work', none: 'No use', all: 'All' };
+let kind = 'used';
 /** Rolemaster's skills, those of one kind or all. */
 function drawSkills() {
   const n = (k) => (k === 'all' ? SKILLS.length : SKILLS.filter((s) => s.kind === k).length);
@@ -230,9 +225,8 @@ function compare() {
   $('measure').disabled = true;
   $('measured').textContent = 'Fighting…';
   setTimeout(() => {
-    measured = Object.fromEntries(Object.keys(SYSTEMS).map((s) => [s, measure(s, FIGHTS, firstSeed, TEST_PILOTS[pilotId])]));
-    const results = Object.values(measured);
-    $('compare').innerHTML = `<thead><tr><th>AI against AI</th>${Object.values(SYSTEMS).map((s) => `<th>${s.name}</th>`).join('')}</tr></thead><tbody>${rowsOf(results)}</tbody>`;
+    measured = measure(FIGHTS, firstSeed, TEST_PILOTS[pilotId]);
+    $('compare').innerHTML = `<tbody>${rowsOf([measured])}</tbody>`;
     $('measured').textContent = `${FIGHTS} fights of every two robots, seeds ${firstSeed} to ${firstSeed + FIGHTS - 1}, changing sides, with the pilot who is ${TEST_PILOTS[pilotId].label}.`;
     firstSeed += FIGHTS;
     $('measure').disabled = false;
@@ -244,10 +238,9 @@ const rowsOf = (results) => MEASURES.filter(([, key]) => results.some((r) => (r[
   .map(([text, key, digits]) => `<tr><th>${text}</th>${results.map((r) => `<td>${showMeasure(r[key], digits)}</td>`).join('')}</tr>`).join('');
 
 let past = [];
-/** The system shown, over the versions kept in data/lab-history.json. */
+/** The measures over the versions kept in data/lab-history.json. */
 function drawHistory() {
-  const kept = past.filter((e) => e.results[systemId]);
-  $('history').innerHTML = kept.length === 0 ? '' : `<thead><tr><th>${SYSTEMS[systemId].name}</th>${kept.map((e) => `<th>${e.date}<br>${e.note}</th>`).join('')}</tr></thead><tbody>${rowsOf(kept.map((e) => e.results[systemId]))}</tbody>`;
+  $('history').innerHTML = past.length === 0 ? '' : `<thead><tr><th></th>${past.map((e) => `<th>${e.date}<br>${e.note}</th>`).join('')}</tr></thead><tbody>${rowsOf(past.map((e) => e.results))}</tbody>`;
 }
 
 const play = (o) => refresh(act(battle, o));
@@ -260,9 +253,8 @@ function set(name, value) {
 }
 
 document.addEventListener('click', (event) => {
-  const el = event.target.closest('[data-do], [data-set], [data-system], .robot.foe .part, .robot.foe .wire');
+  const el = event.target.closest('[data-do], [data-set], .robot.foe .part, .robot.foe .wire');
   if (!el) return;
-  if (el.dataset.system) { systemId = el.dataset.system; drawSystems(); drawHistory(); start(); return; }
   if (el.dataset.set) {
     const { set: name, value } = el.dataset;
     set(name, value);
@@ -294,10 +286,6 @@ document.addEventListener('change', (event) => {
   document.querySelector(`[data-pick="${name}"]`)?.focus();
 });
 
-function drawSystems() {
-  for (const b of $('systems').children) b.setAttribute('aria-pressed', b.dataset.system === systemId);
-}
-
 $('pilot').innerHTML = Object.entries(TEST_PILOTS).map(([id, p]) => `<option value="${id}" ${id === pilotId ? 'selected' : ''}>${p.label}</option>`).join('');
 $('pilot').addEventListener('change', () => { pilotId = $('pilot').value; firstSeed = 1; start(); compare(); });
 $('restart').addEventListener('click', start);
@@ -307,7 +295,6 @@ $('command').addEventListener('change', () => { clearTimeout(timer); refresh([])
 $('measure').addEventListener('click', compare);
 $('key').innerHTML = CONDITIONS.map((c, i) => `<span><i style="color: var(--l${i})${i === 4 ? '; border-style: dashed' : ''}"></i>${cap(c)}</span>`).join('');
 if (asked.get('seed')) $('seed').value = asked.get('seed');
-drawSystems();
 drawSkills();
 start();
 compare();

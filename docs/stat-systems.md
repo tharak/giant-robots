@@ -1,9 +1,9 @@
 # Stat systems for the robots
 
-`web/stat-lab.html` tries giving the robots stats after Rolemaster, on the same six
-robots, one against one, with no map. The rules are in `web/js/combat/`, and the main game fights by them too; the lab's pages are in `web/js/lab/`.
+How the game came to Rolemaster's stats, and what the trials showed. `web/stat-lab.html` still tries the rules on six
+robots, one against one, with no map. They are the game's own, in `web/js/combat/`.
 
-Each robot is built by the system's own creation rules, and the tests check that it spends exactly
+Each of the six is built by the creation rules, and the tests check that it spends exactly
 what they give. Every stat, formula and table is in [combat-mechanics.md](combat-mechanics.md). The rules and costs are those of `rolemaster-fieldbook`; all sources are in [rolemaster-sources.md](rolemaster-sources.md).
 
 ## Percentile, after Rolemaster
@@ -23,7 +23,7 @@ Ours, not the book's: the attack formula, the critical tables (in the book's sha
 
 What it shows: only five or six of the ten stats matter in a fight. Empathy does nothing, Presence
 almost nothing, and Intuition and Reasoning only aim a cannon. Fighting skills hardly tell robots apart at
-level 1: a Fighter can buy every rank it may and has about half its points left, for the map.
+level 1: a Fighter can buy every rank it may and has about half its points left, for the other skills.
 
 ## Robots and pilots
 
@@ -37,8 +37,8 @@ robot whose weapon it never learnt, its attack falls from about 50 to near 0. So
 sits in every robot until the robots are balanced.
 
 Ours, not the book's: which part helps which skill, 60 points of items for every robot, a damaged part losing its bonus
-by quarters, the warnings, Empathy's bonus on every skill, criticals wounding the pilot, and ejecting. Presence still has only
-Stun Removal: leading the units around it needs a map.
+by quarters, Empathy's bonus on every skill, criticals wounding the pilot, and ejecting. Presence still has only
+Stun Removal: leading the units around it is not in the game.
 
 ## Balancing the robots
 
@@ -57,13 +57,11 @@ rather than the book's:
 Now each wins 48% to 53%, and no pair is past 59%. That is without a map; for guns against melee on one, see
 [battles on a map](combat-mechanics.md#battles-on-a-map).
 
-## On the map
+## The skills beyond weapons
 
-Fights left half of each robot's development points, and several stats, with nothing to do. The map uses
-them: thirteen skills give vision, warnings, moves, sprinting, climbing or scaling, gliding or jumping, swimming
-through nebulae, hiding, finding, collecting and signaling
-(`skills.js`, with all of Rolemaster's skills and what each could do). The hangar's
-battles are games (`game.html?campaign`), so they move and see by them as every game does.
+Weapons left half of each pilot's development points, and several stats, with nothing to do. The other skills in use take
+them: moving, crossing, hiding, noticing, collecting, signaling and living without supply (`skills.js`, with all of Rolemaster's skills
+and what each could do). There is one list: what a skill does in a fight and what it does between them are the same game.
 
 A robot's first rank matters most, as it lifts the −15 for having none: 2 points buy 18 on the total.
 

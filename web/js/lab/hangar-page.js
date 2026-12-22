@@ -2,7 +2,7 @@
 // its pilots seated here, spare parts are sold and boxes bought, and from here it goes to the next battle: a game (game.html?campaign).
 
 import { ROBOTS, ITEMS, SLOTS, MOUNTS, BODY_SLOTS, WEAPONS, ATTACHMENTS, armsIn, bodyFor, attached } from '../combat/robots.js';
-import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, onMap } from '../combat/percentile.js';
+import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, reachOf, noticing } from '../combat/percentile.js';
 import { createBattle } from './battle.js';
 import { autoEquip, bare, put, assemble, works, fits, attachmentsOn, partName, partDoes, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
 import { newCampaign, load, save, sell, canSell, buyBox, battleOf, nextEnemy, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
@@ -12,7 +12,6 @@ import { wireframe } from '../combat/wireframe.js';
 
 const $ = (id) => document.getElementById(id);
 const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
-/** Battles the button tries between AIs. */
 /** How many times the next battle is tried between AIs: each a whole game, a second or so. */
 const TRIES = 10;
 
@@ -53,9 +52,9 @@ function figures(i) {
   if (state.loadout[i].pilot === null) return '<p class="note">It needs a pilot.</p>';
   if (!works(state.loadout[i])) return '<p class="note">It needs a core.</p>';
   const spec = assemble(state, state.loadout, i);
-  const [r] = createBattle('percentile', 1, [spec, { ...spec, side: 1 }]).robots;
-  const map = onMap({ spec, parts: {}, wounds: spec.wounds });
-  const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', map.moves], ['Sees, detects in shadow', `${map.vision}, ${map.detects} hexes`]];
+  const [r] = createBattle(1, [spec, { ...spec, side: 1 }]).robots;
+  const now = { spec, parts: {}, wounds: spec.wounds };
+  const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', reachOf(now).moves], ['Notices one hiding, a round', `${Math.round(100 * noticing(now).looking)}%`]];
   const does = { OB: 'Offence (OB)', DB: 'Defence (DB)' };
   return `<dl class="figures">${rows.map(([k, v]) => `<dt>${does[k] ?? k}</dt><dd>${v}</dd>`).join('')}</dl>${setBonuses(spec).map((x) => `<p class="note">${x.make} set, ${x.count} items: +${x.bonus} to ${x.category}</p>`).join('')}`;
 }

@@ -12,7 +12,7 @@ export function viewSession(world, scale = SAMPLE_SCALE) {
     world,
     scale,
     selected: null,
-    placing: null,
+    recruit: null,
     hover: null,
     heldAt: null,
     history: [],

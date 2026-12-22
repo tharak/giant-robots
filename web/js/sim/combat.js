@@ -3,8 +3,8 @@
 // - Attack phase: every faction's unit that is armed picks an enemy: any unit of another faction, a
 //   rebel or a zombie that it can reach (targetsOf), the one it does the most to for what that has left.
 //   A blade reaches its own hex and those beside it; a gun its range, with a line of sight to the target
-//   (vision.js), worse from beside it and from afar (combat/aim.js). One that hides in a shadow is not
-//   picked until someone finds it. Nothing is hurt yet: the picks are kept in the Attacks resource.
+//   (vision.js), worse from beside it and from afar (combat/aim.js). One that hides is not
+//   picked until someone notices or finds it. Nothing is hurt yet: the picks are kept in the Attacks resource.
 // - Damage phase: the robots act one at a time, in the order of their initiative, rolled each round. A
 //   stunned one loses its turn. If its target is out by then it picks another. It keeps part of its
 //   attack for parrying where that pays, and one with nothing to strike parries with all it has. The d100,
@@ -18,8 +18,8 @@
 
 import { distance } from '../core/hex.js';
 import { lineOfSight, hides } from './vision.js';
-import { FACTIONS, NATURE } from './constants.js';
-import { snapshot, unitSnapshot, removeUnit, settle, zombieFell, isZombie, killWorth, isPacifist } from './rules.js';
+import { FACTIONS } from './constants.js';
+import { snapshot, removeUnit, settle, killWorth, isPacifist } from './rules.js';
 import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
 import { aim, bestParry, worth, left, learnt } from '../combat/aim.js';
@@ -43,7 +43,7 @@ function battleOf(world) {
 export function targetsOf(world, u, units, hex = u.hex) {
   const peace = isPacifist(world, u.side);
   return units.filter((t) => {
-    if (!t.robot || t.side === u.side || t.side === NATURE || (peace && t.side < FACTIONS)) return false;
+    if (t.side === u.side || (peace && t.side < FACTIONS)) return false;
     const d = distance(hex, t.hex);
     return d <= u.reach && (d <= 1 || lineOfSight(world, hex, t.hex)) && !hides(world, u.side, t, units);
   });
@@ -106,19 +106,23 @@ export function damageNext(world) {
     const r = battle.robots[id];
     if (!r || r.out) continue;
     const units = snapshot(world);
-    const viewOf = new Map(units.map((u) => [u.entity, u]));
     const events = [];
-    // What the fight says of a robot is an event on its hex.
-    const log = (e) => {
-      strikes.told.push(e);
-      const at = viewOf.get(e.target ?? e.actor);
-      events.push({ type: 'Fought', unit: e.actor, target: e.target ?? null, hex: at.hex, side: at.side, by: viewOf.get(e.actor)?.side ?? null, tone: e.tone, hits: e.hits ?? 0, severity: e.severity ?? null, out: e.out ?? null, text: e.text, detail: e.detail ?? null });
-    };
+    const log = teller(units, strikes.told, events);
     r.parrying = null;
-    if (percentile.beforeTurn(battle, r, log) === null) strike(world, battle, r, viewOf.get(id), units, attacks, round, log);
+    if (percentile.beforeTurn(battle, r, log) === null) strike(world, battle, r, units.find((u) => u.entity === id), units, attacks, round, log);
     if (events.length) return events;
   }
   return null;
+}
+
+/** What takes down what the fight says of a robot: kept in `told`, and as an event on its hex in `events`. */
+function teller(units, told, events) {
+  const viewOf = new Map(units.map((u) => [u.entity, u]));
+  return (e) => {
+    told.push(e);
+    const at = viewOf.get(e.target ?? e.actor);
+    events.push({ type: 'Fought', unit: e.actor, target: e.target ?? null, hex: at.hex, side: at.side, by: viewOf.get(e.actor)?.side ?? null, tone: e.tone, hits: e.hits ?? 0, severity: e.severity ?? null, out: e.out ?? null, text: e.text, detail: e.detail ?? null });
+  };
 }
 
 /** `r` (its unit `u`) strikes: the one it took aim at, or another in reach if that one is out. */
@@ -127,7 +131,7 @@ function strike(world, battle, r, u, units, attacks, round, log) {
   let target = attacks.get(r.id);
   if (target === undefined || !battle.robots[target] || battle.robots[target].out) {
     const now = { ...u, reach: weaponOf(r).ranged ? weaponOf(r).range : 1 };
-    target = pick(battle, now, targetsOf(world, now, units.filter((t) => !t.robot?.out)))?.entity;
+    target = pick(battle, now, targetsOf(world, now, units.filter((t) => !t.robot.out)))?.entity;
   }
   if (target === undefined) {
     r.parry = 50;
@@ -153,15 +157,10 @@ export function damageEnd(world) {
   const viewOf = new Map(units.map((u) => [u.entity, u]));
   const battle = battleOf(world);
   const events = [];
-  const told = strikes.told;
-  const log = (e) => {
-    told.push(e);
-    const at = viewOf.get(e.target ?? e.actor);
-    events.push({ type: 'Fought', unit: e.actor, target: e.target ?? null, hex: at.hex, side: at.side, by: viewOf.get(e.actor)?.side ?? null, tone: e.tone, hits: e.hits ?? 0, severity: e.severity ?? null, out: e.out ?? null, text: e.text, detail: e.detail ?? null });
-  };
+  const log = teller(units, strikes.told, events);
   const robots = Object.values(battle.robots);
   for (const r of robots) if (!r.out) percentile.endRound(battle, r, log);
-  events.push(...lessons(world, told, battle));
+  events.push(...lessons(world, strikes.told, battle));
 
   const memory = world.resource('Fight');
   for (const r of robots.filter((o) => o.out)) {
@@ -174,7 +173,6 @@ export function damageEnd(world) {
     events.push({ type: world.has(r.id, 'Base') ? 'BaseDestroyed' : 'Defeated', hex: t.hex, coins: t.coins, side: t.side, name: t.name, why: r.out, fate: r.fate });
     comeHome(world, r.id);
     removeUnit(world, r.id);
-    if (isZombie(t)) events.push(...zombieFell(world, t.hex, territory.ownerAt(world, t.hex)));
   }
   for (const r of robots) if (!r.out) sync(world, r.id);
   world.setResource('Attacks', []);
@@ -210,7 +208,6 @@ export function unsettled(world) {
   const found = new Map();
   for (const id of world.query('HexPos', 'Unit', 'Side')) {
     const side = world.get(id, 'Side').side;
-    if (side >= NATURE) continue;
     const h = world.get(id, 'HexPos').hex;
     const k = `${h.q},${h.r}`;
     const seen = found.get(k);

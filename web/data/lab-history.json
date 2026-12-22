@@ -4,34 +4,18 @@
   "note": "First version: stats and skills set by hand (3 against 3)",
   "fights": 1000,
   "results": {
-   "percentile": {
-    "rounds": 7.131,
-    "hitRate": 0.894,
-    "aimed": 0,
-    "offTorso": 0.744,
-    "broken": 2.299,
-    "disarmed": 0.165,
-    "breaches": 0.106,
-    "fresh": 0.018,
-    "lost": 2.381,
-    "blue": 0.519,
-    "draws": 0.001,
-    "comebacks": 0.224
-   },
-   "rings": {
-    "rounds": 8.301,
-    "hitRate": 0.729,
-    "aimed": 0.626,
-    "offTorso": 0.698,
-    "broken": 7.724,
-    "disarmed": 0.728,
-    "breaches": 0,
-    "fresh": 0.002,
-    "lost": 2.28,
-    "blue": 0.569,
-    "draws": 0.002,
-    "comebacks": 0.27
-   }
+   "rounds": 7.131,
+   "hitRate": 0.894,
+   "aimed": 0,
+   "offTorso": 0.744,
+   "broken": 2.299,
+   "disarmed": 0.165,
+   "breaches": 0.106,
+   "fresh": 0.018,
+   "lost": 2.381,
+   "blue": 0.519,
+   "draws": 0.001,
+   "comebacks": 0.224
   }
  },
  {
@@ -39,48 +23,18 @@
   "note": "Built by each system's own rules, with skills; the game's rules added (3 against 3)",
   "fights": 1000,
   "results": {
-   "percentile": {
-    "rounds": 10.833,
-    "hitRate": 0.621,
-    "aimed": 0,
-    "offTorso": 0.767,
-    "broken": 0.955,
-    "disarmed": 0.082,
-    "breaches": 0.027,
-    "fresh": 0.004,
-    "lost": 1.035,
-    "blue": 0.565,
-    "draws": 0.003,
-    "comebacks": 0.286
-   },
-   "rings": {
-    "rounds": 8.985,
-    "hitRate": 0.562,
-    "aimed": 0.431,
-    "offTorso": 0.568,
-    "broken": 5.941,
-    "disarmed": 0.617,
-    "breaches": 0,
-    "fresh": 0.035,
-    "lost": 2.692,
-    "blue": 0.487,
-    "draws": 0.003,
-    "comebacks": 0.283
-   },
-   "game": {
-    "rounds": 3,
-    "hitRate": 1,
-    "aimed": 0,
-    "offTorso": null,
-    "broken": null,
-    "disarmed": null,
-    "breaches": 0,
-    "fresh": 1,
-    "lost": 0,
-    "blue": 1,
-    "draws": 0,
-    "comebacks": null
-   }
+   "rounds": 10.833,
+   "hitRate": 0.621,
+   "aimed": 0,
+   "offTorso": 0.767,
+   "broken": 0.955,
+   "disarmed": 0.082,
+   "breaches": 0.027,
+   "fresh": 0.004,
+   "lost": 1.035,
+   "blue": 0.565,
+   "draws": 0.003,
+   "comebacks": 0.286
   }
  },
  {
@@ -88,34 +42,18 @@
   "note": "Robots and pilots apart: 260 and 400 points; pilots hurt in the head, and ejecting (3 against 3)",
   "fights": 1000,
   "results": {
-   "percentile": {
-    "rounds": 10.497,
-    "hitRate": 0.637,
-    "offTorso": 0.765,
-    "broken": 0.993,
-    "disarmed": 0.081,
-    "pilots": 0.899,
-    "breaches": 0.028,
-    "fresh": 0.003,
-    "lost": 1.09,
-    "blue": 0.472,
-    "draws": 0.002,
-    "comebacks": 0.292
-   },
-   "game": {
-    "rounds": 3,
-    "hitRate": 1,
-    "offTorso": null,
-    "broken": null,
-    "disarmed": null,
-    "pilots": null,
-    "breaches": 0,
-    "fresh": 1,
-    "lost": 0,
-    "blue": 1,
-    "draws": 0,
-    "comebacks": null
-   }
+   "rounds": 10.497,
+   "hitRate": 0.637,
+   "offTorso": 0.765,
+   "broken": 0.993,
+   "disarmed": 0.081,
+   "pilots": 0.899,
+   "breaches": 0.028,
+   "fresh": 0.003,
+   "lost": 1.09,
+   "blue": 0.472,
+   "draws": 0.002,
+   "comebacks": 0.292
   }
  },
  {
@@ -123,152 +61,77 @@
   "note": "1 against 1, the same pilot; criticals wound the pilot; robots balanced",
   "fights": 1000,
   "results": {
-   "percentile": {
-    "rounds": 7.325,
-    "hitRate": 0.519,
-    "offTorso": 0.762,
-    "broken": 0.215,
-    "disarmed": 0.05,
-    "pilots": 0.749,
-    "knockouts": 0.143,
-    "breaches": 0.031,
-    "fresh": 0.029,
-    "lost": 0.447,
-    "draws": 0.002,
-    "best": 0.536,
-    "worst": 0.461,
-    "robots": [
-     0.536,
-     0.496,
-     0.497,
+   "rounds": 7.325,
+   "hitRate": 0.519,
+   "offTorso": 0.762,
+   "broken": 0.215,
+   "disarmed": 0.05,
+   "pilots": 0.749,
+   "knockouts": 0.143,
+   "breaches": 0.031,
+   "fresh": 0.029,
+   "lost": 0.447,
+   "draws": 0.002,
+   "best": 0.536,
+   "worst": 0.461,
+   "robots": [
+    0.536,
+    0.496,
+    0.497,
+    0.514,
+    0.461,
+    0.495
+   ],
+   "wins": [
+    [
+     null,
+     0.581,
+     0.442,
+     0.603,
+     0.477,
+     0.578
+    ],
+    [
+     0.419,
+     null,
+     0.526,
+     0.436,
+     0.578,
+     0.522
+    ],
+    [
+     0.558,
+     0.474,
+     null,
+     0.519,
+     0.486,
+     0.449
+    ],
+    [
+     0.397,
+     0.564,
+     0.481,
+     null,
+     0.539,
+     0.589
+    ],
+    [
+     0.522,
+     0.422,
      0.514,
      0.461,
-     0.495
+     null,
+     0.385
     ],
-    "wins": [
-     [
-      null,
-      0.581,
-      0.442,
-      0.603,
-      0.477,
-      0.578
-     ],
-     [
-      0.419,
-      null,
-      0.526,
-      0.436,
-      0.578,
-      0.522
-     ],
-     [
-      0.558,
-      0.474,
-      null,
-      0.519,
-      0.486,
-      0.449
-     ],
-     [
-      0.397,
-      0.564,
-      0.481,
-      null,
-      0.539,
-      0.589
-     ],
-     [
-      0.522,
-      0.422,
-      0.514,
-      0.461,
-      null,
-      0.385
-     ],
-     [
-      0.422,
-      0.478,
-      0.551,
-      0.411,
-      0.615,
-      null
-     ]
+    [
+     0.422,
+     0.478,
+     0.551,
+     0.411,
+     0.615,
+     null
     ]
-   },
-   "game": {
-    "rounds": 1.467,
-    "hitRate": 1,
-    "offTorso": null,
-    "broken": null,
-    "disarmed": null,
-    "pilots": null,
-    "knockouts": null,
-    "breaches": 0,
-    "fresh": 0.545,
-    "lost": 0,
-    "draws": 0.467,
-    "best": 0.8,
-    "worst": 0.2,
-    "robots": [
-     0.5,
-     0.2,
-     0.8,
-     0.5,
-     0.8,
-     0.2
-    ],
-    "wins": [
-     [
-      null,
-      1,
-      0,
-      0.5,
-      0,
-      1
-     ],
-     [
-      0,
-      null,
-      0,
-      0.5,
-      0,
-      0.5
-     ],
-     [
-      1,
-      1,
-      null,
-      0.5,
-      0.5,
-      1
-     ],
-     [
-      0.5,
-      0.5,
-      0.5,
-      null,
-      0.5,
-      0.5
-     ],
-     [
-      1,
-      1,
-      0.5,
-      0.5,
-      null,
-      1
-     ],
-     [
-      0,
-      0.5,
-      0,
-      0.5,
-      0,
-      null
-     ]
-    ]
-   }
+   ]
   }
  },
  {
@@ -276,152 +139,77 @@
   "note": "The lower Quickness of robot and pilot counts; sensors apart from what the pilot reads",
   "fights": 1000,
   "results": {
-   "percentile": {
-    "rounds": 7.237,
-    "hitRate": 0.518,
-    "offTorso": 0.763,
-    "broken": 0.213,
-    "disarmed": 0.05,
-    "pilots": 0.756,
-    "knockouts": 0.143,
-    "breaches": 0.031,
-    "fresh": 0.034,
-    "lost": 0.43,
-    "draws": 0.002,
-    "best": 0.536,
-    "worst": 0.464,
-    "robots": [
-     0.536,
-     0.499,
-     0.497,
-     0.516,
-     0.464,
-     0.487
+   "rounds": 7.237,
+   "hitRate": 0.518,
+   "offTorso": 0.763,
+   "broken": 0.213,
+   "disarmed": 0.05,
+   "pilots": 0.756,
+   "knockouts": 0.143,
+   "breaches": 0.031,
+   "fresh": 0.034,
+   "lost": 0.43,
+   "draws": 0.002,
+   "best": 0.536,
+   "worst": 0.464,
+   "robots": [
+    0.536,
+    0.499,
+    0.497,
+    0.516,
+    0.464,
+    0.487
+   ],
+   "wins": [
+    [
+     null,
+     0.581,
+     0.442,
+     0.603,
+     0.469,
+     0.587
     ],
-    "wins": [
-     [
-      null,
-      0.581,
-      0.442,
-      0.603,
-      0.469,
-      0.587
-     ],
-     [
-      0.419,
-      null,
-      0.526,
-      0.436,
-      0.57,
-      0.542
-     ],
-     [
-      0.558,
-      0.474,
-      null,
-      0.519,
-      0.491,
-      0.442
-     ],
-     [
-      0.397,
-      0.564,
-      0.481,
-      null,
-      0.531,
-      0.609
-     ],
-     [
-      0.53,
-      0.43,
-      0.509,
-      0.469,
-      null,
-      0.384
-     ],
-     [
-      0.413,
-      0.458,
-      0.558,
-      0.391,
-      0.616,
-      null
-     ]
-    ]
-   },
-   "game": {
-    "rounds": 1.467,
-    "hitRate": 1,
-    "offTorso": null,
-    "broken": null,
-    "disarmed": null,
-    "pilots": null,
-    "knockouts": null,
-    "breaches": 0,
-    "fresh": 0.545,
-    "lost": 0,
-    "draws": 0.467,
-    "best": 0.8,
-    "worst": 0.2,
-    "robots": [
-     0.5,
-     0.2,
-     0.8,
-     0.5,
-     0.8,
-     0.2
+    [
+     0.419,
+     null,
+     0.526,
+     0.436,
+     0.57,
+     0.542
     ],
-    "wins": [
-     [
-      null,
-      1,
-      0,
-      0.5,
-      0,
-      1
-     ],
-     [
-      0,
-      null,
-      0,
-      0.5,
-      0,
-      0.5
-     ],
-     [
-      1,
-      1,
-      null,
-      0.5,
-      0.5,
-      1
-     ],
-     [
-      0.5,
-      0.5,
-      0.5,
-      null,
-      0.5,
-      0.5
-     ],
-     [
-      1,
-      1,
-      0.5,
-      0.5,
-      null,
-      1
-     ],
-     [
-      0,
-      0.5,
-      0,
-      0.5,
-      0,
-      null
-     ]
+    [
+     0.558,
+     0.474,
+     null,
+     0.519,
+     0.491,
+     0.442
+    ],
+    [
+     0.397,
+     0.564,
+     0.481,
+     null,
+     0.531,
+     0.609
+    ],
+    [
+     0.53,
+     0.43,
+     0.509,
+     0.469,
+     null,
+     0.384
+    ],
+    [
+     0.413,
+     0.458,
+     0.558,
+     0.391,
+     0.616,
+     null
     ]
-   }
+   ]
   }
  },
  {
@@ -429,152 +217,77 @@
   "note": "Robots as items: armor and bonuses; pilots are whole Rolemaster characters",
   "fights": 1000,
   "results": {
-   "percentile": {
-    "rounds": 5.747,
-    "hitRate": 0.579,
-    "offTorso": 0.76,
-    "broken": 0.207,
-    "disarmed": 0.048,
-    "pilots": 0.769,
-    "knockouts": 0.129,
-    "breaches": 0.027,
-    "fresh": 0.027,
-    "lost": 0.405,
-    "draws": 0.002,
-    "best": 0.526,
-    "worst": 0.477,
-    "robots": [
+   "rounds": 5.747,
+   "hitRate": 0.579,
+   "offTorso": 0.76,
+   "broken": 0.207,
+   "disarmed": 0.048,
+   "pilots": 0.769,
+   "knockouts": 0.129,
+   "breaches": 0.027,
+   "fresh": 0.027,
+   "lost": 0.405,
+   "draws": 0.002,
+   "best": 0.526,
+   "worst": 0.477,
+   "robots": [
+    0.477,
+    0.514,
+    0.48,
+    0.52,
+    0.482,
+    0.526
+   ],
+   "wins": [
+    [
+     null,
+     0.523,
+     0.412,
+     0.548,
+     0.41,
+     0.491
+    ],
+    [
      0.477,
-     0.514,
-     0.48,
-     0.52,
-     0.482,
-     0.526
+     null,
+     0.575,
+     0.44,
+     0.591,
+     0.489
     ],
-    "wins": [
-     [
-      null,
-      0.523,
-      0.412,
-      0.548,
-      0.41,
-      0.491
-     ],
-     [
-      0.477,
-      null,
-      0.575,
-      0.44,
-      0.591,
-      0.489
-     ],
-     [
-      0.588,
-      0.425,
-      null,
-      0.472,
-      0.499,
-      0.418
-     ],
-     [
-      0.452,
-      0.56,
-      0.528,
-      null,
-      0.517,
-      0.541
-     ],
-     [
-      0.59,
-      0.409,
-      0.501,
-      0.483,
-      null,
-      0.429
-     ],
-     [
-      0.509,
-      0.511,
-      0.582,
-      0.459,
-      0.571,
-      null
-     ]
-    ]
-   },
-   "game": {
-    "rounds": 1.467,
-    "hitRate": 1,
-    "offTorso": null,
-    "broken": null,
-    "disarmed": null,
-    "pilots": null,
-    "knockouts": null,
-    "breaches": 0,
-    "fresh": 0.545,
-    "lost": 0,
-    "draws": 0.467,
-    "best": 0.8,
-    "worst": 0.2,
-    "robots": [
-     0.5,
-     0.2,
-     0.8,
-     0.5,
-     0.8,
-     0.2
+    [
+     0.588,
+     0.425,
+     null,
+     0.472,
+     0.499,
+     0.418
     ],
-    "wins": [
-     [
-      null,
-      1,
-      0,
-      0.5,
-      0,
-      1
-     ],
-     [
-      0,
-      null,
-      0,
-      0.5,
-      0,
-      0.5
-     ],
-     [
-      1,
-      1,
-      null,
-      0.5,
-      0.5,
-      1
-     ],
-     [
-      0.5,
-      0.5,
-      0.5,
-      null,
-      0.5,
-      0.5
-     ],
-     [
-      1,
-      1,
-      0.5,
-      0.5,
-      null,
-      1
-     ],
-     [
-      0,
-      0.5,
-      0,
-      0.5,
-      0,
-      null
-     ]
+    [
+     0.452,
+     0.56,
+     0.528,
+     null,
+     0.517,
+     0.541
+    ],
+    [
+     0.59,
+     0.409,
+     0.501,
+     0.483,
+     null,
+     0.429
+    ],
+    [
+     0.509,
+     0.511,
+     0.582,
+     0.459,
+     0.571,
+     null
     ]
-   }
+   ]
   }
  },
  {
@@ -582,152 +295,77 @@
   "note": "Pilots die only in a reactor breach",
   "fights": 1000,
   "results": {
-   "percentile": {
-    "rounds": 5.747,
-    "hitRate": 0.579,
-    "offTorso": 0.76,
-    "broken": 0.207,
-    "disarmed": 0.048,
-    "pilots": 0.981,
-    "knockouts": 0.129,
-    "breaches": 0.027,
-    "fresh": 0.027,
-    "lost": 0.405,
-    "draws": 0.002,
-    "best": 0.526,
-    "worst": 0.477,
-    "robots": [
+   "rounds": 5.747,
+   "hitRate": 0.579,
+   "offTorso": 0.76,
+   "broken": 0.207,
+   "disarmed": 0.048,
+   "pilots": 0.981,
+   "knockouts": 0.129,
+   "breaches": 0.027,
+   "fresh": 0.027,
+   "lost": 0.405,
+   "draws": 0.002,
+   "best": 0.526,
+   "worst": 0.477,
+   "robots": [
+    0.477,
+    0.514,
+    0.48,
+    0.52,
+    0.482,
+    0.526
+   ],
+   "wins": [
+    [
+     null,
+     0.523,
+     0.412,
+     0.548,
+     0.41,
+     0.491
+    ],
+    [
      0.477,
-     0.514,
-     0.48,
-     0.52,
-     0.482,
-     0.526
+     null,
+     0.575,
+     0.44,
+     0.591,
+     0.489
     ],
-    "wins": [
-     [
-      null,
-      0.523,
-      0.412,
-      0.548,
-      0.41,
-      0.491
-     ],
-     [
-      0.477,
-      null,
-      0.575,
-      0.44,
-      0.591,
-      0.489
-     ],
-     [
-      0.588,
-      0.425,
-      null,
-      0.472,
-      0.499,
-      0.418
-     ],
-     [
-      0.452,
-      0.56,
-      0.528,
-      null,
-      0.517,
-      0.541
-     ],
-     [
-      0.59,
-      0.409,
-      0.501,
-      0.483,
-      null,
-      0.429
-     ],
-     [
-      0.509,
-      0.511,
-      0.582,
-      0.459,
-      0.571,
-      null
-     ]
-    ]
-   },
-   "game": {
-    "rounds": 1.467,
-    "hitRate": 1,
-    "offTorso": null,
-    "broken": null,
-    "disarmed": null,
-    "pilots": null,
-    "knockouts": null,
-    "breaches": 0,
-    "fresh": 0.545,
-    "lost": 0,
-    "draws": 0.467,
-    "best": 0.8,
-    "worst": 0.2,
-    "robots": [
-     0.5,
-     0.2,
-     0.8,
-     0.5,
-     0.8,
-     0.2
+    [
+     0.588,
+     0.425,
+     null,
+     0.472,
+     0.499,
+     0.418
     ],
-    "wins": [
-     [
-      null,
-      1,
-      0,
-      0.5,
-      0,
-      1
-     ],
-     [
-      0,
-      null,
-      0,
-      0.5,
-      0,
-      0.5
-     ],
-     [
-      1,
-      1,
-      null,
-      0.5,
-      0.5,
-      1
-     ],
-     [
-      0.5,
-      0.5,
-      0.5,
-      null,
-      0.5,
-      0.5
-     ],
-     [
-      1,
-      1,
-      0.5,
-      0.5,
-      null,
-      1
-     ],
-     [
-      0,
-      0.5,
-      0,
-      0.5,
-      0,
-      null
-     ]
+    [
+     0.452,
+     0.56,
+     0.528,
+     null,
+     0.517,
+     0.541
+    ],
+    [
+     0.59,
+     0.409,
+     0.501,
+     0.483,
+     null,
+     0.429
+    ],
+    [
+     0.509,
+     0.511,
+     0.582,
+     0.459,
+     0.571,
+     null
     ]
-   }
+   ]
   }
  }
 ]

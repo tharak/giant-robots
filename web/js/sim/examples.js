@@ -6,23 +6,23 @@ import { fromOffset, toOffset, neighbors, sameHex } from '../core/hex.js';
 
 /** A hex as the examples name it, [col, row]. */
 const offsetOf = (h) => [toOffset(h).col, toOffset(h).row];
-import { openWorld, applyCommand, outcome } from './world.js';
+import { openWorld, outcome } from './world.js';
+import { carryOut, planningTurn } from './orders.js';
 import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, isContested } from './rules.js';
-import { sync } from './robots.js';
+import { sync, named } from './robots.js';
+import { ROBOTS, man } from '../combat/robots.js';
 import { attackPhase, damagePhase } from './combat.js';
 import { zombiesAct } from './zombies.js';
 import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import * as economy from './economy.js';
-import { REBELS, ZOMBIES } from './constants.js';
+import { REBELS, ZOMBIES, FACTIONS } from './constants.js';
 import { TERRAIN } from '../map/mapgen.js';
-import { TIERS, UnitType } from './tier.js';
 
 /** Sample maps are small so each one fits on screen. */
 export const SAMPLE_COLS = 9;
 export const SAMPLE_ROWS = 7;
-
 
 /** A world of plain land, with no owners, bases or units. */
 export function blankWorld(seed = 1) {
@@ -53,16 +53,25 @@ function rebelBase(w, p, coins) {
   spawnRebelBase(w, H(p), coins);
 }
 function unit(w, side, p, tier) {
-  return spawnUnit(w, side, H(p), tier, false);
+  return spawnUnit(w, side, H(p), tier);
+}
+/** A plain level 1 robot with no parts: 2 moves on land, 8 minerals to deploy, 2 upkeep. */
+function plainRobot() {
+  const spec = man(ROBOTS.findIndex((r) => r.name === 'Bastion'));
+  return named({ ...spec, equipped: {}, pilot: { ...spec.pilot, name: 'Test', level: 1 } });
+}
+/** A robot of `side` on `p`: the plain one, or one rolled with a pilot of `level`. */
+function robot(w, side, p, level = 1) {
+  return spawnUnit(w, side, H(p), 'robot', false, 0, level === 1 ? { spec: plainRobot() } : { level });
+}
+/** Gives you a pool of one robot, the plain one, to deploy (deploy). */
+function pool(w) {
+  w.setResource('Roster', Array.from({ length: FACTIONS }, (_, side) => (side === 0 ? [{ id: 'one', spec: plainRobot(), out: false }] : [])));
 }
 /** Sets the coins the unit on `p` holds. */
 function setCoins(w, p, coins) {
   w.get(unitIdAt(w, p), 'Coins').coins = coins;
 }
-function setTurn(w, side) {
-  w.setResource('Turn', { side, round: w.resource('Turn').round });
-}
-
 const units = (w) => snapshot(w);
 // The units on a hex, the base included: it is a unit like any other.
 const unitsAt = (w, p) => units(w).filter((u) => sameHex(u.hex, H(p)));
@@ -96,11 +105,11 @@ const at = ([c, r]) => `(${c},${r})`;
 /** Moves the unit on `from` to `to`, logged by the numbers of the units on both. */
 function move(w, from, to, note = '') {
   const label = (p) => (unitsAt(w, p)[0] ? `${statsOf(unitsAt(w, p)[0])} ${at(p)}` : at(p));
-  return attempt(w, `${label(from)} -> ${label(to)}${note}`, { type: 'Move', unit: unitIdAt(w, from), to: H(to) });
+  return attempt(w, `${label(from)} -> ${label(to)}${note}`, { type: 'Move', side: unitsAt(w, from)[0].side, unit: unitIdAt(w, from), to: H(to) });
 }
-/** Buys a unit of `tier` at the base on `basePos`, placed on `to`, logged by its numbers. */
-function buy(w, basePos, tier, to) {
-  return attempt(w, `Buy a ${TIERS[tier].robot ? `L${TIERS[tier].robot} robot` : TIERS[tier].unitName.toLowerCase()} at ${at(to)}`, { type: 'Buy', from: H(basePos), tier, at: H(to) });
+/** Deploys the robot of your pool, paid by the province of `from`, on `to`. */
+function deploy(w, from, to) {
+  return attempt(w, `Deploy a robot at ${at(to)}`, { type: 'Buy', side: 0, from: H(from), at: H(to), recruit: 'one' });
 }
 
 function must(ok, message) {
@@ -130,10 +139,10 @@ function moves(w, p, n) {
   w.get(unitIdAt(w, p), 'Move').amount = n;
 }
 
-/** Runs a command and reports ok or the refusal code, without throwing on refusal. */
-function attempt(w, label, cmd) {
+/** Carries out an order, as the move phase does, and reports ok or the refusal code, without throwing on refusal. */
+function attempt(w, label, order) {
   try {
-    applyCommand(w, cmd);
+    carryOut(w, order);
     return `${label}: ok`;
   } catch (e) {
     if (e instanceof CommandError) return `${label}: refused (${e.code})`;
@@ -153,7 +162,7 @@ export const EXAMPLES = [
     rule: 'Provinces',
     title: 'Land with none of your units is a province that earns nothing',
     expect:
-      'Your base on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 minerals. The three tiles on row 1 are a province with none of your units: cut off. They stay yours, but no unit there holds minerals, so they earn nothing.',
+      'Your mothership on (2,4) holds (1,4)-(3,4): a province of 3 tiles, so it earns 3 and goes from 0 to 3 minerals. The three tiles on row 1 are a province with none of your units: cut off. They stay yours, but no unit there holds minerals, so they earn nothing.',
     setup(w) {
       base(w, [2, 4], 0, 0);
       for (const p of [[1, 4], [3, 4]]) own(w, p, 0);
@@ -161,13 +170,13 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `Base minerals now ${coinsOf(w, [2, 4])}`];
+      return ['A new round begins.', `Mothership minerals now ${coinsOf(w, [2, 4])}`];
     },
     check(w) {
       for (const p of [[1, 1], [2, 1], [3, 1]]) must(ownerOf(w, p) === 0, `${p} should stay yours`);
       must(treasury.isCutOff(w, H([2, 1])), 'no unit: the province is cut off');
       must(territory.provinces(w, 0).length === 2, 'two provinces, one of them with no unit');
-      must(coinsOf(w, [2, 4]) === 3, 'the base earns only for its own 3 tiles');
+      must(coinsOf(w, [2, 4]) === 3, 'the mothership earns only for its own 3 tiles');
     },
   },
   {
@@ -175,14 +184,13 @@ export const EXAMPLES = [
     rule: 'Provinces',
     title: 'Taking a bridge tile cuts off the tiles beyond it',
     expect:
-      'A rival 4/4 takes (2,3), the bridge between your base and (3,3)-(4,3). Those two tiles hold none of your units: they stay yours, as a province that earns nothing. Your base keeps (1,3).',
+      'A rival level 8 robot takes (2,3), the bridge between your mothership and (3,3)-(4,3). Those two tiles hold none of your units: they stay yours, as a province that earns nothing. Your mothership keeps (1,3).',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3]]) own(w, p, 0);
       base(w, [2, 1], 1, 10);
       own(w, [2, 2], 1);
-      unit(w, 1, [2, 2], 'knight');
-      setTurn(w, 1);
+      robot(w, 1, [2, 2], 8);
     },
     act(w) {
       return [move(w, [2, 2], [2, 3])];
@@ -191,42 +199,40 @@ export const EXAMPLES = [
       must(ownerOf(w, [2, 3]) === 1, 'the rival holds the bridge');
       must(ownerOf(w, [3, 3]) === 0 && ownerOf(w, [4, 3]) === 0, 'the cut-off tiles stay yours');
       must(treasury.isCutOff(w, H([3, 3])), '(3,3) should be in a province with no unit');
-      must(territory.provinceOf(w, H([1, 3])).tiles.length === 1, 'your province is only the base tile');
-      must(ownerOf(w, [1, 3]) === 0, 'your base keeps its tile');
+      must(territory.provinceOf(w, H([1, 3])).tiles.length === 1, 'your province is only the mothership tile');
+      must(ownerOf(w, [1, 3]) === 0, 'your mothership keeps its tile');
     },
   },
 
-  // ---------------------------------------------------------------- Every unit strikes at once
-
-  // ---------------------------------------------------------------- Zombies
+  // ---------------------------------------------------------------- Alien parasites
   {
     id: 'zombie-turns-unit',
-    rule: 'Zombies',
-    title: 'A zombie turns the unit it reaches into a zombie',
+    rule: 'Parasites',
+    title: 'A parasite takes over the robot it reaches',
     expect:
-      'The zombie on (2,3) steps to its best hex: your 2/2 on (3,3), a fighting unit, outside any fence. The 2/2 turns into a zombie and the zombie stays where it was. The tile stays yours, but a tile with a zombie on it earns nothing.',
+      'The parasite on (2,3) steps to its best hex: your robot on (3,3), a fighting unit, outside any fence. It takes the robot over, which is a host now, and stays where it was. The tile stays yours, but a tile with a host or a parasite on it earns nothing.',
     setup(w) {
       base(w, [6, 3], 0, 10);
       for (const p of [[3, 3], [4, 3], [5, 3]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'villager');
+      robot(w, 0, [3, 3]);
       unit(w, ZOMBIES, [2, 3], 'zombie');
     },
     act(w) {
       zombiesAct(w);
-      return ['The zombies act.'];
+      return ['The parasites act.'];
     },
     check(w) {
-      must(unitsAt(w, [3, 3])[0]?.side === ZOMBIES, 'the 2/2 should be a zombie');
-      must(unitsAt(w, [2, 3])[0]?.tier === 'zombie', 'the zombie should stay on (2,3)');
+      must(unitsAt(w, [3, 3])[0]?.side === ZOMBIES, 'the parasites should have the robot');
+      must(unitsAt(w, [2, 3])[0]?.tier === 'zombie', 'the parasite should stay on (2,3)');
       must(ownerOf(w, [3, 3]) === 0, 'the tile stays yours');
     },
   },
   {
     id: 'zombie-ladder',
-    rule: 'Zombies',
-    title: 'A zombie stopped by a fence on its way to a base picks up a ladder',
+    rule: 'Parasites',
+    title: 'A parasite stopped by a fence on its way to a mothership starts to climb',
     expect:
-      'Your 0/2 on (3,3) fences the hexes around it, and resists zombies. Every hex the zombie on (2,3) could step to without crossing the fence leads away from your base, so it stays, and picks up a ladder.',
+      'Your tower on (3,3) fences the hexes around it, and resists parasites. Every hex the parasite on (2,3) could step to without crossing the fence leads away from your mothership, so it stays, and starts to climb.',
     setup(w) {
       base(w, [5, 3], 0, 10);
       for (const p of [[3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [4, 4]]) own(w, p, 0);
@@ -235,19 +241,19 @@ export const EXAMPLES = [
     },
     act(w) {
       zombiesAct(w);
-      return ['The zombies act.'];
+      return ['The parasites act.'];
     },
     check(w) {
-      must(unitsAt(w, [2, 3])[0]?.tier === 'ladderZombie', 'the zombie should be a ladder zombie on (2,3)');
-      must(unitsAt(w, [3, 3])[0]?.tier === 'tower', 'the tower resists zombies');
+      must(unitsAt(w, [2, 3])[0]?.tier === 'ladderZombie', 'the parasite should be a climbing parasite on (2,3)');
+      must(unitsAt(w, [3, 3])[0]?.tier === 'tower', 'the tower resists parasites');
     },
   },
   {
     id: 'ladder-zombie-base',
-    rule: 'Zombies',
-    title: 'A ladder zombie climbs the fence of a base and haunts it',
+    rule: 'Parasites',
+    title: 'A climbing parasite climbs the fence of a mothership and infests it',
     expect:
-      'The base on (3,3) fences its own hex. The ladder zombie on (2,3) climbs over: the base turns into a haunted base that keeps its 10 minerals, its hex loses its owner, and the ladder zombie is gone into it.',
+      'The mothership on (3,3) fences its own hex. The climbing parasite on (2,3) climbs over: the mothership turns into an infested mothership that keeps its 10 minerals, its hex loses its owner, and the climbing parasite is gone into it.',
     setup(w) {
       base(w, [3, 3], 1, 10);
       own(w, [4, 3], 1);
@@ -255,39 +261,39 @@ export const EXAMPLES = [
     },
     act(w) {
       zombiesAct(w);
-      return ['The zombies act.'];
+      return ['The parasites act.'];
     },
     check(w) {
       const u = unitsAt(w, [3, 3])[0];
-      must(u?.tier === 'hauntedBase', 'a haunted base should stand on (3,3)');
+      must(u?.tier === 'hauntedBase', 'an infested mothership should stand on (3,3)');
       must(u.coins === 10, 'it keeps the 10 minerals');
       must(ownerOf(w, [3, 3]) === null, 'its hex has no owner');
     },
   },
   {
     id: 'haunted-base-spreads',
-    rule: 'Zombies',
-    title: 'A haunted base turns a hex beside it each round',
-    expect: 'The haunted base on (3,3) reaches for your 2/2 on (4,3), its best hex, and turns it into a zombie.',
+    rule: 'Parasites',
+    title: 'An infested mothership turns a hex beside it each round',
+    expect: 'The infested mothership on (3,3) reaches for your robot on (4,3), its best hex, and takes it over.',
     setup(w) {
       spawnHauntedBase(w, H([3, 3]), 0);
       base(w, [7, 3], 0, 10);
       for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 0);
-      unit(w, 0, [4, 3], 'villager');
+      robot(w, 0, [4, 3]);
     },
     act(w) {
       zombiesAct(w);
-      return ['The zombies act.'];
+      return ['The parasites act.'];
     },
     check(w) {
-      must(unitsAt(w, [4, 3])[0]?.side === ZOMBIES, 'the 2/2 should be a zombie');
+      must(unitsAt(w, [4, 3])[0]?.side === ZOMBIES, 'the parasites should have the robot');
     },
   },
   {
     id: 'zombie-no-income',
-    rule: 'Zombies',
-    title: 'A tile with a zombie on it earns nothing',
-    expect: 'Your base holds 3 tiles, one with a zombie on it, so it earns 2.',
+    rule: 'Parasites',
+    title: 'A tile with a parasite on it earns nothing',
+    expect: 'Your mothership holds 3 tiles, one with a parasite on it, so it earns 2.',
     setup(w) {
       base(w, [1, 3], 0, 0);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -295,26 +301,26 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `Base minerals now ${coinsOf(w, [1, 3])}`];
+      return ['A new round begins.', `Mothership minerals now ${coinsOf(w, [1, 3])}`];
     },
     check(w) {
-      must(coinsOf(w, [1, 3]) === 2, 'the base should earn 2');
+      must(coinsOf(w, [1, 3]) === 2, 'the mothership should earn 2');
     },
   },
 
   // ---------------------------------------------------------------- Income and upkeep
   {
     id: 'income',
-    rule: 'Income, upkeep and rebellion',
+    rule: 'Income, upkeep and supply',
     title: 'Income is one mineral per tile',
-    expect: 'Your province has 4 tiles and no units, so the base goes from 10 minerals to 14.',
+    expect: 'Your province has 4 tiles and no units, so the mothership goes from 10 minerals to 14.',
     setup(w) {
       base(w, [2, 3], 0, 10);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base minerals now ${coinsOf(w, [2, 3])}`];
+      return [`Mothership minerals now ${coinsOf(w, [2, 3])}`];
     },
     check(w) {
       must(coinsOf(w, [2, 3]) === 14, `expected 14 minerals, got ${coinsOf(w, [2, 3])}`);
@@ -322,10 +328,10 @@ export const EXAMPLES = [
   },
   {
     id: 'rebel-tile-no-income',
-    rule: 'Income, upkeep and rebellion',
+    rule: 'Income, upkeep and supply',
     title: 'A tile with a rebel on it earns nothing',
     expect:
-      'Your base on (2,3) holds (3,3), (2,2) and (4,3). A rebel stands on (4,3), two hexes from the base: the base fences only the hexes beside it, so a rebel can stand there. The tile with the rebel earns nothing, so income is 3 and the base goes to 13.',
+      'Your mothership on (2,3) holds (3,3), (2,2) and (4,3). A rebel stands on (4,3), two hexes from the mothership: the mothership fences only the hexes beside it, so a rebel can stand there. The tile with the rebel earns nothing, so income is 3 and the mothership goes to 13.',
     setup(w) {
       base(w, [2, 3], 0, 10);
       for (const p of [[3, 3], [2, 2], [4, 3]]) own(w, p, 0);
@@ -333,7 +339,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base minerals now ${coinsOf(w, [2, 3])}`];
+      return [`Mothership minerals now ${coinsOf(w, [2, 3])}`];
     },
     check(w) {
       must(coinsOf(w, [2, 3]) === 13, `expected 13 minerals, got ${coinsOf(w, [2, 3])}`);
@@ -341,21 +347,21 @@ export const EXAMPLES = [
   },
   {
     id: 'upkeep-paid',
-    rule: 'Income, upkeep and rebellion',
+    rule: 'Income, upkeep and supply',
     title: 'Upkeep is paid from the budget',
-    expect: 'Budget is 10 + 4 = 14. The 3/3 on (2,2) costs 6 upkeep, so the base keeps 8 and the unit stays loyal.',
+    expect: 'Budget is 10 + 4 = 14. The level 4 robot on (2,2) costs 5 upkeep, so the mothership keeps 9.',
     setup(w) {
       base(w, [2, 3], 0, 10);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
-      unit(w, 0, [2, 2], 'pikeman');
+      robot(w, 0, [2, 2], 4);
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base minerals now ${coinsOf(w, [2, 3])}`];
+      return [`Mothership minerals now ${coinsOf(w, [2, 3])}`];
     },
     check(w) {
-      must(coinsOf(w, [2, 3]) === 8, `expected 8 minerals, got ${coinsOf(w, [2, 3])}`);
-      must(unitsAt(w, [2, 2])[0].side === 0, 'the pikeman should still be yours');
+      must(coinsOf(w, [2, 3]) === 9, `expected 9 minerals, got ${coinsOf(w, [2, 3])}`);
+      must(unitsAt(w, [2, 2])[0].side === 0, 'the robot should still be yours');
     },
   },
   {
@@ -363,16 +369,16 @@ export const EXAMPLES = [
     rule: 'Income, upkeep and supply',
     title: 'A unit its province cannot supply lives on its own supplies, then cannot attack',
     expect:
-      'Budget is 0 + 4 = 4 and the 3/3 costs 6 upkeep, so the minerals run out before it. It needs supply: the province keeps its 4 minerals, and the 3/3 goes a round on its own supplies (1 round, and 1 more a step of its pilot\'s Survival). It stays yours. Once it has needed supply longer than its supplies last it is out of supply: it moves, but cannot attack.',
+      'Budget is 0 + 4 = 4 and the level 4 robot costs 5 upkeep, so the minerals run out before it. It needs supply: the province keeps its 4 minerals, and the level 4 robot goes a round on its own supplies (1 round, and 1 more a step of its pilot\'s Survival). It stays yours. Once it has needed supply longer than its supplies last it is out of supply: it moves, but cannot attack.',
     setup(w) {
       base(w, [2, 3], 0, 0);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
-      unit(w, 0, [2, 2], 'pikeman');
+      robot(w, 0, [2, 2], 4);
     },
     act(w) {
       economy.beginFaction(w, 0);
       const u = unitsAt(w, [2, 2])[0];
-      const lines = [`Base minerals now ${coinsOf(w, [2, 3])}; the 3/3 needs supply, round ${u.unpaid} of its ${u.supplies}`];
+      const lines = [`Mothership minerals now ${coinsOf(w, [2, 3])}; the level 4 robot needs supply, round ${u.unpaid} of its ${u.supplies}`];
       w.get(unitIdAt(w, [2, 2]), 'Supply').unpaid = u.supplies;
       economy.upkeepPhase(w, 0);
       lines.push(`After ${u.supplies + 1} rounds needing supply it can attack: ${unitsAt(w, [2, 2])[0].armed}`);
@@ -380,7 +386,7 @@ export const EXAMPLES = [
     },
     check(w) {
       const u = unitsAt(w, [2, 2])[0];
-      must(u.side === 0, 'the pikeman should stay yours');
+      must(u.side === 0, 'the robot should stay yours');
       must(u.unpaid === u.supplies + 1 && !u.armed, 'out of supply, it should not attack');
       must(coinsOf(w, [2, 3]) >= 4, `expected the 4 minerals kept, got ${coinsOf(w, [2, 3])}`);
     },
@@ -389,7 +395,7 @@ export const EXAMPLES = [
   // ---------------------------------------------------------------- Coins on units
   {
     id: 'coin-to-nearest-unit',
-    rule: 'Income, upkeep and rebellion',
+    rule: 'Income, upkeep and supply',
     title: "Each hex makes a mineral, collected by the nearest unit that reaches it; a mineral no unit collects is gone",
     expect:
       'Your province is (1,3)-(5,3), with the mothership (reach 1) on (1,3) and a tower (reach 1) on (3,3). Each hex makes a mineral. The mothership collects (1,3). (2,3) is 1 from both, and goes to the one first in hex order, the mothership; the tower collects (3,3) and (4,3), and pays its 2 upkeep from those 2. (5,3) is out of every unit\'s reach, so its mineral is gone after the upkeep: no hex holds a mineral while units move. The mothership goes from 10 to 12, the tower stays at 0.',
@@ -400,7 +406,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `Mothership ${unitsAt(w, [1, 3])[0].coins}, tower ${unitsAt(w, [3, 3])[0].coins}, minerals left on (5,3): ${treasury.hexCoinsAt(w, H([5, 3]))}`];
+      return ['A new round begins.', `Mothership ${unitsAt(w, [1, 3])[0].coins}, tower ${unitsAt(w, [3, 3])[0].coins}, minerals left on (5,3): ${treasury.hexCoinsAt(w, H([5, 3]))}`];
     },
     check(w) {
       must(unitsAt(w, [1, 3])[0].coins === 12, `the mothership should hold 12, got ${unitsAt(w, [1, 3])[0].coins}`);
@@ -410,52 +416,53 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'buy-spends-nearest',
-    rule: 'Buying',
-    title: 'A purchase is paid by the units nearest where it is placed',
+    id: 'deploy-spends-nearest',
+    rule: 'Deploying',
+    title: 'Deploying is paid by the units nearest where it is placed',
     expect:
-      'Your base on (1,3) holds 10 minerals and your 2/2 on (5,3) holds 10. The province pools them: 20. A 2/2 bought onto (6,3) costs 10, taken from the 2/2 beside it; the base keeps its 10.',
+      'Your mothership on (1,3) holds 10 minerals and your robot on (5,3) holds 10. The province pools them: 20. A robot deployed onto (6,3) costs 8, taken from the robot beside it, which keeps 2; the mothership keeps its 10.',
     setup(w) {
+      pool(w);
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3], [5, 3], [6, 3]]) own(w, p, 0);
-      unit(w, 0, [5, 3], 'villager');
+      robot(w, 0, [5, 3]);
       setCoins(w, [5, 3], 10);
     },
     act(w) {
-      return [buy(w, [1, 3], 'villager', [6, 3])];
+      return [deploy(w, [1, 3], [6, 3])];
     },
     check(w) {
-      must(unitsAt(w, [6, 3])[0]?.side === 0, 'a 2/2 should stand on (6,3)');
-      must(unitsAt(w, [5, 3])[0].coins === 0, 'the 2/2 on (5,3) paid');
-      must(unitsAt(w, [1, 3])[0].coins === 10, 'the base keeps its 10');
+      must(unitsAt(w, [6, 3])[0]?.side === 0, 'a robot should stand on (6,3)');
+      must(unitsAt(w, [5, 3])[0].coins === 2, 'the robot on (5,3) paid');
+      must(unitsAt(w, [1, 3])[0].coins === 10, 'the mothership keeps its 10');
     },
   },
   {
     id: 'cut-off-unit-rebels',
     rule: 'Rebels',
-    title: 'A unit in a province with no base lives on its own tiles',
-    expect: 'The 2/2 on (5,3) is in a province of 3 tiles with no base. It holds the province\'s minerals: it earns 3, pays its 2 upkeep and keeps 1. It does not rebel.',
+    title: 'A unit in a province with no mothership lives on its own tiles',
+    expect: 'The robot on (5,3) is in a province of 3 tiles with no mothership. It holds the province\'s minerals: it earns 3, pays its 2 upkeep and keeps 1.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 0);
-      unit(w, 0, [5, 3], 'villager');
+      robot(w, 0, [5, 3]);
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.', `The 2/2 holds ${unitsAt(w, [5, 3])[0].coins} minerals`];
+      return ['A new round begins.', `The robot holds ${unitsAt(w, [5, 3])[0].coins} minerals`];
     },
     check(w) {
-      must(unitsAt(w, [5, 3])[0].side === 0, 'the villager should still be yours');
+      must(unitsAt(w, [5, 3])[0].side === 0, 'the robot should still be yours');
       must(unitsAt(w, [5, 3])[0].coins === 1, `it should hold 1 mineral, got ${unitsAt(w, [5, 3])[0].coins}`);
       must(!treasury.isCutOff(w, H([5, 3])), 'its province is not cut off');
     },
   },
   {
     id: 'cut-off-tower-needs-supply',
-    rule: 'Supply',
+    rule: 'Income, upkeep and supply',
     title: 'A tower alone on a province too small to supply it stays yours, and needs supply',
-    expect: 'The 0/2 on (5,3) cannot move. Its province is its own hex: it earns 1 and costs 2 upkeep, so it cannot be supplied. It stays yours and needs supply a round; past its own supplies it will not attack.',
+    expect: 'The tower on (5,3) cannot move. Its province is its own hex: it earns 1 and costs 2 upkeep, so it cannot be supplied. It stays yours and needs supply a round; past its own supplies it will not attack.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -464,7 +471,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return ['Your turn begins.'];
+      return ['A new round begins.'];
     },
     check(w) {
       const [u] = unitsAt(w, [5, 3]);
@@ -478,7 +485,7 @@ export const EXAMPLES = [
     id: 'mint-nearest-base',
     rule: 'Rebels, 1. Steal',
     title: 'A rebel steals the mineral on its hex for the nearest rebel base',
-    expect: 'The rebel stands on (3,3), a hex of yours. Your turn begins and (3,3) makes a mineral, which no unit of yours can collect under the rebel. After your upkeep the rebel steals it. It is 2 hexes from the rebel base on (1,3) and 3 from (6,3). The mineral goes to (1,3).',
+    expect: 'The rebel stands on (3,3), a hex of yours. A new round begins and (3,3) makes a mineral, which no unit of yours can collect under the rebel. After your upkeep the rebel steals it. It is 2 hexes from the rebel base on (1,3) and 3 from (6,3). The mineral goes to (1,3).',
     setup(w) {
       rebelBase(w, [1, 3], 0);
       rebelBase(w, [6, 3], 0);
@@ -487,7 +494,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base (1,3) minerals ${rebelBaseAt(w, [1, 3]).coins}, rebel base (6,3) minerals ${rebelBaseAt(w, [6, 3]).coins}`];
+      return [`Rebel base (1,3) minerals ${rebelBaseAt(w, [1, 3]).coins}, rebel base (6,3) minerals ${rebelBaseAt(w, [6, 3]).coins}`];
     },
     check(w) {
       must(rebelBaseAt(w, [1, 3]).coins === 1, 'the near rebel base should get the mineral');
@@ -498,7 +505,7 @@ export const EXAMPLES = [
     id: 'mint-tie',
     rule: 'Rebels, 1. Steal',
     title: 'A tie goes to the rebel base first in hex order',
-    expect: 'The rebel on (4,3), a hex of yours, steals the mineral it makes when your turn begins. It is 2 hexes from both (2,3) and (6,3). (2,3) comes first in hex order, so it gets the mineral.',
+    expect: 'The rebel on (4,3), a hex of yours, steals the mineral it makes when the round begins. It is 2 hexes from both (2,3) and (6,3). (2,3) comes first in hex order, so it gets the mineral.',
     setup(w) {
       rebelBase(w, [2, 3], 0);
       rebelBase(w, [6, 3], 0);
@@ -507,7 +514,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base (2,3) minerals ${rebelBaseAt(w, [2, 3]).coins}, rebel base (6,3) minerals ${rebelBaseAt(w, [6, 3]).coins}`];
+      return [`Rebel base (2,3) minerals ${rebelBaseAt(w, [2, 3]).coins}, rebel base (6,3) minerals ${rebelBaseAt(w, [6, 3]).coins}`];
     },
     check(w) {
       must(rebelBaseAt(w, [2, 3]).coins === 1, 'the first rebel base in hex order should get the mineral');
@@ -519,7 +526,7 @@ export const EXAMPLES = [
     rule: 'Rebels, 1. Steal',
     title: 'With no rebel base, the stolen mineral pays for one beside the rebel',
     expect:
-      'There are no rebel bases. The rebel on (4,4), a hex of yours, steals the mineral it makes when your turn begins, and pays for a rebel base with it. The rebel base is a unit and a hex holds one unit, so it goes on the first free land hex beside the rebel in hex order, (3,4). The new rebel base has 0 minerals. In the rebels\' turn, the rebel picks (5,4) and moves there.',
+      'There are no rebel bases. The rebel on (4,4), a hex of yours, steals the mineral it makes when the round begins, and pays for a rebel base with it. The rebel base is a unit and a hex holds one unit, so it goes on the first free land hex beside the rebel in hex order, (3,4). The new rebel base has 0 minerals. At the end of the round, the rebel picks (5,4) and moves there.',
     setup(w) {
       own(w, [4, 4], 0);
       unit(w, REBELS, [4, 4], 'rebel');
@@ -539,7 +546,7 @@ export const EXAMPLES = [
     id: 'rebel-steals-nothing',
     rule: 'Rebels, 1. Steal',
     title: 'A rebel on a hex nobody owns takes nothing',
-    expect: 'The rebel on (3,3) stands on a hex nobody owns. Your turn begins: (3,3) makes no mineral, so the rebel base on (1,3) stays at 0, and no new rebel base is made.',
+    expect: 'The rebel on (3,3) stands on a hex nobody owns. A new round begins: (3,3) makes no mineral, so the rebel base on (1,3) stays at 0, and no new rebel base is made.',
     setup(w) {
       rebelBase(w, [1, 3], 0);
       base(w, [5, 3], 0, 0);
@@ -556,9 +563,9 @@ export const EXAMPLES = [
   {
     id: 'rebel-not-onto-base',
     rule: 'Rebels, 2. Move',
-    title: 'A rebel never steps onto a base: the base is a unit',
+    title: 'A rebel never steps onto a mothership: the mothership is a unit',
     expect:
-      'Every neighbour of the rebel on (4,3) is water but (5,3), and your base stands there. The base is a unit, and a hex holds one unit, so the rebel has nowhere to go and stays on (4,3).',
+      'Every neighbour of the rebel on (4,3) is below land but (5,3), and your mothership stands there. The mothership is a unit, and a hex holds one unit, so the rebel has nowhere to go and stays on (4,3).',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'rebel');
@@ -571,7 +578,7 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
-      must(treasury.isBase(w, H([5, 3])), 'the base should still stand on (5,3)');
+      must(treasury.isBase(w, H([5, 3])), 'the mothership should still stand on (5,3)');
     },
   },
   {
@@ -599,7 +606,7 @@ export const EXAMPLES = [
     rule: 'Rebels, 2. Move',
     title: 'A rebel that does not move takes its hex from its owner',
     expect:
-      'Two rebels stand on your tiles (3,3) and (4,4). The first picks its own hex, the second picks water on (5,4). Neither moves, so both hexes lose their owner. Your base on (1,3) keeps the rest.',
+      'Two rebels stand on your tiles (3,3) and (4,4). The first picks its own hex, the second picks (5,4), below land. Neither moves, so both hexes lose their owner. Your mothership on (1,3) keeps the rest.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       base(w, [1, 3], 0, 10);
@@ -623,7 +630,7 @@ export const EXAMPLES = [
     id: 'fenced-by-tower',
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A rebel cannot step onto a hex a unit fences',
-    expect: 'The rebel on (4,3) picks (5,3). Your 0/2 on (6,3) fences the hexes it defends, and its defence range 1 covers (5,3), which is yours, so (5,3) is fenced and the rebel stays put.',
+    expect: 'The rebel on (4,3) picks (5,3). Your tower on (6,3) fences the hexes it defends, and its defence range 1 covers (5,3), which is yours, so (5,3) is fenced and the rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'rebel');
@@ -644,8 +651,8 @@ export const EXAMPLES = [
   {
     id: 'fenced-by-base',
     rule: 'Rebels, 2. Move (fenced)',
-    title: 'A rebel cannot step onto a hex beside a base',
-    expect: 'As the example above, but your base on (6,3) defends (5,3), which is yours, at range 1, so it fences it. The rebel stays put.',
+    title: 'A rebel cannot step onto a hex beside a mothership',
+    expect: 'As the example above, but your mothership on (6,3) defends (5,3), which is yours, at range 1, so it fences it. The rebel stays put.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'rebel');
@@ -666,7 +673,7 @@ export const EXAMPLES = [
     id: 'fence-only-owned',
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A fence stands only on its owner\'s hexes',
-    expect: 'As the 0/2 example, but (5,3) is neutral. The 0/2 defends it, but a fence stands only on hexes its owner holds, so (5,3) is not fenced and the rebel moves there.',
+    expect: 'As the tower example, but (5,3) is neutral. The tower defends it, but a fence stands only on hexes its owner holds, so (5,3) is not fenced and the rebel moves there.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [4, 3], 'rebel');
@@ -710,7 +717,7 @@ export const EXAMPLES = [
     rule: 'Rebels, 2. Move (fenced)',
     title: 'A rebel already on a fenced hex may leave it',
     expect:
-      'The rebel on (5,3) is beside a 0/2 on (6,3) that fences, so it stands on a fenced hex. It picks (4,3), which is not fenced, so it moves there.',
+      'The rebel on (5,3) is beside a tower on (6,3) that fences, so it stands on a fenced hex. It picks (4,3), which is not fenced, so it moves there.',
     setup(w) {
       rebelBase(w, [0, 6], 0);
       unit(w, REBELS, [5, 3], 'rebel');
@@ -737,7 +744,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.rebelsAct(w);
-      return [`Base minerals now ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
+      return [`Rebel base minerals now ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
     },
     check(w) {
       must(rebelBaseAt(w, [4, 3]).coins === 0, 'the rebel base should spend 3 minerals');
@@ -754,7 +761,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.rebelsAct(w);
-      return [`Base minerals ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
+      return [`Rebel base minerals ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
     },
     check(w) {
       must(rebelBaseAt(w, [4, 3]).coins === 2, 'the rebel base should keep 2 minerals');
@@ -771,7 +778,7 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.rebelsAct(w);
-      return [`Base minerals ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
+      return [`Rebel base minerals ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
     },
     check(w) {
       must(rebelBaseAt(w, [4, 3]).coins === 6, `expected 6 minerals, got ${rebelBaseAt(w, [4, 3]).coins}`);
@@ -783,25 +790,25 @@ export const EXAMPLES = [
   {
     id: 'water-and-mountain-block',
     rule: 'Map and setup',
-    title: 'Water and mountains cannot be entered or taken',
-    expect: 'The 2/2 on (2,3) moves only onto land, so it is refused on water (3,3) and on mountain (3,2). Those tiles stay as they are.',
+    title: 'Below land and above land cannot be entered or taken',
+    expect: 'The robot on (2,3) moves only onto land, so it is refused onto (3,3), below land, and onto (3,2), above land. Those tiles stay as they are.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       water(w, [3, 3], TERRAIN.BELOW_LAND);
       water(w, [3, 2], TERRAIN.ABOVE_LAND);
-      unit(w, 0, [2, 3], 'villager');
+      robot(w, 0, [2, 3]);
     },
     act(w) {
       return [
-        move(w, [2, 3], [3, 3], ' water'),
-        move(w, [2, 3], [3, 2], ' mountain'),
+        move(w, [2, 3], [3, 3], ' below land'),
+        move(w, [2, 3], [3, 2], ' above land'),
       ];
     },
     check(w) {
-      must(ownerOf(w, [3, 3]) === null, 'the water tile should stay neutral');
-      must(ownerOf(w, [3, 2]) === null, 'the mountain tile should stay neutral');
-      must(unitsAt(w, [2, 3])[0].side === 0, 'the villager should not have moved');
+      must(ownerOf(w, [3, 3]) === null, 'the hex below land should stay neutral');
+      must(ownerOf(w, [3, 2]) === null, 'the hex above land should stay neutral');
+      must(unitsAt(w, [2, 3])[0].side === 0, 'the robot should not have moved');
     },
   },
   {
@@ -813,8 +820,8 @@ export const EXAMPLES = [
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       own(w, [1, 2], 0);
-      unit(w, 0, [2, 3], 'villager');
-      unit(w, 0, [1, 4], 'villager');
+      robot(w, 0, [2, 3]);
+      robot(w, 0, [1, 4]);
       own(w, [1, 4], 0);
       moves(w, [2, 3], 2);
       moves(w, [1, 4], 2);
@@ -831,12 +838,12 @@ export const EXAMPLES = [
     id: 'acts-once',
     rule: 'Acting',
     title: 'A unit moves once a round',
-    expect: 'The 2/2 moves from (2,3) to (3,3). That was its move for the round: moving on to the neutral (4,3), or back to (2,3), is refused as Acted.',
+    expect: 'The robot moves from (2,3) to (3,3). That was its move for the round: moving on to the neutral (4,3), or back to (2,3), is refused as Acted.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       own(w, [3, 3], 0);
-      unit(w, 0, [2, 3], 'villager');
+      robot(w, 0, [2, 3]);
     },
     act(w) {
       return [move(w, [2, 3], [3, 3]), move(w, [3, 3], [4, 3]), move(w, [3, 3], [2, 3])];
@@ -847,8 +854,7 @@ export const EXAMPLES = [
     },
   },
 
-
-  // ---------------------------------------------------------------- Merging and towers
+  // ---------------------------------------------------------------- One unit a hex, and towers
   {
     id: 'no-upgrade',
     rule: 'Units and Acting',
@@ -857,17 +863,17 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [1, 1], 0, 100);
       for (let r = 1; r <= 4; r++) for (let c = 1; c <= 4; c++) own(w, [c, r], 0);
-      unit(w, 0, [2, 3], 'hero');
-      unit(w, 0, [3, 3], 'hero');
+      robot(w, 0, [2, 3], 18);
+      robot(w, 0, [3, 3], 18);
       unit(w, 0, [2, 4], 'tower');
-      unit(w, 0, [2, 1], 'villager');
+      robot(w, 0, [2, 1]);
     },
     act(w) {
       return [move(w, [2, 3], [3, 3]), move(w, [2, 1], [1, 1])];
     },
     check(w) {
       for (const p of [[2, 3], [3, 3], [2, 4], [1, 1], [2, 1]]) must(unitsAt(w, p).length === 1, `${p} should keep its unit`);
-      must(unitsAt(w, [3, 3])[0].tier === 'hero' && unitsAt(w, [2, 4])[0].tier === 'tower', 'nothing should change tier');
+      must(unitsAt(w, [3, 3])[0].tier === 'robot' && unitsAt(w, [2, 4])[0].tier === 'tower', 'nothing should change tier');
       must(coinsOf(w, [1, 1]) === 100, 'nothing should be paid');
     },
   },
@@ -875,14 +881,14 @@ export const EXAMPLES = [
     id: 'tower-fixed',
     rule: 'Units and Acting',
     title: 'A unit that cannot move never moves, and nothing moves onto it',
-    expect: 'The 0/2 on (2,3) cannot move, so its move to (3,3) is refused as CantMove. A 2/2 moving onto it from (2,2) is refused as Blocked.',
+    expect: 'The tower on (2,3) cannot move, so its move to (3,3) is refused as CantMove. A robot moving onto it from (2,2) is refused as Blocked.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
       own(w, [2, 2], 0);
       own(w, [3, 3], 0);
       unit(w, 0, [2, 3], 'tower');
-      unit(w, 0, [2, 2], 'villager');
+      robot(w, 0, [2, 2]);
     },
     act(w) {
       return [
@@ -892,21 +898,20 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [2, 3])[0].tier === 'tower', 'the tower should stay on (2,3)');
-      must(unitsAt(w, [2, 2])[0].tier === 'villager', 'the villager should stay on (2,2)');
+      must(unitsAt(w, [2, 2])[0].tier === 'robot', 'the robot should stay on (2,2)');
     },
   },
 
-  // ---------------------------------------------------------------- Buying
   // ---------------------------------------------------------------- Combat
   {
     id: 'walk-takes-hex',
     rule: 'Combat',
     title: 'A unit walks beyond its province and takes the free hex it stops on',
-    expect: 'Your 2/2 jumps to the edge of its province and walks one hex on, onto the neutral (3,3). No one stands there, so it is yours.',
+    expect: 'Your robot jumps to the edge of its province and walks one hex on, onto the neutral (3,3). No one stands there, so it is yours.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
-      unit(w, 0, [1, 2], 'villager');
+      robot(w, 0, [1, 2]);
       own(w, [1, 2], 0);
       moves(w, [1, 2], 2);
     },
@@ -926,10 +931,10 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'knight');
+      robot(w, 0, [3, 3], 8);
       base(w, [7, 3], 1, 10);
       for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 1);
-      unit(w, 1, [4, 3], 'villager');
+      robot(w, 1, [4, 3]);
     },
     act: fight,
     check(w) {
@@ -945,10 +950,10 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'knight');
+      robot(w, 0, [3, 3], 8);
       base(w, [7, 3], 1, 10);
       for (const p of [[4, 3], [5, 3], [6, 3]]) own(w, p, 1);
-      unit(w, 1, [4, 3], 'villager');
+      robot(w, 1, [4, 3]);
       damage(w, [4, 3], robotAt(w, [4, 3]).build.hull - 1);
       setCoins(w, [4, 3], 5);
     },
@@ -966,7 +971,7 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [2, 3], 'villager');
+      robot(w, 0, [2, 3]);
       damage(w, [2, 3], 10, { armL: 3 });
     },
     act(w) {
@@ -987,14 +992,13 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'hero');
+      robot(w, 0, [3, 3], 18);
       base(w, [7, 3], 1, 10);
       for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
-      unit(w, 1, [5, 3], 'hero');
+      robot(w, 1, [5, 3], 18);
     },
     act(w) {
       const log = [move(w, [3, 3], [4, 3])];
-      setTurn(w, 1);
       log.push(move(w, [5, 3], [4, 3]));
       return [...log, ...fight(w)];
     },
@@ -1004,84 +1008,90 @@ export const EXAMPLES = [
     },
   },
 
+  // ---------------------------------------------------------------- Deploying
   {
-    id: 'buy-villager',
-    rule: 'Buying',
-    title: 'Buy a unit at a base and place it in the province',
-    expect: 'The base (1,3) has 10 minerals. A 2/2 costs 10 and is placed on (2,3), which is in the province. The minerals go to 0.',
+    id: 'deploy',
+    rule: 'Deploying',
+    title: 'Deploy a robot and place it in the province',
+    expect: 'The mothership (1,3) has 10 minerals. The robot in your pool costs 8 and is placed on (2,3), which is in the province. 2 minerals are left.',
     setup(w) {
+      pool(w);
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
     },
     act(w) {
-      return [buy(w, [1, 3], UnitType.VILLAGER, [2, 3])];
+      return [deploy(w, [1, 3], [2, 3])];
     },
     check(w) {
-      must(unitsAt(w, [2, 3])[0]?.tier === 'villager', 'a villager should appear on (2,3)');
-      must(coinsOf(w, [1, 3]) === 0, 'the base should pay 10');
+      must(unitsAt(w, [2, 3])[0]?.tier === 'robot', 'a robot should appear on (2,3)');
+      must(coinsOf(w, [1, 3]) === 2, 'the mothership should pay 8');
     },
   },
   {
-    id: 'buy-too-expensive',
-    rule: 'Buying',
-    title: 'A base cannot buy what the province cannot pay for',
-    expect: 'The base has 10 minerals and a 3/3 costs 20, so the buy is refused as Cannot.',
+    id: 'deploy-too-expensive',
+    rule: 'Deploying',
+    title: 'A mothership cannot deploy what the province cannot pay for',
+    expect: 'The mothership has 7 minerals and the robot costs 8, so the order is refused as Cannot.',
     setup(w) {
-      base(w, [1, 3], 0, 10);
+      pool(w);
+      base(w, [1, 3], 0, 7);
       own(w, [2, 3], 0);
     },
     act(w) {
-      return [buy(w, [1, 3], UnitType.PIKEMAN, [2, 3])];
+      return [deploy(w, [1, 3], [2, 3])];
     },
     check(w) {
-      must(unitsAt(w, [2, 3]).length === 0, 'nothing should be bought');
-      must(coinsOf(w, [1, 3]) === 10, 'the minerals should be untouched');
+      must(unitsAt(w, [2, 3]).length === 0, 'nothing should be deployed');
+      must(coinsOf(w, [1, 3]) === 7, 'the minerals should be untouched');
     },
   },
   {
-    id: 'buy-onto-own',
-    rule: 'Buying',
-    title: 'A unit cannot be bought onto one of yours',
-    expect: 'Your 2/2 stands on (2,3). Buying a 2/2 there is refused as Occupied, and nothing is paid.',
+    id: 'deploy-onto-own',
+    rule: 'Deploying',
+    title: 'A unit cannot be deployed onto one of yours',
+    expect: 'Your robot stands on (2,3). Deploying a robot there is refused as Occupied, and nothing is paid.',
     setup(w) {
+      pool(w);
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
-      unit(w, 0, [2, 3], 'villager');
+      robot(w, 0, [2, 3]);
     },
     act(w) {
-      return [buy(w, [1, 3], UnitType.VILLAGER, [2, 3])];
+      return [deploy(w, [1, 3], [2, 3])];
     },
     check(w) {
-      must(unitsAt(w, [2, 3]).length === 1 && unitsAt(w, [2, 3])[0].tier === 'villager', 'the villager should stand alone');
-      must(coinsOf(w, [1, 3]) === 10, 'the base should keep its 10');
+      must(unitsAt(w, [2, 3]).length === 1 && unitsAt(w, [2, 3])[0].tier === 'robot', 'the robot should stand alone');
+      must(coinsOf(w, [1, 3]) === 10, 'the mothership should keep its 10');
     },
   },
   {
-    id: 'buy-onto-neutral',
-    rule: 'Buying',
-    title: 'A bought unit can be placed on a neutral hex in its reach, and takes it',
-    expect: 'The province is (1,3) and (2,3). The neutral hex (3,3) is next to it, so a 2/2 bought there conquers it: (3,3) becomes yours, and the 2/2 has used its action.',
+    id: 'deploy-onto-neutral',
+    rule: 'Deploying',
+    title: 'A deployed unit can be placed on a neutral hex in its reach, and takes it',
+    expect: 'The province is (1,3) and (2,3). The neutral hex (3,3) is next to it, so a robot deployed there conquers it: (3,3) becomes yours, and the robot has used its action.',
     setup(w) {
+      pool(w);
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
     },
     act(w) {
-      return [buy(w, [1, 3], UnitType.VILLAGER, [3, 3])];
+      return [deploy(w, [1, 3], [3, 3])];
     },
     check(w) {
       const u = unitsAt(w, [3, 3])[0];
-      must(u?.tier === 'villager', 'a villager should appear on (3,3)');
+      must(u?.tier === 'robot', 'a robot should appear on (3,3)');
       must(u?.acted, 'it should have used its action');
       must(ownerOf(w, [3, 3]) === 0, '(3,3) should be yours');
-      must(coinsOf(w, [1, 3]) === 0, 'the base should pay 10');
+      must(coinsOf(w, [1, 3]) === 2, 'the mothership should pay 8');
     },
   },
   {
-    id: 'buy-onto-rival',
-    rule: 'Buying',
-    title: 'A bought unit can be placed on a rival hex in its reach, and takes it',
-    expect: 'Faction 1 holds (3,3), one hex beyond your province, with no unit on it. A 3/3 bought onto (3,3) lands there and takes it.',
+    id: 'deploy-onto-rival',
+    rule: 'Deploying',
+    title: 'A deployed unit can be placed on a rival hex in its reach, and takes it',
+    expect: 'Faction 1 holds (3,3), one hex beyond your province, with no unit on it. A robot deployed onto (3,3) lands there and takes it.',
     setup(w) {
+      pool(w);
       base(w, [1, 3], 0, 20);
       own(w, [2, 3], 0);
       base(w, [5, 3], 1, 0);
@@ -1089,27 +1099,28 @@ export const EXAMPLES = [
       own(w, [4, 3], 1);
     },
     act(w) {
-      return [buy(w, [1, 3], UnitType.PIKEMAN, [3, 3])];
+      return [deploy(w, [1, 3], [3, 3])];
     },
     check(w) {
-      must(unitsAt(w, [3, 3])[0]?.tier === 'pikeman', 'a pikeman should appear on (3,3)');
+      must(unitsAt(w, [3, 3])[0]?.tier === 'robot', 'a robot should appear on (3,3)');
       must(ownerOf(w, [3, 3]) === 0, '(3,3) should be yours');
     },
   },
   {
-    id: 'buy-outside-province',
-    rule: 'Buying',
-    title: 'A unit cannot be bought out of its reach of the province',
-    expect: 'The neutral hex (4,3) is two hexes from the province and a 2/2 walks one, so the buy is refused as TooFar.',
+    id: 'deploy-outside-province',
+    rule: 'Deploying',
+    title: 'A unit cannot be deployed out of its reach of the province',
+    expect: 'The neutral hex (4,3) is two hexes from the province and a robot walks one, so the order is refused as TooFar.',
     setup(w) {
+      pool(w);
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
     },
     act(w) {
-      return [buy(w, [1, 3], UnitType.VILLAGER, [4, 3])];
+      return [deploy(w, [1, 3], [4, 3])];
     },
     check(w) {
-      must(unitsAt(w, [4, 3]).length === 0, 'nothing should be bought');
+      must(unitsAt(w, [4, 3]).length === 0, 'nothing should be deployed');
     },
   },
 
@@ -1118,7 +1129,7 @@ export const EXAMPLES = [
     id: 'win',
     rule: 'Goal',
     title: 'You win when no rival has a unit left',
-    expect: 'Your base is the only unit on the map. The rival still holds (5,3) and (6,3), but has no unit there, so the outcome is won.',
+    expect: 'Your mothership is the only unit on the map. The rival still holds (5,3) and (6,3), but has no unit there, so the outcome is won.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
@@ -1134,7 +1145,7 @@ export const EXAMPLES = [
     id: 'lose',
     rule: 'Goal',
     title: 'You lose when you have no units',
-    expect: 'The rival base on (5,3) stands. You still hold (1,3) and (2,3), but have no unit there, so the outcome is lost.',
+    expect: 'The rival mothership on (5,3) stands. You still hold (1,3) and (2,3), but have no unit there, so the outcome is lost.',
     setup(w) {
       base(w, [5, 3], 1, 10);
       for (const p of [[1, 3], [2, 3]]) own(w, p, 0);
@@ -1149,12 +1160,12 @@ export const EXAMPLES = [
   {
     id: 'no-base-still-playing',
     rule: 'Goal',
-    title: 'A rival with no base but a unit is still in the game',
-    expect: 'The rival has lost its base, but its 2/2 on (5,3) stands on its own land, so the game goes on.',
+    title: 'A rival with no mothership but a unit is still in the game',
+    expect: 'The rival has lost its mothership, but its robot on (5,3) stands on its own land, so the game goes on.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[5, 3], [6, 3]]) own(w, p, 1);
-      unit(w, 1, [5, 3], 'villager');
+      robot(w, 1, [5, 3]);
     },
     act(w) {
       return [`Outcome: ${outcome(w)}`];
@@ -1167,11 +1178,11 @@ export const EXAMPLES = [
     id: 'draw',
     rule: 'Goal',
     title: 'Past round 100 with no winner is a draw',
-    expect: 'Both sides still hold a base and the round is 101, so the outcome is a draw.',
+    expect: 'Both sides still hold a mothership and the round is 101, so the outcome is a draw.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       base(w, [5, 3], 1, 10);
-      w.setResource('Turn', { side: 0, round: 101 });
+      w.setResource('Turn', planningTurn(101));
     },
     act(w) {
       return [`Outcome: ${outcome(w)}`];

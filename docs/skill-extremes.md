@@ -1,7 +1,7 @@
 # Skills at the extremes: every bonus against none
 
 Written by `web/tools/skill-extremes.mjs`. Every skill is rolled 4000 times (an open-ended d100 + its total) by four
-pairings of pilot and robot, and passes past 100, as a hide (Hiding) or the sensor (Alertness) does on the map:
+pairings of pilot and robot, and passes past 100, as a hide (Hiding) does:
 
 - **No bonus**: every stat at 50 (bonus 0), nothing favoured; every part plain.
 - **Best pilot**: every stat at 100 (bonus +10) and favoured (+2), every skill favoured (+5); the plain robot.
@@ -16,35 +16,35 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 
 | Skill | Category | Use | No bonus: total | Best pilot: total | Best robot: total | Both best: total | No bonus: passes | Best pilot: passes | Best robot: passes | Both best: passes |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Saber | Weapon • 1-H Edged | fight | −10 | 38 | 70 | 118 | 5% | 38% | 70% | 96% |
-| Axe | Weapon • 1-H Edged | fight | −10 | 38 | 70 | 118 | 4% | 38% | 70% | 96% |
-| Lance | Weapon • Pole Arms | fight | −10 | 38 | 65 | 113 | 5% | 36% | 66% | 96% |
-| Hammer | Weapon • 2-Handed | fight | −10 | 38 | 70 | 118 | 4% | 37% | 69% | 96% |
-| Rifle | Weapon • Missile | fight | 9 | 57 | 89 | 137 | 10% | 57% | 88% | 97% |
-| Cannon | Weapon • Missile Artillery | fight | 40 | 88 | 120 | 168 | 39% | 88% | 96% | 98% |
-| Plate | Armor • Heavy | fight | −20 | 33 | 30 | 83 | 3% | 33% | 30% | 81% |
-| Chain | Armor • Medium | fight | −20 | 33 | 30 | 83 | 4% | 32% | 30% | 83% |
-| Weight-lifting | Athletic • Brawn | fight | −30 | 23 | 25 | 78 | 3% | 23% | 25% | 79% |
-| Acrobatics | Athletic • Gymnastics | fight | −13 | 40 | 67 | 120 | 4% | 39% | 67% | 96% |
-| Diving | Athletic • Gymnastics | fight | −13 | 40 | 42 | 95 | 4% | 40% | 44% | 95% |
-| Tumbling | Athletic • Gymnastics | fight | −13 | 40 | 67 | 120 | 5% | 40% | 67% | 97% |
-| Body Development | Body Development | fight | 34 | 75 | 64 | 105 | 34% | 75% | 64% | 96% |
-| Swashbuckling | Combat Maneuvers | fight | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 58% |
-| Stun Removal | Self Control | fight | −12 | 41 | 18 | 71 | 4% | 42% | 18% | 70% |
-| Jumping | Athletic • Brawn | map | −30 | 23 | 50 | 103 | 4% | 24% | 49% | 95% |
-| Distance Running | Athletic • Endurance | map | −13 | 40 | 67 | 120 | 4% | 40% | 68% | 96% |
-| Scaling | Athletic • Endurance | map | −13 | 40 | 67 | 120 | 4% | 41% | 66% | 96% |
-| Sprinting | Athletic • Endurance | map | −13 | 40 | 67 | 120 | 4% | 39% | 66% | 96% |
-| Swimming | Athletic • Endurance | map | −13 | 40 | 42 | 95 | 4% | 39% | 41% | 95% |
-| Climbing | Athletic • Gymnastics | map | −13 | 40 | 67 | 120 | 4% | 40% | 67% | 96% |
-| Flying/Gliding | Athletic • Gymnastics | map | −13 | 40 | 67 | 120 | 4% | 38% | 68% | 96% |
-| Alertness | Awareness • Perceptions | map | 2 | 55 | 52 | 105 | 5% | 56% | 52% | 96% |
-| Locate Hidden | Awareness • Searching | map | −13 | 40 | 62 | 115 | 4% | 40% | 62% | 96% |
-| Observation | Awareness • Searching | map | −13 | 40 | 62 | 115 | 4% | 43% | 62% | 96% |
-| Signaling | Communications | map | −13 | 40 | 67 | 120 | 4% | 40% | 67% | 96% |
-| Foraging | Outdoor • Environmental | map | −11 | 42 | 69 | 122 | 5% | 41% | 68% | 96% |
-| Survival | Outdoor • Environmental | map | −11 | 42 | 69 | 122 | 4% | 42% | 68% | 96% |
-| Hiding | Subterfuge • Stealth | map | 5 | 58 | 85 | 138 | 5% | 58% | 86% | 97% |
+| Saber | Weapon • 1-H Edged | used | −10 | 38 | 70 | 118 | 5% | 38% | 70% | 96% |
+| Axe | Weapon • 1-H Edged | used | −10 | 38 | 70 | 118 | 4% | 38% | 70% | 96% |
+| Lance | Weapon • Pole Arms | used | −10 | 38 | 65 | 113 | 5% | 36% | 66% | 96% |
+| Hammer | Weapon • 2-Handed | used | 11 | 59 | 91 | 139 | 11% | 59% | 91% | 97% |
+| Rifle | Weapon • Missile | used | −10 | 38 | 70 | 118 | 5% | 37% | 69% | 96% |
+| Cannon | Weapon • Missile Artillery | used | 40 | 88 | 120 | 168 | 39% | 88% | 96% | 98% |
+| Plate | Armor • Heavy | used | −20 | 33 | 30 | 83 | 3% | 33% | 30% | 81% |
+| Chain | Armor • Medium | used | −20 | 33 | 30 | 83 | 4% | 32% | 30% | 83% |
+| Jumping | Athletic • Brawn | used | −30 | 23 | 50 | 103 | 3% | 23% | 49% | 95% |
+| Weight-lifting | Athletic • Brawn | used | −30 | 23 | 25 | 78 | 3% | 23% | 25% | 78% |
+| Distance Running | Athletic • Endurance | used | −13 | 40 | 67 | 120 | 4% | 40% | 69% | 96% |
+| Scaling | Athletic • Endurance | used | −13 | 40 | 67 | 120 | 5% | 40% | 67% | 97% |
+| Sprinting | Athletic • Endurance | used | −13 | 40 | 67 | 120 | 4% | 40% | 67% | 96% |
+| Swimming | Athletic • Endurance | used | −13 | 40 | 42 | 95 | 4% | 41% | 43% | 95% |
+| Acrobatics | Athletic • Gymnastics | used | −13 | 40 | 67 | 120 | 4% | 41% | 67% | 96% |
+| Climbing | Athletic • Gymnastics | used | −13 | 40 | 67 | 120 | 5% | 41% | 66% | 96% |
+| Diving | Athletic • Gymnastics | used | −13 | 40 | 42 | 95 | 4% | 40% | 44% | 96% |
+| Flying/Gliding | Athletic • Gymnastics | used | −13 | 40 | 67 | 120 | 4% | 41% | 66% | 96% |
+| Tumbling | Athletic • Gymnastics | used | −13 | 40 | 67 | 120 | 4% | 39% | 66% | 96% |
+| Alertness | Awareness • Perceptions | used | 2 | 55 | 52 | 105 | 4% | 55% | 51% | 96% |
+| Locate Hidden | Awareness • Searching | used | −13 | 40 | 62 | 115 | 4% | 40% | 62% | 95% |
+| Observation | Awareness • Searching | used | −13 | 40 | 62 | 115 | 4% | 38% | 63% | 95% |
+| Body Development | Body Development | used | 28 | 69 | 58 | 99 | 28% | 69% | 58% | 95% |
+| Swashbuckling | Combat Maneuvers | used | 15 | 68 | 40 | 93 | 15% | 69% | 40% | 93% |
+| Signaling | Communications | used | −13 | 40 | 67 | 120 | 4% | 43% | 67% | 96% |
+| Foraging | Outdoor • Environmental | used | −11 | 42 | 69 | 122 | 4% | 42% | 69% | 96% |
+| Survival | Outdoor • Environmental | used | −11 | 42 | 69 | 122 | 5% | 41% | 68% | 96% |
+| Stun Removal | Self Control | used | −30 | 23 | 0 | 53 | 4% | 23% | 5% | 54% |
+| Hiding | Subterfuge • Stealth | used | 5 | 58 | 85 | 138 | 5% | 58% | 86% | 97% |
 | Rigid Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 34% | 5% | 58% |
 | Soft Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 58% |
 | Sense Ambush | Awareness • Perceptions | could | 0 | 53 | 25 | 78 | 5% | 53% | 25% | 78% |
@@ -52,126 +52,126 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Reading Tracks | Awareness • Searching | could | −13 | 40 | 12 | 65 | 5% | 40% | 13% | 65% |
 | Surveillance | Awareness • Searching | could | −13 | 40 | 12 | 65 | 4% | 41% | 12% | 65% |
 | Tracking | Awareness • Searching | could | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 65% |
-| Direction Sense | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 50% |
-| Sense Awareness | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Sense Awareness | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 50% |
 | Situational Awareness | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Quickdraw | Combat Maneuvers | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 59% |
+| Quickdraw | Combat Maneuvers | could | −20 | 33 | 5 | 58 | 4% | 34% | 5% | 58% |
 | Two-weapon Combat | Combat Maneuvers | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 59% |
-| Lip Reading | Communications | could | −13 | 40 | 17 | 70 | 4% | 40% | 16% | 69% |
-| Metal-crafts | Crafts | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 47% |
-| Stone-crafts | Crafts | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
-| Bribery | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Diplomacy | Influence | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
-| Duping | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
-| Leadership | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Trading | Influence | could | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 47% |
-| Fauna Lore | Lore • General | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
-| Race Lore | Lore • General | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Region Lore | Lore • General | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
-| Artifact Lore | Lore • Magical | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
-| Undead Lore | Lore • Magical | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Metal Lore | Lore • Technical | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Stone Lore | Lore • Technical | could | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 47% |
-| Tackling | Martial Arts • Striking | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
-| Caving | Outdoor • Environmental | could | −11 | 42 | 19 | 72 | 4% | 42% | 19% | 71% |
-| Hunting | Outdoor • Environmental | could | −11 | 42 | 19 | 72 | 4% | 43% | 19% | 73% |
-| Star-gazing | Outdoor • Environmental | could | −11 | 42 | 19 | 72 | 4% | 41% | 18% | 72% |
-| Research | Science/Analytic • Basic | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Frenzy | Self Control | could | −30 | 23 | 0 | 53 | 4% | 23% | 4% | 53% |
-| Ambush | Subterfuge • Attack | could | −30 | 23 | −5 | 48 | 4% | 22% | 4% | 48% |
-| Silent Attack | Subterfuge • Attack | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Camouflage | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Disarming Traps | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
-| Disguise | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 47% |
-| Setting Traps | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Picking Pockets | Subterfuge • Stealth | could | −13 | 40 | 17 | 70 | 5% | 39% | 16% | 71% |
-| Stalking | Subterfuge • Stealth | could | −13 | 40 | 17 | 70 | 5% | 41% | 17% | 71% |
-| First Aid | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 47% |
-| Mapping | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
-| Operating Equipment | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 47% |
-| Orienteering | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 4% | 24% | 4% | 48% |
-| Sailing | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Diagnostics | Technical/Trade • Professional | could | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 48% |
-| Engineering | Technical/Trade • Professional | could | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 47% |
-| Mechanition | Technical/Trade • Professional | could | −30 | 23 | −5 | 48 | 4% | 24% | 4% | 48% |
-| Mining | Technical/Trade • Professional | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Second Aid | Technical/Trade • Professional | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 47% |
-| Administration | Technical/Trade • Vocational | could | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 48% |
-| Evaluate Armor | Technical/Trade • Vocational | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Evaluate Weapon | Technical/Trade • Vocational | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
-| Navigation | Technical/Trade • Vocational | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Lip Reading | Communications | could | −13 | 40 | 17 | 70 | 5% | 40% | 17% | 71% |
+| Metal-crafts | Crafts | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
+| Stone-crafts | Crafts | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 47% |
+| Bribery | Influence | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
+| Diplomacy | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Duping | Influence | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
+| Leadership | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
+| Trading | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
+| Race Lore | Lore • General | could | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 47% |
+| Undead Lore | Lore • Magical | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
+| Tackling | Martial Arts • Striking | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
+| Star-gazing | Outdoor • Environmental | could | −11 | 42 | 19 | 72 | 5% | 42% | 19% | 73% |
+| Research | Science/Analytic • Basic | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
+| Frenzy | Self Control | could | −30 | 23 | 0 | 53 | 3% | 23% | 5% | 53% |
+| Ambush | Subterfuge • Attack | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Silent Attack | Subterfuge • Attack | could | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 47% |
+| Camouflage | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
+| Disarming Traps | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 48% |
+| Disguise | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 48% |
+| Setting Traps | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
+| Picking Pockets | Subterfuge • Stealth | could | −13 | 40 | 17 | 70 | 4% | 41% | 16% | 70% |
+| Stalking | Subterfuge • Stealth | could | −13 | 40 | 17 | 70 | 5% | 40% | 16% | 70% |
+| First Aid | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 4% | 22% | 4% | 48% |
+| Operating Equipment | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Orienteering | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Sailing | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
+| Diagnostics | Technical/Trade • Professional | could | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 47% |
+| Engineering | Technical/Trade • Professional | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
+| Mining | Technical/Trade • Professional | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
+| Second Aid | Technical/Trade • Professional | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
+| Administration | Technical/Trade • Vocational | could | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 47% |
+| Evaluate Armor | Technical/Trade • Vocational | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
+| Evaluate Weapon | Technical/Trade • Vocational | could | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 47% |
+| Navigation | Technical/Trade • Vocational | could | −30 | 23 | −5 | 48 | 4% | 24% | 4% | 48% |
 | Tactics | Technical/Trade • Vocational | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Scrounging | Urban | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 49% |
-| Acting | Artistic • Active | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Dancing | Artistic • Active | none | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 49% |
-| Mimery | Artistic • Active | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
-| Mimicry | Artistic • Active | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 49% |
-| Play Instrument | Artistic • Active | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
+| Scrounging | Urban | could | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 48% |
+| Acting | Artistic • Active | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 47% |
+| Dancing | Artistic • Active | none | −30 | 23 | −5 | 48 | 4% | 24% | 4% | 48% |
+| Mimery | Artistic • Active | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
+| Mimicry | Artistic • Active | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 47% |
+| Play Instrument | Artistic • Active | none | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 48% |
 | Poetic Improvisation | Artistic • Active | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Singing | Artistic • Active | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 47% |
-| Tale Telling | Artistic • Active | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
-| Ventriloquism | Artistic • Active | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
-| Music | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
+| Singing | Artistic • Active | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
+| Tale Telling | Artistic • Active | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Ventriloquism | Artistic • Active | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
+| Music | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 49% |
 | Painting | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Poetry | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Sculpting | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 49% |
-| Athletic Games (Brawn) | Athletic • Brawn | none | −30 | 23 | 0 | 53 | 3% | 24% | 4% | 52% |
-| Athletic Games (Endurance) | Athletic • Endurance | none | −13 | 40 | 17 | 70 | 5% | 39% | 16% | 70% |
-| Rowing | Athletic • Endurance | none | −13 | 40 | 17 | 70 | 4% | 41% | 18% | 70% |
-| Athletic Games (Gymnastics) | Athletic • Gymnastics | none | −13 | 40 | 17 | 70 | 4% | 41% | 17% | 70% |
-| Contortions | Athletic • Gymnastics | none | −13 | 40 | 17 | 70 | 4% | 41% | 16% | 70% |
-| Juggling | Athletic • Gymnastics | none | −13 | 40 | 17 | 70 | 4% | 39% | 15% | 70% |
-| Lie Perception | Awareness • Searching | none | −13 | 40 | 12 | 65 | 4% | 39% | 12% | 65% |
-| Poison Perception | Awareness • Searching | none | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 64% |
-| Time Sense | Awareness • Senses | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Mounted Combat | Combat Maneuvers | none | −20 | 33 | 5 | 58 | 4% | 32% | 5% | 59% |
-| Language (spoken) | Communications | none | −13 | 40 | 17 | 70 | 4% | 39% | 16% | 69% |
-| Language (written) | Communications | none | −13 | 40 | 17 | 70 | 4% | 40% | 18% | 69% |
-| Cooking | Crafts | none | −30 | 23 | −5 | 48 | 3% | 22% | 4% | 48% |
-| Leather-crafts | Crafts | none | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 47% |
-| Other craft | Crafts | none | −30 | 23 | −5 | 48 | 3% | 22% | 4% | 48% |
-| Rope Mastery | Crafts | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
-| Wood-crafts | Crafts | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
-| Directed attack | Directed Spells | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Interrogation | Influence | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
-| Public Speaking | Influence | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
-| Seduction | Influence | none | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 49% |
-| Flora Lore | Lore • General | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
-| Heraldry | Lore • General | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
-| History | Lore • General | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
-| Philosophy | Lore • General | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 49% |
-| Religion | Lore • General | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
-| Spell Lore | Lore • Magical | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Demon/Devil Lore | Lore • Obscure | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 45% |
-| Dragon Lore | Lore • Obscure | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Faerie Lore | Lore • Obscure | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
-| Xeno-Lores | Lore • Obscure | none | −30 | 23 | −5 | 48 | 3% | 22% | 4% | 48% |
+| Poetry | Artistic • Passive | none | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 49% |
+| Sculpting | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
+| Athletic Games (Brawn) | Athletic • Brawn | none | −30 | 23 | 0 | 53 | 3% | 23% | 5% | 53% |
+| Athletic Games (Endurance) | Athletic • Endurance | none | −13 | 40 | 17 | 70 | 5% | 40% | 16% | 70% |
+| Rowing | Athletic • Endurance | none | −13 | 40 | 17 | 70 | 4% | 41% | 18% | 69% |
+| Athletic Games (Gymnastics) | Athletic • Gymnastics | none | −13 | 40 | 17 | 70 | 5% | 40% | 18% | 70% |
+| Contortions | Athletic • Gymnastics | none | −13 | 40 | 17 | 70 | 4% | 41% | 18% | 69% |
+| Juggling | Athletic • Gymnastics | none | −13 | 40 | 17 | 70 | 4% | 40% | 18% | 70% |
+| Lie Perception | Awareness • Searching | none | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 65% |
+| Poison Perception | Awareness • Searching | none | −13 | 40 | 12 | 65 | 4% | 40% | 13% | 66% |
+| Direction Sense | Awareness • Senses | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
+| Time Sense | Awareness • Senses | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 49% |
+| Mounted Combat | Combat Maneuvers | none | −20 | 33 | 5 | 58 | 4% | 34% | 4% | 56% |
+| Language (spoken) | Communications | none | −13 | 40 | 17 | 70 | 5% | 39% | 16% | 70% |
+| Language (written) | Communications | none | −13 | 40 | 17 | 70 | 4% | 41% | 18% | 70% |
+| Cooking | Crafts | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 47% |
+| Leather-crafts | Crafts | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
+| Other craft | Crafts | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 49% |
+| Rope Mastery | Crafts | none | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 48% |
+| Wood-crafts | Crafts | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Directed attack | Directed Spells | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
+| Interrogation | Influence | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
+| Public Speaking | Influence | none | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 47% |
+| Seduction | Influence | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 47% |
+| Fauna Lore | Lore • General | none | −30 | 23 | −5 | 48 | 3% | 22% | 4% | 48% |
+| Flora Lore | Lore • General | none | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 47% |
+| Heraldry | Lore • General | none | −30 | 23 | −5 | 48 | 3% | 22% | 4% | 48% |
+| History | Lore • General | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
+| Philosophy | Lore • General | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
+| Region Lore | Lore • General | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
+| Religion | Lore • General | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
+| Artifact Lore | Lore • Magical | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
+| Spell Lore | Lore • Magical | none | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 49% |
+| Demon/Devil Lore | Lore • Obscure | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
+| Dragon Lore | Lore • Obscure | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
+| Faerie Lore | Lore • Obscure | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
+| Xeno-Lores | Lore • Obscure | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 49% |
 | Herb Lore | Lore • Technical | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
 | Lock Lore | Lore • Technical | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Poison Lore | Lore • Technical | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 48% |
-| Trading Lore | Lore • Technical | none | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 48% |
-| Boxing | Martial Arts • Striking | none | −30 | 23 | −5 | 48 | 4% | 24% | 4% | 47% |
-| Animal Handling | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 47% |
-| Animal Training | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
-| Driving | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
-| Riding | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
-| Weather Watching | Outdoor • Environmental | none | −11 | 42 | 19 | 72 | 5% | 42% | 19% | 72% |
-| Attunement | Power Awareness | none | −30 | 23 | −5 | 48 | 4% | 24% | 4% | 47% |
-| Read Runes | Power Awareness | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
-| Basic Math | Science/Analytic • Basic | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
-| Advanced Math | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
-| Alchemy | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 49% |
-| Anthropology | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 4% | 22% | 4% | 45% |
+| Metal Lore | Lore • Technical | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 45% |
+| Poison Lore | Lore • Technical | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
+| Stone Lore | Lore • Technical | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
+| Trading Lore | Lore • Technical | none | −30 | 23 | −5 | 48 | 3% | 22% | 4% | 48% |
+| Boxing | Martial Arts • Striking | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
+| Animal Handling | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
+| Animal Training | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 48% |
+| Driving | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 48% |
+| Riding | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 4% | 24% | 4% | 47% |
+| Caving | Outdoor • Environmental | none | −11 | 42 | 19 | 72 | 5% | 42% | 18% | 71% |
+| Hunting | Outdoor • Environmental | none | −11 | 42 | 19 | 72 | 5% | 42% | 19% | 71% |
+| Weather Watching | Outdoor • Environmental | none | −11 | 42 | 19 | 72 | 4% | 41% | 20% | 71% |
+| Attunement | Power Awareness | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
+| Read Runes | Power Awareness | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
+| Basic Math | Science/Analytic • Basic | none | −30 | 23 | −5 | 48 | 4% | 24% | 4% | 47% |
+| Advanced Math | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
+| Alchemy | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
+| Anthropology | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
 | Other specialized science | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 49% |
-| Meditation | Self Control | none | −30 | 23 | 0 | 53 | 4% | 23% | 5% | 54% |
-| Mnemonics | Self Control | none | −30 | 23 | 0 | 53 | 3% | 23% | 5% | 53% |
-| Picking Locks | Subterfuge • Mechanics | none | −30 | 23 | −5 | 48 | 4% | 22% | 4% | 49% |
-| Using/Removing Poison | Subterfuge • Mechanics | none | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 48% |
-| Trickery | Subterfuge • Stealth | none | −13 | 40 | 17 | 70 | 5% | 39% | 17% | 71% |
-| Begging | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Gambling | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Tactical Games | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 49% |
-| Using Prepared Herbs | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 48% |
+| Meditation | Self Control | none | −30 | 23 | 0 | 53 | 4% | 22% | 5% | 50% |
+| Mnemonics | Self Control | none | −30 | 23 | 0 | 53 | 3% | 24% | 5% | 53% |
+| Picking Locks | Subterfuge • Mechanics | none | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 48% |
+| Using/Removing Poison | Subterfuge • Mechanics | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Trickery | Subterfuge • Stealth | none | −13 | 40 | 17 | 70 | 5% | 39% | 17% | 70% |
+| Begging | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 48% |
+| Gambling | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
+| Mapping | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Tactical Games | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
+| Using Prepared Herbs | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 49% |
+| Mechanition | Technical/Trade • Professional | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 48% |
 | Appraisal | Technical/Trade • Vocational | none | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 49% |
 | Boat Pilot | Technical/Trade • Vocational | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 48% |
 | Evaluate Metal | Technical/Trade • Vocational | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
@@ -184,7 +184,7 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 
 | Pairing | Total | Rolled | Passes |
 |---|---:|---:|---:|
-| No bonus | −24 | 27 | 4% |
+| No bonus | −23 | 27 | 4% |
 | Best pilot | 29 | 80 | 29% |
 | Best robot | 10 | 60 | 16% |
 | Both best | 63 | 113 | 59% |

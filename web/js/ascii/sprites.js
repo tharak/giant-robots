@@ -1,5 +1,5 @@
 // The sprites: one PNG per sprite under web/assets/sprites, named as in the atlas they were cut
-// from (tools/split_atlas.py), so `pawns/villager` is sprites/pawns/villager.png. Each can be
+// from, so `3d/castle` is sprites/3d/castle.png. Each can be
 // replaced on its own. A sprite whose file is missing falls back to what the caller gives.
 
 const SPRITES_URL = new URL('../../assets/sprites/', import.meta.url);
@@ -7,22 +7,8 @@ const SPRITES_URL = new URL('../../assets/sprites/', import.meta.url);
 /** The height in pixels of each sprite loaded so far, by name. */
 const NATURAL_HEIGHT = new Map();
 
-/**
- * Loads the sprites `names` ahead of their first draw, so each shows at once when first needed
- * (a ship turning to a new heading) instead of after a blank frame. Only in a browser.
- */
-export function preloadSprites(names) {
-  if (typeof Image === 'undefined') return;
-  for (const name of names) {
-    if (NATURAL_HEIGHT.has(name)) continue;
-    const img = new Image();
-    img.addEventListener('load', () => NATURAL_HEIGHT.set(name, img.naturalHeight));
-    img.src = spriteUrl(name);
-  }
-}
-
 /** The URL of the sprite `name`. */
-export function spriteUrl(name) {
+function spriteUrl(name) {
   return new URL(`${name}.png`, SPRITES_URL).href;
 }
 

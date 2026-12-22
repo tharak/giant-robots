@@ -1,33 +1,30 @@
-// What each faction can see. There is no fog of war: every hex is in sight. What hides a robot is its
-// pilot's stealth (stealth): at the end of each round every robot that did not strike rolls to hide, an
-// open-ended d100 + its Hiding, past 100, with COVER more on or beside the asteroids (above-land terrain,
-// mapgen.js TERRAIN.ABOVE_LAND). A hidden robot is unseen by a faction until one of its units comes
-// within 1 hex of it, and as many more as its pilot's Locate Hidden finds, with a line of sight (hides).
-// It strikes from hiding with the surprise bonus (combat/percentile.js SURPRISE), and is seen again.
-// Terrain stands at levels (below land -1, land 0, above land 1): a hex higher than the hex a
-// unit stands on blocks its sight of what lies beyond, and a unit standing high looks over
-// everything lower.
+// Hiding, and finding what hides. Every hex is in sight; what can be unseen is a robot, by its pilot's stealth. At
+// the end of each round (orders.js step):
 //
-// Sight is worked out once a round, after the damage phase (sim/orders.js): refreshSight keeps what
-// each faction sees in the Sight resource, and that is what it sees until the next round's damage
-// phase. The hangar's battles are games too (sim/scenario.js fieldGame): the same sight.
+// - Hiding (stealth): every robot that did not strike rolls to hide, an open-ended d100 + its Hiding, past 100, with
+//   COVER more on or beside the asteroids. One that struck is seen.
+// - Noticing (notice), after Rolemaster's Awareness maneuvers (docs/rolemaster-sources.md): every robot rolls for each
+//   hidden one within AWARE hexes that it has a line of sight to, an open-ended d100 − HIDDEN_WELL + a skill. At SEES
+//   its whole side sees the hidden robot for the round to come; at SENSES the pilot only knows someone is there. The skill is
+//   Alertness, which works by itself, whatever the robot does; or Observation, which is looking on purpose and takes
+//   time: in full for a robot that neither moved nor struck, less if it did one, and not at all if it did both. The
+//   better of the two counts.
+//
+// Between rounds a hidden robot is also found, with no roll, by a unit that comes within 1 hex of it, and as many more
+// as its pilot's Locate Hidden finds, with a line of sight (hides). It strikes from hiding with the surprise bonus
+// (combat/percentile.js SURPRISE), and is seen again.
+//
+// Terrain stands at levels (below land -1, land 0, above land 1): a hex higher than the hex a unit stands on blocks its
+// line of sight to what lies beyond, and a unit standing high looks over everything lower.
 
-import { within, line, key, distance } from '../core/hex.js';
-import { FACTIONS } from './constants.js';
+import { within, line, distance } from '../core/hex.js';
 import { TERRAIN } from '../map/mapgen.js';
 import * as territory from './territory.js';
-import { moveReach, unitSnapshot } from './rules.js';
-import { listen } from './robots.js';
-import { openEnded, mapTotal } from '../combat/percentile.js';
-
-/** How far the unit `id` sees: as its pilot reads the sensor (sim/robots.js), or a body's own. */
-export const visionRange = (world, id) => world.get(id, 'Vision')?.range ?? 0;
+import { openEnded, skillNow } from '../combat/percentile.js';
+import { HIDDEN_WELL, SEES, SENSES } from '../combat/skills.js';
 
 /** The terrain level of `h`, or null off the map. */
-function level(world, h) {
-  const tile = territory.tileEntity(world, h);
-  return tile === undefined ? null : world.get(tile, 'TileTerrain').terrain;
-}
+const level = (world, h) => territory.terrainAt(world, h);
 
 /**
  * Whether a unit on `from` has a line of sight to `to`: no hex strictly between them stands higher
@@ -43,27 +40,14 @@ export function lineOfSight(world, from, to) {
   return true;
 }
 
-/** The hexes the unit `id` sees, as keys. */
-export function seenBy(world, id) {
-  return seenFrom(world, id, world.get(id, 'HexPos').hex);
-}
-
-/** The hexes the unit `id` would see from `from`, as keys. */
-export function seenFrom(world, id, from) {
-  const out = new Set();
-  for (const h of within(from, visionRange(world, id))) {
-    if (level(world, h) !== null && lineOfSight(world, from, h)) out.add(key(h));
-  }
-  return out;
-}
-
 /**
- * Whether `t` (a snapshot) hides from `side`: it is hidden (stealth), and none of `side`'s units among `units` is
- * within 1 hex of it and as many more as its pilot's Locate Hidden finds, with a line of sight to it.
+ * Whether `t` (a snapshot) hides from `side`: it is hidden (stealth), no pilot of `side` noticed it (notice), and none
+ * of `side`'s units among `units` is within 1 hex of it and as many more as its pilot's Locate Hidden finds, with a
+ * line of sight to it.
  */
 export function hides(world, side, t, units) {
-  if (!t.hidden || t.side === side) return false;
-  return !units.some((u) => u.side === side && distance(u.hex, t.hex) <= 1 + (u.finds ?? 0) && lineOfSight(world, u.hex, t.hex));
+  if (!t.hidden || t.side === side || t.seenBy.includes(side)) return false;
+  return !units.some((u) => u.side === side && distance(u.hex, t.hex) <= 1 + u.finds && lineOfSight(world, u.hex, t.hex));
 }
 
 /** What the asteroids add to a roll to hide on or beside them: cover. */
@@ -74,45 +58,45 @@ export const inCover = (world, h) => within(h, 1).some((n) => level(world, n) ==
 
 /**
  * The end of a round's fighting: every robot with a pilot (or a parasite's host) that did not strike in `round` rolls
- * to hide: an open-ended d100 + its Hiding (mapTotal), + COVER on or beside the asteroids; past 100 it is hidden
- * until it strikes or the next roll fails. One that struck is seen. Units with no robot, towers and parasites never hide.
+ * to hide, until it strikes or the next roll fails. One that struck is seen. Units with no robot, towers and
+ * parasites never hide.
  */
 export function stealth(world, round) {
   const rng = world.resource('Dice');
   for (const id of world.query('Robot', 'HexPos')) {
     const r = world.get(id, 'Robot');
-    if (r.spec.crew === false && !r.spec.host) {
-      r.hidden = false;
-      continue;
-    }
-    if (r.struck === round) {
-      r.hidden = false;
-      continue;
-    }
-    const h = world.get(id, 'HexPos').hex;
-    r.hidden = openEnded(rng) + mapTotal(r, 'Hiding') + (inCover(world, h) ? COVER : 0) > 100;
+    const can = (r.spec.crew !== false || r.spec.host) && r.struck !== round;
+    r.hidden = can && openEnded(rng) + skillNow(r, 'Hiding') + (inCover(world, world.get(id, 'HexPos').hex) ? COVER : 0) > 100;
+    r.seenBy = [];
   }
 }
 
-/** The hexes the factions `sides` see now, as keys: every hex. What hides is a robot, not a hex (hides). */
-export function visibleHexes(world, sides) {
-  const out = new Set();
-  for (const id of world.resource('TileIndex')?.values() ?? []) out.add(key(world.get(id, 'HexPos').hex));
-  return out;
-}
+/** How far around it a robot notices things, in hexes: as far as a rifle shoots. */
+export const AWARE = 5;
 
-/** The pilots listen for what their sensors pick up, then what every faction sees now is worked out and kept (the Sight resource) until the next time. */
-export function refreshSight(world) {
-  listen(world);
-  world.setResource('Sight', Array.from({ length: FACTIONS }, (_, f) => [...visibleHexes(world, [f])].sort()));
-}
+/** What looking on purpose loses to what else the robot did in the round, or null when it had no time to (section 20.0). */
+export const watching = (moved, struck) => (moved && struck ? null : moved ? -20 : struck ? -40 : 0);
 
-/**
- * What the factions `sides` see this round, as keys: what refreshSight kept, or, in a world that
- * keeps none (a rule example), what they see now.
- */
-export function sightOf(world, sides) {
-  const kept = world.resource('Sight');
-  if (!kept) return visibleHexes(world, sides);
-  return new Set(sides.flatMap((f) => kept[f] ?? []));
+/** Every robot with a pilot may notice the hidden ones around it (see the top of this file). Returns the events. */
+export function notice(world, round) {
+  const rng = world.resource('Dice');
+  const robots = world.query('Robot', 'HexPos', 'Side').map((id) => ({ id, r: world.get(id, 'Robot'), hex: world.get(id, 'HexPos').hex, side: world.get(id, 'Side').side }));
+  const hidden = robots.filter((t) => t.r.hidden);
+  const events = [];
+  for (const u of robots) {
+    if (u.r.spec.crew === false) continue;
+    const look = watching(world.get(u.id, 'Acted').acted, u.r.struck === round);
+    const skill = Math.max(skillNow(u.r, 'Alertness'), look === null ? -Infinity : skillNow(u.r, 'Observation') + look);
+    let sensed = false;
+    for (const t of hidden) {
+      if (t.side === u.side || t.r.seenBy.includes(u.side) || distance(u.hex, t.hex) > AWARE || !lineOfSight(world, u.hex, t.hex)) continue;
+      const total = openEnded(rng) - HIDDEN_WELL + skill;
+      if (total >= SEES) {
+        t.r.seenBy = [...t.r.seenBy, u.side];
+        events.push({ type: 'Noticed', unit: u.id, side: u.side, name: u.r.spec.called, hex: t.hex, what: t.r.spec.called });
+      } else if (total >= SENSES) sensed = true;
+    }
+    if (sensed) events.push({ type: 'Sensed', unit: u.id, side: u.side, name: u.r.spec.called, hex: u.hex });
+  }
+  return events;
 }

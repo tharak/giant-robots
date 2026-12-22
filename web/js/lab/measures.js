@@ -1,4 +1,4 @@
-// What the combat lab measures of a system's fights (battle.js measure): [what it says, its key, its
+// What the combat lab measures of the fights (battle.js measure): [what it says, its key, its
 // digits, or none for a share]. The page and the history (tools/lab-history.mjs) read the same.
 export const MEASURES = [
   ['Rounds a fight lasts', 'rounds', 1],
@@ -11,11 +11,9 @@ export const MEASURES = [
   ['Pilots who live when their robot is lost', 'pilots'],
   ['Robots lost to a pilot knocked out', 'knockouts'],
   ['Robots put out in one go while unhurt', 'fresh'],
-  ['Fights won by the side that lost a robot first', 'comebacks'],
-  ['Fights won by Blue', 'blue'],
   ['Fights the best robot wins', 'best'],
   ['Fights the worst robot wins', 'worst'],
 ];
 
-/** A measure as the page shows it: a dash where the system has none. */
+/** A measure as the page shows it: a dash where it has none. */
 export const showMeasure = (value, digits) => (value === null || value === undefined ? '–' : digits === undefined ? `${Math.round(100 * value)}%` : value.toFixed(digits));

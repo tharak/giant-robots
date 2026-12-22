@@ -113,7 +113,6 @@ body[data-ui="mobile"] #buttons button[hidden] { display: none !important; }
 body[data-ui="mobile"] .card { width: calc(100vw - 16px); max-height: calc(100% - var(--m-top) - var(--m-bar) - 16px); overflow: auto; padding: 16px; }
 body[data-ui="mobile"] .card pre { font-size: 14px; }
 body[data-ui="mobile"] #over .over-buttons button, body[data-ui="mobile"] #handover .over-buttons button { height: 48px; flex: 1; }
-body[data-ui="mobile"] .lesson button { height: 40px; }
 
 /* The islands page. */
 body[data-ui="mobile"] #menu { --menu-bar: calc(96px + env(safe-area-inset-bottom)); }
@@ -122,5 +121,4 @@ body[data-ui="mobile"] .menu-bottom .island-info { font-size: 12px; max-height: 
 body[data-ui="mobile"] .menu-keys { font-size: 14px; line-height: 2; }
 body[data-ui="mobile"] .world-zoom { top: calc(10px + env(safe-area-inset-top)); right: 10px; }
 body[data-ui="mobile"] .world-zoom button { width: 44px; height: 44px; }
-body[data-ui="mobile"] .konkr-import { left: 8px; right: 8px; width: auto; }
 

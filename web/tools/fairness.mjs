@@ -1,13 +1,12 @@
 // Are a map's starting positions fair? Two kinds of 3-player maps are rated: random ones, each seed
-// a map at the average size of our maps (Konkr's islands, less its AI test positions, the tutorial
-// and the starter), and the formula maps of the islands page (map/formulas.js). Every start has the
+// a map of the game's size, and the formula maps of the islands page (map/formulas.js). Every start has the
 // same land and minerals (map/even-starts.js): only the terrain differs. Each map is rated in two
 // layers:
 //
 // 1. The map, measured before any match (mapMetrics): for each start, the land it can reach before
 //    any rival (its territory: land hexes nearer its mothership, walking over land, than any
-//    other's), the land and minerals it starts with, how many rivals its territory touches, how far
-//    the nearest rival is, and the mines, derelicts and loose minerals in its territory. The map's
+//    other's), the land and minerals it starts with, how many rivals its territory touches, and how far
+//    the nearest rival is. The map's
 //    imbalance is its largest territory over its smallest.
 //
 // 2. Matches, played by the same AI on every faction, its choices jittered per match (the AiNoise
@@ -48,7 +47,6 @@ import { applyCommand, outcome, unitsPerFaction } from '../js/sim/world.js';
 import { aiOrders, planning, factionsPlaying, isReady } from '../js/sim/orders.js';
 import { CommandError } from '../js/sim/errors.js';
 import { snapshot } from '../js/sim/rules.js';
-import { featureAt, lootAt } from '../js/sim/territory.js';
 
 const ARGS = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const PEACE = process.argv.includes('--peace');
@@ -60,16 +58,16 @@ const STALL = 4;
 const PLAYERS = 3;
 /** How far the AI's scores are jittered in each match (sim/ai.js noiseOf). */
 const NOISE = 0.3;
-/** The rating: its version (results of another are re-rated), and its thresholds. */
 /** The map generator: results made with another are left in another file (equal starts came in 2, sections and asteroid belts in 3). */
 const GENERATOR = 3;
+/** The rating: its version (results of another are re-rated), and its thresholds. */
 const RATING = { version: 2, minMatches: 5, fairFrom: 9, maxMatches: 15, sigma: 2.7, lean: 2, margin: 0.2, stalemate: 2 / 3 };
 /** The spread of one start's placement (0, 1 or 2, each a third of the time) on a fair map. */
 const PLACEMENT_SD = Math.sqrt(2 / 3);
 
 /** The average width and height, in hexes, of the maps we have, and their average land. */
 function averageSize() {
-  const maps = ISLANDS.filter((i) => !i.build && !i.starter && i.section !== 'konkr-tests').map((i) => islandMap(i));
+  const maps = ISLANDS.filter((i) => !i.starter).map((i) => islandMap(i));
   const sizes = maps.map((m) => {
     const off = m.tiles.map((t) => toOffset(t.hex));
     const span = (f) => Math.max(...off.map(f)) - Math.min(...off.map(f)) + 1;
@@ -146,19 +144,12 @@ function mapMetrics(world) {
   const starts = bases.map((b, f) => {
     const mine = [...territoryOf].filter(([, o]) => o === f).map(([k]) => k);
     const rivals = new Set();
-    let mines = 0;
-    let derelicts = 0;
-    let loot = 0;
     for (const k of mine) {
       const h = hexOf.get(k);
       for (const n of neighbors(h)) {
         const o = territoryOf.get(key(n));
         if (o !== undefined && o !== f) rivals.add(o);
       }
-      const feature = featureAt(world, h);
-      if (feature === 'mine') mines++;
-      if (feature === 'derelict') derelicts++;
-      loot += lootAt(world, h);
     }
     const reach = bases.filter((_, g) => g !== f).map((o) => dist[f].get(key(o.hex)) ?? Infinity);
     const nearest = Math.min(...reach);
@@ -170,9 +161,6 @@ function mapMetrics(world) {
       coins: b.coins,
       exposure: rivals.size,
       nearestRival: nearest === Infinity ? null : nearest,
-      mines,
-      derelicts,
-      loot,
     };
   });
   const t = starts.map((s) => s.territory);

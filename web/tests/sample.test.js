@@ -3,27 +3,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sampleWorld, unitAt, moveSampleUnit, freeLandHexes, isFreeLand, SAMPLE_FACTION } from '../js/sim/sample.js';
-import { ALL_TIERS, UnitType } from '../js/sim/tier.js';
+import { UnitType } from '../js/sim/tier.js';
 import { ownerAt } from '../js/sim/territory.js';
 
 test('the sample map holds every unit a faction has, a rival, rebels and aliens', () => {
   const world = sampleWorld();
   const tiers = new Set(world.query('Unit').map((id) => world.get(id, 'Unit').tier));
-  for (const t of [...ALL_TIERS, UnitType.BASE, UnitType.ARCHER, UnitType.REBEL, UnitType.ZOMBIE]) assert.ok(tiers.has(t), t);
+  for (const t of Object.values(UnitType)) assert.ok(tiers.has(t), t);
   const sides = new Set(world.query('Side').map((id) => world.get(id, 'Side').side));
   assert.ok(sides.size >= 4);
 });
 
 test('a unit moves to any free land hex, and its side takes the hex', () => {
   const world = sampleWorld();
-  const villager = unitAt(world, { q: -5, r: 2 });
+  const robot = unitAt(world, { q: -5, r: 2 });
   assert.equal(ownerAt(world, { q: 1, r: -1 }), null);
-  assert.ok(moveSampleUnit(world, villager, { q: 1, r: -1 }));
-  assert.deepEqual(world.get(villager, 'HexPos').hex, { q: 1, r: -1 });
+  assert.ok(moveSampleUnit(world, robot, { q: 1, r: -1 }));
+  assert.deepEqual(world.get(robot, 'HexPos').hex, { q: 1, r: -1 });
   assert.equal(ownerAt(world, { q: 1, r: -1 }), SAMPLE_FACTION);
   // Not onto another unit, nor off the land.
-  assert.ok(!moveSampleUnit(world, villager, { q: -3, r: 0 }));
-  assert.ok(!moveSampleUnit(world, villager, { q: 8, r: 0 }));
+  assert.ok(!moveSampleUnit(world, robot, { q: -3, r: 0 }));
+  assert.ok(!moveSampleUnit(world, robot, { q: 8, r: 0 }));
 });
 
 test('any unit of the sample that can move is held as in a battle: it floats and its free hexes are ringed', async () => {

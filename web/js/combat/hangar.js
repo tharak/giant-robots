@@ -5,7 +5,7 @@
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, WEAPONS, ITEMS, SLOTS, MOUNTS, ATTACHMENTS, BODY_SLOTS, SIZES, mounts, armsIn, bodyFor } from './robots.js';
-import { MAP_SKILLS, LEARNT_SKILLS, USED_CATEGORIES, CATEGORIES, SKILLS } from './skills.js';
+import { LEARNT_SKILLS, USED_CATEGORIES, CATEGORIES, SKILLS } from './skills.js';
 import { SETS, SET_BONUS, setsIn } from './sets.js';
 import { STATS, WEAPON_COSTS, SHAKES, developmentOf, build, reaction, grit, injury, statBonus, openEnded } from './percentile.js';
 
@@ -62,17 +62,17 @@ export function rollStats(rng) {
   return { stats, rolls, potential };
 }
 
-/** The fighting skills a pilot may prefer. The weapons' are their categories. */
-export const FIGHTING_SKILLS = Object.freeze(['1-H Edged', '2-Handed', 'Pole Arms', 'Missile', 'Missile Artillery', 'Body Development', 'Stun Removal', 'Swashbuckling']);
-/** What a pilot prefers, by chance: two stats, a fighting skill and a map skill. They have a bonus (percentile.js) and grow faster. */
-export const rollLikes = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: [pick(rng, FIGHTING_SKILLS), pick(rng, MAP_SKILLS)] });
+/** The weapons a pilot may know best. */
+export const MAIN_WEAPONS = Object.freeze(['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon']);
+/** The skills a pilot may prefer: every one in use. A weapon's goes by its category. */
+export const FAVOURITES = Object.freeze([...new Set(MAIN_WEAPONS.map((w) => WEAPONS[w].category)), 'Body Development', 'Stun Removal', 'Swashbuckling', ...LEARNT_SKILLS]);
+/** What a pilot prefers, by chance: two stats and two skills. They have a bonus (percentile.js) and grow faster. */
+export const rollLikes = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: shuffle(rng, FAVOURITES).slice(0, 2) });
 /** How much more often the dice fall on what a pilot prefers when it learns, and its stat gain rolls at a new level, where the other stats have one. */
 export const LIKED_OFTEN = 6;
 export const LIKED_ROLLS = 2;
 
 export const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato Lio Mika Nadir Odile Pax Quill Rhea Sol Tamsin Ugo Vesna Wim Xan Yara Zeno Arlo Beryl Cyra Dov Edda Finch Greta Hugo Ilse Joss Kaya Lars Moss Nell'.split(' '));
-/** The weapons a pilot may know best. */
-export const MAIN_WEAPONS = Object.freeze(['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon']);
 const categoryOf = Object.fromEntries(SKILLS.map((s) => [s.name, s.category]));
 
 /**
@@ -109,7 +109,7 @@ function learn(rng, pilot) {
 export function rollPilot(rng, name = pick(rng, NAMES)) {
   const rolled = rollStats(rng);
   const likes = rollLikes(rng);
-  const kind = MAIN_WEAPONS.filter((w) => WEAPONS[w].category === likes.skills[0]);
+  const kind = MAIN_WEAPONS.filter((w) => likes.skills.includes(WEAPONS[w].category));
   const first = pick(rng, kind.length ? kind : MAIN_WEAPONS);
   const second = pick(rng, MAIN_WEAPONS.filter((w) => WEAPONS[w].category !== WEAPONS[first].category));
   const pilot = { name, level: 1, xp: 0, role: first, ...rolled, likes, trained: [first, second], weapons: { [first]: [1, 1] }, stun: [0, 0], dodge: 0, body: 0, learnt: { categories: {}, skills: {} } };
@@ -388,9 +388,6 @@ export function put(loadout, i, slot, what) {
   const here = loadout[i].parts[slot];
   return loadout.map((o, k) => ({ ...o, parts: Object.fromEntries(Object.entries(o.parts).map(([s, n]) => [s, k === i && s === slot ? what : what !== null && n === what ? (s === slot ? here : null) : n])) }));
 }
-
-/** The player's squad against the enemy's, which equips itself. Every frame of the player's must have a pilot. */
-export const match = (start, loadout) => [...squad(start.player, loadout), ...squad(start.enemy, autoEquip(start.enemy), 1)];
 
 /** The parts a robot of the game is rolled: about as many as each of the three of a hangar gets. */
 const ROBOT_PARTS = 7;

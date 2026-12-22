@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { ITEMS, ATTACHMENTS, WEAPONS } from '../js/combat/robots.js';
-import { CATEGORIES, SKILLS, MAP_SKILLS, USED_CATEGORIES } from '../js/combat/skills.js';
-import { mapTotal, percentile, skillOf } from '../js/combat/percentile.js';
+import { CATEGORIES, SKILLS, LEARNT_SKILLS, USED_CATEGORIES } from '../js/combat/skills.js';
+import { skillNow, percentile, skillOf } from '../js/combat/percentile.js';
 import { SETS } from '../js/combat/sets.js';
 import { rollRobot } from '../js/combat/hangar.js';
 import { newRobot } from '../js/sim/robots.js';
@@ -50,7 +50,7 @@ test('every body part of every set adds its bonus to the skill it says, once, an
   const figures = (spec) => {
     const r = newRobot(0, spec);
     const ob = attachments.map((a) => [ATTACHMENTS[a.kind].name, percentile.figures(null, newRobot(0, { ...spec, main: a.kind, attachments: [a] }))[0][1]]);
-    return Object.fromEntries([...MAP_SKILLS.map((s) => [s, mapTotal(r, s)]), ...ob, ['Swashbuckling', percentile.figures(null, r)[1][1]], ['Body Development', r.build.hull], ['Weight-lifting', r.build.ram], ['Acrobatics', r.build.acrobatics], ['Tumbling', r.build.tumbling], ['Diving', r.build.diving]]);
+    return Object.fromEntries([...LEARNT_SKILLS.map((s) => [s, skillNow(r, s)]), ...ob, ['Swashbuckling', percentile.figures(null, r)[1][1]], ['Body Development', r.build.hull], ['Weight-lifting', r.build.ram], ['Acrobatics', r.build.acrobatics], ['Tumbling', r.build.tumbling], ['Diving', r.build.diving]]);
   };
   const before = figures(plain);
   const unseen = new Set();

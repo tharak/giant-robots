@@ -3,7 +3,7 @@ import { WEAPONS } from '../js/combat/robots.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { step } from '../js/combat/skills.js';
-import { put, seat, xpFor, learnFrom, rollStart, autoEquip, squad, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN } from '../js/combat/hangar.js';
+import { put, seat, xpFor, learnFrom, autoEquip, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN } from '../js/combat/hangar.js';
 import { killXp, XP_TIMES, learnt } from '../js/combat/aim.js';
 import { playOut, winner } from '../js/sim/world.js';
 import { rosterOf } from '../js/sim/roster.js';
@@ -11,7 +11,7 @@ import { snapshot } from '../js/sim/rules.js';
 import { factionsPlaying } from '../js/sim/orders.js';
 
 import { Mulberry32 } from '../js/core/rng.js';
-import { RECRUITS, REST_PRICE, pilotPrice, hire, rest, WORTH, BOX_PRICE, newCampaign, sell, buyBox, nextEnemy, battleSeed, matchOf, afterBattle, battleOf, MINERALS_A_SCRAP, load, save } from '../js/lab/campaign.js';
+import { RECRUITS, REST_PRICE, pilotPrice, hire, rest, WORTH, BOX_PRICE, newCampaign, sell, buyBox, nextEnemy, matchOf, afterBattle, battleOf, MINERALS_A_SCRAP, load, save } from '../js/lab/campaign.js';
 
 test('a hangar battle is a game: the two squads, each the pool of its side, on a small map with a mothership each', () => {
   const c = { ...newCampaign(3), loadout: autoEquip(newCampaign(3)) };
@@ -100,7 +100,7 @@ test('a campaign goes on from battle to battle, and is kept as plain data', () =
   assert.deepEqual(newCampaign(9).loadout, bare());
 });
 
-test('a map skill goes on giving, each step further off', () => {
+test('a skill goes on giving, each step further off', () => {
   assert.deepEqual([-1, 0, 14, 15, 30, 59, 60, 100, 150, 210].map(step), [-1, 0, 0, 1, 2, 2, 3, 4, 5, 6]);
 });
 

@@ -1,6 +1,6 @@
 // Coins. Every unit holds coins (its Coins component), and so does every hex (its HexCoins). A
 // province's treasury is the coins of its owner's units standing in it, pooled: a province is
-// alive while it has one of them, and cut off when it has none. At the start of a faction's turn
+// alive while it has one of them, and cut off when it has none. At the start of a round
 // each of its hexes makes a coin (economy.js), and its units collect them: a hex's coins go to its
 // holder, the nearest unit of its province whose zone it is in, ties in hex order. The coins of a hex in no zone, or with a
 // rebel or zombie on it, are gone after the upkeep (a rebel steals the one under it), so the hexes
@@ -97,14 +97,6 @@ export function collect(world, province) {
     total += coins;
   }
   return total;
-}
-
-/** Gives `coins` to the province's holder nearest `at`. Returns false when it has none to take them. */
-export function give(world, province, coins, at) {
-  const id = nearest(world, holdersIn(world, province), at)[0];
-  if (id === undefined) return false;
-  world.get(id, 'Coins').coins += coins;
-  return true;
 }
 
 /** Takes `amount` coins from the province's holders, nearest `at` first. */

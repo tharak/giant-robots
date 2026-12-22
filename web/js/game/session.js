@@ -14,23 +14,21 @@
 // else the game. Your clicks give orders; ending the turn says you are ready. When every faction
 // is, the orders play out a step at a time (aiStep), and the next round's planning begins. With
 // several people at one screen, the screen is handed over (`handover`) between their plans, so no
-// one sees through another's fog of war (sight).
+// one sees another's orders, nor who hides from them (covered).
 
 import { applyCommand, outcome, inGame } from '../sim/world.js';
-import { isRostered, reserveRecruit, recruitPrice } from '../sim/roster.js';
+import { reserveRecruit, recruitPrice } from '../sim/roster.js';
 import { fit, turnsToHeal } from '../combat/hangar.js';
-import { projection, planView, fogged, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
-import { sightOf } from '../sim/vision.js';
-import { humans, setHumans, factionsInGame } from '../sim/players.js';
+import { planView, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
+import { humans, setHumans } from '../sim/players.js';
 import { canMoveAtAll, unitSnapshot } from '../sim/rules.js';
-import { startWorld, withPools } from '../sim/scenario.js';
+import { startWorld } from '../sim/scenario.js';
 import { CommandError } from '../sim/errors.js';
-import { priceOf } from '../sim/tier.js';
-import { sameHex, toPixel, key } from '../core/hex.js';
-import { describe, explain, unitText } from './text.js';
+import { UnitType } from '../sim/tier.js';
+import { sameHex, toPixel } from '../core/hex.js';
+import { describe, explain } from './text.js';
 import { placementSpots, placementFrom, unitOf, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
-import * as territory from '../sim/territory.js';
 import { freeLandHexes } from '../sim/sample.js';
 
 /** Milliseconds between rival actions, so the player can follow them. */
@@ -39,18 +37,16 @@ export const AI_STEP_MS = 350;
 export const STRIKE_MS = 1000;
 
 /**
- * A new game on `island` when it is given (see sim/scenario.js islandGame), else on the map of
- * `seed`, for `players` people at this screen: they take the first factions of the map, in turn
+ * A new game on `island` when it is given (see sim/scenario.js startWorld; or the world its `build` makes, for the
+ * hangar's battle), else on the map of `seed`, for `players` people at this screen: they take the first factions of the map, in turn
  * order, and the AI plays the rest. A map with fewer factions seats fewer people.
  */
-export function newSession(seed, island = null, players = 1, { pools = true } = {}) {
-  const seats = players <= 1 ? [0] : factionsInGame(startWorld(seed, island)).slice(0, players);
-  const game = startGame(seed, island, seats, pools);
+export function newSession(seed, island = null, players = 1) {
+  const seats = players <= 1 ? [0] : factionsPlaying(openMap(seed, island)).slice(0, players);
+  const game = startGame(seed, island, seats);
   const s = {
     seed,
     island,
-    // Whether every faction deploys from a pool (sim/roster.js; false: units are bought, as in the tutorial).
-    pools,
     game,
     world: game,
     // With several people at this screen: the one the screen waits to be handed to (takeOver).
@@ -62,8 +58,7 @@ export function newSession(seed, island = null, players = 1, { pools = true } = 
     selected: null,
     // Whether the selection was made by hovering a hex to take (see hoverAt), not by a click.
     autoSelected: false,
-    placing: null,
-    // The recruit of your pool being deployed (placing is its tier), or null.
+    // The recruit of your pool being deployed (its id), or null.
     recruit: null,
     history: [],
     replay: null,
@@ -76,19 +71,17 @@ export function newSession(seed, island = null, players = 1, { pools = true } = 
     aiClock: 0,
     fast: null,
     outcome: 'ongoing',
-    // In the tutorial: { index, done, failed } for the lesson being played (see game/tutorial.js).
-    tutorial: null,
   };
   refreshView(s);
   return s;
 }
 
+const openMap = (seed, island) => (island?.build ? island.build() : startWorld(seed, island));
+
 /** The world at the start of a game: the map of `seed` or `island`, people at the factions `seats`. */
-function startGame(seed, island, seats, pools = true) {
-  const world = startWorld(seed, island);
+function startGame(seed, island, seats) {
+  const world = openMap(seed, island);
   setHumans(world, seats);
-  // A battle: every faction deploys from its pool of recruits (sim/roster.js). Not in a lesson.
-  if (pools && !island?.build) withPools(world);
   return world;
 }
 
@@ -99,12 +92,10 @@ export function isLocal(s, side) {
 
 /**
  * Points the screen at what it shows: while a player here plans, their plan (the game with their
- * orders so far played out, sim/orders.js projection, less what the fog hides); else the game itself.
+ * orders so far played out, sim/orders.js projection, less the units hidden from them); else the game itself.
  */
 function refreshView(s) {
   const plan = planning(s.game) && isLocal(s, s.me) && s.outcome === 'ongoing' && s.replay === null;
-  // The plan as the player knows it: the units the fog hides are not on it, so what the screen
-  // offers (the rings, the hover) is worked out from what they can see.
   s.world = plan ? planView(s.game, s.me) : s.game;
   s.dirty = true;
 }
@@ -116,19 +107,18 @@ function nextPlanner(s) {
 
 /**
  * Gives the screen to `side` to plan. With several people here it is handed over first: the map is
- * hidden until they take it (takeOver), so no one sees another's side of the fog.
+ * hidden until they take it (takeOver), so no one sees another's plan.
  */
 function handTo(s, side) {
   s.me = side;
   s.selected = null;
   s.autoSelected = false;
-  s.placing = null;
   s.recruit = null;
   if (s.local.length > 1) s.handover = side;
   refreshView(s);
 }
 
-/** The player the screen was handed to takes it: the map shows, through their fog. */
+/** The player the screen was handed to takes it: the map shows. */
 export function takeOver(s) {
   if (s.handover === null) return;
   s.handover = null;
@@ -137,7 +127,7 @@ export function takeOver(s) {
 }
 
 /**
- * The factions whose view the screen shows: while planning the player's own; while orders play
+ * The factions whose view the screen shows (whose hidden robots it draws, and whose private news it tells): while planning the player's own; while orders play
  * out, every player at this screen still in the game.
  */
 export function watchers(s) {
@@ -145,27 +135,8 @@ export function watchers(s) {
   return watching.length ? watching : [s.me];
 }
 
-/**
- * The hexes the screen shows what stands on, as keys, or null for all of them: a session that is
- * only a view (the sample map, the rule examples) or a finished game shows all. While planning it is
- * the player's own sight; while orders play out, that of every player at this screen; while the
- * screen is being handed over, nothing. Sight is what the fog lifted from at the last damage phase
- * (sim/vision.js sightOf), and wherever the watching sides' own units really stand: not where a
- * plan puts them.
- */
-export function sight(s) {
-  if (!s.game || s.outcome !== 'ongoing') return null;
-  if (s.handover !== null) return new Set();
-  const sides = watchers(s);
-  const real = s.replay ? s.world : s.game;
-  const seen = sightOf(real, sides);
-  // Where the watching sides' units really stand: a move planned into the fog does not lift it,
-  // only the unit's arrival in the move phase does (the planned unit still shows, emojiHexes).
-  for (const id of real.query('HexPos', 'Unit', 'Side')) {
-    if (sides.includes(real.get(id, 'Side').side)) seen.add(key(real.get(id, 'HexPos').hex));
-  }
-  return seen;
-}
+/** Whether the map is covered: the screen is being handed over, so it shows no more than the ground. */
+export const covered = (s) => s.outcome === 'ongoing' && (s.handover ?? null) !== null;
 
 /** What a side is called: "You" alone at the screen, "Player 2" for the second person, "Faction 3" for one the AI plays. */
 export function seatName(s, side) {
@@ -227,7 +198,7 @@ export function playerTurn(s) {
 export function held(s) {
   // A sandbox world (the sample map) lets any unit be held at any time.
   if (!isSandbox(s.world) && !playerTurn(s)) return null;
-  if (s.placing !== null) return { unit: null, tier: s.placing, from: null, recruit: s.recruit };
+  if (s.recruit !== null) return { unit: null, tier: UnitType.ROBOT, from: null, recruit: s.recruit };
   const id = s.selected;
   if (id === null || !s.world.has(id, 'Unit') || !s.world.has(id, 'HexPos')) return null;
   return { unit: id, tier: s.world.get(id, 'Unit').tier, from: s.world.get(id, 'HexPos').hex };
@@ -243,14 +214,13 @@ export function heldTargets(s) {
   const h = held(s);
   if (!h) return [];
   if (h.unit !== null && isSandbox(s.world)) return canMoveAtAll(unitSnapshot(s.world, h.unit)) ? freeLandHexes(s.world) : [];
-  return h.unit === null ? placementSpots(s.world, h.tier, s.me, h.recruit) : reachTargets(s.world, h.unit);
+  return h.unit === null ? placementSpots(s.world, s.me, h.recruit) : reachTargets(s.world, h.unit);
 }
 
 /** The command that puts the held unit on `h`: a move, or a buy paid by a province that may place it there. */
 function dropCommand(s, hold, h) {
   if (hold.unit !== null) return { type: 'Move', unit: hold.unit, to: h };
-  const recruit = hold.recruit ? { recruit: hold.recruit } : {};
-  return { type: 'Buy', from: placementFrom(s.world, h, hold.tier, s.me, hold.recruit), tier: hold.tier, at: h, ...recruit };
+  return { type: 'Buy', from: placementFrom(s.world, h, s.me, hold.recruit), at: h, recruit: hold.recruit };
 }
 
 /**
@@ -296,7 +266,6 @@ export function act(s, cmd) {
   try {
     record(s, command);
     s.message = '';
-    s.placing = null;
     s.recruit = null;
     s.dirty = true;
     return true;
@@ -339,7 +308,7 @@ export function undoLast(s) {
   s.history.splice(idx, 1);
   s.game = rebuild(s, s.history);
   s.selected = null;
-  s.placing = null;
+  s.recruit = null;
   s.message = `Undone: ${undone}`;
   refreshView(s);
 }
@@ -387,7 +356,7 @@ function withdraw(s, idx) {
   const mine = myOrderEntries(s);
   const before = s.game.resource('Orders')[s.me] ?? [];
   const planOf = new Map(mine.map((i, k) => [i, before[k]]));
-  const world = startGame(s.seed, s.island, humans(s.game), s.pools);
+  const world = startGame(s.seed, s.island, humans(s.game));
   const remap = new Map(); // a bought unit's entity in the old plan -> its entity now, or null
   const kept = [];
   const dropped = [];
@@ -425,7 +394,7 @@ function withdraw(s, idx) {
   s.history = kept;
   s.game = world;
   s.selected = null;
-  s.placing = null;
+  s.recruit = null;
   const [first, ...rest] = dropped;
   s.message = `Undone: ${first.text}${rest.length ? `, and ${rest.length} later order${rest.length > 1 ? 's' : ''} no longer possible` : ''}`;
   refreshView(s);
@@ -438,7 +407,7 @@ function lastIndex(list, pred) {
 
 /** The game as it stands after `history`, rebuilt from the session's start. */
 function rebuild(s, history) {
-  const world = startGame(s.seed, s.island, humans(s.game), s.pools);
+  const world = startGame(s.seed, s.island, humans(s.game));
   // Every command in the record was legal when it ran, and the rebuild starts from the same world.
   for (const r of history) {
     try {
@@ -490,7 +459,7 @@ export function aiStep(s) {
     }
     return;
   }
-  if (s.outcome !== 'ongoing' || s.tutorial?.done) return;
+  if (s.outcome !== 'ongoing') return;
   if (planning(s.game)) {
     // A person's side waits for them: here, or (in a network game) their orders arriving.
     const side = factionsPlaying(s.game).find((f) => !isReady(s.game, f) && !humans(s.game).includes(f));
@@ -522,7 +491,7 @@ export const SKIP_MS = 1000;
  */
 export function stepsLeft(s) {
   if (s.replay) return s.replay.queue.length + 1;
-  if (s.outcome !== 'ongoing' || s.tutorial?.done) return 0;
+  if (s.outcome !== 'ongoing') return 0;
   const w = s.game.clone();
   let n = 0;
   while (n < 500 && outcome(w) === 'ongoing') {
@@ -565,37 +534,16 @@ export function skipDone(s) {
 
 /** Records the game's result once it is decided. Returns true when the game has just ended. */
 export function checkOutcome(s) {
-  // A lesson ends on its own goal (see game/tutorial.js checkLesson), not on the game's outcome.
-  if (s.outcome !== 'ongoing' || s.replay || s.tutorial) return false;
+  if (s.outcome !== 'ongoing' || s.replay) return false;
   const result = outcome(s.game);
   if (result === 'ongoing') return false;
   s.outcome = result;
   return true;
 }
 
-/** Presses a buy key: the bought unit is held like a picked-up one, until a click places it on a ringed hex. */
-export function buyTier(s, tier) {
-  const name = unitText(tier);
-  const price = priceOf(tier);
-  if (isRostered(s.world, s.me)) {
-    s.message = 'Units are not bought: deploy one of your pool (the Key lists it, 1 to 9).';
-  } else if (bestTreasury(s.world, s.me) < price) {
-    s.message = `Not enough minerals for a ${name} (${price} needed).`;
-  } else if (placementSpots(s.world, tier, s.me).length === 0) {
-    s.message = `Nowhere to place a ${name}: no free tile or hex it can take in reach of a province that can pay.`;
-  } else {
-    s.selected = null;
-    s.autoSelected = false;
-    s.placing = tier;
-    s.recruit = null;
-    s.message = `Click a ringed hex to place the ${name}: in your province, or a hex in reach it takes. Esc cancels.`;
-  }
-  s.dirty = true;
-}
-
 /**
- * Deploys the recruit `id` of your pool (sim/roster.js): it is held like a bought unit, at the
- * price of its robot, until a click places it on a ringed hex.
+ * Deploys the recruit `id` of your pool (sim/roster.js): it is held like a picked-up unit, until a
+ * click places it on a ringed hex, for the price of its robot.
  */
 export function callRecruit(s, id) {
   const r = reserveRecruit(s.world, s.me, id);
@@ -606,12 +554,11 @@ export function callRecruit(s, id) {
     s.message = `${r.spec.pilot.name} is too badly hurt to fight: whole in ${turns} round${turns === 1 ? '' : 's'}.`;
   } else if (bestTreasury(s.world, s.me) < recruitPrice(r)) {
     s.message = `Not enough minerals to deploy ${r.spec.called} (${recruitPrice(r)} needed).`;
-  } else if (placementSpots(s.world, r.tier, s.me, id).length === 0) {
+  } else if (placementSpots(s.world, s.me, id).length === 0) {
     s.message = `Nowhere to place ${r.spec.called}: no free tile or hex it can take in reach of a province that can pay.`;
   } else {
     s.selected = null;
     s.autoSelected = false;
-    s.placing = r.tier;
     s.recruit = id;
     s.message = `Click a ringed hex to deploy ${r.spec.called}: in your province, or a hex in reach it takes. Esc cancels.`;
   }
@@ -654,15 +601,12 @@ export function draggable(s, h) {
 export function grab(s, h) {
   const here = unitOf(s.world, h, s.me);
   if (!here) return;
-  if (s.selected === here.entity && !s.autoSelected && s.placing === null) return;
+  if (s.selected === here.entity && !s.autoSelected && s.recruit === null) return;
   clearSelection(s);
   s.selected = here.entity;
   s.autoSelected = false;
   s.dirty = true;
 }
-
-/** A click while a bought unit is held: the same as any click. */
-export const placeAt = click;
 
 /**
  * The pointer is over `h` (null when off the map). Over any hex, the weakest ready unit of the side
@@ -672,7 +616,7 @@ export const placeAt = click;
  * a hex it can't use.
  */
 export function hoverAt(s, h) {
-  if (!playerTurn(s) || s.placing !== null) return;
+  if (!playerTurn(s) || s.recruit !== null) return;
   if (s.selected !== null && !s.autoSelected) return;
   const side = s.me;
   const own = h && unitOf(s.world, h, side) !== null;
@@ -692,27 +636,22 @@ export function hoverAt(s, h) {
 export function clearSelection(s) {
   s.selected = null;
   s.autoSelected = false;
-  s.placing = null;
   s.recruit = null;
   s.dirty = true;
 }
 
 /** Starts the same map again from its seed, with the same pools. */
 export function restart(s) {
-  s.game = startGame(s.seed, s.island, humans(s.game), s.pools);
+  s.game = startGame(s.seed, s.island, humans(s.game));
   s.history = [];
   s.replay = null;
-  s.placing = null;
+  s.recruit = null;
   s.selected = null;
   s.outcome = 'ongoing';
   s.aiClock = 0;
   s.me = s.local[0];
   s.handover = s.local.length > 1 ? s.me : null;
-  s.message = s.tutorial ? 'Lesson restarted.' : 'New game.';
-  if (s.tutorial) {
-    s.tutorial.done = false;
-    s.tutorial.failed = false;
-  }
+  s.message = 'New game.';
   refreshView(s);
 }
 

@@ -1,7 +1,7 @@
 // A round, phase by phase (the Turn resource's `phase`):
 //
 //   1. income   every faction's hexes make minerals and its units collect them (economy.js).
-//   2. upkeep   every faction pays its units, or they rebel; its units may act again.
+//   2. upkeep   every faction supplies its units, or they live on their own supplies; its units may act again.
 //   3. plan     every faction gives its orders at once (Order commands: a Move or a Buy), each checked against its own plan (projection: the world with its
 //               earlier orders played out), then says it is Ready. Nothing moves yet.
 //   4. move     the orders play out a step at a time (Step commands): step k carries out every
@@ -12,29 +12,29 @@
 //               grows as it does in the faction's plan. Hexes shared with another side wait for
 //               the damage phase.
 //   5. attack   every armed unit picks the enemy it will strike (combat.js).
-//   6. damage   the robots strike in the order of their initiative, one a step (Step commands), then the ones put out are removed, and hexes are settled: a faction alone on a hex
-//               takes it. Then the rebels, zombies and spawners act, and what each faction sees is
-//               worked out for the next round (vision.js refreshSight): the fog lifts only here.
+//   6. damage   the robots strike in the order of their initiative, one a step (Step commands), then the ones put
+//               out are removed, and hexes are settled: a faction alone on a hex takes it. Then the rebels and the
+//               zombies act, and the robots that did not strike hide, or are noticed (vision.js).
 //
 // A game starts in the planning of round 1, its first income and upkeep already run. Every phase
 // but planning is carried out by Step commands, so the seed and the command list are the whole game.
 
-import { FACTIONS, NATURE } from './constants.js';
+import { FACTIONS } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkBuy, moveUnit, buy, walk, walkAsFar, settle, takePassed, tickAt, spawnersAct, snapshot, removeUnit } from './rules.js';
+import { checkMove, checkBuy, buy, walk, walkAsFar, settle, takePassed, snapshot, removeUnit } from './rules.js';
 import { incomePhase, upkeepPhase, rebelsAct } from './economy.js';
 import { attackPhase, damageStart, damageNext, damageEnd, striking } from './combat.js';
-import { refreshSight, sightOf, hides, stealth } from './vision.js';
+import { hides, stealth, notice } from './vision.js';
 import { zombiesAct } from './zombies.js';
 import { nextCommand } from './ai.js';
-import { applyCommand, inGame } from './world.js';
+import { inGame } from './world.js';
 
 /** The kinds of command a faction may order. */
 const ORDER_TYPES = ['Move', 'Buy'];
 
 /** A fresh round's planning: no orders, no one ready. */
 export function planningTurn(round) {
-  return { side: 0, round, phase: 'plan', ready: [], step: 0 };
+  return { round, phase: 'plan', ready: [], step: 0 };
 }
 
 /** Empty orders for every faction. */
@@ -47,29 +47,21 @@ export function ordersOf(world, side) {
   return world.resource('Orders')?.[side] ?? [];
 }
 
-/** The phases of a round, in order (see the top of this file). */
-export const PHASES = Object.freeze(['income', 'upkeep', 'plan', 'move', 'attack', 'damage']);
-
 /** The phase the round is in. */
 export function phaseOf(world) {
-  return world.resource('Turn').phase ?? 'plan';
+  return world.resource('Turn').phase;
 }
 
 /** Whether the round is being planned (else its orders are playing out). */
 export function planning(world) {
-  return (world.resource('Turn').phase ?? 'plan') === 'plan';
+  return phaseOf(world) === 'plan';
 }
 
 /** Whether `side` has ended its planning this round. */
 export function isReady(world, side) {
-  return (world.resource('Turn').ready ?? []).includes(side);
+  return world.resource('Turn').ready.includes(side);
 }
 
-/**
- * The world as `side` plans it: a copy with its orders so far played out by the rules, one after
- * the other, as if no one else moved. What it may order next is checked here, and the screen
- * shows a player their own plan this way.
- */
 /**
  * The faction `side`'s plan as it gives its next order: its projection, its paths keeping clear of
  * the moves it has already ordered (rules.js moveReach). The screen shows a player this.
@@ -80,10 +72,15 @@ export function planView(world, side, orders = ordersOf(world, side), given = or
   return view;
 }
 
+/**
+ * The world as `side` plans it: a copy with its orders so far played out by the rules, one after
+ * the other, as if no one else moved. What it may order next is checked here, and the screen
+ * shows a player their own plan this way.
+ */
 export function projection(world, side, orders = ordersOf(world, side)) {
-  // The faction plans on what it can see: the units the fog hides are taken off first, so its
+  // The faction plans on what it knows: the units hidden from it are taken off first, so its
   // orders play out on its plan as it would expect, and the plan gives nothing hidden away.
-  const view = fogged(world.clone(), side);
+  const view = known(world.clone(), side);
   for (const order of playOrder(orders)) {
     try {
       carryOut(view, order);
@@ -100,14 +97,13 @@ export function projection(world, side, orders = ordersOf(world, side)) {
  * it is kept: a Buy notes the entity its unit has in the plan (`makes`), so a later order for that
  * unit finds it in the move phase, where it gets another (unitFor).
  */
-function planOrder(view, order, earlier = []) {
+function planOrder(view, order) {
   const before = view.nextId;
-  // A walk keeps its path: if the rules refuse it when it plays out (it meets what the fog hid),
+  // A walk keeps its path: if the rules refuse it when it plays out (it meets one that hid),
   // the unit goes along it as far as it can and stops (walkAsFar).
   if (order.type === 'Move') {
     const plan = checkMove(view, unitFor(view, order), order.to);
     order = { ...order, from: plan.u.hex, path: plan.path, jump: plan.jump };
-    // A faction's units never collide: they pass through one another, so no move is held back.
   }
   carryOut(view, order);
   if (order.type !== 'Buy') return order;
@@ -120,8 +116,8 @@ export function giveOrder(world, side, order) {
   if (!planning(world)) throw new CommandError('NotPlanning');
   if (isReady(world, side)) throw new CommandError('Ready');
   if (!ORDER_TYPES.includes(order?.type)) throw new CommandError('NoSuchCommand');
-  // Checked against what the faction knows: its plan, less the units the fog hides from it.
-  const mine = planOrder(planView(world, side), { ...order, side }, ordersOf(world, side));
+  // Checked against what the faction knows: its plan, less the units hidden from it.
+  const mine = planOrder(planView(world, side), { ...order, side });
   world.resource('Orders')[side].push(mine);
   return [{ type: 'Ordered', side, order: mine }];
 }
@@ -134,12 +130,10 @@ function unitFor(world, order) {
   return world.resource('Bought')?.[`${order.side}:${order.unit}`] ?? order.unit;
 }
 
-/** Checks `order` against `world` as it stands and carries it out (perform). Throws a CommandError when refused. */
-function carryOut(world, order) {
+/** Carries out one order ({ type, side, ... }) at once, by the rules, on `world` as it stands. Throws a CommandError when refused. */
+export function carryOut(world, order) {
   const resolved = order.unit === undefined ? order : { ...order, unit: unitFor(world, order) };
-  const held = holdBack(world, resolved);
-  if (held) return held;
-  if (!allowed(world, resolved, true)) throw new CommandError('OrderSkipped');
+  allowed(world, resolved, true);
   const plan = resolved.type === 'Move' ? checkMove(world, resolved.unit, resolved.to) : null;
   const events = perform(world, resolved, plan);
   return [...events, ...takeArrivals(world, events)];
@@ -155,7 +149,7 @@ function carryOut(world, order) {
  */
 export function playOrder(orders) {
   const n = orders.length;
-  const moving = (o) => o.type === 'Move' && o.from && !o.crosses && o.path?.length;
+  const moving = (o) => o.type === 'Move' && o.from && o.path?.length;
   const before = Array.from({ length: n }, () => new Set()); // i -> the orders that must go before it
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
@@ -198,17 +192,6 @@ export function playOrder(orders) {
 const sameKey = (a, b) => a.q === b.q && a.r === b.r;
 
 /**
- * When the move `order` would collide with one of its faction's given before it (`crosses`), its
- * unit is held back: it does not move this round. Returns the events, or null when it is not held
- * back.
- */
-function holdBack(world, order) {
-  if (!order.crosses || !world.has(order.unit, 'Acted')) return null;
-  world.get(order.unit, 'Acted').acted = true;
-  return [{ type: 'HeldBack', unit: order.unit, side: order.side, hex: world.get(order.unit, 'HexPos').hex }];
-}
-
-/**
  * The hexes units walked or were bought onto, in `events`, taken by the faction that stands alone
  * on each (rules.js settle): the province grows as the units arrive, in the plan as in the move
  * phase. Where another side stands too, the hex stays as it is until the damage phase.
@@ -222,7 +205,7 @@ function takeArrivals(world, events) {
     const h = e.type === 'Moved' || e.type === 'Stopped' ? e.to : e.type === 'Bought' ? e.hex : null;
     if (!h || seen.has(`${h.q},${h.r}`)) continue;
     seen.add(`${h.q},${h.r}`);
-    const sides = new Set(snapshot(world).filter((u) => u.hex.q === h.q && u.hex.r === h.r && u.side < NATURE).map((u) => u.side));
+    const sides = new Set(snapshot(world).filter((u) => u.hex.q === h.q && u.hex.r === h.r).map((u) => u.side));
     if (sides.size === 1 && [...sides][0] < FACTIONS) out.push(...settle(world, h));
   }
   return out;
@@ -274,11 +257,11 @@ export function step(world) {
       const strikes = damageNext(world);
       if (strikes) return strikes;
       const events = damageEnd(world);
-      // The round's last moves: the rebels, the zombies and the spawners.
-      events.push(...rebelsAct(world), ...zombiesAct(world), ...spawnersAct(world));
-      // The robots that did not strike roll to hide; then what everyone sees is worked out.
+      // The round's last moves: the rebels and the zombies.
+      events.push(...rebelsAct(world), ...zombiesAct(world));
+      // The robots that did not strike roll to hide, and those around them to notice them.
       stealth(world, turn.round);
-      refreshSight(world);
+      events.push(...notice(world, turn.round));
       turn.phase = 'income';
       return events;
     }
@@ -291,7 +274,7 @@ export function step(world) {
       world.setResource('Turn', planningTurn(turn.round + 1));
       world.setResource('Orders', noOrders());
       world.setResource('Bought', {});
-        return events;
+      return events;
     }
     default:
       throw new CommandError('NotResolving');
@@ -311,19 +294,13 @@ function moveStep(world) {
   turn.step += 1;
   const events = [{ type: 'Step', step: k }];
   // Every order is checked against the map as the step begins, then they all happen.
-  // A move that crosses an earlier one of its faction is held back. A move the rules now refuse
-  // goes as far as it can along its path and stops; any other refused order is skipped.
+  // A move the rules now refuse goes as far as it can along its path and stops; any other refused order is skipped.
   const valid = orders.filter((order) => {
-    const held = holdBack(world, order);
-    if (held) {
-      events.push(...held);
-      return false;
-    }
     if (allowed(world, order)) return true;
     const from = order.type === 'Move' && world.has(order.unit, 'HexPos') ? world.get(order.unit, 'HexPos').hex : null;
     const at = order.type === 'Move' ? walkAsFar(world, order.unit, order.side, order.path, order.jump) : null;
     if (at) {
-      events.push({ type: 'Stopped', unit: order.unit, from, to: at, side: order.side, path: order.path });
+      events.push({ type: 'Stopped', unit: order.unit, from, to: at, side: order.side, path: order.path, hidden: hiding(world, order.unit) });
     } else events.push({ type: 'OrderSkipped', side: order.side, order });
     return false;
   });
@@ -342,14 +319,17 @@ function moveStep(world) {
   return events;
 }
 
-/** Whether `order` may be carried out on the map as it stands. */
+/** Whether the unit `id` is hidden (sim/vision.js stealth): its moves are its own side's business. */
+const hiding = (world, id) => world.get(id, 'Robot')?.hidden ?? false;
+
+/** Whether `order` may be carried out on the map as it stands; with `rethrow`, it throws why not. */
 function allowed(world, order, rethrow = false) {
   try {
     if (order.type === 'Move') {
       if (!world.has(order.unit, 'Unit')) throw new CommandError('NoSuchUnit');
       if (world.get(order.unit, 'Side').side !== order.side) throw new CommandError('NotYours');
       checkMove(world, order.unit, order.to);
-    } else checkBuy(world, order.side, order.from, order.tier, order.at, order.recruit ?? null);
+    } else checkBuy(world, order.side, order.from, order.at, order.recruit);
     return true;
   } catch (e) {
     if (e instanceof CommandError && !rethrow) return false;
@@ -365,7 +345,7 @@ function allowed(world, order, rethrow = false) {
 function perform(world, order, plan) {
   if (order.type === 'Buy') {
     const before = new Set(world.query('Unit'));
-    const events = buy(world, order.from, order.tier, order.at, order.side, true, order.recruit ?? null);
+    const events = buy(world, order.side, order.from, order.at, order.recruit);
     const made = world.query('Unit').filter((id) => !before.has(id));
     if (order.makes !== undefined && made.length) {
       if (!world.resource('Bought')) world.setResource('Bought', {});
@@ -377,8 +357,9 @@ function perform(world, order, plan) {
   // It takes the path it was given (kept clear of its faction's other moves), else the rules' own.
   const [path, jump] = order.path?.length ? [order.path, Boolean(order.jump)] : [plan.path, plan.jump];
   const at = walk(world, order.unit, path, jump);
-  const jumped = jump ? [{ type: 'Jumped', unit: order.unit, from, to: path[0] }] : [];
-  return [...jumped, { type: 'Moved', unit: order.unit, from, to: at, path, jump }];
+  const hidden = hiding(world, order.unit);
+  const jumped = jump ? [{ type: 'Jumped', unit: order.unit, side: order.side, from, to: path[0], hidden }] : [];
+  return [...jumped, { type: 'Moved', unit: order.unit, side: order.side, from, to: at, path, jump, hidden }];
 }
 
 /**
@@ -392,17 +373,15 @@ export function aiOrders(world, side) {
     const cmd = nextCommand(view, side);
     if (!cmd || !ORDER_TYPES.includes(cmd.type)) break;
     try {
-      // An order that would be held back (its path crosses an earlier one) is not given: its unit
-      // stays where it is, and is done for the round in the plan.
-      const order = planOrder(view, { ...cmd, side }, orders);
+      const order = planOrder(view, { ...cmd, side });
       // Its later moves keep clear of this one (planView).
-      if (!order.crosses) orders.push(order);
+      orders.push(order);
       // A walk stopped short in the plan by one of the side's units that has not moved yet goes on
       // when the orders play out (playOrder): the plan is made again in that order.
       // So is a plan whose orders play out in another order than they were given.
       const all = [...ordersOf(world, side), ...orders];
       const now = order.type === 'Move' && view.has(order.unit, 'HexPos') ? view.get(order.unit, 'HexPos').hex : null;
-      const short = now && !order.crosses && (now.q !== order.to.q || now.r !== order.to.r);
+      const short = now && (now.q !== order.to.q || now.r !== order.to.r);
       if (short || playOrder(all).some((o, k) => o !== all[k])) view = planView(world, side, orders, all);
     } catch (e) {
       if (!(e instanceof CommandError)) throw e;
@@ -412,16 +391,9 @@ export function aiOrders(world, side) {
   return orders;
 }
 
-/**
- * `view` as `side` knows it: the units of other sides it cannot see (vision.js sightOf) taken off
- * the map. The AI plans on this, so it respects the fog of war as a player does.
- */
-export function fogged(view, side) {
-  const seen = sightOf(view, [side]);
+/** `view` as `side` knows it: the units hidden from it (vision.js hides) taken off the map. The AI plans on this too. */
+export function known(view, side) {
   const units = snapshot(view);
-  for (const u of units) {
-    // One that hides is found only from near (vision.js hides).
-    if (u.side !== side && (!seen.has(`${u.hex.q},${u.hex.r}`) || hides(view, side, u, units))) removeUnit(view, u.entity);
-  }
+  for (const u of units) if (hides(view, side, u, units)) removeUnit(view, u.entity);
   return view;
 }

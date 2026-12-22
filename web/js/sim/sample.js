@@ -1,5 +1,5 @@
-// The sample map: one island with every unit a faction has, to look at them.
-// Most of it is the player's (faction 0): its mothership and one of each of its units. A rival
+// The sample map: one island with every kind of unit, to look at them.
+// Most of it is the player's (faction 0): its mothership, a tower and robots with pilots of several levels. A rival
 // (faction 1) holds the east, with a mothership, a robot and a tower, so two sides' fences meet
 // at a border. Between them lies a strip of land no one holds, with a rebel, a rebel base and the
 // aliens (a zombie and a ladder zombie). The outermost ring is a border of asteroids. The sample
@@ -7,7 +7,7 @@
 
 import { within, distance, sameHex, key } from '../core/hex.js';
 import { openWorld } from './world.js';
-import { spawnUnit, spawnBase, spawnRebelBase, placeUnit, canMoveAtAll, unitSnapshot } from './rules.js';
+import { spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, placeUnit, canMoveAtAll, unitSnapshot } from './rules.js';
 import * as territory from './territory.js';
 import { UnitType } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -21,23 +21,22 @@ const RIVAL = 1;
 const MAP_RADIUS = 7;
 const T = UnitType;
 
-/** Where each unit starts, as [q, r, side, tier]. The player's west, the strip of no one, the rival's east. */
+/** Where each unit starts, as [q, r, side, tier, its pilot's level]. The player's west, the strip of no one, the rival's east. */
 const UNITS = [
   [-3, 0, SAMPLE_FACTION, T.BASE],
-  [-5, 2, SAMPLE_FACTION, T.VILLAGER],
-  [-3, 3, SAMPLE_FACTION, T.PIKEMAN],
-  [-1, 2, SAMPLE_FACTION, T.KNIGHT],
-  [-1, -1, SAMPLE_FACTION, T.HERO],
+  [-5, 2, SAMPLE_FACTION, T.ROBOT, 1],
+  [-3, 3, SAMPLE_FACTION, T.ROBOT, 4],
+  [-1, 2, SAMPLE_FACTION, T.ROBOT, 8],
+  [-1, -1, SAMPLE_FACTION, T.ROBOT, 18],
   [-4, -2, SAMPLE_FACTION, T.TOWER],
-  [-2, -3, SAMPLE_FACTION, T.ARCHER],
-  [0, -4, SAMPLE_FACTION, T.UNIQUE_HERO],
-  [-6, 4, SAMPLE_FACTION, T.DREAD_KNIGHT],
   [1, 0, REBELS, T.REBEL],
   [2, -4, REBELS, T.REBEL_BASE],
   [1, 3, ZOMBIES, T.ZOMBIE],
   [0, 5, ZOMBIES, T.LADDER_ZOMBIE],
+  [2, -1, ZOMBIES, T.HOST],
+  [2, 3, ZOMBIES, T.HAUNTED_BASE],
   [4, -1, RIVAL, T.BASE],
-  [4, 2, RIVAL, T.KNIGHT],
+  [4, 2, RIVAL, T.ROBOT, 8],
   [5, -4, RIVAL, T.TOWER],
 ];
 
@@ -61,11 +60,12 @@ export function sampleWorld() {
   for (const t of tiles) {
     if (t.terrain === TERRAIN.LAND) territory.setOwner(world, t.hex, ownerAt(t.hex));
   }
-  for (const [q, r, side, tier] of UNITS) {
+  for (const [q, r, side, tier, level] of UNITS) {
     const h = { q, r };
     if (tier === T.BASE) spawnBase(world, side, h, START_COINS);
     else if (tier === T.REBEL_BASE) spawnRebelBase(world, h, 0);
-    else spawnUnit(world, side, h, tier, false);
+    else if (tier === T.HAUNTED_BASE) spawnHauntedBase(world, h, 0);
+    else spawnUnit(world, side, h, tier, false, 0, { level });
   }
   return world;
 }

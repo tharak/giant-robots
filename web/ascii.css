@@ -58,18 +58,6 @@
 .legend-emoji.legend-wire { height: 22px; }
 .legend-wire > .wire { display: block; width: 100%; height: 100%; }
 .hexmap-marks { position: absolute; inset: 0; pointer-events: none; }
-/* Shadows (render.js, sim/vision.js): a hex beside above-land terrain is shaded; one no unit of
-   yours sees into looks disabled, its ground grey and dim. */
-.hexmap-fog { position: absolute; inset: 0; pointer-events: none; }
-.shadow-hex {
-  position: absolute;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: radial-gradient(closest-side, rgb(6 4 18 / .25), rgb(6 4 18 / .5));
-}
-.fog-hex {
-  background: rgb(20 18 34 / .5);
-  backdrop-filter: grayscale(1) brightness(.45);
-}
 /* The held unit floating under the pointer (render.js floaterElement): it bobs, its shadow on the board. */
 .floater { position: absolute; width: 0; height: 0; pointer-events: none; z-index: 5; }
 .floater * { pointer-events: none !important; }
@@ -158,7 +146,7 @@
   background: color-mix(in srgb, var(--swatch) 22%, #05040f);
 }
 .legend-emoji.legend-swatch.open { background: #2a2a44; }
-/* A nebula (Konkr's swamp): a violet haze over the hex, on the board and in the legend. */
+/* A nebula: a violet haze over the hex, on the board and in the legend. */
 .hex.nebula { background-image: radial-gradient(ellipse 42% 36% at 38% 42%, rgb(155 92 255 / .45), transparent 70%), radial-gradient(ellipse 40% 34% at 64% 60%, rgb(92 200 255 / .32), transparent 70%), radial-gradient(ellipse 60% 55% at 50% 50%, rgb(155 92 255 / .22), transparent 80%); }
 .legend-emoji.legend-swatch.nebula::after { background: radial-gradient(ellipse 45% 40% at 40% 45%, rgb(155 92 255 / .7), transparent 75%), radial-gradient(ellipse 40% 35% at 62% 60%, rgb(92 200 255 / .5), transparent 75%), #05040f; }
 .legend-emoji.legend-swatch.open::after { background: #05040f; }

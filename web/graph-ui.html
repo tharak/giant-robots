@@ -57,7 +57,7 @@
 <script type="module">
   import { STARTER_SEED } from './js/map/starter.js';
   import { newSession, fitScale, hexPixels } from './js/game/session.js';
-  import { header, finance, panel, log } from './js/game/text.js';
+  import { header, finance, panel, logHtml } from './js/game/text.js';
   import { renderBuy } from './js/game/buy.js';
   import { openWorld } from './js/sim/world.js';
   import { spawnUnit, spawnBase } from './js/sim/rules.js';
@@ -72,21 +72,26 @@
 
   // The components, each with a sample value from the starter game.
   const COMPONENTS = [
-    { name: 'HexPos', sample: () => sampleOf('HexPos'), reads: 'a hex, in odd-r offset' },
-    { name: 'TileTerrain', sample: () => sampleOf('TileTerrain'), reads: 'terrain: water, land or mountain' },
-    { name: 'Owner', sample: () => sampleOf('Owner'), reads: 'faction 0, 1, 2 or null, and the base that holds it' },
-    { name: 'Fenced', sample: () => sampleOf('Fenced'), reads: 'the owners whose fencing units or rebel bases defend the hex; a fence keeps out other owners only' },
-    { name: 'Base', sample: () => sampleOf('Base'), reads: 'coins the base holds' },
-    { name: 'RebelBase', sample: () => sampleOf('RebelBase'), reads: 'coins it holds' },
-    { name: 'Unit', sample: () => sampleOf('Unit'), reads: 'tier, unitName, mergeInto, fenced, canMove, rebelsAs' },
-    { name: 'Attack', sample: () => sampleOf('Attack'), reads: 'attack value, range and type' },
-    { name: 'Defense', sample: () => sampleOf('Defense'), reads: 'defence value, range and armour' },
-    { name: 'Upkeep', sample: () => sampleOf('Upkeep'), reads: 'coins paid each turn' },
-    { name: 'Side', sample: () => sampleOf('Side'), reads: 'faction or rebels' },
-    { name: 'Acted', sample: () => sampleOf('Acted'), reads: 'has the unit acted' },
-    { name: 'Turn', resource: true, sample: () => JSON.stringify(world.resource('Turn')), reads: 'round and side' },
+    { name: 'HexPos', sample: () => sampleOf('HexPos'), reads: 'a hex, in axial q and r' },
+    { name: 'TileTerrain', sample: () => sampleOf('TileTerrain'), reads: 'terrain: below land (-1), land (0) or above land (1)' },
+    { name: 'Owner', sample: () => sampleOf('Owner'), reads: 'faction 0 to 5, or null' },
+    { name: 'Fenced', sample: () => sampleOf('Fenced'), reads: 'marks of the fencing units whose zone covers the hex; a mark counts on its side\'s own hexes, and keeps out other sides only' },
+    { name: 'Coins', sample: () => sampleOf('Coins'), reads: 'minerals the unit holds' },
+    { name: 'Base', sample: () => sampleOf('Base'), reads: 'marks a mothership' },
+    { name: 'RebelBase', sample: () => sampleOf('RebelBase'), reads: 'marks a rebel base (a rebel unit)' },
+    { name: 'Unit', sample: () => sampleOf('Unit'), reads: 'tier, unitName, fenced, immune' },
+    { name: 'Robot', sample: () => sampleOf('Robot'), reads: 'the robot and pilot in the unit: its frame, parts and all that befalls it' },
+    { name: 'Move', sample: () => sampleOf('Move'), reads: 'terrains, moves and what each hex costs' },
+    { name: 'Zone', sample: () => sampleOf('Zone'), reads: 'how far it collects minerals, and what it fences' },
+    { name: 'Finds', sample: () => sampleOf('Finds'), reads: 'how much further than the next hex it finds a hidden robot' },
+    { name: 'Upkeep', sample: () => sampleOf('Upkeep'), reads: 'minerals paid each round' },
+    { name: 'Side', sample: () => sampleOf('Side'), reads: 'faction, rebels or parasites' },
+    { name: 'Acted', sample: () => sampleOf('Acted'), reads: 'has the unit moved this round' },
+    { name: 'Turn', resource: true, sample: () => JSON.stringify(world.resource('Turn')), reads: 'round, phase, who is ready and the step' },
     { name: 'EventLog', resource: true, sample: () => JSON.stringify(world.resource('EventLog').slice(-1)), reads: 'the latest event' },
   ];
+
+  const brief = (value) => { const text = JSON.stringify(value); return text.length > 220 ? `${text.slice(0, 220)}…` : text; };
 
   function sampleOf(name) {
     const ids = world.query(name);
@@ -94,27 +99,27 @@
     if (first === undefined) return 'none';
     const value = world.get(first, name);
     const count = ids.length;
-    return `${JSON.stringify(value)}\n(${count} on the map)`;
+    return `${brief(value)}\n(${count} on the map)`;
   }
 
   // The view: the emoji hex map, as the game draws it, and the components it reads.
-  const VIEW_READS = ['HexPos', 'TileTerrain', 'Owner', 'RebelBase', 'Base', 'Unit', 'Side', 'Acted', 'Attack', 'Defense', 'Upkeep'];
+  const VIEW_READS = ['HexPos', 'TileTerrain', 'Owner', 'Fenced', 'Coins', 'Base', 'RebelBase', 'Unit', 'Robot', 'Move', 'Side', 'Acted'];
 
-  /** A hexagon of radius 2 (19 hexes), owned by the player, with a hero in the middle and a base on its edge, so the hexes are a province. */
+  /** A hexagon of radius 2 (19 hexes), owned by the player, with a robot in the middle and a base on its edge, so the hexes are a province. */
   function miniWorld() {
     const hexes = within({ q: 0, r: 0 }, 2);
     const tiles = hexes.map((h) => ({ hex: h, biome: 'plains', terrain: 0, region: 0 }));
     const w = openWorld(tiles, 1);
     for (const h of hexes) territory.setOwner(w, h, 0);
-    spawnUnit(w, 0, { q: 0, r: 0 }, 'hero', false);
+    spawnUnit(w, 0, { q: 0, r: 0 }, 'robot');
     spawnBase(w, 0, hexes.find((h) => h.q !== 0 || h.r !== 0), 10);
     return w;
   }
   const mini = miniWorld();
 
-  // The hero is selected, so the map shows the tiles it can reach.
-  const hero = mini.query('Unit').find((id) => mini.get(id, 'Unit').tier === 'hero');
-  const miniS = { world: mini, placing: null, selected: hero, hover: null, heldAt: null, replay: null, outcome: 'ongoing' };
+  // The robot is selected, so the map shows the tiles it can reach.
+  const robot = mini.query('Unit').find((id) => mini.get(id, 'Unit').tier === 'robot');
+  const miniS = { world: mini, recruit: null, selected: robot, hover: null, heldAt: null, replay: null, outcome: 'ongoing' };
 
 
   /** Draws a session's emoji map into `box`, fitted to `W` by `H` pixels with the game's fitScale. */
@@ -156,7 +161,7 @@
     nodes.set(`c:${comp.name}`, el);
   }
 
-  // The view: the emoji map, once on a small province with a hero selected (its reach lit), and
+  // The view: the emoji map, once on a small province with a robot selected (its reach lit), and
   // once over the whole starter game.
   const viewCard = card($('col-views'), 'view', 'view: emoji map (ascii/)', `reads ${VIEW_READS.join(', ')}`);
   const miniBox = document.createElement('div');
@@ -173,11 +178,11 @@
     { id: 'ui:header', title: 'header (#header)', reads: ['Turn'], render: (el) => pre(el, header(s)) },
     { id: 'ui:readouts', title: 'readouts (#readouts)', reads: ['Owner', 'Base', 'Unit'], render: (el) => {
       const f = finance(world);
-      pre(el, `Coins ${f.coins}   Upkeep -${f.upkeep}   After upkeep ${f.next}`);
+      pre(el, `Minerals ${f.coins}   Upkeep -${f.upkeep}   After upkeep ${f.next}`);
     } },
     { id: 'ui:buy', title: 'buy table (#buy)', reads: ['Base'], render: (el) => { const t = document.createElement('div'); el.append(t); renderBuy(t, s); } },
     { id: 'ui:panel', title: 'side panel (#panel)', reads: ['Unit', 'Base', 'Owner'], render: (el) => pre(el, panel(s)) },
-    { id: 'ui:log', title: 'event log (#log)', reads: ['EventLog'], render: (el) => pre(el, log(world)) },
+    { id: 'ui:log', title: 'event log (#log)', reads: ['EventLog'], render: (el) => { const d = document.createElement('pre'); d.innerHTML = logHtml(world); el.append(d); } },
     { id: 'ui:legend', title: 'legend (#legend)', reads: [], render: (el) => { const d = document.createElement('div'); el.append(d); renderEmojiLegend(d); } },
   ];
   for (const u of ui) {

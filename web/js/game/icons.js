@@ -1,10 +1,7 @@
-// The icons a unit shows: a sword for its attack, a shield for its defence and a mineral crystal
-// for its price and upkeep. Each is drawn in a box from -0.5 to 0.5, with y pointing up, so the same shapes serve the map
-// (where y points up already) and the legend (where they are flipped for SVG). The numbers
-// beside them are drawn separately, in screen pixels, as the map's labels are.
+// The icons of the Key's columns: a sword for attack, a shield for defence and a mineral crystal for price and
+// upkeep. Each is drawn in a box from -0.5 to 0.5, with y pointing up.
 
-import { INK } from './colours.js';
-import { css } from './colours.js';
+import { INK, css } from './colours.js';
 
 const SWORD_LINES = [
   // Blade, from the guard to the point.
@@ -36,58 +33,7 @@ const CRYSTAL = [
 /** Outline thickness, as a share of the icon's size, added around each icon for contrast. */
 const OUTLINE = 0.08;
 
-/** Paints the sword (`'attack'`), shield (`'defense'`) or mineral crystal (`'coin'`, `'upkeep'`) centred on (cx, cy), `size` world units across. */
-export function drawIcon(ctx, kind, cx, cy, size, colour) {
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  if (kind === 'attack') {
-    for (const pass of [{ colour: INK, extra: OUTLINE }, { colour, extra: 0 }]) {
-      for (const l of SWORD_LINES) {
-        ctx.beginPath();
-        ctx.moveTo(cx + l.from[0] * size, cy + l.from[1] * size);
-        ctx.lineTo(cx + l.to[0] * size, cy + l.to[1] * size);
-        ctx.strokeStyle = css(pass.colour);
-        ctx.lineWidth = (l.width + pass.extra) * size;
-        ctx.stroke();
-      }
-    }
-    return;
-  }
-  if (kind === 'coin' || kind === 'upkeep') {
-    ctx.beginPath();
-    CRYSTAL.forEach(([u, v], i) => (i === 0 ? ctx.moveTo(cx + u * size, cy + v * size) : ctx.lineTo(cx + u * size, cy + v * size)));
-    ctx.closePath();
-    ctx.fillStyle = css(colour);
-    ctx.fill();
-    ctx.strokeStyle = css(INK);
-    ctx.lineWidth = OUTLINE * 2 * size;
-    ctx.stroke();
-    if (kind === 'upkeep') {
-      // A minus sign across the crystal: the mineral is paid out.
-      ctx.beginPath();
-      ctx.moveTo(cx - size * 0.22, cy);
-      ctx.lineTo(cx + size * 0.22, cy);
-      ctx.strokeStyle = css(INK);
-      ctx.lineWidth = size * 0.12;
-      ctx.stroke();
-    }
-    return;
-  }
-  const path = () => {
-    ctx.beginPath();
-    SHIELD.forEach(([u, v], i) => (i === 0 ? ctx.moveTo(cx + u * size, cy + v * size) : ctx.lineTo(cx + u * size, cy + v * size)));
-    ctx.closePath();
-  };
-  path();
-  ctx.strokeStyle = css(INK);
-  ctx.lineWidth = OUTLINE * 2 * size;
-  ctx.stroke();
-  path();
-  ctx.fillStyle = css(colour);
-  ctx.fill();
-}
-
-/** The same icon as an SVG element of `px` pixels, for the legend. */
+/** The sword (`'attack'`), shield (`'defense'`) or mineral crystal (`'coin'`, `'upkeep'`) as an SVG element of `px` pixels. */
 export function iconSvg(kind, colour, px) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');

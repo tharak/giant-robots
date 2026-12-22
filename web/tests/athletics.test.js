@@ -3,18 +3,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { rollRobot, rollPart, partName } from '../js/combat/hangar.js';
-import { build, burden, skillOf, mapTotal, percentile } from '../js/combat/percentile.js';
+import { build, burden, skillOf, skillNow, percentile } from '../js/combat/percentile.js';
 import { explore, USED_CATEGORIES, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { lookup, SEVERITIES } from '../js/combat/criticals.js';
 import { newRobot } from '../js/sim/robots.js';
 
-const spec = (seed = 3) => rollRobot(new Mulberry32(seed), 1);
+/** A rolled robot with no core and no set to its name. */
+const spec = (seed = 3) => ({ ...rollRobot(new Mulberry32(seed), 1), core: null, sets: {} });
 const withCore = (s, category, bonus = 10) => ({ ...s, core: category, items: { ...s.items, core: bonus } });
 const learnt = (s, skills) => ({ ...s, pilot: { ...s.pilot, learnt: { categories: s.pilot.learnt.categories, skills: { ...s.pilot.learnt.skills, ...skills } } } });
 
 test('a core adds its bonus to every skill of its category, and to no other', () => {
   const s = spec();
-  const run = (x) => mapTotal(newRobot(0, x), 'Distance Running');
+  const run = (x) => skillNow(newRobot(0, x), 'Distance Running');
   assert.equal(run(withCore(s, 'Athletic • Endurance')), run(s) + 10);
   assert.equal(run(withCore(s, 'Subterfuge • Stealth')), run(s));
   assert.equal(build(withCore(s, 'Body Development')).hull, build(s).hull + 10);
@@ -29,12 +30,12 @@ test('a core adds its bonus to every skill of its category, and to no other', ()
   }
 });
 
-test('a core for an athletic category helps in a fight and on the map; the skill of its armor takes its burden off, down to half', () => {
+test('a core for an athletic category helps every skill of it, the ones used in a fight too; the skill of its armor takes its burden off, down to half', () => {
   const s = { ...spec(), armor: 'heavy', attachments: [], core: 'Athletic • Endurance', items: { ...spec().items, core: 10 } };
   const r = (x) => newRobot(0, x);
   const more = { ...s, items: { ...s.items, core: 20 } };
-  for (const name of ['Distance Running', 'Scaling', 'Sprinting', 'Swimming']) assert.equal(mapTotal(r(more), name), mapTotal(r(s), name) + 10, name);
-  for (const name of ['Climbing', 'Jumping', 'Observation']) assert.equal(mapTotal(r(more), name), mapTotal(r(s), name), name);
+  for (const name of ['Distance Running', 'Scaling', 'Sprinting', 'Swimming']) assert.equal(skillNow(r(more), name), skillNow(r(s), name) + 10, name);
+  for (const name of ['Climbing', 'Jumping', 'Observation']) assert.equal(skillNow(r(more), name), skillNow(r(s), name), name);
   const tumbler = { ...s, core: 'Athletic • Gymnastics' };
   assert.equal(skillOf(tumbler, 'Tumbling'), skillOf(s, 'Tumbling') + 10, 'a Gymnastics core helps it roll with a blow');
   assert.equal(r(tumbler).build.acrobatics, r(s).build.acrobatics + 10);
@@ -48,7 +49,7 @@ test('a core for an athletic category helps in a fight and on the map; the skill
 });
 
 test('Scaling and Jumping are other ways across, Sprinting adds moves and Swimming goes through a nebula', () => {
-  const totals = (t) => explore((name) => t[name] ?? -10, 0);
+  const totals = (t) => explore((name) => t[name] ?? -10);
   assert.equal(totals({}).above, null);
   assert.equal(totals({ Scaling: 30 }).above, 1);
   assert.equal(totals({ Climbing: 0, Scaling: 30 }).above, 1);

@@ -5,17 +5,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiTest } from './ai-games.js';
 
-import { newSession as startSession, act, click, endTurn, undoLast, aiStep, playerTurn, held, seatName, takeOver, sight } from '../js/game/session.js';
+import { newSession as startSession, act, click, endTurn, undoLast, aiStep, playerTurn, held, seatName, takeOver, covered } from '../js/game/session.js';
 import { header, finance } from '../js/game/text.js';
 import { reachTargets } from '../js/game/targets.js';
 import { humans, setHumans } from '../js/sim/players.js';
 import { applyCommand, outcome, winner, playOut } from '../js/sim/world.js';
-import { skirmish, withPools } from '../js/sim/scenario.js';
+import { skirmish } from '../js/sim/scenario.js';
 import { snapshot, removeUnit } from '../js/sim/rules.js';
 import { isReady, planning } from '../js/sim/orders.js';
+import * as territory from '../js/sim/territory.js';
+import { neighbors } from '../js/core/hex.js';
+import { putRobot } from './robots.js';
 
-// These tests play the unit mechanics with units bought, as the tutorial does: no pools (sim/roster.js).
-const newSession = (seed, island = null, players = 1, mine = null) => startSession(seed, island, players, { pools: false });
+/** A game on the random map of `seed`, each faction with a robot out beside its mothership. */
+function build(seed) {
+  const w = skirmish(seed);
+  for (const u of snapshot(w).filter((x) => w.has(x.entity, 'Base'))) putRobot(w, u.side, neighbors(u.hex).find((h) => territory.isLand(w, h) && territory.ownerAt(w, h) === u.side));
+  return w;
+}
+const newSession = (seed, players = 1) => startSession(seed, { build: () => build(seed) }, players);
 
 /** Runs the clock until the round is over and the next one is being planned (or the game ends). */
 function untilNextRound(s) {
@@ -33,12 +41,12 @@ test('one player is faction 0, the rest are the AI, and the screen is theirs at 
 });
 
 test('two players plan in turn at one screen, the map hidden between them, then every order plays out', () => {
-  const s = newSession(1, null, 2);
+  const s = newSession(1, 2);
   assert.equal(s.local.length, 2);
   assert.deepEqual(humans(s.game), s.local);
   // The screen waits to be handed to player 1, and shows nothing until it is.
   assert.equal(s.handover, s.local[0]);
-  assert.equal(sight(s).size, 0);
+  assert.equal(covered(s), true);
   assert.equal(playerTurn(s), false);
   takeOver(s);
   assert.equal(playerTurn(s), true);
@@ -60,12 +68,12 @@ test('two players plan in turn at one screen, the map hidden between them, then 
 });
 
 test('the second player picks up their own units, not the first player\'s', () => {
-  const s = newSession(1, null, 2);
+  const s = newSession(1, 2);
   takeOver(s);
   endTurn(s);
   takeOver(s);
   const theirs = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0);
-  // The first player's units, from the game itself: in the fog, they are not even on this player's plan.
+  // The first player's units, from the game itself: hidden ones are not on this player's plan.
   const firsts = snapshot(s.game).find((u) => u.side === s.local[0]);
   click(s, firsts.hex);
   assert.equal(held(s), null);
@@ -75,7 +83,7 @@ test('the second player picks up their own units, not the first player\'s', () =
 });
 
 test('a player takes back their own orders, and their end of turn while the others plan, but no one else\'s', () => {
-  const s = newSession(1, null, 2);
+  const s = newSession(1, 2);
   takeOver(s);
   const unit = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0);
   const to = reachTargets(s.world, unit.entity)[0];
@@ -111,9 +119,8 @@ test('the round waits for every faction still in the game, and none that is out'
 });
 
 aiTest('the same seed and the same commands make the same game: a network game can send only commands', 2, () => {
-  // As a battle plays: every faction deploys from its pool.
-  const a = withPools(skirmish(7));
-  const b = withPools(skirmish(7));
+  const a = skirmish(7);
+  const b = skirmish(7);
   playOut(a);
   playOut(b);
   assert.deepEqual(snapshot(a), snapshot(b));

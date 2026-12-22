@@ -32,7 +32,7 @@ export class Mulberry32 {
 const MODULUS = 2147483647;
 const MULTIPLIER = 16807;
 
-/** Park-Miller: the same sequence as the gamegeniuslab tutorial. */
+/** Park-Miller: the plain sequence, checked against its reference values. */
 export class ParkMiller {
   constructor(seed) {
     let state = seed % MODULUS;

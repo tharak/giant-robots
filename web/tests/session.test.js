@@ -1,4 +1,4 @@
-// The player's actions on a live game: buying, placing, moving, undo and the rival turn.
+// The player's actions on a live game: deploying, moving, undo and the rivals' orders.
 // These run the same code as the page, without the page.
 
 import { test } from 'node:test';
@@ -6,13 +6,13 @@ import assert from 'node:assert/strict';
 
 import {
   newSession as startSession,
-  buyTier,
-  placeAt,
+  callRecruit,
   act,
   click,
   hoverAt,
   endTurn,
   undoLast,
+  undoAt,
   aiStep,
   startReplay,
   clearSelection,
@@ -22,15 +22,29 @@ import {
   heldPreview,
   floating,
   selectionMarks,
-  sight,
+  covered,
 } from '../js/game/session.js';
 import { placementSpots, reachTargets } from '../js/game/targets.js';
-import { snapshot, checkMove, spawnUnit, unitMight } from '../js/sim/rules.js';
+import { snapshot, unitMight } from '../js/sim/rules.js';
+import { skirmish } from '../js/sim/scenario.js';
+import { reserves } from '../js/sim/roster.js';
+import { robotPrice } from '../js/sim/robots.js';
 import * as territory from '../js/sim/territory.js';
 import { treasuryOf } from '../js/sim/treasury.js';
+import { neighbors } from '../js/core/hex.js';
+import { putRobot, pool, steadySpec } from './robots.js';
 
-// These tests play the unit mechanics with units bought, as the tutorial does: no pools (sim/roster.js).
-const newSession = (seed, island = null, players = 1, mine = null) => startSession(seed, island, players, { pools: false });
+/** A game on the random map of `seed`, your pool of four plain robots (p0 to p3) and two more of yours out beside your mothership. */
+function build(seed) {
+  const w = skirmish(seed);
+  pool(w, 0, 4);
+  const base = w.get(w.query('Base', 'Side').find((id) => w.get(id, 'Side').side === 0), 'HexPos').hex;
+  for (const h of neighbors(base).filter((n) => territory.isLand(w, n) && territory.ownerAt(w, n) === 0).slice(0, 2)) putRobot(w, 0, h);
+  return w;
+}
+const newSession = (seed) => startSession(seed, { build: () => build(seed) });
+const PRICE = robotPrice(steadySpec());
+const spotsOf = (s, id = 'p0') => placementSpots(s.world, s.me, id);
 
 const coinsOf = (s) => treasuryOf(s.world, territory.provinces(s.world, 0)[0]);
 
@@ -41,44 +55,44 @@ test('a new game starts on the player turn with the record empty', () => {
   assert.equal(s.outcome, 'ongoing');
 });
 
-test('pressing a buy key holds the unit until it is placed on a ringed tile', () => {
+test('calling a recruit holds it until it is placed on a ringed tile', () => {
   const s = newSession(1);
   const before = coinsOf(s);
-  buyTier(s, 'villager');
-  assert.equal(s.placing, 'villager', 'the unit is held');
+  callRecruit(s, 'p0');
+  assert.equal(s.recruit, 'p0', 'the robot is held');
   assert.equal(coinsOf(s), before, 'no coins are spent while it is held');
-  const spot = placementSpots(s.world, 'villager')[0];
-  placeAt(s, spot);
-  assert.equal(s.placing, null);
-  assert.equal(coinsOf(s), before - 10);
+  const spot = spotsOf(s)[0];
+  click(s, spot);
+  assert.equal(s.recruit, null);
+  assert.equal(coinsOf(s), before - PRICE);
   assert.equal(s.history.length, 1);
-  assert.ok(snapshot(s.world).some((u) => u.side === 0 && u.tier === 'villager' && u.hex.q === spot.q && u.hex.r === spot.r));
+  assert.ok(snapshot(s.world).some((u) => u.side === 0 && u.tier === 'robot' && u.hex.q === spot.q && u.hex.r === spot.r));
 });
 
-test('clicking a hex a bought unit cannot go to lets it go, like a picked-up unit, and buys nothing', () => {
+test('clicking a hex a recruit cannot go to lets it go, like a picked-up unit, and deploys nothing', () => {
   const s = newSession(1);
   const before = coinsOf(s);
-  buyTier(s, 'villager');
-  const spots = placementSpots(s.world, 'villager');
+  callRecruit(s, 'p0');
+  const spots = spotsOf(s);
   const busy = snapshot(s.world).map((u) => u.hex);
   const lands = s.world.query('HexPos', 'TileTerrain');
   const water = lands
     .map((id) => s.world.get(id, 'HexPos').hex)
     .find((h) => !spots.some((x) => x.q === h.q && x.r === h.r) && !busy.some((b) => b.q === h.q && b.r === h.r));
   click(s, water);
-  assert.equal(s.placing, null);
+  assert.equal(s.recruit, null);
   assert.equal(s.selected, null);
   assert.equal(s.history.length, 0);
   assert.equal(coinsOf(s), before);
 });
 
-test('a bought unit and a picked-up unit are held the same way: rings on their targets, floating under the pointer', () => {
+test('a recruit and a picked-up unit are held the same way: rings on their targets, floating under the pointer', () => {
   const s = newSession(1);
-  buyTier(s, 'villager');
+  callRecruit(s, 'p0');
   const h1 = held(s);
-  assert.deepEqual([h1.unit, h1.tier, h1.from], [null, 'villager', null]);
-  assert.deepEqual(heldTargets(s), placementSpots(s.world, 'villager'));
-  assert.deepEqual(selectionMarks(s).rings, placementSpots(s.world, 'villager'));
+  assert.deepEqual([h1.unit, h1.recruit, h1.from], [null, 'p0', null]);
+  assert.deepEqual(heldTargets(s), spotsOf(s));
+  assert.deepEqual(selectionMarks(s).rings, spotsOf(s));
   s.hover = heldTargets(s)[0];
   assert.deepEqual(floating(s), h1);
   assert.equal(heldPreview(s), null, 'it floats, not snapped to the hex');
@@ -97,30 +111,31 @@ test('a bought unit and a picked-up unit are held the same way: rings on their t
 
 test('clicking another of your units while holding one picks that one up instead', () => {
   const s = newSession(1);
-  buyTier(s, 'villager');
-  // A unit on a hex the bought one can't go to (where it could, the click places it, merging).
+  callRecruit(s, 'p0');
+  // A unit on a hex the recruit can't go to.
   const spots = heldTargets(s);
   const mine = snapshot(s.world).find((u) => u.side === 0 && !spots.some((h) => h.q === u.hex.q && h.r === u.hex.r));
   assert.ok(mine);
   click(s, mine.hex);
-  assert.equal(s.placing, null);
+  assert.equal(s.recruit, null);
   assert.equal(s.history.length, 0);
   assert.equal(s.selected, mine.entity);
 });
 
-test('a buy the player cannot afford is refused in the message line', () => {
+test('a robot the player cannot afford is refused in the message line', () => {
   const s = newSession(1);
-  buyTier(s, 'hero');
-  assert.equal(s.placing, null);
+  for (const id of s.world.query('Coins', 'Side')) if (s.world.get(id, 'Side').side === 0) s.world.get(id, 'Coins').coins = 1;
+  callRecruit(s, 'p0');
+  assert.equal(s.recruit, null);
   assert.match(s.message, /Not enough minerals/);
 });
 
 test('undo takes back the last action and rebuilds the game without it', () => {
   const s = newSession(2);
   const before = coinsOf(s);
-  buyTier(s, 'villager');
-  placeAt(s, placementSpots(s.world, 'villager')[0]);
-  assert.equal(coinsOf(s), before - 10);
+  callRecruit(s, 'p0');
+  click(s, spotsOf(s)[0]);
+  assert.equal(coinsOf(s), before - PRICE);
   undoLast(s);
   assert.equal(s.history.length, 0);
   assert.equal(coinsOf(s), before);
@@ -152,9 +167,9 @@ test('clicking a unit then a reachable tile moves it and clears the selection', 
 
 test('clearing the selection also drops a held unit', () => {
   const s = newSession(1);
-  buyTier(s, 'villager');
+  callRecruit(s, 'p0');
   clearSelection(s);
-  assert.equal(s.placing, null);
+  assert.equal(s.recruit, null);
 });
 
 test('ending the turn makes you ready; the rivals plan, every order plays out, and the next round begins', () => {
@@ -187,18 +202,18 @@ test('a refused command reports why, and records nothing', () => {
   assert.equal(s.history.length, 0);
 });
 
-test('a bought unit can be placed on a hex next to your province, and the plan shows the province grown', () => {
+test('a robot can be deployed on a hex next to your province, and the plan shows the province grown', () => {
   const s = newSession(1);
   const province = territory.provinces(s.world, 0)[0];
-  const spots = placementSpots(s.world, 'villager');
+  const spots = spotsOf(s);
   const outside = spots.find((h) => territory.ownerAt(s.world, h) === null);
   assert.ok(outside, 'a neutral hex next to the province is ringed');
-  buyTier(s, 'villager');
-  placeAt(s, outside);
+  callRecruit(s, 'p0');
+  click(s, outside);
   assert.equal(s.history.length, 1);
   assert.equal(territory.ownerAt(s.world, outside), 0, 'the plan shows the hex yours');
   const u = snapshot(s.world).find((x) => x.hex.q === outside.q && x.hex.r === outside.r);
-  assert.equal(u.tier, 'villager');
+  assert.equal(u.name, steadySpec().called);
   assert.equal(u.acted, true, 'it has used its action');
   assert.ok(province.tiles.length < territory.provinces(s.world, 0)[0].tiles.length, 'the province grew');
 });
@@ -226,87 +241,76 @@ test('hovering a neutral hex selects your weakest unit that can take it, and lea
   assert.equal(s.autoSelected, false);
 });
 
-test('hovering a rival hex selects your weakest unit that can go there', async () => {
-  const { lessonIsland, LESSONS } = await import('../js/game/tutorial.js');
-  // The attack lesson: your level 1 and level 4 robots beside red's land.
-  const s = newSession(1, lessonIsland(LESSONS.findIndex((l) => l.id === 'attack')));
-  // Both with 2 moves, whatever their pilots would give them.
-  for (const w of [s.game, s.world]) for (const u of snapshot(w).filter((x) => x.side === 0 && x.canMove.length > 0)) w.get(u.entity, 'Move').amount = 2;
-  const red = s.world
-    .query('HexPos', 'Owner')
-    .filter((id) => s.world.get(id, 'Owner').owner === 1)
-    .map((id) => s.world.get(id, 'HexPos').hex)
-    .find((h) => snapshot(s.world).filter((u) => u.side === 0 && u.canMove.length > 0).every((u) => reachTargets(s.world, u.entity).some((t) => t.q === h.q && t.r === h.r)));
-  assert.ok(red, 'a red hex both units reach');
-  hoverAt(s, red);
-  const picked = snapshot(s.world).find((u) => u.entity === s.selected);
-  assert.equal(picked.tier, 'villager', 'any unit may enter any hex: the weakest goes');
-  assert.equal(s.autoSelected, true);
-});
+/** A session with a level 1 and a level 8 robot of yours out, both with 2 moves, and a rival's hex beside your land. */
+function mixed() {
+  const make = () => {
+    const w = build(1);
+    const [weak, strong] = snapshot(w).filter((u) => u.side === 0 && u.canMove.length > 0);
+    w.get(strong.entity, 'Robot').spec.pilot.level = 8;
+    const edge = territory.provinces(w, 0)[0].tiles.flatMap((h) => neighbors(h)).find((h) => territory.isLand(w, h) && territory.ownerAt(w, h) === null);
+    territory.setOwner(w, edge, 1);
+    return { w, weak: weak.entity, strong: strong.entity, edge };
+  };
+  const { weak, strong, edge } = make();
+  return { s: startSession(1, { build: () => make().w }), weak, strong, edge };
+}
 
-test('hovering any hex selects the weakest unit that can go there, but not a hex with your own unit', async () => {
-  const { lessonIsland, LESSONS } = await import('../js/game/tutorial.js');
-  // The attack lesson: your level 1 and level 4 robots, your base, red beside you.
-  const s = newSession(1, lessonIsland(LESSONS.findIndex((l) => l.id === 'attack')));
-  const mine = snapshot(s.world).filter((u) => u.side === 0 && u.canMove.length > 0);
+test('hovering any hex, a rival\'s too, selects the weakest unit that can go there, but not a hex with your own unit', () => {
+  const { s, weak, strong, edge } = mixed();
+  const might = (id) => unitMight(s.world, id).power;
+  const weakest = might(weak) <= might(strong) ? weak : strong;
+  hoverAt(s, edge);
+  assert.equal(might(s.selected), might(weakest), 'a rival hex');
+  assert.equal(s.autoSelected, true);
   const busy = snapshot(s.world).map((u) => u.hex);
-  // An empty hex of your own province: both units can move there, the villager is weaker.
-  const home = territory
-    .provinces(s.world, 0)[0]
-    .tiles.find((h) => !busy.some((b) => b.q === h.q && b.r === h.r));
-  hoverAt(s, home);
-  assert.equal(snapshot(s.world).find((u) => u.entity === s.selected).tier, 'villager');
+  hoverAt(s, territory.provinces(s.world, 0)[0].tiles.find((h) => !busy.some((b) => b.q === h.q && b.r === h.r)));
+  assert.equal(might(s.selected), might(weakest), 'a hex of your own');
   // A hex with your own unit: nothing is picked, so a click there selects that unit.
-  hoverAt(s, mine[0].hex);
+  hoverAt(s, s.world.get(weak, 'HexPos').hex);
   assert.equal(s.selected, null);
 });
 
-test('the weakest unit is found for whichever side is playing', async () => {
-  const { lessonWorld, LESSONS } = await import('../js/game/tutorial.js');
-  const { weakestTaker } = await import('../js/game/targets.js');
-  const { applyCommand } = await import('../js/sim/world.js');
-  const world = lessonWorld(LESSONS.find((l) => l.id === 'tower'));
-  applyCommand(world, { type: 'EndTurn' });
-  // Red's turn: its pikeman can take your border hex beside it.
-  const pikeman = snapshot(world).find((u) => u.side === 1 && u.tier === 'pikeman');
-  const target = reachTargets(world, pikeman.entity).find((h) => territory.ownerAt(world, h) === 0);
-  assert.ok(target);
-  assert.equal(weakestTaker(world, target, 1), pikeman.entity);
-  assert.equal(weakestTaker(world, target), pikeman.entity, 'the side playing is the default');
-});
-
-const world_has_base = (s, u) => s.world.has(u.entity, 'Base');
-const unitOn = (s, h) => snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);
-
-test("the log keeps a rival's income and failed orders to itself", async () => {
-  const { log } = await import('../js/game/text.js');
+test("the log keeps a rival's income, failed orders and hidden robots' moves to itself, and says who you noticed", async () => {
+  const { logHtml } = await import('../js/game/text.js');
   const s = newSession(1);
   const events = s.game.resource('EventLog');
   events.push({ type: 'Income', faction: 0, coins: 7 }, { type: 'Income', faction: 1, coins: 9 });
   events.push({ type: 'OrderSkipped', side: 1, order: {} }, { type: 'OrderSkipped', side: 0, order: {} });
-  const text = log(s.game, () => true, [0]);
+  events.push({ type: 'Moved', side: 1, to: { q: 5, r: 5 }, hidden: true }, { type: 'Moved', side: 1, to: { q: 6, r: 6 }, hidden: false });
+  events.push({ type: 'Noticed', side: 0, name: 'A', what: 'B', hex: { q: 1, r: 2 } }, { type: 'Sensed', side: 1, name: 'C', hex: { q: 3, r: 4 } });
+  const plain = (html) => html.replace(/<[^>]*>/g, '');
+  const text = plain(logHtml(s.game, [0]));
   assert.match(text, /collects 7/);
   assert.doesNotMatch(text, /collects 9/);
   assert.equal(text.split('\n').filter((l) => /no longer be carried out/.test(l)).length, 1, 'only your own failed order');
-  assert.match(log(s.game), /collects 9/, 'with no one watching (a finished game), everything shows');
+  assert.doesNotMatch(text, /5,5/, 'a hidden robot walks unseen');
+  assert.match(text, /6,6/);
+  assert.match(text, /A sees B, which was hiding at 1,2/);
+  assert.doesNotMatch(text, /3,4/, "the rival's own notice");
+  assert.match(plain(logHtml(s.game)), /collects 9/, 'with no one watching (a finished game), everything shows');
 });
 
-test('a move planned into the fog is allowed, and the hex stays fogged until the unit arrives', async () => {
+test('an enemy that hides is not drawn, until one of yours notices it; the map is covered while the screen is handed over', async () => {
   const { emojiHexes } = await import('../js/ascii/view.js');
-  const { key } = await import('../js/core/hex.js');
-  const s = newSession(1);
-  const unit = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0 && !s.world.has(u.entity, 'Base'));
-  const to = reachTargets(s.world, unit.entity).find((h) => territory.ownerAt(s.world, h) !== s.me);
-  assert.ok(to, 'a hex beyond the province');
-  // Fog it: take it out of what the player saw at the last damage phase.
-  const sights = s.game.resource('Sight');
-  sights[s.me] = sights[s.me].filter((k) => k !== key(to));
-  assert.ok(!sight(s).has(key(to)), 'the hex is in the fog');
-  assert.ok(act(s, { type: 'Move', unit: unit.entity, to }), 'moving into the fog is allowed while planning');
-  assert.ok(!sight(s).has(key(to)), 'planning the move gives no sight of the hex');
-  const cell = emojiHexes(s).cells.find((c) => c.h.q === to.q && c.h.r === to.r);
-  assert.equal(cell.fog, true);
-  assert.equal(cell.entity, unit.entity, 'your planned unit is still drawn there');
+  const at = { hex: null };
+  const make = () => {
+    const w = build(1);
+    const base = w.get(w.query('Base', 'Side').find((id) => w.get(id, 'Side').side === 1), 'HexPos').hex;
+    at.hex = neighbors(base).find((n) => territory.isLand(w, n) && !snapshot(w).some((u) => u.hex.q === n.q && u.hex.r === n.r));
+    w.get(putRobot(w, 1, at.hex), 'Robot').hidden = true;
+    return w;
+  };
+  const s = startSession(1, { build: make });
+  const there = (x) => emojiHexes(x).cells.find((c) => c.h.q === at.hex.q && c.h.r === at.hex.r);
+  assert.equal(there(s).entity, undefined, 'hidden');
+  assert.equal(there(s).owner, 1, 'its hex shows whose it is');
+  const id = snapshot(s.game).find((u) => u.hidden).entity;
+  s.game.get(id, 'Robot').seenBy = [0];
+  s.world = s.game;
+  assert.equal(there(s).entity, id, 'noticed');
+  const two = startSession(1, { build: make }, 2);
+  assert.equal(covered(two), true);
+  assert.ok(emojiHexes(two).cells.every((c) => c.entity === undefined && c.owner === null));
 });
 
 test('a unit with move 0 cannot be dragged, on the battle map or the sample', async () => {
@@ -325,29 +329,6 @@ test('a unit with move 0 cannot be dragged, on the battle map or the sample', as
   assert.equal(moveSampleUnit(sample.world, tower.entity, free), false, 'the sample will not move it either');
 });
 
-test('a hex out of sight shows only its terrain: not who holds it', async () => {
-  const { emojiHexes } = await import('../js/ascii/view.js');
-  const { panel } = await import('../js/game/text.js');
-  const s = newSession(1);
-  const rival = s.world
-    .query('HexPos', 'Owner')
-    .map((id) => ({ h: s.world.get(id, 'HexPos').hex, owner: s.world.get(id, 'Owner').owner }))
-    .find(({ owner }) => owner !== null && owner !== s.me);
-  assert.ok(rival, 'a rival hex');
-  // Hide it: take it out of what the player saw at the last damage phase.
-  const sights = s.game.resource('Sight');
-  sights[s.me] = sights[s.me].filter((k) => k !== `${rival.h.q},${rival.h.r}`);
-  const seen = sight(s);
-  assert.ok(!seen.has(`${rival.h.q},${rival.h.r}`));
-  const cell = emojiHexes(s).cells.find((c) => c.h.q === rival.h.q && c.h.r === rival.h.r);
-  assert.equal(cell.fog, true);
-  assert.equal(cell.owner, null, 'its owner is not drawn');
-  s.hover = rival.h;
-  const text = panel(s, seen);
-  assert.match(text, /out of sight/);
-  assert.doesNotMatch(text.split('\n')[0], /faction/);
-});
-
 test('while planning, a unit is drawn where it is, and a placeholder where its order sends it', async () => {
   const { emojiHexes } = await import('../js/ascii/view.js');
   const s = newSession(1);
@@ -361,8 +342,7 @@ test('while planning, a unit is drawn where it is, and a placeholder where its o
   assert.equal(cellAt(to).planned, true);
 });
 
-test('right-clicking a planned move takes that order back, not the last one', async () => {
-  const { undoAt } = await import('../js/game/session.js');
+test('right-clicking a planned move takes that order back, not the last one', () => {
   const s = newSession(1);
   const [a, b] = snapshot(s.world).filter((u) => u.side === s.me && u.canMove.length > 0 && !s.world.has(u.entity, 'Base'));
   const free = (h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);
@@ -377,33 +357,31 @@ test('right-clicking a planned move takes that order back, not the last one', as
   assert.match(s.message, /^Undone/);
 });
 
-test('taking back a buy takes back the orders for the unit it bought, and a later buy keeps its orders', async () => {
-  const { undoAt } = await import('../js/game/session.js');
+test('taking back a deployment takes back the orders for its robot', () => {
   const s = newSession(1);
-  const spots = placementSpots(s.world, 'villager').filter((h) => territory.ownerAt(s.world, h) === s.me && !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
+  const spots = spotsOf(s).filter((h) => territory.ownerAt(s.world, h) === s.me && !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
   assert.ok(spots.length >= 2);
   const [one, two] = spots;
-  buyTier(s, 'villager');
-  placeAt(s, one);
+  callRecruit(s, 'p0');
+  click(s, one);
   const first = snapshot(s.world).find((u) => u.hex.q === one.q && u.hex.r === one.r).entity;
   const away = reachTargets(s.world, first).find((h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r) && !(h.q === two.q && h.r === two.r));
   assert.ok(act(s, { type: 'Move', unit: first, to: away }));
   assert.equal(s.game.resource('Orders')[s.me].length, 2);
   undoAt(s, one);
-  assert.equal(s.game.resource('Orders')[s.me].length, 0, 'the buy and the move of the unit it bought are gone');
+  assert.equal(s.game.resource('Orders')[s.me].length, 0, 'the deployment and its robot\'s move are gone');
   assert.match(s.message, /1 later order no longer possible/);
 });
 
-test('taking back an earlier buy keeps a later buy, and the orders for the unit it bought follow it', async () => {
-  const { undoAt } = await import('../js/game/session.js');
+test('taking back an earlier deployment keeps a later one, and the orders for its robot follow it', () => {
   const s = newSession(1);
   const free = (h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);
-  const spots = placementSpots(s.world, 'villager').filter((h) => territory.ownerAt(s.world, h) === s.me && free(h));
+  const spots = spotsOf(s).filter((h) => territory.ownerAt(s.world, h) === s.me && free(h));
   const [one, two] = spots;
-  buyTier(s, 'villager');
-  placeAt(s, one);
-  buyTier(s, 'villager');
-  placeAt(s, two);
+  callRecruit(s, 'p0');
+  click(s, one);
+  callRecruit(s, 'p1');
+  click(s, two);
   if (s.game.resource('Orders')[s.me].length < 2) return; // not enough minerals on this map for two
   const second = snapshot(s.world).find((u) => u.hex.q === two.q && u.hex.r === two.r).entity;
   // A move within its own land, which the plan shows at once (a conquest waits for the round).
@@ -412,7 +390,7 @@ test('taking back an earlier buy keeps a later buy, and the orders for the unit 
   assert.ok(act(s, { type: 'Move', unit: second, to: away }));
   undoAt(s, one);
   const orders = s.game.resource('Orders')[s.me];
-  assert.deepEqual(orders.map((o) => o.type), ['Buy', 'Move'], 'the later buy and its move are kept');
+  assert.deepEqual(orders.map((o) => o.type), ['Buy', 'Move'], 'the later deployment and its move are kept');
   assert.ok(snapshot(s.world).some((u) => u.side === s.me && u.hex.q === away.q && u.hex.r === away.r), 'its unit still goes where it was sent');
 });
 
@@ -435,18 +413,13 @@ test('skip plays everything out until the player\'s turn within a second', async
   assert.ok(playerTurn(s), "then it is the player's turn");
 });
 
-test('a battle starts with no units out: the number keys deploy the recruits of your pool', async () => {
-  const { reserves } = await import('../js/sim/roster.js');
-  const { buyTier, callRecruit } = await import('../js/game/session.js');
+test('a battle starts with no robots out: the number keys deploy the recruits of your pool', () => {
   const s = startSession(9);
   assert.equal(snapshot(s.world).filter((u) => u.side === s.me && !s.world.has(u.entity, 'Base')).length, 0);
   assert.equal(reserves(s.world, s.me).length, 12);
-  buyTier(s, 'villager');
-  assert.equal(held(s), null, 'a plain unit is not bought');
-  assert.match(s.message, /deploy one of your pool/);
   const r = reserves(s.world, s.me)[0];
   callRecruit(s, r.id);
-  const spot = placementSpots(s.world, r.tier, s.me, r.id).find((h) => territory.ownerAt(s.world, h) === s.me);
+  const spot = spotsOf(s, r.id).find((h) => territory.ownerAt(s.world, h) === s.me);
   click(s, spot);
   assert.equal(reserves(s.world, s.me).length, 11, 'deployed');
   assert.ok(snapshot(s.world).some((u) => u.side === s.me && u.hex.q === spot.q && u.hex.r === spot.r));

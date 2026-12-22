@@ -17,7 +17,6 @@
   button:disabled { opacity: .45; cursor: default; }
   :focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 1px; }
   .choice { display: inline-flex; }
-  #systems { flex-wrap: wrap; }
   .choice button { border-radius: 0; margin-left: -1px; }
   .choice button[aria-pressed=true] { background: #3b2b8f; border-color: var(--neon-cyan); position: relative; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 14px 16px 40px; max-width: 1500px; margin: 0 auto; }
@@ -107,9 +106,6 @@
 <body>
 <header>
   <h1>Combat lab</h1>
-  <div class="choice" id="systems" role="group" aria-label="Stat system">
-    <button data-system="percentile">Percentile (Rolemaster)</button>
-  </div>
   <a href="hangar.html">Hangar: equip a squad and fight on a map</a>
   <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md">How it all works</a>
   <div class="tools">
@@ -135,10 +131,10 @@
     <p class="note">How often the robot of the row wins, with the same pilot in both. Click a figure to see that fight.</p>
     <div class="scroll"><table id="pairs"></table></div>
   </section>
-  <section class="panel wide" id="map-panel">
-    <h2>On the map</h2>
-    <p class="note">What each robot's skills would give it in the game. A player knows all of it while planning, but for the warnings: whether the pilot notices one is rolled each round. It follows the fight: a lost sensor or leg shows here.</p>
-    <div class="scroll"><table id="map"></table></div>
+  <section class="panel wide">
+    <h2>What their skills let them do</h2>
+    <p class="note">In the game, on its map. It follows the fight: a lost sensor or leg shows here.</p>
+    <div class="scroll"><table id="does"></table></div>
   </section>
   <section class="panel wide">
     <div class="head"><h2>Rolemaster's skills</h2><span id="kinds"></span></div>

@@ -1,15 +1,15 @@
 // Robots and pilots on the map. Every unit that can fight carries a Robot component: a robot of
 // combat/percentile.js, its pilot in it, with all that befalls it (parts, hull, wounds, stun, leaks).
 // Its damage stays from round to round until it is repaired at a mothership (repair). What it does on the
-// map (its moves, its sight, how far it forages) follows from its pilot's skills and the state of its parts:
+// map (its moves, what it finds, how far it forages) follows from its pilot's skills and the state of its parts:
 // sync writes it into the unit's other components, which the rest of the rules read.
 
 import { ROBOTS, PART_IDS, ITEMS, weaponOf } from '../combat/robots.js';
-import { percentile, reachOf, build, openEnded, mapTotal, statBonus } from '../combat/percentile.js';
+import { percentile, reachOf, build, statBonus } from '../combat/percentile.js';
 import { rollRobot, seat, injure, heal, learnFrom, WORTH } from '../combat/hangar.js';
 import { Mulberry32 } from '../core/rng.js';
 import { TERRAIN } from '../map/mapgen.js';
-import { TIERS } from './tier.js';
+import { TIERS, UnitType } from './tier.js';
 import { FACTIONS } from './constants.js';
 
 /** A robot on the map. Its spec (pilot, frame, parts) never changes in place, so copies of the world share it. */
@@ -21,7 +21,7 @@ export class Robot {
 
 /** A sound robot of `spec`. `id` is its unit's, by which the fight knows it. */
 export function newRobot(id, spec) {
-  const r = Object.assign(new Robot(), { id, spec, parts: Object.fromEntries(PART_IDS.map((p) => [p, 0])), out: null, alert: false, fought: 0 });
+  const r = Object.assign(new Robot(), { id, spec, parts: Object.fromEntries(PART_IDS.map((p) => [p, 0])), out: null, fought: 0, hidden: false, seenBy: [] });
   percentile.create(r);
   return r;
 }
@@ -40,14 +40,13 @@ function bodySpec(tier) {
 const bodies = new Map();
 const bodyOf = (tier) => bodies.get(tier) ?? bodies.set(tier, bodySpec(tier)).get(tier);
 
-/** The robot a unit of `tier` comes with when no recruit is in it: rolled from the game's seed, its side, its hex and the round, so a plan and the game agree. */
-function tierSpec(world, tier, side, h) {
+/** The robot a unit of `tier` comes with when no recruit is in it, its pilot of `level`: rolled from the game's seed, its side, its hex and the round, so a plan and the game agree. */
+function tierSpec(world, tier, side, h, level) {
   const t = TIERS[tier];
   if (t.body) return bodyOf(tier);
-  if (!t.robot) return null;
   let seed = (world.resource('Seed') ?? 1) + 77;
-  for (const n of [side, h.q, h.r, world.resource('Turn')?.round ?? 0, t.robot]) seed = Math.imul(seed ^ (n + 1000), 2654435761) >>> 0;
-  return named(rollRobot(new Mulberry32(seed), t.robot));
+  for (const n of [side, h.q, h.r, world.resource('Turn')?.round ?? 0, level]) seed = Math.imul(seed ^ (n + 1000), 2654435761) >>> 0;
+  return named(rollRobot(new Mulberry32(seed), level));
 }
 
 /**
@@ -77,11 +76,12 @@ export const ASSIMILATION = 50;
 /** A robot is called after its pilot and its frame. */
 export const named = (spec) => ({ ...spec, called: `${spec.pilot.name}'s ${spec.name}` });
 
-/** Puts a robot in the unit `id`: `spec`, or what its tier comes with. */
-export function mount(world, id, spec = null) {
-  const made = spec ?? tierSpec(world, world.get(id, 'Unit').tier, world.get(id, 'Side').side, world.get(id, 'HexPos').hex);
-  if (made) world.insert(id, 'Robot', newRobot(id, made));
-  else world.remove(id, 'Robot');
+/** Puts a robot in the unit `id`: `spec`, or what its tier comes with, its pilot of `level`. A faction pays for a robot by its pilot. */
+export function mount(world, id, spec = null, level = 1) {
+  const { tier } = world.get(id, 'Unit');
+  const made = spec ?? tierSpec(world, tier, world.get(id, 'Side').side, world.get(id, 'HexPos').hex, level);
+  world.insert(id, 'Robot', newRobot(id, made));
+  if (tier === UnitType.ROBOT) world.get(id, 'Upkeep').coins = robotUpkeep(made);
   sync(world, id);
 }
 
@@ -94,7 +94,7 @@ function mapOf(r) {
   const costs = { [TERRAIN.LAND]: 1, [TERRAIN.ABOVE_LAND]: reach.above, [TERRAIN.BELOW_LAND]: reach.below };
   return {
     move: { terrains: Object.keys(costs).map(Number).filter((t) => costs[t] !== null).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: r.spec.armor === 'heavy', relay: reach.relay, sprint: reach.sprint, swims: reach.swims },
-    vision: { range: Math.max(1, r.alert ? reach.detects : reach.vision), finds: reach.finds },
+    finds: { range: reach.finds },
     zone: { range: USUAL_ZONE + reach.collects },
   };
 }
@@ -110,11 +110,11 @@ const figured = new WeakMap();
 export function sync(world, id) {
   const r = world.get(id, 'Robot');
   if (!r || r.spec.crew === false) return;
-  const { move, vision, zone } = mapOf(r);
+  const { move, finds, zone } = mapOf(r);
   // A rebel keeps to the land.
   if (world.get(id, 'Side').side >= FACTIONS) move.terrains = [TERRAIN.LAND];
   world.insert(id, 'Move', move);
-  world.insert(id, 'Vision', vision);
+  world.insert(id, 'Finds', finds);
   world.insert(id, 'Zone', zone);
 }
 
@@ -164,7 +164,7 @@ export const pilotOf = (rng, r) => injure(rng, r.spec.pilot, r.injuries);
 export function repair(world, id) {
   const r = world.get(id, 'Robot');
   const spec = r.spec.crew === false ? r.spec : seat(r.spec, heal(pilotOf(world.resource('Dice'), r)));
-  world.insert(id, 'Robot', Object.assign(newRobot(id, spec), { alert: r.alert, fought: r.fought }));
+  world.insert(id, 'Robot', Object.assign(newRobot(id, spec), { fought: r.fought, hidden: r.hidden, seenBy: r.seenBy, struck: r.struck }));
   sync(world, id);
 }
 /** Whether there is anything to repair or heal. */
@@ -183,16 +183,4 @@ export function learn(world, id, xp) {
     sync(world, id);
   }
   return up;
-}
-
-/** Once a round, each pilot listens for the sensor's warnings: an open-ended d100 + Alertness past 50. Who hears them sees as far as the sensor. */
-export function listen(world) {
-  const dice = world.resource('Dice');
-  if (!dice) return;
-  for (const id of world.query('Robot', 'Unit', 'Side')) {
-    const r = world.get(id, 'Robot');
-    if (r.spec.crew === false) continue;
-    r.alert = openEnded(dice) + mapTotal(r, 'Alertness') > 50;
-    sync(world, id);
-  }
 }

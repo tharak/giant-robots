@@ -1,19 +1,19 @@
-// The start of a faction's turn. Each of its hexes makes a coin, replacing any left on it from
-// its last turn (a hex with a zombie on it makes none). Its units then collect the coins on the
-// hexes they defend (treasury.js), and each province pays the upkeep of its units from its pooled
-// coins: the units nearest the mothership first, each if the minerals left cover it (a cheaper one
+// The start of a round for a faction. Each of its hexes makes a mineral, replacing any left on it from
+// the last round (a hex with a zombie on it makes none, nor does a contested one). Its units then collect the minerals
+// of the hexes they reach (treasury.js), and each province pays the upkeep of its units from its pooled
+// minerals: the units nearest the mothership first, each if the minerals left cover it (a cheaper one
 // further off may still be, past one they do not). The rest need supply and
 // go a round on their supplies: as many rounds as the pilot's Survival gives (1, and 1 more a step),
-// and past them they are out of supply, moving but unable to attack until supplied again. No unit deserts. A province with none of
-// its owner's units is cut off: no one collects its coins. Coins no unit collects lie on their hex until the next turn, for a conqueror to
-// loot or a rebel to steal. Each round each rebel steals the coins on its hex: they go into the
-// nearest rebel base, or pay for a first base beside it. Then the rebel picks a random hex (its
-// own or one beside it) and moves there if it can, or stays and takes its hex from its owner,
-// and a base with enough coins spawns another rebel.
+// and past them they are out of supply, moving but unable to attack until supplied again. No unit deserts. A province
+// with none of its owner's units is cut off: no one collects its minerals, and they are gone after the upkeep.
+//
+// Rebels. During each faction's upkeep a rebel steals the mineral on its hex: it goes into the nearest rebel base, or pays
+// for a first base beside it. Once a round (rebelsAct) every rebel picks a random hex, its own or one beside it, and
+// moves there if it can, or stays and takes its hex from its owner; and a base with enough minerals spawns another.
 
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
-import { FACTIONS, REBELS, ZOMBIES, SPAWN_COST } from './constants.js';
-import { isContested, snapshot, spawnUnit, spawnBase, spawnRebelBase, placeUnit, removeUnit, necromancy, isUndead } from './rules.js';
+import { REBELS, ZOMBIES, SPAWN_COST } from './constants.js';
+import { isContested, snapshot, spawnUnit, spawnRebelBase, placeUnit } from './rules.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
@@ -31,7 +31,7 @@ export function provinceUpkeep(world, province, units = snapshot(world)) {
 
 /**
  * The coins a province earns each turn: what each of its tiles a unit collects makes (one, none in
- * a nebula, MINE_INCOME on a gold mine: territory.tileIncome), with no zombie on them. A province
+ * a nebula: territory.tileIncome), with no zombie on them. A province
  * with none of its owner's units collects nothing.
  */
 export function provinceIncome(world, province) {
@@ -53,39 +53,14 @@ function makeCoins(world, faction) {
   }
 }
 
-/**
- * Each derelict `faction` has captured, on a hex it still holds with nothing standing on it, is
- * restored: it becomes the faction's mothership, holding the derelict's coins.
- */
-function restoreDerelicts(world, faction, events) {
-  const busy = new Set(snapshot(world).map((u) => key(u.hex)));
-  for (const id of world.query('HexPos', 'Feature', 'Owner')) {
-    if (world.get(id, 'Feature').kind !== 'derelict' || world.get(id, 'Owner').owner !== faction) continue;
-    if (!world.get(id, 'Feature').captured) continue;
-    const h = world.get(id, 'HexPos').hex;
-    if (busy.has(key(h))) continue;
-    const coins = territory.featureCoins(world, h);
-    territory.setFeature(world, h, null);
-    spawnBase(world, faction, h, coins);
-    events.push({ type: 'Restored', hex: h, faction, coins });
-  }
-}
-
-/** Income, upkeep and rebellion for `faction`, and fresh actions for its units: its two phases, one after the other. */
+/** The start of a round for `faction`: its income phase, then its upkeep phase. */
 export function beginFaction(world, faction) {
   return [...incomePhase(world, faction), ...upkeepPhase(world, faction)];
 }
 
-/**
- * The income phase of `faction`: its captured derelicts are restored, its lairs gather mana, each
- * hex it holds makes its mineral, and each province's units collect the minerals of the hexes they
- * hold. The undead (Konkr's necromancers) live on mana, not minerals: they earn nothing.
- */
+/** The income phase of `faction`: each hex it holds makes its mineral, and each province's units collect those of the hexes they reach. */
 export function incomePhase(world, faction) {
   const events = [];
-  restoreDerelicts(world, faction, events);
-  events.push(...necromancy(world, faction));
-  if (isUndead(world, faction)) return events;
   makeCoins(world, faction);
   for (const province of territory.provinces(world, faction)) {
     if (!treasury.isAlive(world, province)) continue;
@@ -98,11 +73,11 @@ export function incomePhase(world, faction) {
  * The upkeep phase of `faction` (a unit on a hex it does not hold is cut off: it loses communication
  * and stays put, rules.js isStranded); each province supplies its units, nearest the mothership first, while its
  * minerals cover them, a cheaper one further off past one they do not; the rest need supply and go a round on their supplies, past which they cannot attack (no unit deserts); a rebel steals the mineral left under it, the rest are gone; and its units may act again,
- * the robots at its motherships repaired (serviced). The undead pay nothing.
+ * the robots at its motherships repaired (serviced).
  */
 export function upkeepPhase(world, faction) {
   const events = [];
-  for (const province of isUndead(world, faction) ? [] : territory.provinces(world, faction)) {
+  for (const province of territory.provinces(world, faction)) {
     if (!treasury.isAlive(world, province)) continue;
     const inProvince = (u) => province.tiles.some((t) => sameHex(t, u.hex));
     const units = snapshot(world);
@@ -111,7 +86,7 @@ export function upkeepPhase(world, faction) {
     // province's minerals covers its upkeep. One it does not cover needs supply, and a cheaper one further off may still
     // be supplied. Needing supply, a unit goes a round on its own supplies, and past them is out of supply, moving but
     // unable to attack (rules.js fighting).
-    const bases = paying.filter((u) => u.rebelsAs === UnitType.NONE).map((u) => u.hex);
+    const bases = paying.filter((u) => u.tier === UnitType.BASE).map((u) => u.hex);
     const fromBase = (u) => (bases.length ? Math.min(...bases.map((h) => distance(h, u.hex))) : 0);
     let left = treasury.treasuryOf(world, province);
     for (const u of [...paying].sort((x, y) => fromBase(x) - fromBase(y) || compareHex(x.hex, y.hex))) {
@@ -121,7 +96,7 @@ export function upkeepPhase(world, faction) {
         if (u.unpaid) world.insert(u.entity, 'Supply', { unpaid: 0 });
         continue;
       }
-      if (u.rebelsAs === UnitType.NONE) continue;
+      if (u.tier === UnitType.BASE) continue;
       const unpaid = u.unpaid + 1;
       world.insert(u.entity, 'Supply', { unpaid });
       events.push({ type: 'Unsupplied', unit: u.entity, hex: u.hex, side: faction, name: u.name, left: Math.max(0, u.supplies - unpaid) });
@@ -135,10 +110,7 @@ export function upkeepPhase(world, faction) {
     if (world.get(id, 'Owner').owner === faction) treasury.setHexCoins(world, world.get(id, 'HexPos').hex, 0);
   }
 
-  for (const u of snapshot(world).filter((u) => u.side === faction)) {
-    world.get(u.entity, 'Acted').acted = false;
-    world.get(u.entity, 'Acted').moved = false;
-  }
+  for (const u of snapshot(world)) if (u.side === faction) world.get(u.entity, 'Acted').acted = false;
   events.push(...serviced(world, faction));
   return events;
 }
@@ -154,7 +126,7 @@ function serviced(world, faction) {
   const units = snapshot(world).filter((u) => u.side === faction);
   const bases = units.filter((u) => u.tier === UnitType.BASE);
   for (const u of units) {
-    if (!u.robot || u.robot.fought === round || !isHurt(u.robot)) continue;
+    if (u.robot.fought === round || !isHurt(u.robot)) continue;
     if (u.canMove.length > 0 && !bases.some((b) => distance(b.hex, u.hex) <= REPAIR_RANGE)) continue;
     repair(world, u.entity);
     events.push({ type: 'Repaired', unit: u.entity, hex: u.hex, side: faction, name: u.name ?? u.unitName });
@@ -201,13 +173,6 @@ export function rebelsAct(world) {
   for (const r of rebels) {
     const step = randomStep(world, r);
     if (step) {
-      // A rebel stepping onto a chest or a present takes it: its coins go to the rebel bases.
-      const treasure = snapshot(world).find((u) => sameHex(u.hex, step) && u.side !== REBELS);
-      if (treasure) {
-        if (treasure.coins > 0) deposit(world, step, treasure.coins);
-        removeUnit(world, treasure.entity);
-        events.push({ type: 'Looted', hex: step });
-      }
       placeUnit(world, r.entity, step);
     } else if (territory.ownerAt(world, r.hex) !== null) {
       // A rebel that stays put takes its hex from whoever owned it.
@@ -268,32 +233,13 @@ function deposit(world, h, coins = 1) {
   return true;
 }
 
-/** Whether the hex is fenced against `side` (its tile's Fenced): a fence of another side covers it. */
-export const fenced = territory.isFenced;
-
 /**
- * The rebel's move. Treasure draws it (Konkr's bandits): on a gold mine it stays, and a gold mine
- * someone holds, a chest or a present beside it that it can reach is where it goes (one picked at
- * random). Otherwise one hex picked at random from its own and the six beside it. Returns the hex
- * it goes to when it can move there (a terrain in its canMove, no unit, or treasure, not fenced
- * against rebels), or null when it stays: it picked its own hex, or one it can't enter.
+ * The rebel's move: one hex picked at random from its own and the six beside it. Returns it when the rebel can move
+ * there (a terrain it moves on, no unit, not fenced against rebels), or null when it stays.
  */
 function randomStep(world, r) {
-  const from = r.hex;
-  if (territory.featureAt(world, from) === 'mine') return null;
-  // A rebel is drawn to treasure: a gold mine, a chest or a present beside it, if it can go there.
-  const lure = neighbors(from)
-    .filter((h) => territory.canEnter(world, h, r.canMove) && !fenced(world, h, REBELS))
-    .filter((h) => {
-      const here = snapshot(world).find((u) => sameHex(u.hex, h));
-      if (here) return here.tier === UnitType.CHEST || here.tier === UnitType.PRESENT;
-      return territory.featureAt(world, h) === 'mine' && territory.ownerAt(world, h) !== null;
-    })
-    .sort(compareHex);
-  if (lure.length) return lure[world.resource('Rng').range(0, lure.length)];
-  const options = [from, ...neighbors(from)];
+  const options = [r.hex, ...neighbors(r.hex)];
   const pick = options[world.resource('Rng').range(0, options.length)];
-  if (sameHex(pick, from)) return null;
   const occupied = snapshot(world).some((u) => sameHex(u.hex, pick));
-  return territory.canEnter(world, pick, r.canMove) && !occupied && !fenced(world, pick, REBELS) ? pick : null;
+  return territory.canEnter(world, pick, r.canMove) && !occupied && !territory.isFenced(world, pick, REBELS) ? pick : null;
 }

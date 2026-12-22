@@ -1,13 +1,11 @@
 // A unit's card: its robot as a wireframe, each part coloured by its condition, with its pilot, what it
-// fights with and what it can do on the map. `cardOfUnit` (a unit on the map) and `cardOfRecruit` (one
+// fights with and what its skills let it do. `cardOfUnit` (a unit on the map) and `cardOfRecruit` (one
 // still in your pool) make the plain object that `cardHtml` draws.
 
 import { unitSnapshot } from '../sim/rules.js';
-import { priceOf } from '../sim/tier.js';
 import { newRobot, mapFigures, figuresOf, robotPrice, robotUpkeep } from '../sim/robots.js';
-import { percentile, reachOf } from '../combat/percentile.js';
+import { percentile, reachOf, noticing, STATS } from '../combat/percentile.js';
 import { PART_IDS, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
-import { STATS } from '../combat/percentile.js';
 import { fit, turnsToHeal, xpFor, partName } from '../combat/hangar.js';
 import { setBonuses } from '../combat/sets.js';
 import { wireframe, baseWireframe } from '../combat/wireframe.js';
@@ -29,7 +27,6 @@ export function cardOfUnit(world, id) {
     armed: u.armed,
     move: u.moveAmount,
     costs: u.costs,
-    vision: u.vision,
     zone: u.zone,
     hidden: u.hidden,
     relay: u.relay,
@@ -37,7 +34,7 @@ export function cardOfUnit(world, id) {
     unpaid: u.unpaid,
     supplies: u.supplies,
     coins: u.coins,
-    price: crewed ? robotPrice(u.robot.spec) : priceOf(u.tier),
+    price: crewed ? robotPrice(u.robot.spec) : null,
     waits: false,
   };
 }
@@ -45,7 +42,7 @@ export function cardOfUnit(world, id) {
 /** The card of a recruit of your pool (sim/roster.js), as it will be when deployed. */
 export function cardOfRecruit(recruit) {
   const { spec } = recruit;
-  const { move, vision, zone } = mapFigures(spec);
+  const { move, zone } = mapFigures(spec);
   return {
     title: spec.called,
     robot: newRobot(0, spec),
@@ -53,7 +50,6 @@ export function cardOfRecruit(recruit) {
     armed: true,
     move: move.amount,
     costs: move.costs,
-    vision: vision.range,
     zone: zone.range,
     hidden: false,
     relay: move.relay,
@@ -97,7 +93,11 @@ export function cardHtml(card) {
   }
   if (card.move > 0) {
     out.push(stat('Moves', card.move, 'What it can move in a round: a hex of land costs 1, a hyperjump inside your province 1'));
-    out.push(stat('Sight', card.vision, 'How far it sees; when its pilot hears the sensor it sees further that round'));
+  }
+  if (card.crewed) {
+    const pct = (x) => `${Math.round(100 * x)}%`;
+    const n = noticing(r);
+    out.push(stat('Notices', `${pct(n.idle)}–${pct(n.looking)}`, 'The chance, each round, that it sees an enemy hiding within 5 hexes: with Alertness alone, and with Observation when it neither moved nor struck. A lesser roll only tells that something hides'));
   }
   if (r) out.push(stat('Collects', card.zone, 'How far the minerals it collects and the hexes it covers reach'));
   out.push(stat('Upkeep', card.upkeep, 'Minerals it costs each round'));
@@ -132,10 +132,10 @@ export function cardHtml(card) {
     const does = [
       card.costs?.[TERRAIN.ABOVE_LAND] ? `climbs, ${card.costs[TERRAIN.ABOVE_LAND]} a hex` : '',
       card.costs?.[TERRAIN.BELOW_LAND] ? `glides over the deep, ${card.costs[TERRAIN.BELOW_LAND]} a hex` : '',
-      card.hidden ? 'hidden: seen only from beside it, or as far as an enemy\'s Locate Hidden reaches' : '',
+      card.hidden ? 'hidden: seen from beside it, as far as an enemy\'s Locate Hidden reaches, or by an enemy who notices it' : '',
       card.relay ? 'keeps in touch when cut off' : '',
     ].filter(Boolean);
-    if (does.length) out.push(line(`On the map: ${esc(does.join(', '))}`, 'does'));
+    if (does.length) out.push(line(`Skills: ${esc(does.join(', '))}`, 'does'));
     const fitted = Object.entries(r.spec.equipped).filter(([, p]) => p?.bonus).map(([, p]) => partName(p));
     if (fitted.length) out.push(line(`Parts: ${esc(fitted.join(', '))}`, 'dim'));
     for (const x of setBonuses(r.spec, r.parts)) out.push(line(`${esc(x.make)} set, ${x.count} items: +${x.bonus} to ${esc(x.category)}`, 'dim'));
