@@ -6,6 +6,7 @@
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, WEAPONS, ITEMS, SLOTS, MOUNTS, ATTACHMENTS, BODY_SLOTS, SIZES, mounts, armsIn } from './robots.js';
 import { MAP_SKILLS, LEARNT_SKILLS, USED_CATEGORIES, CATEGORIES, SKILLS } from './skills.js';
+import { SETS } from './sets.js';
 import { STATS, WEAPON_COSTS, SHAKES, developmentOf, build, reaction, grit, injury, statBonus, openEnded } from './percentile.js';
 
 const die = (rng, sides) => rng.range(1, sides + 1);
@@ -204,8 +205,8 @@ export const PART_TABLE = Object.freeze([[35, 'attachment'], [47, 'core'], [55, 
 /** Its bonus: the odds of the book's special items, put in order (T-1.5). Its plain items give nothing here, and its strange creature, on 100, is our +25. */
 export const BONUS_TABLE = Object.freeze([[5, 0], [34, 5], [85, 10], [95, 15], [99, 20], [100, 25]]);
 
-/** The designs of body parts: the frames they were made for. Any fits any frame. */
-export const MAKES = Object.freeze(ROBOTS.map((r) => r.name));
+/** The designs of body parts: the frames they were made for, and the twelve sets (sets.js). Any fits any frame. */
+export const MAKES = Object.freeze([...ROBOTS.map((r) => r.name), ...Object.keys(SETS)]);
 /** What a part can be, by its slot: an attachment, or the category of skills a core adds to. */
 const KINDS = Object.freeze({ attachment: Object.keys(ATTACHMENTS), core: USED_CATEGORIES });
 
@@ -223,11 +224,14 @@ export const fits = (part, slot) => (MOUNTS[slot] ? part.slot === 'attachment' &
 const titled = (word) => word[0].toUpperCase() + word.slice(1);
 const plainName = (p) => (p.slot === 'core' ? `Core${p.kind ? ` (${p.kind})` : ''}`
   : p.slot === 'attachment' ? ATTACHMENTS[p.kind].name
+  : SETS[p.make] ? `${SETS[p.make].parts[p.slot]} (${p.make} ${ITEMS[p.slot].name.toLowerCase()})`
   : `${p.make ? `${p.make} ` : ''}${p.make ? ITEMS[p.slot].name.toLowerCase() : ITEMS[p.slot].name}`);
 export const partName = (p) => `${plainName(p)}${p.bonus ? ` +${p.bonus}` : ', plain'}`;
 /** What `part` helps, for its hint. */
 export const partDoes = (p) => (p.slot === 'attachment' ? `${titled(ATTACHMENTS[p.kind].size)} attachment: ${ATTACHMENTS[p.kind].helps.join(', ')}`
-  : ITEMS[p.slot].does);
+  : `${ITEMS[p.slot].does}${SETS[p.make] ? `. ${setDoes(p.make)}` : ''}`);
+/** A set in words, with the core and the attachments that go with it. */
+const setDoes = (make) => { const { sign, theme, core, attachments } = SETS[make]; return `${make}, ${sign}: ${theme}. Goes with a core for ${core}, and ${attachments.map((a) => ATTACHMENTS[a].name).join(', ')}`; };
 
 /** What a part is worth, by its bonus: scrap in the hangar, and part of a robot's price in the game (sim/robots.js). */
 export const WORTH = Object.freeze({ 0: 1, 5: 2, 10: 4, 15: 8, 20: 16, 25: 32 });

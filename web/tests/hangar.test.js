@@ -2,11 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
+import { SETS } from '../js/combat/sets.js';
 import { newRobot } from '../js/sim/robots.js';
 import { ROBOTS, ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, attached, mounts, weaponOf, DESTROYED } from '../js/combat/robots.js';
 import { STATS, build, bonus, statBonus, mapTotal, percentile } from '../js/combat/percentile.js';
 import { SKILLS, MAP_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
-import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, MAKES } from '../js/combat/hangar.js';
+import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, MAKES, partName, partDoes } from '../js/combat/hangar.js';
 
 test('a stat gain roll reads its two dice as table T-2.3 does', () => {
   assert.deepEqual([1, 5, 6, 10].map((n) => statGain(n, n, 30)), [-1, -5, 12, 20]);
@@ -175,10 +176,11 @@ test('an attachment moved to another mount leaves the first one', () => {
   assert.deepEqual([swapped[0].parts.head, swapped[1].parts.head], [2, 1]);
 });
 
-test('a rolled body part has a design of any frame', () => {
+test('a rolled body part has any design, of a frame or of a set', () => {
   const rng = new Mulberry32(2);
-  const seen = new Set(Array.from({ length: 200 }, () => rollPart(rng, 'armR').make));
-  assert.equal(seen.size, ROBOTS.length);
+  const seen = new Set(Array.from({ length: 400 }, () => rollPart(rng, 'armR').make));
+  assert.equal(seen.size, ROBOTS.length + 12);
+  assert.equal(seen.size, MAKES.length);
   assert.equal(rollPart(rng, 'attachment').make, null);
 });
 
@@ -197,4 +199,21 @@ test('a weapon is an attachment that helps its own skill; the best in the pilot\
   assert.equal(ob(spec), ob(plain) + 25);
   // The waist carries one too.
   assert.ok(fits(stock.parts[1], 'onWaist') && !fits({ slot: 'attachment', kind: 'cannon' }, 'onWaist'));
+});
+
+test('the twelve sets: a name for every body part, and a core and attachments of each size that the game has', () => {
+  assert.equal(Object.keys(SETS).length, 12);
+  const names = Object.values(SETS).flatMap((s) => Object.values(s.parts));
+  assert.equal(new Set(names).size, 12 * BODY_SLOTS.length, 'no two parts share a name');
+  for (const [make, set] of Object.entries(SETS)) {
+    assert.deepEqual(Object.keys(set.parts), BODY_SLOTS, make);
+    assert.ok(USED_CATEGORIES.includes(set.core), make);
+    assert.deepEqual(set.attachments.map((a) => ATTACHMENTS[a].size), SIZES, make);
+  }
+  assert.equal(new Set(Object.values(SETS).map((s) => s.core)).size, 12, 'each has a core of its own');
+  assert.deepEqual(new Set(Object.values(SETS).flatMap((s) => s.attachments)), new Set(Object.keys(ATTACHMENTS)), 'every attachment goes with some set');
+  const horns = { slot: 'head', bonus: 10, kind: null, make: 'Aries' };
+  assert.equal(partName(horns), 'Ram horns (Aries head) +10');
+  assert.match(partDoes(horns), /Athletic • Brawn, and Antenna, Propulsor, Plating$/);
+  assert.equal(partName({ ...horns, make: 'Titan' }), 'Titan head +10');
 });
