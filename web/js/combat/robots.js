@@ -28,10 +28,10 @@ export const DESTROYED = 4;
  */
 export const WEAPONS = Object.freeze({
   saber: { name: 'saber', size: 'medium', type: 'slash', hits: 1, category: '1-H Edged' },
-  axe: { name: 'axe', size: 'medium', type: 'slash', hits: 1.2, category: '1-H Edged' },
+  axe: { name: 'axe', size: 'heavy', type: 'slash', hits: 1.2, category: '1-H Edged' },
   lance: { name: 'lance', size: 'heavy', type: 'puncture', hits: 1.7, category: 'Pole Arms' },
   hammer: { name: 'hammer', size: 'heavy', type: 'crush', hits: 1.9, category: '2-Handed' },
-  rifle: { name: 'rifle', size: 'medium', type: 'puncture', ranged: true, range: 5, near: 2, hits: 1.8, category: 'Missile' },
+  rifle: { name: 'rifle', size: 'heavy', type: 'puncture', ranged: true, range: 5, near: 2, hits: 1.8, category: 'Missile' },
   cannon: { name: 'cannon', size: 'heavy', type: 'crush', ranged: true, range: 4, near: 2, hits: 2.4, category: 'Missile Artillery' },
   knife: { name: 'knife', size: 'light', type: 'slash', hits: 0.7, category: '1-H Edged' },
   shield: { name: 'shield', size: 'medium', category: null },
@@ -147,7 +147,7 @@ export const ROBOTS = Object.freeze([
   {
     name: 'Cinder', role: 'duelist', armor: 'light', main: 'axe', off: 'knife',
     items: { core: 10, head: 5, chest: 5, waist: 10, armR: 10, armL: 10, legR: 15, legL: 15 },
-    attachments: [{ kind: 'axe', bonus: 5, on: 'onArmR' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Gymnastics',
+    attachments: [{ kind: 'axe', bonus: 5, on: 'onChest' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Gymnastics',
   },
   {
     name: 'Titan', role: 'gun platform', armor: 'heavy', main: 'cannon', off: null,
@@ -157,7 +157,7 @@ export const ROBOTS = Object.freeze([
   {
     name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: null,
     items: { core: 5, head: 5, chest: 5, waist: 5, armR: 5, armL: 5, legR: 10, legL: 10 },
-    attachments: [{ kind: 'rifle', bonus: 10, on: 'onArmR' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
+    attachments: [{ kind: 'rifle', bonus: 10, on: 'onChest' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
   },
 ]);
 

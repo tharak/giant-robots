@@ -57,8 +57,8 @@ that help the same skill the better counts.
 | Plating | heavy | Body Development: the hull |
 | Cargo pack | heavy | Foraging, Survival |
 | Knife | light | Knife |
-| Saber, Axe, Rifle | medium | The skill of the same name |
-| Lance, Hammer, Cannon | heavy | The skill of the same name |
+| Saber | medium | Saber |
+| Axe, Lance, Hammer, Rifle, Cannon | heavy | The skill of the same name |
 | Shield | medium | Swashbuckling, all of it defence (DB), and 20 more |
 
 **A weapon is an attachment** like the others. A robot may carry several, and fights with the one that is best in its pilot's hands

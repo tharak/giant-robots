@@ -67,7 +67,7 @@ pilots have a rank in the skill or its category.
 | Locate Hidden | Awareness • Searching | Sees robots that hide, from further | 1 | 30 | 47 | 3 | 59% |
 | Observation | Awareness • Searching | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 1 | 30 | 47 | 3 | 60% |
 | Signaling | Communications | Takes orders when cut off from its side | 0 | 30 | 47 | 6 | 54% |
-| Foraging | Outdoor • Environmental | Collects minerals from hexes further off | 3 | 32 | 48 | 4 | 61% |
+| Foraging | Outdoor • Environmental | Collects minerals from hexes further off | 3 | 32 | 48 | 3 | 61% |
 | Survival | Outdoor • Environmental | Rounds it fights on while it needs supply: 1, and 1 more a step | 3 | 32 | 48 | 4 | 61% |
 | Hiding | Subterfuge • Stealth | Hides each round it does not strike; found only from near | 14 | 33 | 48 | 11 | 57% |
 
@@ -93,18 +93,18 @@ take ranks only in the skills in use, so the others are untrained.
 | One skill for each weapon | Weapon • Missile | fight | Rifles | see above |
 | One skill for each weapon | Weapon • Missile Artillery | fight | Cannons | see above |
 | One skill for each weapon | Weapon • Pole Arms | fight | Lances | see above |
-| Jumping | Athletic • Brawn | map | Leaps over below-land hexes: the better of it and Flying/Gliding counts | −10 |
+| Jumping | Athletic • Brawn | map | Leaps over below-land hexes: the better of it and Flying/Gliding counts | −11 |
 | Distance Running | Athletic • Endurance | map | Moves: hexes it walks in a round | 3 |
 | Scaling | Athletic • Endurance | map | Scales above-land hexes: the better of it and Climbing counts | 3 |
 | Sprinting | Athletic • Endurance | map | One more move a step, on a round it walks only on land | 3 |
 | Swimming | Athletic • Endurance | map | Goes through a nebula, even in heavy armor | 1 |
 | Climbing | Athletic • Gymnastics | map | Walks onto above-land hexes | 3 |
-| Flying/Gliding | Athletic • Gymnastics | map | Crosses below-land hexes | 2 |
+| Flying/Gliding | Athletic • Gymnastics | map | Crosses below-land hexes | 1 |
 | Alertness | Awareness • Perceptions | map | Notices a warning of the sensor, past what the pilot reads alone | 9 |
 | Locate Hidden | Awareness • Searching | map | Sees robots that hide, from further | 3 |
 | Observation | Awareness • Searching | map | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 3 |
 | Signaling | Communications | map | Takes orders when cut off from its side | 2 |
-| Foraging | Outdoor • Environmental | map | Collects minerals from hexes further off | 4 |
+| Foraging | Outdoor • Environmental | map | Collects minerals from hexes further off | 3 |
 | Survival | Outdoor • Environmental | map | Rounds it fights on while it needs supply: 1, and 1 more a step | 4 |
 | Hiding | Subterfuge • Stealth | map | Hides each round it does not strike; found only from near | 15 |
 | Rigid Leather | Armor • Light | could | Light armor slows no one here, so nothing | −14 |
@@ -253,7 +253,7 @@ take ranks only in the skills in use, so the others are untrained.
 - **Frames, level 1:** Cinder 18%, Titan 18%, Vector 17%, Lancer 17%, Bastion 16%, Atlas 14%.
 - **Armour:** light 52%, heavy 34%, medium 14%.
 - **Main weapon:** cannon 21%, rifle 19%, hammer 18%, lance 17%, saber 13%, axe 12%.
-- **Shield, or second weapon:** nothing 47%, shield 14%, axe 10%, saber 9%, rifle 8%, knife 5%, hammer 3%, lance 3%, cannon 2%.
+- **Shield, or second weapon:** nothing 64%, shield 14%, saber 11%, knife 8%, hammer 1%, axe 1%, rifle 1%, lance 1%, cannon 1%.
 - **Core, the category it adds to:** none 40%, Awareness • Searching 4%, Subterfuge • Stealth 4%, Weapon • Missile 4%, Athletic • Brawn 4%, Armor • Heavy 4%, Self Control 3%, Awareness • Perceptions 3%, Armor • Medium 3%, Weapon • 2-Handed 3%, Weapon • Pole Arms 3%, Athletic • Endurance 3%, Body Development 3%, Athletic • Gymnastics 3%, Communications 3%, Combat Maneuvers 3%, Weapon • 1-H Edged 3%, Outdoor • Environmental 3%, Weapon • Missile Artillery 2%.
 
 ### Parts
@@ -278,11 +278,11 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 | Attachment | Size | Helps | Has one, level 1 |
 |---|---|---|---:|
 | Saber | medium | Saber | 24% |
-| Axe | medium | Axe | 25% |
-| Lance | heavy | Lance | 21% |
-| Hammer | heavy | Hammer | 22% |
-| Rifle | medium | Rifle | 30% |
-| Cannon | heavy | Cannon | 24% |
+| Axe | heavy | Axe | 13% |
+| Lance | heavy | Lance | 18% |
+| Hammer | heavy | Hammer | 19% |
+| Rifle | heavy | Rifle | 20% |
+| Cannon | heavy | Cannon | 22% |
 | Knife | light | Knife | 10% |
 | Shield | medium | Swashbuckling | 14% |
 | Sensor | light | Observation, Locate Hidden | 13% |
@@ -291,9 +291,9 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 | Propulsor | medium | Distance Running, Sprinting | 13% |
 | Grapple | medium | Climbing, Scaling | 14% |
 | Gyro | medium | Acrobatics, Tumbling | 14% |
-| Jetpack | heavy | Flying/Gliding, Jumping | 6% |
-| Plating | heavy | Body Development | 4% |
-| Cargo pack | heavy | Foraging, Survival | 6% |
+| Jetpack | heavy | Flying/Gliding, Jumping | 1% |
+| Plating | heavy | Body Development | 1% |
+| Cargo pack | heavy | Foraging, Survival | 2% |
 
 ### What they come to
 
@@ -301,7 +301,7 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 |---|---:|---:|---:|
 | OB (attack) | 54 | 98 | 125 |
 | DB (defence) | 17 | 41 | 55 |
-| Hull | 42 | 86 | 129 |
+| Hull | 41 | 86 | 129 |
 | Armor's burden on maneuvers (medium and heavy) | 14.9 | 8.5 | 8.4 |
 | Price | 13 | 29 | 49 |
 | Upkeep | 2 | 6 | 11 |
@@ -311,9 +311,9 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 | Hears the sensor's warning | 59% | 70% | 74% |
 | Hides by, in hexes | NaN | NaN | NaN |
 | Finds by, in hexes | 0.20 | 1.50 | 2.12 |
-| Zone (collects), in hexes | 1.22 | 2.59 | 3.12 |
+| Zone (collects), in hexes | 1.21 | 2.58 | 3.11 |
 | Climbs or scales above land | 60% | 100% | 100% |
-| Glides or leaps over below land | 49% | 100% | 100% |
+| Glides or leaps over below land | 48% | 100% | 100% |
 | Sprints: more moves on land | 0.11 | 1.39 | 2.01 |
 | Swims through a nebula in heavy armor | 0% | 73% | 98% |
 | Keeps in touch cut off | 26% | 94% | 100% |

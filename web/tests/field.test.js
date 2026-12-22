@@ -3,7 +3,7 @@ import { WEAPONS } from '../js/combat/robots.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { step } from '../js/combat/skills.js';
-import { seat, xpFor, learnFrom, rollStart, autoEquip, squad, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN } from '../js/combat/hangar.js';
+import { put, seat, xpFor, learnFrom, rollStart, autoEquip, squad, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN } from '../js/combat/hangar.js';
 import { killXp, XP_TIMES, learnt } from '../js/combat/aim.js';
 import { playOut, winner } from '../js/sim/world.js';
 import { rosterOf } from '../js/sim/roster.js';
@@ -190,12 +190,19 @@ test('a hangar kept from before weapons were attachments has them mounted', () =
 
 test('a hangar kept from before mounts took only their own size loses what no longer fits, and nothing else', () => {
   const start = newCampaign(6);
-  const now = { ...start, parts: [...start.parts, { slot: 'attachment', bonus: 5, kind: 'sensor', make: null }] };
-  const loadout = autoEquip(now);
-  const old = { ...now, version: 4, loadout: loadout.map((o, i) => (i === 0 ? { ...o, parts: { ...o.parts, onLegL: now.parts.length - 1 } } : o)) };
+  const now = { ...start, parts: [...start.parts, { slot: 'attachment', bonus: 5, kind: 'sensor', make: null }, { slot: 'attachment', bonus: 5, kind: 'antenna', make: null }] };
+  const loadout = autoEquip(start);
+  const old = { ...now, version: 4, loadout: loadout.map((o, i) => (i === 0 ? { ...o, parts: { ...o.parts, onHead: now.parts.length - 1, onLegL: now.parts.length - 2 } } : o)) };
   const state = load({ getItem: () => JSON.stringify(old) });
   assert.deepEqual(state.parts, now.parts);
   assert.deepEqual(state.loadout, old.loadout.map((o, i) => (i === 0 ? { ...o, parts: { ...o.parts, onLegL: null } } : o)));
+});
+
+test('a hangar kept from when the axe was medium has it moved to the chest, if that is free', () => {
+  const now = { ...newCampaign(6), version: 5, parts: [{ slot: 'attachment', bonus: 5, kind: 'axe', make: null }, { slot: 'attachment', bonus: 5, kind: 'plating', make: null }] };
+  const mounted = (onChest) => load({ getItem: () => JSON.stringify({ ...now, loadout: put(put(bare(), 0, 'onArmR', 0), 0, 'onChest', onChest) }) }).loadout[0].parts;
+  assert.deepEqual([mounted(null).onArmR, mounted(null).onChest], [null, 0]);
+  assert.deepEqual([mounted(1).onArmR, mounted(1).onChest], [null, 1]);
 });
 
 test('a hangar kept from before pilots could be hurt still opens', () => {
