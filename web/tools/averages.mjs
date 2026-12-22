@@ -154,10 +154,10 @@ out('A robot\'s parts are items: each gives a bonus to what it helps, rolled fro
 out();
 table(
   ['Part', 'Helps', ...LEVELS.map((l) => `Bonus, level ${l}`), 'Has one, level 1'],
-  Object.entries(ITEMS).map(([id, item]) => [item.name, item.does, ...LEVELS.map((l) => `+${avg(at(l, (spec) => spec.items[id]), 1)}`), pct(at(1, (spec) => spec.equipped?.[id] != null || spec.items[id] > 0))]),
+  Object.entries(ITEMS).map(([id, item]) => [item.name, id === 'core' ? 'Every skill of its category' : 'The skill its set says (`combat/sets.js`)', ...LEVELS.map((l) => `+${avg(at(l, (spec) => spec.items[id]), 1)}`), pct(at(1, (spec) => spec.equipped?.[id] != null || spec.items[id] > 0))]),
   2,
 );
-out(`Robots with a bonus from a set (three body parts of it, or all seven): ${LEVELS.map((l) => `${pct(at(l, (spec) => setBonuses(spec).length > 0))} at level ${l}`).join(', ')}.`);
+out(`Robots with a bonus from a set (three items of it, or all eight): ${LEVELS.map((l) => `${pct(at(l, (spec) => setBonuses(spec).length > 0))} at level ${l}`).join(', ')}.`);
 out();
 out('### Attachments');
 out();

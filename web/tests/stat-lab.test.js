@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ROBOTS, PILOTS, TEST_PILOT, TEST_PILOTS, ITEMS, ITEM_POINTS, ITEM_MOST, pointsIn, itemOf, legsOf, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/combat/robots.js';
+import { ROBOTS, PILOTS, TEST_PILOT, TEST_PILOTS, ITEMS, ITEM_POINTS, ITEM_MOST, pointsIn, itemOf, bodyFor, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/combat/robots.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/combat/criticals.js';
 import { STATS, STAT_POINTS, training, reaction, bond, injury, grit, SHAKES, statCost, bonus, attackResult, onMap, mapTotal, percentile, build, USELESS } from '../js/combat/percentile.js';
 import { CATEGORIES, SKILLS, MAP_SKILLS, step, costOf } from '../js/combat/skills.js';
@@ -142,17 +142,16 @@ test('an item adds its bonus to the skills it is used with, and loses it as its 
   const b = createBattle('percentile', 1, duel(0, 5));
   const [atlas] = b.robots;
   const ob = () => percentile.figures(b, atlas)[0][1];
-  assert.equal(ob(), atlas.build.main + atlas.spec.items.armR + 5, 'the arms, and its saber +5');
+  assert.equal(ob(), atlas.build.main + atlas.spec.items.armR + 5, 'the right arm, and its saber +5');
   assert.equal(atlas.build.hull, atlas.build.body + atlas.spec.items.chest);
   // Atlas's core serves Brawn: Jumping.
   const whole = mapTotal(atlas, 'Jumping');
   hurtPart(atlas, 'chest', 2);
   assert.equal(itemOf(atlas, 'core'), 5, 'half of it, two steps down');
   assert.equal(mapTotal(atlas, 'Jumping'), whole - 5);
-  assert.equal(legsOf(atlas), 5);
+  assert.equal(bodyFor(atlas.spec, 'Climbing', atlas.parts), 5);
   hurtPart(atlas, 'legR', DESTROYED);
-  hurtPart(atlas, 'legL', DESTROYED);
-  assert.equal(legsOf(atlas), 0);
+  assert.equal(bodyFor(atlas.spec, 'Climbing', atlas.parts), 0, 'its foot goes with it');
 });
 
 test('a slow robot takes the Quickness of its pilot away, never more than there is', () => {

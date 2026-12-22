@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dominion Isles: parts and skills</title>
+<title>Dominion Isles: sets, items and skills</title>
 <style>
-  :root { --text: #dfe6ff; --dim: #9aa3c7; --core: #d28e05; --body: #338ced; --light: #e76624; --medium: #00a888; --heavy: #9887ef; --plain: #7c86b0; }
+  :root { --text: #dfe6ff; --dim: #9aa3c7; --core: #d28e05; --item: #338ced; --plain: #7c86b0; }
   * { box-sizing: border-box; }
   body { margin: 0; color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
   body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; }
@@ -28,9 +28,9 @@
   .key i.dashed { border-style: dashed; }
   .key i.faint { opacity: .45; }
 
-  .g-core { --c: var(--core); } .g-body { --c: var(--body); } .g-light { --c: var(--light); }
-  .g-medium { --c: var(--medium); } .g-heavy { --c: var(--heavy); }
-  .g-in, .g-set, .g-frame, .g-used, .g-unused, .g-helped { --c: var(--plain); }
+  .edge, .node, .key li { --c: var(--plain); }
+  .edge.helps, .edge.has, .node.part, .key .item { --c: var(--item); }
+  .edge.g-core, .node.g-core, .key .core { --c: var(--core); }
   svg { display: block; }
   svg text { font: 12px system-ui, sans-serif; fill: var(--text); }
   svg .title { font-size: 13px; font-weight: 600; }
@@ -50,7 +50,11 @@
   .some .node.lit { opacity: 1; }
   .some .edge { stroke-opacity: .04; }
   .some .edge.lit { stroke-opacity: .95; stroke-width: 2; }
-  details { grid-column: 1 / -1; }
+  details, .wide { grid-column: 1 / -1; }
+  #sets { min-width: 1100px; }
+  #sets th, #sets td { padding: 5px 6px; }
+  #sets small { display: block; color: var(--item); font-size: 12px; font-weight: 400; }
+  #sets th small { color: var(--dim); }
   summary { cursor: pointer; font-weight: 600; }
   table { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 13px; }
   th, td { text-align: left; vertical-align: top; padding: 5px 8px; border-bottom: 1px solid var(--glass-line); }
@@ -68,22 +72,24 @@
 </head>
 <body>
 <header>
-  <h1>Parts and skills</h1>
+  <h1>Sets, items and skills</h1>
   <a href="trees.html">As trees</a>
   <a href="hangar.html">Hangar</a>
   <a href="index.html">All pages</a>
   <label><input type="checkbox" id="all"> Show the skills the game does not use</label>
 </header>
 <main>
+  <section class="panel wide">
+    <h2>The twelve sets</h2>
+    <div class="scroll"><table id="sets"></table></div>
+  </section>
   <section class="panel">
-    <p class="note">A socket takes a part, and a part adds its bonus to skills. Each category holds its skills. A core adds its bonus to every skill of one category, chosen by chance; so do enough body parts of one set, to the category of the set.</p>
+    <h2>What helps what</h2>
+    <p class="note">Each set has its items, and each item adds its bonus to a skill. A set also helps every skill of one category, once a robot wears enough of it, and so does a core.</p>
     <ul class="key">
-      <li class="g-core"><i></i>Core</li>
-      <li class="g-body"><i></i>Body part</li>
-      <li class="g-light"><i></i>Light attachment</li>
-      <li class="g-medium"><i></i>Medium attachment</li>
-      <li class="g-heavy"><i></i>Heavy attachment</li>
-      <li class="g-set"><i></i>Set</li>
+      <li class="item"><i></i>Item</li>
+      <li class="core"><i></i>Core</li>
+      <li><i></i>Set bonus, and the skills of a category</li>
       <li><i class="box dashed" style="border-color: var(--core)"></i>Skill only a core or a set helps</li>
       <li id="unused" hidden><i class="box faint"></i>Not used by the game</li>
     </ul>

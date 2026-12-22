@@ -131,10 +131,13 @@ test('zombies shot down on undead ground gather mana; six summon a dread knight 
   for (let i = 0; i < MANA_TO_SUMMON; i++) {
     const z = spawnUnit(world, ZOMBIES, ring[1], UnitType.ZOMBIE, false);
     const k = spawnUnit(world, 1, ring[0], UnitType.KNIGHT, false);
-    // The knight beside it shoots it down in the attack phase.
-    attackPhase(world);
-    const events = damagePhase(world);
-    assert.ok(events.some((e) => e.type === 'ManaGathered'), `mana ${i + 1}`);
+    // The knight beside it shoots until it is down.
+    let gathered = false;
+    for (let tries = 0; tries < 12 && !gathered; tries++) {
+      attackPhase(world);
+      gathered = damagePhase(world).some((e) => e.type === 'ManaGathered');
+    }
+    assert.ok(gathered, `mana ${i + 1}`);
     world.despawn(k);
     assert.equal(world.has(z, 'Unit'), false);
   }

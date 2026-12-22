@@ -104,7 +104,7 @@ test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 f
       assert.deepEqual(side.parts.slice(START.parts), [...side.pilots.map((p) => ({ slot: 'attachment', bonus: 0, kind: Object.keys(p.weapons)[0], make: null })), ...side.frames.map(() => ({ slot: 'core', bonus: 0, kind: null, make: null }))]);
       for (const p of side.parts) {
         assert.ok(Object.keys(SLOTS).some((s) => fits(p, s)), JSON.stringify(p));
-        assert.equal(BODY_SLOTS.includes(p.slot), MAKES.includes(p.make), 'body parts have a design');
+        assert.equal(BODY_SLOTS.includes(p.slot) || (p.slot === 'attachment' && p.kind in WEAPONS && p.kind !== 'shield' && p.make !== null), MAKES.includes(p.make), 'body parts are of a set');
       }
     }
   }
@@ -176,11 +176,15 @@ test('an attachment moved to another mount leaves the first one', () => {
   assert.deepEqual([swapped[0].parts.head, swapped[1].parts.head], [2, 1]);
 });
 
-test('a rolled body part has the design of any set', () => {
+test('a rolled body part is of any set, and a weapon of one that has it', () => {
   const rng = new Mulberry32(2);
   const seen = new Set(Array.from({ length: 400 }, () => rollPart(rng, 'armR').make));
   assert.equal(seen.size, MAKES.length);
-  assert.equal(rollPart(rng, 'attachment').make, null);
+  for (let i = 0; i < 300; i++) {
+    const { kind, make } = rollPart(rng, 'attachment');
+    if (kind in WEAPONS && kind !== 'shield') assert.equal(SETS[make].weapon.kind, kind);
+    else assert.equal(make, null, kind);
+  }
 });
 
 test('a weapon is an attachment that helps its own skill; the best in the pilot\'s hands fights, and the next takes over', () => {
@@ -200,41 +204,57 @@ test('a weapon is an attachment that helps its own skill; the best in the pilot\
   assert.ok(fits(stock.parts[1], 'onWaist') && !fits({ slot: 'attachment', kind: 'cannon' }, 'onWaist'));
 });
 
-test('the twelve sets: a name for every body part, and a core and attachments of each size that the game has', () => {
+test('the twelve sets: seven body parts and a weapon, each with a name of its own and a skill the game uses', () => {
   assert.equal(Object.keys(SETS).length, 12);
-  const names = Object.values(SETS).flatMap((s) => Object.values(s.parts));
-  assert.equal(new Set(names).size, 12 * BODY_SLOTS.length, 'no two parts share a name');
+  const names = Object.values(SETS).flatMap((s) => [...Object.values(s.parts).map((p) => p.name), s.weapon.name]);
+  assert.equal(new Set(names).size, 12 * (BODY_SLOTS.length + 1), 'no two items share a name');
+  const weapons = Object.keys(WEAPONS).filter((w) => !['ram', 'shield'].includes(w));
+  const used = [...SKILLS.filter((s) => ['fight', 'map'].includes(s.kind)).map((s) => s.name), ...weapons.map((w) => ATTACHMENTS[w].name)];
   for (const [make, set] of Object.entries(SETS)) {
     assert.deepEqual(Object.keys(set.parts), BODY_SLOTS, make);
     assert.ok(USED_CATEGORIES.includes(set.core), make);
-    assert.deepEqual(set.attachments.map((a) => ATTACHMENTS[a].size), SIZES, make);
+    const helped = Object.values(set.parts).flatMap((p) => p.helps);
+    assert.equal(new Set(helped).size, BODY_SLOTS.length, `${make}: no skill twice`);
+    for (const s of helped) assert.ok(used.includes(s), `${make}: ${s}`);
+    for (const s of helped.filter((x) => weapons.some((w) => ATTACHMENTS[w].name === x))) assert.equal(s, ATTACHMENTS[set.weapon.kind].name, `${make}: the arm is for its own weapon`);
   }
-  assert.equal(new Set(Object.values(SETS).map((s) => s.core)).size, 12, 'each has a core of its own');
-  assert.deepEqual(new Set(Object.values(SETS).flatMap((s) => s.attachments)), new Set(Object.keys(ATTACHMENTS)), 'every attachment goes with some set');
+  assert.equal(new Set(Object.values(SETS).map((s) => s.core)).size, 12, 'each helps a category of its own');
+  assert.deepEqual(new Set(Object.values(SETS).map((s) => s.weapon.kind)), new Set(weapons), 'every weapon is of some set');
   const horns = { slot: 'head', bonus: 10, kind: null, make: 'Aries' };
-  assert.equal(partName(horns), 'Ram horns (Aries head) +10');
-  assert.match(partDoes(horns), /3 parts give \+5, 7 parts give \+10 to Athletic • Brawn\. .*Antenna, Propulsor, Plating$/);
+  assert.equal(partName(horns), 'Ram horns (Aries head) +10: Weight-lifting');
+  assert.match(partDoes(horns), /^Weight-lifting\. .*3 of its items give \+5, 8 of its items give \+10 to Athletic • Brawn$/);
+  assert.equal(partName({ slot: 'attachment', bonus: 5, kind: 'lance', make: 'Aries' }), 'Battering ram (Aries lance) +5');
 });
 
-test('three parts of a set add 5 to its category, all seven 10; a destroyed part no longer counts', () => {
+test('three items of a set add 5 to its category, all eight 10; one on a destroyed part no longer counts', () => {
   const { player } = rollStart(5);
-  const wear = (makes) => {
-    const parts = [{ slot: 'core', bonus: 0, kind: null }, ...BODY_SLOTS.map((slot, i) => ({ slot, bonus: 0, kind: null, make: makes[i] ?? 'Leo' }))];
-    const l = parts.reduce((o, p, i) => put(o, 0, p.slot, i), put(bare(), 0, 'pilot', 0));
+  const wear = (makes, weapon = null) => {
+    const parts = [{ slot: 'core', bonus: 0, kind: null }, ...BODY_SLOTS.map((slot, i) => ({ slot, bonus: 0, kind: null, make: makes[i] })), ...(weapon ? [{ slot: 'attachment', bonus: 0, kind: SETS[weapon].weapon.kind, make: weapon }] : [])];
+    const where = (p) => (p.slot === 'attachment' ? Object.keys(MOUNTS).find((m) => fits(p, m)) : p.slot);
+    const l = parts.reduce((o, p, i) => put(o, 0, where(p), i), put(bare(), 0, 'pilot', 0));
     return assemble({ ...player, parts }, l, 0);
   };
   const mixed = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Virgo', 'Libra', 'Scorpio'];
   const jump = (spec, parts = {}) => mapTotal({ spec, parts }, 'Jumping');
   const none = wear(mixed);
   assert.deepEqual(setBonuses(none), []);
-  const three = wear(['Aries', 'Aries', 'Aries', ...mixed.slice(3)]);
+  const three = wear(['Aries', 'Aries', ...mixed.slice(2)], 'Aries');
   assert.deepEqual(setBonuses(three), [{ make: 'Aries', count: 3, bonus: 5, category: 'Athletic • Brawn' }]);
-  const seven = wear(Array(7).fill('Aries'));
-  assert.deepEqual([jump(three), jump(seven)].map((n) => n - jump(none)), [5, 10]);
+  const all = wear(Array(7).fill('Aries'), 'Aries');
+  assert.deepEqual([wear(Array(7).fill('Aries')), three, all].map((x) => jump(x) - jump(none)), [5, 5, 10]);
   assert.equal(jump(three, { head: DESTROYED }), jump(none));
-  assert.equal(jump(seven, { head: DESTROYED }), jump(none) + 5);
-  // In a fight too: Aries rams harder, Cancer has more hull. Two sets count both.
-  assert.equal(build(seven).ram, build(none).ram + 10);
-  assert.equal(build(wear(Array(7).fill('Cancer'))).hull, build(none).hull + 10);
+  assert.equal(jump(three, { chest: DESTROYED }), jump(none), 'the lance is on the back');
+  assert.equal(jump(all, { head: DESTROYED }), jump(none) + 5);
+  assert.equal(build(all).ram, build(none).ram + 10);
+  assert.equal(build(wear(Array(7).fill('Cancer'), 'Cancer')).hull, build(none).hull + 10);
   assert.equal(setBonuses(wear(['Aries', 'Aries', 'Aries', 'Cancer', 'Cancer', 'Cancer', 'Leo'])).length, 2);
+});
+
+test('the robots are equipped with parts that go together', () => {
+  const { player } = rollStart(5);
+  const parts = [...player.parts.filter((p) => !BODY_SLOTS.includes(p.slot)), ...BODY_SLOTS.flatMap((slot) => ['Aries', 'Pisces', 'Libra'].map((make) => ({ slot, bonus: 10, kind: null, make })))];
+  const stock = { ...player, parts };
+  const l = autoEquip(stock);
+  const counts = l.map((_, i) => setBonuses(assemble(stock, l, i))[0]?.count ?? 0);
+  assert.ok(counts.filter((n) => n >= 3).length >= 2, `${counts}`);
 });

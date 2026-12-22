@@ -33,7 +33,7 @@ function bodySpec(tier) {
   const { unitName: name, body: { armor, hull, db, weapon = null, ob = 0 } } = TIERS[tier];
   const main = weapon ?? 'ram';
   const mounted = (bonus) => (weapon ? [{ kind: weapon, bonus, on: 'onArmR' }] : []);
-  const plain = { name, armor, main, off: null, attachments: mounted(0), items: nothing, pilot: { ...NOBODY, weapons: { [weapon ?? 'knife']: [0, 0] } }, stats: NOBODY.stats, crew: false, armed: Boolean(weapon) };
+  const plain = { name, armor, main, off: null, attachments: mounted(0), items: nothing, makes: { chest: 'Aries', waist: 'Virgo' }, pilot: { ...NOBODY, weapons: { [weapon ?? 'knife']: [0, 0] } }, stats: NOBODY.stats, crew: false, armed: Boolean(weapon) };
   const own = build(plain);
   return Object.freeze({ ...plain, items: { ...nothing, chest: hull - own.hull, waist: db }, attachments: mounted(ob - own.main) });
 }

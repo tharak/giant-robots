@@ -1,7 +1,7 @@
 // The hangar's page (hangar.html): the campaign kept in this browser (campaign.js). Its frames are equipped and
 // its pilots seated here, spare parts are sold and boxes bought, and from here it goes to the next battle: a game (game.html?campaign).
 
-import { ROBOTS, ITEMS, SLOTS, MOUNTS, BODY_SLOTS, WEAPONS, ATTACHMENTS, armsIn, armsOf, attached } from '../combat/robots.js';
+import { ROBOTS, ITEMS, SLOTS, MOUNTS, BODY_SLOTS, WEAPONS, ATTACHMENTS, armsIn, bodyFor, attached } from '../combat/robots.js';
 import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, onMap } from '../combat/percentile.js';
 import { createBattle } from './battle.js';
 import { autoEquip, bare, put, assemble, works, fits, attachmentsOn, partName, partDoes, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
@@ -39,10 +39,10 @@ function menu(i, slot) {
     : parts.map((p, n) => ({ n, p })).filter(({ p }) => fits(p, slot)).sort((a, b) => b.p.bonus - a.p.bonus).map(({ n, p }) => {
       if (!(p.kind in WEAPONS) || p.kind === 'shield' || loadout[i].pilot === null) return { n, text: partName(p) };
       const spec = assemble(state, loadout.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, [slot]: n } } : o)), i);
-      return { n, text: `${partName(p)}: OB ${build(spec).weapons[p.kind] + armsOf({ spec, parts: {} }) + attached(spec, ATTACHMENTS[p.kind].name)}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
+      return { n, text: `${partName(p)}: OB ${build(spec).weapons[p.kind] + bodyFor(spec, ATTACHMENTS[p.kind].name) + attached(spec, ATTACHMENTS[p.kind].name)}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
     });
   const label = slot === 'pilot' ? 'Pilot' : SLOTS[slot].name;
-  return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : MOUNTS[slot] ? `A ${MOUNTS[slot].size} attachment` : ITEMS[slot].does}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
+  return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : MOUNTS[slot] ? `A ${MOUNTS[slot].size} attachment` : BODY_SLOTS.includes(slot) ? 'A body part: its set says which skill it helps' : 'A frame does not work without a core. It helps every skill of its category'}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
     <option value="">${options.length ? '–' : 'you own none'}</option>${options.map(({ n, text, no }) => {
     const user = userOf(slot, n);
     return `<option value="${n}" ${n === here ? 'selected' : ''} ${no ? 'disabled' : ''}>${text}${user >= 0 && user !== i ? ` (on ${frameName(user)})` : ''}</option>`;
@@ -57,7 +57,7 @@ function figures(i) {
   const map = onMap({ spec, parts: {}, wounds: spec.wounds });
   const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', map.moves], ['Sees, detects in shadow', `${map.vision}, ${map.detects} hexes`]];
   const does = { OB: 'Offence (OB)', DB: 'Defence (DB)' };
-  return `<dl class="figures">${rows.map(([k, v]) => `<dt>${does[k] ?? k}</dt><dd>${v}</dd>`).join('')}</dl>${setBonuses(spec).map((x) => `<p class="note">${x.make} set, ${x.count} parts: +${x.bonus} to ${x.category}</p>`).join('')}`;
+  return `<dl class="figures">${rows.map(([k, v]) => `<dt>${does[k] ?? k}</dt><dd>${v}</dd>`).join('')}</dl>${setBonuses(spec).map((x) => `<p class="note">${x.make} set, ${x.count} items: +${x.bonus} to ${x.category}</p>`).join('')}`;
 }
 
 /** How the pilot is: what it has, what that costs it, and how long it takes to heal. */

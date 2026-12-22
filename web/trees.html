@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dominion Isles: skills and frame</title>
+<title>Dominion Isles: sets, skills and frame</title>
 <style>
   :root { --text: #dfe6ff; --dim: #9aa3c7; }
   * { box-sizing: border-box; }
@@ -14,6 +14,7 @@
   :focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 1px; }
   main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; padding: 14px 16px 40px; max-width: 1400px; margin: 0 auto; align-items: start; }
   .tree { background: var(--glass); border: 1px solid var(--glass-line); padding: 12px 14px; min-width: 0; }
+  .wide { grid-column: 1 / -1; }
   h2 { margin: 0; font-size: 15px; }
   .sum { color: var(--dim); margin: 0 0 10px; }
   .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
@@ -40,12 +41,19 @@
 </head>
 <body>
 <header>
-  <h1>Skills and frame</h1>
+  <h1>Sets, skills and frame</h1>
   <a href="parts-graph.html">As a graph</a>
   <a href="hangar.html">Hangar</a>
   <a href="index.html">All pages</a>
 </header>
 <main>
+  <section class="tree wide">
+    <h2>The twelve sets</h2>
+    <p class="sum">Seven body parts and a weapon each</p>
+    <div class="tools"><input type="search" placeholder="Find a set, an item or a skill" aria-label="Find a set, an item or a skill"><button data-do="open">Open all</button><button data-do="close">Close all</button></div>
+    <ul id="sets"></ul>
+    <p class="none" hidden>Nothing has that word.</p>
+  </section>
   <section class="tree">
     <h2>Skills of Rolemaster</h2>
     <p class="sum" id="skills-count"></p>

@@ -71,7 +71,7 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
   those who hide (Locate Hidden), climbing or scaling above land, gliding or leaping over below land,
   sprinting on land and swimming through nebulae, its zone (Foraging) and keeping orders when cut off
   (Signaling); its broken parts take from them. Chain and Plate lighten its armour. A frame needs a
-  core, which adds its bonus to every skill of one category; body parts and attachments (weapons, sensors, propulsors
+  core, which adds its bonus to every skill of one category; body parts, each of one of twelve zodiac sets, and attachments (weapons, sensors, propulsors
   and so on: light on the head, medium on arms, waist and legs, heavy on the back) only add bonuses to skills. A
   robot's price is 8 minerals, 4 a pilot's level past the first and a fifth of its parts' worth;
   its upkeep 1 and the pilot's level.

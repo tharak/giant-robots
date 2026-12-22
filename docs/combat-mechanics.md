@@ -32,47 +32,44 @@ As the book has it, a "+10 item" adds 10 to any skill it is used with (table T-1
 | Slot | Made of | Helps |
 |---|---|---|
 | Core | chest, where the reactor is | Every skill of one category, rolled with it: a weapon's, an athletic one, Body Development, an armor's and so on. Each frame comes with a plain one, which helps nothing |
-| Head | head | Stun Removal and Signaling |
-| Chest | chest | Body Development: the hull |
-| Waist | waist | Swashbuckling: all of its bonus is defence (DB), where the pilot's own skill gives half |
-| Right arm, left arm | the arm | Every weapon skill (OB): the average of the two |
-| Right leg, left leg | the leg and its foot | Climbing, Flying/Gliding and Hiding: the average of the two |
+| Head, chest, waist, arms, legs | the part of that name; a leg has its foot too | The skill its set says: see the sets |
 
-A body part (head to legs) also has a **design**, one of twelve sets (`make`). Any design fits any frame.
+**The twelve sets** (`web/js/combat/sets.js`), one for each sign of the zodiac. A set has seven body parts and a weapon, and each
+helps a skill that suits the set. **There are no other body parts.** Any fits any frame. Of two body parts that help the same skill the
+better counts; a body part and an attachment that help the same skill both count. A bonus fades as its part is damaged.
 
-**The twelve sets** (`web/js/combat/sets.js`), one for each sign of the zodiac, are the designs. **Three body parts of one set add 5 to every skill of the set's category, all
-seven add 10.** A destroyed part no longer counts on the map; in a fight the bonus stays, as the core's does. Two sets of three count both. Each also goes with a core and with an attachment
-of each size, which are rolled apart and carry no design.
+**Three items of one set, its weapon too, add 5 to every skill of the set's category; all eight add 10.** A destroyed part no longer
+counts, nor what is on it. Two sets of three count both. The plain weapon a pilot brings is of no set.
 
-| Set | Theme | Category helped, and core | Light | Medium | Heavy |
-|---|---|---|---|---|---|
-| Aries, the ram | Charges and rams, with no weapon at all | Athletic • Brawn | Antenna | Propulsor | Plating |
-| Taurus, the bull | Slow, thick and hard-hitting | Weapon • 2-Handed | Antenna | Hammer | Plating |
-| Gemini, the twins | Two blades of one skill, and always in touch | Communications | Antenna | Saber | Axe |
-| Cancer, the crab | A shell that outlasts the fight | Body Development | Sensor | Shield | Plating |
-| Leo, the lion | Leads from the front, blade in hand | Weapon • 1-H Edged | Antenna | Saber | Axe |
-| Virgo, the maiden | Reaps the land and lives off it | Outdoor • Environmental | Sensor | Saber | Cargo pack |
-| Libra, the scales | Never off balance, on the ground or over it | Athletic • Gymnastics | Knife | Gyro | Jetpack |
-| Scorpio, the scorpion | Hides, grips and stings | Subterfuge • Stealth | Knife | Grapple | Camouflage |
-| Sagittarius, the archer | Runs, sees far and shoots | Weapon • Missile | Sensor | Propulsor | Rifle |
-| Capricorn, the sea-goat | Climbs anything and does not flinch | Self Control | Antenna | Grapple | Lance |
-| Aquarius, the water-bearer | Pours fire from afar behind a shield | Weapon • Missile Artillery | Sensor | Shield | Cannon |
-| Pisces, the fishes | Swims the nebulae unseen | Athletic • Endurance | Knife | Propulsor | Camouflage |
+| Set | Theme | Set bonus |
+|---|---|---|
+| Aries, the ram | Charges, and rams what it reaches | Athletic • Brawn |
+| Taurus, the bull | Slow, thick and hard-hitting | Weapon • 2-Handed |
+| Gemini, the twins | Two blades of one skill, and always in touch | Communications |
+| Cancer, the crab | A shell that outlasts the fight | Body Development |
+| Leo, the lion | Leads from the front, blade in hand | Weapon • 1-H Edged |
+| Virgo, the maiden | Reaps the land and lives off it | Outdoor • Environmental |
+| Libra, the scales | Never off balance, on the ground or over it | Athletic • Gymnastics |
+| Scorpio, the scorpion | Hides, grips and stings | Subterfuge • Stealth |
+| Sagittarius, the archer | Runs, sees far and shoots | Weapon • Missile |
+| Capricorn, the sea-goat | Climbs anything and does not flinch | Self Control |
+| Aquarius, the water-bearer | Pours fire from afar behind a shield | Weapon • Missile Artillery |
+| Pisces, the fishes | Swims the nebulae unseen | Athletic • Endurance |
 
-| Set | Head | Chest | Waist | Right arm | Left arm | Right leg | Left leg |
-|---|---|---|---|---|---|---|---|
-| Aries | Ram horns | Fleece mantle | Charger waist | Butting shoulder | Bracing arm | Trampling hoof | Driving hoof |
-| Taurus | Bull horns | Ox chest | Yoke belt | Goring arm | Anvil arm | Stamping hoof | Plough hoof |
-| Gemini | Twin visor | Mirror chest | Joined waist | Castor's arm | Pollux's arm | Castor's stride | Pollux's stride |
-| Cancer | Stalk eyes | Carapace | Shell girdle | Crusher claw | Cutter claw | Sidestep leg | Tidal leg |
-| Leo | Mane crest | Proud chest | Tail guard | Right paw | Left paw | Pouncing leg | Prowling leg |
-| Virgo | Wheat crown | Harvest robe | Sheaf sash | Reaping arm | Gathering arm | Furrow step | Orchard step |
-| Libra | Pointer crest | Fulcrum chest | Beam waist | Right pan | Left pan | Plumb leg | Counterweight leg |
-| Scorpio | Many-eyed mask | Chitin plate | Tail coil | Pincer arm | Venom arm | Skittering leg | Burrowing leg |
-| Sagittarius | Hunter's hood | Quiver chest | Centaur waist | Drawing arm | Bow arm | Galloping leg | Cantering leg |
-| Capricorn | Ibex horns | Crag chest | Fishtail waist | Summit arm | Ledge arm | Cliff hoof | Scree hoof |
-| Aquarius | Rain visor | Urn chest | Spillway waist | Pouring arm | Vessel arm | Current leg | Eddy leg |
-| Pisces | Gill mask | Scale chest | Ribbon waist | Right fin | Left fin | Upstream fluke | Downstream fluke |
+| Set | Head | Chest | Waist | Right arm | Left arm | Right leg | Left leg | Weapon |
+|---|---|---|---|---|---|---|---|---|
+| Aries | Ram horns: Weight-lifting | Fleece mantle: Body Development | Charger waist: Jumping | Butting shoulder: Lance | Bracing arm: Stun Removal | Trampling hoof: Sprinting | Driving hoof: Distance Running | Battering ram: Lance |
+| Taurus | Bull horns: Weight-lifting | Ox chest: Body Development | Yoke belt: Plate | Goring arm: Hammer | Anvil arm: Stun Removal | Stamping hoof: Distance Running | Plough hoof: Foraging | Stampede maul: Hammer |
+| Gemini | Twin visor: Observation | Mirror chest: Swashbuckling | Joined waist: Acrobatics | Castor's arm: Knife | Pollux's arm: Signaling | Castor's stride: Sprinting | Pollux's stride: Tumbling | Twin daggers: Knife |
+| Cancer | Stalk eyes: Alertness | Carapace: Body Development | Shell girdle: Chain | Crusher claw: Hammer | Cutter claw: Swashbuckling | Sidestep leg: Tumbling | Tidal leg: Swimming | Shell crusher: Hammer |
+| Leo | Mane crest: Signaling | Proud chest: Stun Removal | Tail guard: Swashbuckling | Right paw: Saber | Left paw: Climbing | Pouncing leg: Jumping | Prowling leg: Hiding | King's fang: Saber |
+| Virgo | Wheat crown: Alertness | Harvest robe: Survival | Sheaf sash: Swashbuckling | Reaping arm: Axe | Gathering arm: Foraging | Furrow step: Distance Running | Orchard step: Climbing | Harvest scythe: Axe |
+| Libra | Pointer crest: Observation | Fulcrum chest: Stun Removal | Beam waist: Acrobatics | Right pan: Saber | Left pan: Swashbuckling | Plumb leg: Tumbling | Counterweight leg: Flying/Gliding | Blade of justice: Saber |
+| Scorpio | Many-eyed mask: Locate Hidden | Chitin plate: Body Development | Tail coil: Swashbuckling | Pincer arm: Scaling | Venom arm: Knife | Skittering leg: Climbing | Burrowing leg: Hiding | Stinger: Knife |
+| Sagittarius | Hunter's hood: Observation | Quiver chest: Survival | Centaur waist: Jumping | Drawing arm: Rifle | Bow arm: Locate Hidden | Galloping leg: Distance Running | Cantering leg: Sprinting | Centaur's bow: Rifle |
+| Capricorn | Ibex horns: Weight-lifting | Crag chest: Plate | Fishtail waist: Swimming | Summit arm: Scaling | Ledge arm: Lance | Cliff hoof: Climbing | Scree hoof: Jumping | Horn pike: Lance |
+| Aquarius | Rain visor: Locate Hidden | Urn chest: Body Development | Spillway waist: Diving | Pouring arm: Cannon | Vessel arm: Foraging | Current leg: Swimming | Eddy leg: Flying/Gliding | Flood cannon: Cannon |
+| Pisces | Gill mask: Swimming | Scale chest: Chain | Ribbon waist: Diving | Right fin: Lance | Left fin: Tumbling | Upstream fluke: Sprinting | Downstream fluke: Hiding | Trident: Lance |
 
 **Attachments** are no part of the body, but are fixed on one, on a mount of their own size: the head's is light, those of arms,
 waist and legs medium, the back's heavy. The back belongs to the chest, and is damaged with it. Each place takes one. Its bonus fades with the part it is on, and of two

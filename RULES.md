@@ -208,18 +208,19 @@ What a robot does on the map comes from its pilot's skills and the state of its 
 |------------|------------|--------------|
 | Moves | Distance Running, a propulsor | Hexes it walks a round, 0 and up; a jump inside its province costs 1. A lost leg (−100, a useless limb) leaves it none |
 | Sprints | Sprinting, a propulsor | More moves on a round it walks only on land |
-| Climbs | Climbing or Scaling, the legs and a grapple | Walks onto above-land hexes, at a cost a hex |
-| Glides | Flying/Gliding or Jumping, the legs and a jetpack | Crosses below-land hexes, at a cost a hex |
+| Climbs | Climbing or Scaling, a grapple | Walks onto above-land hexes, at a cost a hex |
+| Glides | Flying/Gliding or Jumping, a jetpack | Crosses below-land hexes, at a cost a hex |
 | Swims | Swimming | Goes through a nebula, even in heavy armor |
 | Sight | Observation, a sensor | How far it sees; further in a round its pilot hears the sensor (Alertness) |
-| Hides | Hiding, the legs and camouflage | Rolls to hide each round it does not strike, +20 by the asteroids (see Stealth) |
+| Hides | Hiding, camouflage | Rolls to hide each round it does not strike, +20 by the asteroids (see Stealth) |
 | Finds | Locate Hidden, a sensor | Finds hidden robots from further than the next hex |
 | Zone | Foraging, a cargo pack | How far it collects minerals, 1 and more |
-| Relay | Signaling, the head and an antenna | Can still be moved when cut off from its side's land |
+| Relay | Signaling, an antenna | Can still be moved when cut off from its side's land |
 | Supplies | Survival, a cargo pack | Rounds it fights on while it needs supply: 1, and 1 more a step (see Supply) |
 
 A robot's core adds its bonus to every skill of one category, rolled with it, in a fight as on the map.
-Three body parts of one of the twelve zodiac sets add 5 to every skill of the set's category, all seven 10.
+Every body part is of one of the twelve zodiac sets, and adds its bonus to the skill its set says.
+Three items of one set, its weapon too, add 5 to every skill of the set's category, all eight 10.
 Attachments are fixed on a part of the body, by size: light on the head, medium on arms, waist and legs, heavy on the back. Every athletic skill is hampered by heavy and medium armor, less
 the pilot's Plate or Chain. A broken part
 takes what it gives, and what is fixed on it, from these as from the fighting. A heavy robot never enters a nebula, unless it swims.

@@ -1,6 +1,6 @@
 // The page of the trees (trees.html): draws trees.js, finds words in them, and opens and closes them.
 
-import { skillTree, frameTree } from './trees.js';
+import { setTree, skillTree, frameTree } from './trees.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -12,6 +12,7 @@ const branch = (n, open = false) => (n.children.length
 
 const skills = skillTree();
 const frame = frameTree();
+$('sets').innerHTML = setTree().map((n) => branch(n)).join('');
 $('skills').innerHTML = skills.map((n) => branch(n)).join('');
 $('frame').innerHTML = branch(frame, true);
 $('skills-count').textContent = `${skills.length} categories, ${skills.reduce((sum, c) => sum + c.children.length, 0)} skills`;

@@ -4,7 +4,7 @@
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, BODY_SLOTS } from '../combat/robots.js';
-import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, plainCore, MAKES, bare, works, fits, autoEquip, squad, heal, fit, xpFor, seat, WORTH } from '../combat/hangar.js';
+import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, plainCore, MAKES, rollMake, bare, works, fits, autoEquip, squad, heal, fit, xpFor, seat, WORTH } from '../combat/hangar.js';
 import { fieldGame } from '../sim/scenario.js';
 import { outcome } from '../sim/world.js';
 import { setHumans } from '../sim/players.js';
@@ -21,7 +21,7 @@ export function newCampaign(seed, level = 1) {
   const { player } = rollStart(seed, level);
   return withRecruits({ version: VERSION, seed, ...player, loadout: bare(), scrap: 0, boxes: 0, battles: 0, wins: 0, turn: 0, fallen: [] });
 }
-const VERSION = 8;
+const VERSION = 9;
 
 /** How many pilots look for work each turn. */
 export const RECRUITS = 3;
@@ -215,10 +215,10 @@ function withSizesMatched(state) {
   return { ...state, version: VERSION, loadout };
 }
 
-/** A hangar with body parts of the frames' own designs, which are no more: each is of one of the sets now, by chance. */
+/** A hangar with body parts of the frames' own designs, which are no more, or weapons of no set: each is of one of the sets now, by chance. The plain weapons pilots bring stay so. */
 function withSetsOnly(state) {
   const rng = new Mulberry32(state.seed + 8);
-  return { ...state, version: VERSION, parts: state.parts.map((p) => (BODY_SLOTS.includes(p.slot) && !MAKES.includes(p.make) ? { ...p, make: MAKES[rng.range(0, MAKES.length)] } : p)) };
+  return { ...state, version: VERSION, parts: state.parts.map((p) => (!MAKES.includes(p.make) && (BODY_SLOTS.includes(p.slot) || p.bonus > 0) ? { ...p, make: rollMake(rng, p.slot, p.kind) } : p)) };
 }
 
 const KEY = 'giant-robots-hangar';
@@ -231,7 +231,7 @@ export function load(storage = globalThis.localStorage) {
     if (state?.version === 2) return withNewParts(state);
     if (state?.version === 3) return withSetsOnly(withWeaponsMounted(state));
     if ([4, 5, 6].includes(state?.version)) return withSetsOnly(withSizesMatched(state));
-    if (state?.version === 7) return withSetsOnly(state);
+    if (state?.version === 7 || state?.version === 8) return withSetsOnly(state);
     return state?.version === VERSION ? state : null;
   } catch { return null; }
 }

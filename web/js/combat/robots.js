@@ -1,6 +1,8 @@
 // The six robots of the game: the parts they are made of, their weapons and armor, and the lab's test
 // pilots. A robot and its pilot fight as one by percentile.js (after Rolemaster).
 
+import { SETS } from './sets.js';
+
 /** A robot's parts. */
 export const PARTS = Object.freeze({
   sensor: { name: 'sensor' },
@@ -43,26 +45,24 @@ export const SIZES = Object.freeze(['light', 'medium', 'heavy']);
 
 /** The skill of a weapon has its name. */
 const skillName = (weapon) => `${weapon[0].toUpperCase()}${weapon.slice(1)}`;
-const WEAPON_SKILLS = Object.freeze(Object.keys(WEAPONS).filter((w) => !['shield', 'ram'].includes(w)).map(skillName));
-const LEG_SKILLS = Object.freeze(['Climbing', 'Flying/Gliding', 'Hiding']);
 
 /**
  * A robot has no stats and no ranks: it is worn, as armor is, and its parts are items. As Rolemaster has it, a
  * "+10 item" adds 10 to every skill it is used with. A frame with a core in it is a working robot, naked: all the rest
- * only adds bonuses, each to skills. Each slot of a frame: what it is of the robot, by whose damage it loses its bonus, and what it helps:
- * `helps`, the skills by name (a core's depend on its category), and `does`, in words.
+ * only adds bonuses, each to skills. Each slot of a frame: what it is of the robot, and by whose damage it loses its bonus.
+ * What a body part helps is up to its set (sets.js).
  */
 export const ITEMS = Object.freeze({
-  core: { name: 'Core', parts: ['chest'], helps: [], does: 'Powers the frame, which does not work without one. Every skill of one category, rolled with it' },
-  head: { name: 'Head', parts: ['head'], helps: ['Stun Removal', 'Signaling'], does: 'Stun Removal and Signaling' },
-  chest: { name: 'Chest', parts: ['chest'], helps: ['Body Development'], does: 'Body Development: the hull' },
-  waist: { name: 'Waist', parts: ['waist'], helps: ['Swashbuckling'], does: 'Swashbuckling: all of its bonus is defence (DB)' },
-  armR: { name: 'Right arm', parts: ['armR'], helps: WEAPON_SKILLS, does: 'Every weapon skill (OB): half its bonus, the left arm gives the other half' },
-  armL: { name: 'Left arm', parts: ['armL'], helps: WEAPON_SKILLS, does: 'Every weapon skill (OB): half its bonus, the right arm gives the other half' },
-  legR: { name: 'Right leg', parts: ['legR', 'footR'], helps: LEG_SKILLS, does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the left leg gives the other half' },
-  legL: { name: 'Left leg', parts: ['legL', 'footL'], helps: LEG_SKILLS, does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the right leg gives the other half' },
+  core: { name: 'Core', parts: ['chest'] },
+  head: { name: 'Head', parts: ['head'] },
+  chest: { name: 'Chest', parts: ['chest'] },
+  waist: { name: 'Waist', parts: ['waist'] },
+  armR: { name: 'Right arm', parts: ['armR'] },
+  armL: { name: 'Left arm', parts: ['armL'] },
+  legR: { name: 'Right leg', parts: ['legR', 'footR'] },
+  legL: { name: 'Left leg', parts: ['legL', 'footL'] },
 });
-/** The slots that take a body part, which has a design: the frame it was made for (hangar.js rollPart). */
+/** The slots that take a body part. Every body part is of one of the sets (sets.js). */
 export const BODY_SLOTS = Object.freeze(['head', 'chest', 'waist', 'armR', 'armL', 'legR', 'legL']);
 
 /**
@@ -112,8 +112,14 @@ export function itemOf(r, id) {
   return Math.round(r.spec.items[id] * left);
 }
 
-/** What the two legs give together: the average of what is left of each. */
-export const legsOf = (r) => Math.round((itemOf(r, 'legR') + itemOf(r, 'legL')) / 2);
+/** The skills the body part in `slot` of `spec` helps: its set says (`makes`, the set of the part in each slot). */
+export const helpsOf = (spec, slot) => SETS[spec.makes?.[slot]]?.parts[slot].helps ?? [];
+/** What the body parts of `spec` add to `skill`, less for damage (`parts`). Two that help the same skill do not add up: the better one counts. */
+export function bodyFor(spec, skill, parts = {}) {
+  let most = 0;
+  for (const slot of BODY_SLOTS) if (helpsOf(spec, slot).includes(skill)) most = Math.max(most, itemOf({ spec, parts }, slot));
+  return most;
+}
 
 /**
  * What the attachments of `spec` add to `skill`, each less a quarter for each step of damage in `parts` to what it is on.
@@ -124,47 +130,47 @@ export function attached(spec, skill, parts = {}) {
     .map((a) => Math.round((a.bonus * (DESTROYED - (parts[MOUNTS[a.on].part] ?? 0))) / DESTROYED)));
 }
 
-/** What the two arms give together, the same way. */
-export const armsOf = (r) => Math.round((itemOf(r, 'armR') + itemOf(r, 'armL')) / 2);
-
-/** What the items of `spec` add up to: an arm or a leg gives half its bonus, so it counts for half. */
+/** What the items of `spec` add up to: an arm or a leg counts for half. */
 export const pointsIn = (spec) => Object.entries(spec.items).reduce((sum, [slot, n]) => sum + (/^(arm|leg)/.test(slot) ? n / 2 : n), 0)
   + (spec.attachments ?? []).reduce((sum, a) => sum + a.bonus, 0);
 
+/** The sets of the parts the lab's robots wear: nearly the same on each, to compare the robots, with a right arm for its weapon. */
+const wearing = (armR) => Object.freeze({ head: 'Leo', chest: 'Aries', waist: 'Virgo', armR, armL: 'Taurus', legR: 'Scorpio', legL: 'Scorpio' });
+
 /**
  * The robots. `main`, `off`: its weapon, and its shield or spare one, as they are among its `attachments`. `items` and `attachments`: the bonus of each, 60 in all
- * (pointsIn), by steps of 5. `core`: the category of skills its core helps.
+ * (pointsIn), by steps of 5. `core`: the category of skills its core helps. `makes`: the set of each body part.
  */
 export const ROBOTS = Object.freeze([
   {
     name: 'Atlas', role: 'line knight', armor: 'medium', main: 'saber', off: 'shield',
     items: { core: 10, head: 10, chest: 10, waist: 0, armR: 5, armL: 5, legR: 5, legL: 5 },
-    attachments: [{ kind: 'saber', bonus: 5, on: 'onArmR' }, { kind: 'shield', bonus: 5, on: 'onArmL' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Brawn',
+    attachments: [{ kind: 'saber', bonus: 5, on: 'onArmR' }, { kind: 'shield', bonus: 5, on: 'onArmL' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Brawn', makes: wearing('Leo'),
   },
   {
     name: 'Lancer', role: 'fast striker', armor: 'light', main: 'lance', off: 'knife',
     items: { core: 15, head: 5, chest: 5, waist: 10, armR: 5, armL: 5, legR: 15, legL: 15 },
-    attachments: [{ kind: 'lance', bonus: 5, on: 'onBack' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Endurance',
+    attachments: [{ kind: 'lance', bonus: 5, on: 'onBack' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Endurance', makes: wearing('Aries'),
   },
   {
     name: 'Bastion', role: 'siege breaker', armor: 'heavy', main: 'hammer', off: null,
     items: { core: 10, head: 10, chest: 15, waist: 0, armR: 5, armL: 5, legR: 0, legL: 0 },
-    attachments: [{ kind: 'hammer', bonus: 10, on: 'onArmR' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Endurance',
+    attachments: [{ kind: 'hammer', bonus: 10, on: 'onArmR' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Endurance', makes: wearing('Taurus'),
   },
   {
     name: 'Cinder', role: 'duelist', armor: 'light', main: 'axe', off: 'knife',
     items: { core: 10, head: 5, chest: 5, waist: 10, armR: 10, armL: 10, legR: 15, legL: 15 },
-    attachments: [{ kind: 'axe', bonus: 5, on: 'onBack' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Gymnastics',
+    attachments: [{ kind: 'axe', bonus: 5, on: 'onBack' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Gymnastics', makes: wearing('Virgo'),
   },
   {
     name: 'Titan', role: 'gun platform', armor: 'heavy', main: 'cannon', off: null,
     items: { core: 5, head: 5, chest: 15, waist: 0, armR: 5, armL: 5, legR: 0, legL: 0 },
-    attachments: [{ kind: 'cannon', bonus: 10, on: 'onBack' }, { kind: 'sensor', bonus: 20, on: 'onHead' }], core: 'Athletic • Endurance',
+    attachments: [{ kind: 'cannon', bonus: 10, on: 'onBack' }, { kind: 'sensor', bonus: 20, on: 'onHead' }], core: 'Athletic • Endurance', makes: wearing('Aquarius'),
   },
   {
     name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: null,
     items: { core: 5, head: 5, chest: 5, waist: 5, armR: 5, armL: 5, legR: 10, legL: 10 },
-    attachments: [{ kind: 'rifle', bonus: 10, on: 'onBack' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
+    attachments: [{ kind: 'rifle', bonus: 10, on: 'onBack' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics', makes: wearing('Sagittarius'),
   },
 ]);
 
