@@ -158,7 +158,7 @@ table(
 );
 out('### Attachments');
 out();
-out(`Fixed on a part of the body that carries their size: ${Object.values(MOUNTS).map((m) => `${m.name.replace('On the ', '')} up to ${m.size}`).join(', ')}.`);
+out(`Fixed on a part of the body that has a mount of their size: ${Object.values(MOUNTS).map((m) => `${m.name.replace('On the ', '')} ${m.size}`).join(', ')}.`);
 out();
 table(
   ['Attachment', 'Size', 'Helps', 'Has one, level 1'],

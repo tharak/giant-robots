@@ -41,8 +41,8 @@ As the book has it, a "+10 item" adds 10 to any skill it is used with (table T-1
 A body part (head to legs) also has a **design**, the frame it was made for (`make`). Any design fits any frame. So far a design
 changes only the part's name.
 
-**Attachments** are no part of the body, but are fixed on one, which carries them up to a size: the head light, arms,
-waist and legs medium, the chest heavy. Each place takes one. Its bonus fades with the part it is on, and of two
+**Attachments** are no part of the body, but are fixed on one, on a mount of their own size: the head's is light, those of arms,
+waist and legs medium, the chest's heavy. Each place takes one. Its bonus fades with the part it is on, and of two
 that help the same skill the better counts.
 
 | Attachment | Size | Helps |
@@ -75,7 +75,7 @@ The lab's six robots, whose cores help one athletic category and whose sensors a
 | Bastion | +10 Endurance | +10 | +15 |  | +5 |  | Hammer +10 |  | +10 |
 | Cinder | +10 Gymnastics | +5 | +5 | +10 | +10 | +15 | Axe +5 | Knife |  |
 | Titan | +5 Endurance | +5 | +15 |  | +5 |  | Cannon +10 |  | +20 |
-| Vector | +5 Gymnastics | +5 | +5 | +5 | +5 | +10 | Rifle +10 | Knife | +15 |
+| Vector | +5 Gymnastics | +5 | +5 | +5 | +5 | +10 | Rifle +10 |   | +15 |
 
 ## How each holds the other back
 

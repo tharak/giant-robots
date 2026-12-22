@@ -188,6 +188,16 @@ test('a hangar kept from before weapons were attachments has them mounted', () =
   assert.ok(matchOf(state).every((s) => s.main !== 'ram'));
 });
 
+test('a hangar kept from before mounts took only their own size loses what no longer fits, and nothing else', () => {
+  const start = newCampaign(6);
+  const now = { ...start, parts: [...start.parts, { slot: 'attachment', bonus: 5, kind: 'sensor', make: null }] };
+  const loadout = autoEquip(now);
+  const old = { ...now, version: 4, loadout: loadout.map((o, i) => (i === 0 ? { ...o, parts: { ...o.parts, onLegL: now.parts.length - 1 } } : o)) };
+  const state = load({ getItem: () => JSON.stringify(old) });
+  assert.deepEqual(state.parts, now.parts);
+  assert.deepEqual(state.loadout, old.loadout.map((o, i) => (i === 0 ? { ...o, parts: { ...o.parts, onLegL: null } } : o)));
+});
+
 test('a hangar kept from before pilots could be hurt still opens', () => {
   const { recruits, turn, fallen, ...now } = newCampaign(3);
   const old = { ...now, parts: OLD_PARTS };

@@ -4,7 +4,7 @@
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, BODY_SLOTS } from '../combat/robots.js';
-import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, plainCore, MAKES, bare, works, autoEquip, squad, heal, fit, xpFor, seat, WORTH } from '../combat/hangar.js';
+import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, plainCore, MAKES, bare, works, fits, autoEquip, squad, heal, fit, xpFor, seat, WORTH } from '../combat/hangar.js';
 import { fieldGame } from '../sim/scenario.js';
 import { outcome } from '../sim/world.js';
 import { setHumans } from '../sim/players.js';
@@ -21,7 +21,7 @@ export function newCampaign(seed, level = 1) {
   const { player } = rollStart(seed, level);
   return withRecruits({ version: VERSION, seed, ...player, loadout: bare(), scrap: 0, boxes: 0, battles: 0, wins: 0, turn: 0, fallen: [] });
 }
-const VERSION = 4;
+const VERSION = 5;
 
 /** How many pilots look for work each turn. */
 export const RECRUITS = 3;
@@ -199,6 +199,9 @@ function withWeaponsMounted(state) {
   return { ...next, loadout: autoEquip(next) };
 }
 
+/** A hangar of version 4, when a mount took smaller attachments too: those not of its size come off. */
+const withSizesMatched = (state) => ({ ...state, version: VERSION, loadout: state.loadout.map((o) => ({ ...o, parts: Object.fromEntries(Object.entries(o.parts).map(([slot, n]) => [slot, n !== null && fits(state.parts[n], slot) ? n : null])) })) });
+
 const KEY = 'giant-robots-hangar';
 /** The campaign kept in this browser, or null. */
 export function load(storage = globalThis.localStorage) {
@@ -208,6 +211,7 @@ export function load(storage = globalThis.localStorage) {
     if (state?.version === 1) return withNewParts(withRecruits({ ...state, turn: state.battles, fallen: [] }));
     if (state?.version === 2) return withNewParts(state);
     if (state?.version === 3) return withWeaponsMounted(state);
+    if (state?.version === 4) return withSizesMatched(state);
     return state?.version === VERSION ? state : null;
   } catch { return null; }
 }

@@ -41,7 +41,7 @@ function menu(i, slot) {
       return { n, text: `${partName(p)}: OB ${build(spec).weapons[p.kind] + armsOf({ spec, parts: {} }) + attached(spec, ATTACHMENTS[p.kind].name)}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
     });
   const label = slot === 'pilot' ? 'Pilot' : SLOTS[slot].name;
-  return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : MOUNTS[slot] ? `An attachment, ${MOUNTS[slot].size} at most` : ITEMS[slot].does}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
+  return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : MOUNTS[slot] ? `A ${MOUNTS[slot].size} attachment` : ITEMS[slot].does}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
     <option value="">${options.length ? '–' : 'you own none'}</option>${options.map(({ n, text, no }) => {
     const user = userOf(slot, n);
     return `<option value="${n}" ${n === here ? 'selected' : ''} ${no ? 'disabled' : ''}>${text}${user >= 0 && user !== i ? ` (on ${frameName(user)})` : ''}</option>`;

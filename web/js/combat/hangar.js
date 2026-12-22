@@ -315,8 +315,8 @@ export function autoEquip(stock) {
   seats.forEach((p, i) => { out[i].pilot = p; });
   const of = (slot) => stock.parts.map((p, i) => i).filter((i) => fits(stock.parts[i], slot));
   const size = (i) => SIZES.indexOf(ATTACHMENTS[stock.parts[i].kind].size);
-  /** The smallest free mount among `parts` that carries the attachment `a`. */
-  const free = (parts, a) => Object.keys(MOUNTS).filter((m) => parts[m] === null && mounts(m, stock.parts[a].kind)).sort((x, y) => SIZES.indexOf(MOUNTS[x].size) - SIZES.indexOf(MOUNTS[y].size))[0];
+  /** The first free mount among `parts` of the size of the attachment `a`. */
+  const free = (parts, a) => Object.keys(MOUNTS).find((m) => parts[m] === null && mounts(m, stock.parts[a].kind));
   const loose = stock.parts.map((_, i) => i).filter((i) => stock.parts[i].slot === 'attachment');
   const isArm = (i) => stock.parts[i].kind in WEAPONS && stock.parts[i].kind !== 'shield';
   // The body and the core first, then a weapon for every pilot, the best for all of them together.

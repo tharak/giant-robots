@@ -79,7 +79,7 @@ export const ATTACHMENTS = Object.freeze({
   plating: { name: 'Plating', size: 'heavy', helps: ['Body Development'] },
   cargo: { name: 'Cargo pack', size: 'heavy', helps: ['Foraging', 'Survival'] },
 });
-/** Where a frame takes attachments, one on each: the part of the body, and the largest size it carries. */
+/** Where a frame takes attachments, one on each: the part of the body, and the size it carries. */
 export const MOUNTS = Object.freeze({
   onHead: { name: 'On the head', part: 'head', size: 'light' },
   onArmR: { name: 'On the right arm', part: 'armR', size: 'medium' },
@@ -89,8 +89,8 @@ export const MOUNTS = Object.freeze({
   onLegL: { name: 'On the left leg', part: 'legL', size: 'medium' },
   onChest: { name: 'On the chest', part: 'chest', size: 'heavy' },
 });
-/** Whether the attachment `kind` can be fixed on `mount`: one of its size or smaller. */
-export const mounts = (mount, kind) => SIZES.indexOf(ATTACHMENTS[kind].size) <= SIZES.indexOf(MOUNTS[mount].size);
+/** Whether the attachment `kind` can be fixed on `mount`: both must be of the same size. */
+export const mounts = (mount, kind) => ATTACHMENTS[kind].size === MOUNTS[mount].size;
 /** Every slot of a frame: for its core and body parts, then its mounts. */
 export const SLOTS = Object.freeze({ ...ITEMS, ...MOUNTS });
 
@@ -137,7 +137,7 @@ export const ROBOTS = Object.freeze([
   {
     name: 'Lancer', role: 'fast striker', armor: 'light', main: 'lance', off: 'knife',
     items: { core: 15, head: 5, chest: 5, waist: 10, armR: 5, armL: 5, legR: 15, legL: 15 },
-    attachments: [{ kind: 'lance', bonus: 5, on: 'onChest' }, { kind: 'knife', bonus: 0, on: 'onArmL' }], core: 'Athletic • Endurance',
+    attachments: [{ kind: 'lance', bonus: 5, on: 'onChest' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Endurance',
   },
   {
     name: 'Bastion', role: 'siege breaker', armor: 'heavy', main: 'hammer', off: null,
@@ -147,7 +147,7 @@ export const ROBOTS = Object.freeze([
   {
     name: 'Cinder', role: 'duelist', armor: 'light', main: 'axe', off: 'knife',
     items: { core: 10, head: 5, chest: 5, waist: 10, armR: 10, armL: 10, legR: 15, legL: 15 },
-    attachments: [{ kind: 'axe', bonus: 5, on: 'onArmR' }, { kind: 'knife', bonus: 0, on: 'onArmL' }], core: 'Athletic • Gymnastics',
+    attachments: [{ kind: 'axe', bonus: 5, on: 'onArmR' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Gymnastics',
   },
   {
     name: 'Titan', role: 'gun platform', armor: 'heavy', main: 'cannon', off: null,
@@ -155,9 +155,9 @@ export const ROBOTS = Object.freeze([
     attachments: [{ kind: 'cannon', bonus: 10, on: 'onChest' }, { kind: 'sensor', bonus: 20, on: 'onHead' }], core: 'Athletic • Endurance',
   },
   {
-    name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: 'knife',
+    name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: null,
     items: { core: 5, head: 5, chest: 5, waist: 5, armR: 5, armL: 5, legR: 10, legL: 10 },
-    attachments: [{ kind: 'rifle', bonus: 10, on: 'onArmR' }, { kind: 'knife', bonus: 0, on: 'onArmL' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
+    attachments: [{ kind: 'rifle', bonus: 10, on: 'onArmR' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
   },
 ]);
 
