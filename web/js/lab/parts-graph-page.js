@@ -7,7 +7,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const X = { socket: 4, part: 194, skill: 414, category: 679 };
 const W = { socket: 130, part: 130, skill: 180, category: 215 };
 const TITLES = { socket: 'Sockets of a frame', part: 'Parts', skill: 'Skills', category: 'Categories' };
-const HEADS = { frame: 'Frame', light: 'Light', medium: 'Medium', heavy: 'Heavy', core: 'Core', body: 'Body parts' };
+const HEADS = { frame: 'Frame', light: 'Light', medium: 'Medium', heavy: 'Heavy', core: 'Core', body: 'Body parts', set: 'Sets of body parts' };
 const ROW = 26;
 const BOX = 20;
 const TOP = 44;
@@ -48,7 +48,7 @@ function layout({ nodes, edges }) {
   }
   return { y, labels, height: row + 10 };
 }
-const ORDER = ['frame', 'core', 'body', 'light', 'medium', 'heavy'];
+const ORDER = ['frame', 'core', 'body', 'light', 'medium', 'heavy', 'set'];
 
 function draw() {
   graph = graphOf({ all: $('all').checked });
@@ -105,7 +105,8 @@ function table() {
   const rows = graph.nodes.filter((n) => n.column === 'skill').map((s) => {
     const category = at.get(graph.edges.find((e) => e.from === s.id).to).name;
     const by = graph.edges.filter((e) => e.to === s.id && e.kind === 'helps').map((e) => at.get(e.from).name);
-    return `<tr><td>${esc(category)}</td><th scope="row">${esc(s.name)}</th><td>${s.group === 'unused' ? 'nothing: not in use' : esc([...by, 'Core'].join(', '))}</td><td>${esc(s.does)}</td></tr>`;
+    const sets = graph.edges.filter((e) => e.kind === 'core' && e.to === `category:${category}` && at.get(e.from).group === 'set').map((e) => at.get(e.from).name);
+    return `<tr><td>${esc(category)}</td><th scope="row">${esc(s.name)}</th><td>${s.group === 'unused' ? 'nothing: not in use' : esc([...by, 'Core', ...sets].join(', '))}</td><td>${esc(s.does)}</td></tr>`;
   });
   $('rows').innerHTML = rows.join('');
 }

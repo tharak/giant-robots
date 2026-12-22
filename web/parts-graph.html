@@ -30,7 +30,7 @@
 
   .g-core { --c: var(--core); } .g-body { --c: var(--body); } .g-light { --c: var(--light); }
   .g-medium { --c: var(--medium); } .g-heavy { --c: var(--heavy); }
-  .g-in, .g-frame, .g-used, .g-unused, .g-helped { --c: var(--plain); }
+  .g-in, .g-set, .g-frame, .g-used, .g-unused, .g-helped { --c: var(--plain); }
   svg { display: block; }
   svg text { font: 12px system-ui, sans-serif; fill: var(--text); }
   svg .title { font-size: 13px; font-weight: 600; }
@@ -75,14 +75,15 @@
 </header>
 <main>
   <section class="panel">
-    <p class="note">A socket takes a part, a part adds its bonus to skills, and each skill belongs to a category. A core adds its bonus to every skill of one category, chosen by chance.</p>
+    <p class="note">A socket takes a part, a part adds its bonus to skills, and each skill belongs to a category. A core adds its bonus to every skill of one category, chosen by chance; so do enough body parts of one set, to the category of the set.</p>
     <ul class="key">
       <li class="g-core"><i></i>Core</li>
       <li class="g-body"><i></i>Body part</li>
       <li class="g-light"><i></i>Light attachment</li>
       <li class="g-medium"><i></i>Medium attachment</li>
       <li class="g-heavy"><i></i>Heavy attachment</li>
-      <li><i class="box dashed" style="border-color: var(--core)"></i>Skill only a core helps</li>
+      <li class="g-set"><i></i>Set</li>
+      <li><i class="box dashed" style="border-color: var(--core)"></i>Skill only a core or a set helps</li>
       <li id="unused" hidden><i class="box faint"></i>Not used by the game</li>
     </ul>
     <div class="scroll" id="graph"></div>

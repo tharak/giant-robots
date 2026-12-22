@@ -11,6 +11,7 @@ import { rollRobot } from '../js/combat/hangar.js';
 import { STATS, statBonus, build, mapOwn, mapTotal, reachOf, notices, skillOf, burden } from '../js/combat/percentile.js';
 import { SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { WEAPONS, ITEMS, ATTACHMENTS, MOUNTS } from '../js/combat/robots.js';
+import { setBonuses } from '../js/combat/sets.js';
 import { armyPool } from '../js/sim/roster.js';
 import { newRobot, figuresOf, robotPrice, robotUpkeep, mapFigures } from '../js/sim/robots.js';
 
@@ -156,6 +157,8 @@ table(
   Object.entries(ITEMS).map(([id, item]) => [item.name, item.does, ...LEVELS.map((l) => `+${avg(at(l, (spec) => spec.items[id]), 1)}`), pct(at(1, (spec) => spec.equipped?.[id] != null || spec.items[id] > 0))]),
   2,
 );
+out(`Robots with a bonus from a set (three body parts of it, or all seven): ${LEVELS.map((l) => `${pct(at(l, (spec) => setBonuses(spec).length > 0))} at level ${l}`).join(', ')}.`);
+out();
 out('### Attachments');
 out();
 out(`Fixed on a part of the body that has a mount of their size: ${Object.values(MOUNTS).map((m) => `${m.name.replace('On the ', '')} ${m.size}`).join(', ')}.`);

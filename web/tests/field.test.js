@@ -208,6 +208,15 @@ test('a hangar kept from when the axe was medium has it moved to the back, if th
   assert.deepEqual([mounted(1).onArmR, mounted(1).onBack], [null, 1]);
 });
 
+test('a hangar kept with the designs of the frames has sets in their place, and nothing else changed', () => {
+  const now = newCampaign(6);
+  const old = { ...now, version: 7, parts: now.parts.map((p) => (p.make ? { ...p, make: 'Titan' } : p)) };
+  const state = load({ getItem: () => JSON.stringify(old) });
+  assert.ok(state.parts.every((p) => p.make !== 'Titan'));
+  assert.deepEqual(state.parts.map(({ make, ...p }) => [p, Boolean(make)]), now.parts.map(({ make, ...p }) => [p, Boolean(make)]));
+  assert.deepEqual(state.loadout, now.loadout);
+});
+
 test('a hangar kept from before pilots could be hurt still opens', () => {
   const { recruits, turn, fallen, ...now } = newCampaign(3);
   const old = { ...now, parts: OLD_PARTS };

@@ -1,8 +1,10 @@
-// The twelve sets of parts, one for each sign of the zodiac. A set is a design, as a frame's is (hangar.js MAKES): a body
-// part of it is rolled like any other and helps what its slot does, whatever the design. No bonus yet for wearing a whole set.
+// The twelve sets of parts, one for each sign of the zodiac: the designs of body parts. A part of a set is rolled like any
+// other and helps what its slot does; enough parts of one set on a robot add a bonus to the set's category of skills.
+
+import { ITEMS, DESTROYED } from './robots.js';
 
 /**
- * Each set: its `sign`, `theme` and `core`, the category of skills that suits it; `attachments`, one of each size that
+ * Each set: its `sign`, `theme` and `core`, the category of skills it helps, and the core that suits it; `attachments`, one of each size that
  * go with it, light, medium and heavy; and the name of each of its body `parts`, by slot (robots.js BODY_SLOTS).
  */
 export const SETS = Object.freeze({
@@ -55,3 +57,20 @@ export const SETS = Object.freeze({
     parts: { head: 'Gill mask', chest: 'Scale chest', waist: 'Ribbon waist', armR: 'Right fin', armL: 'Left fin', legR: 'Upstream fluke', legL: 'Downstream fluke' },
   },
 });
+
+/** What parts of one set add to every skill of its category: [how many, the bonus], the most first. */
+export const SET_BONUS = Object.freeze([[7, 10], [3, 5]]);
+
+/** The sets among `equipped` (the part in each slot, or null): { its name: the slots with its parts }. */
+export function setsIn(equipped) {
+  const sets = {};
+  for (const [slot, part] of Object.entries(equipped)) if (part && SETS[part.make]) (sets[part.make] ??= []).push(slot);
+  return sets;
+}
+/** The bonuses of the sets on `spec`: { make, count, bonus, category }. A part destroyed (`parts`, the conditions) no longer counts. */
+export const setBonuses = (spec, parts = {}) => Object.entries(spec.sets ?? {}).map(([make, slots]) => {
+  const count = slots.filter((slot) => (parts[ITEMS[slot].parts[0]] ?? 0) < DESTROYED).length;
+  return { make, count, bonus: SET_BONUS.find(([n]) => count >= n)?.[1] ?? 0, category: SETS[make].core };
+}).filter((x) => x.bonus);
+/** What the sets on `spec` add to the skills of `category`. */
+export const setFor = (spec, category, parts = {}) => setBonuses(spec, parts).reduce((sum, x) => sum + (x.category === category ? x.bonus : 0), 0);

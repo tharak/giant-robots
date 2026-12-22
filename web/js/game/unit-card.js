@@ -9,6 +9,7 @@ import { percentile, reachOf } from '../combat/percentile.js';
 import { PART_IDS, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { STATS } from '../combat/percentile.js';
 import { fit, turnsToHeal, xpFor, partName } from '../combat/hangar.js';
+import { setBonuses } from '../combat/sets.js';
 import { wireframe, baseWireframe } from '../combat/wireframe.js';
 import { TERRAIN } from '../map/mapgen.js';
 
@@ -137,6 +138,7 @@ export function cardHtml(card) {
     if (does.length) out.push(line(`On the map: ${esc(does.join(', '))}`, 'does'));
     const fitted = Object.entries(r.spec.equipped).filter(([, p]) => p?.bonus).map(([, p]) => partName(p));
     if (fitted.length) out.push(line(`Parts: ${esc(fitted.join(', '))}`, 'dim'));
+    for (const x of setBonuses(r.spec, r.parts)) out.push(line(`${esc(x.make)} set, ${x.count} parts: +${x.bonus} to ${esc(x.category)}`, 'dim'));
     const { likes, injuries } = r.spec.pilot;
     if (likes) out.push(line(`${esc(r.spec.pilot.name)} favours ${esc([...likes.stats.map((k) => STATS[k].name), ...likes.skills].join(', '))}`, 'dim'));
     if (injuries?.length) {

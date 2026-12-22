@@ -219,6 +219,7 @@ What a robot does on the map comes from its pilot's skills and the state of its 
 | Supplies | Survival, a cargo pack | Rounds it fights on while it needs supply: 1, and 1 more a step (see Supply) |
 
 A robot's core adds its bonus to every skill of one category, rolled with it, in a fight as on the map.
+Three body parts of one of the twelve zodiac sets add 5 to every skill of the set's category, all seven 10.
 Attachments are fixed on a part of the body, by size: light on the head, medium on arms, waist and legs, heavy on the back. Every athletic skill is hampered by heavy and medium armor, less
 the pilot's Plate or Chain. A broken part
 takes what it gives, and what is fixed on it, from these as from the fighting. A heavy robot never enters a nebula, unless it swims.

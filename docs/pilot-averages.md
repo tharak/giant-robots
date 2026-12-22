@@ -271,6 +271,8 @@ A robot's parts are items: each gives a bonus to what it helps, rolled from the 
 | Right leg | Climbing, Flying/Gliding and Hiding: half its bonus, the left leg gives the other half | +3.6 | +3.1 | +3.5 | 36% |
 | Left leg | Climbing, Flying/Gliding and Hiding: half its bonus, the right leg gives the other half | +3.4 | +3.3 | +3.1 | 37% |
 
+Robots with a bonus from a set (three body parts of it, or all seven): 2% at level 1, 1% at level 5, 2% at level 10.
+
 ### Attachments
 
 Fixed on a part of the body that has a mount of their size: head light, right arm medium, left arm medium, waist medium, right leg medium, left leg medium, back heavy.
@@ -305,7 +307,7 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 | Armor's burden on maneuvers (medium and heavy) | 14.9 | 8.5 | 8.4 |
 | Price | 13 | 29 | 49 |
 | Upkeep | 2 | 6 | 11 |
-| Moves | 1.46 | 3.34 | 3.98 |
+| Moves | 1.46 | 3.35 | 3.98 |
 | Sight, in hexes | 2.56 | 4.39 | 5.07 |
 | Detects with the sensor | 2.69 | 4.46 | 5.12 |
 | Hears the sensor's warning | 59% | 70% | 74% |
@@ -314,9 +316,9 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 | Zone (collects), in hexes | 1.21 | 2.58 | 3.11 |
 | Climbs or scales above land | 60% | 100% | 100% |
 | Glides or leaps over below land | 48% | 100% | 100% |
-| Sprints: more moves on land | 0.11 | 1.39 | 2.01 |
-| Swims through a nebula in heavy armor | 0% | 73% | 98% |
+| Sprints: more moves on land | 0.12 | 1.39 | 2.01 |
+| Swims through a nebula in heavy armor | 0% | 74% | 98% |
 | Keeps in touch cut off | 26% | 94% | 100% |
 
-Moves, robot by robot: level 1, 1: 65%, 2: 26%, 3: 9%, 4: 1%; level 5, 1: 3%, 2: 11%, 3: 40%, 4: 42%, 5: 4%; level 10, 2: 1%, 3: 16%, 4: 68%, 5: 15%, 6: 1%. A robot that loses a leg (the leg or its foot destroyed) takes −100 on running, climbing and gliding, and is left with no moves.
+Moves, robot by robot: level 1, 1: 65%, 2: 26%, 3: 9%, 4: 1%; level 5, 1: 3%, 2: 11%, 3: 40%, 4: 43%, 5: 4%; level 10, 2: 1%, 3: 16%, 4: 68%, 5: 15%, 6: 1%. A robot that loses a leg (the leg or its foot destroyed) takes −100 on running, climbing and gliding, and is left with no moves.
 

@@ -7,6 +7,7 @@ import { createBattle } from './battle.js';
 import { autoEquip, bare, put, assemble, works, fits, attachmentsOn, partName, partDoes, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
 import { newCampaign, load, save, sell, canSell, buyBox, battleOf, nextEnemy, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
 import { playOut } from '../sim/world.js';
+import { setBonuses } from '../combat/sets.js';
 import { wireframe } from '../combat/wireframe.js';
 
 const $ = (id) => document.getElementById(id);
@@ -56,7 +57,7 @@ function figures(i) {
   const map = onMap({ spec, parts: {}, wounds: spec.wounds });
   const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', map.moves], ['Sees, detects in shadow', `${map.vision}, ${map.detects} hexes`]];
   const does = { OB: 'Offence (OB)', DB: 'Defence (DB)' };
-  return `<dl class="figures">${rows.map(([k, v]) => `<dt>${does[k] ?? k}</dt><dd>${v}</dd>`).join('')}</dl>`;
+  return `<dl class="figures">${rows.map(([k, v]) => `<dt>${does[k] ?? k}</dt><dd>${v}</dd>`).join('')}</dl>${setBonuses(spec).map((x) => `<p class="note">${x.make} set, ${x.count} parts: +${x.bonus} to ${x.category}</p>`).join('')}`;
 }
 
 /** How the pilot is: what it has, what that costs it, and how long it takes to heal. */

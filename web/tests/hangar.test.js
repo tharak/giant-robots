@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
-import { SETS } from '../js/combat/sets.js';
+import { SETS, setBonuses } from '../js/combat/sets.js';
 import { newRobot } from '../js/sim/robots.js';
 import { ROBOTS, ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, attached, mounts, weaponOf, DESTROYED } from '../js/combat/robots.js';
 import { STATS, build, bonus, statBonus, mapTotal, percentile } from '../js/combat/percentile.js';
@@ -176,10 +176,9 @@ test('an attachment moved to another mount leaves the first one', () => {
   assert.deepEqual([swapped[0].parts.head, swapped[1].parts.head], [2, 1]);
 });
 
-test('a rolled body part has any design, of a frame or of a set', () => {
+test('a rolled body part has the design of any set', () => {
   const rng = new Mulberry32(2);
   const seen = new Set(Array.from({ length: 400 }, () => rollPart(rng, 'armR').make));
-  assert.equal(seen.size, ROBOTS.length + 12);
   assert.equal(seen.size, MAKES.length);
   assert.equal(rollPart(rng, 'attachment').make, null);
 });
@@ -214,6 +213,28 @@ test('the twelve sets: a name for every body part, and a core and attachments of
   assert.deepEqual(new Set(Object.values(SETS).flatMap((s) => s.attachments)), new Set(Object.keys(ATTACHMENTS)), 'every attachment goes with some set');
   const horns = { slot: 'head', bonus: 10, kind: null, make: 'Aries' };
   assert.equal(partName(horns), 'Ram horns (Aries head) +10');
-  assert.match(partDoes(horns), /Athletic • Brawn, and Antenna, Propulsor, Plating$/);
-  assert.equal(partName({ ...horns, make: 'Titan' }), 'Titan head +10');
+  assert.match(partDoes(horns), /3 parts give \+5, 7 parts give \+10 to Athletic • Brawn\. .*Antenna, Propulsor, Plating$/);
+});
+
+test('three parts of a set add 5 to its category, all seven 10; a destroyed part no longer counts', () => {
+  const { player } = rollStart(5);
+  const wear = (makes) => {
+    const parts = [{ slot: 'core', bonus: 0, kind: null }, ...BODY_SLOTS.map((slot, i) => ({ slot, bonus: 0, kind: null, make: makes[i] ?? 'Leo' }))];
+    const l = parts.reduce((o, p, i) => put(o, 0, p.slot, i), put(bare(), 0, 'pilot', 0));
+    return assemble({ ...player, parts }, l, 0);
+  };
+  const mixed = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Virgo', 'Libra', 'Scorpio'];
+  const jump = (spec, parts = {}) => mapTotal({ spec, parts }, 'Jumping');
+  const none = wear(mixed);
+  assert.deepEqual(setBonuses(none), []);
+  const three = wear(['Aries', 'Aries', 'Aries', ...mixed.slice(3)]);
+  assert.deepEqual(setBonuses(three), [{ make: 'Aries', count: 3, bonus: 5, category: 'Athletic • Brawn' }]);
+  const seven = wear(Array(7).fill('Aries'));
+  assert.deepEqual([jump(three), jump(seven)].map((n) => n - jump(none)), [5, 10]);
+  assert.equal(jump(three, { head: DESTROYED }), jump(none));
+  assert.equal(jump(seven, { head: DESTROYED }), jump(none) + 5);
+  // In a fight too: Aries rams harder, Cancer has more hull. Two sets count both.
+  assert.equal(build(seven).ram, build(none).ram + 10);
+  assert.equal(build(wear(Array(7).fill('Cancer'))).hull, build(none).hull + 10);
+  assert.equal(setBonuses(wear(['Aries', 'Aries', 'Aries', 'Cancer', 'Cancer', 'Cancer', 'Leo'])).length, 2);
 });

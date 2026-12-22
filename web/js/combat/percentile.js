@@ -14,6 +14,7 @@
 // The attack formula and the critical tables are ours, in the shape of the book's.
 
 import { ITEMS, MOUNTS, ATTACHMENTS, itemOf, legsOf, armsOf, attached, weaponsOn, pointsIn, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
+import { setFor, setBonuses } from './sets.js';
 import { CATEGORIES, SKILLS, categoryRanks, skillRanks, skillTotal, costOf, explore } from './skills.js';
 import { lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
@@ -59,8 +60,8 @@ function weaponSkill(spec, weapon) {
 }
 const EMPTY = Object.freeze({ categories: {}, skills: {} });
 const CATEGORY_OF = Object.freeze(Object.fromEntries(SKILLS.map((s) => [s.name, s.category])));
-/** What the robot's core adds to the skills of `category`: its bonus, if it was rolled for that category (hangar.js rollPart). */
-const coreFor = (spec, category) => (spec.core === category ? spec.items.core ?? 0 : 0);
+/** What the robot's core and its sets add to the skills of `category`: the core's bonus, if it was rolled for that category (hangar.js rollPart), and the sets' (sets.js). */
+const coreFor = (spec, category) => (spec.core === category ? spec.items.core ?? 0 : 0) + setFor(spec, category);
 /** A skill the pilot learns ranks of (skills.js LEARNT_SKILLS) as it stands in the robot: ranks, stats, bond, what it favours, the core and the attachments. */
 export const skillOf = (spec, name) => {
   const category = CATEGORY_OF[name];
@@ -233,7 +234,7 @@ export const mapOwn = (r, name) => skillTotal(name, (s) => statBonus(r.spec, s),
 export function mapTotal(r, name) {
   const sport = athletic(name);
   const category = CATEGORY_OF[name];
-  const item = (MAP_ITEMS[name]?.(r) ?? 0) + (r.spec.core === category ? itemOf(r, 'core') : 0) + attached(r.spec, name, r.parts);
+  const item = (MAP_ITEMS[name]?.(r) ?? 0) + (r.spec.core === category ? itemOf(r, 'core') : 0) + setFor(r.spec, category, r.parts) + attached(r.spec, name, r.parts);
   const eyes = ['Observation', 'Locate Hidden'].includes(name) ? 15 * blindness(r) : 0;
   const body = sport || name === 'Hiding' ? burden(r.spec) : 0;
   // Each leg lost is a useless limb; a destroyed waist hampers them as before.
@@ -296,6 +297,7 @@ export const percentile = {
         { name: `Pilot: ${spec.pilot.name}`, does: 'All the stats and the ranks', rows: Object.keys(STATS).map((id) => [STATS[id].name, `${spec.stats[id]}${spec.pilot.potential ? ` of ${spec.pilot.potential[id]}` : ''} (${signed(statBonus(spec, id))})`, STATS[id].does]) },
         { name: `Robot: ${spec.name}`, does: 'Armor, and items that add to the skills they are used with', rows: [
           ...Object.entries(ITEMS).map(([id, item]) => [item.name, spec.items[id] ? `+${spec.items[id]}` : '–', item.does]),
+          ...setBonuses(spec).map((x) => [`${x.make} set, ${x.count} parts`, `+${x.bonus}`, `Every skill of ${x.category}`]),
           ...(spec.attachments ?? []).map((a) => [ATTACHMENTS[a.kind].name, `+${a.bonus}`, `${MOUNTS[a.on].name}: ${ATTACHMENTS[a.kind].helps.join(', ')}`]),
         ] },
         { name: 'Fighting: pilot, robot', does: "The pilot's skill, and what the robot's items add", rows: [

@@ -38,13 +38,13 @@ As the book has it, a "+10 item" adds 10 to any skill it is used with (table T-1
 | Right arm, left arm | the arm | Every weapon skill (OB): the average of the two |
 | Right leg, left leg | the leg and its foot | Climbing, Flying/Gliding and Hiding: the average of the two |
 
-A body part (head to legs) also has a **design**, the frame it was made for or one of twelve sets (`make`). Any design fits any frame. So far a design
-changes only the part's name.
+A body part (head to legs) also has a **design**, one of twelve sets (`make`). Any design fits any frame.
 
-**The twelve sets** (`web/js/combat/sets.js`), one for each sign of the zodiac, are designs too. Each goes with a core and with an attachment
-of each size, which are rolled apart and carry no design. There is no bonus yet for wearing a whole set.
+**The twelve sets** (`web/js/combat/sets.js`), one for each sign of the zodiac, are the designs. **Three body parts of one set add 5 to every skill of the set's category, all
+seven add 10.** A destroyed part no longer counts on the map; in a fight the bonus stays, as the core's does. Two sets of three count both. Each also goes with a core and with an attachment
+of each size, which are rolled apart and carry no design.
 
-| Set | Theme | Core | Light | Medium | Heavy |
+| Set | Theme | Category helped, and core | Light | Medium | Heavy |
 |---|---|---|---|---|---|
 | Aries, the ram | Charges and rams, with no weapon at all | Athletic • Brawn | Antenna | Propulsor | Plating |
 | Taurus, the bull | Slow, thick and hard-hitting | Weapon • 2-Handed | Antenna | Hammer | Plating |

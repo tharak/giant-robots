@@ -5,7 +5,7 @@ pairings of pilot and robot, and passes past 100, as a hide (Hiding) or the sens
 
 - **No bonus**: every stat at 50 (bonus 0), nothing favoured; every part plain.
 - **Best pilot**: every stat at 100 (bonus +10) and favoured (+2), every skill favoured (+5); the plain robot.
-- **Best robot**: the plain pilot; every part at +25 (the best a part rolls), its core on the skill's category, and an attachment that helps it, if there is one.
+- **Best robot**: the plain pilot; every part at +25 (the best a part rolls), its core on the skill's category, and an attachment and a whole set that help it, if there are any.
 - **Both best**: the best pilot in the best robot.
 
 Every pilot has the same ranks (a level 1 pilot's from adolescence, none learnt) and every robot the same light frame
@@ -16,35 +16,35 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 
 | Skill | Category | Use | No bonus: total | Best pilot: total | Best robot: total | Both best: total | No bonus: passes | Best pilot: passes | Best robot: passes | Both best: passes |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Saber | Weapon • 1-H Edged | fight | −10 | 38 | 65 | 113 | 5% | 38% | 65% | 95% |
-| Axe | Weapon • 1-H Edged | fight | −10 | 38 | 65 | 113 | 4% | 38% | 66% | 96% |
+| Saber | Weapon • 1-H Edged | fight | −10 | 38 | 75 | 123 | 5% | 38% | 75% | 96% |
+| Axe | Weapon • 1-H Edged | fight | −10 | 38 | 75 | 123 | 4% | 38% | 75% | 96% |
 | Lance | Weapon • Pole Arms | fight | −10 | 38 | 65 | 113 | 5% | 36% | 66% | 96% |
-| Hammer | Weapon • 2-Handed | fight | −10 | 38 | 65 | 113 | 4% | 37% | 65% | 96% |
-| Rifle | Weapon • Missile | fight | 9 | 57 | 84 | 132 | 10% | 57% | 84% | 97% |
-| Cannon | Weapon • Missile Artillery | fight | 40 | 88 | 115 | 163 | 39% | 88% | 96% | 98% |
+| Hammer | Weapon • 2-Handed | fight | −10 | 38 | 75 | 123 | 4% | 37% | 75% | 96% |
+| Rifle | Weapon • Missile | fight | 9 | 57 | 94 | 142 | 10% | 57% | 93% | 98% |
+| Cannon | Weapon • Missile Artillery | fight | 40 | 88 | 125 | 173 | 39% | 88% | 96% | 99% |
 | Plate | Armor • Heavy | fight | −20 | 33 | 5 | 58 | 3% | 33% | 5% | 57% |
 | Chain | Armor • Medium | fight | −20 | 33 | 5 | 58 | 4% | 32% | 5% | 58% |
-| Weight-lifting | Athletic • Brawn | fight | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Acrobatics | Athletic • Gymnastics | fight | −13 | 40 | 37 | 90 | 4% | 39% | 38% | 91% |
-| Diving | Athletic • Gymnastics | fight | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 63% |
-| Tumbling | Athletic • Gymnastics | fight | −13 | 40 | 37 | 90 | 5% | 40% | 36% | 90% |
-| Body Development | Body Development | fight | 34 | 75 | 59 | 100 | 34% | 75% | 58% | 95% |
+| Weight-lifting | Athletic • Brawn | fight | −30 | 23 | 5 | 58 | 3% | 23% | 5% | 58% |
+| Acrobatics | Athletic • Gymnastics | fight | −13 | 40 | 47 | 100 | 4% | 39% | 47% | 95% |
+| Diving | Athletic • Gymnastics | fight | −13 | 40 | 22 | 75 | 4% | 40% | 22% | 73% |
+| Tumbling | Athletic • Gymnastics | fight | −13 | 40 | 47 | 100 | 5% | 40% | 47% | 96% |
+| Body Development | Body Development | fight | 34 | 75 | 69 | 110 | 34% | 75% | 69% | 96% |
 | Swashbuckling | Combat Maneuvers | fight | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 58% |
-| Stun Removal | Self Control | fight | −12 | 41 | 13 | 66 | 4% | 42% | 13% | 65% |
-| Jumping | Athletic • Brawn | map | −30 | 23 | 20 | 73 | 4% | 24% | 20% | 73% |
-| Distance Running | Athletic • Endurance | map | −13 | 40 | 37 | 90 | 4% | 40% | 39% | 91% |
-| Scaling | Athletic • Endurance | map | −13 | 40 | 37 | 90 | 4% | 41% | 36% | 90% |
-| Sprinting | Athletic • Endurance | map | −13 | 40 | 37 | 90 | 4% | 39% | 36% | 89% |
-| Swimming | Athletic • Endurance | map | −13 | 40 | 12 | 65 | 4% | 39% | 12% | 66% |
-| Climbing | Athletic • Gymnastics | map | −13 | 40 | 62 | 115 | 4% | 40% | 62% | 95% |
-| Flying/Gliding | Athletic • Gymnastics | map | −13 | 40 | 62 | 115 | 4% | 38% | 63% | 95% |
+| Stun Removal | Self Control | fight | −12 | 41 | 23 | 76 | 4% | 42% | 23% | 75% |
+| Jumping | Athletic • Brawn | map | −30 | 23 | 30 | 83 | 4% | 24% | 29% | 84% |
+| Distance Running | Athletic • Endurance | map | −13 | 40 | 47 | 100 | 4% | 40% | 48% | 96% |
+| Scaling | Athletic • Endurance | map | −13 | 40 | 47 | 100 | 4% | 41% | 46% | 95% |
+| Sprinting | Athletic • Endurance | map | −13 | 40 | 47 | 100 | 4% | 39% | 45% | 95% |
+| Swimming | Athletic • Endurance | map | −13 | 40 | 22 | 75 | 4% | 39% | 22% | 75% |
+| Climbing | Athletic • Gymnastics | map | −13 | 40 | 72 | 125 | 4% | 40% | 72% | 96% |
+| Flying/Gliding | Athletic • Gymnastics | map | −13 | 40 | 72 | 125 | 4% | 38% | 73% | 96% |
 | Alertness | Awareness • Perceptions | map | 2 | 55 | 27 | 80 | 5% | 56% | 27% | 79% |
 | Locate Hidden | Awareness • Searching | map | −13 | 40 | 37 | 90 | 4% | 40% | 37% | 90% |
 | Observation | Awareness • Searching | map | −13 | 40 | 37 | 90 | 4% | 43% | 37% | 90% |
-| Signaling | Communications | map | −13 | 40 | 62 | 115 | 4% | 40% | 62% | 96% |
-| Foraging | Outdoor • Environmental | map | −11 | 42 | 39 | 92 | 5% | 41% | 38% | 92% |
-| Survival | Outdoor • Environmental | map | −11 | 42 | 39 | 92 | 4% | 42% | 39% | 92% |
-| Hiding | Subterfuge • Stealth | map | 5 | 58 | 80 | 133 | 5% | 58% | 81% | 97% |
+| Signaling | Communications | map | −13 | 40 | 72 | 125 | 4% | 40% | 72% | 96% |
+| Foraging | Outdoor • Environmental | map | −11 | 42 | 49 | 102 | 5% | 41% | 48% | 95% |
+| Survival | Outdoor • Environmental | map | −11 | 42 | 49 | 102 | 4% | 42% | 48% | 95% |
+| Hiding | Subterfuge • Stealth | map | 5 | 58 | 90 | 143 | 5% | 58% | 91% | 97% |
 | Rigid Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 34% | 5% | 58% |
 | Soft Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 58% |
 | Sense Ambush | Awareness • Perceptions | could | 0 | 53 | 25 | 78 | 5% | 53% | 25% | 78% |
@@ -57,7 +57,7 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Situational Awareness | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Quickdraw | Combat Maneuvers | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 59% |
 | Two-weapon Combat | Combat Maneuvers | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 59% |
-| Lip Reading | Communications | could | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 64% |
+| Lip Reading | Communications | could | −13 | 40 | 22 | 75 | 4% | 40% | 22% | 74% |
 | Metal-crafts | Crafts | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 47% |
 | Stone-crafts | Crafts | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
 | Bribery | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
@@ -73,19 +73,19 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Metal Lore | Lore • Technical | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Stone Lore | Lore • Technical | could | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 47% |
 | Tackling | Martial Arts • Striking | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
-| Caving | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 4% | 42% | 15% | 66% |
-| Hunting | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 4% | 43% | 14% | 67% |
-| Star-gazing | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 4% | 41% | 14% | 67% |
+| Caving | Outdoor • Environmental | could | −11 | 42 | 24 | 77 | 4% | 42% | 24% | 77% |
+| Hunting | Outdoor • Environmental | could | −11 | 42 | 24 | 77 | 4% | 43% | 24% | 77% |
+| Star-gazing | Outdoor • Environmental | could | −11 | 42 | 24 | 77 | 4% | 41% | 23% | 77% |
 | Research | Science/Analytic • Basic | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Frenzy | Self Control | could | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 47% |
+| Frenzy | Self Control | could | −30 | 23 | 5 | 58 | 4% | 23% | 5% | 57% |
 | Ambush | Subterfuge • Attack | could | −30 | 23 | −5 | 48 | 4% | 22% | 4% | 48% |
 | Silent Attack | Subterfuge • Attack | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Camouflage | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Disarming Traps | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
 | Disguise | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 47% |
 | Setting Traps | Subterfuge • Mechanics | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Picking Pockets | Subterfuge • Stealth | could | −13 | 40 | 12 | 65 | 5% | 39% | 11% | 66% |
-| Stalking | Subterfuge • Stealth | could | −13 | 40 | 12 | 65 | 5% | 41% | 12% | 66% |
+| Picking Pockets | Subterfuge • Stealth | could | −13 | 40 | 22 | 75 | 5% | 39% | 22% | 76% |
+| Stalking | Subterfuge • Stealth | could | −13 | 40 | 22 | 75 | 5% | 41% | 22% | 76% |
 | First Aid | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 47% |
 | Mapping | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
 | Operating Equipment | Technical/Trade • General | could | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 47% |
@@ -115,18 +115,18 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Painting | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Poetry | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
 | Sculpting | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 49% |
-| Athletic Games (Brawn) | Athletic • Brawn | none | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 47% |
-| Athletic Games (Endurance) | Athletic • Endurance | none | −13 | 40 | 12 | 65 | 5% | 39% | 11% | 64% |
-| Rowing | Athletic • Endurance | none | −13 | 40 | 12 | 65 | 4% | 41% | 12% | 66% |
-| Athletic Games (Gymnastics) | Athletic • Gymnastics | none | −13 | 40 | 12 | 65 | 4% | 41% | 12% | 65% |
-| Contortions | Athletic • Gymnastics | none | −13 | 40 | 12 | 65 | 4% | 41% | 12% | 64% |
-| Juggling | Athletic • Gymnastics | none | −13 | 40 | 12 | 65 | 4% | 39% | 11% | 66% |
+| Athletic Games (Brawn) | Athletic • Brawn | none | −30 | 23 | 5 | 58 | 3% | 24% | 4% | 56% |
+| Athletic Games (Endurance) | Athletic • Endurance | none | −13 | 40 | 22 | 75 | 5% | 39% | 21% | 74% |
+| Rowing | Athletic • Endurance | none | −13 | 40 | 22 | 75 | 4% | 41% | 23% | 76% |
+| Athletic Games (Gymnastics) | Athletic • Gymnastics | none | −13 | 40 | 22 | 75 | 4% | 41% | 22% | 75% |
+| Contortions | Athletic • Gymnastics | none | −13 | 40 | 22 | 75 | 4% | 41% | 22% | 75% |
+| Juggling | Athletic • Gymnastics | none | −13 | 40 | 22 | 75 | 4% | 39% | 20% | 76% |
 | Lie Perception | Awareness • Searching | none | −13 | 40 | 12 | 65 | 4% | 39% | 12% | 65% |
 | Poison Perception | Awareness • Searching | none | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 64% |
 | Time Sense | Awareness • Senses | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
 | Mounted Combat | Combat Maneuvers | none | −20 | 33 | 5 | 58 | 4% | 32% | 5% | 59% |
-| Language (spoken) | Communications | none | −13 | 40 | 12 | 65 | 4% | 39% | 12% | 64% |
-| Language (written) | Communications | none | −13 | 40 | 12 | 65 | 4% | 40% | 13% | 64% |
+| Language (spoken) | Communications | none | −13 | 40 | 22 | 75 | 4% | 39% | 22% | 74% |
+| Language (written) | Communications | none | −13 | 40 | 22 | 75 | 4% | 40% | 23% | 74% |
 | Cooking | Crafts | none | −30 | 23 | −5 | 48 | 3% | 22% | 4% | 48% |
 | Leather-crafts | Crafts | none | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 47% |
 | Other craft | Crafts | none | −30 | 23 | −5 | 48 | 3% | 22% | 4% | 48% |
@@ -155,7 +155,7 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Animal Training | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
 | Driving | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
 | Riding | Outdoor • Animal | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 49% |
-| Weather Watching | Outdoor • Environmental | none | −11 | 42 | 14 | 67 | 5% | 42% | 14% | 68% |
+| Weather Watching | Outdoor • Environmental | none | −11 | 42 | 24 | 77 | 5% | 42% | 24% | 78% |
 | Attunement | Power Awareness | none | −30 | 23 | −5 | 48 | 4% | 24% | 4% | 47% |
 | Read Runes | Power Awareness | none | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
 | Basic Math | Science/Analytic • Basic | none | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
@@ -163,11 +163,11 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Alchemy | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 49% |
 | Anthropology | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 4% | 22% | 4% | 45% |
 | Other specialized science | Science/Analytic • Specialized | none | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 49% |
-| Meditation | Self Control | none | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 48% |
-| Mnemonics | Self Control | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Meditation | Self Control | none | −30 | 23 | 5 | 58 | 4% | 23% | 5% | 58% |
+| Mnemonics | Self Control | none | −30 | 23 | 5 | 58 | 3% | 23% | 5% | 58% |
 | Picking Locks | Subterfuge • Mechanics | none | −30 | 23 | −5 | 48 | 4% | 22% | 4% | 49% |
 | Using/Removing Poison | Subterfuge • Mechanics | none | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 48% |
-| Trickery | Subterfuge • Stealth | none | −13 | 40 | 12 | 65 | 5% | 39% | 12% | 66% |
+| Trickery | Subterfuge • Stealth | none | −13 | 40 | 22 | 75 | 5% | 39% | 21% | 76% |
 | Begging | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Gambling | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
 | Tactical Games | Technical/Trade • General | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 49% |
@@ -186,9 +186,9 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 |---|---:|---:|---:|
 | No bonus | −24 | 27 | 4% |
 | Best pilot | 29 | 80 | 29% |
-| Best robot | 6 | 56 | 12% |
-| Both best | 59 | 109 | 57% |
+| Best robot | 9 | 59 | 14% |
+| Both best | 61 | 112 | 59% |
 
-What the best pilot adds to a skill: 41 to 53. What the best robot adds: 25 to 75 (nothing to a skill no part serves).
-Both: 66 to 128.
+What the best pilot adds to a skill: 41 to 53. What the best robot adds: 25 to 85 (nothing to a skill no part serves).
+Both: 76 to 138.
 

@@ -2,6 +2,7 @@
 // they help and the skills' categories, read from the game's own tables (combat/robots.js, combat/skills.js).
 
 import { ITEMS, MOUNTS, ATTACHMENTS, WEAPONS } from '../combat/robots.js';
+import { SETS, SET_BONUS } from '../combat/sets.js';
 import { CATEGORIES, SKILLS, USED_CATEGORIES } from '../combat/skills.js';
 
 /** The columns, left to right. */
@@ -16,10 +17,10 @@ function skillsOf(category) {
 }
 
 /**
- * The graph: { nodes, edges }. A node: { id, column, name, group, does }. `group`, of a part: 'core', 'body' or its size;
- * of a socket: 'frame' or its size; of a skill: 'helped' (a part of its own helps it), 'core' (only a core does) or
- * 'unused'; of a category: 'used' or 'unused'. An edge: { from, to, kind }, `kind` 'fits', 'helps', 'core' (a core helps a
- * whole category) or 'in'. With `all`, the skills and categories the game does not use too.
+ * The graph: { nodes, edges }. A node: { id, column, name, group, does }. `group`, of a part: 'core', 'body', its size, or 'set' for enough parts of a set;
+ * of a socket: 'frame' or its size; of a skill: 'helped' (a part of its own helps it), 'core' (only a core or a set does) or
+ * 'unused'; of a category: 'used' or 'unused'. An edge: { from, to, kind }, `kind` 'fits', 'helps', 'core' (a core or a set helps
+ * a whole category) or 'in'. With `all`, the skills and categories the game does not use too.
  */
 export function graphOf({ all = false } = {}) {
   const nodes = [];
@@ -39,6 +40,10 @@ export function graphOf({ all = false } = {}) {
     nodes.push({ id: `part:${kind}`, column: 'part', name: a.name, group: a.size, does: `${a.size[0].toUpperCase()}${a.size.slice(1)} attachment${kind === 'shield' ? ', with 20 defence of its own' : ''}` });
     for (const [mount, m] of Object.entries(MOUNTS)) if (m.size === a.size) edges.push({ from: `socket:${mount}`, to: `part:${kind}`, kind: 'fits' });
     helps(`part:${kind}`, a.helps);
+  }
+  for (const [make, set] of Object.entries(SETS)) {
+    nodes.push({ id: `part:set:${make}`, column: 'part', name: `${make} set`, group: 'set', does: `${set.theme}. ${[...SET_BONUS].reverse().map(([n, bonus]) => `${n} of its body parts on a robot add ${bonus}`).join(', ')} to every skill of ${set.core}` });
+    edges.push({ from: `part:set:${make}`, to: `category:${set.core}`, kind: 'core' });
   }
   // What the game uses comes first, so it stays near the parts.
   const isUsed = (c) => USED_CATEGORIES.includes(c);
@@ -60,7 +65,7 @@ export function graphOf({ all = false } = {}) {
   return { nodes, edges };
 }
 
-/** The nodes and edges (by number) that `id` is connected with: what leads to it, and what it leads to. A core helps the skills in use of its categories. */
+/** The nodes and edges (by number) that `id` is connected with: what leads to it, and what it leads to. A core or a set helps the skills in use of its categories. */
 export function connected({ nodes, edges }, id) {
   const { column, group } = nodes.find((n) => n.id === id);
   const seen = new Set([id]);
@@ -74,10 +79,10 @@ export function connected({ nodes, edges }, id) {
     if (!seen.has(next)) { seen.add(next); walk(next, forward, kinds); }
   });
   walk(id, true, ['fits', 'helps', 'core', 'in']);
-  // From a core (or its socket), to the skills of the categories it may be for.
-  if (id === 'part:core' || id === 'socket:core') for (const c of [...seen].filter((n) => n.startsWith('category:'))) walk(c, false, ['in']);
+  // From a core (or its socket) or a set, to the skills of the categories it may be for.
+  if (id === 'part:core' || id === 'socket:core' || group === 'set') for (const c of [...seen].filter((n) => n.startsWith('category:'))) walk(c, false, ['in']);
   walk(id, false, ['fits', 'helps', 'core', 'in']);
-  // A skill in use is helped by a core for its category.
+  // A skill in use is helped by a core for its category, and by its set.
   if (column === 'skill' && group !== 'unused') for (const c of [...seen].filter((n) => n.startsWith('category:'))) walk(c, false, ['core', 'fits']);
   return { nodes: seen, edges: lit };
 }
