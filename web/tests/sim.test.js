@@ -19,6 +19,8 @@ import { CommandError } from '../js/sim/errors.js';
 import { reachTargets } from '../js/game/targets.js';
 import { neighbors, sameHex, within, distance } from '../js/core/hex.js';
 import { REBELS, START_REGARD } from '../js/sim/constants.js';
+import { step } from '../js/combat/skills.js';
+import { mapTotal } from '../js/combat/percentile.js';
 
 /** Leaves the robot of unit `id` 1 point of hull. */
 function nearlyOut(world, id) {
@@ -107,7 +109,7 @@ test('income is one coin per tile, less upkeep', () => {
   assert.equal(coins(world, home), 20 + 2 - upkeepOf('pikeman'));
 });
 
-test('a province that cannot pay rebels', () => {
+test('a province that cannot pay pays nothing: its units go unpaid, on their supplies, and stay its own', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   baseBeside(world, home, next, 0);
@@ -115,8 +117,10 @@ test('a province that cannot pay rebels', () => {
   unit(world, 0, home, 'knight');
   unit(world, 0, next, 'villager');
   const events = economy.beginFaction(world, 0);
-  assert.ok(events.some((e) => e.type === 'Rebelled'));
-  assert.ok(army(world).every((u) => u.side !== 0), 'every unit in the province rebelled');
+  assert.ok(!events.some((e) => e.type === 'Rebelled'), 'no unit deserts');
+  assert.equal(events.filter((e) => e.type === 'Unsupplied').length, 2);
+  const units = army(world).filter((u) => u.tier !== 'base');
+  assert.ok(units.every((u) => u.side === 0 && u.unpaid === 1), 'both stay, a round unpaid');
 });
 
 test('a villager that walks onto a guarded rival hex stops there, and the hex stays theirs until the fight', () => {
@@ -243,31 +247,37 @@ test('replaying the record rebuilds the same game', () => {
   assert.deepEqual(strip(world), strip(replay));
 });
 
-test('a unit cut off from its base turns rebel but is kept', () => {
+test('a unit cut off from its base goes unpaid, and keeps its side, robot and pilot', () => {
   const world = emptyWorld();
   const [, next] = landPair(world);
   owned(world, next, 0);
   const id = unit(world, 0, next, 'villager');
   const spec = world.get(id, 'Robot').spec;
   const events = economy.beginFaction(world, 0);
-  assert.ok(events.some((e) => e.type === 'Rebelled'));
+  assert.ok(events.some((e) => e.type === 'Unsupplied'));
   const units = snapshot(world);
-  assert.equal(units.length, 1, 'the unit is kept, not deleted');
-  assert.equal(units[0].side, REBELS);
+  assert.equal(units.length, 1);
+  assert.equal(units[0].side, 0);
   assert.equal(units[0].robot.spec, spec, 'the same robot and pilot');
 });
 
-test('a unit in a province that cannot pay turns rebel, with its robot', () => {
+test('a unit unpaid longer than its supplies last (Survival) moves but cannot attack, until it is paid again', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
   owned(world, next, 0);
   const id = unit(world, 0, next, 'knight');
-  const level = world.get(id, 'Robot').spec.pilot.level;
+  const u = () => unitSnapshot(world, id);
+  assert.equal(u().supplies, 1 + Math.max(0, step(mapTotal(world.get(id, 'Robot'), 'Survival'))));
+  for (let i = 0; i < u().supplies; i++) economy.beginFaction(world, 0);
+  assert.ok(u().armed, 'on its supplies it still attacks');
   economy.beginFaction(world, 0);
-  const rebel = army(world)[0];
-  assert.equal(rebel.side, REBELS);
-  assert.equal(rebel.level, level);
+  assert.ok(!u().armed && u().moveAmount === unitSnapshot(world, id).moveAmount, 'past them, it cannot attack');
+  assert.equal(u().side, 0);
+  // Paid again, it is supplied.
+  world.get(world.query('Base').find((b) => sameHex(world.get(b, 'HexPos').hex, home)), 'Coins').coins = 1000;
+  economy.beginFaction(world, 0);
+  assert.deepEqual([u().unpaid, u().armed], [0, true]);
 });
 
 test('a rebel creates a base when there is none, and the base starts empty', () => {
@@ -283,7 +293,7 @@ test('a rebel creates a base when there is none, and the base starts empty', () 
   assert.equal(world.get(rebelBaseOn(world, created.hex), 'Coins').coins, 0);
 });
 
-test('a tower becomes a rebel base when its province cannot pay', () => {
+test('a tower whose province cannot pay stays, unpaid', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   baseBeside(world, home, next, 0);
@@ -291,8 +301,8 @@ test('a tower becomes a rebel base when its province cannot pay', () => {
   const tower = unit(world, 0, next, 'tower');
   unit(world, 0, home, 'hero'); // upkeep 54 the province cannot pay
   economy.beginFaction(world, 0);
-  assert.equal(world.has(tower, 'Unit'), false, 'the tower is gone');
-  assert.ok(rebelBaseOn(world, next) !== undefined);
+  assert.ok(world.has(tower, 'Unit'), 'the tower stays');
+  assert.deepEqual([unitSnapshot(world, tower).side, unitSnapshot(world, tower).unpaid], [0, 1]);
 });
 
 test('a tower cut off from its province stays its side\'s: cut off, nothing rebels', () => {

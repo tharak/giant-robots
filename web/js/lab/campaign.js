@@ -118,7 +118,7 @@ function recruitsNow(world, side) {
 /**
  * The state after the battle `world` (battleOf) was played to its end, and what came of it: { state, report }. Each pilot
  * is as the game left it: grown by what it learnt, hurt by what it took. A pilot who died in a reactor's blast is gone,
- * and so is one who went over to the rebels or the parasites (the game takes it off its pool: sim/roster.js desert).
+ * and so is one the parasites took (the game takes it off its pool: sim/roster.js desert).
  * The squad's minerals become scrap (MINERALS_A_SCRAP), and a win takes a part, by chance, off each enemy robot put out.
  * Robots are repaired. Those who stayed at the base heal a turn.
  */
@@ -137,7 +137,7 @@ export function afterBattle(state, world) {
       if (parts.length) loot.push(parts[rng.range(0, parts.length)]);
     }
   }
-  // Who died in a blast; any other recruit missing went over, with its robot, to the rebels (unpaid) or the parasites.
+  // Who died in a blast; any other recruit missing was taken, with its robot, by the parasites (sim/zombies.js).
   const blasted = new Set(world.resource('EventLog').filter((e) => e.type === 'Defeated' && e.side === 0 && e.fate === 'lost').map((e) => e.name));
   const pilots = state.pilots.map(heal);
   const dead = new Set();

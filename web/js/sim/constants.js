@@ -8,8 +8,8 @@
 export const FACTIONS = 6;
 
 /**
- * Rebels, under this side number. Units turn rebel when they are cut off from their
- * base or their province can't pay. Rebels are not a faction: they have no bases and
+ * Rebels, under this side number: on the map from the start; no faction's unit turns rebel.
+ * Rebels are not a faction: they have no bases and
  * no turn of their own.
  */
 export const REBELS = FACTIONS;

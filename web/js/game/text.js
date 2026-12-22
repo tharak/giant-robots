@@ -374,6 +374,10 @@ function eventLine(e, name = defaultName) {
       const why = e.cause === 'CutOff' ? 'its province has no mothership, so it cannot be paid' : "its province can't pay its upkeep";
       return `A unit turns rebel at ${e.hex.q},${e.hex.r}: ${why}`;
     }
+    case 'Unsupplied':
+      return e.left > 0 || e.left === undefined
+        ? `${e.name ?? 'A unit'} goes unpaid at ${e.hex.q},${e.hex.r}: its supplies last ${e.left} more round(s)`
+        : `${e.name ?? 'A unit'} is out of supply at ${e.hex.q},${e.hex.r}: it cannot attack until its province pays`;
     case 'RebelBaseCreated':
       return `Rebels create a base at ${e.hex.q},${e.hex.r}`;
     case 'RebelUnowned':
@@ -445,7 +449,7 @@ export function log(world, shows = () => true, ours = null, last = 8) {
 const sideColour = (side) => css(FACTION_COLOURS[side] ?? (side === ZOMBIES ? PARASITE : REBEL_BELT));
 const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** What the log puts in bold: hits, criticals, misses and what befalls a robot or its pilot. */
-const STRONG = /(\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|reaches level \d+)/g;
+const STRONG = /(out of supply|goes unpaid|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|reaches level \d+)/g;
 
 /**
  * The log as HTML, the same lines as `log`: each robot's name in its side's colour, hits and what befalls a robot in

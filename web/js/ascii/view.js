@@ -113,7 +113,7 @@ export const EMOJI_LEGEND = [
   { emoji: 'L3', label: 'The level of its pilot, from the second on' },
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
   { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it only from beside it, or as far as its pilot\'s Locate Hidden reaches; it strikes from hiding with +20' },
-  { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt' },
+  { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt, 📦 out of supply: it cannot attack' },
   { emoji: '', label: 'A robot in a grey ring: a rebel' },
   { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
   { emoji: UNIT[UnitType.CHEST], sprite: UNIT_SPRITE[UnitType.CHEST], label: 'Big mineral cluster: crystals breaking out of an asteroid; its minerals go to the unit that takes its hex' },
@@ -178,7 +178,7 @@ export function emojiHexes(s, faction = null) {
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const r = u.robot;
     const crewed = r && r.spec.crew !== false;
-    const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}`;
+    const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}${u.unpaid > u.supplies ? '📦' : ''}`;
     const hurt = r ? percentile.status(r).join(', ') : '';
     return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, rebel: u.side >= FACTIONS, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden };
   };

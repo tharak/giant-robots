@@ -33,6 +33,8 @@ export function cardOfUnit(world, id) {
     hidden: u.hidden,
     relay: u.relay,
     upkeep: u.upkeep,
+    unpaid: u.unpaid,
+    supplies: u.supplies,
     coins: u.coins,
     price: crewed ? robotPrice(u.robot.spec) : priceOf(u.tier),
     waits: false,
@@ -104,6 +106,12 @@ export function cardHtml(card) {
     if (state.length) out.push(line(esc(state.join(', ')), 'hurt'));
     const parts = PART_IDS.filter((k) => r.parts[k] > 0).map((k) => `${PARTS[k].name} ${CONDITIONS[r.parts[k]]}`);
     if (parts.length) out.push(line(esc(parts.join(', '))));
+  }
+  // Unpaid (sim/economy.js upkeepPhase): on its supplies, or out of them.
+  if (card.unpaid > 0) {
+    out.push(line(card.unpaid > card.supplies
+      ? `Out of supply: unpaid ${card.unpaid} rounds, it moves but cannot attack until its province pays`
+      : `Unpaid ${card.unpaid} of the ${card.supplies} round(s) its supplies last (Survival): it still attacks`, 'warn'));
   }
   if (card.crewed) {
     const does = [

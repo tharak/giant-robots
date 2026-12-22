@@ -329,6 +329,7 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .unit-card-line { margin: 2px 0; }
 .unit-card-line.dim { color: var(--mist); }
 .unit-card-line.does { color: var(--leaf); }
+.unit-card-line.warn { color: #ffb14a; font-weight: 600; }
 .unit-card-line.hurt { color: var(--coral, #ff7a6b); }
 /* The unit you selected or hold, along the bottom of the map. */
 .unit-bar { position: absolute; right: 12px; bottom: 84px; z-index: 12; width: clamp(320px, calc(100% - 450px), 680px); max-height: 40%; overflow: auto; padding: 8px 12px; background: rgba(11, 9, 26, 0.94); border: 2px solid var(--slate); box-shadow: 0 6px 24px rgba(0, 0, 0, .5); color: var(--pale); }

@@ -6,7 +6,7 @@ import { compareHex, distance, sameHex, within, key, neighbors } from '../core/h
 import { CommandError } from './errors.js';
 import { FACTIONS, REBELS, ZOMBIES, NATURE } from './constants.js';
 import { priceOf, unitComponents, UnitType, TIERS } from './tier.js';
-import { mount, sync, mapFigures, isArmed, figuresOf, mightOf, robotPrice, robotUpkeep } from './robots.js';
+import { mount, sync, mapFigures, isArmed, figuresOf, mightOf, robotPrice, robotUpkeep, suppliesOf, unpaidOf, outOfSupply } from './robots.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
@@ -58,6 +58,9 @@ function unitView(world, id) {
     vision: vision.range,
     hidden: Boolean(world.get(id, 'Robot')?.hidden),
     finds: vision.finds,
+    // Supply (sim/economy.js upkeepPhase): the rounds in a row it went unpaid, and how many it fights on so.
+    unpaid: unpaidOf(world, id),
+    supplies: suppliesOf(world, id),
     ...fighting(world, id),
   };
 }
@@ -66,7 +69,8 @@ function unitView(world, id) {
 function fighting(world, id) {
   const r = world.get(id, 'Robot') ?? null;
   if (!r) return { robot: null, armed: false, name: null, level: 0, ob: 0, db: 0, hull: 0, maxHull: 0, reach: 0 };
-  return { robot: r, armed: isArmed(r), name: r.spec.called ?? null, level: r.spec.crew === false ? 0 : r.spec.pilot.level, ...figuresOf(r) };
+  // Out of supply it moves, but cannot attack.
+  return { robot: r, armed: isArmed(r) && !outOfSupply(world, id), name: r.spec.called ?? null, level: r.spec.crew === false ? 0 : r.spec.pilot.level, ...figuresOf(r) };
 }
 
 /** What a unit strikes and stands (sim/robots.js mightOf), for the AI. */

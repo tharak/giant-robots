@@ -1,10 +1,10 @@
 // The start of a faction's turn. Each of its hexes makes a coin, replacing any left on it from
 // its last turn (a hex with a zombie on it makes none). Its units then collect the coins on the
 // hexes they defend (treasury.js), and each province pays the upkeep of its units from its pooled
-// coins. If it can't, every unit in it rebels, and a tower is left behind as a rebel base; the
-// coins of the units that rebel go to the nearest unit that stays (the base), or are lost. A
-// province with none of its owner's units is cut off: no one collects its coins. The base itself
-// never rebels. Coins no unit collects lie on their hex until the next turn, for a conqueror to
+// coins. If it can't, it pays nothing, and every unit in it goes a round on its supplies: as many
+// rounds as its pilot's Survival gives (1, and 1 more a step), and past them it is out of supply,
+// moving but unable to attack until it is paid again. No unit deserts. A province with none of
+// its owner's units is cut off: no one collects its coins. Coins no unit collects lie on their hex until the next turn, for a conqueror to
 // loot or a rebel to steal. Each round each rebel steals the coins on its hex: they go into the
 // nearest rebel base, or pay for a first base beside it. Then the rebel picks a random hex (its
 // own or one beside it) and moves there if it can, or stays and takes its hex from its owner,
@@ -12,12 +12,12 @@
 
 import { compareHex, neighbors, distance, sameHex, key } from '../core/hex.js';
 import { FACTIONS, REBELS, ZOMBIES, SPAWN_COST } from './constants.js';
-import { isContested, snapshot, spawnUnit, spawnBase, spawnRebelBase, setTier, setSide, placeUnit, removeUnit, necromancy, isUndead } from './rules.js';
+import { isContested, snapshot, spawnUnit, spawnBase, spawnRebelBase, placeUnit, removeUnit, necromancy, isUndead } from './rules.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { repair, isHurt } from './robots.js';
-import { desert, healReserves } from './roster.js';
+import { healReserves } from './roster.js';
 
 /**
  * The upkeep a province pays each turn: the Upkeep of every unit of its owner standing in it.
@@ -95,8 +95,8 @@ export function incomePhase(world, faction) {
 
 /**
  * The upkeep phase of `faction` (a unit on a hex it does not hold is cut off: it loses communication
- * and stays put, rules.js isStranded, but no longer rebels); each province pays its units' upkeep, or every unit in
- * it rebels; a rebel steals the mineral left under it, the rest are gone; and its units may act again,
+ * and stays put, rules.js isStranded); each province pays its units' upkeep, or every unit in it goes a round on its
+ * supplies, and past them is out of supply, unable to attack (no unit deserts); a rebel steals the mineral left under it, the rest are gone; and its units may act again,
  * the robots at its motherships repaired (serviced). The undead pay nothing.
  */
 export function upkeepPhase(world, faction) {
@@ -107,14 +107,20 @@ export function upkeepPhase(world, faction) {
     const units = snapshot(world);
     const paying = units.filter((u) => u.side === faction && inProvince(u));
     if (treasury.treasuryOf(world, province) < provinceUpkeep(world, province, units)) {
-      // Can't pay: every unit in the province rebels, each as its rebelsAs says. The coins of the
-      // units that rebel stay in the province, with the nearest unit that doesn't (the base).
-      const lost = paying.filter((u) => u.rebelsAs !== UnitType.NONE).map((u) => ({ hex: u.hex, coins: treasury.coinsOf(world, u.entity) }));
-      for (const u of paying) rebel(world, u, events, 'Unpaid');
-      for (const { hex, coins } of lost) treasury.give(world, province, coins, hex);
+      // Can't pay: nothing is paid, and every unit in it goes a round unpaid, on its supplies. Past them it is out of
+      // supply: it moves, but cannot attack (rules.js fighting), until its province pays again.
+      for (const u of paying) {
+        if (u.rebelsAs === UnitType.NONE) continue;
+        const unpaid = u.unpaid + 1;
+        world.insert(u.entity, 'Supply', { unpaid });
+        events.push({ type: 'Unsupplied', unit: u.entity, hex: u.hex, side: faction, name: u.name, left: Math.max(0, u.supplies - unpaid) });
+      }
     } else {
-      // Each unit's upkeep comes from the coins nearest it.
-      for (const u of paying) treasury.spend(world, province, u.upkeep, u.hex);
+      // Each unit's upkeep comes from the coins nearest it; paid, it is supplied again.
+      for (const u of paying) {
+        treasury.spend(world, province, u.upkeep, u.hex);
+        if (u.unpaid) world.insert(u.entity, 'Supply', { unpaid: 0 });
+      }
     }
   }
 
@@ -176,25 +182,6 @@ function steal(world, faction, events) {
         events.push({ type: 'Stole', hex: r.hex, coins: stolen }, { type: 'RebelBaseCreated', hex: spot });
       }
     }
-  }
-}
-
-/**
- * The unit `u` rebels, as its rebelsAs says: it becomes a rebel, or is removed and leaves a rebel
- * base on its hex (the tower). A unit whose rebelsAs is NONE (the base) never rebels.
- */
-function rebel(world, u, events, cause) {
-  if (u.rebelsAs === UnitType.REBEL_BASE) {
-    removeUnit(world, u.entity);
-    if (createRebelBase(world, u.hex)) events.push({ type: 'RebelBaseCreated', hex: u.hex, cause });
-  } else if (u.rebelsAs !== UnitType.NONE) {
-    world.get(u.entity, 'Coins').coins = 0;
-    // The pilot goes over with the robot, and is lost to the pool.
-    desert(world, u.entity, u.side);
-    setSide(world, u.entity, REBELS);
-    setTier(world, u.entity, u.rebelsAs);
-    world.get(u.entity, 'Acted').acted = false;
-    events.push({ type: 'Rebelled', hex: u.hex, cause });
   }
 }
 

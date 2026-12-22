@@ -10,7 +10,7 @@
 //   fenced     it fences its zone.
 //   vision, move   as a body sees and moves; a robot does as its pilot's skills say.
 //   price, upkeep  in minerals. A recruit has its own (sim/robots.js).
-//   rebelsAs   what it becomes when its province cannot pay it: a rebel, a rebel base (the tower), or NONE.
+//   rebelsAs   NONE for the base, which needs no supply; any other unit goes unpaid when its province cannot pay it (economy.js).
 //   resistances  'zombie' for what no zombie turns or enters (sim/zombies.js).
 
 import { TERRAIN } from '../map/mapgen.js';

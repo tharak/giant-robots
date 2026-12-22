@@ -216,7 +216,7 @@ function campaignOver() {
   }
   const { report } = campaign.result;
   const head = { 0: 'Victory: the enemy squad is out.', 1: 'Defeat: your squad is out.', draw: 'Draw: neither squad finished the job.' }[report.winner];
-  const pilots = report.grown.map((g) => (g.dead ? (g.how === 'blast' ? `${g.name} died in the blast.` : `${g.name} went over to the rebels, robot and all: unpaid.`) : `${g.name}: ${g.xp} experience${g.to > g.from ? `, level ${g.from} → ${g.to}` : ''}${g.pilot.injuries?.length ? `, hurt` : ''}.`));
+  const pilots = report.grown.map((g) => (g.dead ? (g.how === 'blast' ? `${g.name} died in the blast.` : `${g.name} was taken by the parasite, robot and all.`) : `${g.name}: ${g.xp} experience${g.to > g.from ? `, level ${g.from} → ${g.to}` : ''}${g.pilot.injuries?.length ? `, hurt` : ''}.`));
   const loot = report.loot.length ? `Taken off the enemy: ${report.loot.length} part(s).` : '';
   return [head, `${report.rounds} rounds. ${report.scrap} scrap from the minerals.`, ...pilots, loot, 'Press Enter to go back to the hangar.'].filter(Boolean).join('\n');
 }
@@ -326,7 +326,7 @@ function render() {
   el('coins').textContent = `Minerals ${f.coins}`;
   el('upkeep').textContent = `Upkeep -${f.upkeep}`;
   el('next').textContent = `After upkeep ${f.next}`;
-  el('short').textContent = f.short > 0 ? `REBELLION: ${f.short} province(s) can't pay` : '';
+  el('short').textContent = f.short > 0 ? `UNPAID: ${f.short} province(s) can't pay, their units live on supplies` : '';
   renderBuy(el('buy'), s);
   const mine = playerTurn(s);
   el('act-end').disabled = !mine;
@@ -368,7 +368,7 @@ function renderHandover() {
 function renderMobile(f) {
   if (document.body.dataset.ui !== 'mobile') return;
   el('m-status').textContent = header(s).split('\n')[0];
-  el('m-money').innerHTML = `◆ ${f.coins}<small class="${f.short > 0 ? 'short' : ''}">${f.short > 0 ? 'rebellion!' : `next ${f.next}`}</small>`;
+  el('m-money').innerHTML = `◆ ${f.coins}<small class="${f.short > 0 ? 'short' : ''}">${f.short > 0 ? 'unpaid!' : `next ${f.next}`}</small>`;
   el('m-toast').textContent = touchWords(s.message ?? '');
   const mine = playerTurn(s);
   const held = s.placing !== null || (s.selected !== null && !s.autoSelected);

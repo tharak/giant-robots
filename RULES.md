@@ -41,7 +41,7 @@ A round has six phases, in order:
 1. **Income.** For every faction: its captured derelicts are restored and its lairs gather
    mana; each hex it owns makes a mineral (see below), replacing any left on it (a contested
    hex makes nothing); and the units of each province collect them.
-2. **Upkeep.** For every faction: each province pays its units' upkeep, or they rebel; the
+2. **Upkeep.** For every faction: each province pays its units' upkeep, or they go unpaid (see Supply); the
    minerals no one collected are gone; and all its units can act again. A province with none of
    the faction's units in it is skipped.
 3. **Plan.** Every faction gives its orders at the same time: moves and deployments (buys),
@@ -119,7 +119,7 @@ with no units left (no base either) is out: the round no longer waits for it.
   this way. You can take a cut-off tile of your own back like any other, and it
   has no protection against you; it joins your unit's province.
 
-## Income, upkeep and rebellion
+## Income, upkeep and supply
 
 For each province:
 
@@ -135,25 +135,29 @@ For each province:
 - **Budget:** the treasury (with this turn's income in it).
 - If the budget covers upkeep, each unit's upkeep is paid from the minerals of the
   units nearest it, its own first.
-- If the budget does not cover upkeep, every unit in the province turns rebel,
-  and pays nothing. The minerals of the units that rebel go to the nearest unit
-  that stays (the base, which never rebels); with none, they are lost.
+- If the budget does not cover upkeep, the province pays nothing, and every unit
+  in it goes a round **unpaid**. No unit deserts: see Supply.
 - **Uncollected minerals:** after the upkeep, a rebel steals the mineral on the hex
   it stands on (see Rebels), and every other mineral no unit collected is gone. No
   hex holds minerals while units move.
 
 Upkeep per unit is in the unit table below. Towers pay upkeep too.
 
+## Supply
+
+- A unit lives on its **supplies** while its province cannot pay it: **1 round, and 1 more for each
+  step of its pilot's Survival** (15, 30, 60, 100...). A robot with no pilot, and a tower, has 1.
+- Unpaid longer than its supplies last, it is **out of supply** (📦 on the map): it still moves,
+  but **cannot attack**. It stays its side's, robot and pilot.
+- The first round its province pays it again, it is supplied: it attacks again, and its supplies
+  are whole.
+
 ## Rebels
 
-A unit turns rebel when its province can't pay its upkeep, or when it stands on
-a tile its side doesn't hold. What it becomes is its `rebelsAs`: every robot becomes a rebel,
-with no upkeep, keeping its robot and its pilot, who are lost to the faction's pool. A rebel
-never strikes, and keeps to the land. The only other rebel thing is the rebel base, a
-rebel unit that can't move (an unarmed hull of 60) and holds the rebels' minerals. Like
-every unit it takes a whole hex: no rebel can step onto it. A tower whose province
-can't pay becomes a rebel base: it is removed and
-leaves a rebel base on its hex, with 0 minerals. The base never rebels.
+Rebels are on the map from the start; no unit of a faction turns rebel. A rebel never strikes,
+and keeps to the land. The only other rebel thing is the rebel base, a rebel unit that can't
+move (an unarmed hull of 60) and holds the rebels' minerals. Like every unit it takes a whole
+hex: no rebel can step onto it.
 
 Rebels steal during each faction's turn, and move and spawn once a round:
 
@@ -212,6 +216,7 @@ What a robot does on the map comes from its pilot's skills and the state of its 
 | Finds | Locate Hidden | Finds hidden robots from further than the next hex |
 | Zone | Foraging | How far it collects minerals, 1 and more |
 | Relay | Signaling | Can still be moved when cut off from its side's land |
+| Supplies | Survival | Rounds it fights on unpaid: 1, and 1 more a step (see Supply) |
 
 A robot's motor (its legs) adds its bonus to every skill of one athletic category (Brawn, Endurance or
 Gymnastics), rolled with it, in a fight as on the map. Every athletic skill is hampered by heavy and medium armor, less

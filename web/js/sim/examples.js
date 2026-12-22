@@ -359,11 +359,11 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'unpaid-units-rebel',
-    rule: 'Income, upkeep and rebellion',
-    title: 'A province that cannot pay rebels',
+    id: 'unpaid-units-supplies',
+    rule: 'Income, upkeep and supply',
+    title: 'A province that cannot pay pays nothing: its units live on their supplies, then cannot attack',
     expect:
-      'Budget is 0 + 4 = 4 and the 3/3 costs 6 upkeep, so it cannot pay. The 3/3 turns rebel, and the minerals it held go to the base: the province keeps the whole budget, 4 minerals.',
+      'Budget is 0 + 4 = 4 and the 3/3 costs 6 upkeep, so it cannot pay. Nothing is paid: the province keeps its 4 minerals, and the 3/3 goes a round unpaid, on its supplies (1 round, and 1 more a step of its pilot\'s Survival). It stays yours. Once unpaid longer than its supplies last it is out of supply: it moves, but cannot attack.',
     setup(w) {
       base(w, [2, 3], 0, 0);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
@@ -371,11 +371,18 @@ export const EXAMPLES = [
     },
     act(w) {
       economy.beginFaction(w, 0);
-      return [`Base minerals now ${coinsOf(w, [2, 3])}`];
+      const u = unitsAt(w, [2, 2])[0];
+      const lines = [`Base minerals now ${coinsOf(w, [2, 3])}; the 3/3 unpaid ${u.unpaid} of its ${u.supplies} round(s)`];
+      w.get(unitIdAt(w, [2, 2]), 'Supply').unpaid = u.supplies;
+      economy.upkeepPhase(w, 0);
+      lines.push(`After ${u.supplies + 1} unpaid rounds it can attack: ${unitsAt(w, [2, 2])[0].armed}`);
+      return lines;
     },
     check(w) {
-      must(unitsAt(w, [2, 2])[0].side === REBELS, 'the pikeman should be a rebel');
-      must(coinsOf(w, [2, 3]) === 4, `expected 4 minerals kept, got ${coinsOf(w, [2, 3])}`);
+      const u = unitsAt(w, [2, 2])[0];
+      must(u.side === 0, 'the pikeman should stay yours');
+      must(u.unpaid === u.supplies + 1 && !u.armed, 'out of supply, it should not attack');
+      must(coinsOf(w, [2, 3]) >= 4, `expected the 4 minerals kept, got ${coinsOf(w, [2, 3])}`);
     },
   },
 
@@ -445,10 +452,10 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'cut-off-tower-base',
-    rule: 'Rebels',
-    title: 'A unit that rebels as a rebel base, alone on a province too small to pay it, becomes one',
-    expect: 'The 0/2 on (5,3) cannot move, and when it rebels it becomes a rebel base. Its province is its own hex: it earns 1 and costs 2 upkeep, so it cannot be paid. It is removed and leaves a rebel base on its hex, with 0 minerals.',
+    id: 'cut-off-tower-unpaid',
+    rule: 'Supply',
+    title: 'A tower alone on a province too small to pay it stays yours, unpaid',
+    expect: 'The 0/2 on (5,3) cannot move. Its province is its own hex: it earns 1 and costs 2 upkeep, so it cannot be paid. It stays yours, a round unpaid; past its supplies it will not attack.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -460,30 +467,9 @@ export const EXAMPLES = [
       return ['Your turn begins.'];
     },
     check(w) {
-      must(unitsAt(w, [5, 3]).every((u) => u.tier === 'rebelBase'), 'the tower should be gone');
-      must(rebelBaseAt(w, [5, 3]) !== null && rebelBaseAt(w, [5, 3]).coins === 0, 'a rebel base with 0 minerals should stand there');
-    },
-  },
-  {
-    id: 'unpaid-tower-base',
-    rule: 'Rebels',
-    title: 'A unit that rebels as a rebel base, unpaid, becomes one',
-    expect:
-      'Budget is 0 + 3 = 3. Upkeep is 2 for the 2/2 plus 2 for the 0/2, 4 in all, so it cannot pay. The 2/2 turns rebel and the 0/2, which rebels as a rebel base, becomes a rebel base on (3,2).',
-    setup(w) {
-      base(w, [2, 3], 0, 0);
-      for (const p of [[3, 3], [3, 2]]) own(w, p, 0);
-      unit(w, 0, [3, 3], 'villager');
-      unit(w, 0, [3, 2], 'tower');
-    },
-    act(w) {
-      economy.beginFaction(w, 0);
-      return ['Your turn begins.'];
-    },
-    check(w) {
-      must(unitsAt(w, [3, 3])[0].side === REBELS, 'the villager should be a rebel');
-      must(unitsAt(w, [3, 2]).every((u) => u.tier === 'rebelBase'), 'the tower should be gone');
-      must(rebelBaseAt(w, [3, 2]) !== null, 'a rebel base should stand on (3,2)');
+      const [u] = unitsAt(w, [5, 3]);
+      must(u?.tier === 'tower' && u.side === 0, 'the tower should stay yours');
+      must(u.unpaid === 1, 'a round unpaid');
     },
   },
 
@@ -922,6 +908,7 @@ export const EXAMPLES = [
       own(w, [2, 3], 0);
       unit(w, 0, [1, 2], 'villager');
       own(w, [1, 2], 0);
+      moves(w, [1, 2], 2);
     },
     act(w) {
       return [move(w, [1, 2], [3, 3])];

@@ -20,7 +20,7 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Axe | Weapon • 1-H Edged | fight | −10 | 38 | 15 | 63 | 4% | 38% | 16% | 62% |
 | Lance | Weapon • Pole Arms | fight | −10 | 38 | 15 | 63 | 5% | 36% | 17% | 64% |
 | Hammer | Weapon • 2-Handed | fight | −10 | 38 | 15 | 63 | 4% | 37% | 15% | 61% |
-| Rifle | Weapon • Missile | fight | 25 | 73 | 50 | 98 | 26% | 72% | 50% | 95% |
+| Rifle | Weapon • Missile | fight | 9 | 57 | 34 | 82 | 10% | 57% | 34% | 82% |
 | Cannon | Weapon • Missile Artillery | fight | 40 | 88 | 65 | 113 | 39% | 88% | 64% | 96% |
 | Plate | Armor • Heavy | fight | −20 | 33 | 5 | 58 | 3% | 33% | 5% | 57% |
 | Chain | Armor • Medium | fight | −20 | 33 | 5 | 58 | 4% | 32% | 5% | 58% |
@@ -29,8 +29,8 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Diving | Athletic • Gymnastics | fight | −13 | 40 | 37 | 90 | 4% | 40% | 39% | 90% |
 | Tumbling | Athletic • Gymnastics | fight | −13 | 40 | 37 | 90 | 5% | 40% | 36% | 90% |
 | Body Development | Body Development | fight | 34 | 75 | 59 | 100 | 34% | 75% | 58% | 95% |
-| Swashbuckling | Combat Maneuvers | fight | 15 | 68 | 40 | 93 | 14% | 69% | 41% | 93% |
-| Stun Removal | Self Control | fight | 5 | 58 | 30 | 83 | 5% | 58% | 31% | 83% |
+| Swashbuckling | Combat Maneuvers | fight | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 58% |
+| Stun Removal | Self Control | fight | −12 | 41 | 13 | 66 | 4% | 42% | 13% | 65% |
 | Jumping | Athletic • Brawn | map | −30 | 23 | 20 | 73 | 4% | 24% | 20% | 73% |
 | Distance Running | Athletic • Endurance | map | −13 | 40 | 37 | 90 | 4% | 40% | 39% | 91% |
 | Scaling | Athletic • Endurance | map | −13 | 40 | 37 | 90 | 4% | 41% | 36% | 90% |
@@ -43,39 +43,39 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Observation | Awareness • Searching | map | −13 | 40 | 37 | 90 | 4% | 43% | 37% | 90% |
 | Signaling | Communications | map | −13 | 40 | 37 | 90 | 4% | 40% | 37% | 90% |
 | Foraging | Outdoor • Environmental | map | −11 | 42 | 14 | 67 | 5% | 41% | 14% | 66% |
-| Hiding | Subterfuge • Stealth | map | 5 | 58 | 55 | 108 | 5% | 58% | 54% | 96% |
-| Rigid Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 32% | 5% | 58% |
-| Soft Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 34% | 5% | 58% |
-| Sense Ambush | Awareness • Perceptions | could | 0 | 53 | 25 | 78 | 5% | 54% | 26% | 78% |
-| Detect Traps | Awareness • Searching | could | −13 | 40 | 12 | 65 | 4% | 39% | 12% | 65% |
-| Reading Tracks | Awareness • Searching | could | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 65% |
-| Surveillance | Awareness • Searching | could | −13 | 40 | 12 | 65 | 5% | 40% | 13% | 65% |
-| Tracking | Awareness • Searching | could | −13 | 40 | 12 | 65 | 4% | 41% | 12% | 65% |
-| Direction Sense | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Sense Awareness | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 50% |
+| Survival | Outdoor • Environmental | map | −11 | 42 | 14 | 67 | 4% | 42% | 15% | 67% |
+| Hiding | Subterfuge • Stealth | map | 5 | 58 | 55 | 108 | 5% | 58% | 56% | 96% |
+| Rigid Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 34% | 5% | 58% |
+| Soft Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 58% |
+| Sense Ambush | Awareness • Perceptions | could | 0 | 53 | 25 | 78 | 5% | 53% | 25% | 78% |
+| Detect Traps | Awareness • Searching | could | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 65% |
+| Reading Tracks | Awareness • Searching | could | −13 | 40 | 12 | 65 | 5% | 40% | 13% | 65% |
+| Surveillance | Awareness • Searching | could | −13 | 40 | 12 | 65 | 4% | 41% | 12% | 65% |
+| Tracking | Awareness • Searching | could | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 65% |
+| Direction Sense | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 50% |
+| Sense Awareness | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Situational Awareness | Awareness • Senses | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Quickdraw | Combat Maneuvers | could | −20 | 33 | 5 | 58 | 4% | 34% | 5% | 58% |
+| Quickdraw | Combat Maneuvers | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 59% |
 | Two-weapon Combat | Combat Maneuvers | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 59% |
-| Lip Reading | Communications | could | −13 | 40 | 12 | 65 | 5% | 40% | 13% | 66% |
-| Metal-crafts | Crafts | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Stone-crafts | Crafts | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 47% |
-| Bribery | Influence | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
-| Diplomacy | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Duping | Influence | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
-| Leadership | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
-| Trading | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
-| Fauna Lore | Lore • General | could | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 47% |
-| Race Lore | Lore • General | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
-| Region Lore | Lore • General | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
-| Artifact Lore | Lore • Magical | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
-| Undead Lore | Lore • Magical | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
+| Lip Reading | Communications | could | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 64% |
+| Metal-crafts | Crafts | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 47% |
+| Stone-crafts | Crafts | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 48% |
+| Bribery | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
+| Diplomacy | Influence | could | −30 | 23 | −5 | 48 | 3% | 22% | 5% | 47% |
+| Duping | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
+| Leadership | Influence | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
+| Trading | Influence | could | −30 | 23 | −5 | 48 | 4% | 24% | 5% | 47% |
+| Fauna Lore | Lore • General | could | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 48% |
+| Race Lore | Lore • General | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 47% |
+| Region Lore | Lore • General | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 48% |
+| Artifact Lore | Lore • Magical | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 47% |
+| Undead Lore | Lore • Magical | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Metal Lore | Lore • Technical | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Stone Lore | Lore • Technical | could | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
-| Tackling | Martial Arts • Striking | could | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 47% |
-| Caving | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 5% | 43% | 14% | 66% |
-| Hunting | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 4% | 42% | 15% | 66% |
-| Star-gazing | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 4% | 43% | 14% | 67% |
-| Survival | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 4% | 41% | 14% | 67% |
+| Stone Lore | Lore • Technical | could | −30 | 23 | −5 | 48 | 4% | 22% | 5% | 47% |
+| Tackling | Martial Arts • Striking | could | −30 | 23 | −5 | 48 | 4% | 23% | 5% | 49% |
+| Caving | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 4% | 42% | 15% | 66% |
+| Hunting | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 4% | 43% | 14% | 67% |
+| Star-gazing | Outdoor • Environmental | could | −11 | 42 | 14 | 67 | 4% | 41% | 14% | 67% |
 | Research | Science/Analytic • Basic | could | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
 | Frenzy | Self Control | could | −30 | 23 | −5 | 48 | 4% | 23% | 4% | 47% |
 | Ambush | Subterfuge • Attack | could | −30 | 23 | −5 | 48 | 4% | 22% | 4% | 48% |
@@ -184,10 +184,10 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 
 | Pairing | Total | Rolled | Passes |
 |---|---:|---:|---:|
-| No bonus | −23 | 27 | 4% |
-| Best pilot | 30 | 80 | 30% |
-| Best robot | 5 | 56 | 12% |
-| Both best | 58 | 109 | 58% |
+| No bonus | −24 | 27 | 4% |
+| Best pilot | 29 | 80 | 29% |
+| Best robot | 5 | 55 | 11% |
+| Both best | 58 | 108 | 57% |
 
 What the best pilot adds to a skill: 41 to 53. What the best robot adds: 25 to 75 (nothing to a skill no part serves).
 Both: 66 to 128.
