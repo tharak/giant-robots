@@ -1,11 +1,17 @@
-// A player's hangar from battle to battle (hangar.html, battle.html): the pilots grow by the experience of
-// each battle, parts are won and sold for scrap, and scrap buys boxes with a part by chance. Every function
+// A player's hangar from battle to battle (hangar.html; its battles are games, game.html?campaign, on a small map:
+// sim/scenario.js fieldGame): the pilots grow by the experience of each battle, parts are won and sold for scrap, and scrap buys boxes with a part by chance. Every function
 // gives a new state and leaves the old one as it was. A state is plain data, kept in the browser.
 
 import { Mulberry32 } from '../core/rng.js';
 import { ROBOTS, ITEMS } from '../combat/robots.js';
-import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, bare, autoEquip, squad, learnFrom, injure, heal, fit, WORTH } from '../combat/hangar.js';
-import { experience } from './field.js';
+import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, bare, autoEquip, squad, heal, fit, xpFor, seat, WORTH } from '../combat/hangar.js';
+import { fieldGame } from '../sim/scenario.js';
+import { outcome } from '../sim/world.js';
+import { setHumans } from '../sim/players.js';
+import { rosterOf } from '../sim/roster.js';
+import { pilotOf } from '../sim/robots.js';
+import { coinsOf } from '../sim/treasury.js';
+import { FACTIONS } from '../sim/constants.js';
 
 export { WORTH };
 /** A box holds one part, rolled as those of the start (hangar.js rollPart). It costs more than its part is worth on average, 4.4. */
@@ -80,37 +86,90 @@ export function matchOf(state) {
 }
 
 /**
- * The state after the battle, and what came of it: { state, report }. Each pilot learns; the scrap the squad picked up
- * is kept; and a win takes a part, by chance and whole, off each enemy robot that is out. Robots are repaired. A pilot
- * who died in a reactor's blast is gone, those who fought keep their injuries, and those who stayed at the base heal a turn.
+ * The battle of the next turn: a game on the small map of battleSeed, the player's squad against the next enemy's
+ * (fieldGame). With `dice`, the same battle with other dice: to try it.
  */
-export function afterBattle(state, battle) {
-  const xp = experience(battle);
-  const won = battle.winner === 0;
-  const rng = new Mulberry32(battle.seed + 11);
-  const loot = [];
-  if (won) for (const r of battle.robots.filter((o) => o.spec.side === 1 && o.out)) {
-    const whole = Object.entries(ITEMS).filter(([slot, item]) => r.spec.equipped[slot] && item.parts.some((p) => r.parts[p] < 4));
-    if (whole.length) loot.push(r.spec.equipped[whole[rng.range(0, whole.length)][0]]);
+export function battleOf(state, dice = null) {
+  const world = fieldGame(battleSeed(state), squadsOf(state));
+  setHumans(world, [0]);
+  if (dice !== null) world.setResource('Dice', new Mulberry32(dice));
+  return world;
+}
+/** Both squads, by side, as fieldGame takes them. */
+const squadsOf = (state) => {
+  const specs = matchOf(state);
+  return Array.from({ length: FACTIONS }, (_, side) => (side < 2 ? specs.filter((spec) => spec.side === side) : null));
+};
+
+/** Minerals at the end of a battle, a tenth of them, are scrap for the hangar. */
+export const MINERALS_A_SCRAP = 10;
+
+/** Each recruit of `side` as it is now: those back in the pool, and those still on the map, their pilots as hurt as they are. */
+function recruitsNow(world, side) {
+  const now = new Map(rosterOf(world, side).map((r) => [r.id, r.spec]));
+  for (const id of world.query('Recruit', 'Robot', 'Side')) {
+    if (world.get(id, 'Side').side !== side) continue;
+    const r = world.get(id, 'Robot');
+    now.set(world.get(id, 'Recruit').id, seat(r.spec, pilotOf(world.resource('Dice'), r)));
   }
-  const own = battle.robots.filter((r) => r.spec.side === 0);
+  return now;
+}
+
+/**
+ * The state after the battle `world` (battleOf) was played to its end, and what came of it: { state, report }. Each pilot
+ * is as the game left it: grown by what it learnt, hurt by what it took. A pilot who died in a reactor's blast is gone,
+ * and so is one who went over to the rebels or the parasites (the game takes it off its pool: sim/roster.js desert).
+ * The squad's minerals become scrap (MINERALS_A_SCRAP), and a win takes a part, by chance, off each enemy robot put out.
+ * Robots are repaired. Those who stayed at the base heal a turn.
+ */
+export function afterBattle(state, world) {
+  const result = outcome(world);
+  const won = result === 'won';
+  const rng = new Mulberry32((world.resource('Seed') ?? 1) + 11);
+  const ours = squad(state, state.loadout);
+  const now = recruitsNow(world, 0);
+  const loot = [];
+  if (won) {
+    const theirs = new Map([...rosterOf(world, 1)].map((r) => [r.spec.called, r.spec]));
+    for (const e of world.resource('EventLog')) {
+      const spec = e.type === 'Defeated' && e.side === 1 ? theirs.get(e.name) : null;
+      const parts = spec ? Object.values(spec.equipped ?? {}).filter(Boolean) : [];
+      if (parts.length) loot.push(parts[rng.range(0, parts.length)]);
+    }
+  }
+  // Who died in a blast; any other recruit missing went over, with its robot, to the rebels (unpaid) or the parasites.
+  const blasted = new Set(world.resource('EventLog').filter((e) => e.type === 'Defeated' && e.side === 0 && e.fate === 'lost').map((e) => e.name));
   const pilots = state.pilots.map(heal);
   const dead = new Set();
-  const grown = own.map((r) => {
-    const n = state.loadout[r.spec.frame].pilot;
+  const grown = ours.map((spec, i) => {
+    const n = state.loadout[spec.frame].pilot;
     const before = state.pilots[n];
-    if (r.fate === 'lost') { dead.add(n); return { name: before.name, from: before.level, dead: true }; }
-    pilots[n] = injure(rng, learnFrom(before, xp[r.id]), r.injuries);
-    return { name: before.name, xp: xp[r.id], from: before.level, to: pilots[n].level, pilot: pilots[n] };
+    const after = now.get(`c0-${i}`);
+    if (!after) {
+      dead.add(n);
+      return { name: before.name, from: before.level, dead: true, how: blasted.has(spec.called ?? `${spec.pilot.name}'s ${spec.name}`) ? 'blast' : 'deserted' };
+    }
+    pilots[n] = after.pilot;
+    return { name: before.name, xp: after.pilot.xp - before.xp + xpBetween(before.level, after.pilot.level), from: before.level, to: after.pilot.level, pilot: after.pilot };
   });
+  const minerals = world.query('Base', 'Side').filter((id) => world.get(id, 'Side').side === 0).reduce((sum, id) => sum + coinsOf(world, id), 0);
+  const scrap = Math.floor(minerals / MINERALS_A_SCRAP);
   // The dead leave the list, so the seats count again. Who cannot fight leaves the seat.
   const number = new Map(pilots.map((_, n) => n).filter((n) => !dead.has(n)).map((n, i) => [n, i]));
   const loadout = state.loadout.map((o) => ({ ...o, pilot: o.pilot !== null && !dead.has(o.pilot) && fit(pilots[o.pilot]) ? number.get(o.pilot) : null }));
   const fallen = [...state.fallen, ...[...dead].map((n) => ({ name: state.pilots[n].name, level: state.pilots[n].level, battle: state.battles + 1 }))];
+  const winner = won ? 0 : result === 'lost' ? 1 : 'draw';
   return {
-    state: withRecruits({ ...state, pilots: pilots.filter((_, n) => !dead.has(n)), loadout, fallen, turn: state.turn + 1, parts: [...state.parts, ...loot], scrap: state.scrap + battle.gathered[0], battles: state.battles + 1, wins: state.wins + (won ? 1 : 0) }),
-    report: { winner: battle.winner, grown, loot, scrap: battle.gathered[0] },
+    state: withRecruits({ ...state, pilots: pilots.filter((_, n) => !dead.has(n)), loadout, fallen, turn: state.turn + 1, parts: [...state.parts, ...loot], scrap: state.scrap + scrap, battles: state.battles + 1, wins: state.wins + (won ? 1 : 0) }),
+    report: { winner, grown, loot, scrap, rounds: world.resource('Turn').round },
   };
+}
+
+/** The experience spent passing from level `from` to `to` (hangar.js learnFrom keeps only what is over). */
+function xpBetween(from, to) {
+  let sum = 0;
+  for (let l = from; l < to; l++) sum += xpFor(l);
+  return sum;
 }
 
 const KEY = 'giant-robots-hangar';

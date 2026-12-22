@@ -62,8 +62,8 @@ Now each wins 48% to 53%, and no pair is past 59%. That is without a map; for gu
 Fights left half of each robot's development points, and several stats, with nothing to do. The map uses
 them: thirteen skills give vision, warnings, moves, sprinting, climbing or scaling, gliding or jumping, swimming
 through nebulae, hiding, finding, collecting and signaling
-(`skills.js`, with all of Rolemaster's skills and what each could do). The battles of
-`web/battle.html` play them on the game's random maps, and the main game moves and sees by them.
+(`skills.js`, with all of Rolemaster's skills and what each could do). The hangar's
+battles are games (`game.html?campaign`), so they move and see by them as every game does.
 
 A robot's first rank matters most, as it lifts the −15 for having none: 2 points buy 18 on the total.
 

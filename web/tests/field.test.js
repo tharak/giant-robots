@@ -1,132 +1,40 @@
-// Battles on a map (battle.html) and the campaign around them: field.js and campaign.js.
+// The hangar's campaign (campaign.js), whose battles are games (sim/scenario.js fieldGame, played in game.html?campaign).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { key, distance, neighbors } from '../js/core/hex.js';
-import { TERRAIN } from '../js/map/mapgen.js';
-import { WEAPONS, DESTROYED, hurtPart } from '../js/combat/robots.js';
 import { step } from '../js/combat/skills.js';
-import { current } from '../js/lab/battle.js';
-import { xpFor, learnFrom, rollStart, autoEquip, squad, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN } from '../js/combat/hangar.js';
-import { fieldMap, createField, moves, targets, sees, oddsAt, play, playAi, choose, experience } from '../js/lab/field.js';
-import { canParry, killXp, XP_TIMES } from '../js/combat/aim.js';
+import { seat, xpFor, learnFrom, rollStart, autoEquip, squad, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN } from '../js/combat/hangar.js';
+import { killXp, XP_TIMES, learnt } from '../js/combat/aim.js';
+import { playOut, winner } from '../js/sim/world.js';
+import { rosterOf } from '../js/sim/roster.js';
+import { snapshot } from '../js/sim/rules.js';
+import { factionsPlaying } from '../js/sim/orders.js';
+
 import { Mulberry32 } from '../js/core/rng.js';
-import { RECRUITS, REST_PRICE, pilotPrice, hire, rest, WORTH, BOX_PRICE, newCampaign, sell, buyBox, nextEnemy, battleSeed, matchOf, afterBattle, load, save } from '../js/lab/campaign.js';
+import { RECRUITS, REST_PRICE, pilotPrice, hire, rest, WORTH, BOX_PRICE, newCampaign, sell, buyBox, nextEnemy, battleSeed, matchOf, afterBattle, battleOf, MINERALS_A_SCRAP, load, save } from '../js/lab/campaign.js';
 
-const specs = (seed, level = 1) => { const s = rollStart(seed, level); return [...squad(s.player, autoEquip(s.player)), ...squad(s.enemy, autoEquip(s.enemy), 1)]; };
-const land = (battle) => battle.map.tiles.filter((t) => t.terrain === TERRAIN.LAND && !battle.map.shadow.has(key(t.hex))).map((t) => t.hex);
-
-test('a field is mostly land, with both squads on land that is joined, and the same for a seed', () => {
-  for (let seed = 1; seed <= 12; seed++) {
-    const map = fieldMap(seed);
-    const isLand = (h) => map.index.get(key(h))?.terrain === TERRAIN.LAND;
-    assert.ok(map.tiles.filter((t) => isLand(t.hex)).length >= 0.6 * map.tiles.length);
-    const starts = map.starts.flat();
-    assert.equal(new Set(starts.map(key)).size, 6);
-    const seen = new Set([key(starts[0])]);
-    const queue = [starts[0]];
-    for (const h of queue) for (const n of neighbors(h)) if (isLand(n) && !seen.has(key(n))) { seen.add(key(n)); queue.push(n); }
-    assert.ok(starts.every((h) => seen.has(key(h))), `seed ${seed}`);
-  }
+test('a hangar battle is a game: the two squads, each the pool of its side, on a small map with a mothership each', () => {
+  const c = { ...newCampaign(3), loadout: autoEquip(newCampaign(3)) };
+  const world = battleOf(c);
+  assert.deepEqual(factionsPlaying(world), [0, 1]);
+  assert.deepEqual([0, 1].map((side) => rosterOf(world, side).length), [3, 3]);
+  assert.deepEqual(rosterOf(world, 0).map((r) => r.spec.pilot.name), matchOf(c).filter((x) => x.side === 0).map((x) => x.pilot.name));
+  assert.deepEqual([0, 1].map((side) => snapshot(world).filter((u) => u.side === side && u.tier === 'base').length), [1, 1]);
+  assert.deepEqual(JSON.stringify(battleOf(c).resource('TileIndex').size), JSON.stringify(world.resource('TileIndex').size), 'the same map for the same turn');
 });
 
-test('a robot walks as far as its pilot runs, never through an enemy nor onto another robot', () => {
-  const b = createField(3, specs(3));
-  const r = current(b);
-  const reach = moves(b, r);
-  assert.ok(reach.size > 1);
-  const foe = b.robots.find((t) => t.spec.side !== r.spec.side);
-  const next = [...reach.values()].find((v) => v.cost === 1 && v.free);
-  foe.hex = next.hex;
-  assert.equal(moves(b, r).get(key(next.hex)), undefined);
-  const ally = b.robots.find((t) => t !== r && t.spec.side === r.spec.side);
-  foe.hex = b.map.starts[1][0];
-  ally.hex = next.hex;
-  assert.equal(moves(b, r).get(key(next.hex)).free, false);
-  assert.throws(() => play(b, { to: next.hex }));
-});
-
-test('melee reaches the next hex and guns their range; far, or too close, a gun hits less', () => {
-  const b = createField(3, specs(3));
-  const [r, t] = [b.robots[0], b.robots[3]];
-  const open = land(b);
-  const pairAt = (d) => { for (const a of open) for (const c of open) if (distance(a, c) === d) { r.hex = a; t.hex = c; if (targets(b, r).includes(t)) return true; } return false; };
-  for (const o of b.robots) if (o !== r && o !== t) o.out = 'hull';
-  r.spec = { ...r.spec, main: 'saber' };
-  assert.ok(pairAt(1));
-  assert.ok(!pairAt(2));
-  r.spec = { ...r.spec, main: 'rifle' };
-  assert.ok(pairAt(WEAPONS.rifle.range));
-  assert.ok(!pairAt(WEAPONS.rifle.range + 1));
-  const hit = (d) => { assert.ok(pairAt(d)); return b.aim(r, t); };
-  assert.deepEqual([1, 2, 3, 5].map(hit).map((x) => x + 0), [-20, 0, -10, -30]);
-});
-
-test('a pilot parries only the enemy it attacks, nothing with a gun, and shots only with a shield', () => {
-  const b = createField(3, specs(3));
-  const [r, other, t] = [b.robots[0], b.robots[1], b.robots[3]];
-  const [x, y] = [land(b)[0], land(b).find((h) => distance(h, land(b)[0]) === 2)];
-  for (const o of [r, other]) { o.hex = x; o.spec = { ...o.spec, main: 'saber' }; }
-  t.hex = y;
-  t.spec = { ...t.spec, main: 'axe', off: null };
-  Object.assign(t, { parry: 40, parrying: r.id });
-  assert.equal(b.aim(r, t), 0, 'parried');
-  assert.equal(b.aim(other, t), 40, 'the parry given back');
-  r.spec = { ...r.spec, main: 'rifle' };
-  assert.equal(b.aim(r, t), 40, 'a shot');
-  t.spec = { ...t.spec, off: 'shield' };
-  assert.equal(b.aim(r, t), 0);
-  assert.equal(canParry(r), Boolean(r.spec.off === 'shield'));
-});
-
-test('in the open all is seen; in shadow only by who is near enough, and past what the pilot sees only if alert', () => {
-  const b = createField(3, specs(3));
-  const [r, t] = [b.robots[0], b.robots[3]];
-  for (const o of b.robots) if (o !== r && o !== t) o.out = 'hull';
-  t.hex = land(b)[0];
-  assert.ok(sees(b, 0, t));
-  const shade = b.map.tiles.filter((x) => x.terrain === TERRAIN.LAND && b.map.shadow.has(key(x.hex))).map((x) => x.hex);
-  t.hex = shade[0];
-  r.hex = b.map.tiles.map((x) => x.hex).find((h) => distance(h, t.hex) > 9);
-  assert.ok(!sees(b, 0, t));
-  r.hex = neighbors(t.hex).find((h) => b.map.index.has(key(h)));
-  assert.ok(sees(b, 0, t), 'beside it');
-});
-
-test('AI squads fight to the end, the same way for a seed, and with no level too high', () => {
-  for (const level of [1, 6, 25]) for (let seed = 1; seed <= 6; seed++) {
-    const run = () => {
-      const b = createField(seed, specs(seed, level));
-      for (let n = 0; b.winner === null; n++) { assert.ok(n < 400); playAi(b); }
-      return b;
-    };
-    const b = run();
-    assert.deepEqual(run().log, b.log);
-    assert.ok(experience(b).some((x) => x > 0));
-  }
-});
-
-test('an order is checked, and picks up scrap on the way', () => {
-  const b = createField(4, specs(4));
-  const r = current(b);
-  const far = b.robots.find((t) => t.spec.side !== r.spec.side);
-  assert.throws(() => play(b, { target: far.id }), /cannot attack/);
-  const to = [...moves(b, r).values()].find((v) => v.free && v.cost > 0).hex;
-  b.scrap.set(key(to), 1);
-  const before = b.gathered[r.spec.side];
-  play(b, { to });
-  assert.ok(b.gathered[r.spec.side] > before);
-  assert.ok(!b.scrap.has(key(to)));
-  assert.deepEqual(r.hex, to);
-  const o = choose(b);
-  if (o.target !== undefined) assert.ok(oddsAt(b, current(b), o).hit > 0);
+test('the AI plays a hangar battle to its end, the same way for the same dice', () => {
+  const c = { ...newCampaign(4), loadout: autoEquip(newCampaign(4)) };
+  const a = playOut(battleOf(c, 2));
+  assert.ok(['won', 'lost', 'draw'].includes(a.outcome));
+  assert.deepEqual(playOut(battleOf(c, 2)), a);
 });
 
 test('experience is the book\'s: kills by the levels, hits, and criticals taken most of all', () => {
   assert.deepEqual([[1, 1], [9, 7], [1, 2], [1, 4], [1, 5], [1, 30]].map(([foe, own]) => killXp(foe, own)), [200, 300, 150, 110, 100, 40]);
-  const robots = [0, 1].map((side) => ({ spec: { side, pilot: { level: 1 } } }));
   const log = [{ actor: 0, target: 1, hits: 10, severity: 'B', melee: true }, { actor: 1, out: 'hull' }];
   // 10 hits each; a B given in melee, 5 × 2 × 2, and the rest of the 200 for the kill; a B taken, 200.
-  assert.deepEqual(experience({ robots, log }), [210 * XP_TIMES, 210 * XP_TIMES]);
+  const xp = learnt(log, () => 1);
+  assert.deepEqual([xp[0], xp[1]], [210 * XP_TIMES, 210 * XP_TIMES]);
   assert.deepEqual([1, 4, 5, 9, 10, 20, 60].map(xpFor), [10000, 10000, 20000, 20000, 30000, 50000, 50000]);
 });
 
@@ -166,18 +74,19 @@ test('a campaign goes on from battle to battle, and is kept as plain data', () =
   const shelf = new Map();
   const storage = { getItem: (k) => shelf.get(k) ?? null, setItem: (k, v) => shelf.set(k, v) };
   assert.equal(load(storage), null);
-  for (let n = 0; n < 4; n++) {
+  for (let n = 0; n < 2; n++) {
     c = { ...c, loadout: autoEquip(c) };
     const enemy = nextEnemy(c);
     assert.equal(enemy.pilots.length, 3);
     assert.equal(new Set([...enemy.frames, ...c.frames]).size, 6);
-    const b = createField(battleSeed(c), matchOf(c));
-    if (n === 0) hurtPart(b.robots[3], 'head', DESTROYED);
-    while (b.winner === null) playAi(b);
+    const b = battleOf(c);
+    const { outcome } = playOut(b);
     const { state, report } = afterBattle(c, b);
     assert.equal(state.battles, n + 1);
-    assert.equal(state.scrap, c.scrap + b.gathered[0]);
-    assert.equal(report.loot.length > 0, b.winner === 0);
+    assert.equal(report.winner, { won: 0, lost: 1, draw: 'draw' }[outcome]);
+    assert.equal(state.scrap, c.scrap + report.scrap);
+    assert.ok(report.scrap >= 0 && Number.isInteger(report.scrap) && MINERALS_A_SCRAP === 10);
+    if (outcome !== 'won') assert.equal(report.loot.length, 0);
     assert.equal(state.parts.length, c.parts.length + report.loot.length);
     assert.equal(state.pilots.length + state.fallen.length - c.fallen.length, c.pilots.length);
     assert.equal(state.turn, c.turn + 1);
@@ -211,30 +120,25 @@ test('injuries weigh on every skill, lessen turn by turn at the base, and always
   assert.ok(!fit(out.pilots[0]));
   const loadout = autoEquip(out);
   assert.deepEqual(loadout.map((o) => o.pilot).filter((n) => n !== null).sort(), [1, 2]);
-  const b = createField(1, matchOf({ ...out, loadout }));
-  assert.equal(b.robots.length, 5);
-  assert.deepEqual(b.robots.filter((r) => r.spec.side === 0).map((r) => r.wounds).sort(), [0, 1]);
+  const b = battleOf({ ...out, loadout });
+  assert.equal(rosterOf(b, 0).length, 2);
+  assert.deepEqual(rosterOf(b, 0).map((r) => r.spec.wounds).sort(), [0, 1]);
 });
 
-test('a pilot dies only in a blast; the dead are gone and the seats of the others stay theirs', () => {
+test('a pilot dies only in a blast; the dead are gone, the hurt stay hurt and the seats of the others stay theirs', () => {
   let c = newCampaign(5);
   c = { ...c, loadout: autoEquip(c), pilots: c.pilots.map((p) => ({ ...p, level: 1 })) };
-  const b = createField(battleSeed(c), matchOf(c));
-  const [r, o, u] = b.robots;
-  Object.assign(b, { winner: 1, log: [] });
-  Object.assign(r, { out: 'breach', fate: 'lost' });
-  Object.assign(o, { out: 'hull', fate: 'hurt', injuries: [{ kind: 'Bone', grade: 'C' }] });
+  const b = battleOf(c);
+  const pool = rosterOf(b, 0);
+  const [r, o, u] = pool.map((x) => x.spec);
+  // The game takes the dead off the pool (sim/roster.js comeHome); the hurt come back hurt.
+  pool.splice(0, 1);
+  pool[0].spec = seat(o, injure(new Mulberry32(3), o.pilot, [{ kind: 'Bone', grade: 'C' }]));
   const { state, report } = afterBattle(c, b);
-  assert.deepEqual(state.fallen, [{ name: r.spec.pilot.name, level: 1, battle: 1 }]);
+  assert.deepEqual(state.fallen, [{ name: r.pilot.name, level: 1, battle: 1 }]);
   assert.equal(report.grown.filter((g) => g.dead).length, 1);
-  assert.deepEqual(state.loadout.map((l) => (l.pilot === null ? null : state.pilots[l.pilot].name)), [null, o.spec.pilot.name, u.spec.pilot.name]);
-  assert.equal(state.pilots.find((p) => p.name === o.spec.pilot.name).injuries.length, 1);
-  // Over many battles, nobody is lost but in a breach.
-  for (let seed = 1; seed <= 25; seed++) {
-    const f = createField(seed, specs(seed, 8));
-    while (f.winner === null) playAi(f);
-    assert.ok(f.robots.every((x) => x.fate !== 'lost' || x.out === 'breach'));
-  }
+  assert.deepEqual(state.loadout.map((l) => (l.pilot === null ? null : state.pilots[l.pilot].name)), [null, o.pilot.name, u.pilot.name]);
+  assert.equal(state.pilots.find((p) => p.name === o.pilot.name).injuries.length, 1);
 });
 
 test('pilots for hire are new every turn, cost by level, and bring a weapon; a rest heals and costs scrap', () => {

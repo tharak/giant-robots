@@ -1,6 +1,6 @@
 # The robots' and pilots' stats, skills and combat, after Rolemaster
 
-What `web/stat-lab.html`, `web/hangar.html` and `web/battle.html` play, as the code has it on 2026-12-21 (`web/js/combat/percentile.js`, and
+What `web/stat-lab.html` and `web/hangar.html` play, as the code has it on 2026-12-21 (`web/js/combat/percentile.js`, and
 `skills.js` for the map). For where the rules come from, what is ours and how the fights turn out, see
 [stat-systems.md](stat-systems.md). The main game (`web/game.html`) plays it too, on its map: see [On the map](#on-the-map) and `RULES.md`.
 
@@ -300,31 +300,19 @@ stunned. That half is ours: without it, attack outgrows defence as pilots gain l
 
 ## Battles on a map
 
-`web/battle.html` (`web/js/lab/field.js`): three against three on 15 × 11 hexes cut from one of the game's own random maps, with
-its land, above land, below land and shadows. Robots act one at a time, as in the lab. On its turn a robot walks, picks up the scrap
-in its reach, and attacks once, guards (+50 DB) or waits.
+The hangar's battles are games (`game.html?campaign`, `web/js/sim/scenario.js` `fieldGame`): the game's rules, all of them
+([RULES.md](../RULES.md)), on a random map of 20 × 14 hexes with two factions, the westmost and eastmost homes, a mothership
+each. Each side's pool is its squad, deployed from the mothership as in any game. At the end the hangar takes the pilots as
+the game left them (grown, hurt, dead in a blast, or gone over to the rebels when their province could not pay them), a part off each enemy robot put out if it won, and a scrap for every
+10 minerals left (`web/js/lab/campaign.js` `afterBattle`). The hangar's "Try it" plays the battle 10 times between AIs.
+
+Where a robot stands changes its attack (`web/js/combat/aim.js`), in every game:
 
 | | Melee weapon | Gun |
 |---|---|---|
 | Reaches | The next hex | Rifle 5 hexes, cannon 4, with nothing higher in between |
 | Loses | Nothing | 10 for each hex past the second; 20 against an enemy in the next hex |
 | Parries | The enemy it attacks: 0 to 80 of its OB | Only with a shield |
-
-- **Parrying** works against the one enemy attacked, and against shots only with a shield (section 23.2.6). So who closes in on a gunner has
-  the better of it, and two against one is worth much.
-- **Seeing**: a robot in the open is always seen. One in shadow is seen from the next hex, or by an enemy whose Observation, less its Hiding, reaches it
-  with a clear line. Past what the pilot sees alone, the sensor only warns, and Alertness decides each round whether anyone notices.
-- **Walking**: Distance Running gives the moves, Climbing and Flying/Gliding the cost of above and below land. Foraging picks up scrap from further away.
-- Signaling does nothing here yet.
-
-The ranges and losses are ours, set so that both kinds of weapon win as often. AI against AI, 300 battles a row:
-
-| Level of all | Squad of a gun wins | Of a melee weapon | Attacks that hit | Rounds | Draws |
-|---|---|---|---|---|---|
-| 1 | 52% | 48% | 39% | 19 | 6% |
-| 5 | 52% | 49% | 52% | 16 | 8% |
-| 15 | 50% | 50% | 63% | 12 | 5% |
-| 30 | 52% | 48% | 69% | 10 | 6% |
 
 ## The robots
 With the test pilot (Agility 80, Constitution 75, Memory 45, Reasoning 70, Self discipline 70, Empathy 42, Intuition 70, Presence 43, Quickness 85, Strength 80) in each:

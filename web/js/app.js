@@ -16,6 +16,7 @@ import { LESSONS, lessonIsland, checkLesson } from './game/tutorial.js';
 import { loadCustomMap, saveCustomMap } from './game/custom-map.js';
 import { konkrTextToIsland } from './game/konkr-map.js';
 import { islandProblems } from './map/islands.js';
+import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, battleSeed } from './lab/campaign.js';
 import { finance, header, panel, hexDetails, log, logHtml, outcomeText } from './game/text.js';
 import { renderBuy } from './game/buy.js';
 import { emojiHexes } from './ascii/view.js';
@@ -204,7 +205,24 @@ function movePick(step) {
   showIslandInfo(menuChoices()[picked]);
 }
 
+/** The hangar's campaign whose battle is being played (game.html?campaign), and its result once it is over. */
+let campaign = null;
+
+/** The battle's end, for the campaign: the hangar takes what came of it (lab/campaign.js afterBattle), once. */
+function campaignOver() {
+  if (!campaign.result) {
+    campaign.result = afterBattle(campaign.state, s.game);
+    saveCampaign(campaign.result.state);
+  }
+  const { report } = campaign.result;
+  const head = { 0: 'Victory: the enemy squad is out.', 1: 'Defeat: your squad is out.', draw: 'Draw: neither squad finished the job.' }[report.winner];
+  const pilots = report.grown.map((g) => (g.dead ? (g.how === 'blast' ? `${g.name} died in the blast.` : `${g.name} went over to the rebels, robot and all: unpaid.`) : `${g.name}: ${g.xp} experience${g.to > g.from ? `, level ${g.from} → ${g.to}` : ''}${g.pilot.injuries?.length ? `, hurt` : ''}.`));
+  const loot = report.loot.length ? `Taken off the enemy: ${report.loot.length} part(s).` : '';
+  return [head, `${report.rounds} rounds. ${report.scrap} scrap from the minerals.`, ...pilots, loot, 'Press Enter to go back to the hangar.'].filter(Boolean).join('\n');
+}
+
 function overText() {
+  if (campaign) return campaignOver();
   if (s.local.length > 1) return `${outcomeText(s.world, s.outcome)}.\n\nPress Enter to pick an island.`;
   const headline = {
     won: 'Victory: every rival mothership is yours.',
@@ -715,7 +733,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if (screen === 'over') {
-    if (event.code === 'Enter') setScreen('menu');
+    if (event.code === 'Enter') leaveOver();
     return;
   }
   // Zoom works at any time.
@@ -770,8 +788,15 @@ el('buy').addEventListener('click', (event) => {
 });
 el('to-sample').addEventListener('click', () => setScreen('sample'));
 el('sample-back').addEventListener('click', () => setScreen('menu'));
-el('over-menu').addEventListener('click', () => setScreen('menu'));
+/** From the end of a game: to the islands, or, after the hangar's battle, back to the hangar. */
+function leaveOver() {
+  if (campaign) location.href = 'hangar.html';
+  else setScreen('menu');
+}
+el('over-menu').addEventListener('click', leaveOver);
 el('over-again').addEventListener('click', () => {
+  // The hangar's battle is played once: its result is already kept.
+  if (campaign) return leaveOver();
   restart(s);
   setScreen('battle');
 });
@@ -842,7 +867,16 @@ el('konkr-file').addEventListener('change', async (event) => {
   event.target.value = '';
 });
 
-setScreen('menu');
+// game.html?campaign: the battle of the hangar's campaign (lab/campaign.js), a game on its small map.
+const kept = new URLSearchParams(location.search).has('campaign') ? loadCampaign() : null;
+if (kept?.loadout.some((o) => o.pilot !== null)) {
+  campaign = { state: kept, result: null };
+  s = newSession(battleSeed(kept), { name: 'Hangar battle', build: () => battleOf(kept) }, 1, { pools: false });
+  s.message = 'Your squad waits at the mothership: deploy it, then end the turn.';
+  el('over-menu').textContent = 'Hangar';
+  el('over-again').hidden = true;
+  setScreen('battle');
+} else setScreen('menu');
 requestAnimationFrame(frame);
 
 /** Sets the UI now and when the window changes: a new UI lays the maps out again (game/ui-mode.js). */

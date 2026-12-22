@@ -133,7 +133,8 @@ politics, swamps and the campaign are not in this version yet.
 
 - `web/index.html`: the list of pages, and the main page.
 - `web/hangar.html`: a rolled start of three pilots with a plain weapon each, three frames and twenty parts, to equip and take to battle; with the shop, and pilots who gain levels. Kept in the browser.
-- `web/battle.html`: the hangar's squad against another, three against three on a piece of a random map (`docs/combat-mechanics.md`).
+- `game.html?campaign`: the hangar's battle. A game like any other (`sim/scenario.js` `fieldGame`), on a small random map with two
+  factions, a mothership each, each squad its side's pool. At its end the hangar takes what came of it (`lab/campaign.js` `afterBattle`).
 - `web/stat-lab.html`, `web/js/lab/`, `web/js/combat/`: the combat lab, Rolemaster's stats, skills and critical tables tried on wireframe robots one against one, beside
   the game's own rules (`docs/stat-systems.md`). After changing any of them, `node web/tools/lab-history.mjs "what changed"`
   adds their results to the page's history.

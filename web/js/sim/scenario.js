@@ -9,6 +9,7 @@ import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES, REBEL_PATCH } from '../m
 import { islandMap } from '../map/islands.js';
 import { COLS, ROWS, START_COINS, START_UNITS, REBELS, ZOMBIES, NATURE, FACTIONS } from './constants.js';
 import { armyPool } from './roster.js';
+import { named } from './robots.js';
 import { snapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, PRESENT_COINS, MANA_TO_SUMMON, isUndead, enlist, removeUnit } from './rules.js';
 import { UnitType, priceOf, LADDER } from './tier.js';
 import { beginFaction } from './economy.js';
@@ -236,4 +237,32 @@ function unitSpots(world, base, faction, count) {
     .filter((h) => territory.isLand(world, h) && !taken.some((t) => sameHex(t, h)))
     .sort((a, b) => distance(a, base) - distance(b, base) || compareHex(a, b));
   return spots.slice(0, count);
+}
+
+/** The size of a campaign's battlefield (fieldGame): smaller than a game's map, for two squads. */
+export const FIELD_COLS = 20;
+export const FIELD_ROWS = 14;
+
+/**
+ * A battle of the hangar's campaign (lab/campaign.js): a game like any other, on a small random map of `seed` with two
+ * factions, the westmost and eastmost homes, each with its mothership. Each side's pool is its squad (`squads[side]`,
+ * robot specs as hangar.js squad gives them), deployed from the mothership as in a game. A map with too little land
+ * for two homes is passed over for the next.
+ */
+export function fieldGame(seed, squads) {
+  for (let n = 0; ; n++) {
+    let map;
+    try {
+      const raw = generate(seed + 100003 * n, FIELD_COLS, FIELD_ROWS);
+      const regions = territory.homeRegions(raw);
+      const bases = [];
+      for (const region of [regions[0], regions[1]]) bases.push(startIn(raw, region, bases));
+      if (bases.some((b) => !b)) continue;
+      map = evenStarts(raw, bases);
+    } catch {
+      continue;
+    }
+    const world = setUp(map, map.homes);
+    return withRosters(world, Array.from({ length: FACTIONS }, (_, side) => (squads[side] ? squads[side].map((spec, i) => ({ id: `c${side}-${i}`, tier: UnitType.VILLAGER, spec: named(spec) })) : null)));
+  }
 }

@@ -10,7 +10,7 @@
 //
 // Sight is worked out once a round, after the damage phase (sim/orders.js): refreshSight keeps what
 // each faction sees in the Sight resource, and that is what it sees until the next round's damage
-// phase. The lab's battles (lab/field.js) still use the old shadows (shadowHexes).
+// phase. The hangar's battles are games too (sim/scenario.js fieldGame): the same sight.
 
 import { within, line, key, distance } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
@@ -92,26 +92,6 @@ export function stealth(world, round) {
     const h = world.get(id, 'HexPos').hex;
     r.hidden = openEnded(rng) + mapTotal(r, 'Hiding') + (inCover(world, h) ? COVER : 0) > 100;
   }
-}
-
-/**
- * The hexes in shadow, as keys: every hex beside an above-land hex that is not above land itself.
- * The terrain never changes, so they are worked out once and kept (the Shadow resource).
- */
-export function shadowHexes(world) {
-  const kept = world.resource('Shadow');
-  if (kept) return kept;
-  const out = new Set();
-  const tiles = [...(world.resource('TileIndex')?.values() ?? [])];
-  for (const id of tiles) {
-    if (world.get(id, 'TileTerrain').terrain !== TERRAIN.ABOVE_LAND) continue;
-    for (const n of within(world.get(id, 'HexPos').hex, 1)) {
-      const l = level(world, n);
-      if (l !== null && l !== TERRAIN.ABOVE_LAND) out.add(key(n));
-    }
-  }
-  world.setResource('Shadow', out);
-  return out;
 }
 
 /** The hexes the factions `sides` see now, as keys: every hex. What hides is a robot, not a hex (hides). */

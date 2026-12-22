@@ -1,18 +1,19 @@
 // The hangar's page (hangar.html): the campaign kept in this browser (campaign.js). Its frames are equipped and
-// its pilots seated here, spare parts are sold and boxes bought, and from here it goes to the next battle (battle.html).
+// its pilots seated here, spare parts are sold and boxes bought, and from here it goes to the next battle: a game (game.html?campaign).
 
 import { ROBOTS, ITEMS, WEAPONS } from '../combat/robots.js';
 import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, onMap } from '../combat/percentile.js';
 import { createBattle } from './battle.js';
 import { autoEquip, bare, put, assemble, partName, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
-import { newCampaign, load, save, sell, buyBox, matchOf, nextEnemy, battleSeed, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
-import { createField, playAi } from './field.js';
+import { newCampaign, load, save, sell, buyBox, battleOf, nextEnemy, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
+import { playOut } from '../sim/world.js';
 import { wireframe } from '../combat/wireframe.js';
 
 const $ = (id) => document.getElementById(id);
 const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
 /** Battles the button tries between AIs. */
-const TRIES = 40;
+/** How many times the next battle is tried between AIs: each a whole game, a second or so. */
+const TRIES = 10;
 
 let state = load() ?? newCampaign(1 + Math.floor(Math.random() * 999999));
 let opened = null; // the number of the part of the last box
@@ -125,18 +126,16 @@ $('box').addEventListener('click', () => {
 $('auto').addEventListener('click', () => change({ ...state, loadout: autoEquip(state) }));
 $('clear').addEventListener('click', () => change({ ...state, loadout: bare() }));
 $('rest').addEventListener('click', () => change(rest(state)));
-$('fight').addEventListener('click', () => { save(state); location.href = 'battle.html'; });
+$('fight').addEventListener('click', () => { save(state); location.href = 'game.html?campaign'; });
 $('try').addEventListener('click', () => {
   $('tried').textContent = 'Fighting…';
-  const specs = matchOf(state);
   let won = 0;
   let i = 0;
-  // A few at a time, so the page goes on answering.
+  // One at a time, so the page goes on answering.
   const some = () => {
-    for (const until = Math.min(TRIES, i + 4); i < until; i++) {
-      const b = createField(1 + i, specs, battleSeed(state));
-      while (b.winner === null) playAi(b);
-      won += b.winner === 0 ? 1 : b.winner === 'draw' ? 0.5 : 0;
+    for (const until = Math.min(TRIES, i + 1); i < until; i++) {
+      const { outcome } = playOut(battleOf(state, 1 + i));
+      won += outcome === 'won' ? 1 : outcome === 'draw' ? 0.5 : 0;
     }
     if (i < TRIES) setTimeout(some);
     else $('tried').textContent = `Between AIs you win ${Math.round((100 * won) / TRIES)}% of ${TRIES}.`;

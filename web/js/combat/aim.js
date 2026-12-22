@@ -1,5 +1,5 @@
 // What a robot's place changes in an attack, how much of it the pilot keeps for parrying, and what both
-// learn from it. The game (sim/combat.js) and the lab's battles (lab/field.js) share it.
+// learn from it. The game (sim/combat.js) uses it, the hangar's battles too, which are games.
 
 import { distance } from '../core/hex.js';
 import { weaponOf, hasShield } from './robots.js';
@@ -24,8 +24,8 @@ export function aim(r, t) {
   return parried - (d <= 1 ? CLOSE_SHOT : FAR_SHOT * Math.max(0, d - w.near));
 }
 
-/** How much of the attack a robot may put into parrying, for the page and the AI. */
-export const PARRIES = Object.freeze([0, 20, 40, 60, 80]);
+/** How much of the attack a robot may put into parrying: the steps bestParry weighs. */
+const PARRIES = Object.freeze([0, 20, 40, 60, 80]);
 
 /** How much the AI cares for what it takes, against what it does. */
 const CARE = 0.4;
