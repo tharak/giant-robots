@@ -38,7 +38,7 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
 - **Income:** at the start of a faction's turn each of its hexes makes a mineral.
   Each unit collects the minerals on the hexes of its zone (its hex and the six beside it, further
   for a pilot good at Foraging), the nearest unit first. Then the province pays the
-  upkeep of its units, nearest the mothership first, while its minerals last. The rest
+  upkeep of its units, nearest the mothership first, each the minerals left still cover. The rest
   need supply: they live on their supplies (1 round, and 1 more a step of Survival), then are out of supply and cannot attack until paid. Minerals no unit
   collected are gone after the upkeep (a rebel steals the one under it), so no
   hex holds minerals while units move.

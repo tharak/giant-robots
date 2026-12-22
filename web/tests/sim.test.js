@@ -116,7 +116,9 @@ test('a province with no minerals supplies none of its units: they need supply, 
   owned(world, next, 0);
   unit(world, 0, home, 'knight');
   unit(world, 0, next, 'villager');
-  const events = economy.beginFaction(world, 0);
+  economy.incomePhase(world, 0);
+  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
+  const events = economy.upkeepPhase(world, 0);
   assert.ok(!events.some((e) => e.type === 'Rebelled'), 'no unit deserts');
   assert.equal(events.filter((e) => e.type === 'Unsupplied').length, 2);
   const units = army(world).filter((u) => u.tier !== 'base');
@@ -247,7 +249,7 @@ test('replaying the record rebuilds the same game', () => {
   assert.deepEqual(strip(world), strip(replay));
 });
 
-test('supply goes out from the mothership: the nearest units first, while the minerals last', () => {
+test('supply goes out from the mothership: the nearest units first, each the minerals left cover', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   const far = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home) && distance(h, home) === 2);
@@ -262,6 +264,24 @@ test('supply goes out from the mothership: the nearest units first, while the mi
   world.get(world.query('Base')[0], 'Coins').coins = unitSnapshot(world, near).upkeep + Math.floor(unitSnapshot(world, away).upkeep / 2);
   economy.upkeepPhase(world, 0);
   assert.deepEqual([unitSnapshot(world, near).unpaid, unitSnapshot(world, away).unpaid], [0, 1], 'the nearer is supplied, the further needs supply');
+});
+
+test('past a unit the minerals do not cover, a cheaper one further off is still supplied', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  const far = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home) && distance(h, home) === 2);
+  base(world, home, 0, 0);
+  owned(world, next, 0);
+  owned(world, far, 0);
+  const near = unit(world, 0, next, 'knight');
+  const away = unit(world, 0, far, 'villager');
+  const [dear, cheap] = [unitSnapshot(world, near).upkeep, unitSnapshot(world, away).upkeep];
+  assert.ok(dear > cheap);
+  economy.incomePhase(world, 0);
+  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
+  world.get(world.query('Base')[0], 'Coins').coins = cheap;
+  economy.upkeepPhase(world, 0);
+  assert.deepEqual([unitSnapshot(world, near).unpaid, unitSnapshot(world, away).unpaid], [1, 0], 'the dear one near needs supply, the cheap one further off is supplied');
 });
 
 test('a unit cut off from its base needs supply, and keeps its side, robot and pilot', () => {
@@ -316,8 +336,10 @@ test('a tower its province cannot supply stays, and needs supply', () => {
   baseBeside(world, home, next, 0);
   owned(world, next, 0);
   const tower = unit(world, 0, next, 'tower');
-  unit(world, 0, home, 'hero'); // upkeep 54 the province cannot pay
-  economy.beginFaction(world, 0);
+  unit(world, 0, home, 'hero');
+  economy.incomePhase(world, 0);
+  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
+  economy.upkeepPhase(world, 0);
   assert.ok(world.has(tower, 'Unit'), 'the tower stays');
   assert.deepEqual([unitSnapshot(world, tower).side, unitSnapshot(world, tower).unpaid], [0, 1]);
 });

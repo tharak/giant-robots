@@ -1,7 +1,8 @@
 // The start of a faction's turn. Each of its hexes makes a coin, replacing any left on it from
 // its last turn (a hex with a zombie on it makes none). Its units then collect the coins on the
 // hexes they defend (treasury.js), and each province pays the upkeep of its units from its pooled
-// coins: the units nearest the mothership first, while the minerals last. The rest need supply and
+// coins: the units nearest the mothership first, each if the minerals left cover it (a cheaper one
+// further off may still be, past one they do not). The rest need supply and
 // go a round on their supplies: as many rounds as the pilot's Survival gives (1, and 1 more a step),
 // and past them they are out of supply, moving but unable to attack until supplied again. No unit deserts. A province with none of
 // its owner's units is cut off: no one collects its coins. Coins no unit collects lie on their hex until the next turn, for a conqueror to
@@ -96,7 +97,7 @@ export function incomePhase(world, faction) {
 /**
  * The upkeep phase of `faction` (a unit on a hex it does not hold is cut off: it loses communication
  * and stays put, rules.js isStranded); each province supplies its units, nearest the mothership first, while its
- * minerals last; the rest need supply and go a round on their supplies, past which they cannot attack (no unit deserts); a rebel steals the mineral left under it, the rest are gone; and its units may act again,
+ * minerals cover them, a cheaper one further off past one they do not; the rest need supply and go a round on their supplies, past which they cannot attack (no unit deserts); a rebel steals the mineral left under it, the rest are gone; and its units may act again,
  * the robots at its motherships repaired (serviced). The undead pay nothing.
  */
 export function upkeepPhase(world, faction) {
@@ -106,21 +107,20 @@ export function upkeepPhase(world, faction) {
     const inProvince = (u) => province.tiles.some((t) => sameHex(t, u.hex));
     const units = snapshot(world);
     const paying = units.filter((u) => u.side === faction && inProvince(u));
-    // Supply goes out from the mothership: the units nearest it first (ties in hex order), each as long as the
-    // province's minerals cover its upkeep. The first it cannot cover, and every one further off, needs supply: it
-    // goes a round on its supplies, and past them is out of supply, moving but unable to attack (rules.js fighting).
+    // Supply goes out from the mothership: the units nearest it first (ties in hex order), each if what is left of the
+    // province's minerals covers its upkeep. One it does not cover needs supply, and a cheaper one further off may still
+    // be supplied. Needing supply, a unit goes a round on its own supplies, and past them is out of supply, moving but
+    // unable to attack (rules.js fighting).
     const bases = paying.filter((u) => u.rebelsAs === UnitType.NONE).map((u) => u.hex);
     const fromBase = (u) => (bases.length ? Math.min(...bases.map((h) => distance(h, u.hex))) : 0);
     let left = treasury.treasuryOf(world, province);
-    let short = false;
     for (const u of [...paying].sort((x, y) => fromBase(x) - fromBase(y) || compareHex(x.hex, y.hex))) {
-      if (!short && u.upkeep <= left) {
+      if (u.upkeep <= left) {
         treasury.spend(world, province, u.upkeep, u.hex);
         left -= u.upkeep;
         if (u.unpaid) world.insert(u.entity, 'Supply', { unpaid: 0 });
         continue;
       }
-      short = true;
       if (u.rebelsAs === UnitType.NONE) continue;
       const unpaid = u.unpaid + 1;
       world.insert(u.entity, 'Supply', { unpaid });

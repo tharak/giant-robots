@@ -41,7 +41,7 @@ A round has six phases, in order:
 1. **Income.** For every faction: its captured derelicts are restored and its lairs gather
    mana; each hex it owns makes a mineral (see below), replacing any left on it (a contested
    hex makes nothing); and the units of each province collect them.
-2. **Upkeep.** For every faction: each province supplies its units, nearest its mothership first, while its minerals last; the rest need supply (see Supply); the
+2. **Upkeep.** For every faction: each province supplies its units, nearest its mothership first, each its minerals still cover; the rest need supply (see Supply); the
    minerals no one collected are gone; and all its units can act again. A province with none of
    the faction's units in it is skipped.
 3. **Plan.** Every faction gives its orders at the same time: moves and deployments (buys),
@@ -135,8 +135,8 @@ For each province:
 - **Budget:** the treasury (with this turn's income in it).
 - **Supply goes out from the mothership:** the units nearest it first (ties in hex
   order), each paid its upkeep from the minerals of the units nearest it, its own
-  first, as long as the budget left covers it. The first unit it does not cover, and
-  every one further off, **needs supply** that round. No unit deserts: see Supply.
+  first, if the budget left covers it. A unit it does not cover **needs supply** that
+  round; a cheaper one further off may still be supplied. No unit deserts: see Supply.
 - **Uncollected minerals:** after the upkeep, a rebel steals the mineral on the hex
   it stands on (see Rebels), and every other mineral no unit collected is gone. No
   hex holds minerals while units move.
