@@ -5,7 +5,7 @@
 import { unitSnapshot } from '../sim/rules.js';
 import { priceOf } from '../sim/tier.js';
 import { newRobot, mapFigures, figuresOf, robotPrice, robotUpkeep } from '../sim/robots.js';
-import { percentile } from '../combat/percentile.js';
+import { percentile, reachOf } from '../combat/percentile.js';
 import { PART_IDS, PARTS, ITEMS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { STATS } from '../combat/percentile.js';
 import { fit, turnsToHeal, xpFor } from '../combat/hangar.js';
@@ -57,6 +57,8 @@ export function cardOfRecruit(recruit) {
     hidden: false,
     relay: move.relay,
     upkeep: robotUpkeep(spec),
+    unpaid: 0,
+    supplies: reachOf(newRobot(0, spec)).supplies,
     coins: null,
     price: robotPrice(spec),
     waits: !fit(spec.pilot),
@@ -98,6 +100,18 @@ export function cardHtml(card) {
   }
   if (r) out.push(stat('Collects', card.zone, 'How far the minerals it collects and the hexes it covers reach'));
   out.push(stat('Upkeep', card.upkeep, 'Minerals it costs each round'));
+  // Supply (sim/economy.js upkeepPhase): the rounds its own supplies last, and how many are left. The base needs none.
+  if (!card.base && card.supplies) {
+    const unpaid = card.unpaid ?? 0;
+    const spent = unpaid > card.supplies;
+    const left = Math.max(0, card.supplies - unpaid);
+    const value = spent ? 'out' : `${left}/${card.supplies}`;
+    const why = !unpaid
+      ? `Supplied: its province pays its upkeep. Should it not, its own supplies last ${card.supplies} round(s) (1, and 1 more a step of Survival)`
+      : spent ? 'Out of supply: it moves, but cannot attack until its province supplies it'
+        : `Needs supply: it still attacks; its own supplies last ${left} more round(s), then, unsupplied, it cannot attack`;
+    out.push(stat('Supply', value, why));
+  }
   if (card.crewed) out.push(stat('Price', card.price, 'What it costs to deploy: 8, 4 for each level past the first, and its parts'));
   if (card.coins !== null) out.push(stat('Holds', card.coins, 'Minerals it holds'));
   out.push('</div>');
