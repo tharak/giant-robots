@@ -5,7 +5,7 @@
 export const PARTS = Object.freeze({
   sensor: { name: 'sensor' },
   head: { name: 'head' },
-  torso: { name: 'torso' },
+  chest: { name: 'chest' },
   waist: { name: 'waist' },
   armR: { name: 'right arm' },
   handR: { name: 'right hand' },
@@ -24,73 +24,133 @@ export const DESTROYED = 4;
 
 /**
  * Weapons. `type`: the critical they cause; `hits`: how hard they hit (percentile). `category`: the
- * Rolemaster skill category. On a map (field.js), a gun shoots to `range` hexes, with 10 less for each past `near`.
+ * Rolemaster skill category. `size`: light, medium or heavy; nothing depends on it yet. A shield does not strike. On a map (field.js), a gun shoots to `range` hexes, with 10 less for each past `near`.
  */
 export const WEAPONS = Object.freeze({
-  saber: { name: 'saber', type: 'slash', hits: 1, category: '1-H Edged' },
-  axe: { name: 'axe', type: 'slash', hits: 1.2, category: '1-H Edged' },
-  lance: { name: 'lance', type: 'puncture', hits: 1.7, category: 'Pole Arms' },
-  hammer: { name: 'hammer', type: 'crush', hits: 1.9, category: '2-Handed' },
-  rifle: { name: 'rifle', type: 'puncture', ranged: true, range: 5, near: 2, hits: 1.8, category: 'Missile' },
-  cannon: { name: 'cannon', type: 'crush', ranged: true, range: 4, near: 2, hits: 2.4, category: 'Missile Artillery' },
-  knife: { name: 'knife', type: 'slash', hits: 0.7, category: '1-H Edged' },
+  saber: { name: 'saber', size: 'medium', type: 'slash', hits: 1, category: '1-H Edged' },
+  axe: { name: 'axe', size: 'medium', type: 'slash', hits: 1.2, category: '1-H Edged' },
+  lance: { name: 'lance', size: 'heavy', type: 'puncture', hits: 1.7, category: 'Pole Arms' },
+  hammer: { name: 'hammer', size: 'heavy', type: 'crush', hits: 1.9, category: '2-Handed' },
+  rifle: { name: 'rifle', size: 'medium', type: 'puncture', ranged: true, range: 5, near: 2, hits: 1.8, category: 'Missile' },
+  cannon: { name: 'cannon', size: 'heavy', type: 'crush', ranged: true, range: 4, near: 2, hits: 2.4, category: 'Missile Artillery' },
+  knife: { name: 'knife', size: 'light', type: 'slash', hits: 0.7, category: '1-H Edged' },
+  shield: { name: 'shield', size: 'medium', category: null },
   ram: { name: 'ram', type: 'crush', hits: 0.6, category: null },
 });
 
+/** The sizes of weapons and attachments, the smallest first. */
+export const SIZES = Object.freeze(['light', 'medium', 'heavy']);
+
 /**
  * A robot has no stats and no ranks: it is worn, as armor is, and its parts are items. As Rolemaster has it, a
- * "+10 item" adds 10 to every skill it is used with. Each item: the parts it is made of, and what it helps.
+ * "+10 item" adds 10 to every skill it is used with. A frame with a core in it is a working robot, naked: all the rest
+ * only adds bonuses. Each slot of a frame: what it is of the robot, by whose damage it loses its bonus, and what it helps.
  */
 export const ITEMS = Object.freeze({
-  weapon: { name: 'Main weapon', parts: ['handR'], does: 'Attacks with it (OB)' },
-  arm: { name: 'Right arm', parts: ['armR'], does: 'Attacks with the main weapon (OB)' },
-  off: { name: 'Left arm', parts: ['armL', 'handL'], does: 'What it holds: defence with a shield, or attacks with the spare weapon' },
-  torso: { name: 'Torso', parts: ['torso'], does: 'Body Development: the hull' },
-  waist: { name: 'Waist', parts: ['waist'], does: 'Defence (DB)' },
+  core: { name: 'Core', parts: ['chest'], does: 'Powers the frame, which does not work without one. Every skill of one category, rolled with it' },
   head: { name: 'Head', parts: ['head'], does: 'Stun Removal and Signaling' },
-  sensor: { name: 'Sensor', parts: ['sensor'], does: 'Observation and Locate Hidden' },
-  legs: { name: 'Motor', parts: ['legR', 'legL'], does: 'Every skill of one athletic category (Brawn, Endurance or Gymnastics), rolled with it, in a fight and on the map' },
-  feet: { name: 'Feet', parts: ['footR', 'footL'], does: 'Climbing, Flying/Gliding and Hiding' },
-  core: { name: 'Core', parts: ['torso'], does: 'Every skill of one category, rolled with it' },
+  chest: { name: 'Chest', parts: ['chest'], does: 'Body Development: the hull' },
+  waist: { name: 'Waist', parts: ['waist'], does: 'Defence (DB)' },
+  armR: { name: 'Right arm', parts: ['armR'], does: 'Attacks with the main weapon (OB)' },
+  armL: { name: 'Left arm', parts: ['armL'], does: 'What the left hand holds: defence with a shield, or attacks with the spare weapon' },
+  legR: { name: 'Right leg', parts: ['legR', 'footR'], does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the left leg gives the other half' },
+  legL: { name: 'Left leg', parts: ['legL', 'footL'], does: 'Climbing, Flying/Gliding and Hiding: half its bonus, the right leg gives the other half' },
+  handR: { name: 'Main weapon', parts: ['handR'], does: 'Attacks with it (OB)' },
+  handL: { name: 'Left hand', parts: ['handL'], does: 'A shield, for defence, or a knife, for when the main weapon is lost' },
 });
+/** The slots that take a body part, which has a design: the frame it was made for (hangar.js rollPart). */
+export const BODY_SLOTS = Object.freeze(['head', 'chest', 'waist', 'armR', 'armL', 'legR', 'legL']);
+
+/**
+ * Attachments: they are no part of the body, but are fixed on one. `size`: where they fit (MOUNTS). `helps`: the
+ * skills they add their bonus to; Body Development is the hull.
+ */
+export const ATTACHMENTS = Object.freeze({
+  sensor: { name: 'Sensor', size: 'light', helps: ['Observation', 'Locate Hidden'] },
+  antenna: { name: 'Antenna', size: 'light', helps: ['Signaling'] },
+  camouflage: { name: 'Camouflage', size: 'light', helps: ['Hiding'] },
+  propulsor: { name: 'Propulsor', size: 'medium', helps: ['Distance Running', 'Sprinting'] },
+  grapple: { name: 'Grapple', size: 'medium', helps: ['Climbing', 'Scaling'] },
+  gyro: { name: 'Gyro', size: 'medium', helps: ['Acrobatics', 'Tumbling'] },
+  jetpack: { name: 'Jetpack', size: 'heavy', helps: ['Flying/Gliding', 'Jumping'] },
+  plating: { name: 'Plating', size: 'heavy', helps: ['Body Development'] },
+  cargo: { name: 'Cargo pack', size: 'heavy', helps: ['Foraging', 'Survival'] },
+});
+/** Where a frame takes attachments, one on each: the part of the body, and the largest size it carries. */
+export const MOUNTS = Object.freeze({
+  onHead: { name: 'On the head', part: 'head', size: 'light' },
+  onArmR: { name: 'On the right arm', part: 'armR', size: 'medium' },
+  onArmL: { name: 'On the left arm', part: 'armL', size: 'medium' },
+  onLegR: { name: 'On the right leg', part: 'legR', size: 'medium' },
+  onLegL: { name: 'On the left leg', part: 'legL', size: 'medium' },
+  onChest: { name: 'On the chest', part: 'chest', size: 'heavy' },
+});
+/** Whether the attachment `kind` can be fixed on `mount`: one of its size or smaller. */
+export const mounts = (mount, kind) => SIZES.indexOf(ATTACHMENTS[kind].size) <= SIZES.indexOf(MOUNTS[mount].size);
+/** Every slot of a frame: for its core, body parts and weapons, then its mounts. */
+export const SLOTS = Object.freeze({ ...ITEMS, ...MOUNTS });
+
 /** What the items of every robot add up to, and the most in one: the highest the book prices (T-5.3). */
 export const ITEM_POINTS = 60;
 export const ITEM_MOST = 25;
 
-/** The bonus that is left of an item of `r`: each step of damage to its parts takes a quarter, so a destroyed one gives nothing. */
+/** The bonus that is left of the item in slot `id` of `r`: each step of damage to its parts takes a quarter, so a destroyed one gives nothing. */
 export function itemOf(r, id) {
   const { parts } = ITEMS[id];
   const left = parts.reduce((sum, p) => sum + DESTROYED - (r.parts[p] ?? 0), 0) / (DESTROYED * parts.length);
   return Math.round(r.spec.items[id] * left);
 }
 
+/** What the two legs give together: the average of what is left of each. */
+export const legsOf = (r) => Math.round((itemOf(r, 'legR') + itemOf(r, 'legL')) / 2);
+
 /**
- * The robots. `off`: what the left hand holds. `items`: the bonus of each part, 60 in all, by steps of 5.
+ * What the attachments of `spec` add to `skill`, each less a quarter for each step of damage in `parts` to what it is on.
+ * Two that help the same skill do not add up: the better one counts.
+ */
+export function attached(spec, skill, parts = {}) {
+  return Math.max(0, ...(spec.attachments ?? []).filter((a) => ATTACHMENTS[a.kind].helps.includes(skill))
+    .map((a) => Math.round((a.bonus * (DESTROYED - (parts[MOUNTS[a.on].part] ?? 0))) / DESTROYED)));
+}
+
+/** What the items of `spec` add up to: a leg gives half its bonus, so it counts for half. */
+export const pointsIn = (spec) => Object.entries(spec.items).reduce((sum, [slot, n]) => sum + (slot === 'legR' || slot === 'legL' ? n / 2 : n), 0)
+  + (spec.attachments ?? []).reduce((sum, a) => sum + a.bonus, 0);
+
+/**
+ * The robots. `off`: what the left hand holds. `items` and `attachments`: the bonus of each, 60 in all
+ * (pointsIn), by steps of 5. `core`: the category of skills its core helps.
  */
 export const ROBOTS = Object.freeze([
   {
     name: 'Atlas', role: 'line knight', armor: 'medium', main: 'saber', off: 'shield',
-    items: { weapon: 5, arm: 5, off: 5, torso: 10, waist: 0, head: 10, sensor: 10, legs: 10, feet: 5, core: 0 }, motor: 'Athletic • Brawn',
+    items: { core: 10, head: 10, chest: 10, waist: 0, armR: 5, armL: 5, legR: 5, legL: 5, handR: 5, handL: 0 },
+    attachments: [{ kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Brawn',
   },
   {
     name: 'Lancer', role: 'fast striker', armor: 'light', main: 'lance', off: 'knife',
-    items: { weapon: 5, arm: 5, off: 0, torso: 5, waist: 10, head: 5, sensor: 0, legs: 15, feet: 15, core: 0 }, motor: 'Athletic • Endurance',
+    items: { core: 15, head: 5, chest: 5, waist: 10, armR: 5, armL: 0, legR: 15, legL: 15, handR: 5, handL: 0 },
+    attachments: [], core: 'Athletic • Endurance',
   },
   {
     name: 'Bastion', role: 'siege breaker', armor: 'heavy', main: 'hammer', off: null,
-    items: { weapon: 10, arm: 5, off: 0, torso: 15, waist: 0, head: 10, sensor: 10, legs: 10, feet: 0, core: 0 }, motor: 'Athletic • Endurance',
+    items: { core: 10, head: 10, chest: 15, waist: 0, armR: 5, armL: 0, legR: 0, legL: 0, handR: 10, handL: 0 },
+    attachments: [{ kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Endurance',
   },
   {
     name: 'Cinder', role: 'duelist', armor: 'light', main: 'axe', off: 'knife',
-    items: { weapon: 5, arm: 10, off: 0, torso: 5, waist: 10, head: 5, sensor: 0, legs: 10, feet: 15, core: 0 }, motor: 'Athletic • Gymnastics',
+    items: { core: 10, head: 5, chest: 5, waist: 10, armR: 10, armL: 0, legR: 15, legL: 15, handR: 5, handL: 0 },
+    attachments: [], core: 'Athletic • Gymnastics',
   },
   {
     name: 'Titan', role: 'gun platform', armor: 'heavy', main: 'cannon', off: null,
-    items: { weapon: 10, arm: 5, off: 0, torso: 15, waist: 0, head: 5, sensor: 20, legs: 5, feet: 0, core: 0 }, motor: 'Athletic • Endurance',
+    items: { core: 5, head: 5, chest: 15, waist: 0, armR: 5, armL: 0, legR: 0, legL: 0, handR: 10, handL: 0 },
+    attachments: [{ kind: 'sensor', bonus: 20, on: 'onHead' }], core: 'Athletic • Endurance',
   },
   {
     name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: 'knife',
-    items: { weapon: 10, arm: 5, off: 0, torso: 5, waist: 5, head: 5, sensor: 15, legs: 5, feet: 10, core: 0 }, motor: 'Athletic • Gymnastics',
+    items: { core: 5, head: 5, chest: 5, waist: 5, armR: 5, armL: 0, legR: 10, legL: 10, handR: 10, handL: 0 },
+    attachments: [{ kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
   },
 ]);
 

@@ -104,8 +104,8 @@ export function measure(systemId, each, seed = 1, pilot = undefined) {
           if (e.target !== undefined) {
             sum.attacks++;
             if (e.hit) sum.hits++;
-            if (e.part) sum[e.part === 'torso' ? 'torsoHits' : 'partHits']++;
-            if (e.broke && e.part !== 'torso') sum.broken++;
+            if (e.part) sum[e.part === 'chest' ? 'torsoHits' : 'partHits']++;
+            if (e.broke && e.part !== 'chest') sum.broken++;
           }
           if (e.tone === 'lost') sum.lost++;
           if (e.out) {

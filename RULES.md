@@ -199,29 +199,29 @@ no regard. A rebel base is a unit too: struck down, it is gone, and whoever put 
 Every unit that moves is a **robot** with a **pilot** in it (`sim/robots.js`), built and fought
 by the combat rules of the lab (`combat/percentile.js`, after Rolemaster; see
 docs/combat-mechanics.md). The robot is one of six frames (Vector, Cinder, Bastion, Atlas, Lancer,
-Titan), with an armour, a weapon and parts that give bonuses; the pilot has ten stats, skills and a
+Titan), which gives its armour, with a core that powers it, and body parts, weapons and attachments that give bonuses; the pilot has ten stats, skills and a
 level, all rolled (`combat/hangar.js rollRobot`). Nothing about them is bought or chosen.
 
 What a robot does on the map comes from its pilot's skills and the state of its parts:
 
 | On the map | Comes from | What it does |
 |------------|------------|--------------|
-| Moves | Distance Running, the motor | Hexes it walks a round, 0 and up; a jump inside its province costs 1. A lost leg (−100, a useless limb) leaves it none |
-| Sprints | Sprinting, the motor | More moves on a round it walks only on land |
-| Climbs | Climbing or Scaling, the motor and feet | Walks onto above-land hexes, at a cost a hex |
-| Glides | Flying/Gliding or Jumping, the motor and feet | Crosses below-land hexes, at a cost a hex |
-| Swims | Swimming, the motor | Goes through a nebula, even in heavy armor |
-| Sight | Observation, the sensor | How far it sees; further in a round its pilot hears the sensor (Alertness) |
-| Hides | Hiding | Rolls to hide each round it does not strike, +20 by the asteroids (see Stealth) |
-| Finds | Locate Hidden | Finds hidden robots from further than the next hex |
-| Zone | Foraging | How far it collects minerals, 1 and more |
-| Relay | Signaling | Can still be moved when cut off from its side's land |
-| Supplies | Survival | Rounds it fights on while it needs supply: 1, and 1 more a step (see Supply) |
+| Moves | Distance Running, a propulsor | Hexes it walks a round, 0 and up; a jump inside its province costs 1. A lost leg (−100, a useless limb) leaves it none |
+| Sprints | Sprinting, a propulsor | More moves on a round it walks only on land |
+| Climbs | Climbing or Scaling, the legs and a grapple | Walks onto above-land hexes, at a cost a hex |
+| Glides | Flying/Gliding or Jumping, the legs and a jetpack | Crosses below-land hexes, at a cost a hex |
+| Swims | Swimming | Goes through a nebula, even in heavy armor |
+| Sight | Observation, a sensor | How far it sees; further in a round its pilot hears the sensor (Alertness) |
+| Hides | Hiding, the legs and camouflage | Rolls to hide each round it does not strike, +20 by the asteroids (see Stealth) |
+| Finds | Locate Hidden, a sensor | Finds hidden robots from further than the next hex |
+| Zone | Foraging, a cargo pack | How far it collects minerals, 1 and more |
+| Relay | Signaling, the head and an antenna | Can still be moved when cut off from its side's land |
+| Supplies | Survival, a cargo pack | Rounds it fights on while it needs supply: 1, and 1 more a step (see Supply) |
 
-A robot's motor (its legs) adds its bonus to every skill of one athletic category (Brawn, Endurance or
-Gymnastics), rolled with it, in a fight as on the map. Every athletic skill is hampered by heavy and medium armor, less
-the pilot's Plate or Chain. A core part adds its bonus to every skill of one category, rolled with it. A broken leg,
-sensor or arm takes from these as it takes from the fighting. A heavy robot never enters a nebula, unless it swims.
+A robot's core adds its bonus to every skill of one category, rolled with it, in a fight as on the map.
+Attachments are fixed on a part of the body, by size: light on the head, up to medium on arms and legs, any on the chest. Every athletic skill is hampered by heavy and medium armor, less
+the pilot's Plate or Chain. A broken part
+takes what it gives, and what is fixed on it, from these as from the fighting. A heavy robot never enters a nebula, unless it swims.
 
 - **Price:** 8 minerals, 4 more for each level of its pilot past the first, and a fifth of what its
   parts are worth (a plain part 1, +5 2, +10 4, +15 8, +20 16, +25 32).

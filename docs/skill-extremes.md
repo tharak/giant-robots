@@ -3,15 +3,15 @@
 Written by `web/tools/skill-extremes.mjs`. Every skill is rolled 4000 times (an open-ended d100 + its total) by four
 pairings of pilot and robot, and passes past 100, as a hide (Hiding) or the sensor (Alertness) does on the map:
 
-- **No bonus**: every stat at 50 (bonus 0), nothing favoured; every part plain, no core.
+- **No bonus**: every stat at 50 (bonus 0), nothing favoured; every part plain.
 - **Best pilot**: every stat at 100 (bonus +10) and favoured (+2), every skill favoured (+5); the plain robot.
-- **Best robot**: the plain pilot; every part at +25 (the best a part rolls), its core and, for an athletic skill, its motor on the skill's category.
+- **Best robot**: the plain pilot; every part at +25 (the best a part rolls), its core on the skill's category, and an attachment that helps it, if there is one.
 - **Both best**: the best pilot in the best robot.
 
 Every pilot has the same ranks (a level 1 pilot's from adolescence, none learnt) and every robot the same light frame
-(no burden), so only the bonuses differ. A part adds only to the skills it serves: the weapon to its OB, the sensor to
-Observation and Locate Hidden, the feet to Climbing, Flying/Gliding and Hiding, the head to Signaling, the motor to
-its athletic category, the core to its category. The skills with no use (could, none) count the pilot alone, as the game would.
+(no burden), so only the bonuses differ. A part adds only to the skills it serves: the weapon to its OB, the legs to
+Climbing, Flying/Gliding and Hiding, the head to Signaling, each attachment to its own skills, the core to its category.
+ The skills with no use (could, none) count the pilot alone, as the game would.
 Left out, having no stats to add: Power Point Development (Power Point Development), Spell list (Spells • Own Realm Closed Lists), Spell list (Spells • Own Realm Open Lists), Spell list (Spells • Own Realm Own Base Lists).
 
 | Skill | Category | Use | No bonus: total | Best pilot: total | Best robot: total | Both best: total | No bonus: passes | Best pilot: passes | Best robot: passes | Both best: passes |
@@ -24,9 +24,9 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Cannon | Weapon • Missile Artillery | fight | 40 | 88 | 65 | 113 | 39% | 88% | 64% | 96% |
 | Plate | Armor • Heavy | fight | −20 | 33 | 5 | 58 | 3% | 33% | 5% | 57% |
 | Chain | Armor • Medium | fight | −20 | 33 | 5 | 58 | 4% | 32% | 5% | 58% |
-| Weight-lifting | Athletic • Brawn | fight | −30 | 23 | 20 | 73 | 3% | 23% | 20% | 74% |
+| Weight-lifting | Athletic • Brawn | fight | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Acrobatics | Athletic • Gymnastics | fight | −13 | 40 | 37 | 90 | 4% | 39% | 38% | 91% |
-| Diving | Athletic • Gymnastics | fight | −13 | 40 | 37 | 90 | 4% | 40% | 39% | 90% |
+| Diving | Athletic • Gymnastics | fight | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 63% |
 | Tumbling | Athletic • Gymnastics | fight | −13 | 40 | 37 | 90 | 5% | 40% | 36% | 90% |
 | Body Development | Body Development | fight | 34 | 75 | 59 | 100 | 34% | 75% | 58% | 95% |
 | Swashbuckling | Combat Maneuvers | fight | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 58% |
@@ -35,16 +35,16 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Distance Running | Athletic • Endurance | map | −13 | 40 | 37 | 90 | 4% | 40% | 39% | 91% |
 | Scaling | Athletic • Endurance | map | −13 | 40 | 37 | 90 | 4% | 41% | 36% | 90% |
 | Sprinting | Athletic • Endurance | map | −13 | 40 | 37 | 90 | 4% | 39% | 36% | 89% |
-| Swimming | Athletic • Endurance | map | −13 | 40 | 37 | 90 | 4% | 39% | 36% | 90% |
+| Swimming | Athletic • Endurance | map | −13 | 40 | 12 | 65 | 4% | 39% | 12% | 66% |
 | Climbing | Athletic • Gymnastics | map | −13 | 40 | 62 | 115 | 4% | 40% | 62% | 95% |
 | Flying/Gliding | Athletic • Gymnastics | map | −13 | 40 | 62 | 115 | 4% | 38% | 63% | 95% |
 | Alertness | Awareness • Perceptions | map | 2 | 55 | 27 | 80 | 5% | 56% | 27% | 79% |
 | Locate Hidden | Awareness • Searching | map | −13 | 40 | 37 | 90 | 4% | 40% | 37% | 90% |
 | Observation | Awareness • Searching | map | −13 | 40 | 37 | 90 | 4% | 43% | 37% | 90% |
-| Signaling | Communications | map | −13 | 40 | 37 | 90 | 4% | 40% | 37% | 90% |
-| Foraging | Outdoor • Environmental | map | −11 | 42 | 14 | 67 | 5% | 41% | 14% | 66% |
-| Survival | Outdoor • Environmental | map | −11 | 42 | 14 | 67 | 4% | 42% | 15% | 67% |
-| Hiding | Subterfuge • Stealth | map | 5 | 58 | 55 | 108 | 5% | 58% | 56% | 96% |
+| Signaling | Communications | map | −13 | 40 | 62 | 115 | 4% | 40% | 62% | 96% |
+| Foraging | Outdoor • Environmental | map | −11 | 42 | 39 | 92 | 5% | 41% | 38% | 92% |
+| Survival | Outdoor • Environmental | map | −11 | 42 | 39 | 92 | 4% | 42% | 39% | 92% |
+| Hiding | Subterfuge • Stealth | map | 5 | 58 | 80 | 133 | 5% | 58% | 81% | 97% |
 | Rigid Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 34% | 5% | 58% |
 | Soft Leather | Armor • Light | could | −20 | 33 | 5 | 58 | 4% | 33% | 5% | 58% |
 | Sense Ambush | Awareness • Perceptions | could | 0 | 53 | 25 | 78 | 5% | 53% | 25% | 78% |
@@ -115,12 +115,12 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Painting | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 23% | 5% | 48% |
 | Poetry | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
 | Sculpting | Artistic • Passive | none | −30 | 23 | −5 | 48 | 3% | 24% | 5% | 49% |
-| Athletic Games (Brawn) | Athletic • Brawn | none | −30 | 23 | 20 | 73 | 3% | 24% | 20% | 72% |
-| Athletic Games (Endurance) | Athletic • Endurance | none | −13 | 40 | 37 | 90 | 5% | 39% | 36% | 90% |
-| Rowing | Athletic • Endurance | none | −13 | 40 | 37 | 90 | 4% | 41% | 37% | 91% |
-| Athletic Games (Gymnastics) | Athletic • Gymnastics | none | −13 | 40 | 37 | 90 | 4% | 41% | 35% | 90% |
-| Contortions | Athletic • Gymnastics | none | −13 | 40 | 37 | 90 | 4% | 41% | 37% | 90% |
-| Juggling | Athletic • Gymnastics | none | −13 | 40 | 37 | 90 | 4% | 39% | 36% | 91% |
+| Athletic Games (Brawn) | Athletic • Brawn | none | −30 | 23 | −5 | 48 | 3% | 24% | 4% | 47% |
+| Athletic Games (Endurance) | Athletic • Endurance | none | −13 | 40 | 12 | 65 | 5% | 39% | 11% | 64% |
+| Rowing | Athletic • Endurance | none | −13 | 40 | 12 | 65 | 4% | 41% | 12% | 66% |
+| Athletic Games (Gymnastics) | Athletic • Gymnastics | none | −13 | 40 | 12 | 65 | 4% | 41% | 12% | 65% |
+| Contortions | Athletic • Gymnastics | none | −13 | 40 | 12 | 65 | 4% | 41% | 12% | 64% |
+| Juggling | Athletic • Gymnastics | none | −13 | 40 | 12 | 65 | 4% | 39% | 11% | 66% |
 | Lie Perception | Awareness • Searching | none | −13 | 40 | 12 | 65 | 4% | 39% | 12% | 65% |
 | Poison Perception | Awareness • Searching | none | −13 | 40 | 12 | 65 | 4% | 40% | 12% | 64% |
 | Time Sense | Awareness • Senses | none | −30 | 23 | −5 | 48 | 3% | 23% | 4% | 48% |
@@ -186,8 +186,8 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 |---|---:|---:|---:|
 | No bonus | −24 | 27 | 4% |
 | Best pilot | 29 | 80 | 29% |
-| Best robot | 5 | 55 | 11% |
-| Both best | 58 | 108 | 57% |
+| Best robot | 4 | 55 | 11% |
+| Both best | 57 | 107 | 56% |
 
 What the best pilot adds to a skill: 41 to 53. What the best robot adds: 25 to 75 (nothing to a skill no part serves).
 Both: 66 to 128.

@@ -17,7 +17,7 @@ total is the pilot's skill plus the robot's bonus:
 | Bought with | 660 stat points, then development points | 60 points of items |
 | Gets better by | Experience: new ranks each level | Better parts |
 | Hurt | By every critical its robot takes: A 1, B 2, C 3, D 4, E 5 wounds. Each is −2 on every skill | Part by part: each step of damage takes a quarter of the item's bonus |
-| Out | At 6 + Self discipline's bonus in wounds, it is knocked out, and the robot stops with it | Hull at 0, torso destroyed or a breach |
+| Out | At 6 + Self discipline's bonus in wounds, it is knocked out, and the robot stops with it | Hull at 0, chest destroyed or a breach |
 | When the robot is lost | Ejects: d100 + 3 × Agility's bonus − 3 a wound − 40 in a breach. 50 is safe, under it hurt; **only in a breach, under 20 is death** | |
 
 Empathy's bonus is the bond with the robot: it counts on every skill. **For now the same test pilot sits in every
@@ -27,29 +27,52 @@ robot**, trained the same with whatever weapons it holds, so that only the robot
 
 As the book has it, a "+10 item" adds 10 to any skill it is used with (table T-1.5).
 
-| Item | Made of | Helps |
+**A frame with a core in it is a working robot, naked.** The frame gives the armor. Every other part only adds bonuses.
+
+| Slot | Made of | Helps |
 |---|---|---|
-| Main weapon | right hand | Attacks with it (OB) |
-| Right arm | right arm | Attacks with the main weapon (OB) |
-| Left arm | left arm, left hand | What it holds: defence with a shield, or attacks with the spare weapon |
-| Torso | torso | Body Development: the hull |
-| Waist | waist | Defence (DB) |
+| Core | chest, where the reactor is | Every skill of one category, rolled with it: a weapon's, an athletic one, Body Development, an armor's and so on. Each frame comes with a plain one, which helps nothing |
 | Head | head | Stun Removal and Signaling |
-| Sensor | sensor | Observation and Locate Hidden |
-| Motor | right leg, left leg | Every skill of one athletic category (Brawn, Endurance or Gymnastics), rolled with it |
-| Feet | right foot, left foot | Climbing, Flying/Gliding and Hiding |
-| Core | torso, where the reactor is | Every skill of one category, rolled with it: a weapon's, an athletic one, Body Development, an armor's and so on |
+| Chest | chest | Body Development: the hull |
+| Waist | waist | Defence (DB) |
+| Right arm | right arm | Attacks with the main weapon (OB) |
+| Left arm | left arm | What the left hand holds |
+| Right leg, left leg | the leg and its foot | Climbing, Flying/Gliding and Hiding: the average of the two |
+| Main weapon | right hand | Attacks with it (OB) |
+| Left hand | left hand | A shield (+20 DB and its bonus), or a knife for when the main weapon is lost |
 
-The lab's six robots have no core; in the game a core comes as any other part.
+A body part (head to legs) also has a **design**, the frame it was made for (`make`). Any design fits any frame. So far a design
+changes only the part's name.
 
-| Robot | Main weapon | Right arm | Left arm | Torso | Waist | Head | Sensor | Motor | Feet |
+**Attachments** are no part of the body, but are fixed on one, which carries them up to a size: the head light, arms and
+legs medium, the chest heavy. The waist carries none. Each place takes one. Its bonus fades with the part it is on, and of two
+that help the same skill the better counts.
+
+| Attachment | Size | Helps |
+|---|---|---|
+| Sensor | light | Observation, Locate Hidden |
+| Antenna | light | Signaling |
+| Camouflage | light | Hiding |
+| Propulsor | medium | Distance Running, Sprinting |
+| Grapple | medium | Climbing, Scaling |
+| Gyro | medium | Acrobatics, Tumbling |
+| Jetpack | heavy | Flying/Gliding, Jumping |
+| Plating | heavy | Body Development: the hull |
+| Cargo pack | heavy | Foraging, Survival |
+
+**Weapons** have sizes too, which change nothing yet: the knife is light; the saber, axe, rifle and shield medium; the lance, hammer
+and cannon heavy.
+
+The lab's six robots, whose cores help one athletic category and whose sensors are on the head:
+
+| Robot | Core | Head | Chest | Waist | Right arm | Left arm | Each leg | Main weapon | Sensor |
 |---|---|---|---|---|---|---|---|---|---|
-| Atlas | +5 | +5 | +5 | +10 |  | +10 | +10 | +10 | +5 |
-| Lancer | +5 | +5 |  | +5 | +10 | +5 |  | +15 | +15 |
-| Bastion | +10 | +5 |  | +15 |  | +10 | +10 | +10 |  |
-| Cinder | +5 | +10 |  | +5 | +10 | +5 |  | +10 | +15 |
-| Titan | +10 | +5 |  | +15 |  | +5 | +20 | +5 |  |
-| Vector | +10 | +5 |  | +5 | +5 | +5 | +15 | +5 | +10 |
+| Atlas | +10 Brawn | +10 | +10 |  | +5 | +5 | +5 | +5 | +10 |
+| Lancer | +15 Endurance | +5 | +5 | +10 | +5 |  | +15 | +5 |  |
+| Bastion | +10 Endurance | +10 | +15 |  | +5 |  |  | +10 | +10 |
+| Cinder | +10 Gymnastics | +5 | +5 | +10 | +10 |  | +15 | +5 |  |
+| Titan | +5 Endurance | +5 | +15 |  | +5 |  |  | +10 | +20 |
+| Vector | +5 Gymnastics | +5 | +5 | +5 | +5 |  | +10 | +10 | +15 |
 
 ## How each holds the other back
 
@@ -182,16 +205,16 @@ The hangar is kept in the browser. A new start replaces it.
 
 | d100 | Part | | d100 | Bonus |
 |---|---|---|---|---|
-| 1–15 | Main weapon, one of six | | 1–5 | plain |
-| 16–26 | Right arm | | 6–34 | +5 |
-| 27–37 | Left arm: a shield or a knife | | 35–85 | +10 |
-| 38–47 | Torso | | 86–95 | +15 |
-| 48–56 | Waist | | 96–99 | +20 |
-| 57–65 | Head | | 100 | +25 |
-| 66–74 | Sensor | | | |
-| 75–82 | Motor | | | |
-| 83–90 | Feet | | | |
-| 91–100 | Core, for one of the 19 categories with a skill in use | | | |
+| 1–22 | Weapon, one of eight: a shield and a knife too | | 1–5 | plain |
+| 23–35 | Attachment, one of nine | | 6–34 | +5 |
+| 36–47 | Core, for one of the 18 categories with a skill in use | | 35–85 | +10 |
+| 48–55 | Head | | 86–95 | +15 |
+| 56–64 | Chest | | 96–99 | +20 |
+| 65–72 | Waist | | 100 | +25 |
+| 73–80 | Right arm | | | |
+| 81–88 | Left arm | | | |
+| 89–94 | Right leg | | | |
+| 95–100 | Left leg | | | |
 
 The odds of a bonus are those of the book's special items (T-1.5), put in order; its 100 is a strange creature, here +25. The
 odds of each part are ours.
@@ -202,7 +225,7 @@ One robot against another, no map: each can always reach the other, and acts onc
 after round 40 is a draw.
 
 **Parts** go from intact through scratched, damaged and critical to destroyed. A blow at a part already
-destroyed goes to the torso. Each step takes a quarter of its item's bonus (the torso's stays in the hull); destroyed, it also costs what is below. A destroyed arm takes its hand with it, a leg its foot.
+destroyed goes to the chest. Each step takes a quarter of its item's bonus (the chest's stays in the hull); destroyed, it also costs what is below. A destroyed arm takes its hand with it, a leg its foot.
 
 | Part destroyed | What it costs the robot | In a fight | On the map |
 |---|---|---|---|
@@ -213,7 +236,7 @@ destroyed goes to the torso. Each step takes a quarter of its item's bonus (the 
 | A foot | Dodging and moving: 1 step | −8 DB | −8 running, climbing and gliding |
 | A leg (with its foot) | 2 steps | −16 DB | −16 to the same |
 | Waist | 2 steps, 4 at most in all | −16 DB | −16 to the same |
-| Torso | The robot | out of the fight | out |
+| Chest | The robot | out of the fight | out |
 
 | Weapon | Critical | Skill category | Hits × |
 |---|---|---|---|
@@ -354,28 +377,28 @@ Six pilots of their own wait until the robots are settled:
 
 | d100 | Part | A | B | C | D | E |
 |---|---|---|---|---|---|---|
-| 1–10 | Torso | nothing | +1 hits | +2 hits | +3 hits | +4 hits |
+| 1–10 | Chest | nothing | +1 hits | +2 hits | +3 hits | +4 hits |
 | 11–20 | Left arm | +2 hits | +3 hits | 1 wound, +4 hits | 1 wound, +5 hits | 1 wound, +6 hits, must defend 1 turn |
 | 21–30 | Right leg | +2 hits, must defend 1 turn | 1 wound, +3 hits | 1 wound, +4 hits, knocked down | 1 wound, +5 hits, knocked down | 2 wounds, +6 hits, knocked down, −10 |
 | 31–40 | Waist | +3 hits | 1 wound, +4 hits | 1 wound, +5 hits, must defend 1 turn | 1 wound, +6 hits, −10 | 2 wounds, +8 hits, −10 |
 | 41–50 | Right arm | 1 wound, +3 hits | 1 wound, +4 hits, −5 | 1 wound, +5 hits, must defend 1 turn | 2 wounds, +6 hits, −10 | 2 wounds, +8 hits, stunned 1 turn, −10 |
-| 51–60 | Torso | 1 wound, +4 hits | 1 wound, +5 hits, must defend 1 turn | 1 wound, +6 hits, stunned 1 turn | 1 wound, +8 hits, stunned 1 turn, −10 | 2 wounds, +10 hits, stunned 1 turn, −15 |
+| 51–60 | Chest | 1 wound, +4 hits | 1 wound, +5 hits, must defend 1 turn | 1 wound, +6 hits, stunned 1 turn | 1 wound, +8 hits, stunned 1 turn, −10 | 2 wounds, +10 hits, stunned 1 turn, −15 |
 | 61–65 | Left foot | 1 wound, +3 hits | 1 wound, +4 hits, knocked down | 2 wounds, +5 hits, knocked down | 2 wounds, +6 hits, knocked down, −10 | 3 wounds, +8 hits, stunned 1 turn, knocked down |
 | 66 | Head | 2 wounds, +5 hits, stunned 2 turns | 2 wounds, +6 hits, stunned 2 turns | 3 wounds, +8 hits, stunned 3 turns | destroyed, +10 hits, stunned 3 turns | destroyed, +10 hits, reactor breach |
 | 67–75 | Left leg | 1 wound, +5 hits, knocked down | 2 wounds, +6 hits, knocked down | 2 wounds, +7 hits, knocked down, −15 | 3 wounds, +8 hits, knocked down, −20 | destroyed, +10 hits, stunned 1 turn, knocked down, −25 |
 | 76–85 | Head | 1 wound, +5 hits, stunned 1 turn | 1 wound, +6 hits, stunned 1 turn, −10 | 2 wounds, +8 hits, stunned 2 turns | 2 wounds, +9 hits, stunned 2 turns, −15 | 3 wounds, +10 hits, stunned 3 turns, −20 |
 | 86–95 | Right hand | 2 wounds, +6 hits | 2 wounds, +7 hits, −10 | 3 wounds, +8 hits, stunned 1 turn | destroyed, +9 hits, stunned 1 turn | destroyed, +12 hits, stunned 2 turns, −20 |
-| 96–100 | Torso | 2 wounds, +10 hits, stunned 2 turns | 2 wounds, +12 hits, stunned 3 turns, −20 | 3 wounds, +15 hits, stunned 3 turns, −25 | 3 wounds, +15 hits, reactor breach in 3 rounds | destroyed, +20 hits, reactor breach |
+| 96–100 | Chest | 2 wounds, +10 hits, stunned 2 turns | 2 wounds, +12 hits, stunned 3 turns, −20 | 3 wounds, +15 hits, stunned 3 turns, −25 | 3 wounds, +15 hits, reactor breach in 3 rounds | destroyed, +20 hits, reactor breach |
 
 ### Slash
 
 | d100 | Part | A | B | C | D | E |
 |---|---|---|---|---|---|---|
-| 1–10 | Torso | nothing | +1 hits | +2 hits | +3 hits | +4 hits |
+| 1–10 | Chest | nothing | +1 hits | +2 hits | +3 hits | +4 hits |
 | 11–20 | Left hand | +1 hits | +2 hits | 1 wound, +3 hits | 1 wound, +3 hits, must defend 1 turn | 2 wounds, +4 hits |
 | 21–30 | Left arm | +2 hits | 1 wound, +2 hits | 1 wound, +3 hits, leaks 1 a round | 2 wounds, +3 hits, leaks 1 a round | 2 wounds, +4 hits, stunned 1 turn, leaks 2 a round |
 | 31–40 | Right leg | +2 hits | 1 wound, +2 hits, leaks 1 a round | 1 wound, +3 hits, leaks 1 a round | 2 wounds, +4 hits, leaks 2 a round | 2 wounds, +5 hits, knocked down, −10, leaks 2 a round |
-| 41–50 | Torso | 1 wound, +2 hits | 1 wound, +3 hits, leaks 1 a round | 1 wound, +4 hits, leaks 2 a round | 1 wound, +5 hits, must defend 1 turn, leaks 2 a round | 2 wounds, +6 hits, −10, leaks 3 a round |
+| 41–50 | Chest | 1 wound, +2 hits | 1 wound, +3 hits, leaks 1 a round | 1 wound, +4 hits, leaks 2 a round | 1 wound, +5 hits, must defend 1 turn, leaks 2 a round | 2 wounds, +6 hits, −10, leaks 3 a round |
 | 51–60 | Right arm | 1 wound, +2 hits | 1 wound, +3 hits, −5, leaks 1 a round | 2 wounds, +4 hits, −10, leaks 1 a round | 2 wounds, +5 hits, −10, leaks 2 a round | 3 wounds, +6 hits, stunned 1 turn, leaks 3 a round |
 | 61–65 | Sensor | 1 wound, +1 hits | 2 wounds, +2 hits | 2 wounds, +2 hits, must defend 1 turn | 3 wounds, +3 hits | destroyed, +4 hits, stunned 1 turn |
 | 66 | Head | 2 wounds, +4 hits, stunned 1 turn | 3 wounds, +5 hits, stunned 2 turns | 3 wounds, +6 hits, stunned 2 turns, leaks 2 a round | destroyed, +8 hits, stunned 3 turns | destroyed, +10 hits, reactor breach |
@@ -388,18 +411,18 @@ Six pilots of their own wait until the robots are settled:
 
 | d100 | Part | A | B | C | D | E |
 |---|---|---|---|---|---|---|
-| 1–10 | Torso | nothing | +1 hits | +1 hits | +2 hits | +3 hits |
+| 1–10 | Chest | nothing | +1 hits | +1 hits | +2 hits | +3 hits |
 | 11–20 | Right foot | +1 hits | 1 wound, +1 hits | 1 wound, +2 hits | 1 wound, +3 hits, must defend 1 turn | 2 wounds, +3 hits, knocked down |
 | 21–30 | Waist | +1 hits, leaks 1 a round | 1 wound, +2 hits, leaks 1 a round | 1 wound, +2 hits, leaks 1 a round | 1 wound, +3 hits, leaks 2 a round | 2 wounds, +4 hits, −10, leaks 2 a round |
 | 31–40 | Left arm | 1 wound, +1 hits | 1 wound, +2 hits, leaks 1 a round | 1 wound, +3 hits, leaks 2 a round | 2 wounds, +3 hits, leaks 2 a round | 2 wounds, +4 hits, −10, leaks 3 a round |
-| 41–50 | Torso | +2 hits, leaks 1 a round | 1 wound, +2 hits, leaks 1 a round | 1 wound, +3 hits, must defend 1 turn, leaks 2 a round | 1 wound, +4 hits, leaks 3 a round | 2 wounds, +5 hits, stunned 1 turn, leaks 3 a round |
+| 41–50 | Chest | +2 hits, leaks 1 a round | 1 wound, +2 hits, leaks 1 a round | 1 wound, +3 hits, must defend 1 turn, leaks 2 a round | 1 wound, +4 hits, leaks 3 a round | 2 wounds, +5 hits, stunned 1 turn, leaks 3 a round |
 | 51–60 | Right leg | 1 wound, +2 hits | 1 wound, +2 hits, must defend 1 turn, leaks 1 a round | 2 wounds, +3 hits, leaks 2 a round | 2 wounds, +4 hits, knocked down, leaks 2 a round | 3 wounds, +5 hits, knocked down, −10, leaks 3 a round |
 | 61–65 | Sensor | 2 wounds, +1 hits | 2 wounds, +2 hits | 3 wounds, +2 hits | destroyed, +3 hits | destroyed, +4 hits, stunned 2 turns |
-| 66 | Torso | 2 wounds, +4 hits, stunned 2 turns | 2 wounds, +5 hits, stunned 3 turns, leaks 3 a round | 3 wounds, +6 hits, stunned 3 turns, −25 | 3 wounds, +8 hits, reactor breach in 3 rounds | destroyed, +10 hits, reactor breach |
+| 66 | Chest | 2 wounds, +4 hits, stunned 2 turns | 2 wounds, +5 hits, stunned 3 turns, leaks 3 a round | 3 wounds, +6 hits, stunned 3 turns, −25 | 3 wounds, +8 hits, reactor breach in 3 rounds | destroyed, +10 hits, reactor breach |
 | 67–75 | Right arm | 1 wound, +2 hits, leaks 2 a round | 2 wounds, +3 hits, leaks 2 a round | 2 wounds, +4 hits, −15, leaks 2 a round | 3 wounds, +5 hits, −15, leaks 3 a round | destroyed, +6 hits, stunned 1 turn, leaks 3 a round |
 | 76–85 | Left leg | 1 wound, +3 hits, knocked down, leaks 2 a round | 2 wounds, +3 hits, leaks 3 a round | 2 wounds, +4 hits, −15, leaks 3 a round | 3 wounds, +5 hits, knocked down, leaks 4 a round | destroyed, +6 hits, stunned 1 turn, knocked down, leaks 4 a round |
 | 86–95 | Head | 2 wounds, +4 hits, stunned 1 turn | 2 wounds, +5 hits, stunned 2 turns | 3 wounds, +6 hits, stunned 2 turns, −15 | destroyed, +7 hits, stunned 3 turns | destroyed, +9 hits, stunned 3 turns, reactor breach in 6 rounds |
-| 96–100 | Torso | 2 wounds, +6 hits, stunned 1 turn, leaks 4 a round | 2 wounds, +7 hits, stunned 2 turns, leaks 5 a round | 3 wounds, +8 hits, leaks 6 a round, reactor breach in 6 rounds | 3 wounds, +10 hits, reactor breach in 3 rounds | destroyed, +12 hits, reactor breach |
+| 96–100 | Chest | 2 wounds, +6 hits, stunned 1 turn, leaks 4 a round | 2 wounds, +7 hits, stunned 2 turns, leaks 5 a round | 3 wounds, +8 hits, leaks 6 a round, reactor breach in 6 rounds | 3 wounds, +10 hits, reactor breach in 3 rounds | destroyed, +12 hits, reactor breach |
 
 # On the map
 
@@ -407,10 +430,9 @@ Thirteen skills say what a robot could do on the game's map. Twelve give fixed n
 has to know what a robot sees and reaches while planning, and orders all play out at once. Alertness is the
 one rolled, each round when the game works out what everyone sees. The main game uses all thirteen (`web/js/sim/robots.js` `mapFigures`).
 
-The robot's motor (its legs) adds its bonus to every skill of one athletic category (Brawn, Endurance or Gymnastics),
-rolled with it, in a fight and on the map. Every athletic skill takes armor's burden off it: medium 10, heavy 20, less
+A robot's core adds its bonus to every skill of its category, in a fight and on the map. Every athletic skill takes armor's burden off it: medium 10, heavy 20, less
 the pilot's Chain or Plate total, but never less than half. The same lighter burden counts on Hiding and on dodging
-(Swashbuckling); Quickness's bonus loses the whole of it. A core adds its bonus to every skill of its category.
+(Swashbuckling); Quickness's bonus loses the whole of it.
 
 | Athletic skill | What it does |
 |---|---|

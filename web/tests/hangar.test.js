@@ -2,10 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
-import { ROBOTS, ITEMS, WEAPONS } from '../js/combat/robots.js';
+import { ROBOTS, ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, attached, mounts } from '../js/combat/robots.js';
 import { STATS, build, bonus, statBonus, mapTotal } from '../js/combat/percentile.js';
-import { MAP_SKILLS, USED_CATEGORIES, ATHLETIC_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
-import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad } from '../js/combat/hangar.js';
+import { SKILLS, MAP_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
+import { START, STAT_START, FIGHTING_SKILLS, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, MAKES } from '../js/combat/hangar.js';
 
 test('a stat gain roll reads its two dice as table T-2.3 does', () => {
   assert.deepEqual([1, 5, 6, 10].map((n) => statGain(n, n, 30)), [-1, -5, 12, 20]);
@@ -91,16 +91,19 @@ test('a pilot grows by itself, with no most level: always the same way, within i
   assert.ok(map(true) > map(false) + 10);
 });
 
-test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 frames and 20 parts', () => {
+test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 frames with a plain core each, and 20 parts', () => {
   assert.deepEqual(rollStart(12), rollStart(12));
   for (let seed = 1; seed <= 60; seed++) {
     const { player, enemy } = rollStart(seed);
     assert.deepEqual([...player.frames, ...enemy.frames].sort(), ROBOTS.map((_, i) => i));
     assert.equal(new Set([...player.pilots, ...enemy.pilots].map((p) => p.name)).size, 6);
     for (const side of [player, enemy]) {
-      assert.deepEqual([side.pilots.length, side.frames.length, side.parts.length], [START.pilots, START.frames, START.parts + START.pilots]);
-      assert.deepEqual(side.parts.slice(START.parts), side.pilots.map((p) => ({ slot: 'weapon', bonus: 0, kind: Object.keys(p.weapons)[0] })));
-      for (const p of side.parts) assert.ok(ITEMS[p.slot] && (p.kind === null || p.kind === 'shield' || WEAPONS[p.kind] || (p.slot === 'core' && USED_CATEGORIES.includes(p.kind)) || (p.slot === 'legs' && ATHLETIC_CATEGORIES.includes(p.kind))));
+      assert.deepEqual([side.pilots.length, side.frames.length, side.parts.length], [START.pilots, START.frames, START.parts + START.pilots + START.frames]);
+      assert.deepEqual(side.parts.slice(START.parts), [...side.pilots.map((p) => ({ slot: 'weapon', bonus: 0, kind: Object.keys(p.weapons)[0], make: null })), ...side.frames.map(() => ({ slot: 'core', bonus: 0, kind: null, make: null }))]);
+      for (const p of side.parts) {
+        assert.ok(Object.keys(SLOTS).some((s) => fits(p, s)), JSON.stringify(p));
+        assert.equal(BODY_SLOTS.includes(p.slot), MAKES.includes(p.make), 'body parts have a design');
+      }
     }
   }
   for (const table of [PART_TABLE, BONUS_TABLE]) assert.equal(table.at(-1)[0], 100);
@@ -120,5 +123,59 @@ test('equipping gives the frame its bonuses, and a frame with no weapon rams', (
   const l = autoEquip(player);
   const spec = assemble(player, l, 0);
   for (const slot of Object.keys(ITEMS)) assert.equal(spec.items[slot], l[0].parts[slot] === null ? 0 : player.parts[l[0].parts[slot]].bonus);
-  assert.equal(assemble(player, put(l, 0, 'weapon', null), 0).main, 'ram');
+  assert.equal(assemble(player, put(l, 0, 'handR', null), 0).main, 'ram');
+});
+
+test('a frame works with a core and a pilot, and nothing else on it', () => {
+  const { player } = rollStart(5);
+  const core = player.parts.findIndex((p) => p.slot === 'core');
+  const seated = put(bare(), 0, 'pilot', 0);
+  assert.equal(works(seated[0]), false);
+  assert.deepEqual(squad(player, seated), []);
+  const [naked] = squad(player, put(seated, 0, 'core', core));
+  assert.deepEqual([naked.main, naked.off, naked.attachments], ['ram', null, []]);
+  assert.ok(build(naked).hull > 0);
+  // Any robot rolled has a core.
+  for (let seed = 1; seed <= 100; seed++) assert.ok(rollRobot(new Mulberry32(seed)).equipped.core);
+});
+
+test('attachments go where their size fits: light on the head, up to medium on the limbs, any on the chest', () => {
+  const on = (size) => Object.keys(MOUNTS).filter((m) => mounts(m, Object.keys(ATTACHMENTS).find((k) => ATTACHMENTS[k].size === size)));
+  assert.deepEqual(SIZES.map((s) => on(s).length), [6, 5, 1]);
+  assert.deepEqual(on('heavy'), ['onChest']);
+  assert.ok(!on('medium').includes('onHead'));
+  for (const [kind, a] of Object.entries(ATTACHMENTS)) for (const s of a.helps) assert.ok(['fight', 'map'].includes(SKILLS.find((x) => x.name === s)?.kind), `${kind}: ${s}`);
+  for (const w of Object.values(WEAPONS)) assert.ok(w.name === 'ram' || SIZES.includes(w.size), w.name);
+  // Every robot that equips itself keeps to it, and never has two of a kind.
+  for (let seed = 1; seed <= 100; seed++) {
+    const { player } = rollStart(seed);
+    for (const o of autoEquip(player)) for (const [slot, n] of Object.entries(o.parts)) assert.ok(n === null || fits(player.parts[n], slot), slot);
+    for (const spec of squad(player, autoEquip(player))) assert.equal(new Set(spec.attachments.map((a) => a.kind)).size, spec.attachments.length);
+  }
+});
+
+test('an attachment adds its bonus to what it helps, the better of two counts, and it fades with the part it is on', () => {
+  const spec = { ...rollRobot(new Mulberry32(3)), attachments: [] };
+  const sight = (attachments, parts = {}) => mapTotal({ spec: { ...spec, attachments }, parts }, 'Observation');
+  const sensor = (bonus, on) => ({ kind: 'sensor', bonus, on });
+  assert.equal(sight([sensor(20, 'onArmL')]), sight([]) + 20);
+  assert.equal(sight([sensor(20, 'onArmL'), sensor(10, 'onHead')]), sight([]) + 20);
+  assert.equal(sight([sensor(20, 'onArmL')], { armL: 2 }), sight([]) + 10);
+  const plated = { ...spec, attachments: [{ kind: 'plating', bonus: 15, on: 'onChest' }] };
+  assert.equal(attached(plated, 'Body Development'), 15);
+  assert.equal(build(plated).hull, build(spec).hull + 15);
+});
+
+test('an attachment moved to another mount leaves the first one', () => {
+  const l = put(put(bare(), 0, 'onHead', 7), 0, 'onArmL', 7);
+  assert.deepEqual([l[0].parts.onHead, l[0].parts.onArmL], [null, 7]);
+  const swapped = put(put(put(bare(), 0, 'head', 1), 1, 'head', 2), 0, 'head', 2);
+  assert.deepEqual([swapped[0].parts.head, swapped[1].parts.head], [2, 1]);
+});
+
+test('a rolled body part has a design of any frame', () => {
+  const rng = new Mulberry32(2);
+  const seen = new Set(Array.from({ length: 200 }, () => rollPart(rng, 'armR').make));
+  assert.equal(seen.size, ROBOTS.length);
+  assert.equal(rollPart(rng, 'weapon').make, null);
 });

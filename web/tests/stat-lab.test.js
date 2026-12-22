@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ROBOTS, PILOTS, TEST_PILOT, TEST_PILOTS, ITEMS, ITEM_POINTS, ITEM_MOST, itemOf, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/combat/robots.js';
+import { ROBOTS, PILOTS, TEST_PILOT, TEST_PILOTS, ITEMS, ITEM_POINTS, ITEM_MOST, pointsIn, itemOf, legsOf, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/combat/robots.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/combat/criticals.js';
 import { STATS, STAT_POINTS, training, reaction, bond, injury, grit, SHAKES, statCost, bonus, attackResult, onMap, mapTotal, percentile, build, USELESS } from '../js/combat/percentile.js';
 import { CATEGORIES, SKILLS, MAP_SKILLS, step, costOf } from '../js/combat/skills.js';
@@ -24,8 +24,8 @@ test('every pilot spends exactly what it is given, and every robot has items wor
   for (const r of ROBOTS) {
     assert.ok(!('stats' in r), `${r.name}: a robot has no stats`);
     assert.deepEqual(Object.keys(r.items), Object.keys(ITEMS));
-    assert.equal(sum(r.items), ITEM_POINTS, `${r.name}: items`);
-    assert.ok(Object.values(r.items).every((n) => n >= 0 && n <= ITEM_MOST && n % 5 === 0), r.name);
+    assert.equal(pointsIn(r), ITEM_POINTS, `${r.name}: items`);
+    assert.ok([...Object.values(r.items), ...r.attachments.map((a) => a.bonus)].every((n) => n >= 0 && n <= ITEM_MOST && n % 5 === 0), r.name);
   }
 });
 
@@ -67,14 +67,14 @@ test('a destroyed arm takes its hand and weapon with it', () => {
   assert.equal(hurtPart(r, 'armL', 1), false, 'only once');
 });
 
-test('a critical on a part already gone goes through to the torso', () => {
+test('a critical on a part already gone goes through to the chest', () => {
   const b = createBattle('percentile', 1);
   const t = b.robots[0];
   hurtPart(t, 'handR', DESTROYED);
   const crit = lookup('slash', 'B', 80);
   assert.equal(crit.part, 'handR');
-  assert.equal(b.system.applyCritical(t, crit, 'B').part, 'torso');
-  assert.equal(t.parts.torso, 1);
+  assert.equal(b.system.applyCritical(t, crit, 'B').part, 'chest');
+  assert.equal(t.parts.chest, 1);
 });
 
 test('the same seed is the same fight, and every fight ends', () => {
@@ -119,14 +119,13 @@ test('skills on the map stay within what the game allows, and damage takes from 
     const m = onMap(r);
     assert.ok(m.vision >= 1 && m.vision <= 6 && m.moves >= 1 && m.moves <= 4, r.spec.name);
     const [sight, run] = [mapTotal(r, 'Observation'), mapTotal(r, 'Distance Running')];
-    const item = (n) => r.spec.items[n];
+    const sensor = r.spec.attachments[0]?.bonus ?? 0;
     hurtPart(r, 'sensor', DESTROYED);
+    hurtPart(r, 'head', DESTROYED);
     hurtPart(r, 'legR', DESTROYED);
-    assert.equal(mapTotal(r, 'Observation'), sight - 15 - item('sensor'));
+    assert.equal(mapTotal(r, 'Observation'), sight - 45 - sensor, 'the sensor on the head goes with it');
     // A lost leg is a useless limb: −100, and the robot is left with no moves.
-    // The motor counts only if it serves Endurance.
-    const motor = r.spec.motor === 'Athletic • Endurance' ? item('legs') - itemOf(r, 'legs') : 0;
-    assert.equal(mapTotal(r, 'Distance Running'), run - USELESS - motor);
+    assert.equal(mapTotal(r, 'Distance Running'), run - USELESS);
     assert.ok(onMap(r).moves <= 0, r.spec.name);
     assert.ok(onMap(r).detects < m.detects);
   }
@@ -143,16 +142,17 @@ test('an item adds its bonus to the skills it is used with, and loses it as its 
   const b = createBattle('percentile', 1, duel(0, 5));
   const [atlas] = b.robots;
   const ob = () => percentile.figures(b, atlas)[0][1];
-  assert.equal(ob(), atlas.build.main + atlas.spec.items.weapon + atlas.spec.items.arm);
-  assert.equal(atlas.build.hull, atlas.build.body + atlas.spec.items.torso);
-  // Atlas's motor serves Brawn: Jumping.
+  assert.equal(ob(), atlas.build.main + atlas.spec.items.handR + atlas.spec.items.armR);
+  assert.equal(atlas.build.hull, atlas.build.body + atlas.spec.items.chest);
+  // Atlas's core serves Brawn: Jumping.
   const whole = mapTotal(atlas, 'Jumping');
-  hurtPart(atlas, 'legR', 2);
-  assert.equal(itemOf(atlas, 'legs'), 8, 'a quarter of the pair of legs');
-  assert.equal(mapTotal(atlas, 'Jumping'), whole - 2);
+  hurtPart(atlas, 'chest', 2);
+  assert.equal(itemOf(atlas, 'core'), 5, 'half of it, two steps down');
+  assert.equal(mapTotal(atlas, 'Jumping'), whole - 5);
+  assert.equal(legsOf(atlas), 5);
   hurtPart(atlas, 'legR', DESTROYED);
   hurtPart(atlas, 'legL', DESTROYED);
-  assert.equal(itemOf(atlas, 'legs'), 0);
+  assert.equal(legsOf(atlas), 0);
 });
 
 test('a slow robot takes the Quickness of its pilot away, never more than there is', () => {

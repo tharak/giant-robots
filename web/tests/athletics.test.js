@@ -29,17 +29,17 @@ test('a core adds its bonus to every skill of its category, and to no other', ()
   }
 });
 
-test('the motor adds to every skill of its athletic category, in a fight and on the map, and to no other; the skill of its armor takes its burden off, down to half', () => {
-  const s = { ...spec(), armor: 'heavy', motor: 'Athletic • Endurance' };
+test('a core for an athletic category helps in a fight and on the map; the skill of its armor takes its burden off, down to half', () => {
+  const s = { ...spec(), armor: 'heavy', attachments: [], core: 'Athletic • Endurance', items: { ...spec().items, core: 10 } };
   const r = (x) => newRobot(0, x);
-  const more = { ...s, items: { ...s.items, legs: s.items.legs + 10 } };
+  const more = { ...s, items: { ...s.items, core: 20 } };
   for (const name of ['Distance Running', 'Scaling', 'Sprinting', 'Swimming']) assert.equal(mapTotal(r(more), name), mapTotal(r(s), name) + 10, name);
   for (const name of ['Climbing', 'Jumping', 'Observation']) assert.equal(mapTotal(r(more), name), mapTotal(r(s), name), name);
-  const tumbler = { ...s, motor: 'Athletic • Gymnastics' };
-  assert.equal(skillOf(tumbler, 'Tumbling'), skillOf(s, 'Tumbling') + s.items.legs, 'a Gymnastics motor helps it roll with a blow');
-  assert.equal(r(tumbler).build.acrobatics, r(s).build.acrobatics + s.items.legs);
-  const rammer = { ...s, motor: 'Athletic • Brawn' };
-  assert.equal(skillOf(rammer, 'Weight-lifting'), skillOf(s, 'Weight-lifting') + s.items.legs, 'a Brawn motor rams harder');
+  const tumbler = { ...s, core: 'Athletic • Gymnastics' };
+  assert.equal(skillOf(tumbler, 'Tumbling'), skillOf(s, 'Tumbling') + 10, 'a Gymnastics core helps it roll with a blow');
+  assert.equal(r(tumbler).build.acrobatics, r(s).build.acrobatics + 10);
+  const rammer = { ...s, core: 'Athletic • Brawn' };
+  assert.equal(skillOf(rammer, 'Weight-lifting'), skillOf(s, 'Weight-lifting') + 10, 'a Brawn core rams harder');
   assert.equal(burden({ ...s, armor: 'light' }), 0);
   const trained = learnt(s, { Plate: 30 });
   assert.ok(burden(s) > burden(trained), 'ranks of Plate lighten it');

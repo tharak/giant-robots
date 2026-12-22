@@ -94,7 +94,7 @@ the descriptions for words for body parts, so the first column is approximate:
 
 Slash carries over best: it names a part most often, rarely asks what armor covers it, and its
 bleeding is a leak. Krush is the best second, being the one that feels most different: no leaks.
-Puncture leans most on worn armor pieces. All of them favour the torso (32 to 44 results) and
+Puncture leans most on worn armor pieces. All of them favour the chest (32 to 44 results) and
 almost never name the hands or the eyes, so our tables spread the wounds more evenly.
 
 ## How they play

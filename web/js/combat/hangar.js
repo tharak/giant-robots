@@ -4,8 +4,8 @@
 // (T-1.3), and a part's bonus comes from its table of special items (T-1.5).
 
 import { Mulberry32 } from '../core/rng.js';
-import { ROBOTS, WEAPONS, ITEMS } from './robots.js';
-import { MAP_SKILLS, LEARNT_SKILLS, USED_CATEGORIES, ATHLETIC_CATEGORIES, CATEGORIES, SKILLS } from './skills.js';
+import { ROBOTS, WEAPONS, ITEMS, SLOTS, MOUNTS, ATTACHMENTS, BODY_SLOTS, SIZES, mounts } from './robots.js';
+import { MAP_SKILLS, LEARNT_SKILLS, USED_CATEGORIES, CATEGORIES, SKILLS } from './skills.js';
 import { STATS, WEAPON_COSTS, SHAKES, developmentOf, build, reaction, grit, injury, statBonus, openEnded } from './percentile.js';
 
 const die = (rng, sides) => rng.range(1, sides + 1);
@@ -199,30 +199,55 @@ export function heal(pilot) {
 /** Whether the pilot can fight: with as many wounds as would knock it out, it cannot. */
 export const fit = (pilot) => woundsOf(pilot) < grit({ stats: pilot.stats, pilot });
 
-/** What a part is: ours, a little more often the weapons. */
-export const PART_TABLE = Object.freeze([[15, 'weapon'], [26, 'arm'], [37, 'off'], [47, 'torso'], [56, 'waist'], [65, 'head'], [74, 'sensor'], [82, 'legs'], [90, 'feet'], [100, 'core']]);
+/** What a part is: ours, most often a weapon, an attachment or a core. */
+export const PART_TABLE = Object.freeze([[22, 'weapon'], [35, 'attachment'], [47, 'core'], [55, 'head'], [64, 'chest'], [72, 'waist'], [80, 'armR'], [88, 'armL'], [94, 'legR'], [100, 'legL']]);
 /** Its bonus: the odds of the book's special items, put in order (T-1.5). Its plain items give nothing here, and its strange creature, on 100, is our +25. */
 export const BONUS_TABLE = Object.freeze([[5, 0], [34, 5], [85, 10], [95, 15], [99, 20], [100, 25]]);
 
-/** A part: { slot, bonus, kind }, `kind` being the weapon or the shield it is, or for a core (any category) and a motor (an athletic one) the category of skills it adds to. */
+/** What the left hand can hold. */
+export const LEFT_WEAPONS = Object.freeze(['shield', 'knife']);
+/** The designs of body parts: the frames they were made for. Any fits any frame. */
+export const MAKES = Object.freeze(ROBOTS.map((r) => r.name));
+/** What a part can be, by its slot: a weapon, an attachment, or the category of skills a core adds to. */
+const KINDS = Object.freeze({ weapon: [...MAIN_WEAPONS, ...LEFT_WEAPONS], attachment: Object.keys(ATTACHMENTS), core: USED_CATEGORIES });
+
+/**
+ * A part: { slot, bonus, kind, make }. `slot`: 'weapon', 'attachment', or the one slot of the frame it goes in (robots.js
+ * ITEMS). `kind`: which weapon or attachment it is, or for a core the category it adds to. `make`: a body part's design.
+ */
 export function rollPart(rng, slot = read(PART_TABLE, die(rng, 100))) {
   const bonus = read(BONUS_TABLE, die(rng, 100));
-  const kind = slot === 'weapon' ? pick(rng, MAIN_WEAPONS) : slot === 'off' ? pick(rng, ['shield', 'knife']) : slot === 'core' ? pick(rng, USED_CATEGORIES) : slot === 'legs' ? pick(rng, ATHLETIC_CATEGORIES) : null;
-  return { slot, bonus, kind };
+  return { slot, bonus, kind: KINDS[slot] ? pick(rng, KINDS[slot]) : null, make: BODY_SLOTS.includes(slot) ? pick(rng, MAKES) : null };
 }
-export const partName = (p) => `${p.slot === 'core' ? `Core (${p.kind})` : p.slot === 'legs' ? `Motor (${(p.kind ?? 'none').replace('Athletic • ', '')})` : p.kind ? p.kind[0].toUpperCase() + p.kind.slice(1) : ITEMS[p.slot].name}${p.bonus ? ` +${p.bonus}` : ', plain'}`;
+/** Whether `part` goes in `slot` of a frame (robots.js SLOTS). */
+export const fits = (part, slot) => (slot === 'handR' ? part.slot === 'weapon' && MAIN_WEAPONS.includes(part.kind)
+  : slot === 'handL' ? part.slot === 'weapon' && LEFT_WEAPONS.includes(part.kind)
+  : MOUNTS[slot] ? part.slot === 'attachment' && mounts(slot, part.kind)
+  : part.slot === slot);
+const titled = (word) => word[0].toUpperCase() + word.slice(1);
+const plainName = (p) => (p.slot === 'core' ? `Core${p.kind ? ` (${p.kind})` : ''}`
+  : p.slot === 'attachment' ? ATTACHMENTS[p.kind].name
+  : p.slot === 'weapon' ? titled(p.kind)
+  : `${p.make ? `${p.make} ` : ''}${p.make ? ITEMS[p.slot].name.toLowerCase() : ITEMS[p.slot].name}`);
+export const partName = (p) => `${plainName(p)}${p.bonus ? ` +${p.bonus}` : ', plain'}`;
+/** What `part` helps, for its hint. */
+export const partDoes = (p) => (p.slot === 'attachment' ? `${titled(ATTACHMENTS[p.kind].size)} attachment: ${ATTACHMENTS[p.kind].helps.join(', ')}`
+  : p.slot === 'weapon' ? `${titled(WEAPONS[p.kind].size)} weapon. ${ITEMS[LEFT_WEAPONS.includes(p.kind) ? 'handL' : 'handR'].does}`
+  : ITEMS[p.slot].does);
 
 /** What a part is worth, by its bonus: scrap in the hangar, and part of a robot's price in the game (sim/robots.js). */
 export const WORTH = Object.freeze({ 0: 1, 5: 2, 10: 4, 15: 8, 20: 16, 25: 32 });
 
 export const START = Object.freeze({ pilots: 3, frames: 3, parts: 20 });
 /** The weapon a pilot brings: the one it knows best, with no bonus. So none is ever without. */
-export const ownWeapon = (pilot) => ({ slot: 'weapon', bonus: 0, kind: pilot.trained[0] });
+export const ownWeapon = (pilot) => ({ slot: 'weapon', bonus: 0, kind: pilot.trained[0], make: null });
+/** The core every frame comes with: it works, and helps nothing. */
+export const plainCore = () => ({ slot: 'core', bonus: 0, kind: null, make: null });
 
-/** A side with these frames, all else rolled: a pilot for each, grown to `level`, `count` parts and the pilots' own weapons. */
+/** A side with these frames, all else rolled: a pilot for each, grown to `level`, `count` parts, the pilots' own weapons and the frames' plain cores. */
 export function rollSide(rng, frames, level = 1, count = START.parts, names = [...NAMES]) {
   const pilots = frames.map(() => atLevel(rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0]), level));
-  return { frames, pilots, parts: [...Array.from({ length: count }, () => rollPart(rng)), ...pilots.map(ownWeapon)] };
+  return { frames, pilots, parts: [...Array.from({ length: count }, () => rollPart(rng)), ...pilots.map(ownWeapon), ...frames.map(plainCore)] };
 }
 
 /** What a player starts with from `seed`, with every pilot grown to `level`, and an enemy by the same rolls, in the other three frames. */
@@ -234,22 +259,22 @@ export function rollStart(seed, level = 1) {
 }
 
 /** An empty loadout: for each frame, the number of its pilot and of the part in each slot, or null. */
-export const bare = (frames = START.frames) => Array.from({ length: frames }, () => ({ pilot: null, parts: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, null])) }));
+export const bare = (frames = START.frames) => Array.from({ length: frames }, () => ({ pilot: null, parts: Object.fromEntries(Object.keys(SLOTS).map((s) => [s, null])) }));
 
-/** The frame `i` of `stock` as `loadout` has it, ready to fight (as robots.js man makes one). Its pilot must be seated. */
+/** The frame `i` of `stock` as `loadout` has it, ready to fight (as robots.js man makes one). Its pilot must be seated. Without a core it does not work (works). */
 export function assemble(stock, loadout, i, side = 0) {
   const frame = ROBOTS[stock.frames[i]];
   const { pilot, parts } = loadout[i];
   const part = (slot) => (parts[slot] === null ? null : stock.parts[parts[slot]]);
   return {
     ...frame, side,
-    main: part('weapon')?.kind ?? 'ram',
-    off: part('off')?.kind ?? null,
+    main: part('handR')?.kind ?? 'ram',
+    off: part('handL')?.kind ?? null,
     core: part('core')?.kind ?? null,
-    motor: part('legs')?.kind ?? null,
     items: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)?.bonus ?? 0])),
+    attachments: Object.keys(MOUNTS).filter((s) => part(s)).map((s) => ({ kind: part(s).kind, bonus: part(s).bonus, on: s })),
     // What is on it, to win.
-    equipped: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)])),
+    equipped: Object.fromEntries(Object.keys(SLOTS).map((s) => [s, part(s)])),
     pilot: stock.pilots[pilot],
     stats: stock.pilots[pilot].stats,
     // It goes in as hurt as it is.
@@ -257,8 +282,10 @@ export function assemble(stock, loadout, i, side = 0) {
     frame: i,
   };
 }
-/** The frames that have a pilot, ready to fight. */
-export const squad = (stock, loadout, side = 0) => stock.frames.map((_, i) => i).filter((i) => loadout[i].pilot !== null).map((i) => assemble(stock, loadout, i, side));
+/** Whether a frame, as `o` of a loadout has it, can fight: with a core and a pilot. */
+export const works = (o) => o.pilot !== null && o.parts.core !== null;
+/** The frames that work, ready to fight. */
+export const squad = (stock, loadout, side = 0) => stock.frames.map((_, i) => i).filter((i) => works(loadout[i])).map((i) => assemble(stock, loadout, i, side));
 
 /** Every way to give `count` places one of `list` each; null where there are too few. */
 function deals(list, count) {
@@ -268,7 +295,7 @@ function deals(list, count) {
 }
 /** How good a pilot is at the moment, whatever the robot: its best weapon and its hull, less its wounds. */
 function ability(pilot) {
-  const b = build({ stats: pilot.stats, pilot, main: pilot.trained[0], off: null, items: { torso: 0 } });
+  const b = build({ stats: pilot.stats, pilot, main: pilot.trained[0], off: null, items: { chest: 0 } });
   return b.main + b.body / 2 + b.dodge / 2 - 2 * injury({ wounds: woundsOf(pilot) });
 }
 
@@ -280,27 +307,36 @@ export function autoEquip(stock) {
   const seats = best(deals(able, out.length), (order) => order.reduce((sum, p, i) => sum + (p === null ? 0 : reaction({ pilot: stock.pilots[p], stats: stock.pilots[p].stats, armor: ROBOTS[stock.frames[i]].armor })), 0));
   const manned = out.map((_, i) => i).filter((i) => seats[i] !== null);
   seats.forEach((p, i) => { out[i].pilot = p; });
-  const of = (slot) => stock.parts.map((p, i) => i).filter((i) => stock.parts[i].slot === slot);
+  const of = (slot) => stock.parts.map((p, i) => i).filter((i) => fits(stock.parts[i], slot));
   // Attack and how hard the weapon hits, for every pilot with every weapon.
-  const worth = manned.map((i) => Object.fromEntries(of('weapon').map((w) => {
-    const spec = assemble(stock, out.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, weapon: w } } : o)), i);
-    return [w, (60 + build(spec).main + spec.items.weapon) * (0.6 + 0.4 * WEAPONS[spec.main].hits)];
+  const worth = manned.map((i) => Object.fromEntries(of('handR').map((w) => {
+    const spec = assemble(stock, out.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, handR: w } } : o)), i);
+    return [w, (60 + build(spec).main + spec.items.handR) * (0.6 + 0.4 * WEAPONS[spec.main].hits)];
   })));
-  best(deals(of('weapon'), manned.length), (t) => t.reduce((sum, w, i) => sum + (w === null ? 0 : worth[i][w]), 0)).forEach((w, i) => { out[manned[i]].parts.weapon = w; });
-  for (const slot of Object.keys(ITEMS).filter((s) => s !== 'weapon')) {
+  best(deals(of('handR'), manned.length), (t) => t.reduce((sum, w, i) => sum + (w === null ? 0 : worth[i][w]), 0)).forEach((w, i) => { out[manned[i]].parts.handR = w; });
+  for (const slot of Object.keys(ITEMS).filter((s) => s !== 'handR')) {
     // A shield is worth its own 20 as well.
     const value = (i) => stock.parts[i].bonus + (stock.parts[i].kind === 'shield' ? 20 : 0);
     of(slot).sort((a, b) => value(b) - value(a)).slice(0, manned.length).forEach((p, i) => { out[manned[i]].parts[slot] = p; });
   }
+  // The attachments, the best first and then the largest: each to the robot with the fewest that has none of its kind, on the smallest mount that carries it.
+  const size = (i) => SIZES.indexOf(ATTACHMENTS[stock.parts[i].kind].size);
+  const on = manned.map((i) => out[i].parts);
+  const carried = (parts) => Object.keys(MOUNTS).filter((m) => parts[m] !== null);
+  for (const a of stock.parts.map((_, i) => i).filter((i) => stock.parts[i].slot === 'attachment').sort((x, y) => stock.parts[y].bonus - stock.parts[x].bonus || size(y) - size(x))) {
+    const { kind } = stock.parts[a];
+    const free = (parts) => Object.keys(MOUNTS).filter((m) => parts[m] === null && mounts(m, kind)).sort((x, y) => SIZES.indexOf(MOUNTS[x].size) - SIZES.indexOf(MOUNTS[y].size))[0];
+    const [to] = on.filter((parts) => free(parts) && !carried(parts).some((m) => stock.parts[parts[m]].kind === kind)).sort((x, y) => carried(x).length - carried(y).length);
+    if (to) to[free(to)] = a;
+  }
   return out;
 }
 
-/** Puts part or pilot `what` in `slot` ('pilot' or an item's) of frame `i`. Where it was gets what was here, so nothing is used twice. */
+/** Puts part or pilot `what` in `slot` ('pilot' or a frame's) of frame `i`. Nothing is used twice: the same slot of the frame it was on gets what was here, any other slot is left empty. */
 export function put(loadout, i, slot, what) {
-  const get = (o) => (slot === 'pilot' ? o.pilot : o.parts[slot]);
-  const set = (o, v) => (slot === 'pilot' ? { ...o, pilot: v } : { ...o, parts: { ...o.parts, [slot]: v } });
-  const here = get(loadout[i]);
-  return loadout.map((o, k) => (k === i ? set(o, what) : what !== null && get(o) === what ? set(o, here) : o));
+  if (slot === 'pilot') return loadout.map((o, k) => (k === i ? { ...o, pilot: what } : what !== null && o.pilot === what ? { ...o, pilot: loadout[i].pilot } : o));
+  const here = loadout[i].parts[slot];
+  return loadout.map((o, k) => ({ ...o, parts: Object.fromEntries(Object.entries(o.parts).map(([s, n]) => [s, k === i && s === slot ? what : what !== null && n === what ? (s === slot ? here : null) : n])) }));
 }
 
 /** The player's squad against the enemy's, which equips itself. Every frame of the player's must have a pilot. */

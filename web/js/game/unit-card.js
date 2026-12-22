@@ -6,9 +6,9 @@ import { unitSnapshot } from '../sim/rules.js';
 import { priceOf } from '../sim/tier.js';
 import { newRobot, mapFigures, figuresOf, robotPrice, robotUpkeep } from '../sim/robots.js';
 import { percentile, reachOf } from '../combat/percentile.js';
-import { PART_IDS, PARTS, ITEMS, CONDITIONS, weaponOf } from '../combat/robots.js';
+import { PART_IDS, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { STATS } from '../combat/percentile.js';
-import { fit, turnsToHeal, xpFor } from '../combat/hangar.js';
+import { fit, turnsToHeal, xpFor, partName } from '../combat/hangar.js';
 import { wireframe, baseWireframe } from '../combat/wireframe.js';
 import { TERRAIN } from '../map/mapgen.js';
 
@@ -135,7 +135,7 @@ export function cardHtml(card) {
       card.relay ? 'keeps in touch when cut off' : '',
     ].filter(Boolean);
     if (does.length) out.push(line(`On the map: ${esc(does.join(', '))}`, 'does'));
-    const fitted = Object.entries(r.spec.equipped).filter(([, p]) => p?.bonus).map(([slot, p]) => `${ITEMS[slot].name} +${p.bonus}`);
+    const fitted = Object.entries(r.spec.equipped).filter(([, p]) => p?.bonus).map(([, p]) => partName(p));
     if (fitted.length) out.push(line(`Parts: ${esc(fitted.join(', '))}`, 'dim'));
     const { likes, injuries } = r.spec.pilot;
     if (likes) out.push(line(`${esc(r.spec.pilot.name)} favours ${esc([...likes.stats.map((k) => STATS[k].name), ...likes.skills].join(', '))}`, 'dim'));

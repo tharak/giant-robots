@@ -3,7 +3,7 @@
 export const MEASURES = [
   ['Rounds a fight lasts', 'rounds', 1],
   ['Attacks that hit', 'hitRate'],
-  ['Wounds that land off the torso', 'offTorso'],
+  ['Wounds that land off the chest', 'offTorso'],
   ['Parts destroyed in a fight', 'broken', 1],
   ['Robots that end a fight without their main weapon', 'disarmed'],
   ['Turns lost to stuns and being down, in a fight', 'lost', 1],

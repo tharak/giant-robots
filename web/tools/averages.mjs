@@ -10,7 +10,7 @@ import { Mulberry32 } from '../js/core/rng.js';
 import { rollRobot } from '../js/combat/hangar.js';
 import { STATS, statBonus, build, mapOwn, mapTotal, reachOf, notices, skillOf, burden } from '../js/combat/percentile.js';
 import { SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
-import { WEAPONS, ITEMS } from '../js/combat/robots.js';
+import { WEAPONS, ITEMS, ATTACHMENTS, MOUNTS } from '../js/combat/robots.js';
 import { armyPool } from '../js/sim/roster.js';
 import { newRobot, figuresOf, robotPrice, robotUpkeep, mapFigures } from '../js/sim/robots.js';
 
@@ -84,7 +84,7 @@ out('## Skills in use');
 out();
 out('The skills the game reads. The pilot\'s total is its three stats\' bonuses, its ranks (−15 or −30 with none), its');
 out('bond with the robot (Empathy\'s bonus), +5 if it favours the skill and the core\'s bonus if it is for the skill\'s category.');
-out('On the map, the robot adds its part\'s bonus (the motor on the skills of its athletic category) and its armour takes off its burden');
+out('On the map, the robot adds its part\'s bonus (its legs, head, core and attachments) and its armour takes off its burden');
 out('(medium 10, heavy 20, less the Chain or Plate total, down to half) from athletics and hiding. "Ranked" is how many');
 out('pilots have a rank in the skill or its category.');
 out();
@@ -155,6 +155,15 @@ table(
   ['Part', 'Helps', ...LEVELS.map((l) => `Bonus, level ${l}`), 'Has one, level 1'],
   Object.entries(ITEMS).map(([id, item]) => [item.name, item.does, ...LEVELS.map((l) => `+${avg(at(l, (spec) => spec.items[id]), 1)}`), pct(at(1, (spec) => spec.equipped?.[id] != null || spec.items[id] > 0))]),
   2,
+);
+out('### Attachments');
+out();
+out(`Fixed on a part of the body that carries their size: ${Object.values(MOUNTS).map((m) => `${m.name.replace('On the ', '')} up to ${m.size}`).join(', ')}.`);
+out();
+table(
+  ['Attachment', 'Size', 'Helps', 'Has one, level 1'],
+  Object.entries(ATTACHMENTS).map(([kind, a]) => [a.name, a.size, a.helps.join(', '), pct(at(1, (spec) => spec.attachments.some((x) => x.kind === kind)))]),
+  3,
 );
 out('### What they come to');
 out();

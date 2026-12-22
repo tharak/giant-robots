@@ -1,11 +1,11 @@
 // The hangar's page (hangar.html): the campaign kept in this browser (campaign.js). Its frames are equipped and
 // its pilots seated here, spare parts are sold and boxes bought, and from here it goes to the next battle: a game (game.html?campaign).
 
-import { ROBOTS, ITEMS, WEAPONS } from '../combat/robots.js';
+import { ROBOTS, ITEMS, SLOTS, MOUNTS, BODY_SLOTS, WEAPONS } from '../combat/robots.js';
 import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, onMap } from '../combat/percentile.js';
 import { createBattle } from './battle.js';
-import { autoEquip, bare, put, assemble, partName, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
-import { newCampaign, load, save, sell, buyBox, battleOf, nextEnemy, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
+import { autoEquip, bare, put, assemble, works, fits, partName, partDoes, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
+import { newCampaign, load, save, sell, canSell, buyBox, battleOf, nextEnemy, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
 import { playOut } from '../sim/world.js';
 import { wireframe } from '../combat/wireframe.js';
 
@@ -26,7 +26,7 @@ function change(next) {
 }
 
 /** The number of the frame that uses this pilot or part, or -1. */
-const userOf = (slot, what) => state.loadout.findIndex((o) => (slot === 'pilot' ? o.pilot : o.parts[slot]) === what);
+const userOf = (slot, what) => state.loadout.findIndex((o) => (slot === 'pilot' ? o.pilot === what : Object.values(o.parts).includes(what)));
 const frameName = (i) => ROBOTS[state.frames[i]].name;
 
 /** The menu of a slot of frame `i`: what fits it, the best first. A weapon says the attack it would give this pilot. */
@@ -35,13 +35,13 @@ function menu(i, slot) {
   const here = slot === 'pilot' ? loadout[i].pilot : loadout[i].parts[slot];
   const options = slot === 'pilot'
     ? pilots.map((p, n) => ({ n, text: `${p.name}, level ${p.level}, ${p.role}${fit(p) ? woundsOf(p) ? `, hurt −${2 * woundsOf(p)}` : '' : ', cannot fight'}`, no: !fit(p) }))
-    : parts.map((p, n) => ({ n, p })).filter(({ p }) => p.slot === slot).sort((a, b) => b.p.bonus - a.p.bonus).map(({ n, p }) => {
-      if (slot !== 'weapon' || loadout[i].pilot === null) return { n, text: partName(p) };
-      const spec = assemble(state, loadout.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, weapon: n } } : o)), i);
-      return { n, text: `${partName(p)}: OB ${build(spec).main + spec.items.weapon + spec.items.arm}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
+    : parts.map((p, n) => ({ n, p })).filter(({ p }) => fits(p, slot)).sort((a, b) => b.p.bonus - a.p.bonus).map(({ n, p }) => {
+      if (slot !== 'handR' || loadout[i].pilot === null) return { n, text: partName(p) };
+      const spec = assemble(state, loadout.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, handR: n } } : o)), i);
+      return { n, text: `${partName(p)}: OB ${build(spec).main + spec.items.handR + spec.items.armR}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
     });
-  const label = slot === 'pilot' ? 'Pilot' : ITEMS[slot].name;
-  return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : ITEMS[slot].does}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
+  const label = slot === 'pilot' ? 'Pilot' : SLOTS[slot].name;
+  return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : MOUNTS[slot] ? `An attachment, ${MOUNTS[slot].size} at most` : ITEMS[slot].does}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
     <option value="">${options.length ? '–' : 'you own none'}</option>${options.map(({ n, text, no }) => {
     const user = userOf(slot, n);
     return `<option value="${n}" ${n === here ? 'selected' : ''} ${no ? 'disabled' : ''}>${text}${user >= 0 && user !== i ? ` (on ${frameName(user)})` : ''}</option>`;
@@ -50,6 +50,7 @@ function menu(i, slot) {
 
 function figures(i) {
   if (state.loadout[i].pilot === null) return '<p class="note">It needs a pilot.</p>';
+  if (!works(state.loadout[i])) return '<p class="note">It needs a core.</p>';
   const spec = assemble(state, state.loadout, i);
   const [r] = createBattle('percentile', 1, [spec, { ...spec, side: 1 }]).robots;
   const map = onMap({ spec, parts: {}, wounds: spec.wounds });
@@ -79,15 +80,15 @@ function draw() {
     const frame = ROBOTS[n];
     const held = (slot) => (loadout[i].parts[slot] === null ? null : parts[loadout[i].parts[slot]].kind);
     return `<article class="frame" data-frame="${i}"><h2>${frame.name}<span>${frame.armor} armor</span></h2>
-      ${wireframe({ ...frame, main: held('weapon'), off: held('off') })}
-      ${['pilot', ...Object.keys(ITEMS)].map((slot) => menu(i, slot)).join('')}${figures(i)}</article>`;
+      ${wireframe({ ...frame, main: held('handR'), off: held('handL') })}
+      ${['pilot', ...Object.keys(SLOTS)].map((slot) => menu(i, slot)).join('')}${figures(i)}</article>`;
   }).join('');
-  // Parts of the frame with no item on them are grey.
-  frames.forEach((_, i) => Object.entries(ITEMS).forEach(([slot, item]) => {
-    if (loadout[i].parts[slot] === null) for (const p of item.parts) document.querySelector(`.frame[data-frame="${i}"] [data-part="${p}"]`).classList.add('empty');
+  // Where the frame is naked, it is grey.
+  frames.forEach((_, i) => BODY_SLOTS.forEach((slot) => {
+    if (loadout[i].parts[slot] === null) for (const p of ITEMS[slot].parts) document.querySelector(`.frame[data-frame="${i}"] [data-part="${p}"]`).classList.add('empty');
   }));
   const spare = parts.map((p, n) => ({ p, n })).filter(({ p, n }) => userOf(p.slot, n) < 0).sort((a, b) => b.p.bonus - a.p.bonus);
-  $('spares').innerHTML = spare.map(({ p, n }) => `<li class="${n === opened ? 'new' : ''}" title="${ITEMS[p.slot].does}">${partName(p)} <button data-sell="${n}" aria-label="Sell ${partName(p)} for ${WORTH[p.bonus]} scrap">Sell for ${WORTH[p.bonus]}</button></li>`).join('') || '<li>None: take a part off a frame to sell it.</li>';
+  $('spares').innerHTML = spare.map(({ p, n }) => `<li class="${n === opened ? 'new' : ''}" title="${partDoes(p)}">${partName(p)} <button data-sell="${n}" ${canSell(state, n) ? '' : 'disabled title="Every frame needs a core"'} aria-label="Sell ${partName(p)} for ${WORTH[p.bonus]} scrap">Sell for ${WORTH[p.bonus]}</button></li>`).join('') || '<li>None: take a part off a frame to sell it.</li>';
   $('scrap').textContent = `${state.scrap} scrap`;
   $('box').textContent = `Buy a box for ${BOX_PRICE}`;
   $('box').disabled = state.scrap < BOX_PRICE;
@@ -98,11 +99,11 @@ function draw() {
   $('rest').textContent = `Rest a turn: ${REST_PRICE} scrap`;
   $('fallen').textContent = state.fallen.length ? `Dead: ${state.fallen.map((p) => `${p.name}, level ${p.level}, battle ${p.battle}`).join('; ')}.` : '';
   const enemy = nextEnemy(state);
-  const seated = loadout.filter((o) => o.pilot !== null).length;
+  const seated = loadout.filter(works).length;
   const ready = seated > 0;
   $('fight').disabled = !ready;
   $('try').disabled = !ready;
-  $('next').innerHTML = `<strong>Turn ${state.turn + 1}, battle ${state.battles + 1}</strong> against ${enemy.frames.map((n) => ROBOTS[n].name).join(', ')}, pilots of level ${enemy.pilots[0].level}. ${ready ? seated < frames.length ? `<b>You go in with only ${seated}.</b> A frame with no pilot stays at the base.` : '' : 'Seat a pilot to fight.'} <small>${state.wins} of ${state.battles} won.</small>`;
+  $('next').innerHTML = `<strong>Turn ${state.turn + 1}, battle ${state.battles + 1}</strong> against ${enemy.frames.map((n) => ROBOTS[n].name).join(', ')}, pilots of level ${enemy.pilots[0].level}. ${ready ? seated < frames.length ? `<b>You go in with only ${seated}.</b> A frame with no pilot or no core stays at the base.` : '' : 'Seat a pilot in a frame with a core to fight.'} <small>${state.wins} of ${state.battles} won.</small>`;
 }
 
 document.addEventListener('change', (event) => {

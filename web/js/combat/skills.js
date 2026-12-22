@@ -78,8 +78,6 @@ const BUILT = (category) => category.startsWith('Weapon') || ['Self Control', 'C
 export const LEARNT_SKILLS = Object.freeze(SKILLS.filter((s) => (s.kind === 'map' || s.kind === 'fight') && !BUILT(s.category)).map((s) => s.name));
 /** The categories with a skill in use: what a robot's core can add its bonus to (hangar.js rollPart). */
 export const USED_CATEGORIES = Object.freeze([...new Set(SKILLS.filter((s) => s.kind === 'map' || s.kind === 'fight').map((s) => s.category))]);
-/** The athletic categories: what a robot's motor can add its bonus to, one rolled with it (hangar.js rollPart). */
-export const ATHLETIC_CATEGORIES = Object.freeze(USED_CATEGORIES.filter((c) => c.startsWith('Athletic')));
 
 /** Ranks from adolescence, a Common Man's (table T-1.6): those of the map's skills and their categories. */
 const ADOLESCENCE = Object.freeze({

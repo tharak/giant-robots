@@ -143,7 +143,7 @@ export const LESSONS = [
       const r = w.get(id, 'Robot');
       r.taken = 15;
       r.parts.armL = 3;
-      r.parts.torso = 2;
+      r.parts.chest = 2;
       sync(w, id);
     },
     done: (w) => happened(w, 'Repaired'),

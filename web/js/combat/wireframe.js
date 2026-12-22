@@ -35,7 +35,7 @@ const EYES = {
   dome: () => poly([[-9, 31], [-4, 30], [4, 30], [9, 31], [9, 40], [-9, 40]]) + line([[0, 31], [0, 40]]),
   eye: () => poly([[-5, 29], [5, 29], [7, 34], [5, 39], [-5, 39], [-7, 34]]) + '<circle class="thin" cx="0" cy="34" r="2.5"/>',
 };
-/** What is on the back belongs to the torso. */
+/** What is on the back belongs to the chest. */
 const BACKS = {
   pack: (b) => both([[-b.sh + 4, 54], [-b.sh + 2, 40], [-b.sh + 12, 40], [-b.sh + 14, 54]]),
   wings: (b) => both([[-b.sh, 62], [-78, 22], [-86, 34], [-b.sh - 4, 74]]) + both([[-b.sh - 4, 74], [-82, 58], [-84, 68], [-b.sh - 2, 82]]),
@@ -95,7 +95,7 @@ function shapes(spec) {
   const group = (polys, lines = [], turn = (p) => p) => polys.map((p) => poly(turn(p))).join('') + lines.map((p) => line(turn(p))).join('');
   const mirrored = (markup) => `<g transform="scale(-1 1)">${markup}</g>`;
   return {
-    torso: BACKS[b.back](b)
+    chest: BACKS[b.back](b)
       + poly([[-b.sh + 3, 54], [-7, 54], [7, 54], [b.sh - 3, 54], [b.sh, 74], [b.ch + 3, 94], [b.ch, 113], [-b.ch, 113], [-b.ch - 3, 94], [-b.sh, 74]])
       + poly([[-9, 72], [9, 72], [12, 80], [6, 92], [-6, 92], [-12, 80]])
       + both([[-b.sh + 5, 70], [-12, 64], [-7, 54]], line) + both([[-b.ch - 2, 96], [-6, 92]], line),
@@ -115,7 +115,7 @@ function shapes(spec) {
 }
 
 /** The order the parts are drawn in: what is in front, last. */
-const DRAWN = ['torso', 'waist', 'legR', 'legL', 'footR', 'footL', 'armR', 'armL', 'head', 'sensor', 'handR', 'handL'];
+const DRAWN = ['chest', 'waist', 'legR', 'legL', 'footR', 'footL', 'armR', 'armL', 'head', 'sensor', 'handR', 'handL'];
 
 /** The robot's wireframe, as SVG markup. Colour it with `paint`. */
 export function wireframe(spec, parts = {}) {
@@ -137,10 +137,10 @@ export function paint(svg, r) {
 /**
  * The mothership as a wireframe: a carrier seen from its side, its prow on our right. A base is a
  * robot too (sim/robots.js), with the same twelve parts, so each part of the ship stands for one of
- * them and shows its condition: the hull is its torso, the flight deck its waist, the bridge its head.
+ * them and shows its condition: the hull is its chest, the flight deck its waist, the bridge its head.
  */
 const BASE_PARTS = Object.freeze({
-  torso: { name: 'hull', shape: poly([[-96, -2], [112, -2], [96, 14], [70, 26], [-84, 26], [-96, 16]]) + line([[-84, 10], [92, 10]]) + line([[-60, 18], [60, 18]]) },
+  chest: { name: 'hull', shape: poly([[-96, -2], [112, -2], [96, 14], [70, 26], [-84, 26], [-96, 16]]) + line([[-84, 10], [92, 10]]) + line([[-60, 18], [60, 18]]) },
   waist: { name: 'flight deck', shape: poly([[-92, -10], [88, -10], [112, -2], [-96, -2]]) + line([[-70, -6], [-50, -6]]) + line([[-36, -6], [-16, -6]]) + line([[52, -6], [74, -6]]) },
   legR: { name: 'upper engine', shape: poly([[-96, 0], [-114, 2], [-114, 12], [-96, 14]]) },
   legL: { name: 'lower engine', shape: poly([[-88, 16], [-110, 17], [-110, 26], [-84, 26]]) },
@@ -161,10 +161,10 @@ export function baseWireframe(parts = {}) {
 
 /**
  * The alien parasite, seen from above: a body, an eye and four feelers, as SVG markup. Its parts take the conditions
- * of a body's (`parts`, as a robot's): the torso its body, the head its eye, the arms and legs its feelers.
+ * of a body's (`parts`, as a robot's): the chest its body, the head its eye, the arms and legs its feelers.
  */
 const PARASITE_PARTS = Object.freeze({
-  torso: { name: 'body', shape: poly([[-22, -8], [-12, -20], [10, -22], [24, -10], [26, 8], [14, 22], [-8, 24], [-24, 12]]) + line([[-14, -4], [16, -6]]) + line([[-12, 8], [14, 6]]) },
+  chest: { name: 'body', shape: poly([[-22, -8], [-12, -20], [10, -22], [24, -10], [26, 8], [14, 22], [-8, 24], [-24, 12]]) + line([[-14, -4], [16, -6]]) + line([[-12, 8], [14, 6]]) },
   head: { name: 'eye', shape: poly([[-6, -4], [0, -9], [6, -4], [6, 2], [0, 6], [-6, 2]]) },
   armR: { name: 'right feeler', shape: line([[22, -14], [36, -28], [52, -30], [60, -44]]) + poly([[58, -48], [64, -44], [60, -40]]) },
   armL: { name: 'left feeler', shape: line([[-20, -14], [-34, -30], [-50, -30], [-58, -46]]) + poly([[-60, -48], [-54, -46], [-58, -42]]) },

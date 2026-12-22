@@ -3,8 +3,8 @@
 // gives a new state and leaves the old one as it was. A state is plain data, kept in the browser.
 
 import { Mulberry32 } from '../core/rng.js';
-import { ROBOTS, ITEMS } from '../combat/robots.js';
-import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, bare, autoEquip, squad, heal, fit, xpFor, seat, WORTH } from '../combat/hangar.js';
+import { ROBOTS, BODY_SLOTS } from '../combat/robots.js';
+import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, plainCore, MAKES, bare, works, autoEquip, squad, heal, fit, xpFor, seat, WORTH } from '../combat/hangar.js';
 import { fieldGame } from '../sim/scenario.js';
 import { outcome } from '../sim/world.js';
 import { setHumans } from '../sim/players.js';
@@ -21,7 +21,7 @@ export function newCampaign(seed, level = 1) {
   const { player } = rollStart(seed, level);
   return withRecruits({ version: VERSION, seed, ...player, loadout: bare(), scrap: 0, boxes: 0, battles: 0, wins: 0, turn: 0, fallen: [] });
 }
-const VERSION = 2;
+const VERSION = 3;
 
 /** How many pilots look for work each turn. */
 export const RECRUITS = 3;
@@ -54,10 +54,14 @@ export const rest = (state) => withRecruits({ ...state, pilots: state.pilots.map
 
 const without = (list, n) => list.filter((_, i) => i !== n);
 
+/** Whether part `n` can be sold: a frame does not work without a core, so there is always one left for each. */
+export const canSell = (state, n) => state.parts[n].slot !== 'core' || state.parts.filter((p) => p.slot === 'core').length > state.frames.length;
+
 /** Sells the part of number `n`. It is taken off the frame it is on. */
 export function sell(state, n) {
   const part = state.parts[n];
   if (!part) throw new Error('No such part');
+  if (!canSell(state, n)) throw new Error('Every frame needs a core');
   const loadout = state.loadout.map((o) => ({ ...o, parts: Object.fromEntries(Object.entries(o.parts).map(([s, i]) => [s, i === null || i === n ? null : i > n ? i - 1 : i])) }));
   return { ...state, parts: without(state.parts, n), loadout, scrap: state.scrap + WORTH[part.bonus] };
 }
@@ -73,8 +77,8 @@ export function buyBox(state) {
 export function nextEnemy(state) {
   const rng = new Mulberry32(state.seed * 31 + state.battles * 104729 + 5);
   const frames = ROBOTS.map((_, i) => i).filter((i) => !state.frames.includes(i));
-  const seated = state.loadout.filter((o) => o.pilot !== null).map((o) => state.pilots[o.pilot]);
-  return rollSide(rng, frames, average(seated.length ? seated : state.pilots), Math.max(START.parts, state.parts.length - START.pilots));
+  const seated = state.loadout.filter(works).map((o) => state.pilots[o.pilot]);
+  return rollSide(rng, frames, average(seated.length ? seated : state.pilots), Math.max(START.parts, state.parts.length - START.pilots - START.frames));
 }
 /** The seed of the next battle, and of its map. */
 export const battleSeed = (state) => 1 + ((state.seed * 131 + state.battles * 17) % 999983);
@@ -172,13 +176,31 @@ function xpBetween(from, to) {
   return sum;
 }
 
+/**
+ * A hangar of before version 3, with its parts made into those of now: motors into cores, sensors into attachments, what
+ * the left arm held into weapons, and a pair of feet into two legs. Every frame gets a core, and is equipped again.
+ */
+function withNewParts(state) {
+  const rng = new Mulberry32(state.seed + 3);
+  const part = (slot, { bonus }, kind = null) => ({ slot, bonus, kind, make: BODY_SLOTS.includes(slot) ? MAKES[rng.range(0, MAKES.length)] : null });
+  const now = {
+    weapon: (p) => [part('weapon', p, p.kind)], off: (p) => [part('weapon', p, p.kind)],
+    core: (p) => [part('core', p, p.kind)], legs: (p) => [part('core', p, p.kind)],
+    sensor: (p) => [part('attachment', p, 'sensor')], feet: (p) => [part('legR', p), part('legL', p)],
+    arm: (p) => [part('armR', p)], torso: (p) => [part('chest', p)], waist: (p) => [part('waist', p)], head: (p) => [part('head', p)],
+  };
+  const next = { ...state, version: VERSION, parts: [...state.parts.flatMap((p) => now[p.slot](p)), ...state.frames.map(plainCore)] };
+  return { ...next, loadout: autoEquip(next) };
+}
+
 const KEY = 'giant-robots-hangar';
 /** The campaign kept in this browser, or null. */
 export function load(storage = globalThis.localStorage) {
   try {
     const state = JSON.parse(storage.getItem(KEY));
     // Before version 2 nobody was hurt, hired or dead.
-    if (state?.version === 1) return withRecruits({ ...state, version: VERSION, turn: state.battles, fallen: [] });
+    if (state?.version === 1) return withNewParts(withRecruits({ ...state, turn: state.battles, fallen: [] }));
+    if (state?.version === 2) return withNewParts(state);
     return state?.version === VERSION ? state : null;
   } catch { return null; }
 }
