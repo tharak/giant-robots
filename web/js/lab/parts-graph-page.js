@@ -4,7 +4,7 @@ import { graphOf, connected, COLUMNS } from './parts-graph.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const X = { socket: 4, part: 194, skill: 414, category: 679 };
+const X = { socket: 4, part: 194, category: 414, skill: 714 };
 const W = { socket: 130, part: 130, skill: 180, category: 215 };
 const TITLES = { socket: 'Sockets of a frame', part: 'Parts', skill: 'Skills', category: 'Categories' };
 const HEADS = { frame: 'Frame', light: 'Light', medium: 'Medium', heavy: 'Heavy', core: 'Core', body: 'Body parts', set: 'Sets of body parts' };
@@ -55,16 +55,18 @@ function draw() {
   $('unused').hidden = !$('all').checked;
   const { y, labels, height } = layout(graph);
   at = new Map(graph.nodes.map((n) => [n.id, n]));
-  const width = X.category + W.category + 4;
+  const width = X.skill + W.skill + 4;
   const wire = (e, i) => {
     const [a, b] = [at.get(e.from), at.get(e.to)];
-    const [x1, y1, x2, y2] = [X[a.column] + W[a.column], y.get(a.id) + BOX / 2, X[b.column], y.get(b.id) + BOX / 2];
+    // Drawn left to right: a category stands before its skills.
+    const [l, r] = X[a.column] < X[b.column] ? [a, b] : [b, a];
+    const [x1, y1, x2, y2] = [X[l.column] + W[l.column], y.get(l.id) + BOX / 2, X[r.column], y.get(r.id) + BOX / 2];
     const bend = Math.min(110, (x2 - x1) / 2);
     const colour = e.kind === 'in' ? 'in' : e.kind === 'fits' ? b.group : a.group;
     return `<path class="edge ${e.kind} g-${colour}" data-edge="${i}" d="M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}"/>`;
   };
   const box = (n) => `<g class="node ${n.column} g-${n.group}" data-id="${esc(n.id)}" transform="translate(${X[n.column]} ${y.get(n.id)})" tabindex="0" role="button" aria-pressed="false" aria-label="${esc(`${n.name}, ${n.column}. ${n.does}`)}"><title>${esc(n.does)}</title><rect width="${W[n.column]}" height="${BOX}" rx="3"/>${n.column === 'part' ? `<rect class="tab" width="4" height="${BOX}" rx="2"/>` : ''}<text x="10" y="14">${esc(n.name)}</text></g>`;
-  $('graph').innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Sockets, parts, skills and categories, and what helps what">
+  $('graph').innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Sockets, parts, categories and skills, and what helps what">
     <rect class="ground" width="${width}" height="${height}"/>
     ${COLUMNS.map((c) => `<text class="title" x="${X[c]}" y="22">${TITLES[c]} (${graph.nodes.filter((n) => n.column === c).length})</text>`).join('')}
     <g>${graph.edges.map(wire).join('')}</g>

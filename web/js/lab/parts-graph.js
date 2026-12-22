@@ -1,12 +1,12 @@
-// What helps what, as a graph (parts-graph.html): each socket of a frame, the parts that go in it, the skills
-// they help and the skills' categories, read from the game's own tables (combat/robots.js, combat/skills.js).
+// What helps what, as a graph (parts-graph.html): each socket of a frame, the parts that go in it, the categories
+// of skills and the skills in each that the parts help, read from the game's own tables (combat/robots.js, combat/skills.js).
 
 import { ITEMS, MOUNTS, ATTACHMENTS, WEAPONS } from '../combat/robots.js';
 import { SETS, SET_BONUS } from '../combat/sets.js';
 import { CATEGORIES, SKILLS, USED_CATEGORIES } from '../combat/skills.js';
 
 /** The columns, left to right. */
-export const COLUMNS = Object.freeze(['socket', 'part', 'skill', 'category']);
+export const COLUMNS = Object.freeze(['socket', 'part', 'category', 'skill']);
 
 /** The skills as the game counts them: a weapon category has one for each of its weapons. */
 export function skillsOf(category) {
