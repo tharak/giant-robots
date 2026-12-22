@@ -164,6 +164,8 @@ export const LESSONS = [
   {
     id: 'rebels',
     title: 'Rebels',
+    // Rolls you a robot that hits this rebel easily.
+    seed: 5,
     text: [
       'A province that can\'t pay its units\' upkeep loses them: they turn into rebels. The bottom line warns you in red when a province is short.',
       'Rebels belong to no one. Your units can\'t collect the mineral of a hex with a rebel on it: the rebel steals it, and rebels wander at the end of every round.',

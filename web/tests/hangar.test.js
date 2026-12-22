@@ -140,10 +140,10 @@ test('a frame works with a core and a pilot, and nothing else on it', () => {
   for (let seed = 1; seed <= 100; seed++) assert.ok(rollRobot(new Mulberry32(seed)).equipped.core);
 });
 
-test('attachments go on mounts of their own size: light on the head, medium on limbs and waist, heavy on the chest', () => {
+test('attachments go on mounts of their own size: light on the head, medium on limbs and waist, heavy on the back', () => {
   const on = (size) => Object.keys(MOUNTS).filter((m) => mounts(m, Object.keys(ATTACHMENTS).find((k) => ATTACHMENTS[k].size === size)));
   assert.deepEqual(SIZES.map((s) => on(s).length), [1, 5, 1]);
-  assert.deepEqual(on('heavy'), ['onChest']);
+  assert.deepEqual(on('heavy'), ['onBack']);
   assert.deepEqual(on('light'), ['onHead']);
   for (const r of ROBOTS) for (const a of r.attachments) assert.ok(mounts(a.on, a.kind), `${r.name}: ${a.kind}`);
   for (const [kind, a] of Object.entries(ATTACHMENTS)) for (const s of a.helps) assert.ok((WEAPONS[kind] && s === a.name) || ['fight', 'map'].includes(SKILLS.find((x) => x.name === s)?.kind), `${kind}: ${s}`);
@@ -163,7 +163,7 @@ test('an attachment adds its bonus to what it helps, the better of two counts, a
   assert.equal(run([propulsor(20, 'onArmL')]), run([]) + 20);
   assert.equal(run([propulsor(20, 'onArmL'), propulsor(10, 'onArmR')]), run([]) + 20);
   assert.equal(run([propulsor(20, 'onArmL')], { armL: 2 }), run([]) + 10);
-  const plated = { ...spec, attachments: [{ kind: 'plating', bonus: 15, on: 'onChest' }] };
+  const plated = { ...spec, attachments: [{ kind: 'plating', bonus: 15, on: 'onBack' }] };
   assert.equal(attached(plated, 'Body Development'), 15);
   assert.equal(build(plated).hull, build(spec).hull + 15);
 });
@@ -186,7 +186,7 @@ test('a weapon is an attachment that helps its own skill; the best in the pilot\
   const knows = 'cannon';
   const player = Array.from({ length: 200 }, (_, i) => rollStart(i + 1).player).find((p) => p.pilots[0].trained[0] === knows);
   const stock = { ...player, parts: [{ slot: 'core', bonus: 0, kind: null }, { slot: 'attachment', bonus: 0, kind: 'saber' }, { slot: 'attachment', bonus: 25, kind: knows }] };
-  const l = put(put(put(put(bare(), 0, 'pilot', 0), 0, 'core', 0), 0, 'onArmR', 1), 0, 'onChest', 2);
+  const l = put(put(put(put(bare(), 0, 'pilot', 0), 0, 'core', 0), 0, 'onArmR', 1), 0, 'onBack', 2);
   const spec = assemble(stock, l, 0);
   assert.deepEqual([spec.main, spec.off], [knows, 'saber']);
   assert.equal(weaponOf({ spec, parts: {} }).name, knows);

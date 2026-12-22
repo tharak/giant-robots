@@ -42,14 +42,14 @@ A body part (head to legs) also has a **design**, the frame it was made for (`ma
 changes only the part's name.
 
 **Attachments** are no part of the body, but are fixed on one, on a mount of their own size: the head's is light, those of arms,
-waist and legs medium, the chest's heavy. Each place takes one. Its bonus fades with the part it is on, and of two
+waist and legs medium, the back's heavy. The back belongs to the chest, and is damaged with it. Each place takes one. Its bonus fades with the part it is on, and of two
 that help the same skill the better counts.
 
 | Attachment | Size | Helps |
 |---|---|---|
 | Sensor | light | Observation, Locate Hidden |
 | Antenna | light | Signaling |
-| Camouflage | light | Hiding |
+| Camouflage | heavy | Hiding |
 | Propulsor | medium | Distance Running, Sprinting |
 | Grapple | medium | Climbing, Scaling |
 | Gyro | medium | Acrobatics, Tumbling |
@@ -57,14 +57,14 @@ that help the same skill the better counts.
 | Plating | heavy | Body Development: the hull |
 | Cargo pack | heavy | Foraging, Survival |
 | Knife | light | Knife |
-| Saber | medium | Saber |
-| Axe, Lance, Hammer, Rifle, Cannon | heavy | The skill of the same name |
+| Saber, Hammer | medium | The skill of the same name |
+| Axe, Lance, Rifle, Cannon | heavy | The skill of the same name |
 | Shield | medium | Swashbuckling, all of it defence (DB), and 20 more |
 
 **A weapon is an attachment** like the others. A robot may carry several, and fights with the one that is best in its pilot's hands
 (its attack, and how hard it hits) of those that still work: one is lost when the part it is on is destroyed, or for an arm its hand.
-With none left, it rams. A heavy weapon goes on the chest, so it is never lost before the robot, but takes the place of a jetpack,
-plating or cargo pack.
+With none left, it rams. A heavy weapon goes on the back, so it is never lost before the robot, but takes the place of a jetpack,
+plating, camouflage or cargo pack.
 
 The lab's six robots, whose cores help one athletic category and whose sensors are on the head:
 

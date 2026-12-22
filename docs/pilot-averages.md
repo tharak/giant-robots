@@ -67,7 +67,7 @@ pilots have a rank in the skill or its category.
 | Locate Hidden | Awareness • Searching | Sees robots that hide, from further | 1 | 30 | 47 | 3 | 59% |
 | Observation | Awareness • Searching | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 1 | 30 | 47 | 3 | 60% |
 | Signaling | Communications | Takes orders when cut off from its side | 0 | 30 | 47 | 6 | 54% |
-| Foraging | Outdoor • Environmental | Collects minerals from hexes further off | 3 | 32 | 48 | 3 | 61% |
+| Foraging | Outdoor • Environmental | Collects minerals from hexes further off | 3 | 32 | 48 | 4 | 61% |
 | Survival | Outdoor • Environmental | Rounds it fights on while it needs supply: 1, and 1 more a step | 3 | 32 | 48 | 4 | 61% |
 | Hiding | Subterfuge • Stealth | Hides each round it does not strike; found only from near | 14 | 33 | 48 | 11 | 57% |
 
@@ -104,9 +104,9 @@ take ranks only in the skills in use, so the others are untrained.
 | Locate Hidden | Awareness • Searching | map | Sees robots that hide, from further | 3 |
 | Observation | Awareness • Searching | map | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 3 |
 | Signaling | Communications | map | Takes orders when cut off from its side | 2 |
-| Foraging | Outdoor • Environmental | map | Collects minerals from hexes further off | 3 |
+| Foraging | Outdoor • Environmental | map | Collects minerals from hexes further off | 4 |
 | Survival | Outdoor • Environmental | map | Rounds it fights on while it needs supply: 1, and 1 more a step | 4 |
-| Hiding | Subterfuge • Stealth | map | Hides each round it does not strike; found only from near | 15 |
+| Hiding | Subterfuge • Stealth | map | Hides each round it does not strike; found only from near | 14 |
 | Rigid Leather | Armor • Light | could | Light armor slows no one here, so nothing | −14 |
 | Soft Leather | Armor • Light | could | Light armor slows no one here, so nothing | −14 |
 | Sense Ambush | Awareness • Perceptions | could | The perks Sneak attack and Ambush do not work on it | 6 |
@@ -253,7 +253,7 @@ take ranks only in the skills in use, so the others are untrained.
 - **Frames, level 1:** Cinder 18%, Titan 18%, Vector 17%, Lancer 17%, Bastion 16%, Atlas 14%.
 - **Armour:** light 52%, heavy 34%, medium 14%.
 - **Main weapon:** cannon 21%, rifle 19%, hammer 18%, lance 17%, saber 13%, axe 12%.
-- **Shield, or second weapon:** nothing 64%, shield 14%, saber 11%, knife 8%, hammer 1%, axe 1%, rifle 1%, lance 1%, cannon 1%.
+- **Shield, or second weapon:** nothing 54%, shield 14%, hammer 11%, saber 9%, knife 7%, axe 2%, lance 2%, cannon 2%, rifle 1%.
 - **Core, the category it adds to:** none 40%, Awareness • Searching 4%, Subterfuge • Stealth 4%, Weapon • Missile 4%, Athletic • Brawn 4%, Armor • Heavy 4%, Self Control 3%, Awareness • Perceptions 3%, Armor • Medium 3%, Weapon • 2-Handed 3%, Weapon • Pole Arms 3%, Athletic • Endurance 3%, Body Development 3%, Athletic • Gymnastics 3%, Communications 3%, Combat Maneuvers 3%, Weapon • 1-H Edged 3%, Outdoor • Environmental 3%, Weapon • Missile Artillery 2%.
 
 ### Parts
@@ -273,27 +273,27 @@ A robot's parts are items: each gives a bonus to what it helps, rolled from the 
 
 ### Attachments
 
-Fixed on a part of the body that has a mount of their size: head light, right arm medium, left arm medium, waist medium, right leg medium, left leg medium, chest heavy.
+Fixed on a part of the body that has a mount of their size: head light, right arm medium, left arm medium, waist medium, right leg medium, left leg medium, back heavy.
 
 | Attachment | Size | Helps | Has one, level 1 |
 |---|---|---|---:|
 | Saber | medium | Saber | 24% |
-| Axe | heavy | Axe | 13% |
-| Lance | heavy | Lance | 18% |
-| Hammer | heavy | Hammer | 19% |
-| Rifle | heavy | Rifle | 20% |
-| Cannon | heavy | Cannon | 22% |
-| Knife | light | Knife | 10% |
+| Axe | heavy | Axe | 14% |
+| Lance | heavy | Lance | 19% |
+| Hammer | medium | Hammer | 31% |
+| Rifle | heavy | Rifle | 21% |
+| Cannon | heavy | Cannon | 23% |
+| Knife | light | Knife | 12% |
 | Shield | medium | Swashbuckling | 14% |
 | Sensor | light | Observation, Locate Hidden | 13% |
 | Antenna | light | Signaling | 11% |
-| Camouflage | light | Hiding | 11% |
+| Camouflage | heavy | Hiding | 4% |
 | Propulsor | medium | Distance Running, Sprinting | 13% |
 | Grapple | medium | Climbing, Scaling | 14% |
 | Gyro | medium | Acrobatics, Tumbling | 14% |
-| Jetpack | heavy | Flying/Gliding, Jumping | 1% |
-| Plating | heavy | Body Development | 1% |
-| Cargo pack | heavy | Foraging, Survival | 2% |
+| Jetpack | heavy | Flying/Gliding, Jumping | 3% |
+| Plating | heavy | Body Development | 3% |
+| Cargo pack | heavy | Foraging, Survival | 4% |
 
 ### What they come to
 
@@ -307,7 +307,7 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 | Upkeep | 2 | 6 | 11 |
 | Moves | 1.46 | 3.34 | 3.98 |
 | Sight, in hexes | 2.56 | 4.39 | 5.07 |
-| Detects with the sensor | 2.68 | 4.46 | 5.11 |
+| Detects with the sensor | 2.69 | 4.46 | 5.12 |
 | Hears the sensor's warning | 59% | 70% | 74% |
 | Hides by, in hexes | NaN | NaN | NaN |
 | Finds by, in hexes | 0.20 | 1.50 | 2.12 |

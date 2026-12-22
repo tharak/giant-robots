@@ -33,7 +33,7 @@ function pilotSpec(base, best) {
 /** The pilot in `spec` in a robot: `best` with every part at +25 and its core on `category` and every attachment, or with plain parts. */
 function robotSpec(spec, best, category) {
   const items = Object.fromEntries(Object.keys(ITEMS).map((k) => [k, best ? BEST_PART : 0]));
-  return { ...spec, armor: 'light', items, core: best ? category : null, attachments: best ? Object.keys(ATTACHMENTS).map((kind) => ({ kind, bonus: BEST_PART, on: 'onChest' })) : [] };
+  return { ...spec, armor: 'light', items, core: best ? category : null, attachments: best ? Object.keys(ATTACHMENTS).map((kind) => ({ kind, bonus: BEST_PART, on: 'onBack' })) : [] };
 }
 
 const base = armyPool(1, 0)[0].spec;

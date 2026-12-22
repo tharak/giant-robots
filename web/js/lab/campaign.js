@@ -21,7 +21,7 @@ export function newCampaign(seed, level = 1) {
   const { player } = rollStart(seed, level);
   return withRecruits({ version: VERSION, seed, ...player, loadout: bare(), scrap: 0, boxes: 0, battles: 0, wins: 0, turn: 0, fallen: [] });
 }
-const VERSION = 6;
+const VERSION = 7;
 
 /** How many pilots look for work each turn. */
 export const RECRUITS = 3;
@@ -199,11 +199,13 @@ function withWeaponsMounted(state) {
   return { ...next, loadout: autoEquip(next) };
 }
 
-/** A hangar of version 4 or 5, when some attachments fitted other mounts than now: each that does not fit moves to a free mount that takes it, or comes off. */
+/** A hangar of version 4 to 6, when some attachments fitted other mounts than now, and the heavy one was on the chest: each that does not fit moves to a free mount that takes it, or comes off. */
 function withSizesMatched(state) {
   const loadout = state.loadout.map((o) => {
-    const parts = Object.fromEntries(Object.entries(o.parts).map(([slot, n]) => [slot, n !== null && fits(state.parts[n], slot) ? n : null]));
-    for (const [slot, n] of Object.entries(o.parts)) {
+    const { onChest = null, ...rest } = o.parts;
+    const old = { ...rest, onBack: onChest };
+    const parts = Object.fromEntries(Object.entries(old).map(([slot, n]) => [slot, n !== null && fits(state.parts[n], slot) ? n : null]));
+    for (const [slot, n] of Object.entries(old)) {
       if (n === null || parts[slot] === n) continue;
       const free = Object.keys(parts).find((s) => parts[s] === null && fits(state.parts[n], s));
       if (free) parts[free] = n;
@@ -222,7 +224,7 @@ export function load(storage = globalThis.localStorage) {
     if (state?.version === 1) return withNewParts(withRecruits({ ...state, turn: state.battles, fallen: [] }));
     if (state?.version === 2) return withNewParts(state);
     if (state?.version === 3) return withWeaponsMounted(state);
-    if (state?.version === 4 || state?.version === 5) return withSizesMatched(state);
+    if ([4, 5, 6].includes(state?.version)) return withSizesMatched(state);
     return state?.version === VERSION ? state : null;
   } catch { return null; }
 }

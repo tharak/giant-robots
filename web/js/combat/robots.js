@@ -30,7 +30,7 @@ export const WEAPONS = Object.freeze({
   saber: { name: 'saber', size: 'medium', type: 'slash', hits: 1, category: '1-H Edged' },
   axe: { name: 'axe', size: 'heavy', type: 'slash', hits: 1.2, category: '1-H Edged' },
   lance: { name: 'lance', size: 'heavy', type: 'puncture', hits: 1.7, category: 'Pole Arms' },
-  hammer: { name: 'hammer', size: 'heavy', type: 'crush', hits: 1.9, category: '2-Handed' },
+  hammer: { name: 'hammer', size: 'medium', type: 'crush', hits: 1.9, category: '2-Handed' },
   rifle: { name: 'rifle', size: 'heavy', type: 'puncture', ranged: true, range: 5, near: 2, hits: 1.8, category: 'Missile' },
   cannon: { name: 'cannon', size: 'heavy', type: 'crush', ranged: true, range: 4, near: 2, hits: 2.4, category: 'Missile Artillery' },
   knife: { name: 'knife', size: 'light', type: 'slash', hits: 0.7, category: '1-H Edged' },
@@ -71,7 +71,7 @@ export const ATTACHMENTS = Object.freeze({
   })),
   sensor: { name: 'Sensor', size: 'light', helps: ['Observation', 'Locate Hidden'] },
   antenna: { name: 'Antenna', size: 'light', helps: ['Signaling'] },
-  camouflage: { name: 'Camouflage', size: 'light', helps: ['Hiding'] },
+  camouflage: { name: 'Camouflage', size: 'heavy', helps: ['Hiding'] },
   propulsor: { name: 'Propulsor', size: 'medium', helps: ['Distance Running', 'Sprinting'] },
   grapple: { name: 'Grapple', size: 'medium', helps: ['Climbing', 'Scaling'] },
   gyro: { name: 'Gyro', size: 'medium', helps: ['Acrobatics', 'Tumbling'] },
@@ -87,7 +87,8 @@ export const MOUNTS = Object.freeze({
   onWaist: { name: 'On the waist', part: 'waist', size: 'medium' },
   onLegR: { name: 'On the right leg', part: 'legR', size: 'medium' },
   onLegL: { name: 'On the left leg', part: 'legL', size: 'medium' },
-  onChest: { name: 'On the chest', part: 'chest', size: 'heavy' },
+  // The back belongs to the chest.
+  onBack: { name: 'On the back', part: 'chest', size: 'heavy' },
 });
 /** Whether the attachment `kind` can be fixed on `mount`: both must be of the same size. */
 export const mounts = (mount, kind) => ATTACHMENTS[kind].size === MOUNTS[mount].size;
@@ -137,27 +138,27 @@ export const ROBOTS = Object.freeze([
   {
     name: 'Lancer', role: 'fast striker', armor: 'light', main: 'lance', off: 'knife',
     items: { core: 15, head: 5, chest: 5, waist: 10, armR: 5, armL: 5, legR: 15, legL: 15 },
-    attachments: [{ kind: 'lance', bonus: 5, on: 'onChest' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Endurance',
+    attachments: [{ kind: 'lance', bonus: 5, on: 'onBack' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Endurance',
   },
   {
     name: 'Bastion', role: 'siege breaker', armor: 'heavy', main: 'hammer', off: null,
     items: { core: 10, head: 10, chest: 15, waist: 0, armR: 5, armL: 5, legR: 0, legL: 0 },
-    attachments: [{ kind: 'hammer', bonus: 10, on: 'onChest' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Endurance',
+    attachments: [{ kind: 'hammer', bonus: 10, on: 'onArmR' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Endurance',
   },
   {
     name: 'Cinder', role: 'duelist', armor: 'light', main: 'axe', off: 'knife',
     items: { core: 10, head: 5, chest: 5, waist: 10, armR: 10, armL: 10, legR: 15, legL: 15 },
-    attachments: [{ kind: 'axe', bonus: 5, on: 'onChest' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Gymnastics',
+    attachments: [{ kind: 'axe', bonus: 5, on: 'onBack' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Gymnastics',
   },
   {
     name: 'Titan', role: 'gun platform', armor: 'heavy', main: 'cannon', off: null,
     items: { core: 5, head: 5, chest: 15, waist: 0, armR: 5, armL: 5, legR: 0, legL: 0 },
-    attachments: [{ kind: 'cannon', bonus: 10, on: 'onChest' }, { kind: 'sensor', bonus: 20, on: 'onHead' }], core: 'Athletic • Endurance',
+    attachments: [{ kind: 'cannon', bonus: 10, on: 'onBack' }, { kind: 'sensor', bonus: 20, on: 'onHead' }], core: 'Athletic • Endurance',
   },
   {
     name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: null,
     items: { core: 5, head: 5, chest: 5, waist: 5, armR: 5, armL: 5, legR: 10, legL: 10 },
-    attachments: [{ kind: 'rifle', bonus: 10, on: 'onChest' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
+    attachments: [{ kind: 'rifle', bonus: 10, on: 'onBack' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics',
   },
 ]);
 
