@@ -46,7 +46,7 @@ const LIST = {
   'Lore • Technical': cat('me/re/me', [2, 6], { ...none('Herb Lore|Lock Lore|Poison Lore|Trading Lore'), 'Metal Lore': '?Sees what minerals a hex holds in the shadow', 'Stone Lore': '?Sees what minerals a hex holds in the shadow' }),
   'Martial Arts • Striking': cat('st/ag/st', [3, 5], { Boxing: '', Tackling: '?Knocks down in place of a wound' }),
   'Outdoor • Animal': cat('em/ag/em', [1, 4], none('Animal Handling|Animal Training|Driving|Riding')),
-  'Outdoor • Environmental': cat('sd/in/me', [2, 5], { ...none('Weather Watching'), Caving: '?Moves at no loss in a nebula', Foraging: '+Collects minerals from hexes further off', Hunting: '?Bunnies and other pests do not get away', 'Star-gazing': '?Sees further from above-land hexes', Survival: '+Rounds it fights on unpaid: 1, and 1 more a step' }),
+  'Outdoor • Environmental': cat('sd/in/me', [2, 5], { ...none('Weather Watching'), Caving: '?Moves at no loss in a nebula', Foraging: '+Collects minerals from hexes further off', Hunting: '?Bunnies and other pests do not get away', 'Star-gazing': '?Sees further from above-land hexes', Survival: '+Rounds it fights on while it needs supply: 1, and 1 more a step' }),
   'Power Awareness': cat('em/in/pr', [8], none('Attunement|Read Runes')),
   'Power Point Development': cat('realm', [20], none('Power Point Development'), 'special'),
   'Science/Analytic • Basic': cat('re/me/re', [3, 6], { 'Basic Math': '', Research: '?Learns ranks faster' }),
@@ -160,7 +160,7 @@ export function explore(total, own) {
     finds: Math.max(0, s('Locate Hidden')),
     // Hexes away it collects minerals from; whether it takes orders cut off.
     collects: Math.max(0, s('Foraging')),
-    // Rounds it fights on with its province unable to pay it (sim/economy.js upkeepPhase): 1, and a step of Survival.
+    // Rounds it fights on while it needs supply (sim/economy.js upkeepPhase): 1, and a step of Survival.
     supplies: 1 + Math.max(0, s('Survival')),
     relay: s('Signaling') > 0,
   };

@@ -359,11 +359,11 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'unpaid-units-supplies',
+    id: 'needs-supply',
     rule: 'Income, upkeep and supply',
-    title: 'A province that cannot pay pays nothing: its units live on their supplies, then cannot attack',
+    title: 'A unit its province cannot supply lives on its own supplies, then cannot attack',
     expect:
-      'Budget is 0 + 4 = 4 and the 3/3 costs 6 upkeep, so it cannot pay. Nothing is paid: the province keeps its 4 minerals, and the 3/3 goes a round unpaid, on its supplies (1 round, and 1 more a step of its pilot\'s Survival). It stays yours. Once unpaid longer than its supplies last it is out of supply: it moves, but cannot attack.',
+      'Budget is 0 + 4 = 4 and the 3/3 costs 6 upkeep, so the minerals run out before it. It needs supply: the province keeps its 4 minerals, and the 3/3 goes a round on its own supplies (1 round, and 1 more a step of its pilot\'s Survival). It stays yours. Once it has needed supply longer than its supplies last it is out of supply: it moves, but cannot attack.',
     setup(w) {
       base(w, [2, 3], 0, 0);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
@@ -372,10 +372,10 @@ export const EXAMPLES = [
     act(w) {
       economy.beginFaction(w, 0);
       const u = unitsAt(w, [2, 2])[0];
-      const lines = [`Base minerals now ${coinsOf(w, [2, 3])}; the 3/3 unpaid ${u.unpaid} of its ${u.supplies} round(s)`];
+      const lines = [`Base minerals now ${coinsOf(w, [2, 3])}; the 3/3 needs supply, round ${u.unpaid} of its ${u.supplies}`];
       w.get(unitIdAt(w, [2, 2]), 'Supply').unpaid = u.supplies;
       economy.upkeepPhase(w, 0);
-      lines.push(`After ${u.supplies + 1} unpaid rounds it can attack: ${unitsAt(w, [2, 2])[0].armed}`);
+      lines.push(`After ${u.supplies + 1} rounds needing supply it can attack: ${unitsAt(w, [2, 2])[0].armed}`);
       return lines;
     },
     check(w) {
@@ -452,10 +452,10 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'cut-off-tower-unpaid',
+    id: 'cut-off-tower-needs-supply',
     rule: 'Supply',
-    title: 'A tower alone on a province too small to pay it stays yours, unpaid',
-    expect: 'The 0/2 on (5,3) cannot move. Its province is its own hex: it earns 1 and costs 2 upkeep, so it cannot be paid. It stays yours, a round unpaid; past its supplies it will not attack.',
+    title: 'A tower alone on a province too small to supply it stays yours, and needs supply',
+    expect: 'The 0/2 on (5,3) cannot move. Its province is its own hex: it earns 1 and costs 2 upkeep, so it cannot be supplied. It stays yours and needs supply a round; past its own supplies it will not attack.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);

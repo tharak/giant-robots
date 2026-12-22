@@ -107,11 +107,11 @@ export function cardHtml(card) {
     const parts = PART_IDS.filter((k) => r.parts[k] > 0).map((k) => `${PARTS[k].name} ${CONDITIONS[r.parts[k]]}`);
     if (parts.length) out.push(line(esc(parts.join(', '))));
   }
-  // Unpaid (sim/economy.js upkeepPhase): on its supplies, or out of them.
+  // Needs supply (sim/economy.js upkeepPhase): on its own supplies, or out of them.
   if (card.unpaid > 0) {
     out.push(line(card.unpaid > card.supplies
-      ? `Out of supply: unpaid ${card.unpaid} rounds, it moves but cannot attack until its province pays`
-      : `Unpaid ${card.unpaid} of the ${card.supplies} round(s) its supplies last (Survival): it still attacks`, 'warn'));
+      ? `Out of supply: needed supply ${card.unpaid} rounds, it moves but cannot attack until its province supplies it`
+      : `Needs supply: round ${card.unpaid} of the ${card.supplies} its supplies last (Survival), it still attacks`, 'warn'));
   }
   if (card.crewed) {
     const does = [

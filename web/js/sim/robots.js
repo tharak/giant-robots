@@ -129,14 +129,14 @@ export function figuresOf(r) {
 /** Whether `r` can attack at all. */
 export const isArmed = (r) => r.spec.armed !== false;
 
-/** The rounds the unit `id` fights on unpaid (combat/skills.js explore: Survival); a robot with no pilot, 1. */
+/** The rounds the unit `id` fights on while it needs supply (combat/skills.js explore: Survival); a robot with no pilot, 1. */
 export const suppliesOf = (world, id) => {
   const r = world.get(id, 'Robot');
   return r && r.spec.crew !== false ? reachOf(r).supplies : 1;
 };
-/** The rounds in a row the unit `id` has gone unpaid. */
+/** The rounds in a row the unit `id` has needed supply. */
 export const unpaidOf = (world, id) => world.get(id, 'Supply')?.unpaid ?? 0;
-/** Whether the unit `id` is out of supply: unpaid longer than its supplies last. It moves, but cannot attack. */
+/** Whether the unit `id` is out of supply: it has needed supply longer than its supplies last. It moves, but cannot attack. */
 export const outOfSupply = (world, id) => unpaidOf(world, id) > suppliesOf(world, id);
 
 /** What `r` strikes and stands, against a middling robot: `power`, the hull it takes off in a round; `stand`, the rounds it lasts. For the AI. */

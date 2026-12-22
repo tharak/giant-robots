@@ -58,7 +58,7 @@ function unitView(world, id) {
     vision: vision.range,
     hidden: Boolean(world.get(id, 'Robot')?.hidden),
     finds: vision.finds,
-    // Supply (sim/economy.js upkeepPhase): the rounds in a row it went unpaid, and how many it fights on so.
+    // Supply (sim/economy.js upkeepPhase): the rounds in a row it needed supply, and how many it fights on so.
     unpaid: unpaidOf(world, id),
     supplies: suppliesOf(world, id),
     ...fighting(world, id),

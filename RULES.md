@@ -41,7 +41,7 @@ A round has six phases, in order:
 1. **Income.** For every faction: its captured derelicts are restored and its lairs gather
    mana; each hex it owns makes a mineral (see below), replacing any left on it (a contested
    hex makes nothing); and the units of each province collect them.
-2. **Upkeep.** For every faction: each province pays its units' upkeep, or they go unpaid (see Supply); the
+2. **Upkeep.** For every faction: each province supplies its units, nearest its mothership first, while its minerals last; the rest need supply (see Supply); the
    minerals no one collected are gone; and all its units can act again. A province with none of
    the faction's units in it is skipped.
 3. **Plan.** Every faction gives its orders at the same time: moves and deployments (buys),
@@ -133,10 +133,10 @@ For each province:
   standing on it. A cut-off province collects nothing.
 - **Upkeep:** the sum of the upkeep of every unit standing on one of its tiles.
 - **Budget:** the treasury (with this turn's income in it).
-- If the budget covers upkeep, each unit's upkeep is paid from the minerals of the
-  units nearest it, its own first.
-- If the budget does not cover upkeep, the province pays nothing, and every unit
-  in it goes a round **unpaid**. No unit deserts: see Supply.
+- **Supply goes out from the mothership:** the units nearest it first (ties in hex
+  order), each paid its upkeep from the minerals of the units nearest it, its own
+  first, as long as the budget left covers it. The first unit it does not cover, and
+  every one further off, **needs supply** that round. No unit deserts: see Supply.
 - **Uncollected minerals:** after the upkeep, a rebel steals the mineral on the hex
   it stands on (see Rebels), and every other mineral no unit collected is gone. No
   hex holds minerals while units move.
@@ -145,11 +145,11 @@ Upkeep per unit is in the unit table below. Towers pay upkeep too.
 
 ## Supply
 
-- A unit lives on its **supplies** while its province cannot pay it: **1 round, and 1 more for each
+- A unit that **needs supply** lives on its own **supplies**: **1 round, and 1 more for each
   step of its pilot's Survival** (15, 30, 60, 100...). A robot with no pilot, and a tower, has 1.
-- Unpaid longer than its supplies last, it is **out of supply** (📦 on the map): it still moves,
+- Needing supply longer than its supplies last, it is **out of supply** (📦 on the map): it still moves,
   but **cannot attack**. It stays its side's, robot and pilot.
-- The first round its province pays it again, it is supplied: it attacks again, and its supplies
+- The first round its province supplies it again, it attacks again, and its supplies
   are whole.
 
 ## Rebels
@@ -216,7 +216,7 @@ What a robot does on the map comes from its pilot's skills and the state of its 
 | Finds | Locate Hidden | Finds hidden robots from further than the next hex |
 | Zone | Foraging | How far it collects minerals, 1 and more |
 | Relay | Signaling | Can still be moved when cut off from its side's land |
-| Supplies | Survival | Rounds it fights on unpaid: 1, and 1 more a step (see Supply) |
+| Supplies | Survival | Rounds it fights on while it needs supply: 1, and 1 more a step (see Supply) |
 
 A robot's motor (its legs) adds its bonus to every skill of one athletic category (Brawn, Endurance or
 Gymnastics), rolled with it, in a fight as on the map. Every athletic skill is hampered by heavy and medium armor, less
@@ -543,7 +543,7 @@ faction's unit to stand there (moved, conquering or bought there) picks them up.
 ## Necromancers (Konkr's undead factions)
 
 A Konkr map can make a home **undead** (Konkr's lich). An undead faction lives on mana,
-not minerals: it makes no minerals and pays no upkeep, so nothing of it rebels unpaid.
+not minerals: it makes no minerals and pays no upkeep, so nothing of it ever needs supply.
 
 - Each of its motherships is a **lair**. Parasites don't turn on the undead, and its lairs
   raise parasites as infested motherships do (over their own fence).

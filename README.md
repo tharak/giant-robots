@@ -1,8 +1,8 @@
 # Dominion Isles
 
 A hex territory game in the style of Konkr. Take every rival base. Each
-province earns a mineral per tile and pays for its units; units that can't be
-paid live on their supplies, then cannot attack.
+province earns a mineral per tile and pays for its units; units it can't
+supply live on their own supplies, then cannot attack.
 
 It runs in the browser with no build step: plain ES modules, and HTML for both
 the map (an emoji hex map) and the panels. The Rust prototype is kept at the `rust-prototype`
@@ -38,8 +38,8 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
 - **Income:** at the start of a faction's turn each of its hexes makes a mineral.
   Each unit collects the minerals on the hexes of its zone (its hex and the six beside it, further
   for a pilot good at Foraging), the nearest unit first. Then the province pays the
-  upkeep of its units. If it can't pay, it pays nothing: its units live on their
-  supplies (1 round, and 1 more a step of Survival), then are out of supply and cannot attack until paid. Minerals no unit
+  upkeep of its units, nearest the mothership first, while its minerals last. The rest
+  need supply: they live on their supplies (1 round, and 1 more a step of Survival), then are out of supply and cannot attack until paid. Minerals no unit
   collected are gone after the upkeep (a rebel steals the one under it), so no
   hex holds minerals while units move.
 - **Rebels:** on the map from the start; no faction's unit turns rebel. A rebel never strikes. No one collects the mineral of a tile with a rebel on it: after the owner's upkeep

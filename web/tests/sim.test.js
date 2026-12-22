@@ -109,7 +109,7 @@ test('income is one coin per tile, less upkeep', () => {
   assert.equal(coins(world, home), 20 + 2 - upkeepOf('pikeman'));
 });
 
-test('a province that cannot pay pays nothing: its units go unpaid, on their supplies, and stay its own', () => {
+test('a province with no minerals supplies none of its units: they need supply, live on their own and stay its own', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   baseBeside(world, home, next, 0);
@@ -120,7 +120,7 @@ test('a province that cannot pay pays nothing: its units go unpaid, on their sup
   assert.ok(!events.some((e) => e.type === 'Rebelled'), 'no unit deserts');
   assert.equal(events.filter((e) => e.type === 'Unsupplied').length, 2);
   const units = army(world).filter((u) => u.tier !== 'base');
-  assert.ok(units.every((u) => u.side === 0 && u.unpaid === 1), 'both stay, a round unpaid');
+  assert.ok(units.every((u) => u.side === 0 && u.unpaid === 1), 'both stay, needing supply a round');
 });
 
 test('a villager that walks onto a guarded rival hex stops there, and the hex stays theirs until the fight', () => {
@@ -247,7 +247,24 @@ test('replaying the record rebuilds the same game', () => {
   assert.deepEqual(strip(world), strip(replay));
 });
 
-test('a unit cut off from its base goes unpaid, and keeps its side, robot and pilot', () => {
+test('supply goes out from the mothership: the nearest units first, while the minerals last', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  const far = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home) && distance(h, home) === 2);
+  base(world, home, 0, 0);
+  owned(world, next, 0);
+  owned(world, far, 0);
+  const near = unit(world, 0, next, 'villager');
+  const away = unit(world, 0, far, 'villager');
+  // After the income, minerals enough for the nearer one alone.
+  economy.incomePhase(world, 0);
+  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
+  world.get(world.query('Base')[0], 'Coins').coins = unitSnapshot(world, near).upkeep + Math.floor(unitSnapshot(world, away).upkeep / 2);
+  economy.upkeepPhase(world, 0);
+  assert.deepEqual([unitSnapshot(world, near).unpaid, unitSnapshot(world, away).unpaid], [0, 1], 'the nearer is supplied, the further needs supply');
+});
+
+test('a unit cut off from its base needs supply, and keeps its side, robot and pilot', () => {
   const world = emptyWorld();
   const [, next] = landPair(world);
   owned(world, next, 0);
@@ -261,7 +278,7 @@ test('a unit cut off from its base goes unpaid, and keeps its side, robot and pi
   assert.equal(units[0].robot.spec, spec, 'the same robot and pilot');
 });
 
-test('a unit unpaid longer than its supplies last (Survival) moves but cannot attack, until it is paid again', () => {
+test('a unit that needs supply longer than its own last (Survival) moves but cannot attack, until it is supplied again', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
@@ -274,7 +291,7 @@ test('a unit unpaid longer than its supplies last (Survival) moves but cannot at
   economy.beginFaction(world, 0);
   assert.ok(!u().armed && u().moveAmount === unitSnapshot(world, id).moveAmount, 'past them, it cannot attack');
   assert.equal(u().side, 0);
-  // Paid again, it is supplied.
+  // With minerals again, it is supplied.
   world.get(world.query('Base').find((b) => sameHex(world.get(b, 'HexPos').hex, home)), 'Coins').coins = 1000;
   economy.beginFaction(world, 0);
   assert.deepEqual([u().unpaid, u().armed], [0, true]);
@@ -293,7 +310,7 @@ test('a rebel creates a base when there is none, and the base starts empty', () 
   assert.equal(world.get(rebelBaseOn(world, created.hex), 'Coins').coins, 0);
 });
 
-test('a tower whose province cannot pay stays, unpaid', () => {
+test('a tower its province cannot supply stays, and needs supply', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   baseBeside(world, home, next, 0);

@@ -68,7 +68,7 @@ pilots have a rank in the skill or its category.
 | Observation | Awareness • Searching | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 1 | 30 | 47 | 6 | 59% |
 | Signaling | Communications | Takes orders when cut off from its side | 0 | 30 | 47 | 5 | 53% |
 | Foraging | Outdoor • Environmental | Collects minerals from hexes further off | 3 | 32 | 48 | 3 | 58% |
-| Survival | Outdoor • Environmental | Rounds it fights on unpaid: 1, and 1 more a step | 3 | 32 | 48 | 3 | 59% |
+| Survival | Outdoor • Environmental | Rounds it fights on while it needs supply: 1, and 1 more a step | 3 | 32 | 48 | 3 | 59% |
 | Hiding | Subterfuge • Stealth | Hides each round it does not strike; found only from near | 13 | 33 | 48 | 11 | 57% |
 
 ## Every skill
@@ -105,7 +105,7 @@ take ranks only in the skills in use, so the others are untrained.
 | Observation | Awareness • Searching | map | Vision: how far the pilot sees, and with the sensor's bonus, how far the robot detects | 1 |
 | Signaling | Communications | map | Takes orders when cut off from its side | 1 |
 | Foraging | Outdoor • Environmental | map | Collects minerals from hexes further off | 3 |
-| Survival | Outdoor • Environmental | map | Rounds it fights on unpaid: 1, and 1 more a step | 3 |
+| Survival | Outdoor • Environmental | map | Rounds it fights on while it needs supply: 1, and 1 more a step | 3 |
 | Hiding | Subterfuge • Stealth | map | Hides each round it does not strike; found only from near | 14 |
 | Rigid Leather | Armor • Light | could | Light armor slows no one here, so nothing | −14 |
 | Soft Leather | Armor • Light | could | Light armor slows no one here, so nothing | −14 |
