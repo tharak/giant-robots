@@ -16,6 +16,8 @@ RUN_AI_GAMES=1 node --test web/tests/  # with them: each must take no longer tha
 npx http-server web                    # or any static server, then open the page
 ```
 
+GitHub runs the tests only when `VERSION` changes; every push to main updates the site without them.
+
 `web/index.html` lists every page; the game is `web/game.html`. Opening a page
 straight from disk also works in most browsers, but a local server avoids
 module-loading restrictions.

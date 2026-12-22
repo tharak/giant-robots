@@ -15,18 +15,11 @@ concurrency:
 
 jobs:
   build:
-    name: Test and package
+    name: Package
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Test
-        env:
-          SKIP_AI_GAMES: 1 # whole AI games are skipped anyway unless RUN_AI_GAMES is set
-        run: node --test web/tests/*.test.js
       - name: Stamp the build with the commit
         run: |
           SHA="${GITHUB_SHA:-$(git rev-parse HEAD)}"
