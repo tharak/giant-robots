@@ -11,7 +11,7 @@ tag, and the robot tactics game this repo used to be at `robots-v2`.
 ## Running
 
 ```
-node --test web/tests/*.test.js          # the rules and the game layer, a rule at a time: no whole games are played
+node --test web/tests/*.test.js          # the rules and the game layer: one behaviour a test, no whole games played
 npx http-server web                    # or any static server, then open the page
 ```
 
@@ -119,7 +119,7 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
   a hex map whose hexes are its islands, joined, with a coast of land hexes. Its shape is grown
   from the section's id.
 - `web/js/build.js`: the commit shown in the corner. CI replaces it on deploy.
-- `web/tests/`: `node:test` suites for the core, the simulation and the session.
+- `web/tests/`: `node:test` suites for the core, the simulation and the session. Each test checks one behaviour, and its title says which; shared set-up goes in small helpers. Dice are fixed (`loaded` in `tests/robots.js`), so nothing is played or sampled to find out.
 - `web/tools/averages.mjs`: writes `docs/pilot-averages.md`, every stat and skill, which ones the game uses, and their
   averages over random pilots and robots at levels 1, 5 and 10. Rerun it after changing how pilots or robots are rolled.
 - `web/tools/skill-extremes.mjs`: writes `docs/skill-extremes.md`, every skill rolled by a pilot with every bonus and one

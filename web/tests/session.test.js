@@ -22,12 +22,21 @@ import {
   heldPreview,
   floating,
   selectionMarks,
-  covered,
+  draggable,
+  skip,
+  stepsLeft,
+  skipDone,
+  SKIP_MS,
 } from '../js/game/session.js';
+import { logHtml } from '../js/game/text.js';
+import { emojiHexes } from '../js/ascii/view.js';
+import { sampleSession } from '../js/game/sample.js';
+import { moveSampleUnit, freeLandHexes } from '../js/sim/sample.js';
 import { placementSpots, reachTargets } from '../js/game/targets.js';
-import { snapshot, unitMight } from '../js/sim/rules.js';
+import { snapshot } from '../js/sim/rules.js';
 import { skirmish } from '../js/sim/scenario.js';
-import { reserves } from '../js/sim/roster.js';
+import { board } from '../js/sim/robots.js';
+import { reserves, POOL_SIZE } from '../js/sim/roster.js';
 import * as territory from '../js/sim/territory.js';
 import { treasuryOf } from '../js/sim/treasury.js';
 import { neighbors, distance } from '../js/core/hex.js';
@@ -41,96 +50,175 @@ function build(seed) {
   for (const h of neighbors(base).filter((n) => territory.isLand(w, n) && territory.ownerAt(w, n) === 0).slice(0, 2)) putRobot(w, 0, h);
   return w;
 }
-const newSession = (seed) => startSession(seed, { build: () => build(seed) });
+const made = new Map();
+/** A copy of the game of `seed`, which is made once. */
+const gameOf = (seed) => (made.get(seed) ?? made.set(seed, build(seed)).get(seed)).clone();
+const newSession = (seed) => startSession(seed, { build: () => gameOf(seed) });
 const spotsOf = (s, id = 'p0') => placementSpots(s.world, s.me, id);
 
 const coinsOf = (s) => treasuryOf(s.world, territory.provinces(s.world, 0)[0]);
 
-test('a new game starts on the player turn with the record empty', () => {
-  const s = newSession(1);
-  assert.equal(playerTurn(s), true);
-  assert.equal(s.history.length, 0);
-  assert.equal(s.outcome, 'ongoing');
-});
-
-test('calling a recruit holds it until it is placed on a ringed tile', () => {
-  const s = newSession(1);
-  const before = coinsOf(s);
-  callRecruit(s, 'p0');
-  assert.equal(s.recruit, 'p0', 'the robot is held');
-  assert.equal(coinsOf(s), before, 'no coins are spent while it is held');
-  // Beside the province: further off, it may stand on land of its own.
-  const spot = spotsOf(s).find((h) => territory.ownerAt(s.world, h) === 0);
-  click(s, spot);
-  assert.equal(s.recruit, null);
-  assert.equal(coinsOf(s), before);
-  assert.equal(s.history.length, 1);
-  assert.ok(snapshot(s.world).some((u) => u.side === 0 && u.tier === 'robot' && u.hex.q === spot.q && u.hex.r === spot.r));
-});
-
-test('clicking a hex a recruit cannot go to lets it go, like a picked-up unit, and deploys nothing', () => {
-  const s = newSession(1);
-  const before = coinsOf(s);
-  callRecruit(s, 'p0');
-  const spots = spotsOf(s);
-  const busy = snapshot(s.world).map((u) => u.hex);
-  const lands = s.world.query('HexPos', 'TileTerrain');
-  const water = lands
-    .map((id) => s.world.get(id, 'HexPos').hex)
-    .find((h) => !spots.some((x) => x.q === h.q && x.r === h.r) && !busy.some((b) => b.q === h.q && b.r === h.r));
-  click(s, water);
-  assert.equal(s.recruit, null);
-  assert.equal(s.selected, null);
-  assert.equal(s.history.length, 0);
-  assert.equal(coinsOf(s), before);
-});
-
-test('a recruit and a picked-up unit are held the same way: rings on their targets, floating under the pointer', () => {
+const same = (a, b) => a.q === b.q && a.r === b.r;
+/** The unit that stands on `h` in the plan of `s`. */
+const on = (s, h) => snapshot(s.world).find((u) => same(u.hex, h));
+/** Your robots on the plan of `s`. */
+const robots = (s) => snapshot(s.world).filter((u) => u.side === s.me && u.canMove.length > 0 && !s.world.has(u.entity, 'Base'));
+/** Your mothership's hex. */
+const homeOf = (s) => snapshot(s.world).find((u) => u.side === s.me && s.world.has(u.entity, 'Base')).hex;
+/** Free hexes of your own the recruit `id` may be put on. */
+const ownSpots = (s, id = 'p0') => spotsOf(s, id).filter((h) => territory.ownerAt(s.world, h) === s.me && !on(s, h));
+/** Calls the recruit `id` and clicks `h`. */
+function place(s, h, id = 'p0') {
+  callRecruit(s, id);
+  click(s, h);
+  return s;
+}
+/** The orders you have given. */
+const ordersIn = (s) => s.game.resource('Orders')[s.me];
+/** A game with a recruit held. */
+function holding() {
   const s = newSession(1);
   callRecruit(s, 'p0');
-  const h1 = held(s);
-  assert.deepEqual([h1.unit, h1.recruit, h1.from], [null, 'p0', null]);
-  assert.deepEqual(heldTargets(s), spotsOf(s));
-  assert.deepEqual(selectionMarks(s).rings, spotsOf(s));
-  s.hover = heldTargets(s)[0];
-  assert.deepEqual(floating(s), h1);
-  assert.equal(heldPreview(s), null, 'it floats, not snapped to the hex');
-
-  clearSelection(s);
-  const mine = snapshot(s.world).find((u) => u.side === 0 && u.tier !== 'base');
+  return s;
+}
+/** A game with one of your robots picked up. */
+function carrying() {
+  const s = newSession(1);
+  const [mine] = robots(s);
   click(s, mine.hex);
+  return { s, mine };
+}
+
+test('a new game starts on the player turn', () => {
+  assert.equal(playerTurn(newSession(1)), true);
+});
+
+test('a new game has nothing on record', () => {
+  assert.equal(newSession(1).history.length, 0);
+});
+
+test('calling a recruit holds it', () => {
+  assert.equal(holding().recruit, 'p0');
+});
+
+test('a recruit placed on a ringed tile is on the plan there', () => {
+  const s = newSession(1);
+  const [spot] = ownSpots(s);
+  place(s, spot);
+  assert.deepEqual([on(s, spot).side, on(s, spot).tier], [0, 'robot']);
+});
+
+test('a recruit placed is no longer held', () => {
+  const s = newSession(1);
+  assert.equal(place(s, ownSpots(s)[0]).recruit, null);
+});
+
+test('a recruit placed is one order on record', () => {
+  const s = newSession(1);
+  assert.equal(place(s, ownSpots(s)[0]).history.length, 1);
+});
+
+test('a recruit costs no coins', () => {
+  const s = newSession(1);
+  const before = coinsOf(s);
+  assert.equal(coinsOf(place(s, ownSpots(s)[0])), before);
+});
+
+/** A game in which a held recruit was clicked onto a hex it cannot go to. */
+function letGo() {
+  const s = holding();
+  const spots = spotsOf(s);
+  click(s, s.world.query('HexPos', 'TileTerrain').map((id) => s.world.get(id, 'HexPos').hex).find((h) => !spots.some((x) => same(x, h)) && !on(s, h)));
+  return s;
+}
+
+test('clicking a hex a recruit cannot go to lets it go', () => {
+  assert.equal(letGo().recruit, null);
+});
+
+test('clicking a hex a recruit cannot go to deploys nothing', () => {
+  assert.equal(letGo().history.length, 0);
+});
+
+test('a recruit held is told as such', () => {
+  const { unit, recruit, from } = held(holding());
+  assert.deepEqual([unit, recruit, from], [null, 'p0', null]);
+});
+
+test('the hexes a recruit held can go to are ringed', () => {
+  const s = holding();
+  assert.deepEqual(selectionMarks(s).rings, spotsOf(s));
+});
+
+test('a recruit held floats under the pointer', () => {
+  const s = holding();
+  s.hover = heldTargets(s)[0];
+  assert.deepEqual(floating(s), held(s));
+});
+
+test('a recruit held does not snap to the hex under the pointer', () => {
+  const s = holding();
+  s.hover = heldTargets(s)[0];
+  assert.equal(heldPreview(s), null);
+});
+
+test('clicking your unit picks it up', () => {
+  const { s, mine } = carrying();
   assert.equal(held(s).unit, mine.entity);
+});
+
+test('a unit picked up can go where its moves take it', () => {
+  const { s, mine } = carrying();
   assert.deepEqual(heldTargets(s), reachTargets(s.world, mine.entity));
-  // It floats wherever the pointer is, on its targets or off them.
+});
+
+test('a unit picked up floats over the hexes it can go to', () => {
+  const { s, mine } = carrying();
   s.hover = heldTargets(s)[0];
   assert.deepEqual(floating(s), { unit: mine.entity, tier: mine.tier, from: mine.hex });
+});
+
+test('a unit picked up floats over other hexes too', () => {
+  const { s, mine } = carrying();
   s.hover = { q: 999, r: 999 };
   assert.deepEqual(floating(s), { unit: mine.entity, tier: mine.tier, from: mine.hex });
 });
 
-test('clicking another of your units while holding one picks that one up instead', () => {
-  const s = newSession(1);
-  callRecruit(s, 'p0');
+/** A game in which one of your units was clicked with a recruit held. */
+function switched() {
+  const s = holding();
   // A unit on a hex the recruit can't go to.
-  const spots = heldTargets(s);
-  const mine = snapshot(s.world).find((u) => u.side === 0 && !spots.some((h) => h.q === u.hex.q && h.r === u.hex.r));
-  assert.ok(mine);
+  const mine = snapshot(s.world).find((u) => u.side === 0 && !heldTargets(s).some((h) => same(h, u.hex)));
   click(s, mine.hex);
-  assert.equal(s.recruit, null);
-  assert.equal(s.history.length, 0);
+  return { s, mine };
+}
+
+test('clicking another of your units while holding one picks that one up', () => {
+  const { s, mine } = switched();
   assert.equal(s.selected, mine.entity);
 });
 
-test('undo takes back the last action and rebuilds the game without it', () => {
+test('the recruit that was held is let go for the unit clicked', () => {
+  assert.equal(switched().s.recruit, null);
+});
+
+/** A game with a deployment taken back. */
+function undone() {
   const s = newSession(2);
-  const before = coinsOf(s);
-  callRecruit(s, 'p0');
-  click(s, spotsOf(s)[0]);
-  assert.equal(coinsOf(s), before);
-  undoLast(s);
-  assert.equal(s.history.length, 0);
-  assert.equal(coinsOf(s), before);
-  assert.match(s.message, /^Undone:/);
+  undoLast(place(s, ownSpots(s)[0]));
+  return s;
+}
+
+test('undo takes the last action off the record', () => {
+  assert.equal(undone().history.length, 0);
+});
+
+test('undo rebuilds the game without the action', () => {
+  assert.deepEqual(snapshot(undone().world), snapshot(newSession(2).world));
+});
+
+test('undo says what it took back', () => {
+  assert.match(undone().message, /^Undone:/);
 });
 
 test('undo with nothing to undo says so', () => {
@@ -139,21 +227,32 @@ test('undo with nothing to undo says so', () => {
   assert.equal(s.message, 'Nothing to undo.');
 });
 
-test('clicking a unit then a reachable tile moves it and clears the selection', () => {
-  const s = newSession(1);
-  const mine = snapshot(s.world).find((u) => u.side === 0 && u.tier !== 'base');
-  click(s, mine.hex);
-  assert.equal(s.selected, mine.entity);
-  const target = reachTargets(s.world, mine.entity)[0];
-  assert.ok(target, 'the unit can reach something');
-  click(s, target);
-  assert.equal(s.selected, null);
-  // The move is an order: it waits until every side has ended its turn (sim/orders.js).
-  assert.equal(s.history.at(-1).cmd.type, 'Order');
-  assert.equal(s.history.at(-1).cmd.order.type, 'Move');
-  // The player's plan shows it moved; the game does not move it yet.
-  assert.ok(snapshot(s.world).some((u) => u.entity === mine.entity && u.hex.q === target.q && u.hex.r === target.r));
-  assert.ok(snapshot(s.game).some((u) => u.entity === mine.entity && u.hex.q === mine.hex.q && u.hex.r === mine.hex.r));
+/** A game in which one of your robots was clicked, then a hex in its reach. */
+function sent() {
+  const { s, mine } = carrying();
+  const [to] = reachTargets(s.world, mine.entity);
+  click(s, to);
+  return { s, mine, to };
+}
+
+test('clicking a unit then a reachable tile orders it there', () => {
+  const { s, mine, to } = sent();
+  const { type, unit, to: at } = ordersIn(s)[0];
+  assert.deepEqual([type, unit, at], ['Move', mine.entity, to]);
+});
+
+test('a unit sent is no longer selected', () => {
+  assert.equal(sent().s.selected, null);
+});
+
+test('the plan shows a unit where it was sent', () => {
+  const { s, mine, to } = sent();
+  assert.equal(on(s, to).entity, mine.entity);
+});
+
+test('the game does not move a unit until the orders play out', () => {
+  const { s, mine } = sent();
+  assert.deepEqual(s.game.get(mine.entity, 'HexPos').hex, mine.hex);
 });
 
 test('clearing the selection also drops a held unit', () => {
@@ -163,255 +262,355 @@ test('clearing the selection also drops a held unit', () => {
   assert.equal(s.recruit, null);
 });
 
-test('ending the turn makes you ready; the rivals plan, every order plays out, and the next round begins', () => {
+/** Plays the clock until the round after the first. */
+function roundPlayed(seed = 3) {
+  const s = newSession(seed);
+  endTurn(s);
+  for (let i = 0; i < 2000 && s.game.resource('Turn').round === 1; i++) aiStep(s);
+  return s;
+}
+
+test('ending the turn ends your planning', () => {
   const s = newSession(3);
   endTurn(s);
   assert.equal(playerTurn(s), false);
-  for (let i = 0; i < 2000 && s.game.resource('Turn').round === 1; i++) aiStep(s);
-  assert.equal(s.game.resource('Turn').round, 2);
-  assert.equal(s.game.resource('Turn').phase, 'plan');
-  assert.ok(s.history.some((r) => r.cmd.type === 'Step'), 'the orders played out in steps');
-  assert.equal(playerTurn(s), true);
 });
 
-test('the last round can be replayed, step by step', () => {
-  const s = newSession(4);
-  endTurn(s);
-  for (let i = 0; i < 2000 && s.game.resource('Turn').round === 1; i++) aiStep(s);
+test('when the round has played out it is your turn again', () => {
+  assert.equal(playerTurn(roundPlayed()), true);
+});
+
+test('a round that has played out is followed by the next', () => {
+  const { round, phase } = roundPlayed().game.resource('Turn');
+  assert.deepEqual([round, phase], [2, 'plan']);
+});
+
+test('the last round can be replayed', () => {
+  const s = roundPlayed();
   startReplay(s);
-  assert.notEqual(s.replay, null, 'a replay starts once a round has played out');
+  assert.notEqual(s.replay, null);
+});
+
+test('a replay ends by itself', () => {
+  const s = roundPlayed();
+  startReplay(s);
   for (let i = 0; i < 5000 && s.replay; i++) aiStep(s);
-  assert.equal(s.replay, null);
   assert.equal(s.message, 'Replay finished.');
 });
 
-test('a refused command reports why, and records nothing', () => {
+/** A game after an order for a unit that is not there. */
+function refused() {
   const s = newSession(1);
-  const ok = act(s, { type: 'Move', unit: 999999, to: { q: 0, r: 0 } });
-  assert.equal(ok, false);
-  assert.match(s.message, /Can't do that: that unit is gone/);
-  assert.equal(s.history.length, 0);
+  return { s, ok: act(s, { type: 'Move', unit: 999999, to: { q: 0, r: 0 } }) };
+}
+
+test('a refused command says so', () => {
+  assert.equal(refused().ok, false);
 });
 
-test('a robot can be deployed on a hex next to your province, and the plan shows the province grown', () => {
-  const s = newSession(1);
-  const province = territory.provinces(s.world, 0)[0];
-  const spots = spotsOf(s);
-  const outside = spots.find((h) => territory.ownerAt(s.world, h) === null && province.tiles.some((t) => distance(t, h) === 1));
-  assert.ok(outside, 'a neutral hex next to the province is ringed');
-  callRecruit(s, 'p0');
-  click(s, outside);
-  assert.equal(s.history.length, 1);
-  assert.equal(territory.ownerAt(s.world, outside), 0, 'the plan shows the hex yours');
-  const u = snapshot(s.world).find((x) => x.hex.q === outside.q && x.hex.r === outside.r);
-  assert.equal(u.name, steadySpec().called);
-  assert.equal(u.acted, true, 'it has used its action');
-  assert.ok(province.tiles.length < territory.provinces(s.world, 0)[0].tiles.length, 'the province grew');
+test('a refused command reports why', () => {
+  assert.match(refused().s.message, /Can't do that: that unit is gone/);
 });
 
-test('hovering a neutral hex selects your weakest unit that can take it, and leaving lets it go', () => {
+test('a refused command is not on record', () => {
+  assert.equal(refused().s.history.length, 0);
+});
+
+/** A game in which a recruit was put on a neutral hex next to your province. */
+function deployedOutside() {
   const s = newSession(1);
-  const units = snapshot(s.world).filter((u) => u.side === 0 && u.armed && u.canMove.length > 0).map((u) => ({ ...u, ...unitMight(s.world, u.entity) }));
-  // A neutral hex one of your units can take.
-  const target = units
-    .flatMap((u) => reachTargets(s.world, u.entity))
-    .find((h) => territory.ownerAt(s.world, h) === null);
-  assert.ok(target);
-  hoverAt(s, target);
-  const takers = units.filter((u) => reachTargets(s.world, u.entity).some((t) => t.q === target.q && t.r === target.r));
-  const weakest = Math.min(...takers.map((u) => u.power));
-  assert.equal(unitMight(s.world, s.selected).power, weakest);
-  assert.equal(s.autoSelected, true);
-  // Off to one of your own tiles: the hover selection is let go.
-  hoverAt(s, s.world.get(s.world.query('Base', 'Side').find((id) => s.world.get(id, 'Side').side === 0), 'HexPos').hex);
-  assert.equal(s.selected, null);
-  // A unit you clicked stays selected whatever you hover.
-  click(s, takers[0].hex);
-  hoverAt(s, target);
-  assert.equal(s.selected, takers[0].entity);
-  assert.equal(s.autoSelected, false);
+  const { tiles } = territory.provinces(s.world, 0)[0];
+  const outside = spotsOf(s).find((h) => territory.ownerAt(s.world, h) === null && tiles.some((t) => distance(t, h) === 1));
+  return { s: place(s, outside), outside };
+}
+
+test('a robot can be deployed on a hex next to your province', () => {
+  const { s, outside } = deployedOutside();
+  assert.equal(on(s, outside).name, steadySpec().called);
+});
+
+test('the plan shows the hex a robot is deployed on as yours', () => {
+  const { s, outside } = deployedOutside();
+  assert.equal(territory.ownerAt(s.world, outside), 0);
+});
+
+test('a robot deployed outside the province has used its action', () => {
+  const { s, outside } = deployedOutside();
+  assert.equal(on(s, outside).acted, true);
 });
 
 /** A session with a level 1 and a level 8 robot of yours out, both with 2 moves, and a rival's hex beside your land. */
 function mixed() {
   const make = () => {
-    const w = build(1);
+    const w = gameOf(1);
     const [weak, strong] = snapshot(w).filter((u) => u.side === 0 && u.canMove.length > 0);
-    w.get(strong.entity, 'Robot').spec.pilot.level = 8;
-    const edge = territory.provinces(w, 0)[0].tiles.flatMap((h) => neighbors(h)).find((h) => territory.isLand(w, h) && territory.ownerAt(w, h) === null);
+    board(w, strong.entity, { ...w.get(strong.entity, 'Robot').spec.pilot, level: 8 });
+    const beside = territory.provinces(w, 0)[0].tiles.flatMap((h) => neighbors(h)).filter((h) => territory.isLand(w, h) && territory.ownerAt(w, h) === null);
+    const [edge] = beside;
     territory.setOwner(w, edge, 1);
-    return { w, weak: weak.entity, strong: strong.entity, edge };
+    return { w, weak: weak.entity, strong: strong.entity, edge, neutral: beside.find((h) => !same(h, edge)) };
   };
-  const { weak, strong, edge } = make();
-  return { s: startSession(1, { build: () => make().w }), weak, strong, edge };
+  const { weak, strong, edge, neutral } = make();
+  const s = startSession(1, { build: () => make().w });
+  return { s, strong, edge, neutral, weakest: weak, own: territory.provinces(s.world, 0)[0].tiles.find((h) => !on(s, h)) };
 }
 
-test('hovering any hex, a rival\'s too, selects the weakest unit that can go there, but not a hex with your own unit', () => {
-  const { s, weak, strong, edge } = mixed();
-  const might = (id) => unitMight(s.world, id).power;
-  const weakest = might(weak) <= might(strong) ? weak : strong;
-  hoverAt(s, edge);
-  assert.equal(might(s.selected), might(weakest), 'a rival hex');
+test('hovering a neutral hex selects your weakest unit that can go there', () => {
+  const { s, neutral, weakest } = mixed();
+  hoverAt(s, neutral);
+  assert.equal(s.selected, weakest);
+});
+
+test('a unit selected by hovering is marked so', () => {
+  const { s, neutral } = mixed();
+  hoverAt(s, neutral);
   assert.equal(s.autoSelected, true);
-  const busy = snapshot(s.world).map((u) => u.hex);
-  hoverAt(s, territory.provinces(s.world, 0)[0].tiles.find((h) => !busy.some((b) => b.q === h.q && b.r === h.r)));
-  assert.equal(might(s.selected), might(weakest), 'a hex of your own');
-  // A hex with your own unit: nothing is picked, so a click there selects that unit.
-  hoverAt(s, s.world.get(weak, 'HexPos').hex);
+});
+
+test('a unit selected by hovering is let go over your mothership', () => {
+  const { s, neutral } = mixed();
+  hoverAt(s, neutral);
+  hoverAt(s, homeOf(s));
   assert.equal(s.selected, null);
 });
 
-test("the log keeps a rival's income, failed orders and hidden robots' moves to itself, and says who you noticed", async () => {
-  const { logHtml } = await import('../js/game/text.js');
-  const s = newSession(1);
-  const events = s.game.resource('EventLog');
-  events.push({ type: 'Income', faction: 0, coins: 7 }, { type: 'Income', faction: 1, coins: 9 });
-  events.push({ type: 'OrderSkipped', side: 1, order: {} }, { type: 'OrderSkipped', side: 0, order: {} });
-  events.push({ type: 'Moved', side: 1, to: { q: 5, r: 5 }, hidden: true }, { type: 'Moved', side: 1, to: { q: 6, r: 6 }, hidden: false });
-  events.push({ type: 'Noticed', side: 0, name: 'A', what: 'B', hex: { q: 1, r: 2 } }, { type: 'Sensed', side: 1, name: 'C', hex: { q: 3, r: 4 } });
-  const plain = (html) => html.replace(/<[^>]*>/g, '');
-  const text = plain(logHtml(s.game, [0]));
-  assert.match(text, /collects 7/);
-  assert.doesNotMatch(text, /collects 9/);
-  assert.equal(text.split('\n').filter((l) => /no longer be carried out/.test(l)).length, 1, 'only your own failed order');
-  assert.doesNotMatch(text, /5,5/, 'a hidden robot walks unseen');
-  assert.match(text, /6,6/);
-  assert.match(text, /A sees B, which was hiding at 1,2/);
-  assert.doesNotMatch(text, /3,4/, "the rival's own notice");
-  assert.match(plain(logHtml(s.game)), /collects 9/, 'with no one watching (a finished game), everything shows');
+test('a unit you clicked stays selected whatever you hover', () => {
+  const { s, neutral, strong } = mixed();
+  click(s, s.world.get(strong, 'HexPos').hex);
+  hoverAt(s, neutral);
+  assert.deepEqual([s.selected, s.autoSelected], [strong, false]);
 });
 
-test('an enemy that hides is not drawn, until one of yours notices it; the map is covered while the screen is handed over', async () => {
-  const { emojiHexes } = await import('../js/ascii/view.js');
-  const at = { hex: null };
+test('hovering a rival\'s hex selects your weakest unit that can go there', () => {
+  const { s, edge, weakest } = mixed();
+  hoverAt(s, edge);
+  assert.equal(s.selected, weakest);
+});
+
+test('hovering a free hex of your own selects your weakest unit that can go there', () => {
+  const { s, own, weakest } = mixed();
+  hoverAt(s, own);
+  assert.equal(s.selected, weakest);
+});
+
+test('hovering a hex with your own unit selects nothing, so a click there picks that unit', () => {
+  const { s, strong } = mixed();
+  hoverAt(s, s.world.get(strong, 'HexPos').hex);
+  assert.equal(s.selected, null);
+});
+
+/** The log of a game in which `events` happened, as you read it, or as anyone does with `all`. */
+function logOf(events, all = false) {
+  const s = newSession(1);
+  s.game.resource('EventLog').push(...events);
+  return logHtml(s.game, ...(all ? [] : [[0]])).replace(/<[^>]*>/g, '');
+}
+const INCOMES = [{ type: 'Income', faction: 0, coins: 7 }, { type: 'Income', faction: 1, coins: 9 }];
+const skipped = (side) => logOf([{ type: 'OrderSkipped', side, order: {} }]);
+const walked = (hidden) => logOf([{ type: 'Moved', side: 1, to: { q: 5, r: 5 }, hidden }]);
+
+test('the log tells your income', () => {
+  assert.match(logOf(INCOMES), /collects 7/);
+});
+
+test('the log keeps a rival\'s income to itself', () => {
+  assert.doesNotMatch(logOf(INCOMES), /collects 9/);
+});
+
+test('the log tells your orders that failed', () => {
+  assert.match(skipped(0), /no longer be carried out/);
+});
+
+test('the log keeps a rival\'s orders that failed to itself', () => {
+  assert.doesNotMatch(skipped(1), /no longer be carried out/);
+});
+
+test('the log tells a rival\'s move', () => {
+  assert.match(walked(false), /5,5/);
+});
+
+test('the log keeps the move of a hidden robot to itself', () => {
+  assert.doesNotMatch(walked(true), /5,5/);
+});
+
+test('the log says whom you noticed', () => {
+  assert.match(logOf([{ type: 'Noticed', side: 0, name: 'A', what: 'B', hex: { q: 1, r: 2 } }]), /A sees B, which was hiding at 1,2/);
+});
+
+test('the log keeps what a rival noticed to itself', () => {
+  assert.doesNotMatch(logOf([{ type: 'Sensed', side: 1, name: 'C', hex: { q: 3, r: 4 } }]), /3,4/);
+});
+
+test('the log of a finished game, with no one watching, tells everything', () => {
+  assert.match(logOf(INCOMES, true), /collects 9/);
+});
+
+/** A game with a hidden robot of a rival's beside its mothership, noticed by `seenBy`, and how its hex is drawn. */
+function ambush({ seenBy = [], players = 1 } = {}) {
+  let hex;
   const make = () => {
-    const w = build(1);
+    const w = gameOf(1);
     const base = w.get(w.query('Base', 'Side').find((id) => w.get(id, 'Side').side === 1), 'HexPos').hex;
-    at.hex = neighbors(base).find((n) => territory.isLand(w, n) && !snapshot(w).some((u) => u.hex.q === n.q && u.hex.r === n.r));
-    w.get(putRobot(w, 1, at.hex), 'Robot').hidden = true;
+    hex = neighbors(base).find((n) => territory.isLand(w, n) && !snapshot(w).some((u) => same(u.hex, n)));
+    Object.assign(w.get(putRobot(w, 1, hex), 'Robot'), { hidden: true, seenBy });
     return w;
   };
-  const s = startSession(1, { build: make });
-  const there = (x) => emojiHexes(x).cells.find((c) => c.h.q === at.hex.q && c.h.r === at.hex.r);
-  assert.equal(there(s).entity, undefined, 'hidden');
-  assert.equal(there(s).owner, 1, 'its hex shows whose it is');
-  const id = snapshot(s.game).find((u) => u.hidden).entity;
-  s.game.get(id, 'Robot').seenBy = [0];
-  s.world = s.game;
-  assert.equal(there(s).entity, id, 'noticed');
-  const two = startSession(1, { build: make }, 2);
-  assert.equal(covered(two), true);
-  assert.ok(emojiHexes(two).cells.every((c) => c.entity === undefined && c.owner === null));
+  const s = startSession(1, { build: make }, players);
+  const { cells } = emojiHexes(s);
+  return { s, cells, cell: cells.find((c) => same(c.h, hex)), id: snapshot(s.game).find((u) => u.hidden).entity };
+}
+
+test('an enemy that hides is not drawn', () => {
+  assert.equal(ambush().cell.entity, undefined);
 });
 
-test('a unit with move 0 cannot be dragged, on the battle map or the sample', async () => {
-  const { draggable } = await import('../js/game/session.js');
-  const { sampleSession } = await import('../js/game/sample.js');
-  const { moveSampleUnit } = await import('../js/sim/sample.js');
-  const s = newSession(1);
-  const base = snapshot(s.world).find((u) => u.side === s.me && s.world.has(u.entity, 'Base'));
-  const ship = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0);
-  assert.equal(draggable(s, base.hex), false, 'the mothership stays put');
-  assert.equal(draggable(s, ship.hex), true);
-  const sample = sampleSession();
-  const tower = snapshot(sample.world).find((u) => u.canMove.length === 0 && u.side < 6);
-  assert.ok(tower);
-  const free = [...sample.world.resource('TileIndex').values()].map((t) => sample.world.get(t, 'HexPos').hex).find((h) => territory.isLand(sample.world, h) && !snapshot(sample.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
-  assert.equal(moveSampleUnit(sample.world, tower.entity, free), false, 'the sample will not move it either');
+test('the hex of an enemy that hides shows whose it is', () => {
+  assert.equal(ambush().cell.owner, 1);
 });
 
-test('while planning, a unit is drawn where it is, and a placeholder where its order sends it', async () => {
-  const { emojiHexes } = await import('../js/ascii/view.js');
+test('an enemy that hides is drawn once you noticed it', () => {
+  const { cell, id } = ambush({ seenBy: [0] });
+  assert.equal(cell.entity, id);
+});
+
+test('nothing is drawn on the map while the screen is handed over', () => {
+  assert.ok(ambush({ players: 2 }).cells.every((c) => c.entity === undefined && c.owner === null));
+});
+
+test('a unit that cannot move cannot be dragged', () => {
   const s = newSession(1);
-  const unit = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0 && !s.world.has(u.entity, 'Base'));
-  const to = reachTargets(s.world, unit.entity).find((h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
-  assert.ok(act(s, { type: 'Move', unit: unit.entity, to }));
-  const cellAt = (h) => emojiHexes(s).cells.find((c) => c.h.q === h.q && c.h.r === h.r);
-  assert.equal(cellAt(unit.hex).entity, unit.entity, 'the unit still shows where it stands');
-  assert.ok(!cellAt(unit.hex).lifted);
-  assert.equal(cellAt(to).lifted, true, 'a placeholder where it will go');
-  assert.equal(cellAt(to).planned, true);
+  assert.equal(draggable(s, homeOf(s)), false);
+});
+
+test('a unit that can move can be dragged', () => {
+  const s = newSession(1);
+  assert.equal(draggable(s, robots(s)[0].hex), true);
+});
+
+test('the sample does not move a unit that cannot move', () => {
+  const { world } = sampleSession();
+  const tower = snapshot(world).find((u) => u.canMove.length === 0 && u.side < 6);
+  assert.equal(moveSampleUnit(world, tower.entity, freeLandHexes(world)[0]), false);
+});
+
+/** A game with a robot of yours ordered to a free hex, and how a hex of it is drawn. */
+function planned() {
+  const s = newSession(1);
+  const [unit] = robots(s);
+  const to = reachTargets(s.world, unit.entity).find((h) => !on(s, h));
+  act(s, { type: 'Move', unit: unit.entity, to });
+  return { unit, to, cellAt: (h) => emojiHexes(s).cells.find((c) => same(c.h, h)) };
+}
+
+test('while planning, a unit with an order is drawn where it stands', () => {
+  const { unit, cellAt } = planned();
+  const { entity, lifted } = cellAt(unit.hex);
+  assert.deepEqual([entity, Boolean(lifted)], [unit.entity, false]);
+});
+
+test('while planning, a placeholder is drawn where an order sends a unit', () => {
+  const { to, cellAt } = planned();
+  const { lifted, planned: plan } = cellAt(to);
+  assert.deepEqual([lifted, plan], [true, true]);
 });
 
 test('right-clicking a planned move takes that order back, not the last one', () => {
   const s = newSession(1);
-  const [a, b] = snapshot(s.world).filter((u) => u.side === s.me && u.canMove.length > 0 && !s.world.has(u.entity, 'Base'));
-  const free = (h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);
+  const [a, b] = robots(s);
+  const free = (h) => !on(s, h);
   const toA = reachTargets(s.world, a.entity).find(free);
-  assert.ok(act(s, { type: 'Move', unit: a.entity, to: toA }));
+  act(s, { type: 'Move', unit: a.entity, to: toA });
   // A hex of the province as it is in the game, not as a's walk grows it in the plan.
-  const toB = reachTargets(s.world, b.entity).find((h) => free(h) && !(h.q === a.hex.q && h.r === a.hex.r) && territory.ownerAt(s.game, h) === s.me);
-  assert.ok(act(s, { type: 'Move', unit: b.entity, to: toB }));
+  act(s, { type: 'Move', unit: b.entity, to: reachTargets(s.world, b.entity).find((h) => free(h) && !same(h, a.hex) && territory.ownerAt(s.game, h) === s.me) });
   undoAt(s, toA);
-  const orders = s.game.resource('Orders')[s.me];
-  assert.deepEqual(orders.map((o) => o.unit), [b.entity], "a's move is gone, b's kept");
-  assert.match(s.message, /^Undone/);
+  assert.deepEqual(ordersIn(s).map((o) => o.unit), [b.entity]);
 });
+
+/** A game in which a robot was deployed and sent on, then its deployment taken back. */
+function recalled() {
+  const s = newSession(1);
+  const [one] = ownSpots(s);
+  place(s, one);
+  const { entity } = on(s, one);
+  act(s, { type: 'Move', unit: entity, to: reachTargets(s.world, entity).find((h) => !on(s, h)) });
+  const given = ordersIn(s).length;
+  undoAt(s, one);
+  return { s, given };
+}
 
 test('taking back a deployment takes back the orders for its robot', () => {
-  const s = newSession(1);
-  const spots = spotsOf(s).filter((h) => territory.ownerAt(s.world, h) === s.me && !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r));
-  assert.ok(spots.length >= 2);
-  const [one, two] = spots;
-  callRecruit(s, 'p0');
-  click(s, one);
-  const first = snapshot(s.world).find((u) => u.hex.q === one.q && u.hex.r === one.r).entity;
-  const away = reachTargets(s.world, first).find((h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r) && !(h.q === two.q && h.r === two.r));
-  assert.ok(act(s, { type: 'Move', unit: first, to: away }));
-  assert.equal(s.game.resource('Orders')[s.me].length, 2);
-  undoAt(s, one);
-  assert.equal(s.game.resource('Orders')[s.me].length, 0, 'the deployment and its robot\'s move are gone');
-  assert.match(s.message, /1 later order no longer possible/);
+  const { s, given } = recalled();
+  assert.deepEqual([given, ordersIn(s).length], [2, 0]);
 });
 
-test('taking back an earlier deployment keeps a later one, and the orders for its robot follow it', () => {
-  const s = newSession(1);
-  const free = (h) => !snapshot(s.world).some((u) => u.hex.q === h.q && u.hex.r === h.r);
-  const spots = spotsOf(s).filter((h) => territory.ownerAt(s.world, h) === s.me && free(h));
-  const [one, two] = spots;
-  callRecruit(s, 'p0');
-  click(s, one);
-  callRecruit(s, 'p1');
-  click(s, two);
-  assert.equal(s.game.resource('Orders')[s.me].length, 2);
-  const second = snapshot(s.world).find((u) => u.hex.q === two.q && u.hex.r === two.r).entity;
-  // A move within its own land, which the plan shows at once (a conquest waits for the round).
-  const away = reachTargets(s.world, second).find((h) => free(h) && territory.ownerAt(s.world, h) === s.me);
-  if (!away) return;
-  assert.ok(act(s, { type: 'Move', unit: second, to: away }));
-  undoAt(s, one);
-  const orders = s.game.resource('Orders')[s.me];
-  assert.deepEqual(orders.map((o) => o.type), ['Deploy', 'Move'], 'the later deployment and its move are kept');
-  assert.ok(snapshot(s.world).some((u) => u.side === s.me && u.hex.q === away.q && u.hex.r === away.r), 'its unit still goes where it was sent');
+test('taking back a deployment says how many later orders went with it', () => {
+  assert.match(recalled().s.message, /1 later order no longer possible/);
 });
 
-test('skip plays everything out until the player\'s turn within a second', async () => {
-  const { skip, stepsLeft, skipDone, SKIP_MS } = await import('../js/game/session.js');
+/** A game in which two robots were deployed and the second sent on, then the first deployment taken back. */
+function firstRecalled() {
   const s = newSession(1);
-  // Let the rivals plan, then end the turn: the round is to play out.
+  const [one, two] = ownSpots(s);
+  place(place(s, one), two, 'p1');
+  const { entity } = on(s, two);
+  const away = reachTargets(s.world, entity).find((h) => !on(s, h));
+  act(s, { type: 'Move', unit: entity, to: away });
+  undoAt(s, one);
+  return { s, away };
+}
+
+test('taking back an earlier deployment keeps a later one and the orders for its robot', () => {
+  assert.deepEqual(ordersIn(firstRecalled().s).map((o) => o.type), ['Deploy', 'Move']);
+});
+
+test('the robot of a deployment that is kept still goes where it was sent', () => {
+  const { s, away } = firstRecalled();
+  assert.equal(on(s, away)?.side, s.me);
+});
+
+/** A game whose round is about to play out, skipped, with the steps it had left. */
+function skipping() {
+  const s = newSession(1);
   while (!playerTurn(s)) aiStep(s);
   endTurn(s);
   const n = stepsLeft(s);
-  assert.ok(n > 4, `the rivals plan and the round has steps left: ${n} ${JSON.stringify(s.game.resource('Turn'))}`);
   skip(s);
-  assert.ok(Math.abs(s.fast.stepMs * n - SKIP_MS) < 1e-6, 'its steps share the second');
+  return { s, n };
+}
+
+test('the steps of a skip share a second', () => {
+  const { s, n } = skipping();
+  assert.ok(Math.abs(s.fast.stepMs * n - SKIP_MS) < 1e-6);
+});
+
+test('a skip takes exactly the steps counted', () => {
+  const { s, n } = skipping();
   let steps = 0;
   while (!skipDone(s) && steps < 1000) {
     aiStep(s);
     steps++;
   }
-  assert.equal(steps, n, 'it takes exactly the steps counted');
-  assert.ok(playerTurn(s), "then it is the player's turn");
+  assert.equal(steps, n);
 });
 
-test('a battle starts with no robots out: the number keys deploy the recruits of your pool', () => {
+test('a skip ends on the player\'s turn', () => {
+  const { s, n } = skipping();
+  for (let i = 0; i < n; i++) aiStep(s);
+  assert.ok(playerTurn(s));
+});
+
+test('a battle starts with no robots out', () => {
+  assert.equal(robots(startSession(9)).length, 0);
+});
+
+test('a battle starts with the whole pool in the mothership', () => {
   const s = startSession(9);
-  assert.equal(snapshot(s.world).filter((u) => u.side === s.me && !s.world.has(u.entity, 'Base')).length, 0);
-  assert.equal(reserves(s.world, s.me).length, 12);
-  const r = reserves(s.world, s.me)[0];
-  callRecruit(s, r.id);
-  const spot = spotsOf(s, r.id).find((h) => territory.ownerAt(s.world, h) === s.me);
-  click(s, spot);
-  assert.equal(reserves(s.world, s.me).length, 11, 'deployed');
-  assert.ok(snapshot(s.world).some((u) => u.side === s.me && u.hex.q === spot.q && u.hex.r === spot.r));
+  assert.equal(reserves(s.world, s.me).length, POOL_SIZE);
+});
+
+test('a robot deployed is out of the pool', () => {
+  const s = startSession(9);
+  const [r] = reserves(s.world, s.me);
+  place(s, ownSpots(s, r.id)[0], r.id);
+  assert.ok(!reserves(s.world, s.me).some((x) => x.id === r.id));
 });

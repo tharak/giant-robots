@@ -17,34 +17,54 @@ function starts(world) {
   });
 }
 
+const SEEDS = [3, 9, 21, 330837, 24154, 438123];
+
 test('every start of a random map has the same land and minerals', () => {
-  const ring = within(hex(0, 0), START_RADIUS).length;
-  for (const seed of [3, 9, 21, 330837, 24154, 438123]) {
+  for (const seed of SEEDS) {
     const s = starts(skirmish(seed));
-    assert.equal(s.length, 3, `seed ${seed} seats three`);
-    for (const x of s) assert.deepEqual(x, s[0], `seed ${seed}: ${JSON.stringify(s)}`);
-    assert.equal(s[0].land, ring, 'a start is its mothership and the hexes round it');
+    assert.deepEqual(s, Array(3).fill(s[0]), `seed ${seed}`);
   }
 });
 
+test('a start is its mothership and the hexes round it', () => {
+  assert.equal(starts(skirmish(3))[0].land, within(hex(0, 0), START_RADIUS).length);
+});
+
+/** `h` turned by 120 degrees about the middle of the map. */
+const turn = (h) => hex(h.r, -h.q - h.r);
+
 test('every formula map is the same from each start: a turn of 120 degrees maps it onto itself', () => {
-  const turn = (h) => hex(h.r, -h.q - h.r);
   for (const f of FORMULAS) {
     const map = formulaMap(f.id, 1);
     const at = new Map(map.tiles.map((t) => [key(t.hex), t.terrain]));
     for (const t of map.tiles) assert.equal(at.get(key(turn(t.hex))), t.terrain, `${f.id} at ${key(t.hex)}`);
-    assert.deepEqual(map.bases.slice(1), [turn(map.bases[0]), turn(turn(map.bases[0]))], `${f.id}: the starts are one turned`);
-    const land = map.tiles.filter((t) => t.terrain === TERRAIN.LAND).length;
+  }
+});
+
+test('the starts of a formula map are one, turned', () => {
+  for (const f of FORMULAS) {
+    const { bases } = formulaMap(f.id, 1);
+    assert.deepEqual(bases.slice(1), [turn(bases[0]), turn(turn(bases[0]))], f.id);
+  }
+});
+
+test('a formula map has about as much land as it aims for', () => {
+  for (const f of FORMULAS) {
+    const land = formulaMap(f.id, 1).tiles.filter((t) => t.terrain === TERRAIN.LAND).length;
     assert.ok(land > LAND_TARGET * 0.7 && land < LAND_TARGET * 1.7, `${f.id} has ${land} land hexes`);
   }
 });
 
-test('a formula game seats three equal starts, and their land joins up', () => {
+test('a formula game seats three equal starts', () => {
+  for (const f of FORMULAS) {
+    const s = starts(formulaGame(f.id, 1));
+    assert.deepEqual(s, Array(3).fill(s[0]), f.id);
+  }
+});
+
+test('the starts of a formula map are joined by land', () => {
   for (const f of FORMULAS) {
     const w = formulaGame(f.id, 1);
-    const s = starts(w);
-    for (const x of s) assert.deepEqual(x, s[0], f.id);
-    // The three homes are reachable from one another over land.
     const map = formulaMap(f.id, 1);
     const land = new Set(map.tiles.filter((t) => territory.isLand(w, t.hex)).map((t) => key(t.hex)));
     const seen = new Set([key(map.bases[0])]);

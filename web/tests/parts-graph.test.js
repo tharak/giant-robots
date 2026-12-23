@@ -10,45 +10,88 @@ import { graphOf, connected } from '../js/lab/parts-graph.js';
 
 const named = (g, ids, column) => g.nodes.filter((n) => n.column === column && ids.has(n.id)).map((n) => n.name);
 
-test('every line joins two boxes, and no two boxes are the same', () => {
-  for (const all of [false, true]) {
-    const g = graphOf({ all });
+const GRAPHS = [false, true].map((all) => ({ all, g: graphOf({ all }) }));
+/** How many boxes a graph has in `column`. */
+const count = (g, column) => g.nodes.filter((n) => n.column === column).length;
+
+test('no two boxes are the same', () => {
+  for (const { g } of GRAPHS) assert.equal(new Set(g.nodes.map((n) => n.id)).size, g.nodes.length);
+});
+
+test('every line joins two boxes', () => {
+  for (const { g } of GRAPHS) {
     const ids = new Set(g.nodes.map((n) => n.id));
-    assert.equal(ids.size, g.nodes.length);
-    for (const e of g.edges) assert.ok(ids.has(e.from) && ids.has(e.to), `${e.from} to ${e.to}`);
-    const count = (c) => g.nodes.filter((n) => n.column === c).length;
-    assert.equal(count('set'), 12);
-    assert.equal(count('part'), 12 * 8 + Object.keys(ATTACHMENTS).filter((k) => !(k in WEAPONS) || k === 'shield').length, 'the sets and the attachments of no set');
-    assert.equal(count('category'), (all ? Object.keys(CATEGORIES) : USED_CATEGORIES).length);
+    assert.deepEqual(g.edges.filter((e) => !ids.has(e.from) || !ids.has(e.to)), []);
   }
-  const whole = graphOf({ all: true }).nodes;
-  for (const s of SKILLS.filter((x) => !x.category.startsWith('Weapon'))) assert.ok(whole.some((n) => n.column === 'skill' && n.name === s.name), s.name);
 });
 
-test('a box is connected with what leads to it and what it leads to', () => {
-  const g = graphOf();
-  const hiding = connected(g, 'skill:Hiding').nodes;
-  assert.deepEqual(named(g, hiding, 'part').sort(), ['Camouflage']);
-  assert.deepEqual(named(g, hiding, 'set'), ['Scorpio']);
-  assert.deepEqual(named(g, hiding, 'category'), ['Subterfuge • Stealth']);
-  const horns = connected(g, 'part:Aries/head').nodes;
-  assert.deepEqual(['set', 'part', 'category'].map((c) => named(g, horns, c)), [['Aries'], ['Ram horns'], ITEMS.head.helps]);
-  assert.deepEqual(named(g, horns, 'skill').sort(), ['Locate Hidden', 'Observation']);
-  const ramming = connected(g, 'skill:Weight-lifting').nodes;
-  assert.equal(named(g, ramming, 'part').length, 1 + 2 * 12, 'the horn, and two arms of each set');
-  assert.equal(named(g, connected(g, 'set:Aries').nodes, 'part').length, 8);
-  assert.deepEqual(named(g, new Set(g.nodes.filter((n) => n.group === 'bare').map((n) => n.id)), 'skill').sort(), ['Chain', 'Plate'], 'nothing helps wearing armor');
+test('the graph has the twelve sets', () => {
+  assert.equal(count(graphOf(), 'set'), 12);
 });
 
-test('every item adds its bonus to the skills the graph says, and to no other', () => {
+test('the graph has the eight items of each set and the attachments of no set', () => {
+  assert.equal(count(graphOf(), 'part'), 12 * 8 + Object.keys(ATTACHMENTS).filter((k) => !(k in WEAPONS) || k === 'shield').length);
+});
+
+test('the graph has the categories in use', () => {
+  assert.equal(count(graphOf(), 'category'), USED_CATEGORIES.length);
+});
+
+test('the whole graph has every category', () => {
+  assert.equal(count(graphOf({ all: true }), 'category'), Object.keys(CATEGORIES).length);
+});
+
+test('the whole graph has every skill but those of the weapons', () => {
+  const names = new Set(graphOf({ all: true }).nodes.filter((n) => n.column === 'skill').map((n) => n.name));
+  assert.deepEqual(SKILLS.filter((s) => !s.category.startsWith('Weapon') && !names.has(s.name)), []);
+});
+
+/** The names in `column` connected with the box `id`. */
+const joined = (id, column) => { const g = graphOf(); return named(g, connected(g, id).nodes, column).sort(); };
+
+test('a skill is connected with what leads to it', () => {
+  assert.deepEqual(['set', 'part', 'category'].map((c) => joined('skill:Hiding', c)), [['Scorpio'], ['Camouflage'], ['Subterfuge • Stealth']]);
+});
+
+test('a part is connected with its set', () => {
+  assert.deepEqual(joined('part:Aries/head', 'set'), ['Aries']);
+});
+
+test('a part is connected with what it leads to', () => {
+  assert.deepEqual(['category', 'skill'].map((c) => joined('part:Aries/head', c)), [ITEMS.head.helps, ['Locate Hidden', 'Observation']]);
+});
+
+test('a set is connected with its eight items', () => {
+  assert.equal(joined('set:Aries', 'part').length, 8);
+});
+
+test('ramming is connected with the horn and two arms of each set', () => {
+  assert.equal(joined('skill:Weight-lifting', 'part').length, 1 + 2 * 12);
+});
+
+test('nothing helps wearing armor', () => {
   const g = graphOf();
+  assert.deepEqual(named(g, new Set(g.nodes.filter((n) => n.group === 'bare').map((n) => n.id)), 'skill').sort(), ['Chain', 'Plate']);
+});
+
+/** The skills that gain 20 on a plain robot given `more`. */
+function gaining(more) {
   const rolled = rollRobot(new Mulberry32(3));
-  const stats = Object.fromEntries(Object.keys(rolled.stats).map((s) => [s, 90]));
-  const plain = { ...rolled, stats, armor: armored('light'), core: 'light', sets: {}, items: Object.fromEntries(Object.keys(ITEMS).map((k) => [k, 0])), attachments: [] };
+  const none = Object.fromEntries(Object.keys(ITEMS).map((k) => [k, 0]));
+  const plain = { ...rolled, stats: Object.fromEntries(Object.keys(rolled.stats).map((s) => [s, 90])), armor: armored('light'), core: 'light', sets: {}, items: none, attachments: [] };
+  const spec = { ...plain, ...more, items: { ...none, ...more.items } };
   const names = SKILLS.filter((s) => s.kind === 'used' && !s.category.startsWith('Weapon') && s.name !== 'Swashbuckling').map((s) => s.name);
-  const changed = (spec) => names.filter((s) => (s === 'Body Development' ? build(spec).hull - build(plain).hull : skillOf(spec, s) - skillOf(plain, s)) === 20).sort();
-  const skillsBy = (id) => { const { nodes } = connected(g, id); return named(g, nodes, 'skill').sort(); };
-  for (const slot of BODY_SLOTS.filter((s) => !/^(arm|leg)/.test(s))) assert.deepEqual(changed({ ...plain, items: { ...plain.items, [slot]: 20 } }), skillsBy(`part:Leo/${slot}`), slot);
-  for (const limb of ['arm', 'leg']) assert.deepEqual(changed({ ...plain, items: { ...plain.items, [`${limb}R`]: 20, [`${limb}L`]: 20 } }), skillsBy(`part:Leo/${limb}R`), limb);
-  for (const kind of Object.keys(ATTACHMENTS).filter((k) => !(k in WEAPONS))) assert.deepEqual(changed({ ...plain, attachments: [{ kind, bonus: 20, on: 'onBack' }] }), skillsBy(`part:${kind}`), kind);
+  return names.filter((s) => (s === 'Body Development' ? build(spec).hull - build(plain).hull : skillOf(spec, s) - skillOf(plain, s)) === 20).sort();
+}
+
+test('a body part helps the skills the graph says, and no other', () => {
+  for (const slot of BODY_SLOTS.filter((s) => !/^(arm|leg)/.test(s))) assert.deepEqual(gaining({ items: { [slot]: 20 } }), joined(`part:Leo/${slot}`, 'skill'), slot);
+});
+
+test('a pair of limbs helps the skills the graph says, and no other', () => {
+  for (const limb of ['arm', 'leg']) assert.deepEqual(gaining({ items: { [`${limb}R`]: 20, [`${limb}L`]: 20 } }), joined(`part:Leo/${limb}R`, 'skill'), limb);
+});
+
+test('an attachment helps the skills the graph says, and no other', () => {
+  for (const kind of Object.keys(ATTACHMENTS).filter((k) => !(k in WEAPONS))) assert.deepEqual(gaining({ attachments: [{ kind, bonus: 20, on: 'onBack' }] }), joined(`part:${kind}`, 'skill'), kind);
 });

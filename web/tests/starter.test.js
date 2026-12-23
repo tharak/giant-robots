@@ -1,4 +1,4 @@
-// The starter map: the game opens on it, and it plays a full game to an end.
+// The starter map, which the game opens on.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,14 +16,17 @@ test('the starter seed gives the fixed starter map', () => {
   assert.deepEqual(a, b);
 });
 
-test('each faction starts with a mothership on its home region and a pool of robots, none of them out', () => {
+test('each faction starts with a mothership', () => {
+  assert.deepEqual(basesPerFaction(starter()).slice(0, 3), [1, 1, 1]);
+});
+
+test('no faction starts with a robot out', () => {
+  assert.ok(snapshot(starter()).every((u) => u.tier === 'base'));
+});
+
+test('each faction starts with a pool of robots', () => {
   const world = starter();
-  for (let faction = 0; faction < 3; faction++) {
-    const bases = basesPerFaction(world)[faction];
-    assert.equal(bases, 1, `faction ${faction} has one base`);
-    assert.equal(snapshot(world).filter((u) => u.side === faction).length, 1, `faction ${faction} has nothing else out`);
-    assert.equal(reserves(world, faction).length, POOL_SIZE);
-  }
+  assert.deepEqual([0, 1, 2].map((f) => reserves(world, f).length), [POOL_SIZE, POOL_SIZE, POOL_SIZE]);
 });
 
 test('the starter map opens with nothing but the factions on it', () => {

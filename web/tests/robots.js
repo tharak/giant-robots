@@ -30,3 +30,11 @@ export function nearlyOut(world, id) {
   const r = world.get(id, 'Robot');
   r.taken = r.build.hull - 1;
 }
+
+/** Dice that roll `rolls`, one after the other, the last again and again (so not one that is rolled on, 96 or more): 95 makes any maneuver, 6 makes none. */
+export function loaded(...rolls) {
+  let i = 0;
+  return { range: (lo, hi) => Math.min(hi - 1, Math.max(lo, rolls[Math.min(i++, rolls.length - 1)])), nextU32: () => 0, clone: () => loaded(...rolls.slice(Math.min(i, rolls.length - 1))) };
+}
+export const MAKES = 95;
+export const SLIPS = 6;

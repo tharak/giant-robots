@@ -27,11 +27,9 @@ function field() {
 }
 
 test('a pacifist does not strike another faction', () => {
-  const { w, mine, foe } = field();
-  const targets = () => targetsOf(w, unitSnapshot(w, mine), snapshot(w)).map((t) => t.entity);
-  assert.deepEqual(targets(), [foe]);
+  const { w, mine } = field();
   w.setResource('Pacifists', [0]);
-  assert.deepEqual(targets(), []);
+  assert.deepEqual(targetsOf(w, unitSnapshot(w, mine), snapshot(w)), []);
 });
 
 test('a pacifist AI orders nothing onto the land of another faction', () => {

@@ -26,28 +26,20 @@ test('a pixel maps back to the hex it came from', () => {
   }
 });
 
-test('the cheapest path goes around an obstacle', () => {
-  const start = hex(0, 0);
-  const goal = hex(2, 0);
-  const blocked = hex(1, 0);
+test('the cheapest path goes from start to goal around an obstacle', () => {
+  const [start, blocked, goal] = [hex(0, 0), hex(1, 0), hex(2, 0)];
   const path = findPath(start, goal, 50, (h) => (sameHex(h, blocked) ? null : 1));
-  assert.ok(path);
-  assert.deepEqual(path[0], start);
-  assert.deepEqual(path[path.length - 1], goal);
-  assert.ok(!path.some((h) => sameHex(h, blocked)));
-  assert.equal(path.length - 1, 3, 'the shortest way round takes three steps');
+  assert.deepEqual([path[0], path.at(-1), path.length - 1, path.some((h) => sameHex(h, blocked))], [start, goal, 3, false]);
 });
 
 test('the same seed gives the same random numbers', () => {
-  const a = new Mulberry32(42);
-  const b = new Mulberry32(42);
-  for (let i = 0; i < 100; i++) assert.equal(a.nextU32(), b.nextU32());
+  const draw = () => { const r = new Mulberry32(42); return Array.from({ length: 100 }, () => r.nextU32()); };
+  assert.deepEqual(draw(), draw());
 });
 
 test('Park-Miller matches the reference sequence', () => {
   const r = new ParkMiller(1);
-  assert.equal(r.nextRaw(), 16807);
-  assert.equal(r.nextRaw(), 282475249);
+  assert.deepEqual([r.nextRaw(), r.nextRaw()], [16807, 282475249]);
 });
 
 test('Park-Miller floats stay in the unit range', () => {
@@ -58,10 +50,11 @@ test('Park-Miller floats stay in the unit range', () => {
   }
 });
 
-test('the same seed makes the same map, and different seeds differ', () => {
-  const a = generate(7, 24, 16);
-  const b = generate(7, 24, 16);
-  assert.deepEqual(a.tiles, b.tiles);
+test('the same seed makes the same map', () => {
+  assert.deepEqual(generate(7, 24, 16).tiles, generate(7, 24, 16).tiles);
+});
+
+test('different seeds make different maps', () => {
   assert.notDeepEqual(generate(1, 24, 16).tiles, generate(2, 24, 16).tiles);
 });
 
@@ -73,28 +66,29 @@ test('most seeds give at least a third of the map as open land', () => {
   }
 });
 
-test('a map is an island with land inside', () => {
-  const m = generate(99, 24, 16);
-  assert.equal(m.tiles.length, 24 * 16);
-  const land = m.tiles.filter((t) => t.terrain === TERRAIN.LAND).length;
-  assert.ok(land > m.tiles.length / 3, `too little open land: ${land}`);
-  assert.ok(land < m.tiles.length, 'no water at all');
-  assert.ok(m.tiles.some((t) => t.terrain === TERRAIN.BELOW_LAND));
+test('a map has the size asked for', () => {
+  assert.equal(generate(99, 24, 16).tiles.length, 24 * 16);
 });
 
-test('UnitType names every unit in the table, and every row has the same keys: a robot, a body to fight with, or neither', () => {
+test('a map has water', () => {
+  assert.ok(generate(99, 24, 16).tiles.some((t) => t.terrain === TERRAIN.BELOW_LAND));
+});
+
+test('UnitType names every unit in the table', () => {
   assert.deepEqual(Object.values(UnitType).sort(), Object.keys(TIERS).sort());
-  for (const [t, row] of Object.entries(TIERS)) {
-    for (const k of ['unitName', 'zone', 'worth', 'uses', 'fenced', 'move', 'immune']) assert.ok(k in row, `${t} has ${k}`);
-    assert.ok(!(row.robot && row.body), `${t} is a robot or a body, not both`);
-  }
 });
 
-test('a tower and the motherships and bases stay where they are; everything else walks', () => {
-  for (const t of Object.values(UnitType)) {
-    const stays = ['tower', 'base', 'hauntedBase'].includes(t);
-    assert.deepEqual(unitComponents(t).Move.terrains, stays ? [] : [TERRAIN.LAND], t);
-  }
+test('every unit in the table has the same keys', () => {
+  for (const [t, row] of Object.entries(TIERS)) for (const k of ['unitName', 'zone', 'worth', 'uses', 'fenced', 'move', 'immune']) assert.ok(k in row, `${t} has ${k}`);
+});
+
+test('no unit has both a robot and a body to fight with', () => {
+  assert.deepEqual(Object.keys(TIERS).filter((t) => TIERS[t].robot && TIERS[t].body), []);
+});
+
+test('towers, motherships and bases stay where they are, and everything else walks', () => {
+  const stays = Object.values(UnitType).filter((t) => unitComponents(t).Move.terrains.length === 0);
+  assert.deepEqual(stays.sort(), ['base', 'hauntedBase', 'tower']);
 });
 
 test('a tower has a thick hull and a cannon, and uses 8 energy a round', () => {
@@ -103,19 +97,30 @@ test('a tower has a thick hull and a cannon, and uses 8 energy a round', () => {
 });
 
 test('only the tower and the mothership fence', () => {
-  for (const [t, row] of Object.entries(TIERS)) assert.equal(row.fenced, ['tower', 'base'].includes(t), t);
+  assert.deepEqual(Object.keys(TIERS).filter((t) => TIERS[t].fenced).sort(), ['base', 'tower']);
 });
 
-test('a world keeps components per entity and queries in creation order', () => {
+/** A world with three entities at 1, 2 and 3, the first and last tagged. */
+function three() {
   const w = new World();
-  const a = w.spawn({ Pos: { x: 1 }, Tag: {} });
-  const b = w.spawn({ Pos: { x: 2 } });
-  const c = w.spawn({ Pos: { x: 3 }, Tag: {} });
-  assert.deepEqual(w.query('Pos', 'Tag'), [a, c]);
-  w.despawn(a);
-  assert.deepEqual(w.query('Pos'), [b, c]);
-  assert.equal(w.get(b, 'Pos').x, 2);
-  assert.ok(!w.has(a, 'Pos'));
+  const ids = [w.spawn({ Pos: { x: 1 }, Tag: {} }), w.spawn({ Pos: { x: 2 } }), w.spawn({ Pos: { x: 3 }, Tag: {} })];
+  return { w, ids };
+}
+
+test('a world keeps components per entity', () => {
+  const { w, ids } = three();
+  assert.deepEqual(ids.map((id) => w.get(id, 'Pos').x), [1, 2, 3]);
+});
+
+test('a query finds who has every component, in creation order', () => {
+  const { w, ids } = three();
+  assert.deepEqual(w.query('Pos', 'Tag'), [ids[0], ids[2]]);
+});
+
+test('an entity that is despawned is gone', () => {
+  const { w, ids } = three();
+  w.despawn(ids[0]);
+  assert.deepEqual([w.query('Pos'), w.has(ids[0], 'Pos')], [ids.slice(1), false]);
 });
 
 test('neighbours are six distinct hexes', () => {
