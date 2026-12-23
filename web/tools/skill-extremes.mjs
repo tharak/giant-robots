@@ -3,9 +3,8 @@
 //   node web/tools/skill-extremes.mjs
 //
 // The bonuses: a stat's bonus (every stat at 100 gives +10, at 50 none), a favoured stat (+2) and a favoured skill (+5),
-// a part's bonus (every part at +25, the book's best), the core's (+25, on the category of the skill
-// rolled: it adds to one category, so each skill is rolled with the core that suits it) and every attachment's (+25) and a whole set's (+10). Every pilot has the same ranks, those of a
-// level 1 pilot with none learnt (adolescence only), and every robot the same light frame, so only the bonuses differ.
+// a part's bonus (every part at +25, the book's best), every attachment's (+25) and a whole set's (+10). Every pilot is of
+// level 1 and every robot wears light armor, so only the bonuses and the ranks a favoured skill has more differ.
 
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -13,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { Mulberry32 } from '../js/core/rng.js';
 import { STATS, build, skillNow, skillOf, openEnded } from '../js/combat/percentile.js';
 import { SKILLS } from '../js/combat/skills.js';
-import { ITEMS, WEAPONS, ATTACHMENTS, bodyFor, attached, BODY_SLOTS } from '../js/combat/robots.js';
+import { ITEMS, WEAPONS, ATTACHMENTS, armored, attached, BODY_SLOTS } from '../js/combat/robots.js';
 import { SETS } from '../js/combat/sets.js';
 import { armyPool } from '../js/sim/roster.js';
 import { newRobot } from '../js/sim/robots.js';
@@ -29,12 +28,12 @@ const allStats = (v) => Object.fromEntries(ids.map((id) => [id, v]));
 function pilotSpec(base, best) {
   const stats = allStats(best ? 100 : 50);
   const likes = best ? { stats: ids, skills: SKILLS.map((s) => s.name) } : { stats: [], skills: [] };
-  return { ...base, stats, pilot: { ...base.pilot, stats, potential: stats, likes, learnt: { categories: {}, skills: {} }, level: 1 } };
+  return { ...base, stats, pilot: { ...base.pilot, stats, potential: stats, likes, trained: [], level: 1 } };
 }
-/** The pilot in `spec` in a robot: `best` with every part at +25 and its core on `category` and every attachment, or with plain parts. */
-function robotSpec(spec, best, category, name) {
-  const items = Object.fromEntries(Object.keys(ITEMS).map((k) => [k, best ? BEST_PART : 0]));
-  return { ...spec, armor: 'light', items, makes: best ? Object.fromEntries(BODY_SLOTS.map((s) => [s, Object.keys(SETS).find((m) => SETS[m].parts[s].helps.includes(name))])) : {}, core: best ? category : null, sets: best ? Object.fromEntries(Object.entries(SETS).filter(([, x]) => x.core === category).map(([make]) => [make, BODY_SLOTS])) : {}, attachments: best ? Object.keys(ATTACHMENTS).map((kind) => ({ kind, bonus: BEST_PART, on: 'onBack' })) : [] };
+/** The pilot in `spec` in a robot: `best` with every part at +25, a whole set of the skill's `category` and every attachment, or with plain parts. */
+function robotSpec(spec, best, category) {
+  const items = Object.fromEntries(Object.keys(ITEMS).map((k) => [k, best && k !== 'core' ? BEST_PART : 0]));
+  return { ...spec, armor: armored('light'), core: 'light', items, makes: {}, sets: best ? Object.fromEntries(Object.entries(SETS).filter(([, x]) => x.core === category).map(([make]) => [make, [...BODY_SLOTS, 'onBack']])) : {}, attachments: best ? Object.keys(ATTACHMENTS).map((kind) => ({ kind, bonus: BEST_PART, on: 'onBack' })) : [] };
 }
 
 const base = armyPool(1, 0)[0].spec;
@@ -49,8 +48,8 @@ const MAIN = Object.keys(WEAPONS).filter((w) => !['knife', 'shield', 'ram'].incl
 
 /** The total of `skill` for one pairing: a weapon's OB, a built figure, a skill in use with the robot, or the pilot's own. */
 function totalOf(skill, pilotBest, robotBest) {
-  const spec = robotSpec(pilotSpec(base, pilotBest), robotBest, skill.category, skill.name);
-  if (skill.weapon) return build({ ...spec, main: skill.weapon, off: null }).main + bodyFor(spec, skill.name) + attached(spec, skill.name);
+  const spec = robotSpec(pilotSpec(base, pilotBest), robotBest, skill.category);
+  if (skill.weapon) return build({ ...spec, main: skill.weapon, off: null }).main + attached(spec, skill.name);
   const r = newRobot(0, spec);
   if (FIGHT[skill.name]) return FIGHT[skill.name](r);
   if (skill.kind === 'used') return skillNow(r, skill.name);
@@ -92,13 +91,12 @@ out('pairings of pilot and robot, and passes past 100, as a hide (Hiding) does:'
 out();
 out('- **No bonus**: every stat at 50 (bonus 0), nothing favoured; every part plain.');
 out('- **Best pilot**: every stat at 100 (bonus +10) and favoured (+2), every skill favoured (+5); the plain robot.');
-out(`- **Best robot**: the plain pilot; every part at +${BEST_PART} (the best a part rolls), its core on the skill's category, and an attachment and a whole set that help it, if there are any.`);
+out(`- **Best robot**: the plain pilot; every part at +${BEST_PART} (the best a part rolls), and an attachment and a whole set that help it, if there are any.`);
 out('- **Both best**: the best pilot in the best robot.');
 out();
-out('Every pilot has the same ranks (a level 1 pilot\'s from adolescence, none learnt) and every robot the same light frame');
-out('(no burden), so only the bonuses differ. The best robot wears a body part that helps the skill,');
-out('if any set has one; each attachment adds to its own skills, the core to its category.');
-out(' The skills with no use (could, none) count the pilot alone, as the game would.');
+out('Every pilot is of level 1 (a rank in everything, two in what it favours) and every robot wears light armor (no');
+out('burden), so only the bonuses differ. A body part helps a whole category, an attachment its own skills.');
+out('The skills with no use (could, none) count as they would if the game used them.');
 out(`Left out, having no stats to add: ${unrolled.map((x) => `${x.name} (${x.category})`).join(', ')}.`);
 out();
 const head = ['Skill', 'Category', 'Use', ...PAIRS.map(([n]) => `${n}: total`), ...PAIRS.map(([n]) => `${n}: passes`)];

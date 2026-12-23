@@ -1,5 +1,6 @@
 // The rules, checked on small hand-built worlds so each rule stands alone.
 
+import { CORES } from '../js/combat/robots.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiTest } from './ai-games.js';
@@ -307,10 +308,12 @@ test('a unit that needs supply longer than its own last (Survival) moves but can
   owned(world, next, 0);
   const id = robot(world, 0, next, 8);
   const u = () => unitSnapshot(world, id);
-  assert.equal(u().supplies, 1 + Math.max(0, step(skillNow(world.get(id, 'Robot'), 'Survival'))));
-  for (let i = 0; i < u().supplies; i++) economy.beginFaction(world, 0);
+  assert.equal(u().supplies, 1 + Math.max(0, step(skillNow(world.get(id, 'Robot'), 'Survival'))) + CORES[world.get(id, 'Robot').spec.core].rounds);
+  // A round with no minerals saved.
+  const poor = () => { for (const c of world.query('Coins')) world.get(c, 'Coins').coins = 0; economy.beginFaction(world, 0); };
+  for (let i = 0; i < u().supplies; i++) poor();
   assert.ok(u().armed, 'on its supplies it still attacks');
-  economy.beginFaction(world, 0);
+  poor();
   assert.ok(!u().armed && u().moveAmount === unitSnapshot(world, id).moveAmount, 'past them, it cannot attack');
   assert.equal(u().side, 0);
   // With minerals again, it is supplied.
@@ -601,7 +604,7 @@ test('the alien parasite takes over a robot and its pilot: dead in the assimilat
     assert.deepEqual(spec.items, before.items, 'and parts');
     if (e.pilot === 'dead') {
       assert.equal(spec.crew, false);
-      assert.ok(Object.values(spec.pilot.learnt.skills).length === 0 && Object.values(spec.stats).every((v) => v === 50), 'nothing of the pilot');
+      assert.ok(spec.pilot.level === 0 && Object.values(spec.stats).every((v) => v === 50), 'nothing of the pilot');
     } else {
       assert.equal(spec.pilot, before.pilot, 'the same pilot');
       assert.deepEqual(build(spec), build(before), 'fights as it did');

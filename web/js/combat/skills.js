@@ -1,5 +1,4 @@
-// Rolemaster's full list of skills (tables T-2.5 and T-2.8), what a Fighter pays for them, and what each
-// could do in the game. `explore` turns some of those in use into how far a robot moves, what it crosses and
+// Rolemaster's full list of skills (table T-2.5) and what each could do in the game. `explore` turns some of those in use into how far a robot moves, what it crosses and
 // so on, in the game's own units; the others are rolled or added where they are used.
 
 /**
@@ -16,52 +15,52 @@ const PROGRESSIONS = Object.freeze({
 // What a skill is for. A use starts with its kind: `!` in use, `?` an idea for what it could do; no use is written as ''.
 const KINDS = Object.freeze({ '!': 'used', '?': 'could' });
 
-const cat = (stats, costs, skills, progression = 'standard', profession = 0) => ({ stats: stats.split('/'), costs, skills, progression, profession });
+const cat = (stats, skills, progression = 'standard', profession = 0) => ({ stats: stats.split('/'), skills, progression, profession });
 const none = (names) => Object.fromEntries(names.split('|').map((n) => [n, '']));
 
-/** Every category: its three stats, a Fighter's cost for each rank of a level, and its skills with their uses. `costs` of a weapon category are the ones the book lists there; a Fighter deals the seven out as it likes. */
+/** Every category: its three stats, and its skills with their uses. */
 const LIST = {
-  'Armor • Light': cat('ag/st/ag', [1, 1, 1], { 'Soft Leather': '?Light armor slows no one here, so nothing', 'Rigid Leather': '?Light armor slows no one here, so nothing' }, 'standard', 10),
-  'Armor • Medium': cat('st/ag/st', [2, 2, 2], { Chain: '!Takes the burden of medium armor off its maneuvers, down to half' }, 'standard', 10),
-  'Armor • Heavy': cat('st/ag/st', [2, 2, 2], { Plate: '!Takes the burden of heavy armor off its maneuvers, down to half' }, 'standard', 10),
-  'Artistic • Active': cat('pr/em/ag', [2, 5], none('Acting|Dancing|Mimery|Mimicry|Play Instrument|Poetic Improvisation|Singing|Tale Telling|Ventriloquism')),
-  'Artistic • Passive': cat('em/in/pr', [2, 5], none('Music|Painting|Poetry|Sculpting')),
-  'Athletic • Brawn': cat('st/co/ag', [2, 5], { ...none('Athletic Games (Brawn)'), Jumping: '!Leaps over below-land hexes: the better of it and Flying/Gliding counts', 'Weight-lifting': '!Ramming: what a robot with no weapon attacks with' }),
-  'Athletic • Endurance': cat('co/ag/st', [2, 6], { ...none('Athletic Games (Endurance)|Rowing'), 'Distance Running': '!Moves: hexes it walks in a round', Scaling: '!Scales above-land hexes: the better of it and Climbing counts', Sprinting: '!One more move a step, on a round it walks only on land', Swimming: '!Goes through a nebula, even in heavy armor' }),
-  'Athletic • Gymnastics': cat('ag/qu/ag', [2, 5], { ...none('Athletic Games (Gymnastics)|Contortions|Juggling'), Acrobatics: '!Springs back up when a critical knocks it down: a roll past 100', Climbing: '!Walks onto above-land hexes', Diving: '!Dives clear: adds to the pilot\'s roll to eject when the robot is out', 'Flying/Gliding': '!Crosses below-land hexes', Tumbling: '!Rolls with a blow: a roll past 100 takes a round off a critical\'s stun' }),
-  'Awareness • Perceptions': cat('in/sd/in', [2, 9], { Alertness: '!Notices hidden robots around it, whatever it is doing', 'Sense Ambush': '?A robot that strikes it from hiding gets no bonus for surprise' }, 'limited'),
-  'Awareness • Searching': cat('in/re/sd', [2, 5], { 'Detect Traps': '?Sees traps, if the game gets them', 'Lie Perception': '', 'Locate Hidden': '!Finds a hidden robot with no roll from further than the hex beside it: a hex more a step', Observation: '!Looks for hidden robots around it: best in a round it neither moves nor strikes, and it cannot do all three', 'Poison Perception': '', 'Reading Tracks': '?Shows which units crossed a hex last round', Surveillance: '?Notices better the longer it stands still', Tracking: '?Keeps a hidden robot it noticed in sight for a round more' }),
-  'Awareness • Senses': cat('in/sd/in', [2, 6], { 'Direction Sense': '', 'Sense Awareness': '?Notices over higher ground', 'Situational Awareness': '?Two attackers get no advantage on it', 'Time Sense': '' }),
-  'Body Development': cat('co/sd/co', [2, 5], { 'Body Development': '!Its hull' }, 'special', 10),
-  'Combat Maneuvers': cat('ag/qu/sd', [3, 9], { 'Mounted Combat': '', Quickdraw: '?Acts earlier in the first round', Swashbuckling: '!Dodging: half of it is defence (DB), the less the heavier the armor', 'Two-weapon Combat': '?Attacks with both hands' }, 'combined', 10),
-  Communications: cat('re/me/em', [3, 3, 3], { 'Language (spoken)': '', 'Language (written)': '', 'Lip Reading': '?Shows an enemy order nearby', Signaling: '!Takes orders when cut off from its side' }),
-  Crafts: cat('ag/me/sd', [4, 10], { ...none('Cooking|Leather-crafts|Rope Mastery|Wood-crafts|Other craft'), 'Metal-crafts': '?Repairs a part between fights', 'Stone-crafts': '?Cheaper towers' }, 'combined'),
-  'Directed Spells': cat('ag/sd/ag', [20], none('Directed attack')),
-  Influence: cat('pr/em/in', [2, 7], { ...none('Interrogation|Public Speaking|Seduction'), Bribery: '?Turns a scavenger for minerals', Diplomacy: '?Its kills cost less regard', Duping: '?Shows enemies a false order', Leadership: '?Robots beside it fight better', Trading: '?Sells minerals or stats for more' }),
-  'Lore • General': cat('me/re/me', [1, 3], { ...none('Flora Lore|Heraldry|History|Philosophy|Religion'), 'Fauna Lore': '', 'Race Lore': '?Shows a rival robot\'s stats and skills', 'Region Lore': '' }),
-  'Lore • Magical': cat('me/re/me', [6], { 'Artifact Lore': '', 'Spell Lore': '', 'Undead Lore': '?Fights the parasites better' }),
-  'Lore • Obscure': cat('me/re/me', [3, 7], none('Demon/Devil Lore|Dragon Lore|Faerie Lore|Xeno-Lores')),
-  'Lore • Technical': cat('me/re/me', [2, 6], { ...none('Herb Lore|Lock Lore|Poison Lore|Trading Lore'), 'Metal Lore': '', 'Stone Lore': '' }),
-  'Martial Arts • Striking': cat('st/ag/st', [3, 5], { Boxing: '', Tackling: '?Knocks down in place of a wound' }),
-  'Outdoor • Animal': cat('em/ag/em', [1, 4], none('Animal Handling|Animal Training|Driving|Riding')),
-  'Outdoor • Environmental': cat('sd/in/me', [2, 5], { ...none('Weather Watching'), Caving: '', Foraging: '!Collects minerals from hexes further off', Hunting: '', 'Star-gazing': '?Notices from further on above-land hexes', Survival: '!Rounds it fights on while it needs supply: 1, and 1 more a step' }),
-  'Power Awareness': cat('em/in/pr', [8], none('Attunement|Read Runes')),
-  'Power Point Development': cat('realm', [20], none('Power Point Development'), 'special'),
-  'Science/Analytic • Basic': cat('re/me/re', [3, 6], { 'Basic Math': '', Research: '?Learns ranks faster' }),
-  'Science/Analytic • Specialized': cat('re/me/re', [12], none('Advanced Math|Alchemy|Anthropology|Other specialized science'), 'combined'),
-  'Self Control': cat('sd/pr/sd', [2, 6], { ...none('Meditation|Mnemonics'), Frenzy: '?Attacks better and cannot parry', 'Stun Removal': '!Shakes off turns of stun' }),
-  'Spells • Own Realm Closed Lists': cat('realm', [40], none('Spell list'), 'limited'),
-  'Spells • Own Realm Open Lists': cat('realm', [25], none('Spell list'), 'limited'),
-  'Spells • Own Realm Own Base Lists': cat('realm', null, none('Spell list'), 'limited'),
-  'Subterfuge • Attack': cat('ag/sd/in', [6, 10], { Ambush: '?Strikes harder from hiding, or picks the part it hits', 'Silent Attack': '?Its shots land first' }),
-  'Subterfuge • Mechanics': cat('in/ag/re', [3, 8], { ...none('Picking Locks|Using/Removing Poison'), Camouflage: '?Hides better while it stands still', 'Disarming Traps': '?Takes a trap away, if the game gets them', Disguise: '?Looks like a rival\'s robot from far', 'Setting Traps': '?Leaves a trap on a hex, if the game gets them' }),
-  'Subterfuge • Stealth': cat('ag/sd/in', [2, 5], { Hiding: '!Hides each round it does not strike; seen only by who notices it or comes near', 'Picking Pockets': '?Takes minerals from the hex beside it', Stalking: '?Keeps hidden in a round it moved', Trickery: '' }),
-  'Technical/Trade • General': cat('re/me/sd', [3, 7], { ...none('Begging|Gambling|Tactical Games|Using Prepared Herbs'), 'First Aid': '?Stops a leak on an ally beside it', Mapping: '', 'Operating Equipment': '?A tower fires better with it inside', Orienteering: '?Plans a walk over two rounds', Sailing: '?Moves at no loss through space, as a ship' }),
-  'Technical/Trade • Professional': cat('re/me/in', [8], { Diagnostics: '?Shows the state of an enemy\'s parts', Engineering: '?Builds a tower where it stands', Mechanition: '', Mining: '?Its hex makes one more mineral', 'Second Aid': '?Repairs a destroyed part' }, 'combined'),
-  'Technical/Trade • Vocational': cat('me/in/re', [5, 12], { ...none('Appraisal|Evaluate Metal|Evaluate Stone'), Administration: '?Its province pays less upkeep', 'Boat Pilot': '', 'Evaluate Armor': '?Shows an enemy\'s weakest armor', 'Evaluate Weapon': '?Shows an enemy\'s attack', Navigation: '?Jumps to another province of its side', Tactics: '?Its side acts earlier in the round' }, 'combined'),
-  Urban: cat('in/pr/re', [2, 4], { ...none('Contacting|Mingling|Streetwise'), Scrounging: '?Gets the minerals of what it helped kill' }),
-  ...Object.fromEntries([['1-H Concussion', 'st/ag/st', [1, 5], ''], ['1-H Edged', 'st/ag/st', [2, 5], '!Sabers, axes and knives'], ['2-Handed', 'st/ag/st', [2, 7], '!Hammers'], ['Missile', 'ag/st/ag', [2, 7], '!Rifles'], ['Missile Artillery', 'in/ag/re', [2, 7], '!Cannons'], ['Pole Arms', 'st/ag/st', [5], '!Lances'], ['Thrown', 'ag/st/ag', [5], '']]
-    .map(([id, stats, costs, use]) => [`Weapon • ${id}`, cat(stats, costs, { 'One skill for each weapon': use }, 'standard', 20)])),
+  'Armor • Light': cat('ag/st/ag', { 'Soft Leather': '?Light armor slows no one here, so nothing', 'Rigid Leather': '?Light armor slows no one here, so nothing' }, 'standard', 10),
+  'Armor • Medium': cat('st/ag/st', { Chain: '!Takes the burden of medium armor off its maneuvers, down to half' }, 'standard', 10),
+  'Armor • Heavy': cat('st/ag/st', { Plate: '!Takes the burden of heavy armor off its maneuvers, down to half' }, 'standard', 10),
+  'Artistic • Active': cat('pr/em/ag', none('Acting|Dancing|Mimery|Mimicry|Play Instrument|Poetic Improvisation|Singing|Tale Telling|Ventriloquism')),
+  'Artistic • Passive': cat('em/in/pr', none('Music|Painting|Poetry|Sculpting')),
+  'Athletic • Brawn': cat('st/co/ag', { ...none('Athletic Games (Brawn)'), Jumping: '!Leaps over below-land hexes: the better of it and Flying/Gliding counts', 'Weight-lifting': '!Ramming: what a robot with no weapon attacks with' }),
+  'Athletic • Endurance': cat('co/ag/st', { ...none('Athletic Games (Endurance)|Rowing'), 'Distance Running': '!Moves: hexes it walks in a round', Scaling: '!Scales above-land hexes: the better of it and Climbing counts', Sprinting: '!One more move a step, on a round it walks only on land', Swimming: '!Goes through a nebula, even in heavy armor' }),
+  'Athletic • Gymnastics': cat('ag/qu/ag', { ...none('Athletic Games (Gymnastics)|Contortions|Juggling'), Acrobatics: '!Springs back up when a critical knocks it down: a roll past 100', Climbing: '!Walks onto above-land hexes', Diving: '!Dives clear: adds to the pilot\'s roll to eject when the robot is out', 'Flying/Gliding': '!Crosses below-land hexes', Tumbling: '!Rolls with a blow: a roll past 100 takes a round off a critical\'s stun' }),
+  'Awareness • Perceptions': cat('in/sd/in', { Alertness: '!Notices hidden robots around it, whatever it is doing', 'Sense Ambush': '?A robot that strikes it from hiding gets no bonus for surprise' }, 'limited'),
+  'Awareness • Searching': cat('in/re/sd', { 'Detect Traps': '?Sees traps, if the game gets them', 'Lie Perception': '', 'Locate Hidden': '!Finds a hidden robot with no roll from further than the hex beside it: a hex more a step', Observation: '!Looks for hidden robots around it: best in a round it neither moves nor strikes, and it cannot do all three', 'Poison Perception': '', 'Reading Tracks': '?Shows which units crossed a hex last round', Surveillance: '?Notices better the longer it stands still', Tracking: '?Keeps a hidden robot it noticed in sight for a round more' }),
+  'Awareness • Senses': cat('in/sd/in', { 'Direction Sense': '', 'Sense Awareness': '?Notices over higher ground', 'Situational Awareness': '?Two attackers get no advantage on it', 'Time Sense': '' }),
+  'Body Development': cat('co/sd/co', { 'Body Development': '!Its hull' }, 'special', 10),
+  'Combat Maneuvers': cat('ag/qu/sd', { 'Mounted Combat': '', Quickdraw: '?Acts earlier in the first round', Swashbuckling: '!Dodging: half of it is defence (DB), the less the heavier the armor', 'Two-weapon Combat': '?Attacks with both hands' }, 'combined', 10),
+  Communications: cat('re/me/em', { 'Language (spoken)': '', 'Language (written)': '', 'Lip Reading': '?Shows an enemy order nearby', Signaling: '!Takes orders when cut off from its side' }),
+  Crafts: cat('ag/me/sd', { ...none('Cooking|Leather-crafts|Rope Mastery|Wood-crafts|Other craft'), 'Metal-crafts': '?Repairs a part between fights', 'Stone-crafts': '?Cheaper towers' }, 'combined'),
+  'Directed Spells': cat('ag/sd/ag', none('Directed attack')),
+  Influence: cat('pr/em/in', { ...none('Interrogation|Public Speaking|Seduction'), Bribery: '?Turns a scavenger for minerals', Diplomacy: '?Its kills cost less regard', Duping: '?Shows enemies a false order', Leadership: '?Robots beside it fight better', Trading: '?Sells minerals or stats for more' }),
+  'Lore • General': cat('me/re/me', { ...none('Flora Lore|Heraldry|History|Philosophy|Religion'), 'Fauna Lore': '', 'Race Lore': '?Shows a rival robot\'s stats and skills', 'Region Lore': '' }),
+  'Lore • Magical': cat('me/re/me', { 'Artifact Lore': '', 'Spell Lore': '', 'Undead Lore': '?Fights the parasites better' }),
+  'Lore • Obscure': cat('me/re/me', none('Demon/Devil Lore|Dragon Lore|Faerie Lore|Xeno-Lores')),
+  'Lore • Technical': cat('me/re/me', { ...none('Herb Lore|Lock Lore|Poison Lore|Trading Lore'), 'Metal Lore': '', 'Stone Lore': '' }),
+  'Martial Arts • Striking': cat('st/ag/st', { Boxing: '', Tackling: '?Knocks down in place of a wound' }),
+  'Outdoor • Animal': cat('em/ag/em', none('Animal Handling|Animal Training|Driving|Riding')),
+  'Outdoor • Environmental': cat('sd/in/me', { ...none('Weather Watching'), Caving: '', Foraging: '!Collects minerals from hexes further off', Hunting: '', 'Star-gazing': '?Notices from further on above-land hexes', Survival: '!Rounds it fights on while it needs supply: 1, and 1 more a step' }),
+  'Power Awareness': cat('em/in/pr', none('Attunement|Read Runes')),
+  'Power Point Development': cat('realm', none('Power Point Development'), 'special'),
+  'Science/Analytic • Basic': cat('re/me/re', { 'Basic Math': '', Research: '?Learns ranks faster' }),
+  'Science/Analytic • Specialized': cat('re/me/re', none('Advanced Math|Alchemy|Anthropology|Other specialized science'), 'combined'),
+  'Self Control': cat('sd/pr/sd', { ...none('Meditation|Mnemonics'), Frenzy: '?Attacks better and cannot parry', 'Stun Removal': '!Shakes off turns of stun' }),
+  'Spells • Own Realm Closed Lists': cat('realm', none('Spell list'), 'limited'),
+  'Spells • Own Realm Open Lists': cat('realm', none('Spell list'), 'limited'),
+  'Spells • Own Realm Own Base Lists': cat('realm', none('Spell list'), 'limited'),
+  'Subterfuge • Attack': cat('ag/sd/in', { Ambush: '?Strikes harder from hiding, or picks the part it hits', 'Silent Attack': '?Its shots land first' }),
+  'Subterfuge • Mechanics': cat('in/ag/re', { ...none('Picking Locks|Using/Removing Poison'), Camouflage: '?Hides better while it stands still', 'Disarming Traps': '?Takes a trap away, if the game gets them', Disguise: '?Looks like a rival\'s robot from far', 'Setting Traps': '?Leaves a trap on a hex, if the game gets them' }),
+  'Subterfuge • Stealth': cat('ag/sd/in', { Hiding: '!Hides each round it does not strike; seen only by who notices it or comes near', 'Picking Pockets': '?Takes minerals from the hex beside it', Stalking: '?Keeps hidden in a round it moved', Trickery: '' }),
+  'Technical/Trade • General': cat('re/me/sd', { ...none('Begging|Gambling|Tactical Games|Using Prepared Herbs'), 'First Aid': '?Stops a leak on an ally beside it', Mapping: '', 'Operating Equipment': '?A tower fires better with it inside', Orienteering: '?Plans a walk over two rounds', Sailing: '?Moves at no loss through space, as a ship' }),
+  'Technical/Trade • Professional': cat('re/me/in', { Diagnostics: '?Shows the state of an enemy\'s parts', Engineering: '?Builds a tower where it stands', Mechanition: '', Mining: '?Its hex makes one more mineral', 'Second Aid': '?Repairs a destroyed part' }, 'combined'),
+  'Technical/Trade • Vocational': cat('me/in/re', { ...none('Appraisal|Evaluate Metal|Evaluate Stone'), Administration: '?Its province pays less upkeep', 'Boat Pilot': '', 'Evaluate Armor': '?Shows an enemy\'s weakest armor', 'Evaluate Weapon': '?Shows an enemy\'s attack', Navigation: '?Jumps to another province of its side', Tactics: '?Its side acts earlier in the round' }, 'combined'),
+  Urban: cat('in/pr/re', { ...none('Contacting|Mingling|Streetwise'), Scrounging: '?Gets the minerals of what it helped kill' }),
+  ...Object.fromEntries([['1-H Concussion', 'st/ag/st', ''], ['1-H Edged', 'st/ag/st', '!Sabers, axes and knives'], ['2-Handed', 'st/ag/st', '!Hammers'], ['Missile', 'ag/st/ag', '!Rifles and small guns'], ['Missile Artillery', 'in/ag/re', '!Cannons and drones'], ['Pole Arms', 'st/ag/st', '!Lances'], ['Thrown', 'ag/st/ag', '']]
+    .map(([id, stats, use]) => [`Weapon • ${id}`, cat(stats, { 'One skill for each weapon': use }, 'standard', 20)])),
 };
 export const CATEGORIES = Object.freeze(LIST);
 
@@ -69,45 +68,30 @@ export const CATEGORIES = Object.freeze(LIST);
 export const SKILLS = Object.freeze(Object.entries(CATEGORIES).flatMap(([category, c]) => Object.entries(c.skills)
   .map(([name, use]) => ({ category, name, kind: KINDS[use[0]] ?? 'none', does: use.slice(1) }))));
 const categoryOf = Object.fromEntries(SKILLS.map((s) => [s.name, s.category]));
-/** The categories with rules of their own (percentile.js build): their ranks are not in a pilot's `learnt`. */
+/** The categories the fight reads by itself (percentile.js build), not as single skills. */
 const BUILT = (category) => category.startsWith('Weapon') || ['Self Control', 'Combat Maneuvers', 'Body Development'].includes(category);
-/** The skills in use that a pilot learns ranks of in `learnt` (hangar.js learn): all but those of BUILT. */
+/** The other skills in use, by name. */
 export const LEARNT_SKILLS = Object.freeze(SKILLS.filter((s) => s.kind === 'used' && !BUILT(s.category)).map((s) => s.name));
-/** The categories with a skill in use: what a robot's core can add its bonus to (hangar.js rollPart). */
+/** The categories with a skill in use. */
 export const USED_CATEGORIES = Object.freeze([...new Set(SKILLS.filter((s) => s.kind === 'used').map((s) => s.category))]);
 
-/** Ranks from adolescence, a Common Man's (table T-1.6): those of the skills in `learnt` and their categories. */
-const ADOLESCENCE = Object.freeze({
-  categories: { 'Athletic • Endurance': 1, 'Athletic • Gymnastics': 1, 'Awareness • Searching': 1, Communications: 1, 'Outdoor • Environmental': 2, 'Subterfuge • Stealth': 1 },
-  skills: { Hiding: 1, Alertness: 2 },
-});
+/**
+ * The ranks a pilot of `level` has. Nobody buys them: every pilot has every skill, and each rises a rank a level with what
+ * it goes through in battle. What it prefers rises twice as fast, and so does its first weapon (`liked`). At level 0, none.
+ */
+export const ranksAt = (level, liked = false) => (liked ? 2 : 1) * level;
 
 const count = ([untrained, ...each], n) => (n === 0 ? untrained : Math.round(each.reduce((sum, worth, i) => sum + worth * Math.max(0, Math.min(n - 10 * i, i === 3 ? Infinity : 10)), 0)));
-
 
 /** What `ranks` of a category bring to its skills. */
 export const categoryRanks = (category, ranks) => { const p = PROGRESSIONS[CATEGORIES[category].progression]; return p.category ? count(p.category, ranks) : 0; };
 /** What `ranks` of a skill of `category` bring. */
 export const skillRanks = (category, ranks) => count(PROGRESSIONS[CATEGORIES[category].progression].skill, ranks);
 
-/** What the ranks in `learnt` ({ categories, skills }) cost in development points. */
-export function costOf(learnt) {
-  const pay = (category, n) => {
-    const { costs } = CATEGORIES[category];
-    if (n > costs.length) throw new Error(`${n} ranks of ${category} in a level`);
-    return costs.slice(0, n).reduce((a, x) => a + x, 0);
-  };
-  return Object.entries(learnt.categories).reduce((sum, [c, n]) => sum + pay(c, n), 0)
-    + Object.entries(learnt.skills).reduce((sum, [s, n]) => sum + pay(categoryOf[s], n), 0);
-}
-
-/** The total of the skill `name`: ranks and the three stats, `bonusOf` giving the bonus of each. */
-export function skillTotal(name, bonusOf, learnt) {
-  const category = categoryOf[name];
+/** The total of a skill of `category`, but for its bonuses: `ranks` of the skill and as many of the category, and the three stats, `bonusOf` giving the bonus of each. */
+export function skillTotal(category, bonusOf, ranks) {
   const c = CATEGORIES[category];
-  return c.stats.reduce((sum, s) => sum + bonusOf(s), 0) + c.profession
-    + categoryRanks(category, (ADOLESCENCE.categories[category] ?? 0) + (learnt.categories[category] ?? 0))
-    + skillRanks(category, (ADOLESCENCE.skills[name] ?? 0) + (learnt.skills[name] ?? 0));
+  return c.stats.reduce((sum, s) => sum + bonusOf(s), 0) + c.profession + categoryRanks(category, ranks) + skillRanks(category, ranks);
 }
 
 /**
@@ -139,7 +123,7 @@ export const SENSES = 76;
  */
 export function explore(total) {
   const s = (name) => step(total(name));
-  const cross = (name) => (s(name) < 0 ? null : s(name) === 0 ? 2 : 1);
+  const cross = (name) => (s(name) < 1 ? null : s(name) === 1 ? 2 : 1);
   // Of two ways across, the cheaper.
   const better = (a, b) => (a === null ? b : b === null ? a : Math.min(a, b));
   return {

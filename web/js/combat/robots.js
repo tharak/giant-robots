@@ -1,5 +1,5 @@
-// The six robots of the game: the parts they are made of, their weapons and armor, and the lab's test
-// pilots. A robot and its pilot fight as one by percentile.js (after Rolemaster).
+// What a robot is made of. A frame is only a skeleton with a core in it. The body parts of the twelve sets go on it, each
+// with an armor of its own, and the parts carry the attachments: weapons and all the rest. A robot and its pilot fight as one by percentile.js (after Rolemaster).
 
 import { SETS } from './sets.js';
 
@@ -30,11 +30,13 @@ export const DESTROYED = 4;
  */
 export const WEAPONS = Object.freeze({
   saber: { name: 'saber', size: 'medium', type: 'slash', hits: 1, category: '1-H Edged' },
-  axe: { name: 'axe', size: 'heavy', type: 'slash', hits: 1.2, category: '1-H Edged' },
-  lance: { name: 'lance', size: 'heavy', type: 'puncture', hits: 1.7, category: 'Pole Arms' },
+  axe: { name: 'axe', size: 'heavy', type: 'slash', hits: 1.3, category: '1-H Edged' },
+  lance: { name: 'lance', size: 'heavy', type: 'puncture', hits: 1.9, category: 'Pole Arms' },
   hammer: { name: 'hammer', size: 'medium', type: 'crush', hits: 1.9, category: '2-Handed' },
   rifle: { name: 'rifle', size: 'heavy', type: 'puncture', ranged: true, range: 5, near: 2, hits: 1.8, category: 'Missile' },
   cannon: { name: 'cannon', size: 'heavy', type: 'crush', ranged: true, range: 4, near: 2, hits: 2.4, category: 'Missile Artillery' },
+  gun: { name: 'gun', size: 'light', type: 'puncture', ranged: true, range: 3, near: 1, hits: 1, category: 'Missile' },
+  drones: { name: 'drones', size: 'heavy', type: 'puncture', ranged: true, range: 5, near: 3, hits: 1.7, category: 'Missile Artillery' },
   knife: { name: 'knife', size: 'light', type: 'slash', hits: 0.7, category: '1-H Edged' },
   shield: { name: 'shield', size: 'medium', category: null },
   ram: { name: 'ram', type: 'crush', hits: 0.6, category: null },
@@ -46,21 +48,25 @@ export const SIZES = Object.freeze(['light', 'medium', 'heavy']);
 /** The skill of a weapon has its name. */
 const skillName = (weapon) => `${weapon[0].toUpperCase()}${weapon.slice(1)}`;
 
+/** What a core holds for the robot, by its size: the rounds more it fights on while it needs supply. A heavier one weighs more, as armor does (percentile.js burden). */
+export const CORES = Object.freeze({ light: { rounds: 0 }, medium: { rounds: 1 }, heavy: { rounds: 2 } });
+
 /**
  * A robot has no stats and no ranks: it is worn, as armor is, and its parts are items. As Rolemaster has it, a
- * "+10 item" adds 10 to every skill it is used with. A frame with a core in it is a working robot, naked: all the rest
- * only adds bonuses, each to skills. Each slot of a frame: what it is of the robot, and by whose damage it loses its bonus.
- * What a body part helps is up to its set (sets.js).
+ * "+10 item" adds 10 to what it is used with. A body part `helps` whole categories of skills, the same in every set; an
+ * attachment (ATTACHMENTS) single skills; the core none: it is the robot's energy. A frame with a core in it is a working
+ * robot, naked: all the rest only adds. `parts`: by whose damage the item in the slot loses its bonus.
+ * An arm or a leg gives half of its bonus: the two make a whole.
  */
 export const ITEMS = Object.freeze({
-  core: { name: 'Core', parts: ['chest'] },
-  head: { name: 'Head', parts: ['head'] },
-  chest: { name: 'Chest', parts: ['chest'] },
-  waist: { name: 'Waist', parts: ['waist'] },
-  armR: { name: 'Right arm', parts: ['armR'] },
-  armL: { name: 'Left arm', parts: ['armL'] },
-  legR: { name: 'Right leg', parts: ['legR', 'footR'] },
-  legL: { name: 'Left leg', parts: ['legL', 'footL'] },
+  core: { name: 'Core', parts: ['chest'], helps: [] },
+  head: { name: 'Head', parts: ['head'], helps: ['Awareness • Perceptions', 'Awareness • Searching'] },
+  chest: { name: 'Chest', parts: ['chest'], helps: ['Body Development'] },
+  waist: { name: 'Waist', parts: ['waist'], helps: ['Athletic • Gymnastics'] },
+  armR: { name: 'Right arm', parts: ['armR'], helps: ['Athletic • Brawn'] },
+  armL: { name: 'Left arm', parts: ['armL'], helps: ['Athletic • Brawn'] },
+  legR: { name: 'Right leg', parts: ['legR', 'footR'], helps: ['Athletic • Endurance'] },
+  legL: { name: 'Left leg', parts: ['legL', 'footL'], helps: ['Athletic • Endurance'] },
 });
 /** The slots that take a body part. Every body part is of one of the sets (sets.js). */
 export const BODY_SLOTS = Object.freeze(['head', 'chest', 'waist', 'armR', 'armL', 'legR', 'legL']);
@@ -76,6 +82,7 @@ export const ATTACHMENTS = Object.freeze({
     return [kind, { name, size: w.size, helps: [kind === 'shield' ? 'Swashbuckling' : name] }];
   })),
   sensor: { name: 'Sensor', size: 'light', helps: ['Observation', 'Locate Hidden'] },
+  horn: { name: 'Horn', size: 'light', helps: ['Weight-lifting'] },
   antenna: { name: 'Antenna', size: 'light', helps: ['Signaling'] },
   camouflage: { name: 'Camouflage', size: 'heavy', helps: ['Hiding'] },
   propulsor: { name: 'Propulsor', size: 'medium', helps: ['Distance Running', 'Sprinting'] },
@@ -90,6 +97,7 @@ export const MOUNTS = Object.freeze({
   onHead: { name: 'On the head', part: 'head', size: 'light' },
   onArmR: { name: 'On the right arm', part: 'armR', size: 'medium' },
   onArmL: { name: 'On the left arm', part: 'armL', size: 'medium' },
+  onChest: { name: 'On the chest', part: 'chest', size: 'medium' },
   onWaist: { name: 'On the waist', part: 'waist', size: 'medium' },
   onLegR: { name: 'On the right leg', part: 'legR', size: 'medium' },
   onLegL: { name: 'On the left leg', part: 'legL', size: 'medium' },
@@ -101,10 +109,6 @@ export const mounts = (mount, kind) => ATTACHMENTS[kind].size === MOUNTS[mount].
 /** Every slot of a frame: for its core and body parts, then its mounts. */
 export const SLOTS = Object.freeze({ ...ITEMS, ...MOUNTS });
 
-/** What the items of every robot add up to, and the most in one: the highest the book prices (T-5.3). */
-export const ITEM_POINTS = 60;
-export const ITEM_MOST = 25;
-
 /** The bonus that is left of the item in slot `id` of `r`: each step of damage to its parts takes a quarter, so a destroyed one gives nothing. */
 export function itemOf(r, id) {
   const { parts } = ITEMS[id];
@@ -112,14 +116,21 @@ export function itemOf(r, id) {
   return Math.round(r.spec.items[id] * left);
 }
 
-/** The skills the body part in `slot` of `spec` helps: its set says (`makes`, the set of the part in each slot). */
-export const helpsOf = (spec, slot) => SETS[spec.makes?.[slot]]?.parts[slot].helps ?? [];
-/** What the body parts of `spec` add to `skill`, less for damage (`parts`). Two that help the same skill do not add up: the better one counts. */
-export function bodyFor(spec, skill, parts = {}) {
-  let most = 0;
-  for (const slot of BODY_SLOTS) if (helpsOf(spec, slot).includes(skill)) most = Math.max(most, itemOf({ spec, parts }, slot));
-  return most;
-}
+/** Which slot of the frame each part of the robot belongs to. */
+const SLOT_OF = Object.freeze({ sensor: 'head', head: 'head', chest: 'chest', waist: 'waist', armR: 'armR', handR: 'armR', armL: 'armL', handL: 'armL', legR: 'legR', footR: 'legR', legL: 'legL', footL: 'legL' });
+/** The armor of a frame with nothing on it. */
+export const BARE = 'light';
+/** The armor of a body with parts of the sets `makes`, by slot. */
+export const armorsOf = (makes) => Object.fromEntries(BODY_SLOTS.map((slot) => [slot, SETS[makes[slot]]?.armor ?? BARE]));
+/** A body with `armor` on every part. */
+export const armored = (armor) => Object.fromEntries(BODY_SLOTS.map((slot) => [slot, armor]));
+/** The armor over `part` of the robot `spec`. */
+export const armorAt = (spec, part) => spec.armor[SLOT_OF[part]];
+
+const isLimb = (slot) => /^(arm|leg)/.test(slot);
+/** What the body parts of `spec` add to every skill of `category`, less for damage (`parts`). */
+export const bodyFor = (spec, category, parts = {}) => Math.round(BODY_SLOTS.reduce((sum, slot) => (
+  ITEMS[slot].helps.includes(category) ? sum + itemOf({ spec, parts }, slot) / (isLimb(slot) ? 2 : 1) : sum), 0));
 
 /**
  * What the attachments of `spec` add to `skill`, each less a quarter for each step of damage in `parts` to what it is on.
@@ -130,132 +141,8 @@ export function attached(spec, skill, parts = {}) {
     .map((a) => Math.round((a.bonus * (DESTROYED - (parts[MOUNTS[a.on].part] ?? 0))) / DESTROYED)));
 }
 
-/** What the items of `spec` add up to: an arm or a leg counts for half. */
-export const pointsIn = (spec) => Object.entries(spec.items).reduce((sum, [slot, n]) => sum + (/^(arm|leg)/.test(slot) ? n / 2 : n), 0)
-  + (spec.attachments ?? []).reduce((sum, a) => sum + a.bonus, 0);
-
-/** The sets of the parts the lab's robots wear: nearly the same on each, to compare the robots, with a right arm for its weapon. */
-const wearing = (armR) => Object.freeze({ head: 'Leo', chest: 'Aries', waist: 'Virgo', armR, armL: 'Taurus', legR: 'Scorpio', legL: 'Scorpio' });
-
-/**
- * The robots. `main`, `off`: its weapon, and its shield or spare one, as they are among its `attachments`. `items` and `attachments`: the bonus of each, 60 in all
- * (pointsIn), by steps of 5. `core`: the category of skills its core helps. `makes`: the set of each body part.
- */
-export const ROBOTS = Object.freeze([
-  {
-    name: 'Atlas', role: 'line knight', armor: 'medium', main: 'saber', off: 'shield',
-    items: { core: 10, head: 10, chest: 10, waist: 0, armR: 5, armL: 5, legR: 5, legL: 5 },
-    attachments: [{ kind: 'saber', bonus: 5, on: 'onArmR' }, { kind: 'shield', bonus: 5, on: 'onArmL' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Brawn', makes: wearing('Leo'),
-  },
-  {
-    name: 'Lancer', role: 'fast striker', armor: 'light', main: 'lance', off: 'knife',
-    items: { core: 15, head: 5, chest: 5, waist: 10, armR: 5, armL: 5, legR: 15, legL: 15 },
-    attachments: [{ kind: 'lance', bonus: 5, on: 'onBack' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Endurance', makes: wearing('Aries'),
-  },
-  {
-    name: 'Bastion', role: 'siege breaker', armor: 'heavy', main: 'hammer', off: null,
-    items: { core: 10, head: 10, chest: 15, waist: 0, armR: 5, armL: 5, legR: 0, legL: 0 },
-    attachments: [{ kind: 'hammer', bonus: 10, on: 'onArmR' }, { kind: 'sensor', bonus: 10, on: 'onHead' }], core: 'Athletic • Endurance', makes: wearing('Taurus'),
-  },
-  {
-    name: 'Cinder', role: 'duelist', armor: 'light', main: 'axe', off: 'knife',
-    items: { core: 10, head: 5, chest: 5, waist: 10, armR: 10, armL: 10, legR: 15, legL: 15 },
-    attachments: [{ kind: 'axe', bonus: 5, on: 'onBack' }, { kind: 'knife', bonus: 0, on: 'onHead' }], core: 'Athletic • Gymnastics', makes: wearing('Virgo'),
-  },
-  {
-    name: 'Titan', role: 'gun platform', armor: 'heavy', main: 'cannon', off: null,
-    items: { core: 5, head: 5, chest: 15, waist: 0, armR: 5, armL: 5, legR: 0, legL: 0 },
-    attachments: [{ kind: 'cannon', bonus: 10, on: 'onBack' }, { kind: 'sensor', bonus: 20, on: 'onHead' }], core: 'Athletic • Endurance', makes: wearing('Aquarius'),
-  },
-  {
-    name: 'Vector', role: 'marksman', armor: 'light', main: 'rifle', off: null,
-    items: { core: 5, head: 5, chest: 5, waist: 5, armR: 5, armL: 5, legR: 10, legL: 10 },
-    attachments: [{ kind: 'rifle', bonus: 10, on: 'onBack' }, { kind: 'sensor', bonus: 15, on: 'onHead' }], core: 'Athletic • Gymnastics', makes: wearing('Sagittarius'),
-  },
-]);
-
-/**
- * The pilots: the mind, the hands and the skills. They wait until the robots are balanced: every fight
- * has TEST_PILOT in both robots. Each has learnt the weapon of the robot of its own number.
- *
- * `stats`: Rolemaster's ten, bought from 660 points. The rest are ranks bought with development
- * points: `body`, in Body Development; `weapons`, as [category ranks, skill ranks], in the order the pilot learnt them; `stun`, the
- * same for Stun Removal; `learnt`, in the skills of the map (skills.js).
- */
-export const PILOTS = Object.freeze([
-  {
-    name: 'Mara', role: 'squad leader',
-    stats: { ag: 85, co: 85, me: 68, re: 70, sd: 80, em: 31, in: 31, pr: 31, qu: 85, st: 92 },
-    weapons: { saber: [2, 2] }, stun: [2, 2], body: 2,
-    learnt: { categories: { 'Awareness • Searching': 1, 'Athletic • Endurance': 2, Communications: 3 }, skills: { Observation: 1, 'Distance Running': 2, Signaling: 3, Foraging: 1 } },
-  },
-  {
-    name: 'Juno', role: 'scout',
-    stats: { ag: 90, co: 75, me: 66, re: 65, sd: 75, em: 31, in: 31, pr: 31, qu: 94, st: 90 },
-    weapons: { lance: [2, 2], knife: [1, 2] }, stun: [1, 2], body: 2,
-    learnt: { categories: { 'Awareness • Searching': 1, 'Outdoor • Environmental': 2 }, skills: { Observation: 1, 'Distance Running': 2, Climbing: 1, 'Flying/Gliding': 1, Hiding: 1, Foraging: 2 } },
-  },
-  {
-    name: 'Oskar', role: 'veteran searcher',
-    stats: { ag: 75, co: 94, me: 65, re: 60, sd: 90, em: 31, in: 31, pr: 31, qu: 65, st: 94 },
-    weapons: { hammer: [2, 2] }, stun: [2, 2], body: 2,
-    learnt: { categories: { 'Awareness • Searching': 2, 'Outdoor • Environmental': 2 }, skills: { 'Locate Hidden': 2, Observation: 1, 'Distance Running': 1, Foraging: 2 } },
-  },
-  {
-    name: 'Kestrel', role: 'duelist',
-    stats: { ag: 90, co: 80, me: 60, re: 60, sd: 65, em: 31, in: 31, pr: 31, qu: 94, st: 94 },
-    weapons: { axe: [2, 2], knife: [0, 2] }, stun: [1, 2], body: 2,
-    learnt: { categories: { 'Awareness • Searching': 1, 'Athletic • Endurance': 2, 'Subterfuge • Stealth': 2 }, skills: { Observation: 1, 'Distance Running': 2, Climbing: 1, Hiding: 2 } },
-  },
-  {
-    name: 'Ines', role: 'gunner',
-    stats: { ag: 92, co: 94, me: 31, re: 90, sd: 90, em: 31, in: 90, pr: 31, qu: 45, st: 52 },
-    weapons: { cannon: [2, 2] }, stun: [2, 2], body: 2,
-    learnt: { categories: { 'Awareness • Searching': 2, Communications: 3 }, skills: { Observation: 2, 'Locate Hidden': 1, 'Distance Running': 1, Signaling: 3 } },
-  },
-  {
-    name: 'Wren', role: 'sniper',
-    stats: { ag: 98, co: 70, me: 31, re: 45, sd: 70, em: 31, in: 75, pr: 31, qu: 88, st: 65 },
-    weapons: { rifle: [2, 2], knife: [1, 2] }, stun: [1, 2], body: 2,
-    learnt: { categories: { 'Awareness • Searching': 2 }, skills: { Observation: 2, Hiding: 2, 'Distance Running': 1, 'Flying/Gliding': 1 } },
-  },
-]);
-
-/**
- * The pilot of every fight for now, to compare the robots alone: average, and trained the same with whatever weapons its robot holds (`weapons` is filled in by man).
- */
-export const TEST_PILOT = Object.freeze({
-  name: 'Test pilot', role: 'the same in every robot',
-  stats: { ag: 80, co: 75, me: 45, re: 70, sd: 70, em: 42, in: 70, pr: 43, qu: 85, st: 80 },
-  weapons: null, stun: [1, 2], body: 2,
-  learnt: { categories: { 'Awareness • Searching': 1, 'Athletic • Endurance': 1, 'Athletic • Gymnastics': 1 }, skills: { Observation: 1, 'Locate Hidden': 1, 'Distance Running': 1, Climbing: 1, 'Flying/Gliding': 1, Hiding: 1, Foraging: 1, Signaling: 1 } },
-});
-
-/** The test pilot, and two with the same points spent elsewhere, to see what a slow or an inattentive one costs. */
-export const TEST_PILOTS = Object.freeze({
-  sharp: { ...TEST_PILOT, label: 'quick and alert' },
-  slow: { ...TEST_PILOT, label: 'slow', stats: { ...TEST_PILOT.stats, qu: 40, em: 65, pr: 65 } },
-  distracted: { ...TEST_PILOT, label: 'inattentive', stats: { ...TEST_PILOT.stats, in: 20, em: 67, pr: 68 }, learnt: { ...TEST_PILOT.learnt, skills: { ...TEST_PILOT.learnt.skills, Observation: 0 } } },
-});
-
-/** Two ranks with the main weapon and its category; two with the spare one, and one with its category if that is another. */
-function trainedFor({ main, off }) {
-  const weapons = { [main]: [2, 2] };
-  if (off && off !== 'shield') weapons[off] = [WEAPONS[off].category === WEAPONS[main].category ? 0 : 1, 2];
-  return weapons;
-}
-
-/**
- * The robot of number `robot` with `pilot` in it, ready to fight on `side`: the pilot's stats
- * and ranks, the robot's armor and items.
- */
-export function man(robot, pilot = TEST_PILOT, side = 0) {
-  const r = ROBOTS[robot];
-  return { ...r, side, pilot: pilot.weapons ? pilot : { ...pilot, weapons: trainedFor(r) }, stats: pilot.stats };
-}
-
-/** Two robots to fight each other, by number, the same pilot in both. */
-export const duel = (blue, red, pilot = TEST_PILOT) => [man(blue, pilot), man(red, pilot, 1)];
+/** What a robot is called: after the set of its chest. */
+export const nameFor = (makes) => makes.chest ?? 'Frame';
 
 const gone = (r, part) => r.parts[part] >= DESTROYED;
 

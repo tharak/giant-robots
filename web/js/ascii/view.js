@@ -5,6 +5,7 @@
 // app draws the hexes (ascii/render.js).
 
 import { snapshot, unitSnapshot } from '../sim/rules.js';
+import { ROBOTS } from '../combat/suits.js';
 import { toOffset, sameHex, distance } from '../core/hex.js';
 import { hides, lineOfSight } from '../sim/vision.js';
 import { FACTIONS } from '../sim/constants.js';
@@ -33,9 +34,8 @@ const UNIT = {
   [UnitType.HOST]: '🤖',
 };
 
-/** The robot frames (combat/robots.js), each drawn as its own wireframe; Bastion, a heavy frame, a little larger. */
-const FRAMES = Object.freeze(['Vector', 'Cinder', 'Bastion', 'Atlas', 'Lancer', 'Titan']);
-const LARGER = Object.freeze({ Bastion: 1.15, Titan: 1.1 });
+/** How much larger a robot with a heavy chest is drawn. */
+const HEAVY_SIZE = 1.12;
 
 /**
  * How a unit of `tier` with the robot of `spec` (null for one with none) is drawn:
@@ -43,7 +43,7 @@ const LARGER = Object.freeze({ Bastion: 1.15, Titan: 1.1 });
  * by its picture: { wire, sprite, size }.
  */
 function pictureOf(tier, spec) {
-  if (spec && (spec.crew !== false || spec.host)) return { wire: spec, sprite: null, size: LARGER[spec.name] ?? 1 };
+  if (spec && (spec.crew !== false || spec.host)) return { wire: spec, sprite: null, size: spec.armor.chest === 'heavy' ? HEAVY_SIZE : 1 };
   if (tier === UnitType.BASE) return { wire: 'base', sprite: null, size: 1 };
   if (tier === UnitType.ZOMBIE || tier === UnitType.LADDER_ZOMBIE) return { wire: 'parasite', sprite: null, size: tier === UnitType.LADDER_ZOMBIE ? 0.9 : 0.8 };
   return { wire: null, sprite: UNIT_SPRITE[tier] ?? null, size: 1 };
@@ -77,7 +77,7 @@ export const EMOJI_LEGEND = [
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
   { emoji: UNIT[UnitType.BASE], wire: 'base', label: 'Mothership: its wireframe, each part coloured by its state' },
-  ...FRAMES.map((name) => ({ emoji: UNIT[UnitType.ROBOT], wire: { name, main: null, off: null }, label: `${name}: a robot, its pilot inside` })),
+  ...ROBOTS.map(({ name, makes }) => ({ emoji: UNIT[UnitType.ROBOT], wire: { name, makes, main: null, off: null }, label: `${name}: a robot in the parts of that set, its pilot inside. Each part looks as its own set has it` })),
   { emoji: '', label: 'A part of a wireframe: green intact, yellow scratched, orange damaged, red critical, dashed grey destroyed. The ring round it is its side\'s colour' },
   { emoji: UNIT[UnitType.TOWER], sprite: UNIT_SPRITE[UnitType.TOWER], label: 'Tower' },
   { emoji: UNIT[UnitType.ZOMBIE], wire: 'parasite', label: 'Alien parasite, in a green ring: it walks to the motherships and takes over the robots it reaches, robot and pilot' },

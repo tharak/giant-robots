@@ -137,12 +137,18 @@ export function hexDetails(world, h, me = 0) {
   return lines.join('\n');
 }
 
+/** The armour of the parts of `spec`, in words: of its chest, and of the others where they differ. */
+export function armourOf(spec) {
+  const others = [...new Set(Object.values(spec.armor))].filter((a) => a !== spec.armor.chest);
+  return `${spec.armor.chest}${others.length ? ` and ${others.join(', ')}` : ''}`;
+}
+
 /** What the unit `u` (rules.js snapshot) fights with, and what ails it. */
 function fightLines(u) {
   const w = weaponOf(u.robot);
   const arms = u.armed ? `${w.name}, OB ${u.ob}, reach ${u.reach}` : 'unarmed';
   const state = percentile.status(u.robot).join(', ');
-  return [`${arms}; DB ${u.db}, ${u.robot.spec.armor} armour`, `hull ${u.hull} of ${u.maxHull}${state ? `; ${state}` : ''}`];
+  return [`${arms}; DB ${u.db}, ${armourOf(u.robot.spec)} armour`, `hull ${u.hull} of ${u.maxHull}${state ? `; ${state}` : ''}`];
 }
 
 /** One line about the hex under the cursor, as `me` sees it. */

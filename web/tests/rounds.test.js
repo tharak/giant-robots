@@ -237,7 +237,7 @@ test('striking from hiding adds the surprise, and gives the robot away', () => {
 test('a blade reaches its own hex and the hexes beside it; a gun its range, with a line of sight', () => {
   const w = facing();
   const blade = putRobot(w, 0, H(3, 3));
-  const gun = putRobot(w, 0, H(2, 3), 'Titan');
+  const gun = putRobot(w, 0, H(2, 3), 'Aquarius');
   const theirs = putRobot(w, 1, H(4, 3));
   const aims = () => attackPhase(w).filter((e) => e.type === 'Attacked');
   assert.deepEqual(aims().filter((e) => e.unit === blade).map((e) => e.melee), [true], 'beside it: the hammer');
@@ -288,7 +288,7 @@ test('a world copy is a copy: changing it leaves the original as it was', () => 
 
 test('a shot needs a line of sight: higher ground between blocks it', () => {
   const w = facing();
-  const gun = putRobot(w, 0, H(3, 3), 'Titan');
+  const gun = putRobot(w, 0, H(3, 3), 'Aquarius');
   putRobot(w, 1, H(5, 3));
   w.get(territory.tileEntity(w, H(4, 3)), 'TileTerrain').terrain = TERRAIN.ABOVE_LAND;
   assert.ok(!attackPhase(w).some((e) => e.unit === gun), 'the asteroid between them stops the shot');

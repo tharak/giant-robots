@@ -4,14 +4,21 @@
 
 import { PARTS, PART_IDS, CONDITIONS } from './robots.js';
 
-/** Each robot's build: half-widths and widths of its blocks, its head, and what is on its back. */
+/** The build of each set's parts (sets.js), and of a bare frame: half-widths and widths of its blocks, its head, and what is on its back. */
 const BUILDS = Object.freeze({
-  Atlas: { sh: 27, ch: 20, pw: 22, ph: 24, aw: 15, lw: 20, sw: 19, fw: 26, st: 20, head: 'horns', back: 'pack' },
-  Lancer: { sh: 21, ch: 13, pw: 17, ph: 18, aw: 11, lw: 14, sw: 13, fw: 20, st: 17, head: 'fin', back: 'wings' },
-  Bastion: { sh: 35, ch: 29, pw: 29, ph: 31, aw: 22, lw: 27, sw: 28, fw: 35, st: 25, head: 'block', back: 'stacks' },
-  Cinder: { sh: 24, ch: 15, pw: 21, ph: 19, aw: 12, lw: 16, sw: 15, fw: 22, st: 22, head: 'crest', back: 'blades' },
-  Titan: { sh: 33, ch: 31, pw: 25, ph: 28, aw: 23, lw: 29, sw: 25, fw: 36, st: 26, head: 'dome', back: 'drums' },
-  Vector: { sh: 22, ch: 16, pw: 15, ph: 16, aw: 11, lw: 14, sw: 16, fw: 21, st: 18, head: 'eye', back: 'mast' },
+  Frame: { sh: 17, ch: 9, pw: 9, ph: 13, aw: 6, lw: 8, sw: 7, fw: 15, st: 14, head: 'bare', back: 'none' },
+  Aries: { sh: 27, ch: 20, pw: 22, ph: 24, aw: 15, lw: 20, sw: 19, fw: 26, st: 20, head: 'horns', back: 'pack' },
+  Taurus: { sh: 35, ch: 29, pw: 29, ph: 31, aw: 22, lw: 27, sw: 28, fw: 35, st: 25, head: 'bull', back: 'stacks' },
+  Gemini: { sh: 21, ch: 14, pw: 17, ph: 18, aw: 11, lw: 14, sw: 13, fw: 20, st: 17, head: 'twin', back: 'mast' },
+  Cancer: { sh: 34, ch: 31, pw: 27, ph: 28, aw: 24, lw: 25, sw: 24, fw: 33, st: 26, head: 'block', back: 'drums' },
+  Leo: { sh: 28, ch: 19, pw: 24, ph: 22, aw: 15, lw: 20, sw: 18, fw: 26, st: 20, head: 'crest', back: 'pack' },
+  Virgo: { sh: 22, ch: 14, pw: 18, ph: 17, aw: 11, lw: 15, sw: 16, fw: 20, st: 18, head: 'fin', back: 'wings' },
+  Libra: { sh: 27, ch: 18, pw: 24, ph: 18, aw: 14, lw: 18, sw: 17, fw: 25, st: 20, head: 'fin', back: 'mast' },
+  Scorpio: { sh: 24, ch: 15, pw: 21, ph: 19, aw: 12, lw: 16, sw: 15, fw: 22, st: 22, head: 'eye', back: 'blades' },
+  Sagittarius: { sh: 22, ch: 16, pw: 15, ph: 16, aw: 11, lw: 14, sw: 16, fw: 21, st: 18, head: 'eye', back: 'wings' },
+  Capricorn: { sh: 33, ch: 27, pw: 27, ph: 26, aw: 20, lw: 26, sw: 22, fw: 30, st: 24, head: 'horns', back: 'stacks' },
+  Aquarius: { sh: 33, ch: 31, pw: 25, ph: 28, aw: 23, lw: 29, sw: 25, fw: 36, st: 26, head: 'dome', back: 'drums' },
+  Pisces: { sh: 26, ch: 17, pw: 20, ph: 21, aw: 13, lw: 17, sw: 18, fw: 28, st: 19, head: 'dome', back: 'blades' },
 });
 
 const poly = (points) => `<polygon points="${points.map(([x, y]) => `${x},${y}`).join(' ')}"/>`;
@@ -20,6 +27,9 @@ const flip = (points) => points.map(([x, y]) => [-x, y]);
 const both = (points, draw = poly) => draw(points) + draw(flip(points));
 
 const HEADS = {
+  bare: () => poly([[-7, 28], [-5, 20], [5, 20], [7, 28], [5, 44], [-5, 44]]),
+  bull: () => poly([[-15, 26], [-11, 20], [11, 20], [15, 26], [12, 45], [6, 50], [-6, 50], [-12, 45]]) + both([[-12, 24], [-30, 20], [-34, 4], [-24, 13], [-10, 18]]) + line([[-6, 44], [6, 44]]),
+  twin: () => poly([[-9, 27], [-5, 20], [5, 20], [9, 27], [8, 43], [0, 48], [-8, 43]]) + both([[-7, 22], [-12, 2], [-3, 20]]),
   horns: () => poly([[-11, 28], [-7, 20], [7, 20], [11, 28], [10, 43], [5, 49], [-5, 49], [-10, 43]]) + both([[-7, 20], [-24, 3], [-11, 25]]) + line([[-4, 44], [4, 44]]),
   fin: () => poly([[-8, 28], [0, 18], [8, 28], [7, 42], [0, 50], [-7, 42]]) + poly([[-2, 20], [0, 0], [2, 20]]) + line([[-7, 40], [0, 44], [7, 40]]),
   block: () => poly([[-15, 26], [-11, 21], [11, 21], [15, 26], [15, 48], [-15, 48]]) + line([[-15, 41], [15, 41]]) + line([[-6, 41], [-6, 48]]) + line([[6, 41], [6, 48]]),
@@ -28,6 +38,9 @@ const HEADS = {
   eye: () => poly([[-11, 24], [11, 24], [13, 34], [9, 46], [-9, 46], [-13, 34]]) + poly([[11, 24], [15, 6], [16, 27]]) + line([[-9, 42], [9, 42]]),
 };
 const EYES = {
+  bare: () => poly([[-3, 30], [3, 30], [3, 35], [-3, 35]]),
+  bull: () => both([[-11, 30], [-3, 33], [-3, 37], [-11, 35]]),
+  twin: () => both([[-7, 30], [-1, 30], [-1, 36], [-6, 36]]),
   horns: () => both([[-8, 32], [-2, 34], [-2, 37], [-8, 36]]) + poly([[-2, 25], [2, 25], [2, 29], [-2, 29]]),
   fin: () => poly([[-6, 31], [0, 35], [6, 31], [6, 34], [0, 39], [-6, 34]]),
   block: () => poly([[-11, 31], [11, 31], [11, 36], [-11, 36]]),
@@ -37,6 +50,7 @@ const EYES = {
 };
 /** What is on the back belongs to the chest. */
 const BACKS = {
+  none: () => '',
   pack: (b) => both([[-b.sh + 4, 54], [-b.sh + 2, 40], [-b.sh + 12, 40], [-b.sh + 14, 54]]),
   wings: (b) => both([[-b.sh, 62], [-78, 22], [-86, 34], [-b.sh - 4, 74]]) + both([[-b.sh - 4, 74], [-82, 58], [-84, 68], [-b.sh - 2, 82]]),
   stacks: (b) => both([[-b.sh + 2, 54], [-b.sh + 2, 26], [-b.sh + 13, 26], [-b.sh + 13, 54]]) + both([[-b.sh + 2, 33], [-b.sh + 13, 33]], line),
@@ -53,6 +67,9 @@ const HELD = {
   hammer: (x, y) => poly([[x + 3, y + 46], [x - 2, y + 46], [x - 11, y - 52], [x - 6, y - 52]]) + poly([[x - 29, y - 50], [x - 31, y - 76], [x + 11, y - 80], [x + 13, y - 54]]) + line([[x - 21, y - 51], [x - 23, y - 77]]) + line([[x + 4, y - 53], [x + 2, y - 79]]),
   rifle: (x, y) => poly([[x + 6, y - 20], [x - 2, y - 24], [x - 8, y + 18], [x, y + 20]]) + poly([[x - 7, y + 18], [x - 14, y + 74], [x - 10, y + 75], [x - 2, y + 19]]) + poly([[x - 10, y - 8], [x - 17, y - 9], [x - 19, y + 9], [x - 13, y + 10]]),
   cannon: (x, y) => poly([[x + 11, y - 14], [x - 13, y - 14], [x - 17, y + 26], [x + 9, y + 26]]) + poly([[x + 5, y + 26], [x - 14, y + 26], [x - 17, y + 66], [x + 2, y + 66]]) + line([[x - 15, y + 40], [x + 4, y + 40]]) + line([[x - 16, y + 56], [x + 3, y + 56]]),
+  gun: (x, y) => poly([[x + 4, y - 6], [x - 6, y - 8], [x - 9, y + 12], [x + 1, y + 14]]) + poly([[x - 7, y + 12], [x - 11, y + 30], [x - 7, y + 31], [x - 2, y + 13]]),
+  // They fly beside it.
+  drones: (x, y) => [[x - 14, y - 118], [x - 22, y - 78]].map(([a, b]) => poly([[a, b - 9], [a + 13, b], [a + 5, b + 3], [a, b + 8], [a - 5, b + 3], [a - 13, b]])).join(''),
   knife: (x, y) => poly([[x - 2, y + 3], [x - 12, y + 34], [x - 14, y + 24], [x - 8, y + 1]]),
   shield: (x, y) => poly([[x - 4, y - 48], [x - 21, y - 38], [x - 23, y + 2], [x - 9, y + 26], [x + 8, y + 2], [x + 9, y - 38]]) + line([[x - 5, y - 40], [x - 15, y - 33], [x - 16, y], [x - 8, y + 15], [x + 1, y], [x + 2, y - 33], [x - 5, y - 40]]),
 };
@@ -89,9 +106,12 @@ function limbs(b) {
 
 /** Everything each part is drawn with, as SVG markup. */
 function shapes(spec) {
-  const b = BUILDS[spec.name];
-  const L = limbs(b);
-  const [gx, gy] = L.grip;
+  // Each part as its own set has it, where the chest puts it.
+  const of = (slot) => BUILDS[spec.makes?.[slot]] ?? BUILDS.Frame;
+  const b = of('chest');
+  const { ch } = of('waist');
+  const limb = (slot) => limbs({ ...of(slot), sh: b.sh, st: b.st });
+  const [R, L, RL, LL] = ['armR', 'armL', 'legR', 'legL'].map(limb);
   const group = (polys, lines = [], turn = (p) => p) => polys.map((p) => poly(turn(p))).join('') + lines.map((p) => line(turn(p))).join('');
   const mirrored = (markup) => `<g transform="scale(-1 1)">${markup}</g>`;
   return {
@@ -99,18 +119,18 @@ function shapes(spec) {
       + poly([[-b.sh + 3, 54], [-7, 54], [7, 54], [b.sh - 3, 54], [b.sh, 74], [b.ch + 3, 94], [b.ch, 113], [-b.ch, 113], [-b.ch - 3, 94], [-b.sh, 74]])
       + poly([[-9, 72], [9, 72], [12, 80], [6, 92], [-6, 92], [-12, 80]])
       + both([[-b.sh + 5, 70], [-12, 64], [-7, 54]], line) + both([[-b.ch - 2, 96], [-6, 92]], line),
-    waist: poly([[-b.ch + 4, 115], [b.ch - 4, 115], [b.ch - 5, 127], [-b.ch + 5, 127]])
-      + poly([[-b.ch - 1, 129], [b.ch + 1, 129], [b.ch + 4, 141], [8, 144], [5, 158], [-5, 158], [-8, 144], [-b.ch - 4, 141]]) + line([[-6, 129], [-6, 144]]) + line([[6, 129], [6, 144]]),
-    head: HEADS[b.head](),
-    sensor: EYES[b.head](),
-    armR: group(L.arm, L.armLines),
+    waist: poly([[-ch + 4, 115], [ch - 4, 115], [ch - 5, 127], [-ch + 5, 127]])
+      + poly([[-ch - 1, 129], [ch + 1, 129], [ch + 4, 141], [8, 144], [5, 158], [-5, 158], [-8, 144], [-ch - 4, 141]]) + line([[-6, 129], [-6, 144]]) + line([[6, 129], [6, 144]]),
+    head: HEADS[of('head').head](),
+    sensor: EYES[of('head').head](),
+    armR: group(R.arm, R.armLines),
     armL: group(L.arm, L.armLines, flip),
-    legR: group(L.leg, L.legLines),
-    legL: group(L.leg, L.legLines, flip),
-    footR: group(L.foot),
-    footL: group(L.foot, [], flip),
-    handR: (HELD[spec.main]?.(gx, gy) ?? '') + group(L.hand),
-    handL: (spec.off ? mirrored(HELD[spec.off](gx, gy)) : '') + group(L.hand, [], flip),
+    legR: group(RL.leg, RL.legLines),
+    legL: group(LL.leg, LL.legLines, flip),
+    footR: group(RL.foot),
+    footL: group(LL.foot, [], flip),
+    handR: (HELD[spec.main]?.(...R.grip) ?? '') + group(R.hand),
+    handL: (spec.off ? mirrored(HELD[spec.off](...L.grip)) : '') + group(L.hand, [], flip),
   };
 }
 

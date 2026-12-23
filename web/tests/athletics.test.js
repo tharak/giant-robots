@@ -3,57 +3,60 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { rollRobot, rollPart, partName } from '../js/combat/hangar.js';
-import { build, burden, skillOf, skillNow, percentile } from '../js/combat/percentile.js';
-import { explore, USED_CATEGORIES, LEARNT_SKILLS } from '../js/combat/skills.js';
+import { build, burden, weight, skillNow, reachOf, percentile } from '../js/combat/percentile.js';
+import { explore, SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { lookup, SEVERITIES } from '../js/combat/criticals.js';
+import { ITEMS, CORES, armored } from '../js/combat/robots.js';
 import { newRobot } from '../js/sim/robots.js';
 
-/** A rolled robot with no core and no set to its name. */
-const spec = (seed = 3) => ({ ...rollRobot(new Mulberry32(seed), 1), core: null, sets: {} });
-const withCore = (s, category, bonus = 10) => ({ ...s, core: category, items: { ...s.items, core: bonus } });
-const learnt = (s, skills) => ({ ...s, pilot: { ...s.pilot, learnt: { categories: s.pilot.learnt.categories, skills: { ...s.pilot.learnt.skills, ...skills } } } });
+/** A rolled robot with no attachment and no set to its name, its parts plain. */
+const spec = (seed = 3) => { const s = rollRobot(new Mulberry32(seed), 1); return { ...s, attachments: [], sets: {}, items: Object.fromEntries(Object.keys(s.items).map((k) => [k, 0])) }; };
+const wear = (s, bonuses) => ({ ...s, items: { ...s.items, ...bonuses } });
 
-test('a core adds its bonus to every skill of its category, and to no other', () => {
+test('a body part adds its bonus to every skill of its categories, and to no other; an arm or a leg half of it', () => {
   const s = spec();
-  const run = (x) => skillNow(newRobot(0, x), 'Distance Running');
-  assert.equal(run(withCore(s, 'Athletic • Endurance')), run(s) + 10);
-  assert.equal(run(withCore(s, 'Subterfuge • Stealth')), run(s));
-  assert.equal(build(withCore(s, 'Body Development')).hull, build(s).hull + 10);
-  assert.equal(build(withCore(s, 'Self Control')).stun, build(s).stun + 10);
-  assert.equal(skillOf(withCore(s, 'Athletic • Brawn'), 'Weight-lifting'), skillOf(s, 'Weight-lifting') + 10);
-  // Rolled, a core is for a category in use.
+  const now = (x, name) => skillNow(newRobot(0, x), name);
+  const more = (bonuses) => [...LEARNT_SKILLS].filter((k) => now(wear(s, bonuses), k) !== now(s, k)).map((k) => [k, now(wear(s, bonuses), k) - now(s, k)]);
+  const of = (category, n) => SKILLS.filter((k) => LEARNT_SKILLS.includes(k.name) && category.includes(k.category)).map((k) => [k.name, n]);
+  assert.deepEqual(more({ head: 10 }), of(ITEMS.head.helps, 10));
+  assert.deepEqual(more({ waist: 20 }), of(['Athletic • Gymnastics'], 20));
+  assert.deepEqual(more({ legR: 10 }), of(['Athletic • Endurance'], 5));
+  assert.deepEqual(more({ legR: 10, legL: 20 }), of(['Athletic • Endurance'], 15));
+  assert.deepEqual(more({ armR: 10, armL: 10 }), of(['Athletic • Brawn'], 10));
+  assert.deepEqual(more({ chest: 25 }), []);
+  assert.equal(build(wear(s, { chest: 25 })).hull, build(s).hull + 25);
+  assert.equal(build(wear(s, { armR: 10, armL: 10 })).ram, build(s).ram + 10, 'and rams harder');
+  assert.equal(build(wear(s, { waist: 10 })).acrobatics, build(s).acrobatics + 10);
+});
+
+test('a core helps no skill: it weighs, and a larger one fights on longer with no supply', () => {
+  const rounds = (core) => reachOf(newRobot(0, { ...spec(), core })).supplies;
+  assert.deepEqual(['medium', 'heavy'].map((c) => rounds(c) - rounds('light')), [1, 2]);
   const rng = new Mulberry32(5);
   for (let i = 0; i < 50; i++) {
     const p = rollPart(rng, 'core');
-    assert.ok(USED_CATEGORIES.includes(p.kind), p.kind);
-    assert.match(partName(p), /^Core \(/);
+    assert.ok(p.kind in CORES && p.bonus === 0);
+    assert.match(partName(p), /^(Light|Medium|Heavy) core$/);
   }
 });
 
-test('a core for an athletic category helps every skill of it, the ones used in a fight too; the skill of its armor takes its burden off, down to half', () => {
-  const s = { ...spec(), armor: 'heavy', attachments: [], core: 'Athletic • Endurance', items: { ...spec().items, core: 10 } };
-  const r = (x) => newRobot(0, x);
-  const more = { ...s, items: { ...s.items, core: 20 } };
-  for (const name of ['Distance Running', 'Scaling', 'Sprinting', 'Swimming']) assert.equal(skillNow(r(more), name), skillNow(r(s), name) + 10, name);
-  for (const name of ['Climbing', 'Jumping', 'Observation']) assert.equal(skillNow(r(more), name), skillNow(r(s), name), name);
-  const tumbler = { ...s, core: 'Athletic • Gymnastics' };
-  assert.equal(skillOf(tumbler, 'Tumbling'), skillOf(s, 'Tumbling') + 10, 'a Gymnastics core helps it roll with a blow');
-  assert.equal(r(tumbler).build.acrobatics, r(s).build.acrobatics + 10);
-  const rammer = { ...s, core: 'Athletic • Brawn' };
-  assert.equal(skillOf(rammer, 'Weight-lifting'), skillOf(s, 'Weight-lifting') + 10, 'a Brawn core rams harder');
-  assert.equal(burden({ ...s, armor: 'light' }), 0);
-  const trained = learnt(s, { Plate: 30 });
-  assert.ok(burden(s) > burden(trained), 'ranks of Plate lighten it');
-  assert.equal(burden(trained), 10, 'never below half');
-  assert.ok(LEARNT_SKILLS.includes('Plate') && LEARNT_SKILLS.includes('Chain') && LEARNT_SKILLS.includes('Sprinting'));
+test('what a robot wears weighs by the piece, an eighth each; the skill of its armor takes it off maneuvers, down to half', () => {
+  const clumsy = { ...spec(), pilot: { ...spec().pilot, level: 0, likes: undefined }, stats: Object.fromEntries(Object.keys(spec().stats).map((k) => [k, 50])) };
+  const suit = (armor, core = 'light', s = clumsy) => ({ ...s, armor: armored(armor), core });
+  assert.deepEqual([suit('light'), suit('medium', 'medium'), suit('heavy', 'heavy')].map(weight), [0, 10, 20]);
+  assert.equal(weight({ ...suit('light'), armor: { ...armored('light'), legR: 'heavy', legL: 'heavy' } }), 5);
+  assert.equal(burden(suit('heavy', 'heavy')), 20, 'untrained');
+  const sergeant = { ...clumsy, pilot: { ...clumsy.pilot, level: 10 } };
+  assert.equal(burden(suit('heavy', 'heavy', sergeant)), 10, 'never below half');
+  assert.equal(weight(suit('heavy', 'heavy', sergeant)), 20, 'Quickness loses it all the same');
 });
 
 test('Scaling and Jumping are other ways across, Sprinting adds moves and Swimming goes through a nebula', () => {
   const totals = (t) => explore((name) => t[name] ?? -10);
   assert.equal(totals({}).above, null);
   assert.equal(totals({ Scaling: 30 }).above, 1);
-  assert.equal(totals({ Climbing: 0, Scaling: 30 }).above, 1);
-  assert.equal(totals({ Jumping: 5 }).below, 2);
+  assert.equal(totals({ Climbing: 15, Scaling: 30 }).above, 1);
+  assert.deepEqual([totals({ Jumping: 14 }).below, totals({ Jumping: 15 }).below], [null, 2]);
   assert.deepEqual([totals({}).sprint, totals({ Sprinting: 15 }).sprint, totals({ Sprinting: 30 }).sprint], [0, 1, 2]);
   assert.deepEqual([totals({ Swimming: 14 }).swims, totals({ Swimming: 15 }).swims], [false, true]);
 });

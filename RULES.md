@@ -61,20 +61,21 @@ waited for.
   good at Foraging.
 - **Upkeep:** each province supplies its units with its treasury, **the nearest to the mothership first**, each if the minerals left cover its
   upkeep. One they do not cover **needs supply**; a cheaper one further off may still be supplied.
-- **Supplies:** a unit that needs supply lives on its own: **1 round, and 1 more for each step of its pilot's Survival**. Past them it is
+- **Supplies:** a unit that needs supply lives on its own: **1 round, and more for each step of its pilot's Survival and for a medium (1) or heavy (2) core**. Past them it is
   **out of supply** (📦): it still moves, but **cannot attack**. Supplied again, it attacks again and its supplies are whole. No
   unit ever deserts.
 - Minerals no unit collected are gone after the upkeep, so no hex holds any while units move.
 
 ## Units
 
-What moves and fights is a **robot with a pilot**. There is one kind of robot: what sets two apart is the pilot, its level, the frame
+What moves and fights is a **robot with a pilot**. There is one kind of robot: what sets two apart is the pilot, its level, the core
 and the parts. All of them are rolled (`combat/hangar.js`); nothing is chosen but, in the hangar, which part goes where.
 
-- A **frame** gives the armor. With a **core** in it, it is a whole robot. Everything else only adds bonuses to skills: seven body parts,
-  each of one of the twelve zodiac sets, and attachments, weapons among them, on mounts of their size (light on the head, medium on arms, waist and
-  legs, heavy on the back).
-- A **pilot** has ten stats, skills, two stats and two skills it prefers, and a level.
+- A **frame** is only a skeleton: it gives no armor. With a **core** in it, light, medium or heavy, it is a whole robot; the bigger the core, the longer it
+  fights on with no supply. Everything else only adds: seven body parts, each of one of the twelve zodiac sets, with **an armor of its own** (light, medium or
+  heavy) and a bonus on a whole category of skills; and attachments, weapons among them, each with a bonus on single skills, on mounts of their size (light on
+  the head, medium on arms, chest, waist and legs, heavy on the back).
+- A **pilot** has ten stats, **every skill**, two stats and two skills it prefers, and a level.
 - **Price** to deploy: 8 minerals, 4 more for each level of its pilot past the first, and a fifth of what its parts are worth.
   **Upkeep:** 1 and the pilot's level, each round.
 
@@ -158,9 +159,9 @@ A **line of sight** is blocked by a hex between the two that is higher than the 
 
 ## Combat
 
-- **Reach.** A blade reaches its own hex and the six beside it, a rifle 5 hexes and a cannon 4, with a line of sight. A gun loses
-  20 against a target beside it, and 10 for each hex past the second.
-- **A strike** is an open-ended d100 + the attacker's **OB** − the target's **DB** and parry, read off the table of the target's armor: hits off its hull and, from a
+- **Reach.** A blade reaches its own hex and the six beside it, a small gun 3 hexes, a cannon 4, a rifle and drones 5, with a line of sight. A gun loses
+  20 against a target beside it, and 10 for each hex past the second (the first for a small gun, the third for drones).
+- **A strike** is an open-ended d100 + the attacker's **OB** − the target's **DB** and parry, read off the table of the armor of the part it goes for: hits off its hull and, from a
   high enough total, a **critical**, A to E, which breaks parts, stuns, knocks down, starts a leak, wounds the pilot or breaches the reactor.
 - **Parry.** A robot keeps some of its OB back when it pays. Blades and shields parry blades; only a shield parries shots.
 - **Out.** A robot is out when its hull is gone, its pilot is knocked out or its reactor blows. Whoever struck it takes its minerals.
@@ -172,7 +173,7 @@ A **line of sight** is blocked by a hex between the two that is higher than the 
 
 - **Experience** is by the book (section 31.2.3), times five: for hits and criticals given and taken, and robots put out.
 - **Levels** come by themselves, with no highest: 10,000 experience each at first, up to 50,000. Each rolls the stats again, more often those the pilot prefers, and
-  buys ranks. Its robot's upkeep goes up by 1.
+  raises every skill a rank, those it prefers and its best weapon two. Its robot's upkeep goes up by 1.
 - **Injuries** heal at a mothership or in the pool, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
 - On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 📦 out of supply, and a bar for the hull.
 

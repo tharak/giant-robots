@@ -10,6 +10,7 @@ import { fit, turnsToHeal, xpFor, partName } from '../combat/hangar.js';
 import { setBonuses } from '../combat/sets.js';
 import { wireframe, baseWireframe } from '../combat/wireframe.js';
 import { TERRAIN } from '../map/mapgen.js';
+import { armourOf } from './text.js';
 
 /** Escapes text for HTML. */
 export const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -89,7 +90,7 @@ export function cardHtml(card) {
       out.push(stat('Weapon', `${w.name}`, w.ranged ? `A gun: reaches ${w.range} hexes, −10 for each past 2, −20 against one beside it` : 'A melee weapon: reaches its own hex and those beside it'));
     }
     out.push(stat('DB', f.db, 'Defensive bonus: taken off the d100 of whoever strikes it'));
-    out.push(stat('Armour', r.spec.armor, 'How it turns hits, and how easily they become criticals'));
+    out.push(stat('Armour', armourOf(r.spec), 'Of its chest, then of its other parts. The dice say which part a blow goes for, and its armour how it turns hits and how easily they become criticals'));
   }
   if (card.move > 0) {
     out.push(stat('Moves', card.move, 'What it can move in a round: a hex of land costs 1, a hyperjump inside your province 1'));

@@ -1,7 +1,8 @@
 // The combat lab's page (stat-lab.html): two wireframes, the orders of the robot whose turn it is, the
 // log, the critical tables, what the robots can do, the list of skills, and the measures of the rules, now and over time.
 
-import { ROBOTS, TEST_PILOTS, duel, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
+import { PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
+import { ROBOTS, TEST_PILOTS, duel } from '../combat/suits.js';
 import { CRITICALS, SEVERITIES, parseCell, describe } from '../combat/criticals.js';
 import { CATEGORIES, SKILLS } from '../combat/skills.js';
 import { percentile, reachOf, noticing } from '../combat/percentile.js';
@@ -92,7 +93,7 @@ function refresh(events) {
     card.classList.toggle('target', Boolean(mine && order.target === r.id));
     card.classList.toggle('out', Boolean(r.out));
     card.dataset.out = { breach: 'REACTOR BREACH', pilot: 'PILOT KNOCKED OUT' }[r.out] ?? 'OUT';
-    card.querySelector('.kit').textContent = [weaponOf(r).name, r.spec.off === 'shield' ? 'shield' : '', `${r.spec.armor} armor`].filter(Boolean).join(', ');
+    card.querySelector('.kit').textContent = [weaponOf(r).name, r.spec.off === 'shield' ? 'shield' : '', `${r.spec.armor.chest} armor`].filter(Boolean).join(', ');
     const bar = card.querySelector('.bar i');
     const share = left / most;
     bar.style.width = percent(share);
@@ -204,7 +205,7 @@ let measured = null;
 function drawPairs() {
   if (!measured) return;
   const { wins, robots } = measured;
-  $('pairs').innerHTML = `<thead><tr><th>Wins</th>${ROBOTS.map((r) => `<th>against ${r.name}</th>`).join('')}<th>In all</th></tr></thead><tbody>${ROBOTS.map((r, i) => `<tr><th>${r.name}, ${r.main}, ${r.armor} armor</th>${wins[i].map((x, k) => (x === null ? '<td></td>' : `<td class="${fighters[0] === i && fighters[1] === k ? 'now' : ''}"><button data-do="fight" data-pair="${i}-${k}" aria-label="${r.name} against ${ROBOTS[k].name}: ${percent(x)}">${percent(x)}</button></td>`)).join('')}<th>${percent(robots[i])}</th></tr>`).join('')}</tbody>`;
+  $('pairs').innerHTML = `<thead><tr><th>Wins</th>${ROBOTS.map((r) => `<th>against ${r.name}</th>`).join('')}<th>In all</th></tr></thead><tbody>${ROBOTS.map((r, i) => `<tr><th>${r.name}, ${r.main}, ${r.armor.chest} armor</th>${wins[i].map((x, k) => (x === null ? '<td></td>' : `<td class="${fighters[0] === i && fighters[1] === k ? 'now' : ''}"><button data-do="fight" data-pair="${i}-${k}" aria-label="${r.name} against ${ROBOTS[k].name}: ${percent(x)}">${percent(x)}</button></td>`)).join('')}<th>${percent(robots[i])}</th></tr>`).join('')}</tbody>`;
 }
 
 const SHOWN = { used: 'In use', could: 'Could work', none: 'No use', all: 'All' };
@@ -213,9 +214,9 @@ let kind = 'used';
 function drawSkills() {
   const n = (k) => (k === 'all' ? SKILLS.length : SKILLS.filter((s) => s.kind === k).length);
   $('kinds').innerHTML = choice('kind', Object.entries(SHOWN).map(([k, text]) => [k, `${text} (${n(k)})`]), kind);
-  $('skills').innerHTML = `<thead><tr><th>Skill</th><th>Category</th><th>Stats</th><th>Cost of each rank</th><th>What it does here</th></tr></thead><tbody>${SKILLS.filter((s) => kind === 'all' || s.kind === kind).map((s) => {
+  $('skills').innerHTML = `<thead><tr><th>Skill</th><th>Category</th><th>Stats</th><th>What it does here</th></tr></thead><tbody>${SKILLS.filter((s) => kind === 'all' || s.kind === kind).map((s) => {
     const c = CATEGORIES[s.category];
-    return `<tr><th>${s.name}</th><td>${s.category}</td><td>${c.stats.map(cap).join(' ')}</td><td>${c.costs ? c.costs.join(', ') : 'not for a Fighter'}</td><td>${kind === 'all' && s.kind !== 'none' ? `<em>${SHOWN[s.kind]}:</em> ` : ''}${s.does || '–'}</td></tr>`;
+    return `<tr><th>${s.name}</th><td>${s.category}</td><td>${c.stats.map(cap).join(' ')}</td><td>${kind === 'all' && s.kind !== 'none' ? `<em>${SHOWN[s.kind]}:</em> ` : ''}${s.does || '–'}</td></tr>`;
   }).join('')}</tbody>`;
 }
 

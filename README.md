@@ -1,6 +1,6 @@
 # Dominion Isles
 
-A turn-based game of robots and their pilots on a hex map. Everything about them is rolled: the pilots, the frames and the parts,
+A turn-based game of robots and their pilots on a hex map. Everything about them is rolled: the pilots, the cores and the parts,
 twelve zodiac sets of them. You deploy your pool of robots from your mothership, take land in connected provinces that
 pay for their supply, and put out the rival factions. The fighting and the skills are after Rolemaster.
 
@@ -86,8 +86,7 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
   HTML hexes, with its legend. The map is flat, seen from straight above. **Robots and
   motherships** are drawn as wireframes (`combat/wireframe.js`, as on the unit's card and in the
   combat lab): every part outlined, coloured by its condition (green intact, yellow, orange, red,
-  dashed grey destroyed), inside a ring of its side's colour. Each frame has its
-  own wireframe; the mothership's (`baseWireframe`) is a carrier seen side-on whose twelve parts
+  dashed grey destroyed), inside a ring of its side's colour. Each part is drawn by its set; the mothership's (`baseWireframe`) is a carrier seen side-on whose twelve parts
   (hull, flight deck, bridge, radar, hangars, engines, thrusters, launchers) stand for a robot's
   twelve, since a base is a robot too. Everything else (towers, asteroids) is a 3D render in `web/assets/sprites/3d/`, made by
   `tools/render_units_3d.py`, its foot a little below the hex's middle; `3d/icons/` holds the

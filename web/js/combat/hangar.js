@@ -1,13 +1,13 @@
-// What a player starts with, all of it rolled: three pilots, three frames and twenty parts; and the
-// squad made of them (hangar.html). The player equips and seats, and never builds a pilot. After
+// What a player starts with, all of it rolled: three pilots, three frames with a plain body each and twenty parts; and
+// the squad made of them (hangar.html). The player equips and seats, and never builds a pilot. After
 // Rolemaster: a pilot's stats grow from 20 by its stat gain rolls (table T-2.3), each has a potential
 // (T-1.3), and a part's bonus comes from its table of special items (T-1.5).
 
 import { Mulberry32 } from '../core/rng.js';
-import { ROBOTS, WEAPONS, ITEMS, SLOTS, MOUNTS, ATTACHMENTS, BODY_SLOTS, SIZES, mounts, armsIn, bodyFor } from './robots.js';
-import { LEARNT_SKILLS, USED_CATEGORIES, CATEGORIES, SKILLS } from './skills.js';
+import { WEAPONS, ITEMS, SLOTS, MOUNTS, ATTACHMENTS, BODY_SLOTS, CORES, SIZES, mounts, armsIn, armorsOf, nameFor } from './robots.js';
+import { LEARNT_SKILLS } from './skills.js';
 import { SETS, SET_BONUS, setsIn } from './sets.js';
-import { STATS, WEAPON_COSTS, SHAKES, developmentOf, build, reaction, grit, injury, statBonus, openEnded } from './percentile.js';
+import { STATS, SHAKES, build, grit, injury, statBonus, openEnded } from './percentile.js';
 
 const die = (rng, sides) => rng.range(1, sides + 1);
 const dice = (rng, count, sides) => Array.from({ length: count }, () => die(rng, sides)).reduce((a, b) => a + b, 0);
@@ -66,62 +66,26 @@ export function rollStats(rng) {
 export const MAIN_WEAPONS = Object.freeze(['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon']);
 /** The skills a pilot may prefer: every one in use. A weapon's goes by its category. */
 export const FAVOURITES = Object.freeze([...new Set(MAIN_WEAPONS.map((w) => WEAPONS[w].category)), 'Body Development', 'Stun Removal', 'Swashbuckling', ...LEARNT_SKILLS]);
-/** What a pilot prefers, by chance: two stats and two skills. They have a bonus (percentile.js) and grow faster. */
+/** What a pilot prefers, by chance: two stats and two skills. They have a bonus (percentile.js) and rise twice as fast (skills.js ranksAt). */
 export const rollLikes = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: shuffle(rng, FAVOURITES).slice(0, 2) });
-/** How much more often the dice fall on what a pilot prefers when it learns, and its stat gain rolls at a new level, where the other stats have one. */
-export const LIKED_OFTEN = 6;
+/** The stat gain rolls at a new level of a stat it prefers, where the others have one. */
 export const LIKED_ROLLS = 2;
 
 export const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato Lio Mika Nadir Odile Pax Quill Rhea Sol Tamsin Ugo Vesna Wim Xan Yara Zeno Arlo Beryl Cyra Dov Edda Finch Greta Hugo Ilse Joss Kaya Lars Moss Nell'.split(' '));
-const categoryOf = Object.fromEntries(SKILLS.map((s) => [s.name, s.category]));
 
-/**
- * Spends a level's development points for the pilot, by chance: nobody chooses. The first weapon and the hull
- * come up most, and what the pilot prefers far more often.
- */
-function learn(rng, pilot) {
-  const { learnt, weapons, likes, trained: [first, second] } = pilot;
-  const add = (ranks, name) => () => { ranks[name] = (ranks[name] ?? 0) + 1; };
-  // What can be bought: the skill it is for, how often the dice fall on it, the cost of each rank, and how to add one.
-  const wares = [
-    ...[0, 1].map((k) => [WEAPONS[first].category, 6, WEAPON_COSTS[0], () => weapons[first][k]++]),
-    ...[0, 1].map((k) => [WEAPONS[second].category, 2, WEAPON_COSTS[1], () => { weapons[second] ??= [0, 0]; weapons[second][k]++; }]),
-    ...[0, 1].map((k) => ['Stun Removal', 2, CATEGORIES['Self Control'].costs, () => pilot.stun[k]++]),
-    ['Swashbuckling', 3, CATEGORIES['Combat Maneuvers'].costs, () => pilot.dodge++],
-    ['Body Development', 5, CATEGORIES['Body Development'].costs, () => pilot.body++],
-    ...[...new Set(LEARNT_SKILLS.map((s) => categoryOf[s]))].filter((c) => CATEGORIES[c].progression === 'standard')
-      .map((c) => [likes.skills.find((s) => categoryOf[s] === c), 1, CATEGORIES[c].costs, add(learnt.categories, c)]),
-    ...LEARNT_SKILLS.map((s) => [s, 1, CATEGORIES[categoryOf[s]].costs, add(learnt.skills, s)]),
-  ].map(([skill, often, costs, buy]) => ({ often: often * (likes.skills.includes(skill) ? LIKED_OFTEN : 1), costs, buy, bought: 0 }));
-  let left = developmentOf(pilot.stats);
-  for (;;) {
-    const open = wares.filter((w) => w.bought < w.costs.length && w.costs[w.bought] <= left);
-    if (!open.length) break;
-    let at = rng.range(0, open.reduce((sum, w) => sum + w.often, 0));
-    const w = open.find((o) => (at -= o.often) < 0);
-    left -= w.costs[w.bought++];
-    w.buy();
-  }
-  pilot.unspent = left;
-}
-
-/** A pilot of level 1, all by chance. Its first weapon has a rank of each from the start; one who prefers a kind of weapon starts with it. */
+/** A pilot of level 1, all by chance. It has every skill; `trained`, the weapon it knows best, rises faster. One who prefers a kind of weapon knows it best. */
 export function rollPilot(rng, name = pick(rng, NAMES)) {
   const rolled = rollStats(rng);
   const likes = rollLikes(rng);
   const kind = MAIN_WEAPONS.filter((w) => likes.skills.includes(WEAPONS[w].category));
   const first = pick(rng, kind.length ? kind : MAIN_WEAPONS);
-  const second = pick(rng, MAIN_WEAPONS.filter((w) => WEAPONS[w].category !== WEAPONS[first].category));
-  const pilot = { name, level: 1, xp: 0, role: first, ...rolled, likes, trained: [first, second], weapons: { [first]: [1, 1] }, stun: [0, 0], dodge: 0, body: 0, learnt: { categories: {}, skills: {} } };
-  learn(rng, pilot);
   // Every level to come is already in the stars: the same pilot always grows the same way.
-  pilot.fate = rng.nextU32();
-  return pilot;
+  return { name, level: 1, xp: 0, role: first, ...rolled, likes, trained: [first], fate: rng.nextU32() };
 }
 
 /**
  * The pilot a level higher, all by itself (section 7.3): a stat gain roll for every stat, towards its
- * potential, and one more for the two it prefers; then the level's development points.
+ * potential, and one more for the two it prefers. Its skills rise with the level itself.
  */
 export function levelUp(pilot) {
   const next = structuredClone(pilot);
@@ -132,7 +96,6 @@ export function levelUp(pilot) {
       next.stats[s] = Math.max(1, Math.min(next.potential[s], next.stats[s] + statGain(die(rng, 10), die(rng, 10), next.potential[s] - next.stats[s])));
     }
   }
-  learn(rng, next);
   return next;
 }
 export function atLevel(pilot, level) {
@@ -207,8 +170,8 @@ export const BONUS_TABLE = Object.freeze([[5, 0], [34, 5], [85, 10], [95, 15], [
 
 /** The designs of body parts: the twelve sets (sets.js). Any fits any frame. */
 export const MAKES = Object.freeze(Object.keys(SETS));
-/** What a part can be, by its slot: an attachment, or the category of skills a core adds to. */
-const KINDS = Object.freeze({ attachment: Object.keys(ATTACHMENTS), core: USED_CATEGORIES });
+/** What a part can be, by its slot: an attachment, or how big a core is. */
+const KINDS = Object.freeze({ attachment: Object.keys(ATTACHMENTS), core: Object.keys(CORES) });
 
 /** The set, by chance, of a body part, or of a weapon of `kind`: one of those whose weapon it is. Anything else has none. */
 export function rollMake(rng, slot, kind) {
@@ -218,10 +181,11 @@ export function rollMake(rng, slot, kind) {
 
 /**
  * A part: { slot, bonus, kind, make }. `slot`: 'attachment', or the one slot of the frame it goes in (robots.js
- * ITEMS). `kind`: which attachment it is, or for a core the category it adds to. `make`: the set of a body part or a weapon.
+ * ITEMS). `kind`: which attachment it is, or for a core its size. `make`: the set of a body part or a weapon.
  */
 export function rollPart(rng, slot = read(PART_TABLE, die(rng, 100))) {
-  const bonus = read(BONUS_TABLE, die(rng, 100));
+  // A core helps no skill, so it has no bonus.
+  const bonus = slot === 'core' ? 0 : read(BONUS_TABLE, die(rng, 100));
   const kind = KINDS[slot] ? pick(rng, KINDS[slot]) : null;
   return { slot, bonus, kind, make: rollMake(rng, slot, kind) };
 }
@@ -229,14 +193,17 @@ export function rollPart(rng, slot = read(PART_TABLE, die(rng, 100))) {
 export const fits = (part, slot) => (MOUNTS[slot] ? part.slot === 'attachment' && mounts(slot, part.kind)
   : part.slot === slot);
 const titled = (word) => word[0].toUpperCase() + word.slice(1);
-const plainName = (p) => (p.slot === 'core' ? `Core${p.kind ? ` (${p.kind})` : ''}`
+const plainName = (p) => (p.slot === 'core' ? `${titled(p.kind)} core`
   : p.slot === 'attachment' ? (SETS[p.make] ? `${SETS[p.make].weapon.name} (${p.make} ${ATTACHMENTS[p.kind].name.toLowerCase()})` : ATTACHMENTS[p.kind].name)
-  : SETS[p.make] ? `${SETS[p.make].parts[p.slot].name} (${p.make} ${ITEMS[p.slot].name.toLowerCase()})`
-  : ITEMS[p.slot].name);
-export const partName = (p) => `${plainName(p)}${p.bonus ? ` +${p.bonus}` : ', plain'}${p.bonus && BODY_SLOTS.includes(p.slot) && SETS[p.make] ? `: ${SETS[p.make].parts[p.slot].helps.join(', ')}` : ''}`;
+  : `${SETS[p.make].parts[p.slot]} (${p.make} ${ITEMS[p.slot].name.toLowerCase()}, ${SETS[p.make].armor})`);
+export const partName = (p) => `${plainName(p)}${p.bonus ? ` +${p.bonus}` : p.slot === 'core' ? '' : ', plain'}`;
 /** What `part` helps, for its hint. */
-export const partDoes = (p) => (p.slot === 'attachment' ? `${titled(ATTACHMENTS[p.kind].size)} attachment: ${ATTACHMENTS[p.kind].helps.join(', ')}${SETS[p.make] ? `. ${setDoes(p.make)}` : ''}`
-  : SETS[p.make] ? `${SETS[p.make].parts[p.slot].helps.join(', ')}. ${setDoes(p.make)}` : `Powers the frame, which does not work without one. ${p.kind ? `Helps every skill of ${p.kind}` : 'A plain one helps nothing'}`);
+export const partDoes = (p) => (p.slot === 'core' ? `Powers the frame, which does not work without one. ${CORE_DOES[p.kind]}`
+  : p.slot === 'attachment' ? `${titled(ATTACHMENTS[p.kind].size)} attachment: ${ATTACHMENTS[p.kind].helps.join(', ')}${SETS[p.make] ? `. ${setDoes(p.make)}` : ''}`
+  : `${titled(SETS[p.make].armor)} armor. ${helpText(p.slot)}. ${setDoes(p.make)}`);
+const CORE_DOES = Object.freeze({ light: 'It weighs nothing', medium: 'It fights on a round more with no supply, and weighs as medium armor', heavy: 'It fights on two rounds more with no supply, and weighs as heavy armor' });
+/** What the body part in `slot` helps, in words. */
+export const helpText = (slot) => `Every skill of ${ITEMS[slot].helps.join(' and ')}${/^(arm|leg)/.test(slot) ? ', half of its bonus: the other half is the other one\'s' : ''}`;
 /** A set in words. */
 const setDoes = (make) => { const { sign, theme, core } = SETS[make]; return `${make}, ${sign}: ${theme}. ${[...SET_BONUS].reverse().map(([n, bonus]) => `${n} of its items give +${bonus}`).join(', ')} to ${core}`; };
 
@@ -246,21 +213,24 @@ export const WORTH = Object.freeze({ 0: 1, 5: 2, 10: 4, 15: 8, 20: 16, 25: 32 })
 export const START = Object.freeze({ pilots: 3, frames: 3, parts: 20 });
 /** The weapon a pilot brings: the one it knows best, with no bonus. So none is ever without. */
 export const ownWeapon = (pilot) => ({ slot: 'attachment', bonus: 0, kind: pilot.trained[0], make: null });
-/** The core every frame comes with: it works, and helps nothing. */
-export const plainCore = () => ({ slot: 'core', bonus: 0, kind: null, make: null });
+/** The core every frame comes with. */
+export const plainCore = () => ({ slot: 'core', bonus: 0, kind: 'light', make: null });
+/** The body every frame comes with: plain parts, all of one set. */
+export const plainBody = (rng) => { const make = pick(rng, MAKES); return BODY_SLOTS.map((slot) => ({ slot, bonus: 0, kind: null, make })); };
 
-/** A side with these frames, all else rolled: a pilot for each, grown to `level`, `count` parts, the pilots' own weapons and the frames' plain cores. */
+/** A side of so many `frames`, all rolled: a pilot for each, grown to `level`, `count` parts, the pilots' own weapons and the frames' plain cores and bodies. */
 export function rollSide(rng, frames, level = 1, count = START.parts, names = [...NAMES]) {
-  const pilots = frames.map(() => atLevel(rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0]), level));
-  return { frames, pilots, parts: [...Array.from({ length: count }, () => rollPart(rng)), ...pilots.map(ownWeapon), ...frames.map(plainCore)] };
+  const each = Array.from({ length: frames });
+  const pilots = each.map(() => atLevel(rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0]), level));
+  return { frames, pilots, parts: [...Array.from({ length: count }, () => rollPart(rng)), ...pilots.map(ownWeapon), ...each.map(plainCore), ...each.flatMap(() => plainBody(rng))] };
 }
 
-/** What a player starts with from `seed`, with every pilot grown to `level`, and an enemy by the same rolls, in the other three frames. */
+/** What a player starts with from `seed`, with every pilot grown to `level`, and an enemy by the same rolls. */
 export function rollStart(seed, level = 1) {
   const rng = new Mulberry32(seed);
-  const deck = shuffle(rng, ROBOTS.map((_, i) => i));
   const names = [...NAMES];
-  return { player: rollSide(rng, deck.slice(0, START.frames), level, START.parts, names), enemy: rollSide(rng, deck.slice(START.frames), level, START.parts, names) };
+  const side = () => rollSide(rng, START.frames, level, START.parts, names);
+  return { player: side(), enemy: side() };
 }
 
 /** An empty loadout: for each frame, the number of its pilot and of the part in each slot, or null. */
@@ -274,32 +244,34 @@ export function attachmentsOn(stock, parts, pilot = null) {
   if (!pilot) return all;
   const body = bodyOn(stock, parts);
   const { weapons } = build({ stats: pilot.stats, pilot, main: 'ram', ...body, attachments: all });
-  const worth = (a) => (a.kind in weapons ? strength(weapons[a.kind] + bodyFor(body, ATTACHMENTS[a.kind].name) + a.bonus, a.kind) : -Infinity);
+  const worth = (a) => (a.kind in weapons ? strength(weapons[a.kind] + a.bonus, a.kind) : -Infinity);
   return all.sort((a, b) => (worth(b) === worth(a) ? 0 : worth(b) - worth(a)));
 }
-/** What `parts` of a loadout put on a frame but its attachments: the core, the bonus and the set of the part in each slot, the sets, and all that is `equipped`. */
+/** What `parts` of a loadout put on a frame but its attachments: the core, the bonus, the set and the armor of the part in each slot, the sets, and all that is `equipped`. */
 function bodyOn(stock, parts) {
   const part = (slot) => (parts[slot] === null ? null : stock.parts[parts[slot]]);
   const equipped = Object.fromEntries(Object.keys(SLOTS).map((s) => [s, part(s)]));
+  const makes = Object.fromEntries(BODY_SLOTS.map((s) => [s, part(s)?.make ?? null]));
   return {
     core: part('core')?.kind ?? null,
     items: Object.fromEntries(Object.keys(ITEMS).map((s) => [s, part(s)?.bonus ?? 0])),
-    makes: Object.fromEntries(BODY_SLOTS.map((s) => [s, part(s)?.make ?? null])),
+    makes,
+    armor: armorsOf(makes),
     sets: setsIn(equipped),
     // What is on it, to win.
     equipped,
   };
 }
 
-/** The frame `i` of `stock` as `loadout` has it, ready to fight (as robots.js man makes one). Its pilot must be seated. Without a core it does not work (works). */
+/** The frame `i` of `stock` as `loadout` has it, ready to fight (as suits.js man makes one). Its pilot must be seated. Without a core it does not work (works). */
 export function assemble(stock, loadout, i, side = 0) {
-  const frame = ROBOTS[stock.frames[i]];
   const { pilot, parts } = loadout[i];
   const attachments = attachmentsOn(stock, parts, stock.pilots[pilot]);
+  const body = bodyOn(stock, parts);
   return {
-    ...frame, side,
+    name: nameFor(body.makes), side,
     ...armsIn(attachments),
-    ...bodyOn(stock, parts),
+    ...body,
     attachments,
     pilot: stock.pilots[pilot],
     stats: stock.pilots[pilot].stats,
@@ -311,7 +283,7 @@ export function assemble(stock, loadout, i, side = 0) {
 /** Whether a frame, as `o` of a loadout has it, can fight: with a core and a pilot. */
 export const works = (o) => o.pilot !== null && o.parts.core !== null;
 /** The frames that work, ready to fight. */
-export const squad = (stock, loadout, side = 0) => stock.frames.map((_, i) => i).filter((i) => works(loadout[i])).map((i) => assemble(stock, loadout, i, side));
+export const squad = (stock, loadout, side = 0) => loadout.map((_, i) => i).filter((i) => works(loadout[i])).map((i) => assemble(stock, loadout, i, side));
 
 /** Every way to give `count` places one of `list` each; null where there are too few. */
 function deals(list, count) {
@@ -319,23 +291,22 @@ function deals(list, count) {
   const go = (left, n) => (n ? left.flatMap((x, i) => go([...left.slice(0, i), ...left.slice(i + 1)], n - 1).map((rest) => [x, ...rest])) : [[]]);
   return go(all, count);
 }
+const NO_ITEMS = Object.freeze(Object.fromEntries(Object.keys(ITEMS).map((s) => [s, 0])));
 /** How good a pilot is at the moment, whatever the robot: its best weapon and its hull, less its wounds. */
 function ability(pilot) {
-  const b = build({ stats: pilot.stats, pilot, main: pilot.trained[0], off: null, items: { chest: 0 } });
+  const b = build({ stats: pilot.stats, pilot, main: pilot.trained[0], off: null, items: NO_ITEMS });
   return b.main + b.body / 2 + b.dodge / 2 - 2 * injury({ wounds: woundsOf(pilot) });
 }
 
-/** The skills of the weapons. */
-const ARMS = Object.keys(WEAPONS).filter((w) => w !== 'ram' && w !== 'shield').map((w) => ATTACHMENTS[w].name);
 /** What each item of a set already on a robot is worth to another of it, in bonus. */
 const SET_PULL = 3;
 
-/** A sound loadout: the best pilots who can fight, quick pilots in light frames, each with the weapon that is best in its hands, and the best of the other parts shared out. */
+/** A sound loadout: the best pilots who can fight, each with the weapon that is best in its hands, and the best of the other parts shared out. */
 export function autoEquip(stock) {
-  const out = bare(stock.frames.length);
+  const out = bare(stock.frames);
   const best = (options, worth) => options.reduce((a, b) => (worth(b) > worth(a) ? b : a));
   const able = stock.pilots.map((_, i) => i).filter((i) => fit(stock.pilots[i])).sort((a, b) => ability(stock.pilots[b]) - ability(stock.pilots[a]) || a - b).slice(0, out.length).sort((a, b) => a - b);
-  const seats = best(deals(able, out.length), (order) => order.reduce((sum, p, i) => sum + (p === null ? 0 : reaction({ pilot: stock.pilots[p], stats: stock.pilots[p].stats, armor: ROBOTS[stock.frames[i]].armor })), 0));
+  const seats = out.map((_, i) => able[i] ?? null);
   const manned = out.map((_, i) => i).filter((i) => seats[i] !== null);
   seats.forEach((p, i) => { out[i].pilot = p; });
   const of = (slot) => stock.parts.map((p, i) => i).filter((i) => fits(stock.parts[i], slot));
@@ -345,7 +316,8 @@ export function autoEquip(stock) {
   const loose = stock.parts.map((_, i) => i).filter((i) => stock.parts[i].slot === 'attachment');
   const isArm = (i) => stock.parts[i].kind in WEAPONS && stock.parts[i].kind !== 'shield';
   // The cores first, then a weapon for every pilot, the best for all of them together.
-  of('core').sort((a, b) => stock.parts[b].bonus - stock.parts[a].bonus).slice(0, manned.length).forEach((p, i) => { out[manned[i]].parts.core = p; });
+  const coreSize = (i) => SIZES.indexOf(stock.parts[i].kind);
+  of('core').sort((a, b) => coreSize(b) - coreSize(a)).slice(0, manned.length).forEach((p, i) => { out[manned[i]].parts.core = p; });
   const arms = loose.filter(isArm);
   const worth = manned.map((i) => Object.fromEntries(arms.map((w) => {
     const spec = assemble(stock, out.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, [free(o.parts, w)]: w } } : o)), i);
@@ -353,7 +325,7 @@ export function autoEquip(stock) {
     return [w, strength(build(spec).weapons[kind] + bonus, kind)];
   })));
   best(deals(arms, manned.length), (t) => t.reduce((sum, w, i) => sum + (w === null ? 0 : worth[i][w]), 0)).forEach((w, i) => { if (w !== null) { const { parts } = out[manned[i]]; parts[free(parts, w)] = w; } });
-  // Then the body, part by part to the robot it is worth most on: its bonus, unless it is for a weapon the robot has not, and some for each item of its set there.
+  // Then the body, part by part to the robot it is worth most on: its bonus, and some for each item of its set there.
   for (const slot of BODY_SLOTS) {
     const left = of(slot);
     const open = manned.map((i) => out[i].parts);
@@ -361,8 +333,7 @@ export function autoEquip(stock) {
       const [part, parts] = best(left.flatMap((p) => open.map((o) => [p, o])), ([p, o]) => {
         const { bonus, make } = stock.parts[p];
         const on = Object.values(o).filter((n) => n !== null).map((n) => stock.parts[n]);
-        const idle = SETS[make]?.parts[slot].helps.every((s) => ARMS.includes(s) && !on.some((x) => x.slot === 'attachment' && ATTACHMENTS[x.kind].name === s));
-        return (idle ? 0 : bonus) + SET_PULL * on.filter((x) => x.make && x.make === make).length;
+        return bonus + SET_PULL * on.filter((x) => x.make && x.make === make).length;
       });
       parts[slot] = part;
       left.splice(left.indexOf(part), 1);
@@ -393,7 +364,7 @@ export function put(loadout, i, slot, what) {
 const ROBOT_PARTS = 7;
 /** A robot ready to fight, all by chance: a pilot grown to `level`, a frame, and the best of its parts on it. */
 export function rollRobot(rng, level = 1, name = undefined) {
-  const stock = rollSide(rng, [rng.range(0, ROBOTS.length)], level, ROBOT_PARTS, name ? [name] : [...NAMES]);
+  const stock = rollSide(rng, 1, level, ROBOT_PARTS, name ? [name] : [...NAMES]);
   return assemble(stock, autoEquip(stock), 0);
 }
 /** The robot `spec` with `pilot` as it is now in it. */

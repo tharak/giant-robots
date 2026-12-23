@@ -80,7 +80,7 @@ test('a campaign goes on from battle to battle, and is kept as plain data', () =
     c = { ...c, loadout: autoEquip(c) };
     const enemy = nextEnemy(c);
     assert.equal(enemy.pilots.length, 3);
-    assert.equal(new Set([...enemy.frames, ...c.frames]).size, 6);
+    assert.equal(enemy.frames, c.frames);
     const b = battleOf(c);
     const { outcome } = playOut(b);
     const { state, report } = afterBattle(c, b);
@@ -165,17 +165,22 @@ test('pilots for hire are new every turn, cost by level, and bring a weapon; a r
 test('a frame always keeps a core: the last ones cannot be sold', () => {
   let c = newCampaign(6);
   const cores = () => c.parts.map((p, i) => i).filter((i) => c.parts[i].slot === 'core');
-  while (cores().length > c.frames.length) c = sell(c, cores()[0]);
+  while (cores().length > c.frames) c = sell(c, cores()[0]);
   assert.throws(() => sell(c, cores()[0]), /core/);
 });
 
+/** The frames of a hangar before version 10: which of the six robots each was. */
+const OLD_FRAMES = [4, 0, 2];
+/** A part as a hangar of before cores had sizes has it now: a core with no bonus is a light one. */
+const sized = (p) => (p.slot === 'core' ? { ...p, kind: 'light' } : p);
 /** Parts as a hangar kept them before version 3. */
 const OLD_PARTS = [['weapon', 10, 'saber'], ['off', 5, 'shield'], ['off', 10, 'knife'], ['legs', 15, 'Athletic • Brawn'], ['core', 5, 'Self Control'], ['sensor', 20, null], ['feet', 10, null], ['torso', 10, null], ['arm', 5, null], ['waist', 5, null], ['head', 5, null]].map(([slot, bonus, kind]) => ({ slot, bonus, kind }));
 
 test('a hangar kept from before attachments has its parts made into those of now, and can fight', () => {
   const { pilots, ...rest } = newCampaign(3);
-  const state = load({ getItem: () => JSON.stringify({ ...rest, pilots, version: 2, parts: OLD_PARTS, loadout: [{ pilot: 0, parts: { weapon: 0 } }] }) });
+  const state = load({ getItem: () => JSON.stringify({ ...rest, frames: OLD_FRAMES, pilots, version: 2, parts: OLD_PARTS, loadout: [{ pilot: 0, parts: { weapon: 0 } }] }) });
   assert.deepEqual(state.parts.map((p) => p.slot), ['attachment', 'attachment', 'attachment', 'core', 'core', 'attachment', 'legR', 'legL', 'chest', 'armR', 'waist', 'head', 'core', 'core', 'core']);
+  assert.deepEqual(state.parts.filter((p) => p.slot === 'core').map((p) => [p.kind, p.bonus]), [['heavy', 0], ['light', 0], ['light', 0], ['light', 0], ['light', 0]]);
   assert.equal(matchOf(state).filter((s) => s.side === 0).length, 3);
   assert.deepEqual(state.pilots, pilots);
 });
@@ -183,7 +188,7 @@ test('a hangar kept from before attachments has its parts made into those of now
 test('a hangar kept from before weapons were attachments has them mounted', () => {
   const now = newCampaign(3);
   const parts = now.parts.map((p) => (p.kind in WEAPONS ? { ...p, slot: 'weapon' } : p));
-  const state = load({ getItem: () => JSON.stringify({ ...now, version: 3, parts }) });
+  const state = load({ getItem: () => JSON.stringify({ ...now, frames: OLD_FRAMES, version: 3, parts }) });
   assert.deepEqual(state.parts, now.parts);
   assert.ok(matchOf(state).every((s) => s.main !== 'ram'));
 });
@@ -194,33 +199,46 @@ const onChests = (loadout) => loadout.map(({ parts: { onBack, ...parts }, ...o }
 test('a hangar kept from before mounts took only their own size loses what no longer fits, and nothing else', () => {
   const start = newCampaign(6);
   const now = { ...start, parts: [...start.parts, { slot: 'attachment', bonus: 5, kind: 'sensor', make: null }, { slot: 'attachment', bonus: 5, kind: 'antenna', make: null }] };
-  const loadout = autoEquip(start);
+  // The chest had no medium mount then.
+  const loadout = autoEquip(start).map((o) => ({ ...o, parts: { ...o.parts, onChest: null } }));
   const old = { ...now, version: 4, loadout: loadout.map((o, i) => (i === 0 ? { ...o, parts: { ...o.parts, onHead: now.parts.length - 1, onLegL: now.parts.length - 2 } } : o)) };
-  const state = load({ getItem: () => JSON.stringify({ ...old, loadout: onChests(old.loadout) }) });
-  assert.deepEqual(state.parts, now.parts);
+  const state = load({ getItem: () => JSON.stringify({ ...old, frames: OLD_FRAMES, loadout: onChests(old.loadout) }) });
+  assert.deepEqual(state.parts, now.parts.map(sized));
   assert.deepEqual(state.loadout, old.loadout.map((o, i) => (i === 0 ? { ...o, parts: { ...o.parts, onLegL: null } } : o)));
 });
 
 test('a hangar kept from when the axe was medium has it moved to the back, if that is free', () => {
   const now = { ...newCampaign(6), version: 5, parts: [{ slot: 'attachment', bonus: 5, kind: 'axe', make: null }, { slot: 'attachment', bonus: 5, kind: 'plating', make: null }] };
-  const mounted = (onBack) => load({ getItem: () => JSON.stringify({ ...now, loadout: onChests(put(put(bare(), 0, 'onArmR', 0), 0, 'onBack', onBack)) }) }).loadout[0].parts;
+  const mounted = (onBack) => load({ getItem: () => JSON.stringify({ ...now, frames: OLD_FRAMES, loadout: onChests(put(put(bare(), 0, 'onArmR', 0), 0, 'onBack', onBack)) }) }).loadout[0].parts;
   assert.deepEqual([mounted(null).onArmR, mounted(null).onBack], [null, 0]);
   assert.deepEqual([mounted(1).onArmR, mounted(1).onBack], [null, 1]);
 });
 
 test('a hangar kept with the designs of the frames has sets in their place, and nothing else changed', () => {
   const now = newCampaign(6);
-  const old = { ...now, version: 7, parts: now.parts.map((p) => (p.make ? { ...p, make: 'Titan' } : p)) };
+  const old = { ...now, frames: OLD_FRAMES, version: 7, parts: now.parts.map((p) => (p.make ? { ...p, make: 'Titan' } : p)) };
   const state = load({ getItem: () => JSON.stringify(old) });
   assert.ok(state.parts.every((p) => p.make !== 'Titan'));
-  assert.deepEqual(state.parts.map(({ make, ...p }) => [p, Boolean(make)]), now.parts.map(({ make, ...p }) => [p, Boolean(make)]));
+  assert.deepEqual(state.parts.map(({ make, ...p }) => [p, Boolean(make)]), now.parts.map(sized).map(({ make, ...p }) => [p, Boolean(make)]));
   assert.deepEqual(state.loadout, now.loadout);
 });
 
 test('a hangar kept from before pilots could be hurt still opens', () => {
   const { recruits, turn, fallen, ...now } = newCampaign(3);
   const old = { ...now, parts: OLD_PARTS };
-  const state = load({ getItem: () => JSON.stringify({ ...old, version: 1, battles: 4 }) });
+  const state = load({ getItem: () => JSON.stringify({ ...old, frames: OLD_FRAMES, version: 1, battles: 4 }) });
   assert.deepEqual([state.turn, state.fallen, state.recruits.length], [4, [], RECRUITS]);
   assert.deepEqual(state.pilots, old.pilots);
+});
+
+test('a hangar kept from when frames were six robots and cores helped skills has plain frames, sized cores, the mount on the chest and weapons of the right sets', () => {
+  const now = newCampaign(6);
+  const cores = [[0, 'light'], [10, 'medium'], [25, 'heavy']];
+  const parts = [...cores.map(([bonus]) => ({ slot: 'core', bonus, kind: 'Self Control', make: null })), { slot: 'attachment', bonus: 10, kind: 'knife', make: 'Gemini' }, { slot: 'attachment', bonus: 0, kind: 'knife', make: null }];
+  const loadout = put(bare(), 1, 'core', 2).map(({ parts: { onChest, ...p }, ...o }) => ({ ...o, parts: p }));
+  const state = load({ getItem: () => JSON.stringify({ ...now, frames: OLD_FRAMES, version: 9, parts, loadout }) });
+  assert.equal(state.frames, 3);
+  assert.deepEqual(state.parts, [...cores.map(([, kind]) => ({ slot: 'core', bonus: 0, kind, make: null })), { slot: 'attachment', bonus: 10, kind: 'knife', make: 'Scorpio' }, { slot: 'attachment', bonus: 0, kind: 'knife', make: null }]);
+  assert.deepEqual(state.loadout.map((o) => o.parts.core), [null, 2, null]);
+  assert.ok(state.loadout.every((o) => o.parts.onChest === null));
 });

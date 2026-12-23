@@ -2,6 +2,7 @@
 
 import { graphOf, connected, itemsOf, bonusOf, COLUMNS } from './parts-graph.js';
 import { SETS } from '../combat/sets.js';
+import { ITEMS, BODY_SLOTS } from '../combat/robots.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -55,9 +56,9 @@ function draw() {
     const [l, r] = X[a.column] < X[b.column] ? [a, b] : [b, a];
     const [x1, y1, x2, y2] = [X[l.column] + W[l.column], y.get(l.id) + BOX / 2, X[r.column], y.get(r.id) + BOX / 2];
     const bend = Math.min(110, (x2 - x1) / 2);
-    return `<path class="edge ${e.kind}${e.from === 'part:core' ? ' g-core' : ''}" data-edge="${i}" d="M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}"/>`;
+    return `<path class="edge ${e.kind}" data-edge="${i}" d="M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}"/>`;
   };
-  const box = (n) => `<g class="node ${n.column} g-${n.group}${n.id === 'part:core' ? ' g-core' : ''}" data-id="${esc(n.id)}" transform="translate(${X[n.column]} ${y.get(n.id)})" tabindex="0" role="button" aria-pressed="false" aria-label="${esc(`${n.name}, ${n.column}. ${n.does}`)}"><title>${esc(n.does)}</title><rect width="${W[n.column]}" height="${BOX}" rx="3"/>${n.column === 'part' ? `<rect class="tab" width="4" height="${BOX}" rx="2"/>` : ''}<text x="10" y="14">${esc(n.name)}</text></g>`;
+  const box = (n) => `<g class="node ${n.column} g-${n.group}" data-id="${esc(n.id)}" transform="translate(${X[n.column]} ${y.get(n.id)})" tabindex="0" role="button" aria-pressed="false" aria-label="${esc(`${n.name}, ${n.column}. ${n.does}`)}"><title>${esc(n.does)}</title><rect width="${W[n.column]}" height="${BOX}" rx="3"/>${n.column === 'part' ? `<rect class="tab" width="4" height="${BOX}" rx="2"/>` : ''}<text x="10" y="14">${esc(n.name)}</text></g>`;
   $('graph').innerHTML = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="group" aria-label="Sets, items, categories and skills, and what helps what">
     <rect class="ground" width="${width}" height="${height}"/>
     ${COLUMNS.map((c) => `<text class="title" x="${X[c]}" y="22">${TITLES[c]} (${graph.nodes.filter((n) => n.column === c).length})</text>`).join('')}
@@ -99,8 +100,10 @@ function table() {
   const rows = graph.nodes.filter((n) => n.column === 'skill').map((s) => {
     const category = at.get(graph.edges.find((e) => e.from === s.id).to).name;
     const by = graph.edges.filter((e) => e.to === s.id && e.kind === 'helps').map((e) => { const { name, group } = at.get(e.from); return group === 'none' ? name : `${name} (${group})`; });
-    const sets = graph.edges.filter((e) => e.kind === 'core' && e.to === `category:${category}` && at.get(e.from).column === 'set').map((e) => `${at.get(e.from).name} set`);
-    return `<tr><td>${esc(category)}</td><th scope="row">${esc(s.name)}</th><td>${s.group === 'unused' ? 'nothing: not in use' : esc([...by, 'Core', ...sets].join(', '))}</td><td>${esc(s.does)}</td></tr>`;
+    const to = `category:${category}`;
+    const slots = BODY_SLOTS.filter((slot) => ITEMS[slot].helps.includes(category)).map((slot) => ITEMS[slot].name);
+    const sets = graph.edges.filter((e) => e.kind === 'whole' && e.to === to && at.get(e.from).column === 'set').map((e) => `${at.get(e.from).name} set`);
+    return `<tr><td>${esc(category)}</td><th scope="row">${esc(s.name)}</th><td>${s.group === 'unused' ? 'nothing: not in use' : esc([...by, ...slots, ...sets].join(', ') || 'nothing')}</td><td>${esc(s.does)}</td></tr>`;
   });
   $('rows').innerHTML = rows.join('');
 }
@@ -108,7 +111,10 @@ function table() {
 /** The sets as a table: a row each, with what every item of it is and helps. */
 function sets() {
   const makes = Object.keys(SETS);
-  $('sets').innerHTML = `<thead><tr><th>Set</th>${itemsOf(makes[0]).map((x) => `<th>${x.slot === 'weapon' ? 'Weapon' : esc(x.where)}</th>`).join('')}<th>Set bonus<small>${bonusOf()}</small></th></tr></thead><tbody>${makes.map((make) => `<tr><th scope="row">${esc(make)}<small>${esc(SETS[make].theme)}</small></th>${itemsOf(make).map((x) => `<td>${esc(x.name)}<small>${esc(x.helps.join(', '))}</small></td>`).join('')}<td>${esc(SETS[make].core)}</td></tr>`).join('')}</tbody>`;
+const small = (text) => `<small>${esc(text)}</small>`;
+  const armor = (make) => `${SETS[make].armor[0].toUpperCase()}${SETS[make].armor.slice(1)} armor`;
+  // A body part helps the same in every set: that goes in the heading.
+  $('sets').innerHTML = `<thead><tr><th>Set</th>${BODY_SLOTS.map((slot) => `<th>${ITEMS[slot].name}${small(ITEMS[slot].helps.join(', '))}</th>`).join('')}<th>Weapon</th><th>Set bonus${small(bonusOf())}</th></tr></thead><tbody>${makes.map((make) => `<tr><th scope="row">${esc(make)}${small(`${SETS[make].theme}. ${armor(make)}`)}</th>${itemsOf(make).map((x) => `<td>${esc(x.name)}${x.helps.length ? small(x.helps.join(', ')) : ''}</td>`).join('')}<td>${esc(SETS[make].core)}</td></tr>`).join('')}</tbody>`;
 }
 
 function pick(id) {

@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { SETS, setBonuses } from '../js/combat/sets.js';
 import { newRobot } from '../js/sim/robots.js';
-import { ROBOTS, ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, attached, mounts, weaponOf, DESTROYED } from '../js/combat/robots.js';
+import { ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, armored, attached, mounts, weaponOf, DESTROYED } from '../js/combat/robots.js';
 import { STATS, build, bonus, statBonus, skillNow, percentile } from '../js/combat/percentile.js';
+import { ROBOTS } from '../js/combat/suits.js';
 import { SKILLS, LEARNT_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
 import { START, STAT_START, FAVOURITES, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, MAKES, partName, partDoes } from '../js/combat/hangar.js';
 
@@ -22,7 +23,7 @@ test('a potential is never under where the stat starts, and at most what table T
   }
 });
 
-test('pilots are rolled: from 20, two rolls for each stat, then one more for two stats fewer each time, and all they can buy bought', () => {
+test('pilots are rolled: from 20, two rolls for each stat, then one more for two stats fewer each time', () => {
   const rng = new Mulberry32(7);
   const pilots = Array.from({ length: 400 }, () => rollPilot(rng));
   const most = Object.fromEntries(Object.keys(STATS).map((s) => [s, 0]));
@@ -34,16 +35,15 @@ test('pilots are rolled: from 20, two rolls for each stat, then one more for two
       assert.ok(p.stats[s] <= STAT_START + 20 * p.rolls[s]);
       if (p.rolls[s] === 6) most[s]++;
     }
-    assert.ok(p.unspent >= 0 && p.unspent < 9, `${p.unspent} left`);
   }
   assert.ok(Object.values(most).every((n) => n > 50 && n < 110), `any stat may have the most rolls: ${JSON.stringify(most)}`);
 });
 
-test('a pilot prefers two stats, with 2 more bonus, and two skills, with 5 more', () => {
+test('a pilot prefers two stats, with 2 more bonus, and two skills, with 5 more and twice the ranks', () => {
   const rng = new Mulberry32(8);
   const seen = new Set();
   // In light armor: a favourite in Chain or Plate would lighten the others.
-  const spec = (pilot) => ({ ...ROBOTS[0], armor: 'light', main: 'saber', off: null, pilot, stats: pilot.stats });
+  const spec = (pilot) => ({ ...ROBOTS[0], armor: armored('light'), core: 'light', main: 'saber', off: null, pilot, stats: pilot.stats });
   for (let i = 0; i < 300; i++) {
     const p = rollPilot(rng);
     assert.equal(new Set(p.likes.stats).size, 2);
@@ -51,13 +51,13 @@ test('a pilot prefers two stats, with 2 more bonus, and two skills, with 5 more'
     assert.ok(p.likes.skills.every((s) => FAVOURITES.includes(s)));
     p.likes.skills.forEach((s) => seen.add(s));
     for (const s of Object.keys(STATS)) assert.equal(statBonus(spec(p), s) - bonus(p.stats[s]), p.likes.stats.includes(s) ? 2 : 0);
-    // The same pilot without the skills: 5 less in each, and nothing else.
-    const plain = { ...p, likes: { ...p.likes, skills: [] } };
-    const [a, b] = [build(spec(p)), build(spec(plain))];
-    const liked = (s) => (p.likes.skills.includes(s) ? 5 : 0);
-    const more = { main: '1-H Edged', ram: 'Weight-lifting', stun: 'Stun Removal', dodge: 'Swashbuckling', body: 'Body Development' };
-    for (const [k, skill] of Object.entries(more)) assert.equal(a[k] - b[k], liked(skill), k);
-    for (const s of LEARNT_SKILLS) assert.equal(skillNow({ spec: spec(p), parts: {} }, s) - skillNow({ spec: spec(plain), parts: {} }, s), liked(s), s);
+    // The same pilot without the skills, its best weapon another kind: 5 less in each and a rank of it and of its category, and nothing else.
+    const [own, plain] = [{ ...p, trained: ['knife'] }, { ...p, trained: ['knife'], likes: { ...p.likes, skills: [] } }];
+    const [a, b] = [build(spec(own)), build(spec(plain))];
+    const gain = (s) => { const c = s === '1-H Edged' ? 'Weapon • 1-H Edged' : SKILLS.find((x) => x.name === s).category; return p.likes.skills.includes(s) ? 5 + skillRanks(c, 2) - skillRanks(c, 1) + categoryRanks(c, 2) - categoryRanks(c, 1) : 0; };
+    const more = { ram: 'Weight-lifting', stun: 'Stun Removal', dodge: 'Swashbuckling', body: 'Body Development', main: '1-H Edged' };
+    for (const [k, skill] of Object.entries(more)) assert.equal(a[k] - b[k], gain(skill), k);
+    for (const s of LEARNT_SKILLS) assert.equal(skillNow({ spec: spec(own), parts: {} }, s) - skillNow({ spec: spec(plain), parts: {} }, s), gain(s), s);
   }
   assert.equal(seen.size, FAVOURITES.length, 'any of them');
 });
@@ -76,7 +76,6 @@ test('a pilot grows by itself, with no most level: always the same way, within i
   grown.forEach((p, i) => {
     assert.deepEqual([pilots[i].level, p.level], [1, 5], 'the pilot itself is left as it was');
     for (const s of Object.keys(STATS)) assert.ok(p.stats[s] <= pilots[i].potential[s]);
-    assert.ok(p.unspent < 13);
   });
   assert.deepEqual(levelUp(pilots[0]), levelUp(pilots[0]));
   assert.equal(atLevel(pilots[0], 60).level, 60);
@@ -95,15 +94,19 @@ test('a pilot grows by itself, with no most level: always the same way, within i
   assert.ok(other(true) > other(false) + 10);
 });
 
-test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 frames with a plain core each, and 20 parts', () => {
+test('the same seed rolls the same start: 3 pilots with a plain weapon each, 3 frames with a plain core and a plain body of one set each, and 20 parts', () => {
   assert.deepEqual(rollStart(12), rollStart(12));
   for (let seed = 1; seed <= 60; seed++) {
     const { player, enemy } = rollStart(seed);
-    assert.deepEqual([...player.frames, ...enemy.frames].sort(), ROBOTS.map((_, i) => i));
     assert.equal(new Set([...player.pilots, ...enemy.pilots].map((p) => p.name)).size, 6);
     for (const side of [player, enemy]) {
-      assert.deepEqual([side.pilots.length, side.frames.length, side.parts.length], [START.pilots, START.frames, START.parts + START.pilots + START.frames]);
-      assert.deepEqual(side.parts.slice(START.parts), [...side.pilots.map((p) => ({ slot: 'attachment', bonus: 0, kind: Object.keys(p.weapons)[0], make: null })), ...side.frames.map(() => ({ slot: 'core', bonus: 0, kind: null, make: null }))]);
+      assert.deepEqual([side.pilots.length, side.frames, side.parts.length], [START.pilots, START.frames, START.parts + START.pilots + START.frames * (1 + BODY_SLOTS.length)]);
+      const own = side.parts.slice(START.parts);
+      assert.deepEqual(own.slice(0, START.pilots + START.frames), [...side.pilots.map((p) => ({ slot: 'attachment', bonus: 0, kind: p.trained[0], make: null })), ...Array(START.frames).fill({ slot: 'core', bonus: 0, kind: 'light', make: null })]);
+      for (let f = 0; f < START.frames; f++) {
+        const body = own.slice(START.pilots + START.frames + f * BODY_SLOTS.length).slice(0, BODY_SLOTS.length);
+        assert.deepEqual(body, BODY_SLOTS.map((slot) => ({ slot, bonus: 0, kind: null, make: body[0].make })));
+      }
       for (const p of side.parts) {
         assert.ok(Object.keys(SLOTS).some((s) => fits(p, s)), JSON.stringify(p));
         assert.equal(BODY_SLOTS.includes(p.slot) || (p.slot === 'attachment' && p.kind in WEAPONS && p.kind !== 'shield' && p.make !== null), MAKES.includes(p.make), 'body parts are of a set');
@@ -143,9 +146,9 @@ test('a frame works with a core and a pilot, and nothing else on it', () => {
   for (let seed = 1; seed <= 100; seed++) assert.ok(rollRobot(new Mulberry32(seed)).equipped.core);
 });
 
-test('attachments go on mounts of their own size: light on the head, medium on limbs and waist, heavy on the back', () => {
+test('attachments go on mounts of their own size: light on the head, medium on limbs, chest and waist, heavy on the back', () => {
   const on = (size) => Object.keys(MOUNTS).filter((m) => mounts(m, Object.keys(ATTACHMENTS).find((k) => ATTACHMENTS[k].size === size)));
-  assert.deepEqual(SIZES.map((s) => on(s).length), [1, 5, 1]);
+  assert.deepEqual(SIZES.map((s) => on(s).length), [1, 6, 1]);
   assert.deepEqual(on('heavy'), ['onBack']);
   assert.deepEqual(on('light'), ['onHead']);
   for (const r of ROBOTS) for (const a of r.attachments) assert.ok(mounts(a.on, a.kind), `${r.name}: ${a.kind}`);
@@ -192,7 +195,7 @@ test('a rolled body part is of any set, and a weapon of one that has it', () => 
 test('a weapon is an attachment that helps its own skill; the best in the pilot\'s hands fights, and the next takes over', () => {
   const knows = 'cannon';
   const player = Array.from({ length: 200 }, (_, i) => rollStart(i + 1).player).find((p) => p.pilots[0].trained[0] === knows);
-  const stock = { ...player, parts: [{ slot: 'core', bonus: 0, kind: null }, { slot: 'attachment', bonus: 0, kind: 'saber' }, { slot: 'attachment', bonus: 25, kind: knows }] };
+  const stock = { ...player, parts: [{ slot: 'core', bonus: 0, kind: 'light' }, { slot: 'attachment', bonus: 0, kind: 'saber' }, { slot: 'attachment', bonus: 25, kind: knows }] };
   const l = put(put(put(put(bare(), 0, 'pilot', 0), 0, 'core', 0), 0, 'onArmR', 1), 0, 'onBack', 2);
   const spec = assemble(stock, l, 0);
   assert.deepEqual([spec.main, spec.off], [knows, 'saber']);
@@ -206,35 +209,31 @@ test('a weapon is an attachment that helps its own skill; the best in the pilot\
   assert.ok(fits(stock.parts[1], 'onWaist') && !fits({ slot: 'attachment', kind: 'cannon' }, 'onWaist'));
 });
 
-test('the twelve sets: seven body parts and a weapon, each with a name of its own and a skill the game uses', () => {
+test('the twelve sets: seven body parts, all of one armor, and a weapon, each with a name of its own', () => {
   assert.equal(Object.keys(SETS).length, 12);
-  const names = Object.values(SETS).flatMap((s) => [...Object.values(s.parts).map((p) => p.name), s.weapon.name]);
+  const names = Object.values(SETS).flatMap((s) => [...Object.values(s.parts), s.weapon.name]);
   assert.equal(new Set(names).size, 12 * (BODY_SLOTS.length + 1), 'no two items share a name');
-  const weapons = Object.keys(WEAPONS).filter((w) => !['ram', 'shield'].includes(w));
-  const used = [...SKILLS.filter((s) => s.kind === 'used').map((s) => s.name), ...weapons.map((w) => ATTACHMENTS[w].name)];
   for (const [make, set] of Object.entries(SETS)) {
     assert.deepEqual(Object.keys(set.parts), BODY_SLOTS, make);
     assert.ok(USED_CATEGORIES.includes(set.core), make);
-    const helped = Object.values(set.parts).flatMap((p) => p.helps);
-    assert.equal(new Set(helped).size, BODY_SLOTS.length, `${make}: no skill twice`);
-    for (const s of helped) assert.ok(used.includes(s), `${make}: ${s}`);
-    for (const s of helped.filter((x) => weapons.some((w) => ATTACHMENTS[w].name === x))) assert.equal(s, ATTACHMENTS[set.weapon.kind].name, `${make}: the arm is for its own weapon`);
   }
+  assert.deepEqual(SIZES.map((a) => Object.values(SETS).filter((s) => s.armor === a).length), [4, 4, 4]);
   assert.equal(new Set(Object.values(SETS).map((s) => s.core)).size, 12, 'each helps a category of its own');
-  assert.deepEqual(new Set(Object.values(SETS).map((s) => s.weapon.kind)), new Set(weapons), 'every weapon is of some set');
+  assert.deepEqual(new Set(Object.values(SETS).map((s) => s.weapon.kind)), new Set(Object.keys(WEAPONS).filter((w) => !['ram', 'shield'].includes(w))), 'every weapon is of some set');
   const horns = { slot: 'head', bonus: 10, kind: null, make: 'Aries' };
-  assert.equal(partName(horns), 'Ram horns (Aries head) +10: Weight-lifting');
-  assert.match(partDoes(horns), /^Weight-lifting\. .*3 of its items give \+5, 8 of its items give \+10 to Athletic • Brawn$/);
+  assert.equal(partName(horns), 'Ram horns (Aries head, medium) +10');
+  assert.match(partDoes(horns), /^Medium armor\. Every skill of Awareness • Perceptions and Awareness • Searching\. .*3 of its items give \+5, 8 of its items give \+10 to Athletic • Brawn$/);
   assert.equal(partName({ slot: 'attachment', bonus: 5, kind: 'lance', make: 'Aries' }), 'Battering ram (Aries lance) +5');
 });
 
 test('three items of a set add 5 to its category, all eight 10; one on a destroyed part no longer counts', () => {
   const { player } = rollStart(5);
   const wear = (makes, weapon = null) => {
-    const parts = [{ slot: 'core', bonus: 0, kind: null }, ...BODY_SLOTS.map((slot, i) => ({ slot, bonus: 0, kind: null, make: makes[i] })), ...(weapon ? [{ slot: 'attachment', bonus: 0, kind: SETS[weapon].weapon.kind, make: weapon }] : [])];
+    const parts = [{ slot: 'core', bonus: 0, kind: 'light' }, ...BODY_SLOTS.map((slot, i) => ({ slot, bonus: 0, kind: null, make: makes[i] })), ...(weapon ? [{ slot: 'attachment', bonus: 0, kind: SETS[weapon].weapon.kind, make: weapon }] : [])];
     const where = (p) => (p.slot === 'attachment' ? Object.keys(MOUNTS).find((m) => fits(p, m)) : p.slot);
     const l = parts.reduce((o, p, i) => put(o, 0, where(p), i), put(bare(), 0, 'pilot', 0));
-    return assemble({ ...player, parts }, l, 0);
+    // In light armor all of them, so only the sets differ.
+    return { ...assemble({ ...player, parts }, l, 0), armor: armored('light') };
   };
   const mixed = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Virgo', 'Libra', 'Scorpio'];
   const jump = (spec, parts = {}) => skillNow({ spec, parts }, 'Jumping');

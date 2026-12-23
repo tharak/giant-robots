@@ -10,7 +10,7 @@ import { openWorld, outcome } from './world.js';
 import { carryOut, planningTurn } from './orders.js';
 import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnHauntedBase, isContested } from './rules.js';
 import { sync, named } from './robots.js';
-import { ROBOTS, man } from '../combat/robots.js';
+import { plainSuit } from '../combat/suits.js';
 import { attackPhase, damagePhase } from './combat.js';
 import { zombiesAct } from './zombies.js';
 import { CommandError } from './errors.js';
@@ -53,10 +53,7 @@ function unit(w, side, p, tier) {
   return spawnUnit(w, side, H(p), tier);
 }
 /** A plain level 1 robot with no parts: 2 moves on land, 8 minerals to deploy, 2 upkeep. */
-function plainRobot() {
-  const spec = man(ROBOTS.findIndex((r) => r.name === 'Bastion'));
-  return named({ ...spec, equipped: {}, pilot: { ...spec.pilot, name: 'Test', level: 1 } });
-}
+const plainRobot = () => named(plainSuit('Taurus'));
 /** A robot of `side` on `p`: the plain one, or one rolled with a pilot of `level`. */
 function robot(w, side, p, level = 1) {
   return spawnUnit(w, side, H(p), 'robot', false, 0, level === 1 ? { spec: plainRobot() } : { level });

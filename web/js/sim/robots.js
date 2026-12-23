@@ -4,8 +4,8 @@
 // map (its moves, what it finds, how far it forages) follows from its pilot's skills and the state of its parts:
 // sync writes it into the unit's other components, which the rest of the rules read.
 
-import { ROBOTS, PART_IDS, ITEMS, weaponOf } from '../combat/robots.js';
-import { percentile, reachOf, build, statBonus } from '../combat/percentile.js';
+import { WEAPONS, PART_IDS, ITEMS, armored, weaponOf } from '../combat/robots.js';
+import { percentile, reachOf, isHeavy, build, statBonus } from '../combat/percentile.js';
 import { rollRobot, seat, injure, heal, learnFrom, WORTH } from '../combat/hangar.js';
 import { Mulberry32 } from '../core/rng.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -27,15 +27,15 @@ export function newRobot(id, spec) {
 }
 
 const nothing = Object.freeze(Object.fromEntries(Object.keys(ITEMS).map((s) => [s, 0])));
-const NOBODY = Object.freeze({ name: '', level: 1, stats: Object.freeze({ ag: 50, co: 50, me: 50, re: 50, sd: 50, em: 50, in: 50, pr: 50, qu: 50, st: 50 }), stun: [0, 0], body: 0, dodge: 0, learnt: { categories: {}, skills: {} } });
+const NOBODY = Object.freeze({ name: '', level: 0, trained: [], stats: Object.freeze({ ag: 50, co: 50, me: 50, re: 50, sd: 50, em: 50, in: 50, pr: 50, qu: 50, st: 50 }) });
 /** What a unit with no pilot fights as: parts that bring it to the hull, defence and attack of its row (tier.js body). */
 function bodySpec(tier) {
   const { unitName: name, body: { armor, hull, db, weapon = null, ob = 0 } } = TIERS[tier];
   const main = weapon ?? 'ram';
-  const mounted = (bonus) => (weapon ? [{ kind: weapon, bonus, on: 'onArmR' }] : []);
-  const plain = { name, armor, main, off: null, attachments: mounted(0), items: nothing, makes: { chest: 'Aries', waist: 'Virgo' }, pilot: { ...NOBODY, weapons: { [weapon ?? 'knife']: [0, 0] } }, stats: NOBODY.stats, crew: false, armed: Boolean(weapon) };
+  const mounted = (bonus) => (weapon ? [{ kind: weapon, bonus, on: 'onBack' }] : []);
+  const plain = { name, core: null, main, off: null, attachments: mounted(0), items: nothing, makes: {}, armor: armored(armor), pilot: NOBODY, stats: NOBODY.stats, crew: false, armed: Boolean(weapon) };
   const own = build(plain);
-  return Object.freeze({ ...plain, items: { ...nothing, chest: hull - own.hull, waist: db }, attachments: mounted(ob - own.main) });
+  return Object.freeze({ ...plain, items: { ...nothing, chest: hull - own.hull }, attachments: mounted(ob - own.main) });
 }
 const bodies = new Map();
 const bodyOf = (tier) => bodies.get(tier) ?? bodies.set(tier, bodySpec(tier)).get(tier);
@@ -53,7 +53,7 @@ function tierSpec(world, tier, side, h, level) {
  * The alien parasite takes over the robot of the unit `id` and its pilot (sim/zombies.js). The pilot resists:
  * d100 + 3 × the bonuses of Constitution and Self discipline − 3 a wound. At 50 or more it lives, and fights on as
  * it did, for the parasites; under, it dies in the assimilation, and the robot fights on with nothing of it: no stats,
- * no ranks, no bond, as a tower does. Returns whether the pilot lived.
+ * no skills, no bond, as a tower does. Returns whether the pilot lived.
  */
 export function assimilate(world, id) {
   const r = world.get(id, 'Robot');
@@ -64,7 +64,7 @@ export function assimilate(world, id) {
   const name = spec.called ?? spec.name;
   r.spec = lives
     ? { ...spec, host: true, called: `${name}, assimilated` }
-    : { ...spec, host: true, crew: false, pilot: { ...NOBODY, weapons: { [spec.main === 'ram' ? 'knife' : spec.main]: [0, 0] } }, stats: NOBODY.stats, wounds: 0, called: `${spec.name}, a parasite's husk` };
+    : { ...spec, host: true, crew: false, pilot: NOBODY, stats: NOBODY.stats, wounds: 0, called: `${spec.name}, a parasite's husk` };
   r.build = build(r.spec);
   if (!lives) r.wounds = 0;
   sync(world, id);
@@ -73,7 +73,7 @@ export function assimilate(world, id) {
 /** What a pilot's roll must reach to live through the assimilation. */
 export const ASSIMILATION = 50;
 
-/** A robot is called after its pilot and its frame. */
+/** A robot is called after its pilot and the set of its chest. */
 export const named = (spec) => ({ ...spec, called: `${spec.pilot.name}'s ${spec.name}` });
 
 /** Puts a robot in the unit `id`: `spec`, or what its tier comes with, its pilot of `level`. A faction pays for a robot by its pilot. */
@@ -93,7 +93,7 @@ function mapOf(r) {
   const reach = reachOf(r);
   const costs = { [TERRAIN.LAND]: 1, [TERRAIN.ABOVE_LAND]: reach.above, [TERRAIN.BELOW_LAND]: reach.below };
   return {
-    move: { terrains: Object.keys(costs).map(Number).filter((t) => costs[t] !== null).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: r.spec.armor === 'heavy', relay: reach.relay, sprint: reach.sprint, swims: reach.swims },
+    move: { terrains: Object.keys(costs).map(Number).filter((t) => costs[t] !== null).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: isHeavy(r.spec), relay: reach.relay, sprint: reach.sprint, swims: reach.swims },
     finds: { range: reach.finds },
     zone: { range: USUAL_ZONE + reach.collects },
   };
@@ -145,13 +145,13 @@ export function mightOf(r) {
   const [[, ob], [, db]] = percentile.figures(null, r);
   const strike = (o) => o.damage + 5 * o.critical;
   return {
-    power: isArmed(r) ? strike(percentile.oddsOf(ob - MIDDLING.db, MIDDLING.armor, weaponOf(r))) / MIDDLING.strike : 0,
-    stand: percentile.health(r).left / Math.max(0.5, strike(percentile.oddsOf(MIDDLING.ob - db, r.spec.armor, MIDDLING.weapon))),
+    power: isArmed(r) ? strike(percentile.oddsOn(ob - MIDDLING.db, MIDDLING.spec, weaponOf(r))) / MIDDLING.strike : 0,
+    stand: percentile.health(r).left / Math.max(0.5, strike(percentile.oddsOn(MIDDLING.ob - db, r.spec, MIDDLING.weapon, r.parts))),
   };
 }
 /** About the average robot with a pilot of level 1 (combat/hangar.js rollRobot). */
-const MIDDLING = { ob: 55, db: 17, armor: 'medium', weapon: weaponOf({ spec: ROBOTS[5], parts: {} }) };
-MIDDLING.strike = (() => { const o = percentile.oddsOf(MIDDLING.ob - MIDDLING.db, MIDDLING.armor, MIDDLING.weapon); return o.damage + 5 * o.critical; })();
+const MIDDLING = { ob: 55, db: 17, spec: { armor: armored('medium') }, weapon: WEAPONS.rifle };
+MIDDLING.strike = (() => { const o = percentile.oddsOn(MIDDLING.ob - MIDDLING.db, MIDDLING.spec, MIDDLING.weapon); return o.damage + 5 * o.critical; })();
 
 /** What a robot costs to deploy, by its pilot's level and its parts, and what it costs each round. */
 export const robotPrice = (spec) => 8 + 4 * (spec.pilot.level - 1) + Math.round(Object.values(spec.equipped).reduce((sum, p) => sum + (p ? WORTH[p.bonus] : 0), 0) / 5);
