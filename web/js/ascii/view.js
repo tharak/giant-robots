@@ -9,13 +9,13 @@ import { ROBOTS } from '../combat/suits.js';
 import { toOffset, sameHex, distance, key } from '../core/hex.js';
 import { hides, lineOfSight } from '../sim/vision.js';
 import { FACTIONS } from '../sim/constants.js';
-import { isNebula } from '../sim/territory.js';
 import { weaponOf } from '../combat/robots.js';
 import { chances } from '../game/targets.js';
 import { selectionMarks, held, heldPreview, floating, covered, watchers } from '../game/session.js';
 import { planning } from '../sim/orders.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
+import { usualGround } from '../map/ground.js';
 import { UnitType } from '../sim/tier.js';
 import { reserveRecruit } from '../sim/roster.js';
 import { percentile } from '../combat/percentile.js';
@@ -86,11 +86,14 @@ export const EMOJI_LEGEND = [
   { emoji: '', label: 'A robot in a green ring: a host, taken by the parasite. Its pilot fights for it, or died in the assimilation and gives it nothing' },
   { emoji: 'L3', label: 'The level of its pilot, from the second on' },
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
-  { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it from beside it, as far as its pilot\'s Locate Hidden reaches, or once its pilot notices it (Alertness, Observation); it strikes from hiding with +20' },
+  { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it from beside it, or once its pilot notices it (Observation, Locate Hidden); it strikes from hiding with +20' },
   { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt, 🔌 off: its core is dry, and it does nothing until energy reaches it' },
   { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no minerals, no heavy robot enters it unless its pilot is good at Swimming, and no fence covers it' },
-  { swatch: c.BELOW_LAND, label: 'Below land: deep blue space; only a pilot good at Flying/Gliding crosses it' },
-  { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Above land: asteroids, outlined in silver; only a pilot good at Climbing crosses them' },
+  { swatch: c.BELOW_LAND, label: 'Open space, below land: robots leap or glide onto it on a roll' },
+  { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Asteroids, above land, outlined in silver: robots climb onto them on a roll, and can hide there' },
+  { scenery: 'water', emoji: '', label: 'Water, below land, on a planet: robots swim or glide onto it on a roll, and can hide in it' },
+  { scenery: 'mountains', emoji: '', label: 'Mountains, above land, on a planet: as asteroids' },
+  { scenery: 'forest', emoji: '', label: 'Forest, on land: 2 moves a hex, 1 for a pilot good at Stalking, who can hide in it. No one sees or shoots through it' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
 ];
 
@@ -122,8 +125,8 @@ export function emojiHexes(s, faction = null) {
   for (const id of world.query('HexPos', 'TileTerrain', 'Owner')) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
-    const terrain = world.get(id, 'TileTerrain').terrain;
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, label: null, owner: hidden ? null : owner, acted: false, mark: null, nebula: isNebula(world, h) });
+    const { terrain, ground } = world.get(id, 'TileTerrain');
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, label: null, owner: hidden ? null : owner, acted: false, mark: null, ground: ground ?? usualGround(terrain) });
   }
   /** What drawing the unit `u` of world `w` puts on its hex. */
   const unitFields = (w, u) => {

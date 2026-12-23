@@ -8,7 +8,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Mulberry32 } from '../js/core/rng.js';
 import { rollRobot } from '../js/combat/hangar.js';
-import { STATS, statBonus, build, ownSkill, skillNow, reachOf, noticing, skillOf, burden, weight, isHeavy } from '../js/combat/percentile.js';
+import { STATS, statBonus, build, ownSkill, skillNow, reachOf, noticing, hiding, canHide, skillOf, burden, weight, isHeavy } from '../js/combat/percentile.js';
+import { GROUNDS } from '../js/map/ground.js';
 import { SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { WEAPONS, ITEMS, ATTACHMENTS, MOUNTS, BODY_SLOTS } from '../js/combat/robots.js';
 import { setBonuses } from '../js/combat/sets.js';
@@ -172,13 +173,15 @@ table(
     ['Energy it uses a round', ...LEVELS.map((l) => avg(map(l, (m) => m.energy.uses), 1))],
     ['Energy its core stores', ...LEVELS.map((l) => avg(map(l, (m) => m.energy.store), 1))],
     ['Moves', ...LEVELS.map((l) => avg(map(l, (m) => m.move.amount), 2))],
-    ['Notices one that hides, a round, moving and striking', ...LEVELS.map((l) => pct(each(l, (r) => noticing(r).idle)))],
-    ['Notices one that hides, a round, standing still', ...LEVELS.map((l) => pct(each(l, (r) => noticing(r).looking)))],
-    ['Finds one that hides from, in hexes', ...LEVELS.map((l) => avg(map(l, (m) => 1 + m.finds.range), 2))],
+    ['Finds one that hides, a round', ...LEVELS.map((l) => pct(each(l, noticing)))],
+    ['Hides, where it can, a round', ...LEVELS.map((l) => pct(each(l, hiding)))],
+    ...Object.values(GROUNDS).filter((g) => g.cover).map((g) => [`Can hide in ${g.name}`, ...LEVELS.map((l) => pct(each(l, (r) => canHide(r, g))))]),
+    ['Can hide anywhere', ...LEVELS.map((l) => pct(each(l, (r) => canHide(r, null))))],
     ['Rounds a full core lasts', ...LEVELS.map((l) => avg(map(l, (m) => m.energy.store / m.energy.uses), 2))],
     ['Zone (collects), in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.zone.range), 2))],
     ['A climb or a scaling above land comes off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.odds.above)))],
-    ['A glide or a leap below land comes off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.odds.below)))],
+    ['A swim comes off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.odds.water)))],
+    ['A leap over open space comes off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.odds.below)))],
     ['A sprint comes off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.odds.sprint)))],
     ['Swims through a nebula, of the heavy ones', ...LEVELS.map((l) => pct(rolled[l].filter(isHeavy).map((spec) => mapFigures(spec).move.swims)))],
     ['A relay it carries sends energy, in hexes', ...LEVELS.map((l) => avg(each(l, (r) => ENERGY_REACH + reachOf(r).signals), 2))],

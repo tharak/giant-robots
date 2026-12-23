@@ -14,10 +14,9 @@ import * as relations from './relations.js';
 import { reserveRecruit } from './roster.js';
 import { fit } from '../combat/hangar.js';
 import { isOff } from '../combat/percentile.js';
-import { TERRAIN } from '../map/mapgen.js';
 
 /** The components every unit has; snapshot reads them. */
-const UNIT_PARTS = ['HexPos', 'Side', 'Unit', 'Move', 'Acted', 'Zone', 'Finds', 'Energy'];
+const UNIT_PARTS = ['HexPos', 'Side', 'Unit', 'Move', 'Acted', 'Zone', 'Energy'];
 
 /** Every unit on the map, in entity order. */
 export function snapshot(world) {
@@ -60,7 +59,6 @@ function unitView(world, id) {
     // Hiding (sim/vision.js): whether it is hidden, the sides that noticed it all the same, and how far it finds others.
     hidden: robot.hidden,
     seenBy: robot.seenBy,
-    finds: world.get(id, 'Finds').range,
     ...fighting(robot),
   };
 }
@@ -94,8 +92,8 @@ function ensureActive(world, unit) {
  * round, on foot, as a Map from hex key to { hex, path, cost, sure, chance }: `path` is every hex it enters, in order, the
  * last the hex it goes to; `sure` how many of them it gets to without a roll, and `chance` the odds that it gets there.
  *
- * It runs `moveAmount` moves: a hex of land costs 1, one above or below land what its pilot's skill says (combat/skills.js
- * explore), and a roll to step onto it. It may sprint `sprint` moves further, with one roll for it as it sets out. A heavy
+ * It runs `moveAmount` moves: a hex costs 1, one of forest or above or below land what its pilot's skill says (combat/skills.js
+ * explore), and those above and below a roll to step onto it (map/ground.js). It may sprint `sprint` moves further, with one roll for it as it sets out. A heavy
  * robot never goes into a nebula, unless it swims. A hex holds one unit: whoever stands on it, it is walked round.
  *
  * `starts` are the hexes it sets out from, by default where it stands: { hex, path, cost }. Among paths, the one likeliest to
@@ -124,10 +122,10 @@ export function moveReach(world, u, starts = [{ hex: u.hex, path: [], cost: 0 }]
       }
       for (const n of neighbors(from.hex).sort(compareHex)) {
         if (taken.has(key(n)) || !canStep(world, u, n)) continue;
-        const terrain = territory.terrainAt(world, n);
-        const now = cost + (u.costs?.[terrain] ?? 1);
+        const { way, rolls } = territory.groundAt(world, n);
+        const now = cost + (u.costs?.[way] ?? 1);
         const sprints = now > u.moveAmount && cost <= u.moveAmount;
-        const chance = from.chance * (sprints ? u.odds?.sprint ?? 1 : 1) * (terrain === TERRAIN.LAND ? 1 : u.odds?.[MANEUVER[terrain]] ?? 1);
+        const chance = from.chance * (sprints ? u.odds?.sprint ?? 1 : 1) * (rolls ? u.odds?.[way] ?? 1 : 1);
         const path = [...from.path, n];
         reach({ hex: n, path, cost: now, sure: chance === 1 ? path.length : from.sure, chance });
       }
@@ -137,12 +135,12 @@ export function moveReach(world, u, starts = [{ hex: u.hex, path: [], cost: 0 }]
   return found;
 }
 
-/** The maneuver (combat/skills.js explore) that takes a robot onto each hard terrain. */
-export const MANEUVER = Object.freeze({ [TERRAIN.ABOVE_LAND]: 'above', [TERRAIN.BELOW_LAND]: 'below' });
+/** Whether the ground of `h` lets `u` in: a terrain it moves on, and no nebula for a heavy robot that does not swim. */
+const letsIn = (world, u, h) => territory.canEnter(world, h, u.canMove) && !(u.heavy && !u.swims && territory.groundAt(world, h).barren);
 
-/** Whether `u` may step onto `h`: a terrain it moves on, and no nebula for a heavy robot. */
+/** Whether `u` may step onto `h`. */
 export function canStep(world, u, h) {
-  return territory.canEnter(world, h, u.canMove) && !(u.heavy && !u.swims && territory.isNebula(world, h)) && !(isPacifist(world, u.side) && rivalLand(world, u.side, h));
+  return letsIn(world, u, h) && !(isPacifist(world, u.side) && rivalLand(world, u.side, h));
 }
 
 /** Whether `h` is another faction's land: a pacifist's unit never steps there (isPacifist). */
@@ -167,9 +165,7 @@ export function canMoveAtAll(u) {
 export function checkMove(world, unit, to) {
   const u = canSetOut(world, unit);
   if (sameHex(to, u.hex)) throw new CommandError('NoMove');
-  // A unit moves only onto the terrains in its canMove, and a heavy one never into a nebula.
-  if (!territory.canEnter(world, to, u.canMove)) throw new CommandError('Terrain');
-  if (u.heavy && !u.swims && territory.isNebula(world, to)) throw new CommandError('Terrain');
+  if (!letsIn(world, u, to)) throw new CommandError('Terrain');
   if (snapshot(world).some((o) => sameHex(o.hex, to))) throw new CommandError('Blocked');
   const reach = moveReach(world, u).get(key(to));
   if (!reach) throw new CommandError('TooFar');

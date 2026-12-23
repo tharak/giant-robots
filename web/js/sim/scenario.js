@@ -3,6 +3,7 @@
 
 import { sameHex } from '../core/hex.js';
 import { generate, TERRAIN } from '../map/mapgen.js';
+import { asPlanet, onPlanet } from '../map/ground.js';
 import { evenStarts, startIn } from '../map/even-starts.js';
 import { formulaMap } from '../map/formulas.js';
 import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES } from '../map/starter.js';
@@ -36,7 +37,8 @@ export function skirmish(seed, cols = COLS, rows = ROWS) {
 /**
  * The random map of `seed`: its terrain from the generator (map/mapgen.js), and three equal starts
  * (map/even-starts.js), one in each of the home regions territory.homeRegions picks. Every start
- * has the same land, so the same minerals and income: only the terrain is left to chance.
+ * has the same land, so the same minerals and income: only the terrain is left to chance. Every other seed is a planet
+ * (map/ground.js onPlanet).
  */
 export function skirmishMap(seed, cols = COLS, rows = ROWS) {
   const map = generate(seed, cols, rows);
@@ -46,8 +48,11 @@ export function skirmishMap(seed, cols = COLS, rows = ROWS) {
     if (!b) throw new Error('the map has no room for a start');
     bases.push(b);
   }
-  return evenStarts(map, bases);
+  return landed(seed, evenStarts(map, bases));
 }
+
+/** The random `map` of `seed` as it lies: on a planet, or in space. */
+const landed = (seed, map) => (onPlanet(seed) ? asPlanet(map) : map);
 
 /** A fresh game on the map formula `id` draws for `seed` (map/formulas.js). */
 export function formulaGame(id, seed = 1) {
@@ -114,7 +119,7 @@ export function fieldGame(seed, squads) {
       const bases = [];
       for (const region of [regions[0], regions[1]]) bases.push(startIn(raw, region, bases));
       if (bases.some((b) => !b)) continue;
-      map = evenStarts(raw, bases);
+      map = landed(seed, evenStarts(raw, bases));
     } catch {
       continue;
     }

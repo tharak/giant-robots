@@ -81,7 +81,7 @@
   // The components, each with a sample value from the world.
   const COMPONENTS = [
     { name: 'HexPos', reads: 'a hex, in axial q and r' },
-    { name: 'TileTerrain', reads: 'terrain: below land (-1), land (0) or above land (1)' },
+    { name: 'TileTerrain', reads: 'terrain: below land (-1), land (0) or above land (1), and its ground (map/ground.js), if not the usual' },
     { name: 'Owner', reads: 'faction 0 to 5, or null' },
     { name: 'Fenced', reads: 'marks of the fencing units whose zone covers the hex; a mark counts on its side\'s own hexes, and keeps out other sides only' },
     { name: 'Coins', reads: 'minerals the unit holds' },
@@ -90,7 +90,6 @@
     { name: 'Robot', reads: 'the robot and pilot in the unit: its frame, parts and all that befalls it' },
     { name: 'Move', reads: 'terrains, moves and what each hex costs' },
     { name: 'Zone', reads: 'how far it collects minerals, and what it fences' },
-    { name: 'Finds', reads: 'how much further than the next hex it finds a hidden robot' },
     { name: 'Energy', reads: 'energy in its core, what it uses each round, and whether it sends energy on' },
     { name: 'Side', reads: 'faction or parasites' },
     { name: 'Acted', reads: 'has the unit moved this round' },

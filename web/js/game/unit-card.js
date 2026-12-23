@@ -5,15 +5,24 @@
 import { unitSnapshot } from '../sim/rules.js';
 import { newRobot, mapFigures, figuresOf } from '../sim/robots.js';
 import { PER_MINERAL, lasts } from '../sim/energy.js';
-import { percentile, noticing, STATS } from '../combat/percentile.js';
+import { percentile, noticing, canHide, hiding, STATS } from '../combat/percentile.js';
 import { PART_IDS, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { fit, turnsToHeal, xpFor, partName } from '../combat/hangar.js';
 import { setBonuses } from '../combat/sets.js';
 import { wireframe, baseWireframe } from '../combat/wireframe.js';
-import { TERRAIN } from '../map/mapgen.js';
+import { GROUNDS } from '../map/ground.js';
+import { AWARE } from '../sim/vision.js';
 import { armourOf } from './text.js';
 
 /** Escapes text for HTML. */
+/** Where the robot `r` can hide, in words, and how likely it does each round it does not strike. */
+function hidesIn(r) {
+  const where = Object.values(GROUNDS).filter((g) => canHide(r, g)).map((g) => g.name);
+  if (!where.length) return '';
+  const chance = percent(hiding(r));
+  return `hides ${canHide(r, GROUNDS.open) ? 'anywhere, in camouflage' : `in ${where.join(', ')}`}, ${chance} a round`;
+}
+
 const percent = (x) => `${Math.round(100 * x)}%`;
 
 export const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
@@ -102,8 +111,7 @@ export function cardHtml(card) {
     if (card.sprint > 0 && card.odds) out.push(stat('Sprint', `+${card.sprint}, ${percent(card.odds.sprint)}`, 'How much further it goes if a roll of its Sprinting comes off, and the chance of that. If not, it only runs'));
   }
   if (card.crewed) {
-    const n = noticing(r);
-    out.push(stat('Notices', `${percent(n.idle)}–${percent(n.looking)}`, 'The chance, each round, that it sees an enemy hiding within 5 hexes: with Alertness alone, and with Observation when it neither moved nor struck. A lesser roll only tells that something hides'));
+    out.push(stat('Notices', percent(noticing(r)), `The chance, each round, that it finds an enemy hiding within ${AWARE} hexes: it sees it by Observation, or senses it and finds it by Locate Hidden`));
   }
   if (r) out.push(stat('Collects', card.zone, 'How far the minerals it collects and the hexes it covers reach'));
   // Energy (sim/energy.js): what its core holds, and what it uses. The mothership makes it, and needs none.
@@ -124,9 +132,12 @@ export function cardHtml(card) {
   }
   if (card.crewed) {
     const does = [
-      card.odds ? `climbs onto the asteroids ${percent(card.odds.above)} of the time, ${card.costs[TERRAIN.ABOVE_LAND]} moves a hex` : '',
-      card.odds ? `glides onto the deep ${percent(card.odds.below)}, ${card.costs[TERRAIN.BELOW_LAND]} a hex` : '',
-      card.hidden ? 'hidden: seen from beside it, as far as an enemy\'s Locate Hidden reaches, or by an enemy who notices it' : '',
+      card.odds ? `climbs asteroids and mountains ${percent(card.odds.above)} of the time, ${card.costs.above} moves a hex` : '',
+      card.odds ? `leaps over space ${percent(card.odds.below)}, ${card.costs.below} a hex` : '',
+      card.odds ? `swims ${percent(card.odds.water)}, ${card.costs.water} a hex` : '',
+      card.costs?.forest === 1 ? 'goes through forests at no loss' : '',
+      hidesIn(r),
+      card.hidden ? 'hidden: seen from beside it, or by an enemy who notices it' : '',
       card.sendsOn ? `sends the mothership's energy ${card.sendsOn} hexes on` : '',
     ].filter(Boolean);
     if (does.length) out.push(line(`Skills: ${esc(does.join(', '))}`, 'does'));

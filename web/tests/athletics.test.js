@@ -54,8 +54,8 @@ test('what a robot wears weighs by the piece, an eighth each; the skill of its a
 test('running takes no dice; a sprint, a climb and a glide do, with the better of two skills', () => {
   const totals = (t) => explore((name) => t[name] ?? -10);
   assert.deepEqual([totals({}).moves, totals({ 'Distance Running': 15 }).moves], [2, 4]);
-  assert.deepEqual(totals({ Climbing: 15, Scaling: 30, Jumping: 14, Sprinting: 5 }).maneuvers, { sprint: 5, above: 30, below: 14 });
-  assert.deepEqual([totals({ Scaling: 29 }).above, totals({ Scaling: 30 }).above, totals({}).below], [2, 1, 2]);
+  assert.deepEqual(totals({ Climbing: 15, Scaling: 30, Jumping: 14, Sprinting: 5 }).maneuvers, { sprint: 5, above: 30, below: 14, water: -10 });
+  assert.deepEqual([totals({ Scaling: 29 }).costs.above, totals({ Scaling: 30 }).costs.above, totals({}).costs.below, totals({ Swimming: 30 }).costs.water], [2, 1, 2, 1]);
   assert.deepEqual([totals({ Swimming: 14 }).swims, totals({ Swimming: 15 }).swims], [false, true]);
   assert.deepEqual([maneuver(100 - EASE, 0), maneuver(101 - EASE, 0), maneuver(81 - EASE, 20)], [false, true, true]);
 });

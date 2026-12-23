@@ -4,6 +4,7 @@
 import { BUILD } from './build.js';
 import { STARTER_SEED } from './map/starter.js';
 import { ISLANDS, islandMap } from './map/islands.js';
+import { onPlanet } from './map/ground.js';
 import { FORMULAS, formulaMap } from './map/formulas.js';
 import { skirmishMap } from './sim/scenario.js';
 import { COLS, ROWS } from './sim/constants.js';
@@ -96,7 +97,7 @@ const SECTIONS = [
 function menuChoices() {
   return [
     ...ISLANDS.map((island) => ({ name: island.name, blurb: island.blurb, section: 'islands', island })),
-    { name: `Seed ${seed}`, blurb: `A random island grown from seed ${seed}, every start the same size. Roll a new seed (or press R) for another.`, section: 'random', seed },
+    { name: `Seed ${seed}`, blurb: `A random ${onPlanet(seed) ? 'planet' : 'field in space'} grown from seed ${seed}, every start the same size. Roll a new seed (or press R) for another.`, section: 'random', seed },
     ...FORMULAS.map((f) => ({ name: f.name, blurb: `${f.blurb} Three players, each start the same.`, section: 'formula', island: { formula: f.id, seed: 1, name: f.name, blurb: f.blurb } })),
   ];
 }

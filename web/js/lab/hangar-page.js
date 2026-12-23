@@ -57,7 +57,7 @@ function figures(i) {
   const spec = assemble(state, state.loadout, i);
   const [r] = createBattle(1, [spec, { ...spec, side: 1 }]).robots;
   const now = { spec, parts: {}, wounds: spec.wounds };
-  const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', reachOf(now).moves], ['Notices one hiding, a round', `${Math.round(100 * noticing(now).looking)}%`]];
+  const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', reachOf(now).moves], ['Notices one hiding, a round', `${Math.round(100 * noticing(now))}%`]];
   const does = { OB: 'Offence (OB)', DB: 'Defence (DB)' };
   return `<dl class="figures">${rows.map(([k, v]) => `<dt>${does[k] ?? k}</dt><dd>${v}</dd>`).join('')}</dl>${setBonuses(spec).map((x) => `<p class="note">${x.make} set, ${x.count} items: +${x.bonus} to ${x.category}</p>`).join('')}`;
 }

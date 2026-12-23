@@ -2,7 +2,8 @@
 // formatting over the simulation state.
 
 import { sameHex } from '../core/hex.js';
-import { TERRAIN_NAMES } from '../map/mapgen.js';
+import { TERRAIN, TERRAIN_NAMES } from '../map/mapgen.js';
+import { GROUNDS } from '../map/ground.js';
 import { snapshot } from '../sim/rules.js';
 import { FACTIONS, ZOMBIES } from '../sim/constants.js';
 import { percentile } from '../combat/percentile.js';
@@ -68,10 +69,24 @@ export function explain(e) {
   }
 }
 
-/** A tile's terrain: below land, land or above land. */
+/** What lies on a tile (map/ground.js), and its level when it is not land: "forest", "water, below land". */
 function terrainName(world, h) {
-  return TERRAIN_NAMES[territory.terrainAt(world, h)] ?? 'unknown';
+  const ground = territory.groundAt(world, h);
+  if (!ground) return 'unknown';
+  return ground.terrain === TERRAIN.LAND ? ground.name : `${ground.name}, ${TERRAIN_NAMES[ground.terrain]}`;
 }
+
+/** What each ground does, for the panel. */
+const GROUND_DOES = {
+  open: '',
+  forest: 'Two moves to enter, one for a pilot good at Stalking, who can hide in it. It blocks the sight of what lies behind it',
+  nebula: 'Makes no minerals; no heavy robot enters it unless its pilot is good at Swimming; no fence covers it. One who is good at it can hide in it',
+  space: 'Entered on a roll of Flying/Gliding or Jumping',
+  water: 'Entered on a roll of Swimming or Flying/Gliding. A pilot good at Swimming can hide in it',
+  asteroids: 'Entered on a roll of Climbing or Scaling. A pilot good at one can hide in them. They block the sight of what lies behind them',
+  mountains: 'Entered on a roll of Climbing or Scaling. A pilot good at one can hide in them. They block the sight of what lies behind them',
+};
+const doesOf = (ground) => GROUND_DOES[Object.keys(GROUNDS).find((k) => GROUNDS[k] === ground)];
 
 /**
  * The label under a base: the coins its province holds now (all its units' coins), then what the
@@ -96,7 +111,8 @@ export function hexDetails(world, h, me = 0) {
   if (tile === undefined) return [...lines, 'Off the map'].join('\n');
 
   lines.push(`Terrain: ${terrainName(world, h)}`);
-  if (territory.isNebula(world, h)) lines.push("Nebula: makes no minerals; no heavy robot enters it unless its pilot is good at Swimming; no fence covers it");
+  const does = doesOf(territory.groundAt(world, h));
+  if (does) lines.push(does);
   const owner = territory.ownerAt(world, h);
   lines.push(`Owner: ${owner === null ? 'neutral' : owner === me ? 'yours' : `faction ${owner}`}`);
   const holder = treasury.holderOf(world, h);
@@ -304,7 +320,7 @@ const OUT = { hull: 'its hull is gone', pilot: 'its pilot is knocked out', breac
 const FATES = { lost: 'the pilot died in it', safe: 'the pilot got out', hurt: 'the pilot got out, hurt' };
 
 /** Why a unit stopped short (sim/orders.js march). */
-const STOPS = { blocked: 'its way is blocked', met: 'another got to the next hex first', sprint: 'its sprint does not come off', above: 'it fails to climb', below: 'it dares not leap' };
+const STOPS = { blocked: 'its way is blocked', met: 'another got to the next hex first', sprint: 'its sprint does not come off', above: 'it fails to climb', below: 'its leap comes to nothing', water: 'it does not get into the water' };
 
 function eventLine(e, name = defaultName) {
   switch (e.type) {

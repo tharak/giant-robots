@@ -65,7 +65,7 @@ export const ATTACHMENT_USES = Object.freeze({ light: 0, medium: 1, heavy: 2 });
  */
 export const ITEMS = Object.freeze({
   core: { name: 'Core', parts: ['chest'], helps: [] },
-  head: { name: 'Head', parts: ['head'], helps: ['Awareness • Perceptions', 'Awareness • Searching'] },
+  head: { name: 'Head', parts: ['head'], helps: ['Awareness • Searching'] },
   chest: { name: 'Chest', parts: ['chest'], helps: ['Body Development'] },
   waist: { name: 'Waist', parts: ['waist'], helps: ['Athletic • Gymnastics'] },
   armR: { name: 'Right arm', parts: ['armR'], helps: ['Athletic • Brawn'] },
@@ -171,8 +171,10 @@ export function armsIn(attachments) {
 /** The weapons on `spec`, by kind. */
 export const weaponsOn = (spec) => (spec.attachments ?? []).filter(isWeapon).map((a) => a.kind);
 
+/** Whether `r` has an attachment of `kind` that still works. */
+export const hasWorking = (r, kind) => (r.spec.attachments ?? []).some((a) => a.kind === kind && holds(r, a.on));
 /** Whether `r` still has a shield that works. */
-export const hasShield = (r) => (r.spec.attachments ?? []).some((a) => a.kind === 'shield' && holds(r, a.on));
+export const hasShield = (r) => hasWorking(r, 'shield');
 
 /** How badly `r` aims for want of a sensor and a head, in steps: 0 to 3. */
 export const blindness = (r) => (gone(r, 'sensor') ? 1 : 0) + (gone(r, 'head') ? 2 : 0);

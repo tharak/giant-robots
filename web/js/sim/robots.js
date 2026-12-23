@@ -4,7 +4,7 @@
 // map (its moves, what it finds, how far it forages) follows from its pilot's skills and the state of its parts:
 // sync writes it into the unit's other components, which the rest of the rules read.
 
-import { WEAPONS, PART_IDS, ITEMS, MOUNTS, DESTROYED, armored, weaponOf } from '../combat/robots.js';
+import { WEAPONS, PART_IDS, ITEMS, MOUNTS, DESTROYED, armored, weaponOf, hasWorking } from '../combat/robots.js';
 import { percentile, reachOf, isHeavy, isOff, build, statBonus } from '../combat/percentile.js';
 import { rollRobot, seat, injure, heal, learnFrom, WORTH } from '../combat/hangar.js';
 import { Mulberry32 } from '../core/rng.js';
@@ -101,13 +101,11 @@ const USUAL_ZONE = 1;
 /** What a robot can do on the map, as the components read it. */
 function mapOf(r) {
   const reach = reachOf(r);
-  const costs = { [TERRAIN.LAND]: 1, [TERRAIN.ABOVE_LAND]: reach.above, [TERRAIN.BELOW_LAND]: reach.below };
   return {
-    // It tries any terrain: above and below land take a roll (`odds`, its chance; `maneuvers`, what it rolls with), and so does a sprint.
-    move: { terrains: Object.keys(costs).map(Number).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: isHeavy(r.spec), sprint: reach.moves > 0 ? SPRINT : 0, odds: reach.odds, maneuvers: reach.maneuvers, swims: reach.swims },
-    finds: { range: reach.finds },
+    // It tries any terrain: hard ground takes a roll (`odds`, its chance; `maneuvers`, what it rolls with), and so does a sprint.
+    move: { terrains: Object.values(TERRAIN).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs: reach.costs, heavy: isHeavy(r.spec), sprint: reach.moves > 0 ? SPRINT : 0, odds: reach.odds, maneuvers: reach.maneuvers, swims: reach.swims },
     zone: { range: USUAL_ZONE + reach.collects },
-    energy: { uses: reach.uses, store: reach.store, sendsOn: r.spec.attachments.some((a) => a.kind === 'relay' && r.parts[MOUNTS[a.on].part] < DESTROYED) ? ENERGY_REACH + reach.signals : 0 },
+    energy: { uses: reach.uses, store: reach.store, sendsOn: hasWorking(r, 'relay') ? ENERGY_REACH + reach.signals : 0 },
   };
 }
 
@@ -122,7 +120,7 @@ const figured = new WeakMap();
 export function sync(world, id) {
   const r = world.get(id, 'Robot');
   if (!r || r.spec.crew === false) return;
-  const { move, finds, zone, energy } = mapOf(r);
+  const { move, zone, energy } = mapOf(r);
   if (world.get(id, 'Side').side >= FACTIONS) {
     // What is no faction's keeps to the land, and the parasite in it feeds it.
     move.terrains = [TERRAIN.LAND];
@@ -131,11 +129,9 @@ export function sync(world, id) {
     r.energy = null;
   } else if (isOff(r)) {
     move.amount = 0;
-    finds.range = 0;
   }
   world.insert(id, 'Energy', energy);
   world.insert(id, 'Move', move);
-  world.insert(id, 'Finds', finds);
   world.insert(id, 'Zone', zone);
 }
 

@@ -28,8 +28,7 @@ export function openWorld(tiles, seed) {
   world.setResource('Relations', newRelations());
   const index = new Map();
   for (const tile of tiles) {
-    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { terrain: tile.terrain }, Owner: { owner: null }, Fenced: { by: [] }, HexCoins: { coins: 0 } });
-    if (tile.nebula) world.insert(e, 'Nebula', {});
+    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { terrain: tile.terrain, ground: tile.ground ?? null }, Owner: { owner: null }, Fenced: { by: [] }, HexCoins: { coins: 0 } });
     index.set(key(tile.hex), e);
   }
   world.setResource('TileIndex', index);

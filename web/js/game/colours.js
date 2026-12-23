@@ -29,6 +29,10 @@ export const GRID = 0x7b4dff;
 export const SPACE = 0x05040f;
 /** Below land (what was water): a deep blue fill, so the open hexes have a colour of their own. */
 export const BELOW_LAND = 0x13275e;
+/** Water, on a planet: a brighter blue. */
+export const WATER = 0x0f5f8a;
+/** A forest's trees. */
+export const FOREST = 0x2fbf71;
 /** A nebula: the haze over its hex. */
 export const NEBULA = 0x9b5cff;
 /** The outline of ground above land: a cold silver neon round its wall. */

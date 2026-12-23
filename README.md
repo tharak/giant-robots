@@ -110,7 +110,7 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
   can go, `unit-card.js` the card of a robot and its pilot, `pool.js` the Key, `geometry.js` the zoom
   range, `colours.js` the palette.
 - `web/js/map/islands.js`: the islands we drew, each as rows of text
-  (`~` below land, `.` land, `^` above land, `n` a nebula, `1` to `3` the homes, 1 yours, `z` `l` `h` a parasite, a climbing one and an infested mothership;
+  (`~` below land, `.` land, `^` above land, `f` a forest, `n` a nebula, `1` to `3` the homes, 1 yours, `z` `l` `h` a parasite, a climbing one and an infested mothership;
   the top line is the top of the map). `islandMap` reads them and `sim/scenario.js` `islandGame` starts a game on one.
 - `web/js/game/preview.js`: the small map pictures of the menu's islands.
 - `web/js/game/world-map.js`: the menu as a world map. Each section is a continent on the sea:

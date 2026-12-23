@@ -18,9 +18,19 @@ a side of their own, not a faction: they have no motherships, give no orders and
 
 - A map is one of the drawn islands, one drawn by a formula, or a random one of 32 by 22 hexes made from a seed. The same seed gives
   the same map.
-- Every hex has a **terrain**, a level against the land: **below land**, **land** or **above land** (asteroids). Only land
-  is owned. A land hex may lie in a **nebula**: it makes no minerals, no fence
-  stands on it, and a robot in heavy armor goes into it only if it swims. The letter `n` draws one on an island; no map has any yet.
+- **A map lies in space or on a planet.** The drawn islands are planets, the formula maps space, and of the random ones every odd seed is a planet.
+- Every hex has a **terrain**, a level against the land: **below land**, **land** or **above land**. Only land
+  is owned. What lies on it is its **ground**:
+
+| Ground | Where | Level | To enter it | Who can hide in it | |
+|---|---|---|---|---|---|
+| Open land | both | land | 1 move | no one | |
+| Forest | planet | land | 2 moves, 1 with a step of Stalking | Stalking | No one sees or shoots through it |
+| Nebula | space | land | 1 move; a robot in heavy armor only if it swims | Swimming | Makes no minerals, no fence stands on it. No map has any yet |
+| Open space | space | below | a roll of Flying/Gliding or Jumping | no one | |
+| Water | planet | below | a roll of Swimming or Flying/Gliding | Swimming | |
+| Asteroids, mountains | space, planet | above | a roll of Climbing or Scaling | Climbing or Scaling | They block the sight of what is behind them |
+
 - Each faction starts with its home land, a mothership on it that holds 24 minerals, and a **pool** of 12 robots, none of
   them on the map (see Deploying). On a random or a formula map every home is the mothership's hex and the six round it, so all
   starts are equal and only the terrain differs.
@@ -85,12 +95,13 @@ What a robot can do comes from its skills, each with what its parts add and what
 |---|---|
 | Distance Running | Moves: 3, and 1 more or less a step. A lost leg leaves about one |
 | Sprinting | Runs 2 hexes further, on a roll (see Acting) |
-| Climbing or Scaling, the better | Climbs above land, on a roll |
-| Flying/Gliding or Jumping, the better | Glides below land, on a roll |
-| Swimming | Goes through a nebula in heavy armor |
+| Climbing or Scaling, the better | Climbs asteroids and mountains, on a roll, and hides there |
+| Flying/Gliding or Jumping, the better | Leaps over open space, on a roll |
+| Swimming | Swims, on a roll, goes through a nebula in heavy armor, and hides in both |
+| Stalking | Goes through forests at no loss, and hides there |
 | Hiding | Hides (see Hiding) |
-| Alertness, Observation | Notice who hides |
-| Locate Hidden | Finds who hides from further than the next hex |
+| Observation | Notices who hides |
+| Locate Hidden | Finds who Observation only senses |
 | Foraging | Collects minerals from further off |
 | Signaling | A relay it carries sends energy further |
 | Survival | Uses less energy |
@@ -132,8 +143,7 @@ comes off past 100. The card tells the chance of each.
 
 - **Running** takes no dice: a hex of land costs 1 move.
 - **A sprint** takes a robot 2 moves further. It rolls once, on Sprinting, as it sets out. If it slips it goes only as far as it runs.
-- **Above and below land** any robot may try to go. Each such hex costs 2 moves, 1 with 2 steps of the skill, and takes a roll: Climbing or Scaling for the one, Flying/Gliding or
-  Jumping for the other, whichever is better. If it slips it stops before the hex, its move spent.
+- **Above and below land** any robot may try to go. Each such hex costs 2 moves, 1 with 2 steps of the skill, and takes a roll of the skill its ground asks for (see Map and setup), the better of two. If it slips it stops before the hex, its move spent.
 - **A hex holds one unit.** Units walk round each other, their own side's too, and nothing enters a hex another stands on: it has to be put out, or leave.
 - **All walk at once,** a hex at a time. When two step onto one hex together, the one of higher **initiative** gets it, and the other stops a hex short. So does a unit that finds its way
   blocked by one that is not leaving, and two that would change places.
@@ -143,17 +153,18 @@ comes off past 100. The card tells the chance of each.
 
 There is no fog: every hex is in sight. What hides is a robot. After Rolemaster's Awareness maneuvers (section 21.2, table T-4.8.7).
 
-- **To hide:** at the end of each round every robot that did not strike rolls an open-ended d100 + **Hiding**, and hides past 100. On or
-  beside the asteroids it adds 20. It stays hidden until it strikes or a later roll fails.
-- **To notice:** every robot with a pilot then rolls for each hidden enemy within 5 hexes and in line of sight: an open-ended d100 − 30 + its skill.
-  **111 or more sees it**, for its whole side, until the robot hides again; **76 to 110 only senses** that something hides near, which the log tells.
-- **Which skill:** the better of two. **Alertness** always counts. **Observation** is looking on purpose, which takes time: it counts whole for a robot that neither
-  moved nor struck in the round, −20 if it moved, −40 if it struck, and not at all if it did both.
-- **Without a roll:** an enemy in the next hex finds it, or as much further as its **Locate Hidden** has steps, with a line of sight.
+- **To hide** a robot needs **ground that gives cover** and a pilot at home in it, one with a step of the skill (see Map and setup). **Camouflage** on its back hides it
+  anywhere.
+- **The roll:** at the end of each round every such robot that did not strike makes a maneuver of **Hiding**: an open-ended d100 + the skill + 30, past 100. It stays hidden
+  until it strikes or a later roll fails, so it may leave its cover hidden and strike in the same round.
+- **To notice:** every robot with a pilot then rolls for each hidden enemy within 8 hexes and in line of sight, whatever it did in the round: an open-ended d100 + **Observation**.
+  **111 or more sees it**, for its whole side, until the robot hides again. **76 to 110 senses** that something hides near, and the pilot tries to find it: an open-ended d100 +
+  **Locate Hidden**, past 100, sees it too. If it does not, the log tells only that something is there.
+- **Without a roll,** an enemy in the next hex finds it.
 - A hidden robot is not drawn for those it hides from, nothing of theirs aims at it, and their log does not tell its moves. Yours is drawn faded, in a dashed ring.
 - **Striking from hiding** surprises: +20 to that attack, and it is seen.
 
-A **line of sight** is blocked by a hex between the two that is higher than the one looked from.
+A **line of sight** is blocked by a hex between the two that is higher than the one looked from, and by a forest unless one looks from above land.
 
 ## Combat
 
@@ -227,8 +238,8 @@ Everything works with the mouse alone.
 Plain JavaScript modules. `web/js/sim/` knows nothing of the page; `web/js/app.js` and `web/js/game/` read it and send it commands. The tests are in `web/tests/`.
 `web/graph.html` draws which module, component and page element uses which.
 
-**The world** (`ecs/world.js`) is a small entity-component store. A hex has `HexPos`, `TileTerrain`, `Owner`, `Fenced`, `HexCoins` and perhaps `Nebula`. A unit has `Side`,
-`HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Finds`, `Energy` and a `Robot`; one from a pool a `Recruit`; `Base` and `HauntedBase` mark
+**The world** (`ecs/world.js`) is a small entity-component store. A hex has `HexPos`, `TileTerrain`, `Owner`, `Fenced` and `HexCoins`. A unit has `Side`,
+`HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Energy` and a `Robot`; one from a pool a `Recruit`; `Base` and `HauntedBase` mark
 those. The kinds of unit are the table in `sim/tier.js`. Minerals are called coins in the code.
 
 **Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn`, `Orders`, `Roster` (the pools), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for

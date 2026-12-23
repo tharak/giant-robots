@@ -21,9 +21,8 @@ const SMALL_PIECE = 6;
 
 /**
  * The terrain of a tile, as its level against the land: BELOW_LAND (-1) is what was water, LAND
- * (0) the ground units hold, ABOVE_LAND (1) what was mountain. A unit enters only the terrains in
- * its canMove (see sim/tier.js); every unit that moves walks on land, and nothing enters below or
- * above land yet.
+ * (0) the ground units hold, ABOVE_LAND (1) what was mountain. What lies on it is its ground (map/ground.js). A unit enters only the terrains in
+ * its canMove (see sim/tier.js): every unit that moves walks on land, and only robots try the others.
  */
 export const TERRAIN = Object.freeze({ BELOW_LAND: -1, LAND: 0, ABOVE_LAND: 1 });
 
@@ -51,7 +50,7 @@ export function terrainOf(biome, h, seed) {
 const M64 = (1n << 64n) - 1n;
 
 /** A well-mixed hash of a hex and the seed (64-bit). */
-function hash(seed, h) {
+export function hash(seed, h) {
   let x = BigInt(seed >>> 0) ^ (BigInt(h.q >>> 0) << 32n) ^ ((BigInt(h.r >>> 0) * 0x9e3779b97f4a7c15n) & M64);
   x = ((x ^ (x >> 30n)) * 0xbf58476d1ce4e5b9n) & M64;
   x = ((x ^ (x >> 27n)) * 0x94d049bb133111ebn) & M64;

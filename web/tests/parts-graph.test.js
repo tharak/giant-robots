@@ -33,7 +33,7 @@ test('a box is connected with what leads to it and what it leads to', () => {
   assert.deepEqual(named(g, hiding, 'category'), ['Subterfuge • Stealth']);
   const horns = connected(g, 'part:Aries/head').nodes;
   assert.deepEqual(['set', 'part', 'category'].map((c) => named(g, horns, c)), [['Aries'], ['Ram horns'], ITEMS.head.helps]);
-  assert.deepEqual(named(g, horns, 'skill').sort(), ['Alertness', 'Locate Hidden', 'Observation']);
+  assert.deepEqual(named(g, horns, 'skill').sort(), ['Locate Hidden', 'Observation']);
   const ramming = connected(g, 'skill:Weight-lifting').nodes;
   assert.equal(named(g, ramming, 'part').length, 1 + 2 * 12, 'the horn, and two arms of each set');
   assert.equal(named(g, connected(g, 'set:Aries').nodes, 'part').length, 8);

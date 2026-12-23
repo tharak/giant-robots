@@ -15,7 +15,7 @@ const NEBULA = fromOffset(3, 2);
 
 test('a nebula makes no minerals and holds no fence', () => {
   const w = islandGame({ id: 'n', rows: ROWS });
-  assert.ok(territory.isNebula(w, NEBULA));
+  assert.ok(territory.groundAt(w, NEBULA).barren);
   assert.equal(territory.tileIncome(w, NEBULA), 0);
   assert.equal(territory.tileIncome(w, fromOffset(4, 2)), 1);
   territory.setOwner(w, NEBULA, 0);

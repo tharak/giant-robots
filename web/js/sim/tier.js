@@ -56,11 +56,10 @@ export function unitComponents(tier) {
   const t = TIERS[tier];
   return {
     Unit: { tier, unitName: t.unitName, fenced: t.fenced, immune: t.immune },
-    // costs: the moves a hex of a terrain takes, 1 where none is given. heavy: it cannot enter a nebula. relay: it takes orders cut off.
-    Move: { terrains: [...t.move.terrains], amount: t.move.amount, costs: {}, heavy: false, relay: false },
+    // costs: the moves a hex of hard ground takes (map/ground.js), 1 where none is given. heavy: it cannot enter a nebula.
+    Move: { terrains: [...t.move.terrains], amount: t.move.amount, costs: {}, heavy: false },
     Zone: { range: t.zone },
     // How many hexes further than the one beside it a unit finds a hidden robot (vision.js hides).
-    Finds: { range: 0 },
     // The energy it uses each round, what its core stores, and whether it sends energy on (energy.js).
     Energy: { uses: t.uses, store: CORES.heavy.store, sendsOn: 0 },
   };

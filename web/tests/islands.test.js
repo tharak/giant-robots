@@ -59,7 +59,7 @@ test('Gravemoor starts with zombies and a haunted base', () => {
 
 test('a map drawn in letters: the terrains, the homes, a nebula, and an unknown letter refused', () => {
   const { tiles } = islandMap({ id: 'x', rows: ['~^n', '12.'] });
-  assert.deepEqual(tiles.map((t) => [t.terrain, t.region, t.nebula === true]), [
+  assert.deepEqual(tiles.map((t) => [t.terrain, t.region, t.ground === 'nebula']), [
     [TERRAIN.LAND, 1, false], [TERRAIN.LAND, 2, false], [TERRAIN.LAND, 0, false],
     [TERRAIN.BELOW_LAND, 0, false], [TERRAIN.ABOVE_LAND, 0, false], [TERRAIN.LAND, 0, true],
   ]);

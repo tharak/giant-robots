@@ -20,9 +20,8 @@
 import { sameHex } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkDeploy, mayComeOut, canSetOut, canStep, comeOut, arrive, takeStep, snapshot, unitSnapshot, removeUnit, MANEUVER } from './rules.js';
+import { checkMove, checkDeploy, mayComeOut, canSetOut, canStep, comeOut, arrive, takeStep, snapshot, unitSnapshot, removeUnit } from './rules.js';
 import { percentile, openEnded, maneuver } from '../combat/percentile.js';
-import { TERRAIN } from '../map/mapgen.js';
 import * as territory from './territory.js';
 import { incomePhase, upkeepPhase } from './economy.js';
 import { attackPhase, damageStart, damageNext, damageEnd, striking } from './combat.js';
@@ -179,7 +178,7 @@ function march(world, walkers) {
   const dice = world.resource('Dice');
   const planned = world.resource('Plan') === true;
   const comesOff = (w, what) => planned || !w.u.maneuvers || maneuver(openEnded(dice), w.u.maneuvers[what]);
-  const costOf = (w, h) => w.u.costs?.[territory.terrainAt(world, h)] ?? 1;
+  const costOf = (w, h) => w.u.costs?.[territory.groundAt(world, h).way] ?? 1;
   const all = walkers.map((w) => ({ ...w, u: unitSnapshot(world, w.unit), at: null, walked: [], cost: 0, why: null }));
   for (const w of all) {
     w.at = w.u.hex;
@@ -191,11 +190,11 @@ function march(world, walkers) {
     for (const w of all) {
       const h = w.path[i];
       if (w.why || !h) continue;
-      const terrain = territory.terrainAt(world, h);
+      const { way, rolls } = territory.groundAt(world, h);
       w.cost += costOf(w, h);
       if (w.cost > w.moves) w.why = 'sprint';
       else if (!canStep(world, w.u, h)) w.why = 'blocked';
-      else if (terrain !== TERRAIN.LAND && !comesOff(w, MANEUVER[terrain])) w.why = MANEUVER[terrain];
+      else if (rolls && !comesOff(w, way)) w.why = way;
       else going.set(w, h);
     }
     const stop = (w, why) => { w.why = why; going.delete(w); };
@@ -286,7 +285,7 @@ export function step(world) {
       events.push(...zombiesAct(world));
       // The robots that did not strike roll to hide, and those around them to notice them.
       stealth(world, turn.round);
-      events.push(...notice(world, turn.round));
+      events.push(...notice(world));
       turn.phase = 'income';
       return events;
     }

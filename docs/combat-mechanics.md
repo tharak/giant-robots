@@ -31,7 +31,7 @@ in it is a working robot, naked: all the rest only adds.
 | Slot | Helps |
 | --- | --- |
 | Core | No skill. It stores the energy the robot runs on: 16 in a light one, 24 in a medium one, 32 in a heavy one. Each weighs as armor of its size |
-| Head | Every skill of Awareness • Perceptions and Awareness • Searching |
+| Head | Every skill of Awareness • Searching |
 | Chest | Every skill of Body Development |
 | Waist | Every skill of Athletic • Gymnastics |
 | Right arm | Every skill of Athletic • Brawn, half of its bonus: the pair makes a whole |
@@ -281,7 +281,7 @@ All the pilot's.
 | Constitution | The hull (twice), running, healing |
 | Self discipline | Stun Removal (twice), the hull, the wounds the pilot stands, Observation, Locate Hidden, Hiding, Foraging |
 | Reasoning | The cannon, Observation, Locate Hidden, Signaling |
-| Intuition | The cannon, Alertness, Observation, Locate Hidden, Hiding, Foraging |
+| Intuition | The cannon, Observation, Locate Hidden, Hiding, Foraging |
 | Memory | Signaling, Foraging |
 | Empathy | Every skill, and once more in Signaling |
 | Presence | Stun Removal |
@@ -308,9 +308,9 @@ it knows best. Category ranks give 2 each and skill ranks 3 each, up to 10 ranks
 The other skills in use add up the same way: [RULES.md](../RULES.md#units) says what each does, and
 [pilot-averages.md](pilot-averages.md) lists every one of Rolemaster's skills, whether the game uses it, and what a pilot has in it.
 
-**Noticing one that hides** is Rolemaster's (section 21.2, table T-4.8.7): an open-ended d100 − 30 (Extremely Hard) + the skill. 111 or more
-sees it; 76 to 110 only senses that something is there. Alertness always counts. Observation is an action, so it counts whole for a robot that did nothing else
-in the round, −20 after a move, −40 after a strike, and not after both. The better of the two is rolled. The 5 hexes it works within are ours.
+**Noticing one that hides** is Rolemaster's (section 21.2, table T-4.8.7): an open-ended d100 + Observation, for free every round. 111 or more
+sees it; 76 to 110 only senses that something is there, and an open-ended d100 + Locate Hidden past 100 then finds it. The 8 hexes it works within are ours,
+as far as a rifle shoots.
 
 ## An attack, step by step
 
@@ -466,53 +466,55 @@ prefers the skill + what the robot's part, attachment and sets add − what armo
 | Skill | Under 0 | 0 to 14 | 15 to 29 | 30 to 59 |
 |---|---|---|---|---|
 | Distance Running: moves (none from −100) | 2 | 3 | 4 | 5 |
-| Climbing or Scaling, the better: moves an above-land hex costs | 2 | 2 | 2 | 1 |
-| Flying/Gliding or Jumping, the better: moves a below-land hex costs | 2 | 2 | 2 | 1 |
+| Climbing or Scaling, the better: moves a hex of asteroids or mountains costs | 2 | 2 | 2 | 1 |
+| Flying/Gliding or Jumping, the better: moves a hex of open space costs | 2 | 2 | 2 | 1 |
+| Swimming or Flying/Gliding, the better: moves a hex of water costs | 2 | 2 | 2 | 1 |
+| Stalking: moves a hex of forest costs | 2 | 2 | 1 | 1 |
+| Climbing or Scaling, Swimming, Stalking: can hide in the ground of that skill | no | no | yes | yes |
 | Swimming: through a nebula in heavy armor | no | no | yes | yes |
-| Locate Hidden: finds one that hides from this many hexes | 1 | 1 | 2 | 3 |
 | Foraging: collects minerals from this many hexes | 1 | 1 | 2 | 3 |
 | Survival: energy it uses less a round | −1 (1 more) | 0 | 1 | 2 |
 | Signaling: how much further a relay it carries sends energy | 0 | 0 | 1 | 2 |
 
-There is no most: one more at 60, 100, 150, 210, 280 and so on, each further off, but for crossing and Swimming, which have no more to give. Under 0 a total is
+There is no most: one more at 60, 100, 150, 210, 280 and so on, each further off, but for hard ground, hiding in it and Swimming, which have no more to give. Under 0 a total is
 one step down, and one more for each 50 further: a robot with a lost leg has a move or none left. The steps are ours: Rolemaster rolls these skills against a difficulty.
 
 **Moving maneuvers** are Rolemaster's: running is routine and takes no dice. A sprint (2 moves more, one roll as it sets out) and each hex above or below land take an open-ended d100 + the skill
 + 30, and come off past 100: 30% at 0, half the time at 20, 75% at 45.
 
-The rest are open-ended rolls that succeed past 100: Hiding, Acrobatics (up at once when a critical knocks it down) and Tumbling (a round off a critical's stun). Diving, if above 0, adds to the roll to eject. Weight-lifting is the attack of a ramming robot.
+Hiding is a maneuver too. The rest are open-ended rolls that succeed past 100: Acrobatics (up at once when a critical knocks it down) and Tumbling (a round off a critical's stun). Diving, if above 0, adds to the roll to eject. Weight-lifting is the attack of a ramming robot.
 
 With the test pilot, at level 1:
 
-|  | Chain | Plate | Jumping | Weight-lifting | Distance Running | Scaling | Sprinting | Swimming | Acrobatics | Climbing | Diving | Flying/Gliding | Tumbling | Alertness | Locate Hidden | Observation | Signaling | Foraging | Survival | Hiding |
+|  | Chain | Plate | Jumping | Weight-lifting | Distance Running | Scaling | Sprinting | Swimming | Acrobatics | Climbing | Diving | Flying/Gliding | Tumbling | Locate Hidden | Observation | Signaling | Foraging | Survival | Hiding | Stalking |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aries | +24 | +24 | +28 | +33 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +5 |
-| Taurus | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +1 |
-| Gemini | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +14 | +18 | +18 | +16 | +7 | +7 | +9 |
-| Cancer | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +1 |
-| Leo | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +5 |
-| Virgo | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +14 | +18 | +18 | +6 | +17 | +17 | +9 |
-| Libra | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +35 | +30 | +35 | +30 | +35 | +14 | +18 | +18 | +6 | +7 | +7 | +5 |
-| Scorpio | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +19 |
-| Sagittarius | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +9 |
-| Capricorn | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +1 |
-| Aquarius | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +1 |
-| Pisces | +24 | +24 | +18 | +23 | +28 | +28 | +28 | +28 | +25 | +20 | +25 | +20 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +5 |
+| Aries | +24 | +24 | +28 | +33 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +7 | +7 | +5 | +10 |
+| Taurus | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +7 | +7 | +1 | +10 |
+| Gemini | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +16 | +7 | +7 | +9 | +10 |
+| Cancer | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +7 | +7 | +1 | +10 |
+| Leo | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +7 | +7 | +5 | +10 |
+| Virgo | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +17 | +17 | +9 | +10 |
+| Libra | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +35 | +30 | +35 | +30 | +35 | +18 | +18 | +6 | +7 | +7 | +5 | +10 |
+| Scorpio | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +7 | +7 | +19 | +20 |
+| Sagittarius | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +7 | +7 | +9 | +10 |
+| Capricorn | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +7 | +7 | +1 | +10 |
+| Aquarius | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +7 | +7 | +1 | +10 |
+| Pisces | +24 | +24 | +18 | +23 | +28 | +28 | +28 | +28 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +7 | +7 | +5 | +10 |
 
-|  | Moves | Sprints | Climbs above land | Glides below land | Swims a nebula | Notices | Finds from | Collects from | Its relay sends further | Energy a round, of what it stores |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aries | 4 | 48% | 50%, 2 a hex | 57%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
-| Taurus | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | no | 4%, 4% standing still | 2 | 1 | 0 | 5 of 24 |
-| Gemini | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 1 | 6 of 24 |
-| Cancer | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | no | 4%, 4% standing still | 2 | 1 | 0 | 5 of 24 |
-| Leo | 4 | 48% | 50%, 2 a hex | 50%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
-| Virgo | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | yes | 4%, 4% standing still | 2 | 2 | 0 | 5 of 24 |
-| Libra | 4 | 48% | 59%, 1 a hex | 59%, 1 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
-| Scorpio | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 5 of 24 |
-| Sagittarius | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
-| Capricorn | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | no | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
-| Aquarius | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | no | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
-| Pisces | 4 | 57% | 57%, 2 a hex | 50%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 5 of 24 |
+|  | Moves | Sprints | Climbs | Leaps over space | Swims | Forest | Can hide in | Hides | Finds one hiding | Collects from | Its relay sends further | Energy a round, of what it stores |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Aries | 4 | 48% | 50%, 2 a hex | 57%, 2 a hex | 50%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 35% | 14% | 1 | 0 | 6 of 24 |
+| Taurus | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | 46%, 2 a hex | 2 a hex | asteroids, mountains | 31% | 14% | 1 | 0 | 5 of 24 |
+| Gemini | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | 54%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 39% | 14% | 1 | 1 | 6 of 24 |
+| Cancer | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | 46%, 2 a hex | 2 a hex | asteroids, mountains | 31% | 14% | 1 | 0 | 5 of 24 |
+| Leo | 4 | 48% | 50%, 2 a hex | 50%, 2 a hex | 50%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 35% | 14% | 1 | 0 | 6 of 24 |
+| Virgo | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | 54%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 39% | 14% | 2 | 0 | 5 of 24 |
+| Libra | 4 | 48% | 59%, 1 a hex | 59%, 1 a hex | 59%, 1 a hex | 2 a hex | nebula, water, asteroids, mountains | 35% | 14% | 1 | 0 | 6 of 24 |
+| Scorpio | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | 54%, 2 a hex | 1 a hex | forest, nebula, water, asteroids, mountains | 49% | 14% | 1 | 0 | 5 of 24 |
+| Sagittarius | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | 54%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 39% | 14% | 1 | 0 | 6 of 24 |
+| Capricorn | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | 46%, 2 a hex | 2 a hex | asteroids, mountains | 31% | 14% | 1 | 0 | 6 of 24 |
+| Aquarius | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | 46%, 2 a hex | 2 a hex | asteroids, mountains | 31% | 14% | 1 | 0 | 6 of 24 |
+| Pisces | 4 | 57% | 57%, 2 a hex | 50%, 2 a hex | 57%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 35% | 14% | 1 | 0 | 5 of 24 |
 
 # Every Rolemaster skill
 
@@ -528,25 +530,25 @@ description is only an idea: no code does it.
 | Armor • Heavy | St/Ag/St | Plate | **In use.** Takes the burden of heavy armor off its maneuvers, down to half |
 | Artistic • Active | Pr/Em/Ag | Acting, Dancing, Mimery, Mimicry, Play Instrument, Poetic Improvisation, Singing, Tale Telling, Ventriloquism | No use |
 | Artistic • Passive | Em/In/Pr | Music, Painting, Poetry, Sculpting | No use |
-| Athletic • Brawn | St/Co/Ag | Jumping | **In use.** Leaps onto below-land hexes, on a roll: the better of it and Flying/Gliding counts |
+| Athletic • Brawn | St/Co/Ag | Jumping | **In use.** Leaps over open space, on a roll: the better of it and Flying/Gliding counts |
 |  |  | Weight-lifting | **In use.** Ramming: what a robot with no weapon attacks with |
 |  |  | Athletic Games (Brawn) | No use |
 | Athletic • Endurance | Co/Ag/St | Distance Running | **In use.** Moves: hexes it walks in a round |
-|  |  | Scaling | **In use.** Scales above-land hexes, on a roll: the better of it and Climbing counts |
+|  |  | Scaling | **In use.** Scales asteroids and mountains, on a roll, and hides there: the better of it and Climbing counts |
 |  |  | Sprinting | **In use.** Runs 2 hexes further, on a roll |
-|  |  | Swimming | **In use.** Goes through a nebula, even in heavy armor |
+|  |  | Swimming | **In use.** Swims through water, on a roll, and through a nebula, even in heavy armor; hides in both |
 |  |  | Athletic Games (Endurance), Rowing | No use |
 | Athletic • Gymnastics | Ag/Qu/Ag | Acrobatics | **In use.** Springs back up when a critical knocks it down: a roll past 100 |
-|  |  | Climbing | **In use.** Climbs onto above-land hexes, on a roll |
+|  |  | Climbing | **In use.** Climbs onto asteroids and mountains, on a roll, and hides there |
 |  |  | Diving | **In use.** Dives clear: adds to the pilot's roll to eject when the robot is out |
-|  |  | Flying/Gliding | **In use.** Glides onto below-land hexes, on a roll |
+|  |  | Flying/Gliding | **In use.** Glides over open space and water, on a roll |
 |  |  | Tumbling | **In use.** Rolls with a blow: a roll past 100 takes a round off a critical's stun |
 |  |  | Athletic Games (Gymnastics), Contortions, Juggling | No use |
-| Awareness • Perceptions | In/Sd/In | Alertness | **In use.** Notices hidden robots around it, whatever it is doing |
+| Awareness • Perceptions | In/Sd/In | Alertness | Notices one that moves while it hides |
 |  |  | Sense Ambush | A robot that strikes it from hiding gets no bonus for surprise |
 | Awareness • Searching | In/Re/Sd | Detect Traps | Sees traps, if the game gets them |
-|  |  | Locate Hidden | **In use.** Finds a hidden robot with no roll from further than the hex beside it: a hex more a step |
-|  |  | Observation | **In use.** Looks for hidden robots around it: best in a round it neither moves nor strikes, and it cannot do all three |
+|  |  | Locate Hidden | **In use.** Finds the hidden robot its Observation only senses, on a roll past 100 |
+|  |  | Observation | **In use.** Looks for hidden robots around it, every round, whatever it does: sees them, or only senses that one is there |
 |  |  | Reading Tracks | Shows which units crossed a hex last round |
 |  |  | Surveillance | Notices better the longer it stands still |
 |  |  | Tracking | Keeps a hidden robot it noticed in sight for a round more |
@@ -603,9 +605,9 @@ description is only an idea: no code does it.
 |  |  | Disguise | Looks like a rival's robot from far |
 |  |  | Setting Traps | Leaves a trap on a hex, if the game gets them |
 |  |  | Picking Locks, Using/Removing Poison | No use |
-| Subterfuge • Stealth | Ag/Sd/In | Hiding | **In use.** Hides each round it does not strike; seen only by who notices it or comes near |
+| Subterfuge • Stealth | Ag/Sd/In | Hiding | **In use.** Hides, on a roll, at the end of each round it does not strike, in ground its pilot is at home in or anywhere with camouflage |
 |  |  | Picking Pockets | Takes minerals from the hex beside it |
-|  |  | Stalking | Keeps hidden in a round it moved |
+|  |  | Stalking | **In use.** Goes through a forest as over open land, and hides in it |
 |  |  | Trickery | No use |
 | Technical/Trade • General | Re/Me/Sd | First Aid | Stops a leak on an ally beside it |
 |  |  | Operating Equipment | A tower fires better with it inside |

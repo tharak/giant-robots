@@ -11,9 +11,9 @@
 //
 // The attack formula and the critical tables are ours, in the shape of the book's.
 
-import { ITEMS, CORES, FRAME_USES, ATTACHMENT_USES, BODY_SLOTS, MOUNTS, ATTACHMENTS, bodyFor, attached, armorAt, SLOT_OF, weaponsOn, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
+import { ITEMS, CORES, FRAME_USES, ATTACHMENT_USES, BODY_SLOTS, MOUNTS, ATTACHMENTS, bodyFor, attached, armorAt, SLOT_OF, weaponsOn, weaponOf, hasShield, hasWorking, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
 import { setFor, setBonuses } from './sets.js';
-import { CATEGORIES, SKILLS, LEARNT_SKILLS, HIDDEN_WELL, SEES, EASE, ranksAt, skillTotal, explore } from './skills.js';
+import { CATEGORIES, SKILLS, LEARNT_SKILLS, SEES, SENSES, EASE, ranksAt, skillTotal, explore } from './skills.js';
 import { CRITICALS, lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
 
@@ -22,7 +22,7 @@ export const STATS = Object.freeze({
   ag: { name: 'Agility', does: 'Part of every weapon skill, and of running, climbing, gliding and hiding' },
   co: { name: 'Constitution', does: 'Most of Body Development, the hull, and part of running' },
   me: { name: 'Memory', does: 'Part of Signaling and Foraging' },
-  re: { name: 'Reasoning', does: 'Part of a cannon, of Observation and of Signaling' },
+  re: { name: 'Reasoning', does: 'Part of a cannon, of Observation, of Locate Hidden and of Signaling' },
   sd: { name: 'Self discipline', does: 'Stun Removal, the wounds the pilot stands, and part of the hull, of Observation, of hiding and of foraging' },
   em: { name: 'Empathy', does: 'The bond with the robot: its bonus counts on every skill' },
   in: { name: 'Intuition', does: 'Part of a cannon, of noticing, finding and hiding, and of foraging' },
@@ -270,12 +270,18 @@ const managing = (skill) => manageable.get(skill) ?? manageable.set(skill, chanc
 /** Whether `r` is off: a robot whose core has run dry (sim/energy.js). Nothing on it works. In the lab none runs dry. */
 export const isOff = (r) => r.energy === 0;
 
-/** The chance, for each hidden robot around it, that the pilot sees it: `idle` by Alertness, whatever it does; `looking`, in a round it neither moves nor strikes, by the better of that and Observation (sim/vision.js notice). */
+/** The chance, each round, that the pilot of `r` finds a robot hidden around it: sees it by Observation, or senses it and finds it by Locate Hidden (sim/vision.js notice). */
 export function noticing(r) {
-  const chance = (skill) => chanceOf((x) => x - HIDDEN_WELL + skill >= SEES);
-  const idle = chance(skillNow(r, 'Alertness'));
-  return { idle, looking: Math.max(idle, chance(skillNow(r, 'Observation'))) };
+  const [looks, finds] = [skillNow(r, 'Observation'), skillNow(r, 'Locate Hidden')];
+  const [sees, senses] = [SEES, SENSES].map((from) => chanceOf((x) => x + looks >= from));
+  return sees + (senses - sees) * chanceOf((x) => x + finds > 100);
 }
+
+/** The chance that `r` hides, in a round it rolls to (sim/vision.js stealth). */
+export const hiding = (r) => managing(skillNow(r, 'Hiding'));
+
+/** Whether `r` can hide on `ground` (map/ground.js): one of cover, where its pilot is at home, or any for a robot in camouflage. */
+export const canHide = (r, ground) => hasWorking(r, 'camouflage') || Boolean(ground?.cover && reachOf(r).covers[ground.cover]);
 
 /** What striking from hiding adds to the attack: the defender is surprised (Arms Law 5.5.2). */
 export const SURPRISE = 20;

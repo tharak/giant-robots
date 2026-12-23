@@ -19,6 +19,9 @@ import * as treasury from './treasury.js';
 import * as economy from './economy.js';
 import { ZOMBIES, FACTIONS } from './constants.js';
 import { TERRAIN } from '../map/mapgen.js';
+import { GROUNDS } from '../map/ground.js';
+import { stealth } from './vision.js';
+import { hiding } from '../combat/percentile.js';
 
 /** Sample maps are small so each one fits on screen. */
 export const SAMPLE_COLS = 9;
@@ -42,8 +45,9 @@ const tileOf = (w, p) => territory.tileEntity(w, H(p));
 function own(w, p, owner) {
   territory.setOwner(w, H(p), owner);
 }
-function water(w, p, terrain = TERRAIN.BELOW_LAND) {
-  w.get(tileOf(w, p), 'TileTerrain').terrain = terrain;
+/** Makes the ground of `p` `ground` (map/ground.js). */
+function lay(w, p, ground) {
+  Object.assign(w.get(tileOf(w, p), 'TileTerrain'), { terrain: GROUNDS[ground].terrain, ground });
 }
 function base(w, p, owner, coins) {
   own(w, p, owner);
@@ -432,13 +436,13 @@ export const EXAMPLES = [
   {
     id: 'hard-ground',
     rule: 'Acting',
-    title: 'Climbing above land, and gliding below it, takes a roll',
-    expect: "(3,3) is below land and (3,2) above land. Every robot may try them: an open-ended d100 and the pilot's Climbing or Scaling, Flying/Gliding or Jumping, and 30, past 100. One that slips stops before the hex, its move spent. No one owns such a hex.",
+    title: 'Going above or below land takes a roll',
+    expect: "(3,3) is water and (3,2) a mountain. Every robot may try them: an open-ended d100 and the pilot's Swimming or Flying/Gliding, Climbing or Scaling, and 30, past 100. One that slips stops before the hex, its move spent. No one owns such a hex.",
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [2, 2]]) own(w, p, 0);
-      water(w, [3, 3], TERRAIN.BELOW_LAND);
-      water(w, [3, 2], TERRAIN.ABOVE_LAND);
+      lay(w, [3, 3], 'water');
+      lay(w, [3, 2], 'mountains');
       robot(w, 0, [2, 3]);
       robot(w, 0, [2, 2]);
     },
@@ -467,6 +471,25 @@ export const EXAMPLES = [
     check(w) {
       must(unitsAt(w, [6, 3]).length + unitsAt(w, [4, 3]).length === 1, 'it should sprint to (6,3), or stop on (4,3)');
       must(ownerOf(w, [3, 3]) === 0 && ownerOf(w, [4, 3]) === 0, 'the hexes it ran through should be yours');
+    },
+  },
+  {
+    id: 'forest',
+    rule: 'Acting',
+    title: 'A forest slows a robot, and hides what is behind it',
+    expect: '(3,3) is a forest. It costs the robot on (2,3) 2 of its 3 moves, for its pilot is no good at Stalking, so it gets to (4,3) and no further. No one sees or shoots through it.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      own(w, [2, 3], 0);
+      for (const p of [[3, 3], [3, 2], [3, 4], [2, 2], [2, 4]]) lay(w, p, 'forest');
+      robot(w, 0, [2, 3]);
+      Object.assign(w.get(unitIdAt(w, [2, 3]), 'Move'), { amount: 3, sprint: 0 });
+    },
+    act(w) {
+      return [move(w, [2, 3], [5, 3]), move(w, [2, 3], [4, 3])];
+    },
+    check(w) {
+      must(unitsAt(w, [4, 3])[0]?.side === 0, 'it should reach (4,3)');
     },
   },
   {
@@ -659,6 +682,30 @@ export const EXAMPLES = [
       must(!robotAt(w, [4, 3]) || robotAt(w, [4, 3]).taken > 0, 'the first should be');
     },
   },
+  // ---------------------------------------------------------------- Hiding
+  {
+    id: 'hides',
+    rule: 'Hiding',
+    title: 'A robot hides where its pilot is at home, or anywhere in camouflage',
+    expect: 'Three robots, and a round ends: one stands in the open, one among mountains, whose pilot climbs well, and one in the open with camouflage on its back. The first never hides. The other two roll.',
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      const wear = (p, a) => spawnUnit(w, 0, H(p), 'robot', false, 0, { spec: { ...plainRobot(), attachments: a } });
+      for (const p of [[3, 1], [3, 5]]) own(w, p, 0);
+      lay(w, [3, 3], 'mountains');
+      wear([3, 1], []);
+      wear([3, 3], [{ kind: 'grapple', bonus: 25, on: 'onWaist' }]);
+      wear([3, 5], [{ kind: 'camouflage', bonus: 25, on: 'onBack' }]);
+    },
+    act(w) {
+      stealth(w, 1);
+      return [[3, 1], [3, 3], [3, 5]].map((p) => `Robot ${at(p)}, ${Math.round(100 * hiding(robotAt(w, p)))}% likely where it can: ${robotAt(w, p).hidden ? 'hides' : 'is seen'}`);
+    },
+    check(w) {
+      must(!robotAt(w, [3, 1]).hidden, 'the robot in the open should be seen');
+    },
+  },
+
   // ---------------------------------------------------------------- Deploying
   {
     id: 'deploy',

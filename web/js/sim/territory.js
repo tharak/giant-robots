@@ -6,6 +6,7 @@
 
 import { compareHex, key, neighbors, toPixel } from '../core/hex.js';
 import { HEX_SIZE, TERRAIN } from '../map/mapgen.js';
+import { GROUNDS, usualGround } from '../map/ground.js';
 
 /** @typedef {{owner: number, tiles: object[]}} Province */
 
@@ -23,21 +24,23 @@ export function setOwner(world, h, owner) {
   world.get(tile, 'Owner').owner = owner;
 }
 
-/** Whether the tile at `h` lies in a nebula: it makes no minerals, no heavy robot enters it unless it swims, and no fence stands on it. */
-export function isNebula(world, h) {
+/** The ground of the tile at `h` (map/ground.js GROUNDS), or null off the map. A tile that names none has the usual one of its terrain, in space. */
+export function groundAt(world, h) {
   const tile = tileEntity(world, h);
-  return tile !== undefined && world.has(tile, 'Nebula');
+  if (tile === undefined) return null;
+  const { terrain, ground } = world.get(tile, 'TileTerrain');
+  return GROUNDS[ground ?? usualGround(terrain)];
 }
 
-/** The minerals the tile at `h` makes each turn for its owner: one, or none in a nebula. */
-export const tileIncome = (world, h) => (isNebula(world, h) ? 0 : 1);
+/** The minerals the tile at `h` makes each turn for its owner: one, or none on barren ground, a nebula. */
+export const tileIncome = (world, h) => (groundAt(world, h)?.barren ? 0 : 1);
 
 /** The sides whose fence stands on the tile at `h`: marks of the owner's side. */
 export function fenceSides(world, h) {
   const tile = tileEntity(world, h);
   if (tile === undefined) return [];
-  // No fence stands in a nebula.
-  if (world.has(tile, 'Nebula')) return [];
+  // No fence stands on barren ground, a nebula.
+  if (groundAt(world, h).barren) return [];
   const owner = world.get(tile, 'Owner').owner;
   const sides = new Set();
   for (const m of world.get(tile, 'Fenced').by) if (m.side === owner) sides.add(m.side);

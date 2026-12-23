@@ -222,7 +222,7 @@ test('the twelve sets: seven body parts, all of one armor, and a weapon, each wi
   assert.deepEqual(new Set(Object.values(SETS).map((s) => s.weapon.kind)), new Set(Object.keys(WEAPONS).filter((w) => !['ram', 'shield'].includes(w))), 'every weapon is of some set');
   const horns = { slot: 'head', bonus: 10, kind: null, make: 'Aries' };
   assert.equal(partName(horns), 'Ram horns (Aries head, medium) +10');
-  assert.match(partDoes(horns), /^Medium armor\. Every skill of Awareness • Perceptions and Awareness • Searching\. .*3 of its items give \+5, 8 of its items give \+10 to Athletic • Brawn$/);
+  assert.match(partDoes(horns), /^Medium armor\. Every skill of Awareness • Searching\. .*3 of its items give \+5, 8 of its items give \+10 to Athletic • Brawn$/);
   assert.equal(partName({ slot: 'attachment', bonus: 5, kind: 'lance', make: 'Aries' }), 'Battering ram (Aries lance) +5');
 });
 

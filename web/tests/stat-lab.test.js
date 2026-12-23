@@ -130,7 +130,7 @@ test('what the skills let a robot do stays within what the game allows, and dama
     // A lost leg is a useless limb: −100, and the robot can only hobble.
     assert.equal(skillNow(r, 'Distance Running'), run - USELESS - r.spec.items.legR / 2);
     assert.ok(reachOf(r).moves <= 1, r.spec.name);
-    assert.ok(noticing(r).looking <= notices.looking);
+    assert.ok(noticing(r) <= notices);
   }
 });
 
@@ -165,13 +165,12 @@ test('a slow robot takes the Quickness of its pilot away, never more than there 
   assert.equal(reaction({ armor: armored('heavy'), stats: { qu: 25 } }), -6, 'armor makes no one slower than they are');
 });
 
-test('how likely a robot notices one that hides: Alertness always, Observation when it looks, and the better counts', () => {
-  const chance = (robot, pilot) => noticing({ spec: man(robot, pilot), parts: {} });
-  for (let i = 0; i < ROBOTS.length; i++) {
-    const { idle, looking } = chance(i);
-    assert.ok(idle >= 0.02 && looking >= idle && looking < 0.5, `${ROBOTS[i].name}: ${idle}, ${looking}`);
-  }
-  assert.ok(chance(4).looking > chance(4, TEST_PILOTS.distracted).looking);
+test('how likely a robot notices one that hides: by Observation, and by Locate Hidden when it only senses it', () => {
+  const chance = (robot, pilot, more = {}) => noticing({ spec: { ...man(robot, pilot), ...more }, parts: {} });
+  for (let i = 0; i < ROBOTS.length; i++) assert.ok(chance(i) >= 0.05 && chance(i) < 0.5, `${ROBOTS[i].name}: ${chance(i)}`);
+  assert.ok(chance(4) > chance(4, TEST_PILOTS.distracted));
+  // A sensor helps both.
+  assert.ok(chance(4, undefined, { attachments: [...man(4).attachments, { kind: 'sensor', bonus: 20, on: 'onHead' }] }) > chance(4));
 });
 
 test("Empathy's bonus counts on every skill, and nothing else", () => {

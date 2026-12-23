@@ -10,8 +10,10 @@
 import { EMOJI_LEGEND } from './view.js';
 import { wireframe, baseWireframe, parasiteWireframe } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, PARASITE, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER, BELOW_LAND, css } from '../game/colours.js';
+import { FACTION_COLOURS, PARASITE, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER, BELOW_LAND, WATER, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
+import { sceneryMarkup } from './scenery.js';
+import { GROUNDS } from '../map/ground.js';
 import { distance as hexDistance } from '../core/hex.js';
 
 /**
@@ -122,8 +124,8 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     ground.append(hex);
     // A redraw keeps the beacon on the hex the pointer is over.
     if (beaconHex && c.h && c.h.q === beaconHex.q && c.h.r === beaconHex.r) showBeacon(beacon, c, x, y, geo);
-    // Above land, a cluster of small asteroids floats over the hex.
-    if (c.terrain === TERRAIN.ABOVE_LAND && c.h) {
+    // Over asteroids, a cluster of small ones floats.
+    if (c.ground === 'asteroids' && c.h) {
       const rocks = document.createElement('span');
       rocks.className = 'piece piece-3d rocks';
       rocks.append(spriteElement(`3d/terrain/cluster-${1 + (hexHash(c.h) % 4)}`, 1, { width: W * FRAME_3D }));
@@ -465,7 +467,7 @@ function fenceFloor(cells, { W, Ht, rowStep, top }) {
     if (!fenced.has(c.side)) fenced.set(c.side, new Set());
     for (const o of cells) {
       if (o.owner !== c.side) continue;
-      if (hexDistance(c.h, o.h) > (c.range ?? 0) || (o.nebula && o !== c)) continue;
+      if (hexDistance(c.h, o.h) > (c.range ?? 0) || (GROUNDS[o.ground]?.barren && o !== c)) continue;
       fenced.get(c.side).add(key(o));
     }
   }
@@ -538,8 +540,8 @@ function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   const hex = document.createElement('div');
   // Below land is left empty, so the space behind shows; above land holds asteroids (drawEmojiMap).
   const closed = c.terrain === TERRAIN.BELOW_LAND ? ' below' : c.terrain === TERRAIN.ABOVE_LAND ? ' above' : '';
-  // A nebula is a haze over the hex (ascii.css).
-  hex.className = `hex${closed}${c.nebula ? ' nebula' : ''}${c.mark ? ` ${c.mark}` : ''}`;
+  // Water has its blue, a nebula is a haze over the hex (ascii.css).
+  hex.className = `hex${closed}${c.ground ? ` ${c.ground}` : ''}${c.mark ? ` ${c.mark}` : ''}`;
   // Its coordinates, for finding it on the board (the mobile UI frames your mothership with them).
   if (c.h) hex.dataset.hex = `${c.h.q},${c.h.r}`;
   hex.style.left = '0px';
@@ -556,7 +558,8 @@ function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   // hex the player's units can take.
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
   // Below land has a deep blue of its own.
-  else if (c.terrain === TERRAIN.BELOW_LAND) hex.style.backgroundColor = `${css(BELOW_LAND)}b0`;
+  else if (c.terrain === TERRAIN.BELOW_LAND) hex.style.backgroundColor = `${css(c.ground === 'water' ? WATER : BELOW_LAND)}b0`;
+  if (c.ground && c.h) hex.innerHTML = sceneryMarkup(c.ground, hexHash(c.h));
   if (c.mark === 'reach') {
     const NS = 'http://www.w3.org/2000/svg';
     const mark = document.createElementNS(NS, 'svg');
@@ -668,7 +671,7 @@ function hexMarks(c, { W, Ht }) {
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
 export function renderEmojiLegend(root) {
   root.replaceChildren();
-  for (const { emoji, sprite, wire, swatch, open, ground, belt, nebula, label } of EMOJI_LEGEND) {
+  for (const { emoji, sprite, wire, swatch, open, ground, belt, nebula, scenery, label } of EMOJI_LEGEND) {
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
@@ -682,6 +685,9 @@ export function renderEmojiLegend(root) {
       if (ground) mark.classList.add(ground);
       if (belt) mark.classList.add('belt');
       if (nebula) mark.classList.add('nebula');
+    } else if (scenery) {
+      mark.classList.add('legend-scenery');
+      mark.innerHTML = sceneryMarkup(scenery);
     } else if (wire) {
       // A wireframe, every part whole, in a ring of the player's colour (a parasite's, green).
       mark.classList.add('legend-wire');

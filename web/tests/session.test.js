@@ -30,7 +30,7 @@ import { skirmish } from '../js/sim/scenario.js';
 import { reserves } from '../js/sim/roster.js';
 import * as territory from '../js/sim/territory.js';
 import { treasuryOf } from '../js/sim/treasury.js';
-import { neighbors } from '../js/core/hex.js';
+import { neighbors, distance } from '../js/core/hex.js';
 import { putRobot, pool, steadySpec } from './robots.js';
 
 /** A game on the random map of `seed`, your pool of four plain robots (p0 to p3) and two more of yours out beside your mothership. */
@@ -59,7 +59,8 @@ test('calling a recruit holds it until it is placed on a ringed tile', () => {
   callRecruit(s, 'p0');
   assert.equal(s.recruit, 'p0', 'the robot is held');
   assert.equal(coinsOf(s), before, 'no coins are spent while it is held');
-  const spot = spotsOf(s)[0];
+  // Beside the province: further off, it may stand on land of its own.
+  const spot = spotsOf(s).find((h) => territory.ownerAt(s.world, h) === 0);
   click(s, spot);
   assert.equal(s.recruit, null);
   assert.equal(coinsOf(s), before);
@@ -196,7 +197,7 @@ test('a robot can be deployed on a hex next to your province, and the plan shows
   const s = newSession(1);
   const province = territory.provinces(s.world, 0)[0];
   const spots = spotsOf(s);
-  const outside = spots.find((h) => territory.ownerAt(s.world, h) === null);
+  const outside = spots.find((h) => territory.ownerAt(s.world, h) === null && province.tiles.some((t) => distance(t, h) === 1));
   assert.ok(outside, 'a neutral hex next to the province is ringed');
   callRecruit(s, 'p0');
   click(s, outside);

@@ -26,6 +26,7 @@ import { snapshot, checkMove, moveReach, checkDeploy, deployReach, isPacifist, u
 import { newRobot, mightOf, mapFigures, robotWorth } from './robots.js';
 import { lineOfSight, hides } from './vision.js';
 import { weaponOf } from '../combat/robots.js';
+import { canHide } from '../combat/percentile.js';
 import { fit } from '../combat/hangar.js';
 import { REPAIR_RANGE } from './economy.js';
 import { sources, reaches, provinceUse, PER_MINERAL } from './energy.js';
@@ -166,7 +167,7 @@ function context(world, side, personality) {
     purse.set(p, { coins: treasury.treasuryOf(world, p), uses: provinceUse(world, p, units), inside });
     powers.push(...sources(p, units));
   }
-  const ctx = { world, side, personality, units, unitAt, ownerOf, landOf, income, provinces, provinceOfKey, threat, fire, shield, foes, bases, sights: new Map(), tiles, hexes, borders: new Map(), rivalProvinceOf, purse, powers, cuts: new Map() };
+  const ctx = { world, side, personality, units, unitAt, ownerOf, landOf, income, provinces, provinceOfKey, threat, fire, shield, foes, bases, sights: new Map(), covers: new Map(), tiles, hexes, borders: new Map(), rivalProvinceOf, purse, powers, cuts: new Map() };
   // The hexes energy would go out from without the relay `u`.
   const without = new Map();
   ctx.powersBut = (u) => {
@@ -428,6 +429,16 @@ function frontline(ctx, h) {
 
 // ---------------------------------------------------------------- Candidates
 
+/** What it is worth to end a round where the robot can hide. */
+const COVERED = 0.25;
+/** Whether the unit `u` could hide on `h` (percentile.js canHide): 1 or 0. */
+function inCover(ctx, u, h) {
+  const ground = territory.groundAt(ctx.world, h);
+  const k = `${u.entity}|${ground.name}`;
+  if (!ctx.covers.has(k)) ctx.covers.set(k, canHide(u.robot, ground) ? 1 : 0);
+  return ctx.covers.get(k);
+}
+
 /** The least chance of getting there (rules.js moveReach) worth setting out for. */
 const LIKELY = 0.45;
 
@@ -457,6 +468,7 @@ function moveCandidates(ctx) {
       let gain = at(h) - here;
       if (inside) gain += frontline(ctx, h) - frontline(ctx, u.hex);
       else gain += takeGain(ctx, h, u.hex) + frontline(ctx, h) * 0.5;
+      gain += (inCover(ctx, u, h) - inCover(ctx, u, u.hex)) * COVERED;
       const score = chance * (gain + passed(ctx, path) + defenceWeight * fx.defence + 0.4 * fx.income) - 0.01 * cost;
       out.push({ score, cmd: { type: 'Move', unit: u.entity, to: h } });
     }
@@ -484,7 +496,7 @@ function deployCandidates(ctx) {
         const fx = effect(ctx, placed, [h], inside ? null : h);
         // Beside the mothership it can still act this round, and is worth the conquests it can then make.
         const gain = inside ? (path.length === 1 ? Math.min(edge.length, 2) * 0.45 : frontline(ctx, h)) : takeGain(ctx, h, from);
-        const score = chance * (gain + passed(ctx, path) + defenceWeight * fx.defence + 0.4 * fx.income) - cost - danger(ctx, h, stand, worth);
+      const score = chance * (gain + passed(ctx, path) + defenceWeight * fx.defence + 0.4 * fx.income) - cost - danger(ctx, h, stand, worth);
         out.push({ score, cmd: { type: 'Deploy', from, at: h, recruit } });
       }
     }

@@ -5,7 +5,8 @@ import { PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { ROBOTS, TEST_PILOTS, duel } from '../combat/suits.js';
 import { CRITICALS, SEVERITIES, parseCell, describe } from '../combat/criticals.js';
 import { CATEGORIES, SKILLS, SPRINT } from '../combat/skills.js';
-import { percentile, reachOf, noticing } from '../combat/percentile.js';
+import { percentile, reachOf, noticing, hiding } from '../combat/percentile.js';
+import { AWARE } from '../sim/vision.js';
 import { createBattle, current, act, actAi, measure } from './battle.js';
 import { MEASURES, showMeasure } from './measures.js';
 import { wireframe, paint } from '../combat/wireframe.js';
@@ -175,20 +176,25 @@ const CONDITION_STEPS = ['', '1 wound', '2 wounds', '3 wounds', 'part destroyed'
 
 const crossing = (cost, chance) => `${percent(chance)}, ${cost} move${cost > 1 ? 's' : ''} a hex`;
 const yes = (x) => (x ? 'yes' : 'no');
+/** What a pilot is at home in (combat/skills.js explore `covers`), as the ground it can hide in. */
+const COVERS = { climb: 'asteroids and mountains', swim: 'water and nebulae', stalk: 'forest' };
 /** What a robot's skills come to: [what it is, its skills, how it shows]. */
 const DOES = [
   ['Moves a round', 'Distance Running', (m) => `${m.moves}`],
   [`Sprints ${SPRINT} hexes further`, 'Sprinting', (m) => percent(m.odds.sprint)],
-  ['Climbs above land', 'Climbing, Scaling', (m) => crossing(m.above, m.odds.above)],
-  ['Glides below land', 'Flying/Gliding, Jumping', (m) => crossing(m.below, m.odds.below)],
+  ['Climbs asteroids and mountains', 'Climbing, Scaling', (m) => crossing(m.costs.above, m.odds.above)],
+  ['Leaps over open space', 'Flying/Gliding, Jumping', (m) => crossing(m.costs.below, m.odds.below)],
+  ['Swims', 'Swimming, Flying/Gliding', (m) => crossing(m.costs.water, m.odds.water)],
+  ['A hex of forest costs', 'Stalking', (m) => `${m.costs.forest} move${m.costs.forest > 1 ? 's' : ''}`],
   ['Goes through a nebula in heavy armor', 'Swimming', (m) => yes(m.swims)],
-  ['Sees an enemy hiding within 5 hexes, a round', 'Alertness, Observation', (m) => (m.idle === m.looking ? percent(m.idle) : `${percent(m.idle)}, ${percent(m.looking)} when it stands still`)],
-  ['Finds one hiding within', 'Locate Hidden', (m) => `${1 + m.finds} hex${m.finds ? 'es' : ''}`],
+  ['Hides, where it can, a round', 'Hiding', (m) => percent(m.hides)],
+  ['Can hide in', 'Climbing, Swimming, Stalking', (m) => Object.entries(COVERS).filter(([k]) => m.covers[k]).map(([, name]) => name).join(', ') || 'nothing'],
+  [`Finds an enemy hiding within ${AWARE} hexes, a round`, 'Observation, Locate Hidden', (m) => percent(m.notices)],
   ['Collects minerals from', 'Foraging', (m) => `${1 + m.collects} hex${m.collects ? 'es' : ''} away`],
   ['Energy it uses a round, and stores', 'Survival', (m) => `${m.uses} of ${m.store}`],
   ['A relay sends energy further', 'Signaling', (m) => `${m.signals}`],
 ];
-const does = (r) => ({ ...reachOf(r), ...noticing(r) });
+const does = (r) => ({ ...reachOf(r), notices: noticing(r), hides: hiding(r) });
 /** What each robot's skills let it do, as it stands now: lost sensors and legs count. */
 function drawDoes() {
   const all = battle.robots.map((r) => (r.out ? null : does(r)));

@@ -8,13 +8,15 @@ import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot } from '../js/sim/rules.js';
 import { projection, planning, ordersOf, carryOut } from '../js/sim/orders.js';
-import { lineOfSight, hides, stealth, notice, watching, inCover, COVER, AWARE } from '../js/sim/vision.js';
-import { percentile, noticing, SURPRISE } from '../js/combat/percentile.js';
+import { lineOfSight, hides, stealth, notice, AWARE } from '../js/sim/vision.js';
+import { percentile, noticing, canHide, hiding, skillNow, reachOf, SURPRISE } from '../js/combat/percentile.js';
 import { unitSnapshot, moveReach } from '../js/sim/rules.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import * as territory from '../js/sim/territory.js';
 import { fromOffset, key, line } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
+import { GROUNDS } from '../js/map/ground.js';
+import { explore } from '../js/combat/skills.js';
 import { putRobot, nearlyOut, pool, steadySpec } from './robots.js';
 
 const H = (c, r) => fromOffset(c, r);
@@ -208,17 +210,22 @@ function projectionWith(w, unit, to) {
   return projection(copy, 0);
 }
 
-/** Puts asteroids beside `h`: the hex beyond it (away from the factions' west) becomes above land. */
-function shade(w, h) {
-  const east = { q: h.q + 1, r: h.r };
-  w.get(territory.tileEntity(w, east), 'TileTerrain').terrain = TERRAIN.ABOVE_LAND;
-}
+/** Makes the ground of `h` `ground` (map/ground.js). */
+const lay = (w, h, ground) => Object.assign(w.get(territory.tileEntity(w, h), 'TileTerrain'), { terrain: GROUNDS[ground].terrain, ground });
 
-test('a robot that did not strike rolls to hide, better beside the asteroids; one that struck is seen', () => {
+test('a robot hides, on a roll, only where its pilot is at home in what gives cover, or anywhere in camouflage', () => {
   const w = facing();
-  const id = putRobot(w, 1, H(7, 2));
+  const at = H(4, 3);
+  const id = putRobot(w, 1, at);
   const r = w.get(id, 'Robot');
-  const share = () => {
+  /** The share of rounds it hides on `ground`, with 15 in `skill` and none in the other skills that serve to hide. */
+  const share = (ground, skill, more = {}) => {
+    lay(w, at, ground);
+    const spec = steadySpec();
+    const now = (name) => skillNow({ ...r, spec }, name);
+    // What is on it is worth just what the skill lacks.
+    const helps = { Climbing: 'grapple', Swimming: null, Stalking: null }[skill];
+    r.spec = { ...spec, ...more, attachments: [...spec.attachments, ...(more.attachments ?? []), ...(helps ? [{ kind: helps, bonus: Math.max(0, 15 - now(skill)), on: 'onWaist' }] : [])] };
     let n = 0;
     for (let i = 0; i < 400; i++) {
       stealth(w, 5);
@@ -226,17 +233,37 @@ test('a robot that did not strike rolls to hide, better beside the asteroids; on
     }
     return n / 400;
   };
-  const open = share();
-  shade(w, H(7, 2));
-  assert.ok(inCover(w, H(7, 2)) && COVER === 20);
-  const covered = share();
-  assert.ok(covered > open + 0.05, `${open} in the open, ${covered} beside the asteroids`);
+  assert.equal(share('open'), 0, 'not in the open');
+  assert.equal(share('space'), 0);
+  const chance = hiding(r);
+  assert.ok(Math.abs(share('asteroids', 'Climbing') - chance) < 0.08, 'among asteroids, as likely as the card says');
+  assert.equal(canHide(r, GROUNDS.forest), reachOf(r).covers.stalk);
+  assert.ok(share('open', null, { attachments: [{ kind: 'camouflage', bonus: 10, on: 'onBack' }] }) > 0, 'in camouflage, anywhere');
   r.struck = 5;
   stealth(w, 5);
   assert.equal(r.hidden, false, 'it struck this round');
 });
 
-test('a hidden robot is seen from beside it, as far as the pilot\'s Locate Hidden finds, or by a side that noticed it', () => {
+test('what a pilot is at home in: a step of Climbing or Scaling, of Swimming, of Stalking', () => {
+  const covers = (t) => explore((name) => t[name] ?? 0).covers;
+  assert.deepEqual(covers({}), { climb: false, swim: false, stalk: false });
+  assert.deepEqual(covers({ Scaling: 15, 'Flying/Gliding': 90 }), { climb: true, swim: false, stalk: false });
+  assert.deepEqual(covers({ Swimming: 15, Stalking: 15 }), { climb: false, swim: true, stalk: true });
+});
+
+test('a forest costs two moves, one for a pilot good at Stalking, and blocks the sight of what is behind it', () => {
+  const w = facing();
+  const id = putRobot(w, 0, H(3, 3));
+  lay(w, H(4, 3), 'forest');
+  const cost = () => moveReach(w, unitSnapshot(w, id)).get(key(H(4, 3)));
+  assert.deepEqual([cost().cost, cost().chance], [explore((name) => skillNow(w.get(id, 'Robot'), name)).costs.forest, 1]);
+  assert.deepEqual([14, 15].map((n) => explore(() => n).costs.forest), [2, 1]);
+  assert.equal(lineOfSight(w, H(3, 3), H(4, 3)), true);
+  assert.equal(lineOfSight(w, H(3, 3), H(5, 3)), false);
+  assert.equal(lineOfSight(w, H(4, 3), H(6, 3)), true, 'out of the forest it sees well');
+});
+
+test('a hidden robot is seen from beside it, or by a side that noticed it', () => {
   const w = facing();
   const mine = putRobot(w, 0, H(2, 3));
   const theirs = putRobot(w, 1, H(7, 2));
@@ -247,7 +274,8 @@ test('a hidden robot is seen from beside it, as far as the pilot\'s Locate Hidde
   assert.ok(!hides(w, 1, t(), units()), 'never from its own side');
   w.get(mine, 'HexPos').hex = H(6, 2);
   assert.ok(!hides(w, 0, t(), units()), 'beside it, it is found');
-  w.get(mine, 'HexPos').hex = H(2, 3);
+  w.get(mine, 'HexPos').hex = H(5, 2);
+  assert.ok(hides(w, 0, t(), units()), 'two hexes off, it is not');
   w.get(theirs, 'Robot').seenBy = [0];
   assert.ok(!hides(w, 0, t(), units()), 'noticed, it is seen');
   assert.ok(hides(w, 2, t(), units()), 'but only by the side that noticed it');
@@ -255,31 +283,29 @@ test('a hidden robot is seen from beside it, as far as the pilot\'s Locate Hidde
   assert.ok(!hides(w, 0, t(), units()), 'not hidden, it is seen');
 });
 
-test('noticing one that hides, by the Rolemaster rules: Alertness always, Observation by what the robot did', () => {
-  assert.equal(watching(false, false), 0, 'standing still, Observation counts whole');
-  assert.equal(watching(true, false), -20, 'less after a move');
-  assert.equal(watching(false, true), -40, 'and after a strike');
-  assert.equal(watching(true, true), null, 'after both, only Alertness');
-
+test('noticing one that hides: Observation every round, whatever the robot did, and Locate Hidden to find one it only senses', () => {
   const w = facing();
-  const mine = putRobot(w, 0, H(3, 3));
-  const theirs = putRobot(w, 1, H(6, 3));
+  const mine = putRobot(w, 0, H(1, 1));
+  const theirs = putRobot(w, 1, H(7, 1));
   const t = w.get(theirs, 'Robot');
-  const tries = (n = 3000) => {
+  const tries = (n = 4000) => {
     const seen = { Noticed: 0, Sensed: 0 };
     for (let i = 0; i < n; i++) {
       Object.assign(t, { hidden: true, seenBy: [] });
-      for (const e of notice(w, 5)) if (e.side === 0) seen[e.type]++;
+      for (const e of notice(w)) if (e.side === 0) seen[e.type]++;
     }
     return { noticed: seen.Noticed / n, sensed: seen.Sensed / n };
   };
+  // Alone: the mothership sees nothing.
   const chance = noticing(w.get(mine, 'Robot'));
   const still = tries();
-  assert.ok(Math.abs(still.noticed - chance.looking) < 0.03, `${still.noticed} seen, ${chance.looking} on the card`);
-  assert.ok(still.sensed > 0, 'a lesser roll only tells that something hides');
-  w.get(mine, 'HexPos').hex = H(0, 3);
-  assert.ok(AWARE < 6);
-  assert.deepEqual(tries(300), { noticed: 0, sensed: 0 }, 'not from further than 5 hexes');
+  assert.ok(Math.abs(still.noticed - chance) < 0.03, `${still.noticed} seen, ${chance} on the card`);
+  assert.ok(still.sensed > 0, 'a lesser roll may only tell that something hides');
+  w.get(mine, 'Acted').acted = true;
+  w.get(mine, 'Robot').struck = 5;
+  assert.ok(Math.abs(tries().noticed - chance) < 0.03, 'the same after a move and a strike');
+  w.get(theirs, 'HexPos').hex = { q: H(1, 1).q + AWARE + 1, r: H(1, 1).r };
+  assert.deepEqual(tries(300), { noticed: 0, sensed: 0 }, 'not from further than it can');
 });
 
 test('a robot noticed is seen by that side until it hides again', () => {
