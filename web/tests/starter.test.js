@@ -8,7 +8,7 @@ import { skirmish, starter } from '../js/sim/scenario.js';
 import { snapshot } from '../js/sim/rules.js';
 import { playOut, basesPerFaction } from '../js/sim/world.js';
 import { STARTER_SEED } from '../js/map/starter.js';
-import { REBELS } from '../js/sim/constants.js';
+import { FACTIONS } from '../js/sim/constants.js';
 import { reserves, POOL_SIZE } from '../js/sim/roster.js';
 
 test('the starter seed gives the fixed starter map', () => {
@@ -27,9 +27,8 @@ test('each faction starts with a mothership on its home region and a pool of rob
   }
 });
 
-test('the starter map opens with a rebel and a rebel base', () => {
-  const world = starter();
-  assert.deepEqual(snapshot(world).filter((u) => u.side === REBELS).map((u) => u.tier).sort(), ['rebel', 'rebelBase']);
+test('the starter map opens with nothing but the factions on it', () => {
+  assert.ok(snapshot(starter()).every((u) => u.side < FACTIONS));
 });
 
 aiTest('the starter map plays to an end', 1, () => {

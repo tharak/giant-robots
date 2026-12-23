@@ -111,7 +111,7 @@ export function sync(world, id) {
   const r = world.get(id, 'Robot');
   if (!r || r.spec.crew === false) return;
   const { move, finds, zone } = mapOf(r);
-  // A rebel keeps to the land.
+  // What is no faction's keeps to the land.
   if (world.get(id, 'Side').side >= FACTIONS) move.terrains = [TERRAIN.LAND];
   world.insert(id, 'Move', move);
   world.insert(id, 'Finds', finds);

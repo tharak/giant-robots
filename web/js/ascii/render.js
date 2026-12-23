@@ -7,11 +7,10 @@
 // coloured by its condition, inside a ring of its side's colour; anything else as its picture.
 // Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
 
-import { ZOMBIES } from '../sim/constants.js';
 import { EMOJI_LEGEND } from './view.js';
 import { wireframe, baseWireframe, parasiteWireframe } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, REBEL_BELT, PARASITE, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER, BELOW_LAND, css } from '../game/colours.js';
+import { FACTION_COLOURS, PARASITE, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER, BELOW_LAND, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { distance as hexDistance } from '../core/hex.js';
 
@@ -538,8 +537,8 @@ function fenceFloor(cells, { W, Ht, rowStep, top }) {
 const FLOOR_CELLS = 12;
 const FLOOR_SHRINK = 0.82;
 
-/** The colour of a side's belts: its faction's colour, or a pale grey for the rebels. */
-const beltColour = (side) => FACTION_COLOURS[side] ?? REBEL_BELT;
+/** The colour of a side's belts: its faction's colour, or the parasites' green. */
+const beltColour = (side) => FACTION_COLOURS[side] ?? PARASITE;
 
 /**
  * The top of one tile of the emoji view, `W` px across and `Ht` px tall: its colour, and
@@ -564,7 +563,7 @@ function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   face.style.fontSize = `${W * 0.34}px`;
   // The hex is open, its outline drawn by neonLines. A held hex is tinted the very colour of its
   // outline (lineColour), edge to edge, so a province is one patch of its colour inside a rim of
-  // the same colour, with no seams between its hexes; a rebel on a hex shows by its grey ship, not
+  // the same colour, with no seams between its hexes, not
   // by the hex. A unit that has acted is dimmed. The reach mark is a hex outline at 80% of each
   // hex the player's units can take.
   // A contested hex mixes the colours of the sides sharing it, half each.
@@ -605,12 +604,12 @@ function pieceElement(c, W) {
   piece.style.fontSize = `${W * 0.42}px`;
   const emoji = () => document.createTextNode(c.emoji);
   if (c.wire) {
-    // Its parts coloured by their condition, inside a ring of its side's colour (a rebel's grey).
+    // Its parts coloured by their condition, inside a ring of its side's colour.
     piece.classList.add('piece-wire');
     if (c.wire === 'base') piece.classList.add('piece-base');
     piece.innerHTML = wireMarkup(c.wire, c.parts);
     piece.style.width = `${W * (c.wire === 'base' ? BASE_WIDTH : WIRE_WIDTH) * (c.size ?? 1) * (c.also ? 0.8 : 1)}px`;
-    piece.style.setProperty('--side', css(FACTION_COLOURS[c.side] ?? (c.side === ZOMBIES ? PARASITE : REBEL_BELT)));
+    piece.style.setProperty('--side', css(FACTION_COLOURS[c.side] ?? PARASITE));
   } else if (c.sprite?.startsWith('3d/')) {
     // A 3D render: FRAME_3D hex widths wide, its foot FOOT_3D of the way up from the bottom.
     // Its frame is wider than a hex and mostly clear, so only a box over the unit's body takes the

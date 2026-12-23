@@ -28,7 +28,7 @@ follows the pointer over them, and a click on one moves, conquers or
 places it. The hexes your units can take are outlined at all times. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
 nothing is held), S (or Skip) plays the rest of the round out within a second, and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
-unit, a rival's province, rebels and aliens. Click or drag a unit to move it to any free land hex
+unit, a rival's province and aliens. Click or drag a unit to move it to any free land hex
 (its side takes the hex); zoom with the wheel and drag to look round.
 
 ## Rules
@@ -44,7 +44,7 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
 - **Provinces:** connected hexes of one side. They collect a mineral a hex and supply their units, nearest the mothership first. A unit
   that goes without too long cannot attack.
 - **Hiding:** there is no fog; a robot that does not strike may hide, and the others may notice it.
-- **Rebels and parasites** are on some maps: rebels steal minerals and take land, parasites take over robots and motherships.
+- **Parasites** are on some maps, and take over robots and motherships.
 - **Regard** between factions is kept, and nothing reads it yet.
 
 ## Layout
@@ -78,7 +78,7 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
   is owned or no one can claim more, and the starts placed by the minerals their land earned.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   kinds of unit, `robots.js` the robot and pilot in each unit (from `web/js/combat/`), `roster.js` the pools, `rules.js` moving and deploying, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
-  income, supply and the rebels, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
+  income and supply, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold,
   `fence.js` the fences units mark, `players.js` which factions people play, `vision.js` who hides and who notices, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
@@ -86,10 +86,10 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
   HTML hexes, with its legend. The map is flat, seen from straight above. **Robots and
   motherships** are drawn as wireframes (`combat/wireframe.js`, as on the unit's card and in the
   combat lab): every part outlined, coloured by its condition (green intact, yellow, orange, red,
-  dashed grey destroyed), inside a ring of its side's colour (grey for a rebel). Each frame has its
+  dashed grey destroyed), inside a ring of its side's colour. Each frame has its
   own wireframe; the mothership's (`baseWireframe`) is a carrier seen side-on whose twelve parts
   (hull, flight deck, bridge, radar, hangars, engines, thrusters, launchers) stand for a robot's
-  twelve, since a base is a robot too. Everything else (towers, rebel bases, asteroids) is a 3D render in `web/assets/sprites/3d/`, made by
+  twelve, since a base is a robot too. Everything else (towers, asteroids) is a 3D render in `web/assets/sprites/3d/`, made by
   `tools/render_units_3d.py`, its foot a little below the hex's middle; `3d/icons/` holds the
   legend's crops. The board is open neon outlines over a
   starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a beacon in the player's colour, a pulsing ring on the hex
@@ -111,7 +111,7 @@ unit, a rival's province, rebels and aliens. Click or drag a unit to move it to 
   can go, `unit-card.js` the card of a robot and its pilot, `buy.js` the Key, `geometry.js` the zoom
   range, `colours.js` the palette.
 - `web/js/map/islands.js`: the islands we drew, each as rows of text
-  (`~` below land, `.` land, `^` above land, `n` a nebula, `1` to `3` the homes, 1 yours, `r` `R` a rebel and a rebel base, `z` `l` `h` a parasite, a climbing one and an infested mothership;
+  (`~` below land, `.` land, `^` above land, `n` a nebula, `1` to `3` the homes, 1 yours, `z` `l` `h` a parasite, a climbing one and an infested mothership;
   the top line is the top of the map). `islandMap` reads them and `sim/scenario.js` `islandGame` starts a game on one.
 - `web/js/game/preview.js`: the small map pictures of the menu's islands.
 - `web/js/game/world-map.js`: the menu as a world map. Each section is a continent on the sea:

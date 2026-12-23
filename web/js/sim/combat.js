@@ -1,7 +1,7 @@
 // The fighting of a round, after every unit has moved (sim/orders.js), by combat/percentile.js:
 //
 // - Attack phase: every faction's unit that is armed picks an enemy: any unit of another faction, a
-//   rebel or a zombie that it can reach (targetsOf), the one it does the most to for what that has left.
+//   or a zombie that it can reach (targetsOf), the one it does the most to for what that has left.
 //   A blade reaches its own hex and those beside it; a gun its range, with a line of sight to the target
 //   (vision.js), worse from beside it and from afar (combat/aim.js). One that hides is not
 //   picked until someone notices or finds it. Nothing is hurt yet: the picks are kept in the Attacks resource.

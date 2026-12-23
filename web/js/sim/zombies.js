@@ -1,10 +1,10 @@
 // The alien parasites' turn (the code calls them zombies). They are a side of their own (ZOMBIES), not a
-// faction: they hold no tiles. Once a round, after the rebels, every zombie steps onto one hex
+// faction: they hold no tiles. Once a round every zombie steps onto one hex
 // beside it, and then every haunted base turns one hex beside it.
 //
 // Where a zombie may step (zombieCanEnter): land, and never onto a unit immune to them (the tower, the
 // haunted base), nor onto a unit of its own side. It never crosses a fence: a step crosses one when exactly one
-// of the two hexes is inside a fence (a faction's, or a rebel base's own hex), or when either is and
+// of the two hexes is inside a fence or when either is and
 // the two have different owners. A ladder zombie may cross, but only onto an empty hex or a base.
 //
 // Where it steps (bestStep): the hex beside it with the best score. A base scores 30, a faction's
@@ -17,7 +17,7 @@
 // where it is. The pilot may die in the assimilation (sim/robots.js assimilate): then the robot fights on with
 // nothing of its pilot; if it lives, it fights as it did, turned. Either way the robot is a host: it steps as a
 // parasite does, spreading it, and fights in the attack phase as any robot does; a base turns into a haunted base, keeping its coins, and its hex loses its owner; any
-// other unit there (a rebel, a rebel base) is destroyed and the zombie moves in. A zombie never takes a
+// other unit there (a tower) is destroyed and the zombie moves in. A zombie never takes a
 // tile for anyone. A ladder zombie that steps becomes a zombie again.
 //
 // A zombie with nowhere to step, that is blocked by a fence on its way to a base, becomes a

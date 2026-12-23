@@ -11,8 +11,8 @@ Rolemaster books are the place to look first: [docs/rolemaster-sources.md](docs/
 - **Lose:** you have none.
 - **Draw:** the game passes round 100 with neither of the above.
 
-A map seats up to six factions; every map of the game today seats three: you and two rivals. Rebels and parasites are
-sides of their own, not factions: they have no motherships, give no orders and hold no regard.
+A map seats up to six factions; every map of the game today seats three: you and two rivals. The parasites are
+a side of their own, not a faction: they have no motherships, give no orders and hold no regard.
 
 ## Map and setup
 
@@ -24,7 +24,7 @@ sides of their own, not factions: they have no motherships, give no orders and h
 - Each faction starts with its home land, a mothership on it that holds 44 minerals, and a **pool** of 12 robots, none of
   them on the map (see Deploying). On a random or a formula map every home is the mothership's hex and the six round it, so all
   starts are equal and only the terrain differs.
-- Everything else is neutral, and may hold rebels or parasites.
+- Everything else is neutral, and may hold parasites.
 
 ## Rounds
 
@@ -42,7 +42,7 @@ Every faction plays at once. A round has six phases:
    arrived on takes it.
 5. **Attack.** Every armed unit of a faction, and every host, picks an enemy it can reach.
 6. **Damage.** They strike one at a time, in the order of their initiative (see Combat). Then a faction alone on a hex takes it, the
-   rebels and then the parasites act, and the robots that did not strike hide, or are noticed (see Hiding).
+   parasites act, and the robots that did not strike hide, or are noticed (see Hiding).
 
 A game starts in the plan of round 1, its first income and upkeep already run. A faction with no units left is out, and no longer
 waited for.
@@ -58,7 +58,7 @@ waited for.
 
 - **Income:** each hex makes 1 mineral a round, none in a nebula, on a contested hex or under a parasite. It goes to the nearest unit
   of the province whose **zone** reaches the hex; ties go to the first in hex order. The zone is the unit's hex and the six beside it, further for a pilot
-  good at Foraging. No one collects under a rebel.
+  good at Foraging.
 - **Upkeep:** each province supplies its units with its treasury, **the nearest to the mothership first**, each if the minerals left cover its
   upkeep. One they do not cover **needs supply**; a cheaper one further off may still be supplied.
 - **Supplies:** a unit that needs supply lives on its own: **1 round, and 1 more for each step of its pilot's Survival**. Past them it is
@@ -109,11 +109,10 @@ Some units have no pilot, and fight as a body:
 |---|---|---|
 | Mothership | Heavy, hull 150, no weapon | Holds its hex; fences |
 | Tower | Heavy, hull 100, a cannon with OB 60 | Upkeep 2; fences. Only on the sample map: nothing builds one |
-| Rebel base | Heavy, hull 60, no weapon | Holds the rebels' minerals; fences its own hex |
 | Parasite, climbing parasite | Light, hull 15, no weapon | See Parasites |
 | Infested mothership | Heavy, hull 60, no weapon | See Parasites |
 
-A **fence** stands on every hex of its side within the zone of a unit that fences. It keeps out the rebels and parasites of other sides; the
+A **fence** stands on every hex of its side within the zone of a unit that fences. It keeps out the parasites; the
 factions' robots walk through it.
 
 ## Deploying
@@ -167,7 +166,7 @@ A **line of sight** is blocked by a hex between the two that is higher than the 
 - **Out.** A robot is out when its hull is gone, its pilot is knocked out or its reactor blows. Whoever struck it takes its minerals.
 - **Damage stays** from round to round. In the upkeep, a robot beside one of its motherships that did not fight that round is **repaired**, whole
   again, and its pilot heals a turn's worth. So are motherships and towers that did not fight.
-- Rebels and parasites never strike; hosts do. Everyone's robots strike them as any enemy.
+- Parasites never strike; hosts do. Everyone's robots strike them as any enemy.
 
 ## Pilots
 
@@ -177,21 +176,9 @@ A **line of sight** is blocked by a hex between the two that is higher than the 
 - **Injuries** heal at a mothership or in the pool, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
 - On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 📦 out of supply, and a bar for the hull.
 
-## Rebels
-
-Rebels are on the map from the start, and nothing of a faction ever turns rebel. They never strike and keep to the land.
-
-1. **Steal.** After a faction's upkeep, a rebel on one of its hexes takes the mineral made there. It goes into the nearest rebel base. With no rebel base on the map, it
-   pays for one on the first free land hex beside the rebel.
-2. **Move.** Each round every rebel picks one hex at random from its own and the six beside it. If it can enter it (land, empty, not fenced), it goes. If not, it stays, and its hex loses
-   its owner.
-3. **Spawn.** Each rebel base with 3 minerals or more pays 3 for a rebel, at level 1, on a free land hex beside it.
-
-A rebel base put out is gone, and whoever put it out takes its minerals.
-
 ## Parasites
 
-The alien parasites (in the code, zombies) are a side of their own. Each round, after the rebels:
+The alien parasites (in the code, zombies) are a side of their own. Each round:
 
 1. **Climbing parasites, then parasites and hosts,** the nearest to a mothership first, step onto a hex beside them.
    - **Where they may go:** land; never onto a tower, an infested mothership or one of their own, nor across a fence. A climbing parasite may cross one, onto an empty hex
@@ -238,7 +225,7 @@ Plain JavaScript modules. `web/js/sim/` knows nothing of the page; `web/js/app.j
 `web/graph.html` draws which module, component and page element uses which.
 
 **The world** (`ecs/world.js`) is a small entity-component store. A hex has `HexPos`, `TileTerrain`, `Owner`, `Fenced`, `HexCoins` and perhaps `Nebula`. A unit has `Side`,
-`HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Finds`, `Upkeep` and a `Robot`; one from a pool a `Recruit`, one that has gone short a `Supply`; `Base`, `RebelBase` and `HauntedBase` mark
+`HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Finds`, `Upkeep` and a `Robot`; one from a pool a `Recruit`, one that has gone short a `Supply`; `Base` and `HauntedBase` mark
 those. The kinds of unit are the table in `sim/tier.js`. Minerals are called coins in the code.
 
 **Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn`, `Orders`, `Roster` (the pools), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for
@@ -253,7 +240,7 @@ with `carryOut`.
 | Moving, deploying, taking hexes | `sim/rules.js`: `moveReach`, `checkMove`, `checkBuy`, `walk`, `settle`. Whatever lights hexes for the player asks the same functions |
 | Rounds, plans, the order moves play out in | `sim/orders.js`: `step`, `projection`, `playOrder` |
 | Provinces, fences, minerals | `sim/territory.js`, `sim/fence.js`, `sim/treasury.js` |
-| Income, upkeep, supply, rebels | `sim/economy.js` |
+| Income, upkeep, supply | `sim/economy.js` |
 | Parasites | `sim/zombies.js` |
 | Attack and damage phases | `sim/combat.js`, by the rules of `combat/percentile.js`, `criticals.js` and `aim.js` |
 | Hiding and noticing | `sim/vision.js`: `stealth`, `notice`, `hides` |

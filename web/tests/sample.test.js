@@ -6,12 +6,12 @@ import { sampleWorld, unitAt, moveSampleUnit, freeLandHexes, isFreeLand, SAMPLE_
 import { UnitType } from '../js/sim/tier.js';
 import { ownerAt } from '../js/sim/territory.js';
 
-test('the sample map holds every unit a faction has, a rival, rebels and aliens', () => {
+test('the sample map holds every unit a faction has, a rival and aliens', () => {
   const world = sampleWorld();
   const tiers = new Set(world.query('Unit').map((id) => world.get(id, 'Unit').tier));
   for (const t of Object.values(UnitType)) assert.ok(tiers.has(t), t);
   const sides = new Set(world.query('Side').map((id) => world.get(id, 'Side').side));
-  assert.ok(sides.size >= 4);
+  assert.ok(sides.size >= 3);
 });
 
 test('a unit moves to any free land hex, and its side takes the hex', () => {
@@ -45,7 +45,7 @@ test('the sample is a sandbox, and its rings are the hexes a unit can be moved t
   assert.equal(world.resource('Sandbox'), true);
   const free = new Set(freeLandHexes(world).map((h) => `${h.q},${h.r}`));
   for (const h of within({ q: 0, r: 0 }, 9)) assert.equal(isFreeLand(world, h), free.has(`${h.q},${h.r}`), `${h.q},${h.r}`);
-  const unit = unitAt(world, { q: 1, r: 0 });
+  const unit = unitAt(world, { q: 1, r: 3 });
   const [to] = freeLandHexes(world);
   assert.ok(moveSampleUnit(world, unit, to));
   assert.ok(!freeLandHexes(world).some((h) => h.q === to.q && h.r === to.r));

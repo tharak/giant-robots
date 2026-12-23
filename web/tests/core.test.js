@@ -92,7 +92,7 @@ test('UnitType names every unit in the table, and every row has the same keys: a
 
 test('a tower and the motherships and bases stay where they are; everything else walks', () => {
   for (const t of Object.values(UnitType)) {
-    const stays = ['tower', 'base', 'rebelBase', 'hauntedBase'].includes(t);
+    const stays = ['tower', 'base', 'hauntedBase'].includes(t);
     assert.deepEqual(unitComponents(t).Move.terrains, stays ? [] : [TERRAIN.LAND], t);
   }
 });
@@ -102,8 +102,8 @@ test('a tower has a thick hull and a cannon, and costs 20 and 2 a round', () => 
   assert.deepEqual([body.weapon, body.hull, price, upkeep], ['cannon', 100, 20, 2]);
 });
 
-test('only the tower, the mothership and the rebel base fence', () => {
-  for (const [t, row] of Object.entries(TIERS)) assert.equal(row.fenced, ['tower', 'base', 'rebelBase'].includes(t), t);
+test('only the tower and the mothership fence', () => {
+  for (const [t, row] of Object.entries(TIERS)) assert.equal(row.fenced, ['tower', 'base'].includes(t), t);
 });
 
 test('a world keeps components per entity and queries in creation order', () => {

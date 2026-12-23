@@ -7,10 +7,10 @@ import { evenStarts, startIn } from '../map/even-starts.js';
 import { formulaMap } from '../map/formulas.js';
 import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES } from '../map/starter.js';
 import { islandMap } from '../map/islands.js';
-import { COLS, ROWS, START_COINS, REBELS, ZOMBIES, FACTIONS } from './constants.js';
+import { COLS, ROWS, START_COINS, ZOMBIES, FACTIONS } from './constants.js';
 import { armyPool } from './roster.js';
 import { named } from './robots.js';
-import { spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase } from './rules.js';
+import { spawnUnit, spawnBase, spawnHauntedBase } from './rules.js';
 import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
@@ -61,13 +61,13 @@ export function islandGame(island) {
   return setUp(islandMap(island), ISLAND_HOMES);
 }
 
-/** The fixed starter map, with a small rebel patch on neutral ground. */
+/** The fixed starter map. */
 export const starter = () => setUp(starterMap(), HOMES);
 
 /**
  * Lays the factions onto `map`: each home region becomes a faction, the first the player's, with a
  * mothership: on the one of the map's `bases` in the home, or on its middle hex. A home with no land is left out,
- * and its faction with it. Then come the map's `extras`: rebels, zombies and their bases.
+ * and its faction with it. Then come the map's `extras`: zombies and their bases.
  *
  * Each faction's pool is its list in `squads` (robot specs), or without them one rolled for the battle (roster.js armyPool).
  * Every faction plays at once, so every faction's first income and upkeep run before the first planning.
@@ -82,9 +82,8 @@ function setUp(map, homes, squads = null) {
     spawnBase(world, faction, given ?? territory.regionCentreHex(map, region), START_COINS);
   });
   for (const { hex, kind } of map.extras ?? []) {
-    if (kind === UnitType.REBEL_BASE) spawnRebelBase(world, hex, 0);
-    else if (kind === UnitType.HAUNTED_BASE) spawnHauntedBase(world, hex, 0);
-    else spawnUnit(world, kind === UnitType.REBEL ? REBELS : ZOMBIES, hex, kind);
+    if (kind === UnitType.HAUNTED_BASE) spawnHauntedBase(world, hex, 0);
+    else spawnUnit(world, ZOMBIES, hex, kind);
   }
   const playing = factionsPlaying(world);
   // Before the pools: no round has passed for their pilots to heal in.

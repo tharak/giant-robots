@@ -2,13 +2,13 @@
 // sets up a few hexes, runs the rule, and checks the result. rules.html draws each one,
 // before and after, with the game's own map views.
 
-import { fromOffset, toOffset, neighbors, sameHex } from '../core/hex.js';
+import { fromOffset, toOffset, sameHex } from '../core/hex.js';
 
 /** A hex as the examples name it, [col, row]. */
 const offsetOf = (h) => [toOffset(h).col, toOffset(h).row];
 import { openWorld, outcome } from './world.js';
 import { carryOut, planningTurn } from './orders.js';
-import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, isContested } from './rules.js';
+import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnHauntedBase, isContested } from './rules.js';
 import { sync, named } from './robots.js';
 import { ROBOTS, man } from '../combat/robots.js';
 import { attackPhase, damagePhase } from './combat.js';
@@ -17,7 +17,7 @@ import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import * as economy from './economy.js';
-import { REBELS, ZOMBIES, FACTIONS } from './constants.js';
+import { ZOMBIES, FACTIONS } from './constants.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** Sample maps are small so each one fits on screen. */
@@ -49,9 +49,6 @@ function base(w, p, owner, coins) {
   own(w, p, owner);
   spawnBase(w, owner, H(p), coins);
 }
-function rebelBase(w, p, coins) {
-  spawnRebelBase(w, H(p), coins);
-}
 function unit(w, side, p, tier) {
   return spawnUnit(w, side, H(p), tier);
 }
@@ -75,15 +72,6 @@ function setCoins(w, p, coins) {
 const units = (w) => snapshot(w);
 // The units on a hex, the base included: it is a unit like any other.
 const unitsAt = (w, p) => units(w).filter((u) => sameHex(u.hex, H(p)));
-/**
- * Fixes the rebels' random picks, in the order they act: each [from, to] makes the rebel on
- * `from` pick `to`, one of its own hex and the six beside it.
- */
-function rebelPicks(w, ...picks) {
-  const queue = picks.map(([from, to]) => [H(from), ...neighbors(H(from))].findIndex((h) => sameHex(h, H(to))));
-  if (queue.includes(-1)) throw new Error('rebelPicks: a pick must be the rebel\'s hex or one beside it');
-  w.setResource('Rng', { range: () => queue.shift() });
-}
 const unitIdAt = (w, p) => {
   const u = unitsAt(w, p)[0];
   if (!u) throw new Error(`no unit at ${p}`);
@@ -92,12 +80,6 @@ const unitIdAt = (w, p) => {
 const ownerOf = (w, p) => territory.ownerAt(w, H(p));
 // The coins of the province holding the hex: every unit of its side in it holds some.
 const coinsOf = (w, p) => treasury.treasuryOf(w, territory.provinceOf(w, H(p)));
-const rebelBaseAt = (w, p) => {
-  const id = w.query('HexPos', 'RebelBase').find((e) => sameHex(w.get(e, 'HexPos').hex, H(p)));
-  return id === undefined ? null : w.get(id, 'Coins');
-};
-// The rebels that move: the rebel base is a rebel unit too, but it never moves.
-const rebelCount = (w) => units(w).filter((u) => u.side === REBELS && u.canMove.length > 0).length;
 
 // Units are named by what they are: a level 1 robot, a tower.
 const statsOf = (u) => (u.level ? `L${u.level} robot` : u.unitName.toLowerCase());
@@ -327,25 +309,6 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'rebel-tile-no-income',
-    rule: 'Income, upkeep and supply',
-    title: 'A tile with a rebel on it earns nothing',
-    expect:
-      'Your mothership on (2,3) holds (3,3), (2,2) and (4,3). A rebel stands on (4,3), two hexes from the mothership: the mothership fences only the hexes beside it, so a rebel can stand there. The tile with the rebel earns nothing, so income is 3 and the mothership goes to 13.',
-    setup(w) {
-      base(w, [2, 3], 0, 10);
-      for (const p of [[3, 3], [2, 2], [4, 3]]) own(w, p, 0);
-      unit(w, REBELS, [4, 3], 'rebel');
-    },
-    act(w) {
-      economy.beginFaction(w, 0);
-      return [`Mothership minerals now ${coinsOf(w, [2, 3])}`];
-    },
-    check(w) {
-      must(coinsOf(w, [2, 3]) === 13, `expected 13 minerals, got ${coinsOf(w, [2, 3])}`);
-    },
-  },
-  {
     id: 'upkeep-paid',
     rule: 'Income, upkeep and supply',
     title: 'Upkeep is paid from the budget',
@@ -438,8 +401,8 @@ export const EXAMPLES = [
     },
   },
   {
-    id: 'cut-off-unit-rebels',
-    rule: 'Rebels',
+    id: 'unit-with-no-mothership',
+    rule: 'Income, upkeep and supply',
     title: 'A unit in a province with no mothership lives on its own tiles',
     expect: 'The robot on (5,3) is in a province of 3 tiles with no mothership. It holds the province\'s minerals: it earns 3, pays its 2 upkeep and keeps 1.',
     setup(w) {
@@ -477,312 +440,6 @@ export const EXAMPLES = [
       const [u] = unitsAt(w, [5, 3]);
       must(u?.tier === 'tower' && u.side === 0, 'the tower should stay yours');
       must(u.unpaid === 1, 'a round unpaid');
-    },
-  },
-
-  // ---------------------------------------------------------------- Rebels: stealing
-  {
-    id: 'mint-nearest-base',
-    rule: 'Rebels, 1. Steal',
-    title: 'A rebel steals the mineral on its hex for the nearest rebel base',
-    expect: 'The rebel stands on (3,3), a hex of yours. A new round begins and (3,3) makes a mineral, which no unit of yours can collect under the rebel. After your upkeep the rebel steals it. It is 2 hexes from the rebel base on (1,3) and 3 from (6,3). The mineral goes to (1,3).',
-    setup(w) {
-      rebelBase(w, [1, 3], 0);
-      rebelBase(w, [6, 3], 0);
-      own(w, [3, 3], 0);
-      unit(w, REBELS, [3, 3], 'rebel');
-    },
-    act(w) {
-      economy.beginFaction(w, 0);
-      return [`Rebel base (1,3) minerals ${rebelBaseAt(w, [1, 3]).coins}, rebel base (6,3) minerals ${rebelBaseAt(w, [6, 3]).coins}`];
-    },
-    check(w) {
-      must(rebelBaseAt(w, [1, 3]).coins === 1, 'the near rebel base should get the mineral');
-      must(rebelBaseAt(w, [6, 3]).coins === 0, 'the far rebel base should get nothing');
-    },
-  },
-  {
-    id: 'mint-tie',
-    rule: 'Rebels, 1. Steal',
-    title: 'A tie goes to the rebel base first in hex order',
-    expect: 'The rebel on (4,3), a hex of yours, steals the mineral it makes when the round begins. It is 2 hexes from both (2,3) and (6,3). (2,3) comes first in hex order, so it gets the mineral.',
-    setup(w) {
-      rebelBase(w, [2, 3], 0);
-      rebelBase(w, [6, 3], 0);
-      own(w, [4, 3], 0);
-      unit(w, REBELS, [4, 3], 'rebel');
-    },
-    act(w) {
-      economy.beginFaction(w, 0);
-      return [`Rebel base (2,3) minerals ${rebelBaseAt(w, [2, 3]).coins}, rebel base (6,3) minerals ${rebelBaseAt(w, [6, 3]).coins}`];
-    },
-    check(w) {
-      must(rebelBaseAt(w, [2, 3]).coins === 1, 'the first rebel base in hex order should get the mineral');
-      must(rebelBaseAt(w, [6, 3]).coins === 0, 'the other rebel base should get nothing');
-    },
-  },
-  {
-    id: 'mint-creates-base',
-    rule: 'Rebels, 1. Steal',
-    title: 'With no rebel base, the stolen mineral pays for one beside the rebel',
-    expect:
-      'There are no rebel bases. The rebel on (4,4), a hex of yours, steals the mineral it makes when the round begins, and pays for a rebel base with it. The rebel base is a unit and a hex holds one unit, so it goes on the first free land hex beside the rebel in hex order, (3,4). The new rebel base has 0 minerals. At the end of the round, the rebel picks (5,4) and moves there.',
-    setup(w) {
-      own(w, [4, 4], 0);
-      unit(w, REBELS, [4, 4], 'rebel');
-    },
-    act(w) {
-      economy.beginFaction(w, 0);
-      rebelPicks(w, [[4, 4], [5, 4]]);
-      economy.rebelsAct(w);
-      return ['Round over.'];
-    },
-    check(w) {
-      must(rebelBaseAt(w, [3, 4]) !== null && rebelBaseAt(w, [3, 4]).coins === 0, 'a rebel base with 0 minerals should stand on (3,4)');
-      must(unitsAt(w, [5, 4])[0]?.side === REBELS, 'the rebel should move to (5,4)');
-    },
-  },
-  {
-    id: 'rebel-steals-nothing',
-    rule: 'Rebels, 1. Steal',
-    title: 'A rebel on a hex nobody owns takes nothing',
-    expect: 'The rebel on (3,3) stands on a hex nobody owns. A new round begins: (3,3) makes no mineral, so the rebel base on (1,3) stays at 0, and no new rebel base is made.',
-    setup(w) {
-      rebelBase(w, [1, 3], 0);
-      base(w, [5, 3], 0, 0);
-      unit(w, REBELS, [3, 3], 'rebel');
-    },
-    act(w) {
-      economy.beginFaction(w, 0);
-      return [`Rebel base (1,3) minerals ${rebelBaseAt(w, [1, 3]).coins}`];
-    },
-    check(w) {
-      must(rebelBaseAt(w, [1, 3]).coins === 0, 'the rebel base should still hold 0');
-    },
-  },
-  {
-    id: 'rebel-not-onto-base',
-    rule: 'Rebels, 2. Move',
-    title: 'A rebel never steps onto a mothership: the mothership is a unit',
-    expect:
-      'Every neighbour of the rebel on (4,3) is below land but (5,3), and your mothership stands there. The mothership is a unit, and a hex holds one unit, so the rebel has nowhere to go and stays on (4,3).',
-    setup(w) {
-      rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'rebel');
-      for (const p of [[3, 3], [4, 2], [5, 2], [4, 4], [5, 4]]) water(w, p);
-      base(w, [5, 3], 0, 0);
-    },
-    act(w) {
-      economy.rebelsAct(w);
-      return ['Round over.'];
-    },
-    check(w) {
-      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
-      must(treasury.isBase(w, H([5, 3])), 'the mothership should still stand on (5,3)');
-    },
-  },
-  {
-    id: 'rebel-moves',
-    rule: 'Rebels, 2. Move',
-    title: 'A rebel picks a random hex: a free one beside it, so it moves',
-    expect:
-      'A rebel picks one hex at random from its own and the six beside it. Here the rebel on (4,3) picks (5,3), which is free land, so it moves there. The far rebel base on (0,6) takes the mineral.',
-    setup(w) {
-      rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'rebel');
-    },
-    act(w) {
-      rebelPicks(w, [[4, 3], [5, 3]]);
-      economy.rebelsAct(w);
-      const r = units(w).find((u) => u.side === REBELS);
-      return [`Rebel picks (5,3), now on (${r.hex.q},${r.hex.r})`];
-    },
-    check(w) {
-      must(unitsAt(w, [5, 3])[0]?.side === REBELS, 'the rebel should move to (5,3)');
-    },
-  },
-  {
-    id: 'rebel-stays-unowns',
-    rule: 'Rebels, 2. Move',
-    title: 'A rebel that does not move takes its hex from its owner',
-    expect:
-      'Two rebels stand on your tiles (3,3) and (4,4). The first picks its own hex, the second picks (5,4), below land. Neither moves, so both hexes lose their owner. Your mothership on (1,3) keeps the rest.',
-    setup(w) {
-      rebelBase(w, [0, 6], 0);
-      base(w, [1, 3], 0, 10);
-      for (const p of [[2, 3], [3, 3], [4, 3], [4, 4]]) own(w, p, 0);
-      water(w, [5, 4]);
-      unit(w, REBELS, [3, 3], 'rebel');
-      unit(w, REBELS, [4, 4], 'rebel');
-    },
-    act(w) {
-      rebelPicks(w, [[3, 3], [3, 3]], [[4, 4], [5, 4]]);
-      economy.rebelsAct(w);
-      return [`(3,3) owner ${ownerOf(w, [3, 3])}, (4,4) owner ${ownerOf(w, [4, 4])}`];
-    },
-    check(w) {
-      must(unitsAt(w, [3, 3])[0]?.side === REBELS && unitsAt(w, [4, 4])[0]?.side === REBELS, 'both rebels should stay');
-      must(ownerOf(w, [3, 3]) === null && ownerOf(w, [4, 4]) === null, 'both hexes should lose their owner');
-      must(ownerOf(w, [2, 3]) === 0, 'the other tiles stay yours');
-    },
-  },
-  {
-    id: 'fenced-by-tower',
-    rule: 'Rebels, 2. Move (fenced)',
-    title: 'A rebel cannot step onto a hex a unit fences',
-    expect: 'The rebel on (4,3) picks (5,3). Your tower on (6,3) fences the hexes it defends, and its defence range 1 covers (5,3), which is yours, so (5,3) is fenced and the rebel stays put.',
-    setup(w) {
-      rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'rebel');
-      own(w, [5, 3], 0);
-      own(w, [6, 3], 0);
-      unit(w, 0, [6, 3], 'tower');
-    },
-    act(w) {
-      rebelPicks(w, [[4, 3], [5, 3]]);
-      economy.rebelsAct(w);
-      return ['Round over.'];
-    },
-    check(w) {
-      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
-      must(unitsAt(w, [5, 3]).length === 0, '(5,3) should stay empty');
-    },
-  },
-  {
-    id: 'fenced-by-base',
-    rule: 'Rebels, 2. Move (fenced)',
-    title: 'A rebel cannot step onto a hex beside a mothership',
-    expect: 'As the example above, but your mothership on (6,3) defends (5,3), which is yours, at range 1, so it fences it. The rebel stays put.',
-    setup(w) {
-      rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'rebel');
-      own(w, [5, 3], 0);
-      base(w, [6, 3], 0, 10);
-    },
-    act(w) {
-      rebelPicks(w, [[4, 3], [5, 3]]);
-      economy.rebelsAct(w);
-      return ['Round over.'];
-    },
-    check(w) {
-      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
-      must(unitsAt(w, [5, 3]).length === 0, '(5,3) should stay empty');
-    },
-  },
-  {
-    id: 'fence-only-owned',
-    rule: 'Rebels, 2. Move (fenced)',
-    title: 'A fence stands only on its owner\'s hexes',
-    expect: 'As the tower example, but (5,3) is neutral. The tower defends it, but a fence stands only on hexes its owner holds, so (5,3) is not fenced and the rebel moves there.',
-    setup(w) {
-      rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [4, 3], 'rebel');
-      own(w, [6, 3], 0);
-      unit(w, 0, [6, 3], 'tower');
-    },
-    act(w) {
-      rebelPicks(w, [[4, 3], [5, 3]]);
-      economy.rebelsAct(w);
-      return ['Round over.'];
-    },
-    check(w) {
-      must(unitsAt(w, [5, 3])[0]?.side === REBELS, 'the rebel should move to (5,3)');
-    },
-  },
-  {
-    id: 'fenced-by-rebel-base',
-    rule: 'Rebels, 2. Move (fenced)',
-    title: 'A rebel base is a unit: rebels can\'t step on it, but its fence never traps them',
-    expect:
-      'A rebel base on (5,3) is a rebel unit, so the rebel on (4,3) that picks (5,3) stays put: a hex holds one unit. Its fence covers only its own hex (range 0) and keeps out every side but the rebels, so the rebel on (2,3) picks (3,3) and moves there.',
-    setup(w) {
-      rebelBase(w, [0, 6], 0);
-      rebelBase(w, [5, 3], 0);
-      unit(w, REBELS, [4, 3], 'rebel');
-      unit(w, REBELS, [2, 3], 'rebel');
-    },
-    act(w) {
-      rebelPicks(w, [[4, 3], [5, 3]], [[2, 3], [3, 3]]);
-      economy.rebelsAct(w);
-      return [`Rebel base (5,3) minerals ${rebelBaseAt(w, [5, 3]).coins}`];
-    },
-    check(w) {
-      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should stay on (4,3)');
-      must(unitsAt(w, [5, 3]).every((u) => u.tier === 'rebelBase'), 'only the rebel base should stand on (5,3)');
-      must(unitsAt(w, [3, 3])[0]?.side === REBELS, 'the other rebel should move to (3,3)');
-    },
-  },
-  {
-    id: 'leave-a-fence',
-    rule: 'Rebels, 2. Move (fenced)',
-    title: 'A rebel already on a fenced hex may leave it',
-    expect:
-      'The rebel on (5,3) is beside a tower on (6,3) that fences, so it stands on a fenced hex. It picks (4,3), which is not fenced, so it moves there.',
-    setup(w) {
-      rebelBase(w, [0, 6], 0);
-      unit(w, REBELS, [5, 3], 'rebel');
-      unit(w, 0, [6, 3], 'tower');
-    },
-    act(w) {
-      rebelPicks(w, [[5, 3], [4, 3]]);
-      economy.rebelsAct(w);
-      return ['Round over.'];
-    },
-    check(w) {
-      must(unitsAt(w, [4, 3])[0]?.side === REBELS, 'the rebel should move to (4,3)');
-    },
-  },
-
-  // ---------------------------------------------------------------- Rebels: spawning
-  {
-    id: 'base-spawns',
-    rule: 'Rebels, 3. Spawn',
-    title: 'A rebel base with more than 2 minerals spawns a rebel',
-    expect: 'The rebel base on (4,3) has 3 minerals. It spends 3 and creates one rebel on a free land hex beside it.',
-    setup(w) {
-      rebelBase(w, [4, 3], 3);
-    },
-    act(w) {
-      economy.rebelsAct(w);
-      return [`Rebel base minerals now ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
-    },
-    check(w) {
-      must(rebelBaseAt(w, [4, 3]).coins === 0, 'the rebel base should spend 3 minerals');
-      must(rebelCount(w) === 1, 'one rebel should appear');
-    },
-  },
-  {
-    id: 'base-needs-coins',
-    rule: 'Rebels, 3. Spawn',
-    title: 'A rebel base with 2 minerals spawns nothing',
-    expect: 'The rebel base on (4,3) has 2 minerals, which is not more than 2. It keeps its minerals and spawns nothing.',
-    setup(w) {
-      rebelBase(w, [4, 3], 2);
-    },
-    act(w) {
-      economy.rebelsAct(w);
-      return [`Rebel base minerals ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
-    },
-    check(w) {
-      must(rebelBaseAt(w, [4, 3]).coins === 2, 'the rebel base should keep 2 minerals');
-      must(rebelCount(w) === 0, 'no rebel should appear');
-    },
-  },
-  {
-    id: 'base-spawns-once',
-    rule: 'Rebels, 3. Spawn',
-    title: 'A rebel base spawns at most one rebel a round',
-    expect: 'The rebel base on (4,3) has 9 minerals. It spawns one rebel, spending 3, and keeps 6.',
-    setup(w) {
-      rebelBase(w, [4, 3], 9);
-    },
-    act(w) {
-      economy.rebelsAct(w);
-      return [`Rebel base minerals ${rebelBaseAt(w, [4, 3]).coins}, rebels ${rebelCount(w)}`];
-    },
-    check(w) {
-      must(rebelBaseAt(w, [4, 3]).coins === 6, `expected 6 minerals, got ${rebelBaseAt(w, [4, 3]).coins}`);
-      must(rebelCount(w) === 1, 'only one rebel should appear');
     },
   },
 
@@ -1203,13 +860,6 @@ export function exampleWorld(example) {
     const k = `${u.hex.q},${u.hex.r}`;
     if (seen.has(k)) throw new Error(`${example.id}: two units on one hex (${k})`);
     seen.add(k);
-  }
-  // A rebel can't step into a fence, so a map that starts with one inside a fence shows something
-  // the rebels could not have done.
-  for (const u of units(w)) {
-    if (u.side === REBELS && u.canMove.length > 0 && territory.isFenced(w, u.hex, REBELS)) {
-      throw new Error(`${example.id}: a rebel starts inside a fence (${u.hex.q},${u.hex.r})`);
-    }
   }
   return w;
 }

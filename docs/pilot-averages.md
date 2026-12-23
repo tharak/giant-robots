@@ -114,7 +114,7 @@ take ranks only in the skills in use, so the others are untrained.
 | Lip Reading | Communications | could | Shows an enemy order nearby | −6 |
 | Metal-crafts | Crafts | could | Repairs a part between fights | −24 |
 | Stone-crafts | Crafts | could | Cheaper towers | −24 |
-| Bribery | Influence | could | Turns a rebel for minerals | −24 |
+| Bribery | Influence | could | Turns a scavenger for minerals | −24 |
 | Diplomacy | Influence | could | Its kills cost less regard | −24 |
 | Duping | Influence | could | Shows enemies a false order | −24 |
 | Leadership | Influence | could | Robots beside it fight better | −24 |

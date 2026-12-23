@@ -13,7 +13,7 @@
 //               the damage phase.
 //   5. attack   every armed unit picks the enemy it will strike (combat.js).
 //   6. damage   the robots strike in the order of their initiative, one a step (Step commands), then the ones put
-//               out are removed, and hexes are settled: a faction alone on a hex takes it. Then the rebels and the
+//               out are removed, and hexes are settled: a faction alone on a hex takes it. Then the
 //               zombies act, and the robots that did not strike hide, or are noticed (vision.js).
 //
 // A game starts in the planning of round 1, its first income and upkeep already run. Every phase
@@ -22,7 +22,7 @@
 import { FACTIONS } from './constants.js';
 import { CommandError } from './errors.js';
 import { checkMove, checkBuy, buy, walk, walkAsFar, settle, takePassed, snapshot, removeUnit } from './rules.js';
-import { incomePhase, upkeepPhase, rebelsAct } from './economy.js';
+import { incomePhase, upkeepPhase } from './economy.js';
 import { attackPhase, damageStart, damageNext, damageEnd, striking } from './combat.js';
 import { hides, stealth, notice } from './vision.js';
 import { zombiesAct } from './zombies.js';
@@ -257,8 +257,8 @@ export function step(world) {
       const strikes = damageNext(world);
       if (strikes) return strikes;
       const events = damageEnd(world);
-      // The round's last moves: the rebels and the zombies.
-      events.push(...rebelsAct(world), ...zombiesAct(world));
+      // The round's last moves: the zombies.
+      events.push(...zombiesAct(world));
       // The robots that did not strike roll to hide, and those around them to notice them.
       stealth(world, turn.round);
       events.push(...notice(world, turn.round));

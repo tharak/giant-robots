@@ -37,7 +37,7 @@ const LIST = {
   Communications: cat('re/me/em', [3, 3, 3], { 'Language (spoken)': '', 'Language (written)': '', 'Lip Reading': '?Shows an enemy order nearby', Signaling: '!Takes orders when cut off from its side' }),
   Crafts: cat('ag/me/sd', [4, 10], { ...none('Cooking|Leather-crafts|Rope Mastery|Wood-crafts|Other craft'), 'Metal-crafts': '?Repairs a part between fights', 'Stone-crafts': '?Cheaper towers' }, 'combined'),
   'Directed Spells': cat('ag/sd/ag', [20], none('Directed attack')),
-  Influence: cat('pr/em/in', [2, 7], { ...none('Interrogation|Public Speaking|Seduction'), Bribery: '?Turns a rebel for minerals', Diplomacy: '?Its kills cost less regard', Duping: '?Shows enemies a false order', Leadership: '?Robots beside it fight better', Trading: '?Sells minerals or stats for more' }),
+  Influence: cat('pr/em/in', [2, 7], { ...none('Interrogation|Public Speaking|Seduction'), Bribery: '?Turns a scavenger for minerals', Diplomacy: '?Its kills cost less regard', Duping: '?Shows enemies a false order', Leadership: '?Robots beside it fight better', Trading: '?Sells minerals or stats for more' }),
   'Lore • General': cat('me/re/me', [1, 3], { ...none('Flora Lore|Heraldry|History|Philosophy|Religion'), 'Fauna Lore': '', 'Race Lore': '?Shows a rival robot\'s stats and skills', 'Region Lore': '' }),
   'Lore • Magical': cat('me/re/me', [6], { 'Artifact Lore': '', 'Spell Lore': '', 'Undead Lore': '?Fights the parasites better' }),
   'Lore • Obscure': cat('me/re/me', [3, 7], none('Demon/Devil Lore|Dragon Lore|Faerie Lore|Xeno-Lores')),

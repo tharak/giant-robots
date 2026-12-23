@@ -4,7 +4,7 @@
 import { sameHex } from '../core/hex.js';
 import { TERRAIN_NAMES } from '../map/mapgen.js';
 import { snapshot } from '../sim/rules.js';
-import { FACTIONS, REBELS, ZOMBIES } from '../sim/constants.js';
+import { FACTIONS, ZOMBIES } from '../sim/constants.js';
 import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
 import { regard } from '../sim/relations.js';
@@ -14,7 +14,7 @@ import { basesPerFaction, inGame, winner } from '../sim/world.js';
 import { humans } from '../sim/players.js';
 import { weakestTaker } from './targets.js';
 import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
-import { FACTION_COLOURS, REBEL_BELT, PARASITE, css } from './colours.js';
+import { FACTION_COLOURS, PARASITE, css } from './colours.js';
 
 
 export function outcomeLabel(outcome) {
@@ -90,7 +90,7 @@ export function baseLabel(world, id) {
 }
 
 /**
- * Everything about the hex `h`: its terrain, owner, base, rebel base and the units on it,
+ * Everything about the hex `h`: its terrain, owner, base and the units on it,
  * as seen by the side `me` (what is its is "yours").
  */
 export function hexDetails(world, h, me = 0) {
@@ -119,13 +119,11 @@ export function hexDetails(world, h, me = 0) {
       lines.push(`  income ${income} a turn, upkeep ${upkeep}, net ${net >= 0 ? '+' : ''}${net}`);
     }
   }
-  const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-  if (rebelBase !== undefined) lines.push(`Rebel base with ${treasury.coinsOf(world, rebelBase)} minerals`);
 
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
   for (const u of units) {
-    const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'parasite' : u.side === me ? 'yours' : `faction ${u.side}`;
+    const side = u.side === ZOMBIES ? 'parasite' : u.side === me ? 'yours' : `faction ${u.side}`;
     lines.push(
       `Unit: ${u.name ?? u.unitName} (${side}${u.acted ? ', acted' : ''})${u.level ? `, level ${u.level}` : ''}`,
       ...fightLines(u).map((l) => `  ${l}`),
@@ -152,9 +150,7 @@ function tileLine(world, h, me) {
   const owner = territory.ownerAt(world, h);
   const ownerText = owner === me ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
   const baseText = treasury.isBase(world, h) ? ', mothership' : '';
-  const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-  const base = rebelBase !== undefined ? `, rebel base with ${treasury.coinsOf(world, rebelBase)} minerals` : '';
-  return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}${base}, ${ownerText}`;
+  return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}, ${ownerText}`;
 }
 
 /** The money of the side `me` across all its provinces. */
@@ -317,18 +313,10 @@ function eventLine(e, name = defaultName) {
       return `${e.name ?? 'A unit'} is out at ${e.hex.q},${e.hex.r}${OUT[e.why] ? `: ${OUT[e.why]}` : ''}${FATES[e.fate] ? `; ${FATES[e.fate]}` : ''}`;
     case 'Bought':
       return `${e.name} is deployed at ${e.hex.q},${e.hex.r}`;
-    case 'Stole':
-      return `A rebel steals ${e.coins} mineral${e.coins === 1 ? '' : 's'} at ${e.hex.q},${e.hex.r}`;
     case 'Unsupplied':
       return e.left > 0
         ? `${e.name ?? 'A unit'} needs supply at ${e.hex.q},${e.hex.r}: its own last ${e.left} more round(s)`
         : `${e.name ?? 'A unit'} is out of supply at ${e.hex.q},${e.hex.r}: it cannot attack until its province supplies it`;
-    case 'RebelBaseCreated':
-      return `Rebels create a base at ${e.hex.q},${e.hex.r}`;
-    case 'RebelUnowned':
-      return `A rebel stays at ${e.hex.q},${e.hex.r} and the hex loses its owner`;
-    case 'RebelSpawned':
-      return `A rebel base spawns a rebel at ${e.hex.q},${e.hex.r}`;
     case 'Income':
       return `Faction ${e.faction} collects ${e.coins} minerals`;
     case 'Ordered':
@@ -373,8 +361,8 @@ const privateTo = (e) => (e.type === 'Income' ? e.faction : e.hidden || ['OrderS
 /** Who gave an order, who is ready and who takes aim is not news: the log leaves it out. */
 const QUIET = new Set(['Ordered', 'Ready', 'Attacked']);
 
-/** The colour of `side` in the log: a faction's, the rebels' grey, the parasites' green. */
-const sideColour = (side) => css(FACTION_COLOURS[side] ?? (side === ZOMBIES ? PARASITE : REBEL_BELT));
+/** The colour of `side` in the log: a faction's, or the parasites' green. */
+const sideColour = (side) => css(FACTION_COLOURS[side] ?? PARASITE);
 const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** What the log puts in bold: hits, criticals, misses and what befalls a robot or its pilot. */
 const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|reaches level \d+)/g;

@@ -1,6 +1,5 @@
 // The starter map: a fixed 24 by 16 battlefield the game opens on. Three home regions
-// (one per faction), a lake and a mountain in the middle, and a small rebel patch
-// so rebels and rebel bases are on the map from the first turn.
+// (one per faction), a lake and a mountain in the middle.
 
 import { fromOffset } from '../core/hex.js';
 import { TERRAIN } from './mapgen.js';
@@ -32,9 +31,6 @@ const PAINT = [
 /** The seed that means "the starter map" in the game. */
 export const STARTER_SEED = 0;
 
-/** Rebel patch on neutral land: a rebel beside a rebel base, in the middle of the map. */
-const REBEL_PATCH = [{ hex: fromOffset(11, 7), kind: 'rebel' }, { hex: fromOffset(12, 7), kind: 'rebelBase' }];
-
 /** The starter map as { seed, tiles, extras }, the same shape islands.js islandMap returns. */
 export function starterMap() {
   const tiles = [];
@@ -55,5 +51,5 @@ export function starterMap() {
       tiles.push({ hex, biome: 'plains', terrain, region });
     }
   }
-  return { seed: STARTER_SEED, tiles, extras: REBEL_PATCH };
+  return { seed: STARTER_SEED, tiles };
 }

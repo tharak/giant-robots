@@ -33,14 +33,8 @@ export const BELOW_LAND = 0x13275e;
 export const NEBULA = 0x9b5cff;
 /** The outline of ground above land: a cold silver neon round its wall. */
 export const MOUNTAIN_LINE = 0xa9b4e8;
-/** The energy belt round the rebels' fences: a pale grey, as they are no faction. */
-export const REBEL_BELT = 0xb8b4c8;
 /** The ring of the alien parasites and of the robots they have taken over. */
 export const PARASITE = 0x8fd14f;
-/** Rebels, a light black. */
-export const REBEL = 0x625565;
-/** Rebels that have acted: the next colour down the palette from REBEL. */
-export const REBEL_ACTED = 0x3e3546;
 
 /** The colour of each faction, neon: blue (you), red, green, purple, pink, yellow. */
 export const FACTION_COLOURS = [0x2f7bff, 0xff2e63, 0x1fe08a, 0xa64dff, 0xff4fd8, 0xffd93d];

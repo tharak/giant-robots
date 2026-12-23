@@ -20,8 +20,6 @@ export const UnitType = Object.freeze({
   ROBOT: 'robot',
   TOWER: 'tower',
   BASE: 'base',
-  REBEL: 'rebel',
-  REBEL_BASE: 'rebelBase',
   ZOMBIE: 'zombie',
   LADDER_ZOMBIE: 'ladderZombie',
   HOST: 'host',
@@ -38,9 +36,6 @@ export const TIERS = Object.freeze({
   [T.TOWER]: { unitName: 'Tower', body: { armor: 'heavy', hull: 100, db: 0, weapon: 'cannon', ob: 60 }, zone: 1, price: 20, upkeep: 2, fenced: true, move: STAYS, immune: true },
   // The mothership (marked with a Base component). Like every unit it holds minerals; it starts with the faction's.
   [T.BASE]: { unitName: 'Mothership', body: { armor: 'heavy', hull: 150, db: 0 }, zone: 1, price: 0, upkeep: 0, fenced: true, move: STAYS, immune: false },
-  [T.REBEL]: { unitName: 'Rebel', robot: true, zone: 1, price: 0, upkeep: 0, fenced: false, move: WALKS, immune: false },
-  // Holds the rebels' minerals (marked with a RebelBase component). It fences only its own hex.
-  [T.REBEL_BASE]: { unitName: 'Rebel base', body: { armor: 'heavy', hull: 60, db: 0 }, zone: 0, price: 0, upkeep: 0, fenced: true, move: STAYS, immune: false },
   // The alien parasite: it acts each round (sim/zombies.js), taking over the robots it reaches, and never shoots.
   // The hex under it makes nothing.
   [T.ZOMBIE]: { unitName: 'Parasite', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, price: 0, upkeep: 0, fenced: false, move: WALKS, immune: false },

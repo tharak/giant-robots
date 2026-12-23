@@ -106,21 +106,6 @@ The lab's six robots, whose cores help one athletic category and whose sensors a
 | Titan | +5 Endurance | +5 | +15 |  | +5 |  | Cannon +10 |  | +20 |
 | Vector | +5 Gymnastics | +5 | +5 | +5 | +5 | +10 | Rifle +10 |   | +15 |
 
-## How each holds the other back
-
-| | A good pilot in a poor robot | A poor pilot in a good robot |
-|---|---|---|
-| Reaction | Medium armor takes 10 and heavy 20 off what Quickness gives (3 × its bonus), never more than there is: the book's Armor Quickness Penalty | A slow pilot has nothing for a light robot to use |
-| Noticing one that hides | Untrained, it starts at −15 or −30, whatever the sensor adds | A pilot with no sensor has only their own Observation and Alertness |
-| Any skill | No bonus from the part | A skill with no ranks starts at −30, more than any part gives back |
-
-What a slow pilot costs each robot, in fights won over 1000 of each pair, with the same pilot in both:
-
-| Pilot | Atlas | Lancer | Bastion | Cinder | Titan | Vector |
-|---|---|---|---|---|---|---|
-| Quickness 85 | 48% | 51% | 48% | 52% | 48% | 53% |
-| Quickness 40 | 57% | 40% | 63% | 40% | 63% | 38% |
-
 ## Making a character
 
 Rolemaster's steps, and what they become:
@@ -562,7 +547,7 @@ description is only an idea: no code does it.
 |  |  |  | Stone-crafts | Cheaper towers |
 |  |  |  | Cooking, Leather-crafts, Rope Mastery, Wood-crafts, Other craft | No use |
 | Directed Spells | Ag/Sd/Ag | 20 | Directed attack | No use |
-| Influence | Pr/Em/In | 2, 7 | Bribery | Turns a rebel for minerals |
+| Influence | Pr/Em/In | 2, 7 | Bribery | Turns a scavenger for minerals |
 |  |  |  | Diplomacy | Its kills cost less regard |
 |  |  |  | Duping | Shows enemies a false order |
 |  |  |  | Leadership | Robots beside it fight better |

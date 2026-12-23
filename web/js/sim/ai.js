@@ -79,7 +79,7 @@ function noiseOf(world, side) {
 
 /**
  * Whether a pacifist (rules.js isPacifist) may give `cmd`: a move or buy whose hex is neither
- * another faction's land nor holds another faction's unit. Rebels' it may take.
+ * another faction's land nor holds another faction's unit.
  */
 function peaceful(world, side, cmd) {
   const h = cmd.to ?? cmd.at;
@@ -349,7 +349,7 @@ function danger(ctx, h, stand, price = 10) {
 /** What putting the enemy `t` out is worth: a base above all. */
 function prize(t) {
   if (t.tier === UnitType.BASE) return 25 + t.coins * 0.4;
-  if (t.tier === UnitType.REBEL_BASE || t.tier === UnitType.HAUNTED_BASE) return 6 + t.coins * 0.4;
+  if (t.tier === UnitType.HAUNTED_BASE) return 6 + t.coins * 0.4;
   if (t.side >= FACTIONS) return 3 + t.coins * 0.4;
   return 2 + t.price / 4 + t.coins * 0.3;
 }

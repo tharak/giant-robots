@@ -4,7 +4,7 @@
 
 import { compareHex, sameHex, key, neighbors } from '../core/hex.js';
 import { CommandError } from './errors.js';
-import { FACTIONS, REBELS, ZOMBIES } from './constants.js';
+import { FACTIONS, ZOMBIES } from './constants.js';
 import { unitComponents, UnitType, TIERS } from './tier.js';
 import { mount, sync, mapFigures, isArmed, figuresOf, mightOf, robotPrice, suppliesOf, unpaidOf, outOfSupply } from './robots.js';
 import * as territory from './territory.js';
@@ -176,7 +176,7 @@ function othersOn(world, h, side) {
 
 /**
  * Whether the unit `u` (a snapshot) can move at all: it has terrains to move on and a move amount.
- * A unit with move 0 (a tower, a mothership, a rebel base) never moves, nor is dragged or held to move.
+ * A unit with move 0 (a tower, a mothership) never moves, nor is dragged or held to move.
  */
 export function canMoveAtAll(u) {
   return u.canMove.length > 0 && (u.moveAmount ?? 1) > 0;
@@ -303,7 +303,7 @@ export function killWorth(world, id) {
   return spec.equipped ? robotPrice(spec) : TIERS[world.get(id, 'Unit').tier].price;
 }
 
-/** Whether units of two or more sides (factions, rebels, zombies) stand on `h`: a contested hex, which earns nothing. */
+/** Whether units of two or more sides (factions, zombies) stand on `h`: a contested hex, which earns nothing. */
 export function isContested(world, h) {
   const sides = new Set();
   for (const id of world.query('HexPos', 'Unit', 'Side')) {
@@ -392,7 +392,7 @@ export function spawnBase(world, side, h, coins) {
 /**
  * Whether `side` is a pacifist (the `Pacifists` resource, a list of sides; tools/fairness.mjs's
  * peaceful race): its units never shoot another faction's (combat.js), and its AI never moves or
- * buys onto another faction's land or unit (ai.js). Rebels and zombies it still fights.
+ * buys onto another faction's land or unit (ai.js). Zombies it still fights.
  */
 export function isPacifist(world, side) {
   return world.resource('Pacifists')?.includes(side) ?? false;
@@ -402,13 +402,6 @@ export function isPacifist(world, side) {
 export function spawnHauntedBase(world, h, coins) {
   const id = spawnUnit(world, ZOMBIES, h, UnitType.HAUNTED_BASE, false, coins);
   world.insert(id, 'HauntedBase', {});
-  return id;
-}
-
-/** Spawns a rebel base on `h`, holding `coins`: a rebel unit of tier 'rebelBase', marked with a RebelBase component. */
-export function spawnRebelBase(world, h, coins) {
-  const id = spawnUnit(world, REBELS, h, UnitType.REBEL_BASE, false, coins);
-  world.insert(id, 'RebelBase', {});
   return id;
 }
 

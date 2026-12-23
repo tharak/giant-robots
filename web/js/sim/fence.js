@@ -1,5 +1,5 @@
 // Fences, marked by the units that make them. A unit that fences (Unit.fenced: the tower, the
-// base, the rebel base) marks every tile in its zone, whoever owns it, each time it
+// base) marks every tile in its zone, whoever owns it, each time it
 // is spawned, moves, changes tier or side, or is removed: the rules call markFence and clearFence
 // whenever they change a unit. The tile keeps the marks in Fenced.by, and the unit keeps the hexes
 // it marked in FenceMark, so it can take them back. Territory reads the marks (fenceSides): a mark

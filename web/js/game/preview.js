@@ -5,8 +5,8 @@ import { toPixel, key } from '../core/hex.js';
 import { TERRAIN } from '../map/mapgen.js';
 import * as c from './colours.js';
 
-/** The colour of each kind of extra: rebels grey, zombies green, haunted bases darker. */
-const EXTRA = { rebel: c.REBEL, rebelBase: c.REBEL_ACTED, zombie: 0x5a8a3c, ladderZombie: 0x5a8a3c, hauntedBase: 0x2f4f2a };
+/** The colour of each kind of extra: zombies green, haunted bases darker. */
+const EXTRA = { zombie: 0x5a8a3c, ladderZombie: 0x5a8a3c, hauntedBase: 0x2f4f2a };
 
 /**
  * The neon line of a tile, as on the board: its home faction's colour, silver for a mountain,

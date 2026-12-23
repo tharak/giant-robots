@@ -27,8 +27,6 @@ const UNIT = {
   [UnitType.BASE]: '🛸',
   [UnitType.ROBOT]: '🤖',
   [UnitType.TOWER]: '🏰',
-  [UnitType.REBEL]: '🥷',
-  [UnitType.REBEL_BASE]: '\u{1F3DA}\u{FE0F}',
   [UnitType.HAUNTED_BASE]: '🏯',
   [UnitType.ZOMBIE]: '🧟',
   [UnitType.LADDER_ZOMBIE]: '🪜',
@@ -65,7 +63,6 @@ function heldSpec(world, hold, side) {
 // The 3D renders (tools/render_units_3d.py) of what is no robot, one frame and scale for all: see render.js.
 export const UNIT_SPRITE = {
   [UnitType.TOWER]: '3d/castle',
-  [UnitType.REBEL_BASE]: '3d/camp',
   [UnitType.HAUNTED_BASE]: '3d/haunted-town',
 };
 
@@ -76,7 +73,7 @@ export const EMOJI_LEGEND = [
   { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or deploying) can go' },
   { swatch: c.DANGER, label: 'A red hexagon inside a ring: an enemy you can see could strike that hex' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons along the border of the hexes a mothership or a tower fences, in its side\'s colour. Rebels and parasites do not cross it' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons along the border of the hexes a mothership or a tower fences, in its side\'s colour. Parasites do not cross it' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
   { emoji: UNIT[UnitType.BASE], wire: 'base', label: 'Mothership: its wireframe, each part coloured by its state' },
@@ -89,8 +86,6 @@ export const EMOJI_LEGEND = [
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
   { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it from beside it, as far as its pilot\'s Locate Hidden reaches, or once its pilot notices it (Alertness, Observation); it strikes from hiding with +20' },
   { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt, 📦 out of supply: it cannot attack' },
-  { emoji: '', label: 'A robot in a grey ring: a rebel' },
-  { emoji: UNIT[UnitType.REBEL_BASE], sprite: UNIT_SPRITE[UnitType.REBEL_BASE], label: 'Rebel base' },
   { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no minerals, no heavy robot enters it unless its pilot is good at Swimming, and no fence covers it' },
   { swatch: c.BELOW_LAND, label: 'Below land: deep blue space; only a pilot good at Flying/Gliding crosses it' },
   { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Above land: asteroids, outlined in silver; only a pilot good at Climbing crosses them' },
@@ -102,9 +97,9 @@ const UNKNOWN = '❓';
 
 /**
  * The hex map of the session `s`: every side's units, or only `faction`'s when it is given. Each
- * cell is { h, col, row, odd, emoji, sprite, size, hull, maxHull, level, state, label, owner, rebel, acted, mark }: `h` is
+ * cell is { h, col, row, odd, emoji, sprite, size, hull, maxHull, level, state, label, owner, acted, mark }: `h` is
  * its hex, `col` and `row` count from the top left of the map, and `odd` says the row is shifted
- * half a hex (odd-r). `owner` is the tile's faction or null, `rebel` and `acted` describe the unit
+ * half a hex (odd-r). `owner` is the tile's faction or null, `acted` describes the unit
  * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `held` marks the hex the
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there, `size` times its size.
@@ -127,17 +122,17 @@ export function emojiHexes(s, faction = null) {
     const h = world.get(id, 'HexPos').hex;
     const owner = world.get(id, 'Owner').owner;
     const terrain = world.get(id, 'TileTerrain').terrain;
-    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, label: null, owner: hidden ? null : owner, rebel: false, acted: false, mark: null, nebula: isNebula(world, h) });
+    put(h, { emoji: TERRAIN_EMOJI[terrain] ?? UNKNOWN, sprite: null, terrain, label: null, owner: hidden ? null : owner, acted: false, mark: null, nebula: isNebula(world, h) });
   }
   /** What drawing the unit `u` of world `w` puts on its hex. */
   const unitFields = (w, u) => {
-    const label = w.has(u.entity, 'Base') ? baseLabel(w, u.entity) : w.has(u.entity, 'RebelBase') || w.has(u.entity, 'HauntedBase') ? String(u.coins) : null;
+    const label = w.has(u.entity, 'Base') ? baseLabel(w, u.entity) : w.has(u.entity, 'HauntedBase') ? String(u.coins) : null;
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const r = u.robot;
     const crewed = r && r.spec.crew !== false;
     const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}${u.unpaid > u.supplies ? '📦' : ''}`;
     const hurt = r ? percentile.status(r).join(', ') : '';
-    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, rebel: u.side >= FACTIONS, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden };
+    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden };
   };
   // While a player plans, their units are drawn where they really are (the game), and where a
   // plan sends one (a move, a buy) a placeholder shows, as a dragged unit leaves one: the

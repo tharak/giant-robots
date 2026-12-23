@@ -8,7 +8,7 @@ import { generate, TERRAIN } from '../js/map/mapgen.js';
 import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, checkMove, unitSnapshot } from '../js/sim/rules.js';
+import { snapshot, spawnUnit, spawnBase, checkMove, unitSnapshot } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import * as economy from '../js/sim/economy.js';
@@ -18,7 +18,7 @@ import { robotPrice, robotUpkeep } from '../js/sim/robots.js';
 import { CommandError } from '../js/sim/errors.js';
 import { reachTargets } from '../js/game/targets.js';
 import { neighbors, sameHex, within, distance } from '../js/core/hex.js';
-import { REBELS, START_REGARD } from '../js/sim/constants.js';
+import { ZOMBIES, START_REGARD } from '../js/sim/constants.js';
 import { step } from '../js/combat/skills.js';
 import { skillNow } from '../js/combat/percentile.js';
 import { nearlyOut, pool, putRobot, steadySpec } from './robots.js';
@@ -64,10 +64,6 @@ const army = (world) => snapshot(world).filter((u) => !world.has(u.entity, 'Base
 /** The coins of the province holding `h`: every unit of its side in it holds some. */
 const coins = (world, h) => treasury.treasuryOf(world, territory.provinceOf(world, h));
 
-/** The rebel base unit on `h`, or undefined. */
-const rebelBaseOn = (world, h) => world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-/** The rebels that move: every rebel unit but the rebel base. */
-const rebelUnits = (world) => snapshot(world).filter((u) => u.side === REBELS && u.canMove.length > 0);
 
 /** A land neighbour of `h` that is not `avoid` or `skip`. */
 const landNeighbour = (world, h, avoid, skip) =>
@@ -323,19 +319,6 @@ test('a unit that needs supply longer than its own last (Survival) moves but can
   assert.deepEqual([u().unpaid, u().armed], [0, true]);
 });
 
-test('a rebel creates a base when there is none, and the base starts empty', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  unit(world, REBELS, next, 'rebel');
-  const events = economy.beginFaction(world, 0);
-  const created = events.find((e) => e.type === 'RebelBaseCreated');
-  assert.ok(created);
-  assert.ok(neighbors(next).some((n) => sameHex(n, created.hex)), 'a hex holds one unit, so the rebel base goes beside the rebel');
-  assert.equal(world.get(rebelBaseOn(world, created.hex), 'Coins').coins, 0);
-});
-
 test('a tower its province cannot supply stays, and needs supply', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
@@ -350,16 +333,15 @@ test('a tower its province cannot supply stays, and needs supply', () => {
   assert.deepEqual([unitSnapshot(world, tower).side, unitSnapshot(world, tower).unpaid], [0, 1]);
 });
 
-test('a tower cut off from its province stays its side\'s: cut off, nothing rebels', () => {
+test('a tower cut off from its province stays its side\'s: it does not desert', () => {
   const world = emptyWorld();
   const [, next] = landPair(world);
   const tower = unit(world, 0, next, 'tower');
   economy.beginFaction(world, 0);
   assert.equal(world.get(tower, 'Side').side, 0);
-  assert.equal(rebelBaseOn(world, next), undefined);
 });
 
-test('every hex lists the sides that fence it: a fencing unit or rebel base fences the hexes it defends', () => {
+test('every hex lists the sides that fence it: a fencing unit fences the hexes it defends', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 5);
@@ -372,14 +354,8 @@ test('every hex lists the sides that fence it: a fencing unit or rebel base fenc
     const inside = (distance(h, next) <= 1 || distance(h, home) <= 1) && territory.ownerAt(world, h) === 0;
     assert.deepEqual(territory.fenceSides(world, h), inside ? [0] : [], `hex ${h.q},${h.r}`);
   }
-  const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
-  spawnRebelBase(world, rebelBaseHex, 0);
-  assert.equal(territory.isFenced(world, rebelBaseHex, 0), true, 'a rebel base fences its hex against a faction');
-  assert.equal(territory.isFenced(world, rebelBaseHex, REBELS), false, 'but not against the rebels: a fence keeps out other sides only');
   assert.equal(territory.isFenced(world, next, 0), false, 'a faction is not fenced by its own tower');
-  assert.equal(territory.isFenced(world, next, REBELS), true, 'but the rebels are');
-  const outside = neighbors(rebelBaseHex).find((h) => distance(h, next) > 1 && distance(h, home) > 1);
-  assert.equal(territory.isFenced(world, outside), false, 'a rebel base fences only its own hex: its defence range is 0');
+  assert.equal(territory.isFenced(world, next, ZOMBIES), true, 'but the parasites are');
 });
 
 test('fences are the connected groups of fenced hexes, as provinces are of owned ones', () => {
@@ -389,10 +365,11 @@ test('fences are the connected groups of fenced hexes, as provinces are of owned
   owned(world, next, 0);
   unit(world, 0, next, 'tower');
   const far = within(next, 6).find((h) => distance(h, next) === 6 && isLand(world, h));
-  spawnRebelBase(world, far, 0);
+  owned(world, far, 1);
+  unit(world, 1, far, 'tower');
   const groups = territory.fences(world);
-  assert.equal(groups.length, 2, 'the base and the tower beside it make one fence, the far rebel base another');
-  assert.deepEqual(groups.map((g) => g.side), [0, REBELS], 'each fence belongs to a side');
+  assert.equal(groups.length, 2, 'the base and the tower beside it make one fence, a rival tower far off another');
+  assert.deepEqual(groups.map((g) => g.side), [0, 1], 'each fence belongs to a side');
   for (const g of groups) assert.ok(g.hexes.every((h) => distance(h, next) <= 1 || distance(h, home) <= 1 || sameHex(h, far)));
   // A second tower beside the first joins its fence: still two.
   const beside = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home));
@@ -401,40 +378,7 @@ test('fences are the connected groups of fenced hexes, as provinces are of owned
   assert.equal(territory.fences(world).length, 2);
 });
 
-test('a rebel never steps onto a fenced hex', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
-  // A tower two hexes away fences some of the rebel's neighbours.
-  const far = within(next, 2).find((h) => distance(h, next) === 2 && isLand(world, h));
-  unit(world, 0, far, 'tower');
-  const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
-  spawnRebelBase(world, rebelBaseHex, 0);
-  const rebel = unit(world, REBELS, next, 'rebel');
-  // The base beside it fences the rebel's own hex: a rebel may already stand on a fenced hex.
-  economy.rebelsAct(world);
-  const after = snapshot(world).find((u) => u.entity === rebel).hex;
-  assert.ok(sameHex(after, next) || !territory.isFenced(world, after, REBELS), 'the rebel stayed, or moved onto an unfenced hex');
-});
-
-test('after the upkeep a rebel steals its hex\'s coin for the nearest rebel base, and takes none from bases', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
-  unit(world, REBELS, next, 'rebel');
-  const rebelBaseHex = within(next, 3).find((h) => distance(h, next) === 3 && isLand(world, h));
-  spawnRebelBase(world, rebelBaseHex, 0);
-  const events = economy.beginFaction(world, 0);
-  assert.ok(events.some((e) => e.type === 'Stole' && e.coins === 1));
-  assert.equal(coins(world, home), 6, 'the base collects only its own hex');
-  assert.equal(world.get(rebelBaseOn(world, rebelBaseHex), 'Coins').coins, 1);
-  assert.equal(treasury.hexCoinsAt(world, next), 0, 'the hex is empty');
-});
-
 test('no hex holds coins after the upkeep, and a hex with a zombie makes none', async () => {
-  const { ZOMBIES } = await import('../js/sim/constants.js');
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
@@ -445,48 +389,6 @@ test('no hex holds coins after the upkeep, and a hex with a zombie makes none', 
   economy.beginFaction(world, 0);
   assert.equal(coins(world, home), 1, 'the base collects only its own hex: the zombie hex made none');
   for (const h of [home, next, far]) assert.equal(treasury.hexCoinsAt(world, h), 0, `${h.q},${h.r} is empty`);
-});
-
-test('a tile with a rebel on it earns no income', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  unit(world, REBELS, next, 'rebel');
-  economy.beginFaction(world, 0);
-  assert.equal(coins(world, home), 1);
-});
-
-test('a rebel base with three coins spawns one rebel beside it', () => {
-  const world = emptyWorld();
-  const [, next] = landPair(world);
-  owned(world, next, 0);
-  const id = spawnRebelBase(world, next, 3);
-  economy.rebelsAct(world);
-  const rebels = rebelUnits(world);
-  assert.equal(rebels.length, 1);
-  assert.ok(neighbors(next).some((n) => sameHex(n, rebels[0].hex)), 'the new rebel stands beside its base');
-  assert.equal(world.get(id, 'Coins').coins, 0);
-});
-
-test('a rebel moves to a random hex beside it, or stays and takes its hex from its owner', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
-  // A base far away, so the rebel doesn't make one under itself, which would fence its neighbours.
-  const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
-  spawnRebelBase(world, rebelBaseHex, 0);
-  const far = unit(world, REBELS, next, 'rebel');
-  economy.rebelsAct(world);
-  const after = snapshot(world).find((u) => u.entity === far).hex;
-  if (sameHex(after, next)) {
-    // It picked its own hex or one it can't enter: it stays, and the hex loses its owner.
-    assert.equal(territory.ownerAt(world, next), null, 'a rebel that stays takes its hex from its owner');
-  } else {
-    assert.ok(neighbors(next).some((n) => sameHex(n, after)), 'the rebel stepped to a neighbouring hex');
-    assert.ok(isLand(world, after), 'onto land');
-  }
 });
 
 test('a third faction thinks a little better of the attacker', () => {
@@ -644,7 +546,6 @@ test("each tile's coin goes to the nearest unit of its province, ties in hex ord
 });
 
 aiTest('a game with zombies on the map is decided, and the same seed plays the same', 2, async () => {
-  const { ZOMBIES } = await import('../js/sim/constants.js');
   const withZombies = () => {
     const world = skirmish(9);
     const busy = new Set(snapshot(world).map((u) => `${u.hex.q},${u.hex.r}`));
@@ -661,7 +562,6 @@ aiTest('a game with zombies on the map is decided, and the same seed plays the s
 });
 
 test("a zombie never steps onto its own side's zombie, but may onto another side's", async () => {
-  const { ZOMBIES } = await import('../js/sim/constants.js');
   const { zombieCanEnter } = await import('../js/sim/zombies.js');
   const world = skirmish(9);
   const busy = new Set(snapshot(world).map((u) => `${u.hex.q},${u.hex.r}`));
@@ -678,7 +578,6 @@ test("a zombie never steps onto its own side's zombie, but may onto another side
 });
 
 test('the alien parasite takes over a robot and its pilot: dead in the assimilation, the robot has nothing of the pilot; alive, it fights as it did, for the parasite', async () => {
-  const { ZOMBIES } = await import('../js/sim/constants.js');
   const { zombieEnter } = await import('../js/sim/zombies.js');
   const { build } = await import('../js/combat/percentile.js');
   const { UnitType } = await import('../js/sim/tier.js');
