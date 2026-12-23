@@ -48,8 +48,11 @@ export const SIZES = Object.freeze(['light', 'medium', 'heavy']);
 /** The skill of a weapon has its name. */
 const skillName = (weapon) => `${weapon[0].toUpperCase()}${weapon.slice(1)}`;
 
-/** What a core holds for the robot, by its size: the rounds more it fights on while it needs supply. A heavier one weighs more, as armor does (percentile.js burden). */
-export const CORES = Object.freeze({ light: { rounds: 0 }, medium: { rounds: 1 }, heavy: { rounds: 2 } });
+/** The energy a core stores, by its size. A heavier one weighs more, as armor does (percentile.js burden). */
+export const CORES = Object.freeze({ light: { store: 16 }, medium: { store: 24 }, heavy: { store: 32 } });
+/** The energy a robot uses each round (sim/energy.js): for its frame, and for each attachment by its size. */
+export const FRAME_USES = 4;
+export const ATTACHMENT_USES = Object.freeze({ light: 0, medium: 1, heavy: 2 });
 
 /**
  * A robot has no stats and no ranks: it is worn, as armor is, and its parts are items. As Rolemaster has it, a
@@ -84,6 +87,8 @@ export const ATTACHMENTS = Object.freeze({
   sensor: { name: 'Sensor', size: 'light', helps: ['Observation', 'Locate Hidden'] },
   horn: { name: 'Horn', size: 'light', helps: ['Weight-lifting'] },
   antenna: { name: 'Antenna', size: 'light', helps: ['Signaling'] },
+  // Sends the mothership's energy on (sim/energy.js).
+  relay: { name: 'Relay', size: 'medium', helps: ['Signaling'] },
   camouflage: { name: 'Camouflage', size: 'heavy', helps: ['Hiding'] },
   propulsor: { name: 'Propulsor', size: 'medium', helps: ['Distance Running', 'Sprinting'] },
   grapple: { name: 'Grapple', size: 'medium', helps: ['Climbing', 'Scaling'] },

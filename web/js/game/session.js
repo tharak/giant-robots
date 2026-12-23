@@ -17,7 +17,7 @@
 // one sees another's orders, nor who hides from them (covered).
 
 import { applyCommand, outcome, inGame } from '../sim/world.js';
-import { reserveRecruit, recruitPrice } from '../sim/roster.js';
+import { reserveRecruit } from '../sim/roster.js';
 import { fit, turnsToHeal } from '../combat/hangar.js';
 import { planView, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
 import { humans, setHumans } from '../sim/players.js';
@@ -27,7 +27,7 @@ import { CommandError } from '../sim/errors.js';
 import { UnitType } from '../sim/tier.js';
 import { sameHex, toPixel } from '../core/hex.js';
 import { describe, explain } from './text.js';
-import { placementSpots, placementFrom, unitOf, reachTargets, takeableHexes, bestTreasury, weakestTaker } from './targets.js';
+import { placementSpots, placementFrom, unitOf, reachTargets, takeableHexes, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 import { freeLandHexes } from '../sim/sample.js';
 
@@ -192,7 +192,7 @@ export function playerTurn(s) {
 
 /**
  * What the player holds, if anything: a unit of theirs they picked up (`unit` is its entity), or
- * one they are buying (`unit` is null). Both are handled the same way: the held unit follows the
+ * one they are deploying (`unit` is null). Both are handled the same way: the held unit follows the
  * pointer over the hexes it can go to (`targets`), and a click on one of them puts it there.
  */
 export function held(s) {
@@ -209,7 +209,7 @@ function isSandbox(world) {
   return world.resource('Sandbox') === true;
 }
 
-/** The hexes the held unit can go to: where a moved unit can go, or where a bought one can be placed. */
+/** The hexes the held unit can go to: where a moved unit can go, or where a deployed one can be placed. */
 export function heldTargets(s) {
   const h = held(s);
   if (!h) return [];
@@ -217,15 +217,15 @@ export function heldTargets(s) {
   return h.unit === null ? placementSpots(s.world, s.me, h.recruit) : reachTargets(s.world, h.unit);
 }
 
-/** The command that puts the held unit on `h`: a move, or a buy paid by a province that may place it there. */
+/** The command that puts the held unit on `h`: a move, or a deployment from a province that may place it there. */
 function dropCommand(s, hold, h) {
   if (hold.unit !== null) return { type: 'Move', unit: hold.unit, to: h };
-  return { type: 'Buy', from: placementFrom(s.world, h, s.me, hold.recruit), at: h, recruit: hold.recruit };
+  return { type: 'Deploy', from: placementFrom(s.world, h, s.me, hold.recruit), at: h, recruit: hold.recruit };
 }
 
 /**
- * The unit floating under the pointer: one you picked up (clicked or dragged) or are buying, as
- * { tier, from } (`from` null for a buy). Null when nothing is, or the unit was picked by hovering.
+ * The unit floating under the pointer: one you picked up (clicked or dragged) or are deploying, as
+ * { tier, from } (`from` null for a deployment). Null when nothing is, or the unit was picked by hovering.
  */
 export function floating(s) {
   const hold = held(s);
@@ -245,7 +245,7 @@ export function heldPreview(s) {
 
 /**
  * The hexes the map marks (`reach`: every hex the player's ready units can go to, held or not) and
- * rings (`rings`: where the held unit can go, when the player picked it up or is buying it; a unit
+ * rings (`rings`: where the held unit can go, when the player picked it up or is deploying it; a unit
  * picked by hovering shows only where the pointer is).
  */
 export function selectionMarks(s) {
@@ -255,10 +255,10 @@ export function selectionMarks(s) {
 }
 
 /** The kinds of command a player's click gives: each becomes an order of theirs (sim/orders.js). */
-const ORDERS = ['Move', 'Buy'];
+const ORDERS = ['Move', 'Deploy'];
 
 /**
- * Gives the order `cmd` (a Move or Buy) for the player at this screen, records it, and
+ * Gives the order `cmd` (a Move or Deploy) for the player at this screen, records it, and
  * reports a refusal in the message line. Returns whether it was given.
  */
 export function act(s, cmd) {
@@ -315,7 +315,7 @@ export function undoLast(s) {
 
 /**
  * Takes back the player's order this round for the hex `h`: the latest whose move ends there or
- * starts there (from where its unit really stands), or whose buy is placed there. With none,
+ * starts there (from where its unit really stands), or whose deployment is placed there. With none,
  * their last order (undoLast). The orders given after it are checked again (withdraw).
  */
 export function undoAt(s, h) {
@@ -326,9 +326,9 @@ export function undoAt(s, h) {
   for (let i = orders.length - 1; i >= 0 && k < 0; i--) {
     const o = orders[i];
     // A move matches where it ends, and where it starts when its unit really stands there (a unit
-    // bought in the plan stands nowhere yet: its buy matches that hex).
+    // deployed in the plan stands nowhere yet: its deployment matches that hex).
     const startsHere = o.type === 'Move' && at(o.from) && s.game.has(o.unit, 'Unit');
-    if ((o.type === 'Move' && (at(o.to) || startsHere)) || (o.type === 'Buy' && at(o.at))) k = i;
+    if ((o.type === 'Move' && (at(o.to) || startsHere)) || (o.type === 'Deploy' && at(o.at))) k = i;
   }
   if (k < 0) return undoLast(s);
   const mine = myOrderEntries(s);
@@ -348,21 +348,21 @@ function myOrderEntries(s) {
 /**
  * Takes back the order recorded at `idx` in the record, and checks again every order of the
  * player's given after it: the game is rebuilt without it, and each later order is given again;
- * one the rules now refuse is taken back too. A unit bought in the plan is known by the entity it
- * has there, which changes when an earlier buy is taken back: its orders follow it to its new one,
- * and are taken back with it when it is no longer bought.
+ * one the rules now refuse is taken back too. A unit deployed in the plan is known by the entity it
+ * has there, which changes when an earlier deployment is taken back: its orders follow it to its new one,
+ * and are taken back with it when it is no longer deployed.
  */
 function withdraw(s, idx) {
   const mine = myOrderEntries(s);
   const before = s.game.resource('Orders')[s.me] ?? [];
   const planOf = new Map(mine.map((i, k) => [i, before[k]]));
   const world = startGame(s.seed, s.island, humans(s.game));
-  const remap = new Map(); // a bought unit's entity in the old plan -> its entity now, or null
+  const remap = new Map(); // a deployed unit's entity in the old plan -> its entity now, or null
   const kept = [];
   const dropped = [];
   const lose = (r, old) => {
     dropped.push(r);
-    if (old?.type === 'Buy' && old.makes !== undefined) remap.set(old.makes, null);
+    if (old?.type === 'Deploy' && old.makes !== undefined) remap.set(old.makes, null);
   };
   s.history.forEach((r, i) => {
     if (!planOf.has(i)) {
@@ -388,7 +388,7 @@ function withdraw(s, idx) {
       if (!(e instanceof CommandError)) throw e;
       return lose(r, old);
     }
-    if (old?.type === 'Buy' && old.makes !== undefined) remap.set(old.makes, world.resource('Orders')[s.me].at(-1).makes ?? null);
+    if (old?.type === 'Deploy' && old.makes !== undefined) remap.set(old.makes, world.resource('Orders')[s.me].at(-1).makes ?? null);
     kept.push({ ...r, cmd });
   });
   s.history = kept;
@@ -543,7 +543,7 @@ export function checkOutcome(s) {
 
 /**
  * Deploys the recruit `id` of your pool (sim/roster.js): it is held like a picked-up unit, until a
- * click places it on a ringed hex, for the price of its robot.
+ * click places it on a ringed hex. It costs nothing.
  */
 export function callRecruit(s, id) {
   const r = reserveRecruit(s.world, s.me, id);
@@ -552,10 +552,8 @@ export function callRecruit(s, id) {
   } else if (!fit(r.spec.pilot)) {
     const turns = turnsToHeal(r.spec.pilot);
     s.message = `${r.spec.pilot.name} is too badly hurt to fight: whole in ${turns} round${turns === 1 ? '' : 's'}.`;
-  } else if (bestTreasury(s.world, s.me) < recruitPrice(r)) {
-    s.message = `Not enough minerals to deploy ${r.spec.called} (${recruitPrice(r)} needed).`;
   } else if (placementSpots(s.world, s.me, id).length === 0) {
-    s.message = `Nowhere to place ${r.spec.called}: no free tile or hex it can take in reach of a province that can pay.`;
+    s.message = `Nowhere to place ${r.spec.called}: no free tile or hex it can take in reach of a province of yours.`;
   } else {
     s.selected = null;
     s.autoSelected = false;
@@ -566,8 +564,8 @@ export function callRecruit(s, id) {
 }
 
 /**
- * A click on the map. With a unit held (picked up or being bought), a ringed hex puts it there:
- * a move, or a buy from the base that may place it there. Otherwise the click picks up the unit of
+ * A click on the map. With a unit held (picked up or being deployed), a ringed hex puts it there:
+ * a move, or a deployment from the base that may place it there. Otherwise the click picks up the unit of
  * yours on `h`, if any, and lets go of whatever was held.
  */
 export function click(s, h) {

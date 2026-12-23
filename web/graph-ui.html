@@ -58,7 +58,7 @@
   import { STARTER_SEED } from './js/map/starter.js';
   import { newSession, fitScale, hexPixels } from './js/game/session.js';
   import { header, finance, panel, logHtml } from './js/game/text.js';
-  import { renderBuy } from './js/game/buy.js';
+  import { renderPool } from './js/game/pool.js';
   import { openWorld } from './js/sim/world.js';
   import { spawnUnit, spawnBase } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
@@ -83,7 +83,7 @@
     { name: 'Move', sample: () => sampleOf('Move'), reads: 'terrains, moves and what each hex costs' },
     { name: 'Zone', sample: () => sampleOf('Zone'), reads: 'how far it collects minerals, and what it fences' },
     { name: 'Finds', sample: () => sampleOf('Finds'), reads: 'how much further than the next hex it finds a hidden robot' },
-    { name: 'Upkeep', sample: () => sampleOf('Upkeep'), reads: 'minerals paid each round' },
+    { name: 'Energy', sample: () => sampleOf('Energy'), reads: 'energy in its core, what it uses each round, and whether it sends energy on' },
     { name: 'Side', sample: () => sampleOf('Side'), reads: 'faction or parasites' },
     { name: 'Acted', sample: () => sampleOf('Acted'), reads: 'has the unit moved this round' },
     { name: 'Turn', resource: true, sample: () => JSON.stringify(world.resource('Turn')), reads: 'round, phase, who is ready and the step' },
@@ -177,9 +177,9 @@
     { id: 'ui:header', title: 'header (#header)', reads: ['Turn'], render: (el) => pre(el, header(s)) },
     { id: 'ui:readouts', title: 'readouts (#readouts)', reads: ['Owner', 'Base', 'Unit'], render: (el) => {
       const f = finance(world);
-      pre(el, `Minerals ${f.coins}   Upkeep -${f.upkeep}   After upkeep ${f.next}`);
+      pre(el, `Minerals ${f.coins}   For energy −${f.uses}   Next round ${f.next}`);
     } },
-    { id: 'ui:buy', title: 'buy table (#buy)', reads: ['Base'], render: (el) => { const t = document.createElement('div'); el.append(t); renderBuy(t, s); } },
+    { id: 'ui:pool', title: 'pool table (#pool)', reads: ['Base'], render: (el) => { const t = document.createElement('div'); el.append(t); renderPool(t, s); } },
     { id: 'ui:panel', title: 'side panel (#panel)', reads: ['Unit', 'Base', 'Owner'], render: (el) => pre(el, panel(s)) },
     { id: 'ui:log', title: 'event log (#log)', reads: ['EventLog'], render: (el) => { const d = document.createElement('pre'); d.innerHTML = logHtml(world); el.append(d); } },
     { id: 'ui:legend', title: 'legend (#legend)', reads: [], render: (el) => { const d = document.createElement('div'); el.append(d); renderEmojiLegend(d); } },

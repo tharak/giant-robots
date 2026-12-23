@@ -1,15 +1,15 @@
-// Pools. In a battle every faction has a pool of POOL_SIZE robots, each rolled whole: a pilot, a frame and
-// its parts (armyPool). It deploys them for minerals: that is all there is to buy (rules.js checkBuy). A
+// Pools. In a battle every faction has a pool of POOL_SIZE robots, each rolled whole: a pilot, a core and
+// its parts (armyPool). They start in the mothership, and it deploys them when it will, at no price (rules.js checkDeploy). A
 // robot put out is lost to the battle, but its pilot ejects and comes back to the pool, unless it died in
 // a reactor's blast. There it heals a turn each round, by the hangar's rules, and once it is fit it can be
-// deployed again, for the price of a robot like the one it had.
+// deployed again, in a robot like the one it had.
 //
 // The game holds every faction's pool in the Roster resource (one list per side), so the seed, the Players and
 // the commands are the whole game. A recruit is { id, spec, out }: `spec` is its robot (sim/robots.js), `out` says it is on the
 // map, where its unit carries a Recruit component { id }.
 
 import { rollRobot, seat, heal, fit, NAMES } from '../combat/hangar.js';
-import { named, pilotOf, robotPrice } from './robots.js';
+import { named, pilotOf } from './robots.js';
 import { Mulberry32 } from '../core/rng.js';
 
 /** How many recruits each faction's pool holds at the start of a battle. */
@@ -40,9 +40,6 @@ export function reserves(world, side) {
 export function reserveRecruit(world, side, id) {
   return rosterOf(world, side).find((r) => !r.out && r.id === id) ?? null;
 }
-
-/** What deploying `recruit` costs. */
-export const recruitPrice = (recruit) => robotPrice(recruit.spec);
 
 /** The robot of the unit `id` is out: its pilot goes back to the pool of its side, with its injuries. One who died leaves it. */
 export function comeHome(world, id) {

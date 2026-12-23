@@ -20,7 +20,7 @@
 import { within, line, distance } from '../core/hex.js';
 import { TERRAIN } from '../map/mapgen.js';
 import * as territory from './territory.js';
-import { openEnded, skillNow } from '../combat/percentile.js';
+import { openEnded, skillNow, isOff } from '../combat/percentile.js';
 import { HIDDEN_WELL, SEES, SENSES } from '../combat/skills.js';
 
 /** The terrain level of `h`, or null off the map. */
@@ -47,7 +47,7 @@ export function lineOfSight(world, from, to) {
  */
 export function hides(world, side, t, units) {
   if (!t.hidden || t.side === side || t.seenBy.includes(side)) return false;
-  return !units.some((u) => u.side === side && distance(u.hex, t.hex) <= 1 + u.finds && lineOfSight(world, u.hex, t.hex));
+  return !units.some((u) => u.side === side && !u.off && distance(u.hex, t.hex) <= 1 + u.finds && lineOfSight(world, u.hex, t.hex));
 }
 
 /** What the asteroids add to a roll to hide on or beside them: cover. */
@@ -65,7 +65,7 @@ export function stealth(world, round) {
   const rng = world.resource('Dice');
   for (const id of world.query('Robot', 'HexPos')) {
     const r = world.get(id, 'Robot');
-    const can = (r.spec.crew !== false || r.spec.host) && r.struck !== round;
+    const can = (r.spec.crew !== false || r.spec.host) && r.struck !== round && !isOff(r);
     r.hidden = can && openEnded(rng) + skillNow(r, 'Hiding') + (inCover(world, world.get(id, 'HexPos').hex) ? COVER : 0) > 100;
     r.seenBy = [];
   }
@@ -84,7 +84,7 @@ export function notice(world, round) {
   const hidden = robots.filter((t) => t.r.hidden);
   const events = [];
   for (const u of robots) {
-    if (u.r.spec.crew === false) continue;
+    if (u.r.spec.crew === false || isOff(u.r)) continue;
     const look = watching(world.get(u.id, 'Acted').acted, u.r.struck === round);
     const skill = Math.max(skillNow(u.r, 'Alertness'), look === null ? -Infinity : skillNow(u.r, 'Observation') + look);
     let sensed = false;

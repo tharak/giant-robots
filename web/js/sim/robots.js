@@ -1,11 +1,11 @@
 // Robots and pilots on the map. Every unit that can fight carries a Robot component: a robot of
 // combat/percentile.js, its pilot in it, with all that befalls it (parts, hull, wounds, stun, leaks).
-// Its damage stays from round to round until it is repaired at a mothership (repair). What it does on the
+// Its damage stays from round to round until it is repaired at a mothership (repair). `energy` is what its core holds (energy.js), null for what uses none. What it does on the
 // map (its moves, what it finds, how far it forages) follows from its pilot's skills and the state of its parts:
 // sync writes it into the unit's other components, which the rest of the rules read.
 
-import { WEAPONS, PART_IDS, ITEMS, armored, weaponOf } from '../combat/robots.js';
-import { percentile, reachOf, isHeavy, build, statBonus } from '../combat/percentile.js';
+import { WEAPONS, PART_IDS, ITEMS, MOUNTS, DESTROYED, armored, weaponOf } from '../combat/robots.js';
+import { percentile, reachOf, isHeavy, isOff, build, statBonus } from '../combat/percentile.js';
 import { rollRobot, seat, injure, heal, learnFrom, WORTH } from '../combat/hangar.js';
 import { Mulberry32 } from '../core/rng.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -21,7 +21,7 @@ export class Robot {
 
 /** A sound robot of `spec`. `id` is its unit's, by which the fight knows it. */
 export function newRobot(id, spec) {
-  const r = Object.assign(new Robot(), { id, spec, parts: Object.fromEntries(PART_IDS.map((p) => [p, 0])), out: null, fought: 0, hidden: false, seenBy: [] });
+  const r = Object.assign(new Robot(), { id, spec, parts: Object.fromEntries(PART_IDS.map((p) => [p, 0])), out: null, fought: 0, energy: null, hidden: false, seenBy: [] });
   percentile.create(r);
   return r;
 }
@@ -76,13 +76,22 @@ export const ASSIMILATION = 50;
 /** A robot is called after its pilot and the set of its chest. */
 export const named = (spec) => ({ ...spec, called: `${spec.pilot.name}'s ${spec.name}` });
 
-/** Puts a robot in the unit `id`: `spec`, or what its tier comes with, its pilot of `level`. A faction pays for a robot by its pilot. */
+/** Puts a robot in the unit `id`: `spec`, or what its tier comes with, its pilot of `level`. Its core is full. */
 export function mount(world, id, spec = null, level = 1) {
   const { tier } = world.get(id, 'Unit');
   const made = spec ?? tierSpec(world, tier, world.get(id, 'Side').side, world.get(id, 'HexPos').hex, level);
   world.insert(id, 'Robot', newRobot(id, made));
-  if (tier === UnitType.ROBOT) world.get(id, 'Upkeep').coins = robotUpkeep(made);
   sync(world, id);
+  const { uses, store } = world.get(id, 'Energy');
+  if (uses > 0) setEnergy(world, id, store);
+}
+
+/** Puts `energy` in the core of the unit `id`, between none and all it stores. At none its robot is off, and does nothing until it has some. */
+export function setEnergy(world, id, energy) {
+  const r = world.get(id, 'Robot');
+  const was = isOff(r);
+  r.energy = Math.max(0, Math.min(world.get(id, 'Energy').store, energy));
+  if (isOff(r) !== was) sync(world, id);
 }
 
 /** Everyone gathers from the hexes beside them; a forager's steps come on top. */
@@ -96,6 +105,7 @@ function mapOf(r) {
     move: { terrains: Object.keys(costs).map(Number).filter((t) => costs[t] !== null).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: isHeavy(r.spec), relay: reach.relay, sprint: reach.sprint, swims: reach.swims },
     finds: { range: reach.finds },
     zone: { range: USUAL_ZONE + reach.collects },
+    energy: { uses: reach.uses, store: reach.store, sendsOn: r.spec.attachments.some((a) => a.kind === 'relay' && r.parts[MOUNTS[a.on].part] < DESTROYED) },
   };
 }
 
@@ -110,9 +120,17 @@ const figured = new WeakMap();
 export function sync(world, id) {
   const r = world.get(id, 'Robot');
   if (!r || r.spec.crew === false) return;
-  const { move, finds, zone } = mapOf(r);
-  // What is no faction's keeps to the land.
-  if (world.get(id, 'Side').side >= FACTIONS) move.terrains = [TERRAIN.LAND];
+  const { move, finds, zone, energy } = mapOf(r);
+  if (world.get(id, 'Side').side >= FACTIONS) {
+    // What is no faction's keeps to the land, and the parasite in it feeds it.
+    move.terrains = [TERRAIN.LAND];
+    energy.uses = 0;
+    r.energy = null;
+  } else if (isOff(r)) {
+    move.amount = 0;
+    finds.range = 0;
+  }
+  world.insert(id, 'Energy', energy);
   world.insert(id, 'Move', move);
   world.insert(id, 'Finds', finds);
   world.insert(id, 'Zone', zone);
@@ -127,18 +145,8 @@ export function figuresOf(r) {
   return { ob: armed ? ob : 0, db, hull: left, maxHull: most, reach: !armed ? 0 : w.ranged ? w.range : 1 };
 }
 
-/** Whether `r` can attack at all. */
-export const isArmed = (r) => r.spec.armed !== false;
-
-/** The rounds the unit `id` fights on while it needs supply (combat/skills.js explore: Survival); a robot with no pilot, 1. */
-export const suppliesOf = (world, id) => {
-  const r = world.get(id, 'Robot');
-  return r && r.spec.crew !== false ? reachOf(r).supplies : 1;
-};
-/** The rounds in a row the unit `id` has needed supply. */
-export const unpaidOf = (world, id) => world.get(id, 'Supply')?.unpaid ?? 0;
-/** Whether the unit `id` is out of supply: it has needed supply longer than its supplies last. It moves, but cannot attack. */
-export const outOfSupply = (world, id) => unpaidOf(world, id) > suppliesOf(world, id);
+/** Whether `r` can attack: one that is off cannot. */
+export const isArmed = (r) => r.spec.armed !== false && !isOff(r);
 
 /** What `r` strikes and stands, against a middling robot: `power`, the hull it takes off in a round; `stand`, the rounds it lasts. For the AI. */
 export function mightOf(r) {
@@ -153,9 +161,8 @@ export function mightOf(r) {
 const MIDDLING = { ob: 55, db: 17, spec: { armor: armored('medium') }, weapon: WEAPONS.rifle };
 MIDDLING.strike = (() => { const o = percentile.oddsOn(MIDDLING.ob - MIDDLING.db, MIDDLING.spec, MIDDLING.weapon); return o.damage + 5 * o.critical; })();
 
-/** What a robot costs to deploy, by its pilot's level and its parts, and what it costs each round. */
-export const robotPrice = (spec) => 8 + 4 * (spec.pilot.level - 1) + Math.round(Object.values(spec.equipped).reduce((sum, p) => sum + (p ? WORTH[p.bonus] : 0), 0) / 5);
-export const robotUpkeep = (spec) => 1 + spec.pilot.level;
+/** What a robot is worth, by its pilot's level and its parts: what putting it out costs in regard, and what the AI counts. */
+export const robotWorth = (spec) => 8 + 4 * (spec.pilot.level - 1) + Math.round(Object.values(spec.equipped).reduce((sum, p) => sum + (p ? WORTH[p.bonus] : 0), 0) / 5);
 
 /** The pilot of `r` with what befell it in the robot. */
 export const pilotOf = (rng, r) => injure(rng, r.spec.pilot, r.injuries);
@@ -164,13 +171,13 @@ export const pilotOf = (rng, r) => injure(rng, r.spec.pilot, r.injuries);
 export function repair(world, id) {
   const r = world.get(id, 'Robot');
   const spec = r.spec.crew === false ? r.spec : seat(r.spec, heal(pilotOf(world.resource('Dice'), r)));
-  world.insert(id, 'Robot', Object.assign(newRobot(id, spec), { fought: r.fought, hidden: r.hidden, seenBy: r.seenBy, struck: r.struck }));
+  world.insert(id, 'Robot', Object.assign(newRobot(id, spec), { fought: r.fought, energy: r.energy, hidden: r.hidden, seenBy: r.seenBy, struck: r.struck }));
   sync(world, id);
 }
 /** Whether there is anything to repair or heal. */
 export const isHurt = (r) => r.taken > 0 || r.wounds > 0 || r.penalty > 0 || r.breach !== null || PART_IDS.some((p) => r.parts[p] > 0);
 
-/** The pilot of the unit `id` learns `xp`. Returns the levels it went up, each of which costs a mineral more a round. */
+/** The pilot of the unit `id` learns `xp`. Returns the levels it went up. */
 export function learn(world, id, xp) {
   const r = world.get(id, 'Robot');
   if (!r.spec.pilot.potential) return 0;
@@ -179,7 +186,6 @@ export function learn(world, id, xp) {
   r.spec = { ...r.spec, pilot, stats: pilot.stats };
   if (up) {
     r.build = build(r.spec);
-    world.get(id, 'Upkeep').coins += up;
     sync(world, id);
   }
   return up;

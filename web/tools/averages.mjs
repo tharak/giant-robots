@@ -13,7 +13,7 @@ import { SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { WEAPONS, ITEMS, ATTACHMENTS, MOUNTS, BODY_SLOTS } from '../js/combat/robots.js';
 import { setBonuses } from '../js/combat/sets.js';
 import { armyPool } from '../js/sim/roster.js';
-import { newRobot, figuresOf, robotPrice, robotUpkeep, mapFigures } from '../js/sim/robots.js';
+import { newRobot, figuresOf, mapFigures } from '../js/sim/robots.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LEVELS = [1, 5, 10];
@@ -168,13 +168,13 @@ table(
     ['Hull', ...LEVELS.map((l) => avg(fig(l, 'hull')))],
     ['What it wears takes off Quickness', ...LEVELS.map((l) => avg(rolled[l].map(weight), 1))],
     ['What it wears takes off maneuvers', ...LEVELS.map((l) => avg(rolled[l].map(burden), 1))],
-    ['Price', ...LEVELS.map((l) => avg(at(l, robotPrice)))],
-    ['Upkeep', ...LEVELS.map((l) => avg(at(l, robotUpkeep)))],
+    ['Energy it uses a round', ...LEVELS.map((l) => avg(map(l, (m) => m.energy.uses), 1))],
+    ['Energy its core stores', ...LEVELS.map((l) => avg(map(l, (m) => m.energy.store), 1))],
     ['Moves', ...LEVELS.map((l) => avg(map(l, (m) => m.move.amount), 2))],
     ['Notices one that hides, a round, moving and striking', ...LEVELS.map((l) => pct(each(l, (r) => noticing(r).idle)))],
     ['Notices one that hides, a round, standing still', ...LEVELS.map((l) => pct(each(l, (r) => noticing(r).looking)))],
     ['Finds one that hides from, in hexes', ...LEVELS.map((l) => avg(map(l, (m) => 1 + m.finds.range), 2))],
-    ['Rounds it fights on without supply', ...LEVELS.map((l) => avg(each(l, (r) => reachOf(r).supplies), 2))],
+    ['Rounds a full core lasts', ...LEVELS.map((l) => avg(map(l, (m) => m.energy.store / m.energy.uses), 2))],
     ['Zone (collects), in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.zone.range), 2))],
     ['Climbs or scales above land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[1] !== null)))],
     ['Glides or leaps over below land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[-1] !== null)))],

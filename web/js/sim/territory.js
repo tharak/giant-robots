@@ -58,7 +58,7 @@ export function terrainAt(world, h) {
   return tile === undefined ? null : world.get(tile, 'TileTerrain').terrain;
 }
 
-/** Whether the tile at `h` is land: where units stand, are bought and spawn. */
+/** Whether the tile at `h` is land: where units stand, are deployed and spawn. */
 export function isLand(world, h) {
   return terrainAt(world, h) === TERRAIN.LAND;
 }

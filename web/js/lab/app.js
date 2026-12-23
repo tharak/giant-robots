@@ -185,7 +185,7 @@ const DOES = [
   ['Sees an enemy hiding within 5 hexes, a round', 'Alertness, Observation', (m) => (m.idle === m.looking ? percent(m.idle) : `${percent(m.idle)}, ${percent(m.looking)} when it stands still`)],
   ['Finds one hiding within', 'Locate Hidden', (m) => `${1 + m.finds} hex${m.finds ? 'es' : ''}`],
   ['Collects minerals from', 'Foraging', (m) => `${1 + m.collects} hex${m.collects ? 'es' : ''} away`],
-  ['Fights on while it needs supply', 'Survival', (m) => `${m.supplies} round${m.supplies > 1 ? 's' : ''}`],
+  ['Energy it uses a round, and stores', 'Survival', (m) => `${m.uses} of ${m.store}`],
   ['Takes orders when cut off', 'Signaling', (m) => yes(m.relay)],
 ];
 const does = (r) => ({ ...reachOf(r), ...noticing(r) });

@@ -1,8 +1,8 @@
 // A round, phase by phase (the Turn resource's `phase`):
 //
 //   1. income   every faction's hexes make minerals and its units collect them (economy.js).
-//   2. upkeep   every faction supplies its units, or they live on their own supplies; its units may act again.
-//   3. plan     every faction gives its orders at once (Order commands: a Move or a Buy), each checked against its own plan (projection: the world with its
+//   2. upkeep   every faction's minerals become energy for its units (energy.js), and those may act again.
+//   3. plan     every faction gives its orders at once (Order commands: a Move or a Deploy), each checked against its own plan (projection: the world with its
 //               earlier orders played out), then says it is Ready. Nothing moves yet.
 //   4. move     the orders play out a step at a time (Step commands): step k carries out every
 //               faction's k-th order together, each checked again as its step begins (an order that
@@ -21,7 +21,7 @@
 
 import { FACTIONS } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkBuy, buy, walk, walkAsFar, settle, takePassed, snapshot, removeUnit } from './rules.js';
+import { checkMove, checkDeploy, deploy, walk, walkAsFar, settle, takePassed, snapshot, removeUnit } from './rules.js';
 import { incomePhase, upkeepPhase } from './economy.js';
 import { attackPhase, damageStart, damageNext, damageEnd, striking } from './combat.js';
 import { hides, stealth, notice } from './vision.js';
@@ -30,7 +30,7 @@ import { nextCommand } from './ai.js';
 import { inGame } from './world.js';
 
 /** The kinds of command a faction may order. */
-const ORDER_TYPES = ['Move', 'Buy'];
+const ORDER_TYPES = ['Move', 'Deploy'];
 
 /** A fresh round's planning: no orders, no one ready. */
 export function planningTurn(round) {
@@ -94,7 +94,7 @@ export function projection(world, side, orders = ordersOf(world, side)) {
 /**
  * Plays `order` (of `order.side`) on `view`, a faction's plan, as the move phase will: a unit that
  * walks out alone onto a hex takes it, and the province grows. Throws a CommandError when the rules refuse it. Returns the order as
- * it is kept: a Buy notes the entity its unit has in the plan (`makes`), so a later order for that
+ * it is kept: a Deploy notes the entity its unit has in the plan (`makes`), so a later order for that
  * unit finds it in the move phase, where it gets another (unitFor).
  */
 function planOrder(view, order) {
@@ -106,12 +106,12 @@ function planOrder(view, order) {
     order = { ...order, from: plan.u.hex, path: plan.path, jump: plan.jump };
   }
   carryOut(view, order);
-  if (order.type !== 'Buy') return order;
+  if (order.type !== 'Deploy') return order;
   const made = view.query('Unit').find((id) => id >= before);
   return made === undefined ? order : { ...order, makes: made };
 }
 
-/** `side` gives the order `order` (a Move or Buy), if the rules allow it in its plan. */
+/** `side` gives the order `order` (a Move or Deploy), if the rules allow it in its plan. */
 export function giveOrder(world, side, order) {
   if (!planning(world)) throw new CommandError('NotPlanning');
   if (isReady(world, side)) throw new CommandError('Ready');
@@ -123,17 +123,17 @@ export function giveOrder(world, side, order) {
 }
 
 /**
- * The entity `order` acts on in `world`: its unit, or, for a unit bought this round, the entity
- * that buy made here (the Bought resource: `side:planned entity` -> entity).
+ * The entity `order` acts on in `world`: its unit, or, for a unit deployed this round, the entity
+ * that deployment made here (the Deployed resource: `side:planned entity` -> entity).
  */
 function unitFor(world, order) {
-  return world.resource('Bought')?.[`${order.side}:${order.unit}`] ?? order.unit;
+  return world.resource('Deployed')?.[`${order.side}:${order.unit}`] ?? order.unit;
 }
 
 /** Carries out one order ({ type, side, ... }) at once, by the rules, on `world` as it stands. Throws a CommandError when refused. */
 export function carryOut(world, order) {
   const resolved = order.unit === undefined ? order : { ...order, unit: unitFor(world, order) };
-  allowed(world, resolved, true);
+  planOf(world, resolved, true);
   const plan = resolved.type === 'Move' ? checkMove(world, resolved.unit, resolved.to) : null;
   const events = perform(world, resolved, plan);
   return [...events, ...takeArrivals(world, events)];
@@ -143,9 +143,9 @@ export function carryOut(world, order) {
  * The order a faction's orders play out in, one after the other: as given, except that a move goes
  * after one whose unit must first leave the hex it ends on (a faction's units pass through one
  * another, but never end on one hex). A
- * move that starts with a jump, and a buy keep their place after the orders given before
- * them: what they may do can rest on the hexes those take. A move waits for a buy
- * given before it only when it is of that unit, or walks onto the hex it is bought on.
+ * move that starts with a jump, and a deployment keep their place after the orders given before
+ * them: what they may do can rest on the hexes those take. A move waits for a deployment
+ * given before it only when it is of that unit, or walks onto the hex it is deployed on.
  */
 export function playOrder(orders) {
   const n = orders.length;
@@ -155,11 +155,11 @@ export function playOrder(orders) {
     for (let j = i + 1; j < n; j++) {
       const [x, y] = [orders[i], orders[j]];
       const enters = (m, h) => m.path.some((e) => sameKey(e, h));
-      // A move given after a buy waits for it only when it moves that unit, or walks
-      // onto the hex the bought unit stands on; anything else keeps its place after what came first.
+      // A move given after a deployment waits for it only when it moves that unit, or walks
+      // onto the hex the deployed unit stands on; anything else keeps its place after what came first.
       if (!moving(x) && moving(y)) {
-        const unit = x.type === 'Buy' ? x.makes : x.unit;
-        if (y.unit === unit || (x.type === 'Buy' && enters(y, x.at))) before[j].add(i);
+        const unit = x.type === 'Deploy' ? x.makes : x.unit;
+        if (y.unit === unit || (x.type === 'Deploy' && enters(y, x.at))) before[j].add(i);
         continue;
       }
       if (!moving(x) || !moving(y)) {
@@ -192,7 +192,7 @@ export function playOrder(orders) {
 const sameKey = (a, b) => a.q === b.q && a.r === b.r;
 
 /**
- * The hexes units walked or were bought onto, in `events`, taken by the faction that stands alone
+ * The hexes units walked or were deployed onto, in `events`, taken by the faction that stands alone
  * on each (rules.js settle): the province grows as the units arrive, in the plan as in the move
  * phase. Where another side stands too, the hex stays as it is until the damage phase.
  */
@@ -202,7 +202,7 @@ function takeArrivals(world, events) {
   for (const e of events) {
     // The hexes a unit walked through are its side's too (rules.js takePassed).
     if ((e.type === 'Moved' || e.type === 'Stopped') && e.path && world.has(e.unit, 'Side')) out.push(...takePassed(world, world.get(e.unit, 'Side').side, e.path, e.to));
-    const h = e.type === 'Moved' || e.type === 'Stopped' ? e.to : e.type === 'Bought' ? e.hex : null;
+    const h = e.type === 'Moved' || e.type === 'Stopped' ? e.to : e.type === 'Deployed' ? e.hex : null;
     if (!h || seen.has(`${h.q},${h.r}`)) continue;
     seen.add(`${h.q},${h.r}`);
     const sides = new Set(snapshot(world).filter((u) => u.hex.q === h.q && u.hex.r === h.r).map((u) => u.side));
@@ -273,7 +273,7 @@ export function step(world) {
       events.push({ type: 'RoundEnded', round: turn.round });
       world.setResource('Turn', planningTurn(turn.round + 1));
       world.setResource('Orders', noOrders());
-      world.setResource('Bought', {});
+      world.setResource('Deployed', {});
       return events;
     }
     default:
@@ -295,16 +295,16 @@ function moveStep(world) {
   const events = [{ type: 'Step', step: k }];
   // Every order is checked against the map as the step begins, then they all happen.
   // A move the rules now refuse goes as far as it can along its path and stops; any other refused order is skipped.
-  const valid = orders.filter((order) => {
-    if (allowed(world, order)) return true;
+  const checked = orders.map((order) => ({ order, plan: planOf(world, order) }));
+  for (const { order, plan } of checked) {
+    if (plan) continue;
     const from = order.type === 'Move' && world.has(order.unit, 'HexPos') ? world.get(order.unit, 'HexPos').hex : null;
     const at = order.type === 'Move' ? walkAsFar(world, order.unit, order.side, order.path, order.jump) : null;
     if (at) {
       events.push({ type: 'Stopped', unit: order.unit, from, to: at, side: order.side, path: order.path, hidden: hiding(world, order.unit) });
     } else events.push({ type: 'OrderSkipped', side: order.side, order });
-    return false;
-  });
-  const plans = valid.map((order) => ({ order, plan: order.type === 'Move' ? checkMove(world, order.unit, order.to) : null }));
+  }
+  const plans = checked.filter(({ plan }) => plan);
   for (const { order, plan } of plans) {
     try {
       events.push(...perform(world, order, plan));
@@ -322,17 +322,18 @@ function moveStep(world) {
 /** Whether the unit `id` is hidden (sim/vision.js stealth): its moves are its own side's business. */
 const hiding = (world, id) => world.get(id, 'Robot')?.hidden ?? false;
 
-/** Whether `order` may be carried out on the map as it stands; with `rethrow`, it throws why not. */
-function allowed(world, order, rethrow = false) {
+/** What `order` would do on the map as it stands (rules.js checkMove; {} for a deployment), or null when the rules refuse it; with `rethrow`, it throws why. */
+function planOf(world, order, rethrow = false) {
   try {
     if (order.type === 'Move') {
       if (!world.has(order.unit, 'Unit')) throw new CommandError('NoSuchUnit');
       if (world.get(order.unit, 'Side').side !== order.side) throw new CommandError('NotYours');
-      checkMove(world, order.unit, order.to);
-    } else checkBuy(world, order.side, order.from, order.at, order.recruit);
-    return true;
+      return checkMove(world, order.unit, order.to);
+    }
+    checkDeploy(world, order.side, order.from, order.at, order.recruit);
+    return {};
   } catch (e) {
-    if (e instanceof CommandError && !rethrow) return false;
+    if (e instanceof CommandError && !rethrow) return null;
     throw e;
   }
 }
@@ -343,13 +344,13 @@ function allowed(world, order, rethrow = false) {
  * taken once the whole step has happened (takeArrivals), so no faction's order comes first.
  */
 function perform(world, order, plan) {
-  if (order.type === 'Buy') {
+  if (order.type === 'Deploy') {
     const before = new Set(world.query('Unit'));
-    const events = buy(world, order.side, order.from, order.at, order.recruit);
+    const events = deploy(world, order.side, order.from, order.at, order.recruit);
     const made = world.query('Unit').filter((id) => !before.has(id));
     if (order.makes !== undefined && made.length) {
-      if (!world.resource('Bought')) world.setResource('Bought', {});
-      world.resource('Bought')[`${order.side}:${order.makes}`] = made[0];
+      if (!world.resource('Deployed')) world.setResource('Deployed', {});
+      world.resource('Deployed')[`${order.side}:${order.makes}`] = made[0];
     }
     return events;
   }

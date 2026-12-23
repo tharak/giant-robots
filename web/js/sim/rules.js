@@ -6,17 +6,18 @@ import { compareHex, sameHex, key, neighbors } from '../core/hex.js';
 import { CommandError } from './errors.js';
 import { FACTIONS, ZOMBIES } from './constants.js';
 import { unitComponents, UnitType, TIERS } from './tier.js';
-import { mount, sync, mapFigures, isArmed, figuresOf, mightOf, robotPrice, suppliesOf, unpaidOf, outOfSupply } from './robots.js';
+import { mount, sync, mapFigures, isArmed, figuresOf, mightOf, robotWorth } from './robots.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
 import * as relations from './relations.js';
 import { reserveRecruit } from './roster.js';
 import { fit } from '../combat/hangar.js';
+import { isOff } from '../combat/percentile.js';
 import { TERRAIN } from '../map/mapgen.js';
 
 /** The components every unit has; snapshot reads them. */
-const UNIT_PARTS = ['HexPos', 'Side', 'Unit', 'Move', 'Acted', 'Zone', 'Finds', 'Upkeep'];
+const UNIT_PARTS = ['HexPos', 'Side', 'Unit', 'Move', 'Acted', 'Zone', 'Finds', 'Energy'];
 
 /** Every unit on the map, in entity order. */
 export function snapshot(world) {
@@ -43,7 +44,10 @@ function unitView(world, id) {
     fenced: unit.fenced,
     immune: unit.immune,
     zone: world.get(id, 'Zone').range,
-    upkeep: world.get(id, 'Upkeep').coins,
+    // Energy (sim/energy.js): what it uses each round, what its core holds and can store, whether it sends the mothership's on, and whether it is off, its core dry.
+    ...world.get(id, 'Energy'),
+    energy: robot.energy,
+    off: isOff(robot),
     coins: treasury.coinsOf(world, id),
     canMove: move.terrains,
     moveAmount: move.amount,
@@ -56,16 +60,13 @@ function unitView(world, id) {
     hidden: robot.hidden,
     seenBy: robot.seenBy,
     finds: world.get(id, 'Finds').range,
-    // Supply (sim/economy.js upkeepPhase): the rounds in a row it needed supply, and how many it fights on so.
-    unpaid: unpaidOf(world, id),
-    supplies: suppliesOf(world, id),
-    ...fighting(world, id, robot),
+    ...fighting(robot),
   };
 }
 
-/** What a unit is in a fight. Out of supply it moves, but cannot attack. */
-function fighting(world, id, r) {
-  return { robot: r, armed: isArmed(r) && !outOfSupply(world, id), name: r.spec.called ?? null, level: r.spec.crew === false ? 0 : r.spec.pilot.level, ...figuresOf(r) };
+/** What a unit is in a fight. */
+function fighting(r) {
+  return { robot: r, armed: isArmed(r), name: r.spec.called ?? null, level: r.spec.crew === false ? 0 : r.spec.pilot.level, ...figuresOf(r) };
 }
 
 /** What a unit strikes and stands (sim/robots.js mightOf), for the AI. */
@@ -202,6 +203,7 @@ export function isStranded(world, u) {
  */
 export function checkMove(world, unit, to) {
   const u = ensureActive(world, unit);
+  if (u.off) throw new CommandError('Off');
   if (!canMoveAtAll(u)) throw new CommandError('CantMove');
   if (isStranded(world, u)) throw new CommandError('Stranded');
   if (sameHex(to, u.hex)) throw new CommandError('NoMove');
@@ -300,7 +302,7 @@ function takeHex(world, side, h) {
 /** The regard that putting the unit `id` out costs: what its robot is worth. */
 export function killWorth(world, id) {
   const { spec } = world.get(id, 'Robot');
-  return spec.equipped ? robotPrice(spec) : TIERS[world.get(id, 'Unit').tier].price;
+  return spec.equipped ? robotWorth(spec) : TIERS[world.get(id, 'Unit').tier].worth;
 }
 
 /** Whether units of two or more sides (factions, zombies) stand on `h`: a contested hex, which earns nothing. */
@@ -392,7 +394,7 @@ export function spawnBase(world, side, h, coins) {
 /**
  * Whether `side` is a pacifist (the `Pacifists` resource, a list of sides; tools/fairness.mjs's
  * peaceful race): its units never shoot another faction's (combat.js), and its AI never moves or
- * buys onto another faction's land or unit (ai.js). Zombies it still fights.
+ * deploys onto another faction's land or unit (ai.js). Zombies it still fights.
  */
 export function isPacifist(world, side) {
   return world.resource('Pacifists')?.includes(side) ?? false;
@@ -406,20 +408,17 @@ export function spawnHauntedBase(world, h, coins) {
 }
 
 /**
- * Throws unless `side` may deploy the robot `recruit` of its pool (roster.js), paid with the minerals of the province
- * holding `from`, and place it on `at`; changes nothing. `buy` and the player's placement spots both ask this.
+ * Throws unless `side` may deploy the robot `recruit` of its pool (roster.js) from the province holding `from`, and place
+ * it on `at`; changes nothing. It costs nothing: what keeps a side from deploying all it has is the energy they use. `deploy` and the player's placement spots both ask this.
  */
-export function checkBuy(world, side, from, at, recruit) {
+export function checkDeploy(world, side, from, at, recruit) {
   const called = reserveRecruit(world, side, recruit);
   if (!called) throw new CommandError('NoRecruit');
   // A pilot too badly hurt stays at the base until it is well enough.
   if (!fit(called.spec.pilot)) throw new CommandError('Unfit');
-  const price = robotPrice(called.spec);
   if (territory.ownerAt(world, from) !== side) throw new CommandError('NotOwned');
   const province = territory.provinceOf(world, from);
   if (!treasury.isAlive(world, province)) throw new CommandError('NoProvince');
-  const have = treasury.treasuryOf(world, province);
-  if (have < price) throw new CommandError('Cannot', { need: price, have });
   const { move } = mapFigures(called.spec);
   if (!province.tiles.some((t) => sameHex(t, at))) {
     // It may be placed on any hex it could walk to from the province (moveReach), whoever holds it or stands on
@@ -429,26 +428,24 @@ export function checkBuy(world, side, from, at, recruit) {
     const reach = reachFrom(world, u, starts, []);
     if (!reach.has(key(at))) throw new CommandError('TooFar');
     if (snapshot(world).some((o) => sameHex(o.hex, at) && o.side === side)) throw new CommandError('Occupied');
-    return { province, conquer: true, price, recruit: called };
+    return { province, conquer: true, recruit: called };
   }
   if (!territory.isLand(world, at)) throw new CommandError('Occupied');
   // No heavy robot goes into a nebula, unless it swims.
   if (territory.isNebula(world, at) && move.heavy && !move.swims) throw new CommandError('Terrain');
   if (snapshot(world).some((u) => sameHex(u.hex, at))) throw new CommandError('Occupied');
-  return { province, price, recruit: called };
+  return { province, recruit: called };
 }
 
 /**
- * Deploys the robot `recruit` of `side`'s pool, paid with the minerals of the province holding `from`, spent from its
- * units nearest `at`: on a free tile of the province, or on any hex in its reach outside it, among whoever stands there.
+ * Deploys the robot `recruit` of `side`'s pool from the province holding `from`: on a free tile of the province, or on any hex in its reach outside it, among whoever stands there.
  * Such a hex is settled with the others the step's units arrived on (sim/orders.js takeArrivals).
  */
-export function buy(world, side, from, at, recruit) {
-  const plan = checkBuy(world, side, from, at, recruit);
-  treasury.spend(world, plan.province, plan.price, at);
+export function deploy(world, side, from, at, recruit) {
+  const plan = checkDeploy(world, side, from, at, recruit);
   const { spec } = plan.recruit;
   const id = addUnit(world, side, at, UnitType.ROBOT, Boolean(plan.conquer), 0, spec);
   world.insert(id, 'Recruit', { id: recruit });
   plan.recruit.out = true;
-  return [{ type: 'Bought', hex: at, name: spec.called }];
+  return [{ type: 'Deployed', hex: at, name: spec.called }];
 }

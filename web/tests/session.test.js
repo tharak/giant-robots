@@ -28,7 +28,6 @@ import { placementSpots, reachTargets } from '../js/game/targets.js';
 import { snapshot, unitMight } from '../js/sim/rules.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { reserves } from '../js/sim/roster.js';
-import { robotPrice } from '../js/sim/robots.js';
 import * as territory from '../js/sim/territory.js';
 import { treasuryOf } from '../js/sim/treasury.js';
 import { neighbors } from '../js/core/hex.js';
@@ -43,7 +42,6 @@ function build(seed) {
   return w;
 }
 const newSession = (seed) => startSession(seed, { build: () => build(seed) });
-const PRICE = robotPrice(steadySpec());
 const spotsOf = (s, id = 'p0') => placementSpots(s.world, s.me, id);
 
 const coinsOf = (s) => treasuryOf(s.world, territory.provinces(s.world, 0)[0]);
@@ -64,7 +62,7 @@ test('calling a recruit holds it until it is placed on a ringed tile', () => {
   const spot = spotsOf(s)[0];
   click(s, spot);
   assert.equal(s.recruit, null);
-  assert.equal(coinsOf(s), before - PRICE);
+  assert.equal(coinsOf(s), before);
   assert.equal(s.history.length, 1);
   assert.ok(snapshot(s.world).some((u) => u.side === 0 && u.tier === 'robot' && u.hex.q === spot.q && u.hex.r === spot.r));
 });
@@ -122,20 +120,12 @@ test('clicking another of your units while holding one picks that one up instead
   assert.equal(s.selected, mine.entity);
 });
 
-test('a robot the player cannot afford is refused in the message line', () => {
-  const s = newSession(1);
-  for (const id of s.world.query('Coins', 'Side')) if (s.world.get(id, 'Side').side === 0) s.world.get(id, 'Coins').coins = 1;
-  callRecruit(s, 'p0');
-  assert.equal(s.recruit, null);
-  assert.match(s.message, /Not enough minerals/);
-});
-
 test('undo takes back the last action and rebuilds the game without it', () => {
   const s = newSession(2);
   const before = coinsOf(s);
   callRecruit(s, 'p0');
   click(s, spotsOf(s)[0]);
-  assert.equal(coinsOf(s), before - PRICE);
+  assert.equal(coinsOf(s), before);
   undoLast(s);
   assert.equal(s.history.length, 0);
   assert.equal(coinsOf(s), before);
@@ -382,7 +372,7 @@ test('taking back an earlier deployment keeps a later one, and the orders for it
   click(s, one);
   callRecruit(s, 'p1');
   click(s, two);
-  if (s.game.resource('Orders')[s.me].length < 2) return; // not enough minerals on this map for two
+  assert.equal(s.game.resource('Orders')[s.me].length, 2);
   const second = snapshot(s.world).find((u) => u.hex.q === two.q && u.hex.r === two.r).entity;
   // A move within its own land, which the plan shows at once (a conquest waits for the round).
   const away = reachTargets(s.world, second).find((h) => free(h) && territory.ownerAt(s.world, h) === s.me);
@@ -390,7 +380,7 @@ test('taking back an earlier deployment keeps a later one, and the orders for it
   assert.ok(act(s, { type: 'Move', unit: second, to: away }));
   undoAt(s, one);
   const orders = s.game.resource('Orders')[s.me];
-  assert.deepEqual(orders.map((o) => o.type), ['Buy', 'Move'], 'the later deployment and its move are kept');
+  assert.deepEqual(orders.map((o) => o.type), ['Deploy', 'Move'], 'the later deployment and its move are kept');
   assert.ok(snapshot(s.world).some((u) => u.side === s.me && u.hex.q === away.q && u.hex.r === away.r), 'its unit still goes where it was sent');
 });
 

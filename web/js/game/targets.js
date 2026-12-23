@@ -1,9 +1,9 @@
-// Questions the player asks of the world: where a unit can go, and where a bought
-// unit can be placed. Pure reads: each asks the rule's own check (checkMove, checkBuy),
+// Questions the player asks of the world: where a unit can go, and where a deployed
+// unit can be placed. Pure reads: each asks the rule's own check (checkMove, checkDeploy),
 // which changes nothing, so the answers can never disagree with what the rules allow.
 
 import { compareHex, sameHex, key, within } from '../core/hex.js';
-import { snapshot, unitSnapshot, unitMight, moveReach, checkMove, checkBuy } from '../sim/rules.js';
+import { snapshot, unitSnapshot, unitMight, moveReach, checkMove, checkDeploy } from '../sim/rules.js';
 import { mapFigures } from '../sim/robots.js';
 import { reserveRecruit } from '../sim/roster.js';
 import * as territory from '../sim/territory.js';
@@ -19,24 +19,19 @@ export function unitOf(world, h, side) {
   return null;
 }
 
-/** The most coins any one of `side`'s provinces holds: the most a single unit can cost. */
-export function bestTreasury(world, side) {
-  return Math.max(0, ...territory.provinces(world, side).map((p) => treasury.treasuryOf(world, p)));
-}
-
-/** `side`'s provinces that have a unit of its own in them: those that hold coins, in hex order. */
+/** `side`'s provinces that have a unit of its own in them: those it deploys from, in hex order. */
 function yourProvinces(world, side) {
   return territory.provinces(world, side).filter((p) => treasury.isAlive(world, p));
 }
 
 /**
- * A hex of the province that would pay to deploy the recruit `recruit` (its id in the pool) on `h`: the first of
+ * A hex of the province that would deploy the recruit `recruit` (its id in the pool) on `h`: the first of
  * `side`'s provinces that may place it there (on its own tiles, or on any hex it can take in the robot's reach), or
  * null when none may.
  */
 export function placementFrom(world, h, side, recruit) {
   for (const p of yourProvinces(world, side)) {
-    if (allowed(() => checkBuy(world, side, p.tiles[0], h, recruit))) return p.tiles[0];
+    if (allowed(() => checkDeploy(world, side, p.tiles[0], h, recruit))) return p.tiles[0];
   }
   return null;
 }

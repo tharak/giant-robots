@@ -119,7 +119,7 @@ body[data-screen="sample"] #sample { display: flex; }
   font-size: 15px;
   pointer-events: none;
 }
-.buy {
+.pool {
   /* Above the action bar: the pool's twelve rows make it wide. */
   bottom: 104px;
   max-height: calc(100vh - 240px);
@@ -131,11 +131,11 @@ body[data-screen="sample"] #sample { display: flex; }
   font: 13px/1.4 system-ui, sans-serif;
   pointer-events: none;
 }
-.buy { pointer-events: auto; }
-.buy tbody tr { cursor: pointer; }
-.buy tbody tr:hover td { background: rgb(47 208 255 / .15); }
-.buy tr.short { cursor: not-allowed; }
-.buy table { border-collapse: collapse; }
+.pool { pointer-events: auto; }
+.pool tbody tr { cursor: pointer; }
+.pool tbody tr:hover td { background: rgb(47 208 255 / .15); }
+.pool tr.short { cursor: not-allowed; }
+.pool table { border-collapse: collapse; }
 /* The action bar: everything the keys do, for the mouse. */
 .actions { bottom: 64px; left: 232px; display: flex; gap: 8px; }
 .actions button { font: 14px system-ui, sans-serif; padding: 6px 12px; cursor: pointer; }
@@ -143,12 +143,12 @@ body[data-screen="sample"] #sample { display: flex; }
 .sample-back { margin: 10px 12px; font: 14px system-ui, sans-serif; padding: 6px 12px; cursor: pointer; }
 .over-buttons { display: flex; gap: 10px; margin-top: 14px; }
 .over-buttons button { font: 15px system-ui, sans-serif; padding: 6px 14px; cursor: pointer; }
-.buy th, .buy td { padding: 2px 10px; text-align: right; white-space: nowrap; }
-.buy th { color: var(--mist); font-weight: 500; border-bottom: 1px solid var(--slate); }
-.buy th svg { display: block; margin-left: auto; }
-.buy tr.placing td { color: var(--highlight); }
-.buy tr.short td { color: var(--mist); }
-.buy tfoot td { color: var(--mist); text-align: left; padding-top: 4px; border-top: 1px solid var(--slate); }
+.pool th, .pool td { padding: 2px 10px; text-align: right; white-space: nowrap; }
+.pool th { color: var(--mist); font-weight: 500; border-bottom: 1px solid var(--slate); }
+.pool th svg { display: block; margin-left: auto; }
+.pool tr.placing td { color: var(--highlight); }
+.pool tr.short td { color: var(--mist); }
+.pool tfoot td { color: var(--mist); text-align: left; padding-top: 4px; border-top: 1px solid var(--slate); }
 /* The log's lines: names in their side's colour (set inline), hits and effects in bold. */
 .log b { color: var(--cream, #fff4d6); font-weight: 700; }
 .log .log-name { font-weight: 700; }

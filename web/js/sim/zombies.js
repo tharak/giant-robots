@@ -70,8 +70,8 @@ export function crossesFence(world, from, to) {
 
 const unitAt = (world, h) => snapshot(world).find((u) => sameHex(u.hex, h)) ?? null;
 
-/** A faction's fighting unit: one that moves and attacks. A zombie turns it into a zombie. */
-const isFighter = (u) => u.side < FACTIONS && u.canMove.length > 0 && u.armed;
+/** A faction's robot, off or not. A zombie turns it into a host. */
+const isFighter = (u) => u.side < FACTIONS && u.tier === UnitType.ROBOT;
 
 /** Whether a zombie (a ladder zombie when `ladder`) on `from` may step onto `to`, the hex beside it. */
 export function zombieCanEnter(world, from, to, ladder) {

@@ -1,6 +1,5 @@
 // The rules, checked on small hand-built worlds so each rule stands alone.
 
-import { CORES } from '../js/combat/robots.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiTest } from './ai-games.js';
@@ -13,15 +12,15 @@ import { snapshot, spawnUnit, spawnBase, checkMove, unitSnapshot } from '../js/s
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import * as economy from '../js/sim/economy.js';
+import { hides } from '../js/sim/vision.js';
 import * as relations from '../js/sim/relations.js';
 import { carryOut, aiOrders, factionsPlaying, planning } from '../js/sim/orders.js';
-import { robotPrice, robotUpkeep } from '../js/sim/robots.js';
 import { CommandError } from '../js/sim/errors.js';
 import { reachTargets } from '../js/game/targets.js';
 import { neighbors, sameHex, within, distance } from '../js/core/hex.js';
 import { ZOMBIES, START_REGARD } from '../js/sim/constants.js';
-import { step } from '../js/combat/skills.js';
-import { skillNow } from '../js/combat/percentile.js';
+import { PER_MINERAL, ENERGY_REACH, provinceUse } from '../js/sim/energy.js';
+import { setEnergy, sync } from '../js/sim/robots.js';
 import { nearlyOut, pool, putRobot, steadySpec } from './robots.js';
 
 function emptyWorld() {
@@ -56,8 +55,8 @@ const unit = (world, side, h, tier) => spawnUnit(world, side, h, tier);
 const robot = (world, side, h, level = 1) => (level === 1 ? putRobot(world, side, h) : spawnUnit(world, side, h, 'robot', false, 0, { level }));
 /** Carries out the move of the unit `id` to `to`, as the move phase does. */
 const move = (world, id, to) => carryOut(world, { type: 'Move', side: world.get(id, 'Side')?.side, unit: id, to });
-/** Deploys the first robot of your pool, paid by the province of `from`, on `at`. */
-const deploy = (world, from, at) => carryOut(world, { type: 'Buy', side: 0, from, at, recruit: 'p0' });
+/** Deploys the first robot of your pool from the province of `from`, on `at`. */
+const deploy = (world, from, at) => carryOut(world, { type: 'Deploy', side: 0, from, at, recruit: 'p0' });
 
 /** The units that make up the army: every unit but the base, which is a unit too. */
 const army = (world) => snapshot(world).filter((u) => !world.has(u.entity, 'Base'));
@@ -97,29 +96,45 @@ test('a province needs a unit of its side', () => {
   assert.equal(provinces[0].tiles.length, 2);
 });
 
-test('income is one coin per tile, less upkeep', () => {
+test('income is one mineral per tile, and what a robot used is made again out of them', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 20);
   owned(world, next, 0);
-  robot(world, 0, next);
+  const id = robot(world, 0, next);
+  const { uses, store } = unitSnapshot(world, id);
+  assert.equal(unitSnapshot(world, id).energy, store, 'a robot comes with its core full');
+  assert.equal(provinceUse(world, territory.provinceOf(world, home)), Math.ceil(uses / PER_MINERAL));
   economy.beginFaction(world, 0);
-  assert.equal(coins(world, home), 20 + 2 - robotUpkeep(steadySpec()));
+  // A core takes a mineral's worth at a time, and wastes none.
+  const made = Math.floor(uses / PER_MINERAL);
+  assert.equal(coins(world, home), 20 + 2 - made);
+  assert.equal(unitSnapshot(world, id).energy, store - uses + made * PER_MINERAL);
 });
 
-test('a province with no minerals supplies none of its units: they need supply, live on their own and stay its own', () => {
+test('a province with no minerals makes no energy: its robots run on their cores, then are off, and stay its own', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
+  base(world, home, 0, 0);
   owned(world, next, 0);
-  robot(world, 0, home, 8);
-  robot(world, 0, next);
-  economy.incomePhase(world, 0);
-  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
-  const events = economy.upkeepPhase(world, 0);
-  assert.equal(events.filter((e) => e.type === 'Unsupplied').length, 2);
-  const units = army(world).filter((u) => u.tier !== 'base');
-  assert.ok(units.every((u) => u.side === 0 && u.unpaid === 1), 'both stay, needing supply a round');
+  const id = robot(world, 0, next);
+  const u = () => unitSnapshot(world, id);
+  const { uses, store, moveAmount } = u();
+  assert.ok(moveAmount > 0);
+  // Rounds with no minerals.
+  const poor = () => { for (const c of world.query('Coins')) world.get(c, 'Coins').coins = 0; return economy.upkeepPhase(world, 0); };
+  for (let left = store - uses; left > 0; left -= uses) {
+    poor();
+    assert.deepEqual([u().energy, u().off, u().armed], [left, false, true]);
+  }
+  const events = poor();
+  assert.ok(events.some((e) => e.type === 'Energy' && e.left === 0));
+  assert.deepEqual([u().energy, u().off, u().armed, u().moveAmount, u().side], [0, true, false, 0, 0]);
+  assert.throws(() => move(world, id, home), (e) => e.code === 'Off');
+  // With minerals again, it is on.
+  world.get(world.query('Base')[0], 'Coins').coins = 1;
+  assert.ok(economy.upkeepPhase(world, 0).some((e) => e.type === 'Energy' && e.back));
+  assert.deepEqual([u().energy, u().off, u().armed, u().moveAmount], [PER_MINERAL, false, true, moveAmount]);
 });
 
 test('a robot that walks onto a guarded rival hex stops there, and the hex stays theirs until the fight', () => {
@@ -185,16 +200,7 @@ test('a robot deployed in its province can act in that round', () => {
   deploy(world, home, next);
   const made = army(world)[0];
   assert.equal(made.acted, false);
-  assert.equal(coins(world, home), 30 - robotPrice(steadySpec()));
-});
-
-test('deploying needs the minerals', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
-  pool(world);
-  assert.throws(() => deploy(world, home, next), (e) => e.code === 'Cannot');
+  assert.equal(coins(world, home), 30, 'it costs nothing');
 });
 
 test('losing every base loses the game', () => {
@@ -252,88 +258,81 @@ test('replaying the record rebuilds the same game', () => {
   assert.deepEqual(strip(world), strip(replay));
 });
 
-test('supply goes out from the mothership: the nearest units first, each the minerals left cover', () => {
+/** A straight row of `n` land hexes of yours, your mothership with `minerals` on the first. */
+function row(world, n, minerals) {
+  const hexes = Array.from({ length: n }, (_, i) => ({ q: 6 + i, r: 6 }));
+  for (const h of hexes) {
+    world.get(territory.tileEntity(world, h), 'TileTerrain').terrain = TERRAIN.LAND;
+    owned(world, h, 0);
+  }
+  base(world, hexes[0], 0, minerals);
+  return hexes;
+}
+
+test('energy goes out from the mothership: the nearest units first, each enough for the round before any core is filled', () => {
   const world = emptyWorld();
-  const [home, next] = landPair(world);
-  const far = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home) && distance(h, home) === 2);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  owned(world, far, 0);
-  const near = robot(world, 0, next);
-  const away = robot(world, 0, far);
-  // After the income, minerals enough for the nearer one alone.
-  economy.incomePhase(world, 0);
-  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
-  world.get(world.query('Base')[0], 'Coins').coins = unitSnapshot(world, near).upkeep + Math.floor(unitSnapshot(world, away).upkeep / 2);
-  economy.upkeepPhase(world, 0);
-  assert.deepEqual([unitSnapshot(world, near).unpaid, unitSnapshot(world, away).unpaid], [0, 1], 'the nearer is supplied, the further needs supply');
+  const hexes = row(world, 5, 0);
+  const near = robot(world, 0, hexes[1]);
+  const away = robot(world, 0, hexes[3]);
+  const { uses } = unitSnapshot(world, near);
+  const now = (minerals) => {
+    for (const id of [near, away]) setEnergy(world, id, uses);
+    for (const c of world.query('Coins')) world.get(c, 'Coins').coins = 0;
+    world.get(world.query('Base')[0], 'Coins').coins = minerals;
+    economy.upkeepPhase(world, 0);
+    return [near, away].map((id) => unitSnapshot(world, id).energy);
+  };
+  const enough = Math.ceil(uses / PER_MINERAL);
+  assert.deepEqual(now(enough), [enough * PER_MINERAL, 0], 'the nearer goes on, the further is off');
+  assert.deepEqual(now(2 * enough), [enough * PER_MINERAL, enough * PER_MINERAL]);
+  assert.deepEqual(now(2 * enough + 1), [(enough + 1) * PER_MINERAL, enough * PER_MINERAL], 'only then are the cores filled');
 });
 
-test('past a unit the minerals do not cover, a cheaper one further off is still supplied', () => {
+test('energy reaches no further than it goes, but from a relay it reaches, and never into another province', () => {
   const world = emptyWorld();
-  const [home, next] = landPair(world);
-  const far = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home) && distance(h, home) === 2);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  owned(world, far, 0);
-  const near = robot(world, 0, next, 8);
-  const away = robot(world, 0, far);
-  const [dear, cheap] = [unitSnapshot(world, near).upkeep, unitSnapshot(world, away).upkeep];
-  assert.ok(dear > cheap);
-  economy.incomePhase(world, 0);
-  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
-  world.get(world.query('Base')[0], 'Coins').coins = cheap;
-  economy.upkeepPhase(world, 0);
-  assert.deepEqual([unitSnapshot(world, near).unpaid, unitSnapshot(world, away).unpaid], [1, 0], 'the dear one near needs supply, the cheap one further off is supplied');
+  const hexes = row(world, ENERGY_REACH + 3, 100);
+  const spec = steadySpec();
+  const relay = spawnUnit(world, 0, hexes[ENERGY_REACH], 'robot', false, 0, { spec: { ...spec, attachments: [...spec.attachments, { kind: 'relay', bonus: 0, on: 'onChest' }] } });
+  const far = robot(world, 0, hexes[ENERGY_REACH + 2]);
+  const { uses, store } = unitSnapshot(world, far);
+  assert.equal(unitSnapshot(world, relay).uses, uses + 1, 'a medium attachment uses 1');
+  const after = () => { setEnergy(world, far, store); economy.beginFaction(world, 0); return unitSnapshot(world, far).energy; };
+  assert.ok(after() > store - uses, 'the relay feeds it');
+  owned(world, hexes[ENERGY_REACH + 1], null);
+  assert.equal(after(), store - uses, 'cut off, it lives on its core');
+  owned(world, hexes[ENERGY_REACH + 1], 0);
+  world.get(relay, 'Robot').parts.chest = 4;
+  sync(world, relay);
+  assert.equal(after(), store - uses, 'a relay destroyed sends nothing');
 });
 
-test('a unit cut off from its base needs supply, and keeps its side, robot and pilot', () => {
+test('a robot that is off keeps its side, robot and pilot, defends with nothing and finds no one', () => {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  owned(world, home, 0);
+  const id = robot(world, 0, home);
+  const other = robot(world, 1, next);
+  const { spec } = world.get(id, 'Robot');
+  const before = unitSnapshot(world, id);
+  world.get(other, 'Robot').hidden = true;
+  const seen = () => !hides(world, 0, unitSnapshot(world, other), snapshot(world));
+  assert.ok(seen());
+  setEnergy(world, id, 0);
+  const u = unitSnapshot(world, id);
+  assert.ok(!seen());
+  assert.deepEqual([u.side, u.robot.spec === spec, u.ob, u.reach], [0, true, 0, 0]);
+  assert.ok(u.db < before.db);
+});
+
+test('a tower its province cannot feed stays, and runs on its core', () => {
   const world = emptyWorld();
   const [, next] = landPair(world);
   owned(world, next, 0);
-  const id = robot(world, 0, next);
-  const spec = world.get(id, 'Robot').spec;
-  const events = economy.beginFaction(world, 0);
-  assert.ok(events.some((e) => e.type === 'Unsupplied'));
-  const units = snapshot(world);
-  assert.equal(units.length, 1);
-  assert.equal(units[0].side, 0);
-  assert.equal(units[0].robot.spec, spec, 'the same robot and pilot');
-});
-
-test('a unit that needs supply longer than its own last (Survival) moves but cannot attack, until it is supplied again', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  const id = robot(world, 0, next, 8);
-  const u = () => unitSnapshot(world, id);
-  assert.equal(u().supplies, 1 + Math.max(0, step(skillNow(world.get(id, 'Robot'), 'Survival'))) + CORES[world.get(id, 'Robot').spec.core].rounds);
-  // A round with no minerals saved.
-  const poor = () => { for (const c of world.query('Coins')) world.get(c, 'Coins').coins = 0; economy.beginFaction(world, 0); };
-  for (let i = 0; i < u().supplies; i++) poor();
-  assert.ok(u().armed, 'on its supplies it still attacks');
-  poor();
-  assert.ok(!u().armed && u().moveAmount === unitSnapshot(world, id).moveAmount, 'past them, it cannot attack');
-  assert.equal(u().side, 0);
-  // With minerals again, it is supplied.
-  world.get(world.query('Base').find((b) => sameHex(world.get(b, 'HexPos').hex, home)), 'Coins').coins = 1000;
-  economy.beginFaction(world, 0);
-  assert.deepEqual([u().unpaid, u().armed], [0, true]);
-});
-
-test('a tower its province cannot supply stays, and needs supply', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 0);
   const tower = unit(world, 0, next, 'tower');
-  robot(world, 0, home, 18);
-  economy.incomePhase(world, 0);
-  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
-  economy.upkeepPhase(world, 0);
-  assert.ok(world.has(tower, 'Unit'), 'the tower stays');
-  assert.deepEqual([unitSnapshot(world, tower).side, unitSnapshot(world, tower).unpaid], [0, 1]);
+  const { uses, store } = unitSnapshot(world, tower);
+  for (let i = 0; i < store / uses; i++) economy.beginFaction(world, 0);
+  const u = unitSnapshot(world, tower);
+  assert.deepEqual([u.side, u.off, u.armed], [0, true, false]);
 });
 
 test('a tower cut off from its province stays its side\'s: it does not desert', () => {

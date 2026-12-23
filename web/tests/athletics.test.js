@@ -29,9 +29,9 @@ test('a body part adds its bonus to every skill of its categories, and to no oth
   assert.equal(build(wear(s, { waist: 10 })).acrobatics, build(s).acrobatics + 10);
 });
 
-test('a core helps no skill: it weighs, and a larger one fights on longer with no supply', () => {
-  const rounds = (core) => reachOf(newRobot(0, { ...spec(), core })).supplies;
-  assert.deepEqual(['medium', 'heavy'].map((c) => rounds(c) - rounds('light')), [1, 2]);
+test('a core helps no skill: it weighs, and a larger one stores more energy', () => {
+  const stores = (core) => reachOf(newRobot(0, { ...spec(), core })).store;
+  assert.deepEqual(Object.keys(CORES).map(stores), [16, 24, 32]);
   const rng = new Mulberry32(5);
   for (let i = 0; i < 50; i++) {
     const p = rollPart(rng, 'core');

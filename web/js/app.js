@@ -12,7 +12,7 @@ import { continent, islandButton } from './game/world-map.js';
 import { worldView } from './game/world-view.js';
 import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, battleSeed } from './lab/campaign.js';
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
-import { renderBuy } from './game/buy.js';
+import { renderPool } from './game/pool.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawEmojiMap, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
@@ -270,10 +270,10 @@ function render() {
   el('header').textContent = header(s);
   const f = finance(s.world, s.me);
   el('coins').textContent = `Minerals ${f.coins}`;
-  el('upkeep').textContent = `Upkeep -${f.upkeep}`;
-  el('next').textContent = `After upkeep ${f.next}`;
-  el('short').textContent = f.short > 0 ? `NEEDS SUPPLY: ${f.short} province(s) short, their furthest units live on their supplies` : '';
-  renderBuy(el('buy'), s);
+  el('upkeep').textContent = `For energy −${f.uses}`;
+  el('next').textContent = `Next round ${f.next}`;
+  el('short').textContent = f.short > 0 ? `SHORT OF ENERGY: ${f.short} province(s) with too few minerals, their furthest units run on their cores` : '';
+  renderPool(el('pool'), s);
   const mine = playerTurn(s);
   el('act-end').disabled = !mine;
   el('act-drop').disabled = !mine || (s.recruit === null && (s.selected === null || s.autoSelected));
@@ -306,27 +306,27 @@ function renderHandover() {
 }
 /**
  * The mobile UI's parts (mobile.css): the top bar's round and minerals, the news line, the bottom
- * bar's buttons, and which sheet is up. The unit's panel comes up by itself for a unit you tapped; Buy, the log and help come up from their buttons, one sheet at a time.
+ * bar's buttons, and which sheet is up. The unit's panel comes up by itself for a unit you tapped; the pool, the log and help come up from their buttons, one sheet at a time.
  */
 function renderMobile(f) {
   if (document.body.dataset.ui !== 'mobile') return;
   el('m-status').textContent = header(s).split('\n')[0];
-  el('m-money').innerHTML = `◆ ${f.coins}<small class="${f.short > 0 ? 'short' : ''}">${f.short > 0 ? 'needs supply!' : `next ${f.next}`}</small>`;
+  el('m-money').innerHTML = `◆ ${f.coins}<small class="${f.short > 0 ? 'short' : ''}">${f.short > 0 ? 'short of energy!' : `next ${f.next}`}</small>`;
   el('m-toast').textContent = touchWords(s.message ?? '');
   const mine = playerTurn(s);
   const held = s.recruit !== null || (s.selected !== null && !s.autoSelected);
-  el('m-buy').disabled = !mine;
+  el('m-pool').disabled = !mine;
   el('m-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   el('m-drop').disabled = !mine || !held;
   const skipping = !mine && s.handover === null && !s.fast && (s.outcome === 'ongoing' || s.replay);
   el('m-end').textContent = skipping ? 'Skip' : 'End turn';
   el('m-end').disabled = !mine && !skipping;
-  if (!mine) mobile.sheet = mobile.sheet === 'buy' ? null : mobile.sheet;
+  if (!mine) mobile.sheet = mobile.sheet === 'pool' ? null : mobile.sheet;
   const unitUp = s.selected !== null && !s.autoSelected && s.recruit === null;
   const sheet = mobile.sheet ?? (unitUp ? 'panel' : null);
-  for (const name of ['panel', 'buy', 'log', 'help']) document.body.classList.toggle(`m-${name}`, sheet === name || (name === 'panel' && sheet === 'help'));
+  for (const name of ['panel', 'pool', 'log', 'help']) document.body.classList.toggle(`m-${name}`, sheet === name || (name === 'panel' && sheet === 'help'));
   document.body.classList.toggle('m-sheet', sheet !== null);
-  el('m-buy').classList.toggle('on', sheet === 'buy');
+  el('m-pool').classList.toggle('on', sheet === 'pool');
 }
 
 /** The session's messages are written for the mouse and keys: on a phone, in words for touch. */
@@ -339,7 +339,7 @@ function touchWords(text) {
 }
 
 /**
- * The mobile UI's state: the sheet opened by a button ('buy', 'log' or 'help'), or null; and
+ * The mobile UI's state: the sheet opened by a button ('pool', 'log' or 'help'), or null; and
  * whether a new battle is still to be framed (frameHome).
  */
 const mobile = { sheet: null, frame: false };
@@ -391,7 +391,7 @@ el('buttons').addEventListener('click', (event) => {
 });
 el('m-log').addEventListener('click', () => toggleSheet('log'));
 el('m-help').addEventListener('click', () => toggleSheet('help'));
-el('m-buy').addEventListener('click', () => toggleSheet('buy'));
+el('m-pool').addEventListener('click', () => toggleSheet('pool'));
 el('m-undo').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) undoLast(s);
 });
@@ -618,7 +618,7 @@ function hoverHex(h) {
 function pressHex(h, button) {
   if (screen !== 'battle' || !playerTurn(s)) return;
   if (button === 2) {
-    // The right button lets go of a unit you hold (picked up or bought); otherwise it undoes the last action.
+    // The right button lets go of a unit you hold (picked up or deployed); otherwise it undoes the last action.
     if (s.recruit !== null || (s.selected !== null && !s.autoSelected)) {
       clearSelection(s);
       s.message = '';
@@ -713,12 +713,12 @@ el('act-undo').addEventListener('click', () => {
 });
 el('act-zoom-in').addEventListener('click', () => battleZoom.zoomBy(1 / 0.9));
 el('act-zoom-out').addEventListener('click', () => battleZoom.zoomBy(0.9));
-el('buy').addEventListener('click', (event) => {
+el('pool').addEventListener('click', (event) => {
   const row = event.target.closest('tr[data-recruit]');
   if (screen !== 'battle' || !row || !playerTurn(s)) return;
   callRecruit(s, row.dataset.recruit);
   // On mobile the Key's sheet goes down, to show where the unit can go.
-  if (mobile.sheet === 'buy') mobile.sheet = null;
+  if (mobile.sheet === 'pool') mobile.sheet = null;
 });
 el('to-sample').addEventListener('click', () => setScreen('sample'));
 el('sample-back').addEventListener('click', () => setScreen('menu'));

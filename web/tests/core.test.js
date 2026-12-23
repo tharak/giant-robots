@@ -85,7 +85,7 @@ test('a map is an island with land inside', () => {
 test('UnitType names every unit in the table, and every row has the same keys: a robot, a body to fight with, or neither', () => {
   assert.deepEqual(Object.values(UnitType).sort(), Object.keys(TIERS).sort());
   for (const [t, row] of Object.entries(TIERS)) {
-    for (const k of ['unitName', 'zone', 'price', 'upkeep', 'fenced', 'move', 'immune']) assert.ok(k in row, `${t} has ${k}`);
+    for (const k of ['unitName', 'zone', 'worth', 'uses', 'fenced', 'move', 'immune']) assert.ok(k in row, `${t} has ${k}`);
     assert.ok(!(row.robot && row.body), `${t} is a robot or a body, not both`);
   }
 });
@@ -97,9 +97,9 @@ test('a tower and the motherships and bases stay where they are; everything else
   }
 });
 
-test('a tower has a thick hull and a cannon, and costs 20 and 2 a round', () => {
-  const { body, price, upkeep } = TIERS.tower;
-  assert.deepEqual([body.weapon, body.hull, price, upkeep], ['cannon', 100, 20, 2]);
+test('a tower has a thick hull and a cannon, and uses 8 energy a round', () => {
+  const { body, worth, uses } = TIERS.tower;
+  assert.deepEqual([body.weapon, body.hull, worth, uses], ['cannon', 100, 20, 8]);
 });
 
 test('only the tower and the mothership fence', () => {

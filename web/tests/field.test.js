@@ -189,7 +189,7 @@ test('a hangar kept from before weapons were attachments has them mounted', () =
   const now = newCampaign(3);
   const parts = now.parts.map((p) => (p.kind in WEAPONS ? { ...p, slot: 'weapon' } : p));
   const state = load({ getItem: () => JSON.stringify({ ...now, frames: OLD_FRAMES, version: 3, parts }) });
-  assert.deepEqual(state.parts, now.parts);
+  assert.deepEqual(state.parts, now.parts.map(sized));
   assert.ok(matchOf(state).every((s) => s.main !== 'ram'));
 });
 

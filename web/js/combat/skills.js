@@ -43,7 +43,7 @@ const LIST = {
   'Lore • Technical': cat('me/re/me', { ...none('Herb Lore|Lock Lore|Poison Lore|Trading Lore'), 'Metal Lore': '', 'Stone Lore': '' }),
   'Martial Arts • Striking': cat('st/ag/st', { Boxing: '', Tackling: '?Knocks down in place of a wound' }),
   'Outdoor • Animal': cat('em/ag/em', none('Animal Handling|Animal Training|Driving|Riding')),
-  'Outdoor • Environmental': cat('sd/in/me', { ...none('Weather Watching'), Caving: '', Foraging: '!Collects minerals from hexes further off', Hunting: '', 'Star-gazing': '?Notices from further on above-land hexes', Survival: '!Rounds it fights on while it needs supply: 1, and 1 more a step' }),
+  'Outdoor • Environmental': cat('sd/in/me', { ...none('Weather Watching'), Caving: '', Foraging: '!Collects minerals from hexes further off', Hunting: '', 'Star-gazing': '?Notices from further on above-land hexes', Survival: '!Uses 1 energy a round less a step' }),
   'Power Awareness': cat('em/in/pr', none('Attunement|Read Runes')),
   'Power Point Development': cat('realm', none('Power Point Development'), 'special'),
   'Science/Analytic • Basic': cat('re/me/re', { 'Basic Math': '', Research: '?Learns ranks faster' }),
@@ -57,7 +57,7 @@ const LIST = {
   'Subterfuge • Stealth': cat('ag/sd/in', { Hiding: '!Hides each round it does not strike; seen only by who notices it or comes near', 'Picking Pockets': '?Takes minerals from the hex beside it', Stalking: '?Keeps hidden in a round it moved', Trickery: '' }),
   'Technical/Trade • General': cat('re/me/sd', { ...none('Begging|Gambling|Tactical Games|Using Prepared Herbs'), 'First Aid': '?Stops a leak on an ally beside it', Mapping: '', 'Operating Equipment': '?A tower fires better with it inside', Orienteering: '?Plans a walk over two rounds', Sailing: '?Moves at no loss through space, as a ship' }),
   'Technical/Trade • Professional': cat('re/me/in', { Diagnostics: '?Shows the state of an enemy\'s parts', Engineering: '?Builds a tower where it stands', Mechanition: '', Mining: '?Its hex makes one more mineral', 'Second Aid': '?Repairs a destroyed part' }, 'combined'),
-  'Technical/Trade • Vocational': cat('me/in/re', { ...none('Appraisal|Evaluate Metal|Evaluate Stone'), Administration: '?Its province pays less upkeep', 'Boat Pilot': '', 'Evaluate Armor': '?Shows an enemy\'s weakest armor', 'Evaluate Weapon': '?Shows an enemy\'s attack', Navigation: '?Jumps to another province of its side', Tactics: '?Its side acts earlier in the round' }, 'combined'),
+  'Technical/Trade • Vocational': cat('me/in/re', { ...none('Appraisal|Evaluate Metal|Evaluate Stone'), Administration: '?Its province makes more energy of a mineral', 'Boat Pilot': '', 'Evaluate Armor': '?Shows an enemy\'s weakest armor', 'Evaluate Weapon': '?Shows an enemy\'s attack', Navigation: '?Jumps to another province of its side', Tactics: '?Its side acts earlier in the round' }, 'combined'),
   Urban: cat('in/pr/re', { ...none('Contacting|Mingling|Streetwise'), Scrounging: '?Gets the minerals of what it helped kill' }),
   ...Object.fromEntries([['1-H Concussion', 'st/ag/st', ''], ['1-H Edged', 'st/ag/st', '!Sabers, axes and knives'], ['2-Handed', 'st/ag/st', '!Hammers'], ['Missile', 'ag/st/ag', '!Rifles and small guns'], ['Missile Artillery', 'in/ag/re', '!Cannons and drones'], ['Pole Arms', 'st/ag/st', '!Lances'], ['Thrown', 'ag/st/ag', '']]
     .map(([id, stats, use]) => [`Weapon • ${id}`, cat(stats, { 'One skill for each weapon': use }, 'standard', 20)])),
@@ -138,8 +138,8 @@ export function explore(total) {
     finds: Math.max(0, s('Locate Hidden')),
     // Hexes away it collects minerals from; whether it takes orders cut off.
     collects: Math.max(0, s('Foraging')),
-    // Rounds it fights on while it needs supply (sim/economy.js upkeepPhase): 1, and a step of Survival.
-    supplies: 1 + Math.max(0, s('Survival')),
+    // The energy it saves each round (sim/energy.js): one that cannot look after itself uses more.
+    saves: s('Survival'),
     relay: s('Signaling') > 0,
   };
 }

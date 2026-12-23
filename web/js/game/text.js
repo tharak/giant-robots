@@ -13,7 +13,8 @@ import * as treasury from '../sim/treasury.js';
 import { basesPerFaction, inGame, winner } from '../sim/world.js';
 import { humans } from '../sim/players.js';
 import { weakestTaker } from './targets.js';
-import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
+import { provinceIncome } from '../sim/economy.js';
+import { provinceUse, sources, reaches, lasts } from '../sim/energy.js';
 import { FACTION_COLOURS, PARASITE, css } from './colours.js';
 
 
@@ -54,10 +55,10 @@ export function explain(e) {
       return 'that province has no unit of yours';
     case 'NotOwned':
       return "that tile isn't yours";
-    case 'Cannot':
-      return `needs ${e.need} minerals, has ${e.have}`;
     case 'Occupied':
       return 'that spot is taken or outside the province';
+    case 'Off':
+      return 'that robot is off: its core is dry, until energy reaches it';
     case 'CantMove':
       return "that unit can't move";
     case 'Stranded':
@@ -78,14 +79,14 @@ function terrainName(world, h) {
 
 /**
  * The label under a base: the coins its province holds now (all its units' coins), then what the
- * province adds each turn (income less upkeep), e.g. "10+3" or "4-2". A base on no province of
+ * province adds each turn (income less what becomes energy), e.g. "10+3" or "4-2". A base on no province of
  * its side shows its own coins alone.
  */
 export function baseLabel(world, id) {
   const province = territory.provinceOf(world, world.get(id, 'HexPos').hex);
   if (!province || province.owner !== world.get(id, 'Side').side) return String(treasury.coinsOf(world, id));
   const coins = treasury.treasuryOf(world, province);
-  const net = provinceIncome(world, province) - provinceUpkeep(world, province);
+  const net = provinceIncome(world, province) - provinceUse(world, province);
   return `${coins}${net >= 0 ? '+' : ''}${net}`;
 }
 
@@ -108,15 +109,16 @@ export function hexDetails(world, h, me = 0) {
     lines.push(`Its mineral is collected by the unit at ${at.q},${at.r}`);
   } else if (owner !== null && treasury.isCutOff(world, h)) lines.push('No unit of its side in its province (cut off: no one collects its mineral)');
   else if (owner !== null) lines.push('No unit of its side is near enough, or another side stands on it: no one collects its mineral');
+  if (owner === me) lines.push(energyReaches(world, h) ? 'Energy reaches it' : 'No energy reaches it');
   const base = treasury.baseAt(world, h);
   if (base !== undefined) {
     lines.push(`Mothership with ${treasury.coinsOf(world, base)} minerals`);
     const province = territory.provinceOf(world, h);
     if (province) {
       const income = provinceIncome(world, province);
-      const upkeep = provinceUpkeep(world, province);
-      const net = income - upkeep;
-      lines.push(`  income ${income} a turn, upkeep ${upkeep}, net ${net >= 0 ? '+' : ''}${net}`);
+      const uses = provinceUse(world, province);
+      const net = income - uses;
+      lines.push(`  income ${income} a turn, ${uses} for energy, net ${net >= 0 ? '+' : ''}${net}`);
     }
   }
 
@@ -127,7 +129,7 @@ export function hexDetails(world, h, me = 0) {
     lines.push(
       `Unit: ${u.name ?? u.unitName} (${side}${u.acted ? ', acted' : ''})${u.level ? `, level ${u.level}` : ''}`,
       ...fightLines(u).map((l) => `  ${l}`),
-      `  upkeep ${u.upkeep}${u.canMove.length > 0 ? `, ${u.moveAmount} moves` : ", can't move"}, holds ${u.coins} minerals`,
+      `  ${energyLine(u)}${u.canMove.length > 0 ? `${u.moveAmount} moves` : "can't move"}, holds ${u.coins} minerals`,
     );
     if (u.immune) lines.push('  no parasite takes it');
   }
@@ -136,6 +138,15 @@ export function hexDetails(world, h, me = 0) {
   lines.push(!p ? 'Not in a province' : `In a province of ${p.tiles.length} tiles${treasury.isAlive(world, p) ? '' : ', with no unit of its side: cut off'}`);
   return lines.join('\n');
 }
+
+/** Whether energy sent out in the province of the hex `h` reaches it. */
+function energyReaches(world, h) {
+  const province = territory.provinceOf(world, h);
+  return Boolean(province) && reaches(sources(province, snapshot(world)), h);
+}
+
+/** The energy of the unit `u`, in words, or nothing for one that uses none. */
+const energyLine = (u) => (u.uses > 0 ? `energy ${u.energy} of ${u.store}, uses ${u.uses} a round (lasts ${lasts(u.energy, u.uses)}); ` : '');
 
 /** The armour of the parts of `spec`, in words: of its chest, and of the others where they differ. */
 export function armourOf(spec) {
@@ -161,18 +172,18 @@ function tileLine(world, h, me) {
 
 /** The money of the side `me` across all its provinces. */
 export function finance(world, me = 0) {
-  const f = { coins: 0, upkeep: 0, next: 0, short: 0 };
+  const f = { coins: 0, uses: 0, next: 0, short: 0 };
   let income = 0;
   for (const p of territory.provinces(world, me).filter((p) => treasury.isAlive(world, p))) {
     const held = treasury.treasuryOf(world, p);
-    const units = provinceUpkeep(world, p);
+    const units = provinceUse(world, p);
     const earn = p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0);
     f.coins += held;
     income += earn;
-    f.upkeep += units;
+    f.uses += units;
     if (held + earn - units < 0) f.short += 1;
   }
-  f.next = f.coins + income - f.upkeep;
+  f.next = f.coins + income - f.uses;
   return f;
 }
 
@@ -230,9 +241,11 @@ export function panel(s) {
   if (s.selected !== null) {
     const u = snapshot(world).find((x) => x.entity === s.selected);
     if (u) {
-      lines.push(`${u.name ?? u.unitName} (yours)${u.level ? `, level ${u.level}` : ''}`, ...fightLines(u), `Upkeep ${u.upkeep}/turn`);
+      lines.push(`${u.name ?? u.unitName} (yours)${u.level ? `, level ${u.level}` : ''}`, ...fightLines(u));
+      if (u.uses > 0) lines.push(`Energy ${u.energy} of ${u.store}, uses ${u.uses} a round`);
       lines.push(`Holds ${u.coins} minerals`);
       if (u.canMove.length === 0) lines.push("It can't move");
+      else if (u.off) lines.push('Off: its core is dry');
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       // A unit out on land no one holds stands in no province.
       const p = territory.provinceOf(world, u.hex);
@@ -242,7 +255,7 @@ export function panel(s) {
       }
     }
   } else {
-    const mine = snapshot(world).filter((u) => u.side === me && u.upkeep > 0).length;
+    const mine = snapshot(world).filter((u) => u.side === me && !world.has(u.entity, 'Base')).length;
     const bases = basesPerFaction(world)[me];
     lines.push('Your squad');
     lines.push(`${mine} units, ${bases} motherships`);
@@ -273,11 +286,10 @@ export function panel(s) {
 
 function provinceLines(world, p, lines) {
   const coins = treasury.treasuryOf(world, p);
-  const units = snapshot(world).filter((u) => u.side === p.owner && u.upkeep > 0 && p.tiles.some((t) => sameHex(t, u.hex)));
-  const upkeep = provinceUpkeep(world, p);
+  const units = snapshot(world).filter((u) => u.side === p.owner && !world.has(u.entity, 'Base') && p.tiles.some((t) => sameHex(t, u.hex)));
   const bases = p.tiles.filter((t) => treasury.isBase(world, t)).length;
   lines.push(`Province: ${p.tiles.length} tiles, ${bases} motherships, ${units.length} units`);
-  lines.push(`Income ${p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0)} / upkeep ${upkeep} per turn`);
+  lines.push(`Income ${p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0)} a turn, ${provinceUse(world, p)} for energy`);
   lines.push(`Treasury ${coins} minerals`);
 }
 
@@ -317,12 +329,13 @@ function eventLine(e, name = defaultName) {
       return `A parasite at ${e.hex.q},${e.hex.r} starts to climb`;
     case 'Defeated':
       return `${e.name ?? 'A unit'} is out at ${e.hex.q},${e.hex.r}${OUT[e.why] ? `: ${OUT[e.why]}` : ''}${FATES[e.fate] ? `; ${FATES[e.fate]}` : ''}`;
-    case 'Bought':
+    case 'Deployed':
       return `${e.name} is deployed at ${e.hex.q},${e.hex.r}`;
-    case 'Unsupplied':
+    case 'Energy':
+      if (e.back) return `${e.name} is on again at ${e.hex.q},${e.hex.r}: energy reaches it`;
       return e.left > 0
-        ? `${e.name ?? 'A unit'} needs supply at ${e.hex.q},${e.hex.r}: its own last ${e.left} more round(s)`
-        : `${e.name ?? 'A unit'} is out of supply at ${e.hex.q},${e.hex.r}: it cannot attack until its province supplies it`;
+        ? `${e.name} is low on energy at ${e.hex.q},${e.hex.r}: its core lasts this round`
+        : `${e.name} is off at ${e.hex.q},${e.hex.r}: its core is dry`;
     case 'Income':
       return `Faction ${e.faction} collects ${e.coins} minerals`;
     case 'Ordered':

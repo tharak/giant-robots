@@ -1,6 +1,6 @@
 # Dominion Isles: rules
 
-What the game does, taken from its code in `web/js/sim/` and `web/js/combat/`. The numbers (prices, upkeep, the round
+What the game does, taken from its code in `web/js/sim/` and `web/js/combat/`. The numbers (minerals, energy, the round
 limit) are placeholders to tune. `web/rules.html` shows most of these rules played on small maps, and
 [docs/combat-mechanics.md](docs/combat-mechanics.md) has the whole of the fighting. Where a rule is missing here, the
 Rolemaster books are the place to look first: [docs/rolemaster-sources.md](docs/rolemaster-sources.md).
@@ -21,7 +21,7 @@ a side of their own, not a faction: they have no motherships, give no orders and
 - Every hex has a **terrain**, a level against the land: **below land**, **land** or **above land** (asteroids). Only land
   is owned, and robots are deployed only on land. A land hex may lie in a **nebula**: it makes no minerals, no fence
   stands on it, and a robot in heavy armor goes into it only if it swims. The letter `n` draws one on an island; no map has any yet.
-- Each faction starts with its home land, a mothership on it that holds 44 minerals, and a **pool** of 12 robots, none of
+- Each faction starts with its home land, a mothership on it that holds 24 minerals, and a **pool** of 12 robots, none of
   them on the map (see Deploying). On a random or a formula map every home is the mothership's hex and the six round it, so all
   starts are equal and only the terrain differs.
 - Everything else is neutral, and may hold parasites.
@@ -31,7 +31,7 @@ a side of their own, not a faction: they have no motherships, give no orders and
 Every faction plays at once. A round has six phases:
 
 1. **Income.** Every hex a faction holds makes a mineral, and its units collect them.
-2. **Upkeep.** Every province supplies its units (see Income, upkeep and supply). Every unit may act again, and what stands by a mothership is
+2. **Upkeep.** Every core gives the energy its robot used, and the motherships fill them again (see Income and energy). Every unit may act again, and what stands by a mothership is
    repaired.
 3. **Plan.** Every faction gives its orders at the same time: moves, and robots to deploy. Each is checked against the
    faction's own plan: the map with its earlier orders carried out, as if no one else moved, and without the robots hidden
@@ -54,30 +54,31 @@ waited for.
 - A province lives as long as one of its faction's units stands in it, mothership or not. With none it is **cut off**: no
   one collects its minerals, and nothing can be deployed in it. Taking a hex can cut off the land beyond it.
 
-## Income, upkeep and supply
+## Income and energy
 
 - **Income:** each hex makes 1 mineral a round, none in a nebula, on a contested hex or under a parasite. It goes to the nearest unit
   of the province whose **zone** reaches the hex; ties go to the first in hex order. The zone is the unit's hex and the six beside it, further for a pilot
-  good at Foraging.
-- **Upkeep:** each province supplies its units with its treasury, **the nearest to the mothership first**, each if the minerals left cover its
-  upkeep. One they do not cover **needs supply**; a cheaper one further off may still be supplied.
-- **Supplies:** a unit that needs supply lives on its own: **1 round, and more for each step of its pilot's Survival and for a medium (1) or heavy (2) core**. Past them it is
-  **out of supply** (📦): it still moves, but **cannot attack**. Supplied again, it attacks again and its supplies are whole. No
-  unit ever deserts.
-- Minerals no unit collected are gone after the upkeep, so no hex holds any while units move.
+  good at Foraging. Minerals no unit collected are gone after the upkeep, so no hex holds any while units move.
+- **A robot runs on energy**, which its core stores: 16 in a light one, 24 in a medium one, 32 in a heavy one. Each round it uses 4 for the frame, 1 for each medium
+  attachment and 2 for each heavy one, less a step of its pilot's Survival, and at least 1. A light attachment uses none.
+- **The mothership makes energy out of minerals:** 2 for each. In the upkeep every core first gives what its robot used. Then the mothership fills those of its province's units
+  **within 5 hexes**: first enough for the coming round, the nearest first, then until they are full.
+- **A relay**, an attachment, sends the energy on: 5 hexes further from any robot that carries one and is reached itself. Relays pass it on to one another.
+- **Further off, in another province, or with no minerals left, a robot lives on its core,** 5 rounds or so. With an empty one it is **off** (🔌): it neither moves,
+  strikes, parries, hides nor looks around, but stays its side's, and is on again once energy reaches it.
 
 ## Units
 
 What moves and fights is a **robot with a pilot**. There is one kind of robot: what sets two apart is the pilot, its level, the core
 and the parts. All of them are rolled (`combat/hangar.js`); nothing is chosen but, in the hangar, which part goes where.
 
-- A **frame** is only a skeleton: it gives no armor. With a **core** in it, light, medium or heavy, it is a whole robot; the bigger the core, the longer it
-  fights on with no supply. Everything else only adds: seven body parts, each of one of the twelve zodiac sets, with **an armor of its own** (light, medium or
+- A **frame** is only a skeleton: it gives no armor. With a **core** in it, light, medium or heavy, it is a whole robot; the bigger the core, the more
+  energy it stores. Everything else only adds: seven body parts, each of one of the twelve zodiac sets, with **an armor of its own** (light, medium or
   heavy) and a bonus on a whole category of skills; and attachments, weapons among them, each with a bonus on single skills, on mounts of their size (light on
   the head, medium on arms, chest, waist and legs, heavy on the back).
 - A **pilot** has ten stats, **every skill**, two stats and two skills it prefers, and a level.
-- **Price** to deploy: 8 minerals, 4 more for each level of its pilot past the first, and a fifth of what its parts are worth.
-  **Upkeep:** 1 and the pilot's level, each round.
+- **No robot has a price.** What keeps an army small is the energy it uses each round (see Income and energy). Its **worth**, 8, 4 more for each level of its pilot past the
+  first, and a fifth of what its parts are worth, only tells others how much a loss is.
 
 What a robot can do comes from its skills, each with what its parts add and what armor, damage and wounds take:
 
@@ -93,7 +94,7 @@ What a robot can do comes from its skills, each with what its parts add and what
 | Locate Hidden | Finds who hides from further than the next hex |
 | Foraging | Collects minerals from further off |
 | Signaling | Takes orders while cut off |
-| Survival | Fights on while it needs supply |
+| Survival | Uses less energy |
 | Chain, Plate | Lighten medium and heavy armor, down to half |
 | Weapon skills | Attack (OB) |
 | Weight-lifting | Ramming: the attack of a robot with no weapon left |
@@ -108,8 +109,8 @@ Some units have no pilot, and fight as a body:
 
 | Unit | Body | |
 |---|---|---|
-| Mothership | Heavy, hull 150, no weapon | Holds its hex; fences |
-| Tower | Heavy, hull 100, a cannon with OB 60 | Upkeep 2; fences. Only on the sample map: nothing builds one |
+| Mothership | Heavy, hull 150, no weapon | Makes and sends out energy; fences |
+| Tower | Heavy, hull 100, a cannon with OB 60 | Uses 8 energy a round, out of a heavy core; fences. Only on the sample map: nothing builds one |
 | Parasite, climbing parasite | Light, hull 15, no weapon | See Parasites |
 | Infested mothership | Heavy, hull 60, no weapon | See Parasites |
 
@@ -119,11 +120,11 @@ factions' robots walk through it.
 ## Deploying
 
 - A faction gets robots only from its **pool**, which is rolled for the battle: 12 of them, at level 1, no two pilots of one name.
-- Deploying costs the robot's price, paid by a live province of yours. The robot goes on a free land hex of that province, and may act
+- All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. The robot goes on a free land hex of a live province of yours, and may act
   that round; or on any hex it could walk to from the province, whoever holds it: there it arrives as if it had walked, having acted. It never goes on one
   of your own units.
 - A robot put out is lost, but its pilot ejects and **comes back to the pool**, hurt or not, with what it has learnt. It can be
-  deployed again, in a new robot of the same build at the full price, once it is fit: a round in the pool heals a turn's worth. A pilot who dies
+  deployed again, in a new robot of the same build, once it is fit: a round in the pool heals a turn's worth. A pilot who dies
   in a reactor's blast, or is taken by the parasites, is gone.
 
 ## Acting
@@ -173,9 +174,9 @@ A **line of sight** is blocked by a hex between the two that is higher than the 
 
 - **Experience** is by the book (section 31.2.3), times five: for hits and criticals given and taken, and robots put out.
 - **Levels** come by themselves, with no highest: 10,000 experience each at first, up to 50,000. Each rolls the stats again, more often those the pilot prefers, and
-  raises every skill a rank, those it prefers and its best weapon two. Its robot's upkeep goes up by 1.
+  raises every skill a rank, those it prefers and its best weapon two.
 - **Injuries** heal at a mothership or in the pool, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
-- On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 📦 out of supply, and a bar for the hull.
+- On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 🔌 out of energy, and a bar for the hull.
 
 ## Parasites
 
@@ -195,14 +196,14 @@ Whoever puts out an infested mothership takes its minerals.
 
 ## Regard
 
-Every faction holds a regard for every other, from 100 down to 0. Taking a hex of a faction lowers its regard for you by 1, and putting out a unit of it by the unit's price; every other
+Every faction holds a regard for every other, from 100 down to 0. Taking a hex of a faction lowers its regard for you by 1, and putting out a unit of it by the unit's worth; every other
 faction's for you rises by half of that. **No rule reads it yet.**
 
 ## Rival AI
 
 A rival looks at everything it could order, scores each and gives the best, then looks again, until nothing is worth doing. A score adds up what the order takes (land, more
 from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, the minerals its units
-collect, and the price and upkeep of what it deploys. It never spends what its province needs for the next upkeep. It plans on what it knows: no robot hidden from it.
+collect, and the energy each robot uses: it deploys no more than its minerals can run, and turns back before a core is empty. It plans on what it knows: no robot hidden from it.
 
 ## Undo and replay
 
@@ -226,22 +227,23 @@ Plain JavaScript modules. `web/js/sim/` knows nothing of the page; `web/js/app.j
 `web/graph.html` draws which module, component and page element uses which.
 
 **The world** (`ecs/world.js`) is a small entity-component store. A hex has `HexPos`, `TileTerrain`, `Owner`, `Fenced`, `HexCoins` and perhaps `Nebula`. A unit has `Side`,
-`HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Finds`, `Upkeep` and a `Robot`; one from a pool a `Recruit`, one that has gone short a `Supply`; `Base` and `HauntedBase` mark
+`HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Finds`, `Energy` and a `Robot`; one from a pool a `Recruit`; `Base` and `HauntedBase` mark
 those. The kinds of unit are the table in `sim/tier.js`. Minerals are called coins in the code.
 
 **Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn`, `Orders`, `Roster` (the pools), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for
 `tools/fairness.mjs`, `Sandbox` for the sample map.
 
-**Commands** go through `applyCommand` (`sim/world.js`), and there are three: `Order` (a `Move` or a `Buy`, which deploys), `Ready`, and `Step`, which plays the next piece of the round (`sim/orders.js`). A refused one throws a
+**Commands** go through `applyCommand` (`sim/world.js`), and there are three: `Order` (a `Move` or a `Deploy`), `Ready`, and `Step`, which plays the next piece of the round (`sim/orders.js`). A refused one throws a
 `CommandError` and changes nothing. **The seed, the players and the commands are the whole game:** undo, replay and restart play them again (`game/session.js`), and so could a game over a network. Examples and tests carry out a single order
 with `carryOut`.
 
 | Rule | Where |
 |---|---|
-| Moving, deploying, taking hexes | `sim/rules.js`: `moveReach`, `checkMove`, `checkBuy`, `walk`, `settle`. Whatever lights hexes for the player asks the same functions |
+| Moving, deploying, taking hexes | `sim/rules.js`: `moveReach`, `checkMove`, `checkDeploy`, `walk`, `settle`. Whatever lights hexes for the player asks the same functions |
 | Rounds, plans, the order moves play out in | `sim/orders.js`: `step`, `projection`, `playOrder` |
 | Provinces, fences, minerals | `sim/territory.js`, `sim/fence.js`, `sim/treasury.js` |
-| Income, upkeep, supply | `sim/economy.js` |
+| Income, upkeep, repairs | `sim/economy.js` |
+| Energy | `sim/energy.js` |
 | Parasites | `sim/zombies.js` |
 | Attack and damage phases | `sim/combat.js`, by the rules of `combat/percentile.js`, `criticals.js` and `aim.js` |
 | Hiding and noticing | `sim/vision.js`: `stealth`, `notice`, `hides` |

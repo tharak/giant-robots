@@ -30,7 +30,7 @@ in it is a working robot, naked: all the rest only adds.
 
 | Slot | Helps |
 | --- | --- |
-| Core | No skill. Light, medium or heavy: a medium one lets the robot fight on a round more with no supply, a heavy one two, and each weighs as armor of its size |
+| Core | No skill. It stores the energy the robot runs on: 16 in a light one, 24 in a medium one, 32 in a heavy one. Each weighs as armor of its size |
 | Head | Every skill of Awareness • Perceptions and Awareness • Searching |
 | Chest | Every skill of Body Development |
 | Waist | Every skill of Athletic • Gymnastics |
@@ -88,6 +88,7 @@ that help the same skill the better counts.
 | Sensor | light | Observation, Locate Hidden |
 | Horn | light | Weight-lifting: ramming |
 | Antenna | light | Signaling |
+| Relay | medium | Signaling, and sends the mothership's energy on (RULES.md, Income and energy) |
 | Camouflage | heavy | Hiding |
 | Propulsor | medium | Distance Running, Sprinting |
 | Grapple | medium | Climbing, Scaling |
@@ -223,7 +224,7 @@ The hangar is kept in the browser. A new start replaces it.
 
 | d100 | Part | | d100 | Bonus |
 |---|---|---|---|---|
-| 1–35 | Attachment, one of 20, 10 of them weapons and a shield | | 1–5 | plain |
+| 1–35 | Attachment, one of 21, 10 of them weapons and a shield | | 1–5 | plain |
 | 36–47 | Core, light, medium or heavy, with no bonus | | 6–34 | +5 |
 | 48–55 | Head | | 35–85 | +10 |
 | 56–64 | Chest | | 86–95 | +15 |
@@ -466,7 +467,7 @@ prefers the skill + what the robot's part, attachment and sets add − what armo
 | Swimming: through a nebula in heavy armor | no | no | yes | yes |
 | Locate Hidden: finds one that hides from this many hexes | 1 | 1 | 2 | 3 |
 | Foraging: collects minerals from this many hexes | 1 | 1 | 2 | 3 |
-| Survival: rounds it fights on without supply, and 1 more with a medium core, 2 with a heavy one | 1 | 1 | 2 | 3 |
+| Survival: energy it uses less a round | −1 (1 more) | 0 | 1 | 2 |
 | Signaling: takes orders when cut off | no | no | yes | yes |
 
 There is no most: one more at 60, 100, 150, 210, 280 and so on, each further off, but for crossing, Swimming and Signaling, which have no more to give. Under 0 a total is
@@ -491,20 +492,20 @@ With the test pilot, at level 1:
 | Aquarius | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +1 |
 | Pisces | +24 | +24 | +18 | +23 | +28 | +28 | +28 | +28 | +25 | +20 | +25 | +20 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +5 |
 
-|  | Moves | Sprints on land | Above land | Below land | Swims a nebula | Notices, busy | Notices, standing still | Finds from | Collects from | Signals | Rounds without supply |
+|  | Moves | Sprints on land | Above land | Below land | Swims a nebula | Notices, busy | Notices, standing still | Finds from | Collects from | Signals | Energy a round, of what it stores |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aries | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 2 |
-| Taurus | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 2 |
-| Gemini | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | yes | 2 |
-| Cancer | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 2 |
-| Leo | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 2 |
-| Virgo | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 2 | no | 3 |
-| Libra | 3 | +1 | 1 a hex | 1 a hex | yes | 4% | 4% | 2 | 1 | no | 2 |
-| Scorpio | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 2 |
-| Sagittarius | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 2 |
-| Capricorn | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 2 |
-| Aquarius | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 2 |
-| Pisces | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 2 |
+| Aries | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 6 of 24 |
+| Taurus | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 5 of 24 |
+| Gemini | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | yes | 6 of 24 |
+| Cancer | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 5 of 24 |
+| Leo | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 6 of 24 |
+| Virgo | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 2 | no | 5 of 24 |
+| Libra | 3 | +1 | 1 a hex | 1 a hex | yes | 4% | 4% | 2 | 1 | no | 6 of 24 |
+| Scorpio | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 5 of 24 |
+| Sagittarius | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 6 of 24 |
+| Capricorn | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 6 of 24 |
+| Aquarius | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 6 of 24 |
+| Pisces | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 5 of 24 |
 
 # Every Rolemaster skill
 
@@ -575,7 +576,7 @@ description is only an idea: no code does it.
 | Outdoor • Animal | Em/Ag/Em | Animal Handling, Animal Training, Driving, Riding | No use |
 | Outdoor • Environmental | Sd/In/Me | Foraging | **In use.** Collects minerals from hexes further off |
 |  |  | Star-gazing | Notices from further on above-land hexes |
-|  |  | Survival | **In use.** Rounds it fights on while it needs supply: 1, and 1 more a step |
+|  |  | Survival | **In use.** Uses 1 energy a round less a step |
 |  |  | Weather Watching, Caving, Hunting | No use |
 | Power Awareness | Em/In/Pr | Attunement, Read Runes | No use |
 | Power Point Development | Realm | Power Point Development | No use |
@@ -609,7 +610,7 @@ description is only an idea: no code does it.
 |  |  | Mining | Its hex makes one more mineral |
 |  |  | Second Aid | Repairs a destroyed part |
 |  |  | Mechanition | No use |
-| Technical/Trade • Vocational | Me/In/Re | Administration | Its province pays less upkeep |
+| Technical/Trade • Vocational | Me/In/Re | Administration | Its province makes more energy of a mineral |
 |  |  | Evaluate Armor | Shows an enemy's weakest armor |
 |  |  | Evaluate Weapon | Shows an enemy's attack |
 |  |  | Navigation | Jumps to another province of its side |

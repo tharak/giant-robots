@@ -3,8 +3,9 @@
 // still in your pool) make the plain object that `cardHtml` draws.
 
 import { unitSnapshot } from '../sim/rules.js';
-import { newRobot, mapFigures, figuresOf, robotPrice, robotUpkeep } from '../sim/robots.js';
-import { percentile, reachOf, noticing, STATS } from '../combat/percentile.js';
+import { newRobot, mapFigures, figuresOf } from '../sim/robots.js';
+import { PER_MINERAL, lasts } from '../sim/energy.js';
+import { percentile, noticing, STATS } from '../combat/percentile.js';
 import { PART_IDS, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { fit, turnsToHeal, xpFor, partName } from '../combat/hangar.js';
 import { setBonuses } from '../combat/sets.js';
@@ -31,11 +32,11 @@ export function cardOfUnit(world, id) {
     zone: u.zone,
     hidden: u.hidden,
     relay: u.relay,
-    upkeep: u.upkeep,
-    unpaid: u.unpaid,
-    supplies: u.supplies,
+    uses: u.uses,
+    energy: u.energy,
+    store: u.store,
+    sendsOn: u.sendsOn,
     coins: u.coins,
-    price: crewed ? robotPrice(u.robot.spec) : null,
     waits: false,
   };
 }
@@ -43,7 +44,7 @@ export function cardOfUnit(world, id) {
 /** The card of a recruit of your pool (sim/roster.js), as it will be when deployed. */
 export function cardOfRecruit(recruit) {
   const { spec } = recruit;
-  const { move, zone } = mapFigures(spec);
+  const { move, zone, energy } = mapFigures(spec);
   return {
     title: spec.called,
     robot: newRobot(0, spec),
@@ -54,11 +55,11 @@ export function cardOfRecruit(recruit) {
     zone: zone.range,
     hidden: false,
     relay: move.relay,
-    upkeep: robotUpkeep(spec),
-    unpaid: 0,
-    supplies: reachOf(newRobot(0, spec)).supplies,
+    uses: energy.uses,
+    energy: energy.store,
+    store: energy.store,
+    sendsOn: energy.sendsOn,
     coins: null,
-    price: robotPrice(spec),
     waits: !fit(spec.pilot),
   };
 }
@@ -101,20 +102,11 @@ export function cardHtml(card) {
     out.push(stat('Notices', `${pct(n.idle)}–${pct(n.looking)}`, 'The chance, each round, that it sees an enemy hiding within 5 hexes: with Alertness alone, and with Observation when it neither moved nor struck. A lesser roll only tells that something hides'));
   }
   if (r) out.push(stat('Collects', card.zone, 'How far the minerals it collects and the hexes it covers reach'));
-  out.push(stat('Upkeep', card.upkeep, 'Minerals it costs each round'));
-  // Supply (sim/economy.js upkeepPhase): the rounds its own supplies last, and how many are left. The base needs none.
-  if (!card.base && card.supplies) {
-    const unpaid = card.unpaid ?? 0;
-    const spent = unpaid > card.supplies;
-    const left = Math.max(0, card.supplies - unpaid);
-    const value = spent ? 'out' : `${left}/${card.supplies}`;
-    const why = !unpaid
-      ? `Supplied: its province pays its upkeep. Should it not, its own supplies last ${card.supplies} round(s) (1, and 1 more a step of Survival)`
-      : spent ? 'Out of supply: it moves, but cannot attack until its province supplies it'
-        : `Needs supply: it still attacks; its own supplies last ${left} more round(s), then, unsupplied, it cannot attack`;
-    out.push(stat('Supply', value, why));
+  // Energy (sim/energy.js): what its core holds, and what it uses. The mothership makes it, and needs none.
+  if (card.uses > 0) {
+    out.push(stat('Energy', `${card.energy}/${card.store}`, 'What its core holds, and stores. A mothership of yours, or a relay it reaches, fills it from 5 hexes away in the same province; empty, the robot is off'));
+    out.push(stat('Uses', `${card.uses} a round`, `For its frame and attachments. A mineral makes ${PER_MINERAL} energy`));
   }
-  if (card.crewed) out.push(stat('Price', card.price, 'What it costs to deploy: 8, 4 for each level past the first, and its parts'));
   if (card.coins !== null) out.push(stat('Holds', card.coins, 'Minerals it holds'));
   out.push('</div>');
   if (r) {
@@ -123,11 +115,8 @@ export function cardHtml(card) {
     const parts = PART_IDS.filter((k) => r.parts[k] > 0).map((k) => `${PARTS[k].name} ${CONDITIONS[r.parts[k]]}`);
     if (parts.length) out.push(line(esc(parts.join(', '))));
   }
-  // Needs supply (sim/economy.js upkeepPhase): on its own supplies, or out of them.
-  if (card.unpaid > 0) {
-    out.push(line(card.unpaid > card.supplies
-      ? `Out of supply: needed supply ${card.unpaid} rounds, it moves but cannot attack until its province supplies it`
-      : `Needs supply: round ${card.unpaid} of the ${card.supplies} its supplies last (Survival), it still attacks`, 'warn'));
+  if (card.uses > 0 && lasts(card.energy, card.uses) <= 1) {
+    out.push(line(card.energy > 0 ? 'Its core lasts this round. Unless energy reaches it, the robot is off after it' : 'Off: its core is dry. It does nothing until energy reaches it', 'warn'));
   }
   if (card.crewed) {
     const does = [
@@ -135,6 +124,7 @@ export function cardHtml(card) {
       card.costs?.[TERRAIN.BELOW_LAND] ? `glides over the deep, ${card.costs[TERRAIN.BELOW_LAND]} a hex` : '',
       card.hidden ? 'hidden: seen from beside it, as far as an enemy\'s Locate Hidden reaches, or by an enemy who notices it' : '',
       card.relay ? 'keeps in touch when cut off' : '',
+      card.sendsOn ? 'sends the mothership\'s energy on' : '',
     ].filter(Boolean);
     if (does.length) out.push(line(`Skills: ${esc(does.join(', '))}`, 'does'));
     const fitted = Object.entries(r.spec.equipped).filter(([, p]) => p?.bonus).map(([, p]) => partName(p));

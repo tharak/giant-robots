@@ -11,7 +11,7 @@
 //
 // The attack formula and the critical tables are ours, in the shape of the book's.
 
-import { ITEMS, CORES, BODY_SLOTS, MOUNTS, ATTACHMENTS, bodyFor, attached, armorAt, weaponsOn, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
+import { ITEMS, CORES, FRAME_USES, ATTACHMENT_USES, BODY_SLOTS, MOUNTS, ATTACHMENTS, bodyFor, attached, armorAt, weaponsOn, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
 import { setFor, setBonuses } from './sets.js';
 import { CATEGORIES, SKILLS, LEARNT_SKILLS, HIDDEN_WELL, SEES, ranksAt, skillTotal, explore } from './skills.js';
 import { CRITICALS, lookup, describe, SEVERITIES } from './criticals.js';
@@ -237,11 +237,15 @@ export function skillNow(r, name) {
   return ownSkill(r, name) + item - eyes - body - legs;
 }
 
-/** What `r` can do as it is now (skills.js explore). A larger core lasts longer with no supply. */
+/** What `r` can do as it is now (skills.js explore), the energy it uses each round (`uses`) and what its core stores (`store`). */
 export function reachOf(r) {
   const reach = explore((name) => skillNow(r, name));
-  return { ...reach, supplies: reach.supplies + (CORES[r.spec.core]?.rounds ?? 0) };
+  const uses = FRAME_USES + (r.spec.attachments ?? []).reduce((sum, a) => sum + ATTACHMENT_USES[ATTACHMENTS[a.kind].size], 0);
+  return { ...reach, uses: Math.max(1, uses - reach.saves), store: CORES[r.spec.core ?? 'light'].store };
 }
+
+/** Whether `r` is off: a robot whose core has run dry (sim/energy.js). Nothing on it works. In the lab none runs dry. */
+export const isOff = (r) => r.energy === 0;
 
 /** The chance, for each hidden robot around it, that the pilot sees it: `idle` by Alertness, whatever it does; `looking`, in a round it neither moves nor strikes, by the better of that and Observation (sim/vision.js notice). */
 export function noticing(r) {
@@ -271,8 +275,9 @@ export const dodging = (spec, skill) => Math.max(0, Math.round((skill - burden(s
 
 /** Defence: the pilot's own, and the shield, whose bonus counts in full. */
 function defence(r) {
-  const dodge = r.stun > 0 ? 0 : reaction(r.spec) + dodging(r.spec, r.build.dodge) + r.parry;
-  const shield = hasShield(r) && r.stun === 0 ? 20 + attached(r.spec, 'Swashbuckling', r.parts) : 0;
+  const still = r.stun > 0 || isOff(r);
+  const dodge = still ? 0 : reaction(r.spec) + dodging(r.spec, r.build.dodge) + r.parry;
+  const shield = hasShield(r) && !still ? 20 + attached(r.spec, 'Swashbuckling', r.parts) : 0;
   return dodge + shield - 8 * lameness(r) - (r.down ? 25 : 0);
 }
 
@@ -331,6 +336,7 @@ export const percentile = {
 
   status(r) {
     return [
+      isOff(r) ? 'off: its core is dry' : '',
       r.stun ? `stunned ${r.stun}` : '',
       r.defend ? `must defend ${r.defend}` : '',
       r.down ? 'down' : '',
@@ -350,6 +356,7 @@ export const percentile = {
   /** Before its turn: a stunned robot loses it, one that must defend parries with all it has. Returns why, or null to act. */
   beforeTurn(battle, r, log) {
     r.parry = 0;
+    if (isOff(r)) return 'off';
     if (r.stun > 0) {
       r.stun--;
       // Stun Removal: a roll past 100 shakes off one more.

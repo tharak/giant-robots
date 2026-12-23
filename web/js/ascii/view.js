@@ -85,7 +85,7 @@ export const EMOJI_LEGEND = [
   { emoji: 'L3', label: 'The level of its pilot, from the second on' },
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
   { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it from beside it, as far as its pilot\'s Locate Hidden reaches, or once its pilot notices it (Alertness, Observation); it strikes from hiding with +20' },
-  { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt, 📦 out of supply: it cannot attack' },
+  { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt, 🔌 off: its core is dry, and it does nothing until energy reaches it' },
   { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no minerals, no heavy robot enters it unless its pilot is good at Swimming, and no fence covers it' },
   { swatch: c.BELOW_LAND, label: 'Below land: deep blue space; only a pilot good at Flying/Gliding crosses it' },
   { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Above land: asteroids, outlined in silver; only a pilot good at Climbing crosses them' },
@@ -130,12 +130,12 @@ export function emojiHexes(s, faction = null) {
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const r = u.robot;
     const crewed = r && r.spec.crew !== false;
-    const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}${u.unpaid > u.supplies ? '📦' : ''}`;
+    const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}${u.off ? '🔌' : ''}`;
     const hurt = r ? percentile.status(r).join(', ') : '';
     return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden };
   };
   // While a player plans, their units are drawn where they really are (the game), and where a
-  // plan sends one (a move, a buy) a placeholder shows, as a dragged unit leaves one: the
+  // plan sends one (a move, a deployment) a placeholder shows, as a dragged unit leaves one: the
   // move phase then shows the unit going there.
   const planView = Boolean(s.game) && world !== s.game && planning(s.game);
   const drawn = hidden ? [] : planView

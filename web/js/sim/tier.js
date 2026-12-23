@@ -10,10 +10,12 @@
 //              pilot forages well reaches further.
 //   fenced     it fences its zone.
 //   move       as a body moves; a robot does as its pilot's skills say.
-//   price, upkeep  in minerals, of a body. A robot's come from its pilot and its parts (sim/robots.js).
+//   worth      what a body is worth, as a robot is by its pilot and parts (sim/robots.js robotWorth).
+//   uses       the energy a body uses each round, with a heavy core to store it (sim/energy.js). A robot's comes from its attachments.
 //   immune     no parasite enters its hex or takes it (sim/zombies.js).
 
 import { TERRAIN } from '../map/mapgen.js';
+import { CORES } from '../combat/robots.js';
 
 /** Every kind of unit. */
 export const UnitType = Object.freeze({
@@ -32,21 +34,21 @@ const WALKS = Object.freeze({ terrains: Object.freeze([TERRAIN.LAND]), amount: 2
 const STAYS = Object.freeze({ terrains: Object.freeze([]), amount: 0 });
 
 export const TIERS = Object.freeze({
-  [T.ROBOT]: { unitName: 'Robot', robot: true, zone: 1, price: 0, upkeep: 0, fenced: false, move: WALKS, immune: false },
-  [T.TOWER]: { unitName: 'Tower', body: { armor: 'heavy', hull: 100, db: 0, weapon: 'cannon', ob: 60 }, zone: 1, price: 20, upkeep: 2, fenced: true, move: STAYS, immune: true },
+  [T.ROBOT]: { unitName: 'Robot', robot: true, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
+  [T.TOWER]: { unitName: 'Tower', body: { armor: 'heavy', hull: 100, db: 0, weapon: 'cannon', ob: 60 }, zone: 1, worth: 20, uses: 8, fenced: true, move: STAYS, immune: true },
   // The mothership (marked with a Base component). Like every unit it holds minerals; it starts with the faction's.
-  [T.BASE]: { unitName: 'Mothership', body: { armor: 'heavy', hull: 150, db: 0 }, zone: 1, price: 0, upkeep: 0, fenced: true, move: STAYS, immune: false },
+  [T.BASE]: { unitName: 'Mothership', body: { armor: 'heavy', hull: 150, db: 0 }, zone: 1, worth: 0, uses: 0, fenced: true, move: STAYS, immune: false },
   // The alien parasite: it acts each round (sim/zombies.js), taking over the robots it reaches, and never shoots.
   // The hex under it makes nothing.
-  [T.ZOMBIE]: { unitName: 'Parasite', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, price: 0, upkeep: 0, fenced: false, move: WALKS, immune: false },
+  [T.ZOMBIE]: { unitName: 'Parasite', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
   // One that climbs: it crosses one fence, then is a parasite again.
-  [T.LADDER_ZOMBIE]: { unitName: 'Climbing parasite', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, price: 0, upkeep: 0, fenced: false, move: WALKS, immune: false },
+  [T.LADDER_ZOMBIE]: { unitName: 'Climbing parasite', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
   // A robot the parasite has taken over (sim/zombies.js zombieEnter): it steps as they do, spreading them, and
   // fights in the attack phase as any robot does, with its pilot turned or dead.
-  [T.HOST]: { unitName: 'Host', robot: true, zone: 1, price: 0, upkeep: 0, fenced: false, move: WALKS, immune: false },
+  [T.HOST]: { unitName: 'Host', robot: true, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
   // A mothership the parasites took: it keeps its minerals (marked with a HauntedBase component) for whoever takes
   // it, and turns a hex beside it each round.
-  [T.HAUNTED_BASE]: { unitName: 'Infested mothership', body: { armor: 'heavy', hull: 60, db: 0 }, zone: 0, price: 0, upkeep: 0, fenced: false, move: STAYS, immune: true },
+  [T.HAUNTED_BASE]: { unitName: 'Infested mothership', body: { armor: 'heavy', hull: 60, db: 0 }, zone: 0, worth: 0, uses: 0, fenced: false, move: STAYS, immune: true },
 });
 
 /** The components a unit of `tier` starts with. Its robot, if it has one, comes after (sim/robots.js) and changes some. */
@@ -59,6 +61,7 @@ export function unitComponents(tier) {
     Zone: { range: t.zone },
     // How many hexes further than the one beside it a unit finds a hidden robot (vision.js hides).
     Finds: { range: 0 },
-    Upkeep: { coins: t.upkeep },
+    // The energy it uses each round, what its core stores, and whether it sends energy on (energy.js).
+    Energy: { uses: t.uses, store: CORES.heavy.store, sendsOn: false },
   };
 }

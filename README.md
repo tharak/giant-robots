@@ -1,8 +1,8 @@
 # Dominion Isles
 
 A turn-based game of robots and their pilots on a hex map. Everything about them is rolled: the pilots, the cores and the parts,
-twelve zodiac sets of them. You deploy your pool of robots from your mothership, take land in connected provinces that
-pay for their supply, and put out the rival factions. The fighting and the skills are after Rolemaster.
+twelve zodiac sets of them. You deploy your pool of robots from your mothership, take land whose minerals
+keep them running, and put out the rival factions. The fighting and the skills are after Rolemaster.
 
 It runs in the browser with no build step: plain ES modules, and HTML for both
 the map (an emoji hex map) and the panels. The Rust prototype is kept at the `rust-prototype`
@@ -36,13 +36,13 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
 [RULES.md](RULES.md) has them all, and `web/rules.html` shows them on small maps. In short:
 
 - **Rounds:** every faction plans at once, then the orders play out together: income, upkeep, plan, move, attack, damage.
-- **Robots and pilots:** each side has a pool of 12, rolled for the battle, and deploys them for minerals. There is one kind of
+- **Robots and pilots:** each side has a pool of 12, rolled for the battle, and deploys them at will. There is one kind of
   robot; the pilot, the frame, the core, the body parts and the attachments make the difference
   ([docs/combat-mechanics.md](docs/combat-mechanics.md)).
 - **Skills:** everything a robot does is a skill of its pilot, and every part and weapon is a bonus to one: moving, climbing, hiding,
   noticing, striking, foraging and so on.
-- **Provinces:** connected hexes of one side. They collect a mineral a hex and supply their units, nearest the mothership first. A unit
-  that goes without too long cannot attack.
+- **Provinces:** connected hexes of one side. They collect a mineral a hex, and the mothership turns minerals into the energy robots run on. It
+  goes 5 hexes, further with relays; a robot whose core is empty is off.
 - **Hiding:** there is no fog; a robot that does not strike may hide, and the others may notice it.
 - **Parasites** are on some maps, and take over robots and motherships.
 - **Regard** between factions is kept, and nothing reads it yet.
@@ -78,7 +78,7 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
   is owned or no one can claim more, and the starts placed by the minerals their land earned.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   kinds of unit, `robots.js` the robot and pilot in each unit (from `web/js/combat/`), `roster.js` the pools, `rules.js` moving and deploying, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
-  income and supply, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
+  income and upkeep, `energy.js` energy, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold,
   `fence.js` the fences units mark, `players.js` which factions people play, `vision.js` who hides and who notices, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
@@ -100,14 +100,14 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
   the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
   code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
   the small maps have + − ⟲ buttons in their corner. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
-  unit you pick up, drag or buy floats under the pointer (`floaterElement`).
+  unit you pick up, drag or deploy floats under the pointer (`floaterElement`).
   The money of the game is minerals, blue crystals (`colours.js` `MINERAL`). In the code they are still coins (the
   `Coins` component, `coins` fields).
   A faction's base is shown to the player as its mothership; in the code it is still the `base`
   tier with a `Base` component.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
-  can go, `unit-card.js` the card of a robot and its pilot, `buy.js` the Key, `geometry.js` the zoom
+  can go, `unit-card.js` the card of a robot and its pilot, `pool.js` the Key, `geometry.js` the zoom
   range, `colours.js` the palette.
 - `web/js/map/islands.js`: the islands we drew, each as rows of text
   (`~` below land, `.` land, `^` above land, `n` a nebula, `1` to `3` the homes, 1 yours, `z` `l` `h` a parasite, a climbing one and an infested mothership;
