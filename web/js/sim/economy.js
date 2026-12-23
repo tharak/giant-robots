@@ -6,14 +6,14 @@
 
 import { compareHex, distance, sameHex } from '../core/hex.js';
 import { ZOMBIES } from './constants.js';
-import { snapshot } from './rules.js';
+import { snapshot, standing } from './rules.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { repair, isHurt, isDamaged, mend, wake, setEnergy } from './robots.js';
 import { hasWorking } from '../combat/robots.js';
 import { percentile } from '../combat/percentile.js';
-import { healReserves } from './roster.js';
+import { healReserves, hasRoom } from './roster.js';
 import { drain, feed, lasts, PER_MINERAL } from './energy.js';
 
 /**
@@ -28,7 +28,7 @@ export function provinceIncome(world, province) {
 
 /** Whether a zombie stands on `h`: its hex makes no coin. */
 function zombieOn(world, h) {
-  return snapshot(world).some((u) => u.side === ZOMBIES && sameHex(u.hex, h));
+  return snapshot(world).some((u) => u.side === ZOMBIES && !u.wreck && sameHex(u.hex, h));
 }
 
 /** Each hex `faction` owns makes its coins (territory.tileIncome); one with a zombie on it makes none. */
@@ -90,7 +90,7 @@ export function upkeepPhase(world, faction) {
  *   minerals. Whoever stands there with nothing to mend has its pilot heal a turn.
  * - a robot with a repair arm mends the worst damaged unit beside it, for REPAIR_ENERGY out of its core. It never spends its last.
  *
- * Then the pilots of the wrecks heal, and get back into those mended enough (robots.js wake); so do those in the pool. Returns the events.
+ * Then the pilots of the wrecks heal, and get back into those mended enough (robots.js wake), if the map has room for another robot of theirs and no one stands on them; so do those in the pool. Returns the events.
  */
 function mending(world, faction) {
   const events = [];
@@ -119,12 +119,12 @@ function mending(world, faction) {
     const r = world.get(u.entity, 'Robot');
     if (!mends || u.off || !quiet(u) || r.energy <= REPAIR_ENERGY) continue;
     const left = (t) => percentile.health(world.get(t.entity, 'Robot')).left / t.maxHull;
-    const [t] = units.filter((o) => distance(o.hex, u.hex) === 1 && isDamaged(world.get(o.entity, 'Robot'))).sort((a, b) => left(a) - left(b));
+    const [t] = units.filter((o) => o !== u && distance(o.hex, u.hex) <= 1 && isDamaged(world.get(o.entity, 'Robot'))).sort((a, b) => left(a) - left(b));
     if (!t) continue;
     setEnergy(world, u.entity, r.energy - REPAIR_ENERGY);
     step({ ...t, robot: world.get(t.entity, 'Robot') }, mends);
   }
-  for (const u of units) if (u.wreck && wake(world, u.entity)) events.push({ type: 'Woke', unit: u.entity, hex: u.hex, side: faction, name: u.name });
+  for (const u of units) if (u.wreck && wake(world, u.entity, hasRoom(world, faction) && !standing(world).some((o) => sameHex(o.hex, u.hex)))) events.push({ type: 'Woke', unit: u.entity, hex: u.hex, side: faction, name: u.name });
   healReserves(world, faction);
   return events;
 }

@@ -185,8 +185,18 @@ export function mend(world, id, share) {
   for (const p of PART_IDS) r.parts[p] = Math.max(0, r.parts[p] - 1);
   r.leak = 0;
   r.breach = null;
+  r.tended = world.resource('Turn')?.round ?? 0;
   sync(world, id);
 }
+
+/** Whether the wreck `r` is mended enough to work again: HALF its hull. */
+export const mendedEnough = (r) => r.build.hull - r.taken >= HALF * r.build.hull;
+
+/** How many rounds a wreck lasts with no one mending it, before it falls apart. */
+export const WRECK_LASTS = 5;
+
+/** Whether the wreck `r` falls apart as `round` ends, WRECK_LASTS rounds after it fell or someone last mended or took it (`tended`). One mended enough only waits for its pilot, or for room. */
+export const fallsApart = (r, round) => r.wreck && !mendedEnough(r) && round - Math.max(r.fell, r.tended ?? 0) >= WRECK_LASTS;
 
 /**
  * The robot of the unit `id`, put out, stays where it is, a wreck: it does nothing, holds nothing and no one shoots at it. Its pilot went
@@ -202,10 +212,10 @@ export function wreck(world, id) {
 export const HALF = 0.5;
 
 /** A round for the pilot of the wreck `id`, at the mothership: it heals a turn, and gets back in if the robot is mended enough and it is fit. Returns whether the robot works again. */
-export function wake(world, id) {
+export function wake(world, id, room = true) {
   const r = world.get(id, 'Robot');
   board(world, id, heal(r.spec.pilot));
-  if (r.build.hull - r.taken < HALF * r.build.hull || !fit(r.spec.pilot)) return false;
+  if (!mendedEnough(r) || !fit(r.spec.pilot) || !room) return false;
   r.wreck = false;
   sync(world, id);
   return true;

@@ -13,7 +13,7 @@ import { continent, islandButton } from './game/world-map.js';
 import { worldView } from './game/world-view.js';
 import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, battleSeed } from './lab/campaign.js';
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
-import { renderPool } from './game/pool.js';
+import { renderPool, listed } from './game/pool.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawEmojiMap, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
@@ -50,7 +50,7 @@ import {
   held,
 } from './game/session.js';
 import { cardOfUnit, cardOfRecruit, cardHtml } from './game/unit-card.js';
-import { reserves, reserveRecruit } from './sim/roster.js';
+import { reserveRecruit } from './sim/roster.js';
 import { watchUi, uiMode, setUiMode, currentUi, UI_MODES } from './game/ui-mode.js';
 import { sameHex } from './core/hex.js';
 
@@ -694,7 +694,7 @@ window.addEventListener('keydown', (event) => {
   else if (event.code === 'Escape') clearSelection(s);
   else if (/^Digit[1-9]$/.test(event.code)) {
     // The number keys deploy the recruits of your pool, as the Key lists them.
-    const r = reserves(s.world, s.me)[Number(event.code.slice(5)) - 1];
+    const r = listed(s.world, s.me)[Number(event.code.slice(5)) - 1];
     if (r) callRecruit(s, r.id);
   }
 });

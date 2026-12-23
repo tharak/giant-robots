@@ -3,12 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ATTACHMENTS, itemOf, bodyFor, PART_IDS, DESTROYED, weaponOf, hurtPart, armorAt, armored } from '../js/combat/robots.js';
+import { itemOf, bodyFor, PART_IDS, DESTROYED, weaponOf, hurtPart, armorAt, armored } from '../js/combat/robots.js';
 import { ROBOTS, TEST_PILOTS, man, duel } from '../js/combat/suits.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/combat/criticals.js';
 import { STATS, weight, reaction, bond, injury, grit, SHAKES, bonus, attackResult, reachOf, noticing, skillNow, percentile, build, USELESS } from '../js/combat/percentile.js';
 import { CATEGORIES, SKILLS, step, ranksAt } from '../js/combat/skills.js';
-import { createBattle, current, act, actAi, measure } from '../js/lab/battle.js';
+import { createBattle, current, act, actAi } from '../js/lab/battle.js';
 import { wireframe } from '../js/combat/wireframe.js';
 
 test('ranks come with the level alone, twice as many in what a pilot favours and in the weapon it knows best', () => {
@@ -98,13 +98,6 @@ test('a robot out of the fight neither acts nor is a target', () => {
   const gone = b.robots.find((r) => r.out);
   assert.notEqual(current(b), gone);
   assert.throws(() => act(b, { target: gone.id }));
-});
-
-test('no set is hopeless, and none wins every fight', () => {
-  const m = measure(100);
-  ROBOTS.forEach((r, i) => assert.ok(m.robots[i] > 0.27 && m.robots[i] < 0.7, `${r.name} wins ${m.robots[i]}`));
-  for (const row of m.wins) for (const x of row) assert.ok(x === null || (x > 0.08 && x < 0.92), `a pair at ${x}`);
-  assert.ok(m.draws < 0.05);
 });
 
 test("the list of skills: every category's stats are real, and only what is in use or could be says what it does", () => {

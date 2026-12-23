@@ -1,55 +1,41 @@
+// A pacifist (rules.js isPacifist): it neither strikes another faction nor takes its land.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { formulaGame } from '../js/sim/scenario.js';
-import { setHumans } from '../js/sim/players.js';
-import { applyCommand, outcome } from '../js/sim/world.js';
-import { aiOrders, planning, factionsPlaying, isReady } from '../js/sim/orders.js';
-import { snapshot } from '../js/sim/rules.js';
+import { blankWorld } from '../js/sim/examples.js';
+import { snapshot, spawnBase, unitSnapshot } from '../js/sim/rules.js';
+import { targetsOf } from '../js/sim/combat.js';
+import { aiOrders } from '../js/sim/orders.js';
 import { FACTIONS } from '../js/sim/constants.js';
-import { CommandError } from '../js/sim/errors.js';
+import * as territory from '../js/sim/territory.js';
+import { fromOffset } from '../js/core/hex.js';
+import { putRobot } from './robots.js';
 
-test('pacifists never shoot one another, nor take a hex another faction holds', () => {
-  const w = formulaGame('rose', 1);
-  setHumans(w, [0, 1, 2]);
-  w.setResource('Pacifists', [0, 1, 2]);
-  const ownerOf = () => new Map(w.query('HexPos', 'Owner').map((id) => [id, w.get(id, 'Owner').owner]));
-  let before = ownerOf();
-  let round = 1;
-  let grew = false;
-  while (w.resource('Turn').round <= 20 && outcome(w) === 'ongoing') {
-    if (planning(w)) {
-      for (const side of factionsPlaying(w)) {
-        if (isReady(w, side)) continue;
-        for (const order of aiOrders(w, side)) {
-          try {
-            applyCommand(w, { type: 'Order', side, order });
-          } catch (e) {
-            if (!(e instanceof CommandError)) throw e;
-          }
-        }
-        applyCommand(w, { type: 'Ready', side });
-      }
-    } else applyCommand(w, { type: 'Step' });
-    if (w.resource('Turn').round !== round) {
-      round = w.resource('Turn').round;
-      const now = ownerOf();
-      for (const [id, owner] of now) {
-        const was = before.get(id);
-        if (was !== null && was < FACTIONS && owner !== null && owner !== was) assert.fail(`round ${round}: faction ${owner} took a hex of faction ${was}`);
-        if (was === null && owner !== null) grew = true;
-      }
-      before = now;
-    }
+const H = (c, r) => fromOffset(c, r);
+
+/** You and a rival, a robot each, side by side. */
+function field() {
+  const w = blankWorld();
+  for (const r of [2, 3, 4]) {
+    for (const c of [1, 2, 3]) territory.setOwner(w, H(c, r), 0);
+    for (const c of [4, 5, 6]) territory.setOwner(w, H(c, r), 1);
   }
-  const sides = (id) => snapshot(w).find((u) => u.entity === id)?.side;
-  const shots = w.resource('EventLog').filter((e) => e.type === 'Attacked');
-  for (const s of shots) {
-    const a = sides(s.unit);
-    const t = sides(s.target);
-    if (a !== undefined && t !== undefined) assert.ok(!(a < FACTIONS && t < FACTIONS && a !== t), 'a pacifist shot another faction');
-  }
-  assert.ok(grew, 'they still claim free land');
-  // Every faction is still in the game: no one was knocked out.
-  for (const f of [0, 1, 2]) assert.ok(snapshot(w).some((u) => u.side === f), `faction ${f} is still in`);
+  w.setResource('Roster', Array.from({ length: FACTIONS }, () => []));
+  spawnBase(w, 0, H(1, 3), 20);
+  spawnBase(w, 1, H(6, 3), 20);
+  return { w, mine: putRobot(w, 0, H(3, 3)), foe: putRobot(w, 1, H(4, 3)) };
+}
+
+test('a pacifist does not strike another faction', () => {
+  const { w, mine, foe } = field();
+  const targets = () => targetsOf(w, unitSnapshot(w, mine), snapshot(w)).map((t) => t.entity);
+  assert.deepEqual(targets(), [foe]);
+  w.setResource('Pacifists', [0]);
+  assert.deepEqual(targets(), []);
+});
+
+test('a pacifist AI orders nothing onto the land of another faction', () => {
+  const { w } = field();
+  w.setResource('Pacifists', [0]);
+  for (const o of aiOrders(w, 0)) assert.notEqual(territory.ownerAt(w, o.to ?? o.at), 1);
 });

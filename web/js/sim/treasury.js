@@ -67,7 +67,7 @@ function nearest(world, ids, h) {
 
 /** Whether a unit of another side (a zombie, a rival's) stands on `h`: then no one can collect its coins. */
 function occupiedByOther(world, h, side) {
-  return world.query('HexPos', 'Side', 'Unit').some((id) => sameHex(world.get(id, 'HexPos').hex, h) && world.get(id, 'Side').side !== side);
+  return world.query('HexPos', 'Side', 'Unit').some((id) => !world.get(id, 'Robot')?.wreck && sameHex(world.get(id, 'HexPos').hex, h) && world.get(id, 'Side').side !== side);
 }
 
 /**

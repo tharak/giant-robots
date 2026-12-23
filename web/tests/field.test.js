@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { step } from '../js/combat/skills.js';
 import { put, seat, xpFor, learnFrom, autoEquip, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN } from '../js/combat/hangar.js';
 import { killXp, XP_TIMES, learnt } from '../js/combat/aim.js';
-import { playOut, winner } from '../js/sim/world.js';
+import { outcome } from '../js/sim/world.js';
 import { rosterOf } from '../js/sim/roster.js';
-import { snapshot } from '../js/sim/rules.js';
+import { snapshot, removeUnit } from '../js/sim/rules.js';
 import { factionsPlaying } from '../js/sim/orders.js';
 
 import { Mulberry32 } from '../js/core/rng.js';
@@ -21,13 +21,6 @@ test('a hangar battle is a game: the two squads, each the pool of its side, on a
   assert.deepEqual(rosterOf(world, 0).map((r) => r.spec.pilot.name), matchOf(c).filter((x) => x.side === 0).map((x) => x.pilot.name));
   assert.deepEqual([0, 1].map((side) => snapshot(world).filter((u) => u.side === side && u.tier === 'base').length), [1, 1]);
   assert.deepEqual(JSON.stringify(battleOf(c).resource('TileIndex').size), JSON.stringify(world.resource('TileIndex').size), 'the same map for the same turn');
-});
-
-test('the AI plays a hangar battle to its end, the same way for the same dice', () => {
-  const c = { ...newCampaign(4), loadout: autoEquip(newCampaign(4)) };
-  const a = playOut(battleOf(c, 2));
-  assert.ok(['won', 'lost', 'draw'].includes(a.outcome));
-  assert.deepEqual(playOut(battleOf(c, 2)), a);
 });
 
 test('experience is the book\'s: kills by the levels, hits, and criticals taken most of all', () => {
@@ -82,13 +75,18 @@ test('a campaign goes on from battle to battle, and is kept as plain data', () =
     assert.equal(enemy.pilots.length, 3);
     assert.equal(enemy.frames, c.frames);
     const b = battleOf(c);
-    const { outcome } = playOut(b);
+    // The first battle is won, the second lost: the loser's units are gone. The enemy's first robot was put out twice, repaired in between.
+    const loser = n === 0 ? 1 : 0;
+    for (const u of snapshot(b)) if (u.side === loser) removeUnit(b, u.entity);
+    const { called } = rosterOf(b, 1)[0].spec;
+    for (let i = 0; i < 2; i++) b.resource('EventLog').push({ type: 'Defeated', side: 1, name: called });
+    assert.equal(outcome(b), n === 0 ? 'won' : 'lost');
     const { state, report } = afterBattle(c, b);
     assert.equal(state.battles, n + 1);
-    assert.equal(report.winner, { won: 0, lost: 1, draw: 'draw' }[outcome]);
+    assert.equal(report.winner, n);
     assert.equal(state.scrap, c.scrap + report.scrap);
     assert.ok(report.scrap >= 0 && Number.isInteger(report.scrap) && MINERALS_A_SCRAP === 10);
-    if (outcome !== 'won') assert.equal(report.loot.length, 0);
+    assert.equal(report.loot.length, n === 0 ? 1 : 0, 'a part off each robot put out, once, and only for a win');
     assert.equal(state.parts.length, c.parts.length + report.loot.length);
     assert.equal(state.pilots.length + state.fallen.length - c.fallen.length, c.pilots.length);
     assert.equal(state.turn, c.turn + 1);

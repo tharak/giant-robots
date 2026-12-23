@@ -112,7 +112,7 @@ const UNKNOWN = '❓';
  * on it, and `mark` is 'reach' or 'ring' from the session's selectionMarks. `held` marks the hex the
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there, `size` times its size.
- * `fence` is 1 for a unit that fences (a mothership, a tower), and `range` how far.
+ * `under` lists the wrecks that lie under the unit, each with its own picture. `fence` is 1 for a unit that fences (a mothership, a tower), and `range` how far.
  * While the screen is handed over (session.js covered) only the ground shows.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
@@ -156,7 +156,7 @@ export function emojiHexes(s, faction = null) {
   const ourUnits = ours.length ? snapshot(now).filter((m) => ours.includes(m.side)) : [];
   // The robots hiding from those watching: neither they nor their moves are drawn.
   const unseen = new Set();
-  for (const { w, u } of drawn) {
+  for (const { w, u } of drawn.sort((a, b) => a.u.wreck - b.u.wreck)) {
     if (faction !== null && u.side !== faction) continue;
     // An enemy that hides is not drawn (sim/vision.js hides), unless one of the factions watching sees it.
     if (ours.length && !ours.includes(u.side) && ours.every((f) => hides(now, f, u, ourUnits))) {
@@ -164,7 +164,11 @@ export function emojiHexes(s, faction = null) {
       continue;
     }
     const fields = unitFields(w, u);
-    put(u.hex, fields);
+    const there = cells.get(`${u.hex.q},${u.hex.r}`);
+    // A wreck lies under whoever stands on it (`under`), else its hex shows it (`lies`).
+    if (!u.wreck) put(u.hex, fields);
+    else if (there?.entity !== undefined) put(u.hex, { under: [...(there.under ?? []), fields] });
+    else put(u.hex, { ...fields, lies: fields });
   }
   // The path of each order given this round, and how many of its lines take no roll.
   const paths = [];
@@ -182,8 +186,9 @@ export function emojiHexes(s, faction = null) {
       const was = real.get(u.entity);
       if (was && sameHex(was.hex, u.hex) && was.tier === u.tier) continue;
       // A hex where one of your units really stands keeps it: the placeholder goes on free hexes.
-      if (cells.get(`${u.hex.q},${u.hex.r}`)?.side !== undefined) continue;
-      put(u.hex, { ...unitFields(world, u), lifted: true, planned: true });
+      const there = cells.get(`${u.hex.q},${u.hex.r}`);
+      if (u.wreck || (there?.side !== undefined && !there.wreck)) continue;
+      put(u.hex, { ...unitFields(world, u), under: [...(there?.under ?? []), ...(there?.wreck ? [there.lies] : [])], lifted: true, planned: true });
     }
   }
   const marks = selectionMarks(s);

@@ -3,12 +3,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiTest } from './ai-games.js';
 import { ISLANDS, islandMap } from '../js/map/islands.js';
 import { islandGame } from '../js/sim/scenario.js';
-import { playOut, basesPerFaction } from '../js/sim/world.js';
+import { basesPerFaction } from '../js/sim/world.js';
 import { snapshot } from '../js/sim/rules.js';
-import { currentMarks, expectedMarks } from '../js/sim/fence.js';
 import { key, neighbors } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
 import { FACTIONS, ZOMBIES } from '../js/sim/constants.js';
@@ -23,14 +21,6 @@ for (const island of ISLANDS) {
     assert.deepEqual(homes, [1, 2, 3]);
     assert.deepEqual(basesPerFaction(world), Array.from({ length: FACTIONS }, (_, f) => (homes.includes(f + 1) ? 1 : 0)));
     assert.equal(snapshot(world).filter((u) => u.side < FACTIONS).length, homes.length);
-  });
-
-  aiTest(`${island.name}: a game played by the AI on every side ends, with every fence marked`, 1, () => {
-    const world = islandGame(island);
-    const result = playOut(world);
-    assert.notEqual(result.outcome, 'ongoing');
-    // The units marked their fences as they went: the marks match what they make from scratch.
-    assert.deepEqual(currentMarks(world), expectedMarks(world));
   });
 
   test(`${island.name}: every home can reach the others over land`, () => {

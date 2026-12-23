@@ -62,6 +62,10 @@ export function explain(e) {
       return "that unit can't move";
     case 'NoRecruit':
       return 'that robot is not in your pool';
+    case 'Full':
+      return 'you have as many robots as this map allows';
+    case 'Minerals':
+      return 'you have too few minerals for a new robot';
     case 'Unfit':
       return 'its pilot is too badly hurt to fight';
     default:
@@ -351,7 +355,7 @@ function eventLine(e, name = defaultName) {
     case 'Defeated':
       return `${e.name ?? 'A unit'} is out at ${e.hex.q},${e.hex.r}${OUT[e.why] ? `: ${OUT[e.why]}` : ''}${FATES[e.fate] ? `; ${FATES[e.fate]}` : ''}${e.wreck ? '. A wreck is left' : ''}`;
     case 'Deployed':
-      return `${e.name} is deployed at ${e.hex.q},${e.hex.r}`;
+      return `${e.name} is ${e.rebuilt ? 'built anew and ' : ''}deployed at ${e.hex.q},${e.hex.r}`;
     case 'Energy':
       if (e.back) return `${e.name} is on again at ${e.hex.q},${e.hex.r}: energy reaches it`;
       return e.left > 0
@@ -383,6 +387,8 @@ function eventLine(e, name = defaultName) {
       return `${e.name} works again at ${e.hex.q},${e.hex.r}: its pilot is back in it`;
     case 'Stolen':
       return `${nameOfSide(e.by, name)} ${e.by === 0 && name(0) === 'you' ? 'take' : 'take' + (e.by === SCAVENGERS ? '' : 's')} ${e.name}, ${e.wreck ? 'a wreck' : 'off'}, at ${e.hex.q},${e.hex.r}: it is ${e.called} now`;
+    case 'FellApart':
+      return `The wreck of ${e.name} at ${e.hex.q},${e.hex.r} falls apart: no one repaired it`;
     case 'Stripped':
       return `The scavengers carry off ${e.name} at ${e.hex.q},${e.hex.r}, in parts`;
     case 'ScavengerCame':

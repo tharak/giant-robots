@@ -71,7 +71,7 @@ waited for.
 - **A robot runs on energy**, which its core stores: 16 in a light one, 24 in a medium one, 32 in a heavy one. Each round it uses 4 for the frame, 1 for each medium
   attachment and 2 for each heavy one, less a step of its pilot's Survival, and at least 1. A light attachment uses none.
 - **The mothership makes energy out of minerals:** 2 for each. In the upkeep every core first gives what its robot used. Then the mothership fills those of its province's units
-  **within 5 hexes**: first enough for the coming round, the nearest first, then until they are full.
+  **within 5 hexes**, those on water, mountains and other ground no side can hold too: first enough for the coming round, the nearest first, then until they are full.
 - The mothership sends energy out by its own relay: with that destroyed, none goes out until it is mended.
 - **A relay**, an attachment, sends the energy on: 5 hexes further, and one more a step of the pilot's Signaling, from any robot that carries one and is reached itself. Relays pass it on to one another.
 - **Further off, in another province, or with no minerals left, a robot lives on its core,** 3 rounds or so, more with a better pilot or a bigger core. With an empty one it is **off** (🔌): it neither moves,
@@ -136,8 +136,10 @@ factions' robots walk through it.
   of them at least have a repair arm, and three others a relay.
 - All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. A robot comes out on a free land hex beside a mothership
   of yours, and may act that round. Or it walks on from there in the same order, as far as its moves take it, and has then acted.
+- **The map caps a side's robots:** one for each 10 hexes of land that are its share, all the land divided by the factions that start, and 4 at least: 4 or 5 on most islands, 12 or 13 on a big
+  random map. Robots that are off count, wrecks do not. At the cap a side deploys none and takes none, and a wreck that is mended waits for room.
 - A robot put out does not come back to the mothership: it is a wreck, to be repaired where it lies. A pilot whose robot is gone for good waits in the pool, **afoot**, for one
-  its side takes. A pilot who dies in a reactor's blast, or is taken by the parasites, is gone.
+  its side takes, or for **a new one**: the mothership builds the same robot again for **80 energy**, 40 minerals of its province, once the pilot is fit, and it comes out as any other. A pilot who dies in a reactor's blast, or is taken by the parasites, is gone.
 
 ## Acting
 
@@ -147,7 +149,7 @@ comes off past 100. The card tells the chance of each.
 - **Running** takes no dice: a hex of land costs 1 move.
 - **A sprint** takes a robot 2 moves further. It rolls once, on Sprinting, as it sets out. If it slips it goes only as far as it runs.
 - **Above and below land** any robot may try to go. Each such hex costs 2 moves, 1 with 2 steps of the skill, and takes a roll of the skill its ground asks for (see Map and setup), the better of two. If it slips it stops before the hex, its move spent.
-- **A hex holds one unit.** Units walk round each other, their own side's too, and nothing enters a hex another stands on: it has to be put out, or leave.
+- **A hex holds one unit,** and any wrecks. Units walk round each other, their own side's too, and nothing enters a hex another stands on: it has to be put out, or leave.
 - **All walk at once,** a hex at a time. When two step onto one hex together, the one of higher **initiative** gets it, and the other stops a hex short. So does a unit that finds its way
   blocked by one that is not leaving, and two that would change places.
 - There is no other protection: any land may be entered, whoever holds it. Every land hex a unit walks through becomes its side's.
@@ -186,16 +188,17 @@ A **line of sight** is blocked by a hex between the two that is higher than the 
 
 ## Wrecks, repairs and salvage
 
-- **A wreck.** A robot put out by its hull or its pilot stays on its hex: it blocks the way, but does nothing, holds nothing, and no one shoots at it. Its pilot is back at the mothership,
+- **A wreck.** A robot put out by its hull or its pilot lies on its hex: it does nothing, holds nothing, and no one shoots at it. It takes up no room: units walk over it, and one may stand on it. Its pilot is back at the mothership,
   and heals there. A reactor that blows leaves nothing.
+- **It lasts 5 rounds** if no one mends it, then falls apart. Each step of repair, or whoever takes it, gives it 5 more. When it falls apart its pilot is afoot.
 - **A step of repair** gives a share of the hull back, mends every damaged part a step (destroyed, critical, damaged, scratched, intact), and closes leaks and breaches. It takes **4 energy**, and whoever
   repairs must have had a **quiet round**: neither striking nor struck at.
   - A **mothership** mends itself and every unit beside it, a quarter of the hull each, out of minerals (2 a step). For the others it needs its repair arm. The pilot of one with nothing left to mend heals a turn.
   - A robot with a **repair arm**, an attachment, mends the worst damaged unit beside it, out of its core: a fifth of the hull, and a twentieth more a step of Metal-crafts.
-- **It works again** in the upkeep when it has half of its hull and its pilot is fit.
-- **Taking one that lies still.** At the end of a round, a robot that is **off or a wreck** goes to whoever stands beside it, if **no working unit of its own side** does: the side with
+- **It works again** in the upkeep when it has half of its hull, its pilot is fit, no one stands on it and the map has room for it (see Deploying).
+- **Taking one that lies still.** At the end of a round, a robot that is **off or a wreck** goes to whoever stands on it or beside it, if **no working unit of its own side** does: the side with
   more units there, and by chance between equals. A wreck is safe the round it falls. The taker gets the robot as it is, the hex under it, and seats a pilot that is afoot, or a new one of
-  level 1. The one it had is afoot. Taking one costs regard, as putting it out does.
+  level 1. The one it had is afoot. A side with as many robots as the map allows takes none. Taking one costs regard, as putting it out does.
 
 ### Scavengers
 
@@ -217,7 +220,7 @@ They have no home and hold no land. While more robots of the factions lie still 
 The alien parasites (in the code, zombies) are a side of their own. Each round:
 
 1. **Climbing parasites, then parasites and hosts,** the nearest to a unit first, step onto a hex beside them.
-   - **Where they may go:** land; never onto a tower, a wreck, an infested mothership or one of their own, nor across a fence. A climbing parasite may cross one, onto an empty hex
+   - **Where they may go:** land; never onto a tower, an infested mothership or one of their own, nor across a fence. A climbing parasite may cross one, onto an empty hex
      or a mothership.
    - **Where they go:** to the nearest unit they can take, whoever's it is. Beside several, a mothership first, then a robot; fewer parasites round the hex is better, and ties are drawn.
    - **What happens:** a **robot** is taken over, pilot and all, and the parasite stays where it is. The pilot resists with d100 + 3 × the bonuses of Constitution and Self
@@ -238,7 +241,7 @@ faction's for you rises by half of that. **No rule reads it yet.**
 
 A rival looks at everything it could order, scores each and gives the best, then looks again, until nothing is worth doing. A score adds up what the order takes (land, more
 from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, wrecks and robots that are off to take or to guard, the minerals its units
-collect, and the energy each robot uses: it deploys no more than its minerals can run, and turns back before a core is empty. Minerals count for less the more it has. It marches on the mothership of the rival it outnumbers most, for its
+collect, and the energy each robot uses: it deploys no more than its minerals can run, and turns back before a core is empty. Minerals count for less the more it has; with many to spare it builds new robots and dares more. It marches on the mothership of the rival it outnumbers most, for its
 nearness, its relays in front, over water and mountains if it must. It plans on what it knows: no robot hidden from it.
 
 ## Undo and replay

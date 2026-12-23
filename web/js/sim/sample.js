@@ -7,7 +7,7 @@
 
 import { within, distance, sameHex, key } from '../core/hex.js';
 import { openWorld } from './world.js';
-import { spawnUnit, spawnBase, spawnHauntedBase, placeUnit, canMoveAtAll, unitSnapshot } from './rules.js';
+import { spawnUnit, spawnBase, spawnHauntedBase, placeUnit, canMoveAtAll, unitSnapshot, standing } from './rules.js';
 import * as territory from './territory.js';
 import { UnitType } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -68,20 +68,22 @@ export function sampleWorld() {
   return world;
 }
 
-/** The unit on `h`, or undefined. */
+/** The unit on `h`, or a wreck if none stands there, or undefined. */
 export function unitAt(world, h) {
-  return world.query('HexPos', 'Unit').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
+  const there = world.query('HexPos', 'Unit').filter((id) => sameHex(world.get(id, 'HexPos').hex, h));
+  return there.find((id) => !isWreck(world, id)) ?? there[0];
 }
+const isWreck = (world, id) => Boolean(world.get(id, 'Robot')?.wreck);
 
 /** Whether `h` is a land hex with no unit on it: where a sandbox unit may be put. */
 export function isFreeLand(world, h) {
   const tile = territory.tileEntity(world, h);
-  return tile !== undefined && world.get(tile, 'TileTerrain').terrain === TERRAIN.LAND && unitAt(world, h) === undefined;
+  return tile !== undefined && world.get(tile, 'TileTerrain').terrain === TERRAIN.LAND && !standing(world).some((u) => sameHex(u.hex, h));
 }
 
 /** Every free land hex (isFreeLand): where a unit of a sandbox world can go (moveSampleUnit). */
 export function freeLandHexes(world) {
-  const taken = new Set(world.query('HexPos', 'Unit').map((id) => key(world.get(id, 'HexPos').hex)));
+  const taken = new Set(standing(world).map((u) => key(u.hex)));
   const out = [];
   for (const t of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(t, 'HexPos').hex;

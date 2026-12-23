@@ -819,6 +819,28 @@ export const EXAMPLES = [
     },
   },
   {
+    id: 'rebuild',
+    rule: 'Deploying',
+    title: 'The mothership builds a new robot for a pilot with none, for 80 energy',
+    expect: 'Your pilot lost its robot for good, and your mothership holds 45 minerals. A new one comes out on (2,3) for 40 of them. The map allows you one robot, so no other may come out after it.',
+    setup(w) {
+      base(w, [1, 3], 0, 45);
+      own(w, [2, 3], 0);
+      pool(w);
+      w.resource('Roster')[0][0].afoot = true;
+      w.resource('Roster')[0].push({ id: 'two', spec: plainRobot(), out: false });
+      w.setResource('RobotCap', 1);
+    },
+    act(w) {
+      return [deploy(w, [1, 3], [2, 3]), attempt(w, 'Deploy another', { type: 'Deploy', side: 0, from: H([1, 3]), at: H([1, 2]), recruit: 'two' })];
+    },
+    check(w) {
+      must(unitsAt(w, [2, 3])[0]?.tier === 'robot', 'a new robot should stand on (2,3)');
+      must(unitsAt(w, [1, 3])[0].coins === 5, 'it should have taken 40 minerals');
+      must(unitsAt(w, [1, 2]).length === 0, 'no second robot should come out');
+    },
+  },
+  {
     id: 'deploy-onto-own',
     rule: 'Deploying',
     title: 'A unit cannot be deployed onto one of yours',

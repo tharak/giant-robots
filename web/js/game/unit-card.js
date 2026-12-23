@@ -12,6 +12,7 @@ import { setBonuses } from '../combat/sets.js';
 import { wireframe, baseWireframe } from '../combat/wireframe.js';
 import { GROUNDS } from '../map/ground.js';
 import { AWARE } from '../sim/vision.js';
+import { WRECK_LASTS } from '../sim/robots.js';
 import { REPAIR_ENERGY } from '../sim/economy.js';
 import { armourOf } from './text.js';
 
@@ -130,7 +131,7 @@ export function cardHtml(card) {
     const parts = PART_IDS.filter((k) => r.parts[k] > 0).map((k) => `${PARTS[k].name} ${CONDITIONS[r.parts[k]]}`);
     if (parts.length) out.push(line(esc(parts.join(', '))));
   }
-  if (r?.wreck) out.push(line('A wreck. A repair arm or a mothership beside it repairs it, a step a round, and once half its hull is back its pilot gets in. Whoever stands beside it takes it, unless a working robot of its own side does too', 'warn'));
+  if (r?.wreck) out.push(line(`A wreck. A repair arm or a mothership beside it repairs it, a step a round, and once half its hull is back its pilot gets in. Units walk over it. Whoever stands on it or beside it takes it, unless a working robot of its own side does too. With no repair it falls apart in ${WRECK_LASTS} rounds`, 'warn'));
   else if (card.uses > 0 && lasts(card.energy, card.uses) <= 1) {
     out.push(line(card.energy > 0 ? 'Its core lasts this round. Unless energy reaches it, the robot is off after it' : 'Off: its core is dry. It does nothing until energy reaches it, and whoever stands beside it takes it, unless a working robot of its own side does too', 'warn'));
   }

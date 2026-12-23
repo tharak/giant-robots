@@ -5,14 +5,16 @@
 import { compareHex, sameHex, key } from '../core/hex.js';
 import { snapshot, unitSnapshot, unitMight, moveReach, checkMove, checkDeploy, deployReach, mayComeOut, basesOf } from '../sim/rules.js';
 
-/** The unit of `side` standing on `h`, if any. */
+/** The unit of `side` standing on `h`, else a wreck of it there, if any. */
 export function unitOf(world, h, side) {
+  let wreck = null;
   for (const id of world.query('HexPos', 'Unit', 'Side')) {
     if (world.get(id, 'Side').side !== side || !sameHex(world.get(id, 'HexPos').hex, h)) continue;
     const u = unitSnapshot(world, id);
-    if (u) return u;
+    if (u && !u.wreck) return u;
+    wreck ??= u;
   }
-  return null;
+  return wreck;
 }
 
 /** The hex of the mothership `side` would deploy the recruit `recruit` (its id in the pool) from onto `h`, or null when none may (rules.js checkDeploy). */

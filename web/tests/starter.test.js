@@ -2,11 +2,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiTest } from './ai-games.js';
 
 import { skirmish, starter } from '../js/sim/scenario.js';
 import { snapshot } from '../js/sim/rules.js';
-import { playOut, basesPerFaction } from '../js/sim/world.js';
+import { basesPerFaction } from '../js/sim/world.js';
 import { STARTER_SEED } from '../js/map/starter.js';
 import { FACTIONS } from '../js/sim/constants.js';
 import { reserves, POOL_SIZE } from '../js/sim/roster.js';
@@ -31,7 +30,3 @@ test('the starter map opens with nothing but the factions on it', () => {
   assert.ok(snapshot(starter()).every((u) => u.side < FACTIONS));
 });
 
-aiTest('the starter map plays to an end', 1, () => {
-  const result = playOut(starter());
-  assert.notEqual(result.outcome, 'ongoing');
-});

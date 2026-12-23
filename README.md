@@ -11,8 +11,7 @@ tag, and the robot tactics game this repo used to be at `robots-v2`.
 ## Running
 
 ```
-node --test web/tests/                 # the rules and the game layer; the whole AI games are skipped for now
-RUN_AI_GAMES=1 node --test web/tests/  # with them: each must take no longer than an average map game
+node --test web/tests/*.test.js          # the rules and the game layer, a rule at a time: no whole games are played
 npx http-server web                    # or any static server, then open the page
 ```
 
@@ -36,7 +35,8 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
 [RULES.md](RULES.md) has them all, and `web/rules.html` shows them on small maps. In short:
 
 - **Rounds:** every faction plans at once, then the orders play out together: income, upkeep, plan, move, attack, damage.
-- **Robots and pilots:** each side has a pool of 12, rolled for the battle, and deploys them at will. There is one kind of
+- **Robots and pilots:** each side has a pool of 12, rolled for the battle, and deploys them at will, up to a cap set by the map's size. The mothership builds a new
+  robot, at a high price, for a pilot who lost theirs. There is one kind of
   robot; the pilot, the frame, the core, the body parts and the attachments make the difference
   ([docs/combat-mechanics.md](docs/combat-mechanics.md)).
 - **Skills:** everything a robot does is a skill of its pilot, and every part and weapon is a bonus to one: moving, climbing, hiding,
@@ -44,7 +44,7 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
 - **Provinces:** connected hexes of one side. They collect a mineral a hex, and the mothership turns minerals into the energy robots run on. It
   goes 5 hexes, further with relays; a robot whose core is empty is off.
 - **Hiding:** there is no fog; a robot that does not strike may hide, and the others may notice it.
-- **Wrecks:** a robot put out stays on its hex until a mothership or a repair arm mends it, for energy, or someone takes it. So does one that is off.
+- **Wrecks:** a robot put out stays on its hex until a mothership or a repair arm mends it, for energy, or someone takes it. After 5 rounds with no repair it falls apart. So does one that is off.
 - **Scavengers** come for robots that no one guards.
 - **Parasites** are on some maps, and take over robots and motherships.
 - **Regard** between factions is kept, and nothing reads it yet.

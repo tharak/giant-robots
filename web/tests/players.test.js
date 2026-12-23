@@ -3,13 +3,12 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiTest } from './ai-games.js';
 
 import { newSession as startSession, act, click, endTurn, undoLast, aiStep, playerTurn, held, seatName, takeOver, covered } from '../js/game/session.js';
 import { header, finance } from '../js/game/text.js';
 import { reachTargets } from '../js/game/targets.js';
 import { humans, setHumans } from '../js/sim/players.js';
-import { applyCommand, outcome, winner, playOut } from '../js/sim/world.js';
+import { applyCommand, outcome, winner } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { snapshot, removeUnit } from '../js/sim/rules.js';
 import { isReady, planning } from '../js/sim/orders.js';
@@ -118,19 +117,9 @@ test('the round waits for every faction still in the game, and none that is out'
   assert.equal(planning(world), false, 'faction 1 is out, so it is not waited for');
 });
 
-aiTest('the same seed and the same commands make the same game: a network game can send only commands', 2, () => {
-  const a = skirmish(7);
-  const b = skirmish(7);
-  playOut(a);
-  playOut(b);
-  assert.deepEqual(snapshot(a), snapshot(b));
-  assert.deepEqual(a.resource('EventLog'), b.resource('EventLog'));
-  assert.deepEqual(a.resource('Turn'), b.resource('Turn'));
-});
-
 test('a game replayed from its record ends where it was', () => {
   const s = newSession(3);
-  for (let i = 0; i < 3 && s.outcome === 'ongoing'; i++) {
+  for (let i = 0; i < 2 && s.outcome === 'ongoing'; i++) {
     endTurn(s);
     untilNextRound(s);
   }

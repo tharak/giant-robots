@@ -20,7 +20,7 @@
 import { distance, key, line, ray } from '../core/hex.js';
 import { lineOfSight, hides, overlooks } from './vision.js';
 import { FACTIONS } from './constants.js';
-import { snapshot, removeUnit, settle, killWorth, isPacifist } from './rules.js';
+import { snapshot, standing, removeUnit, settle, killWorth, isPacifist } from './rules.js';
 import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
 import { aim, parriesIt, bestParry, worth, left, learnt } from '../combat/aim.js';
@@ -42,7 +42,6 @@ function battleOf(world) {
 }
 
 /** The units on the map but for the wrecks: no one shoots at one, and a shot goes over it. */
-const standing = (world) => snapshot(world).filter((u) => !u.wreck);
 
 /** The enemies `u` could strike from `hex`, among `units` (a snapshot). A pacifist holds its fire at the other factions (rules.js isPacifist). */
 export function targetsOf(world, u, units, hex = u.hex) {

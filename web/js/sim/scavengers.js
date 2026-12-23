@@ -11,7 +11,7 @@
 
 import { compareHex, distance, key, neighbors, sameHex } from '../core/hex.js';
 import { FACTIONS, SCAVENGERS } from './constants.js';
-import { snapshot, placeUnit, removeUnit, spawnUnit } from './rules.js';
+import { snapshot, standing, placeUnit, removeUnit, spawnUnit } from './rules.js';
 import { lies } from './salvage.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
@@ -55,7 +55,7 @@ export function scavengersAct(world) {
 function wayTo(world, from, goals, near) {
   const there = (h) => goals.some((g) => distance(g, h) <= near);
   if (there(from)) return [];
-  const taken = new Set(snapshot(world).map((u) => key(u.hex)));
+  const taken = new Set(standing(world).map((u) => key(u.hex)));
   const back = new Map([[key(from), null]]);
   const queue = [from];
   for (const h of queue) {
@@ -75,7 +75,7 @@ function wayTo(world, from, goals, near) {
 
 /** Where a scavenger comes onto the map for one of `prey`, or null. */
 function landing(world, prey) {
-  const taken = new Set(snapshot(world).map((u) => key(u.hex)));
+  const taken = new Set(standing(world).map((u) => key(u.hex)));
   const far = (h) => Math.min(...prey.map((t) => distance(t.hex, h)));
   return [...world.resource('TileIndex').values()].map((t) => world.get(t, 'HexPos').hex)
     .filter((h) => territory.isLand(world, h) && territory.ownerAt(world, h) === null && !taken.has(key(h)) && far(h) >= COMES_FROM)

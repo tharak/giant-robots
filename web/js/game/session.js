@@ -17,11 +17,13 @@
 // one sees another's orders, nor who hides from them (covered).
 
 import { applyCommand, outcome, inGame } from '../sim/world.js';
-import { reserveRecruit } from '../sim/roster.js';
+import { reserveRecruit, hasRoom, robotCap } from '../sim/roster.js';
 import { fit, turnsToHeal } from '../combat/hangar.js';
 import { projection, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
 import { humans, setHumans } from '../sim/players.js';
-import { canMoveAtAll, unitSnapshot } from '../sim/rules.js';
+import { canMoveAtAll, unitSnapshot, rebuildPrice, basesOf } from '../sim/rules.js';
+import { treasuryOf } from '../sim/treasury.js';
+import { provinceOf } from '../sim/territory.js';
 import { startWorld } from '../sim/scenario.js';
 import { CommandError } from '../sim/errors.js';
 import { UnitType } from '../sim/tier.js';
@@ -543,22 +545,27 @@ export function checkOutcome(s) {
 
 /**
  * Deploys the recruit `id` of your pool (sim/roster.js): it is held like a picked-up unit, until a
- * click places it on a ringed hex. It costs nothing.
+ * click places it on a ringed hex. Only a new robot, for a pilot with none, costs minerals.
  */
 export function callRecruit(s, id) {
   const r = reserveRecruit(s.world, s.me, id);
+  const price = r ? rebuildPrice(r) : 0;
   if (!r) {
     s.message = 'That robot is already on the map.';
   } else if (!fit(r.spec.pilot)) {
     const turns = turnsToHeal(r.spec.pilot);
     s.message = `${r.spec.pilot.name} is too badly hurt to fight: whole in ${turns} round${turns === 1 ? '' : 's'}.`;
+  } else if (!hasRoom(s.world, s.me)) {
+    s.message = `You have ${robotCap(s.world)} robots, as many as this map allows.`;
+  } else if (price > 0 && !basesOf(s.world, s.me).some((h) => treasuryOf(s.world, provinceOf(s.world, h)) >= price)) {
+    s.message = `A new robot for ${r.spec.pilot.name} takes ${price} minerals.`;
   } else if (placementSpots(s.world, s.me, id).length === 0) {
     s.message = `Nowhere to place ${r.spec.called}: no free tile or hex it can take in reach of a province of yours.`;
   } else {
     s.selected = null;
     s.autoSelected = false;
     s.recruit = id;
-    s.message = `Click a ringed hex to deploy ${r.spec.called}: in your province, or a hex in reach it takes. Esc cancels.`;
+    s.message = `Click a ringed hex to deploy ${r.spec.called}: in your province, or a hex in reach it takes.${price ? ` It is built for ${price} minerals.` : ''} Esc cancels.`;
   }
   s.dirty = true;
 }

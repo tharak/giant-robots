@@ -20,7 +20,7 @@
 import { sameHex } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkDeploy, mayComeOut, canSetOut, canStep, comeOut, arrive, takeStep, snapshot, unitSnapshot, removeUnit } from './rules.js';
+import { checkMove, checkDeploy, mayComeOut, canSetOut, canStep, comeOut, arrive, takeStep, snapshot, standing, unitSnapshot, removeUnit } from './rules.js';
 import { percentile, openEnded, maneuver } from '../combat/percentile.js';
 import * as territory from './territory.js';
 import { incomePhase, upkeepPhase } from './economy.js';
@@ -159,14 +159,15 @@ function setOut(world, order, events) {
     return [{ unit, side: order.side, path: order.path }];
   }
   const recruit = mayComeOut(world, order.side, order.from, order.recruit);
-  const free = !snapshot(world).some((u) => sameHex(u.hex, order.path[0]));
+  const free = !standing(world).some((u) => sameHex(u.hex, order.path[0]));
   const [out, ...path] = free ? order.path : wayOf(world, order).path;
-  const unit = comeOut(world, order.side, recruit, out);
+  const rebuilt = Boolean(recruit.afoot);
+  const unit = comeOut(world, order.side, recruit, order.from, out);
   if (order.makes !== undefined) {
     if (!world.resource('Deployed')) world.setResource('Deployed', {});
     world.resource('Deployed')[`${order.side}:${order.makes}`] = unit;
   }
-  events.push({ type: 'Deployed', unit, hex: out, side: order.side, name: recruit.spec.called });
+  events.push({ type: 'Deployed', unit, hex: out, side: order.side, name: recruit.spec.called, rebuilt });
   return path.length ? [{ unit, side: order.side, path }] : [];
 }
 
@@ -211,7 +212,7 @@ function march(world, walkers) {
     }
     for (const [w, h] of [...going]) for (const [o, to] of [...going]) if (o !== w && sameHex(to, w.at) && sameHex(h, o.at)) stop(w, 'blocked');
     // Whoever stands in the way, or was to leave and does not.
-    const units = snapshot(world);
+    const units = standing(world);
     for (let again = true; again;) {
       again = false;
       for (const [w, h] of [...going]) {

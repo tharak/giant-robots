@@ -9,16 +9,19 @@ import { spawnUnit, spawnBase, snapshot, unitSnapshot, spawnHauntedBase, checkMo
 import { attackPhase, damagePhase, targetsOf } from '../js/sim/combat.js';
 import { upkeepPhase, REPAIR_ENERGY, BASE_MENDS } from '../js/sim/economy.js';
 import { sources, PER_MINERAL } from '../js/sim/energy.js';
-import { setEnergy, wreck, mend, isDamaged } from '../js/sim/robots.js';
+import { setEnergy, wreck, mend, isDamaged, WRECK_LASTS } from '../js/sim/robots.js';
 import { salvage } from '../js/sim/salvage.js';
 import { scavengersAct, COMES_FROM } from '../js/sim/scavengers.js';
 import { zombiesAct, bestStep } from '../js/sim/zombies.js';
-import { rosterOf, reserves, armyPool, MENDERS, RELAYS } from '../js/sim/roster.js';
+import { rosterOf, reserves, armyPool, robotsOf, robotCap, capFor, LEAST_CAP, HEXES_A_ROBOT, REBUILD_ENERGY, MENDERS, RELAYS } from '../js/sim/roster.js';
 import { unitsPerFaction } from '../js/sim/world.js';
 import { FACTIONS, SCAVENGERS, ZOMBIES } from '../js/sim/constants.js';
 import { hasWorking } from '../js/combat/robots.js';
-import { projection, aiOrders } from '../js/sim/orders.js';
+import { projection, aiOrders, carryOut } from '../js/sim/orders.js';
 import { GROUNDS } from '../js/map/ground.js';
+import { startWorld } from '../js/sim/scenario.js';
+import { ISLANDS } from '../js/map/islands.js';
+import { unitOf } from '../js/game/targets.js';
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import { fromOffset, distance, sameHex } from '../js/core/hex.js';
@@ -50,7 +53,7 @@ function out(w, side, n, h) {
   return id;
 }
 
-test('a robot put out stays on its hex, a wreck: it blocks the way, holds nothing, does nothing, and no one shoots at it', () => {
+test('a robot put out stays on its hex, a wreck: it lies on the ground, holds nothing, does nothing, and no one shoots at it', () => {
   const { w } = field();
   const mine = putRobot(w, 0, H(3, 3));
   const foe = putRobot(w, 1, H(4, 3));
@@ -65,7 +68,7 @@ test('a robot put out stays on its hex, a wreck: it blocks the way, holds nothin
   const u = unitSnapshot(w, foe);
   assert.deepEqual([u.wreck, u.off, u.armed, u.moveAmount, u.uses, u.hull], [true, true, false, 0, 0, 0]);
   assert.equal(targetsOf(w, unitSnapshot(w, mine), snapshot(w)).length, 0);
-  assert.throws(() => checkMove(w, mine, H(4, 3)), (x) => x.code === 'Blocked');
+  assert.ok(checkMove(w, mine, H(4, 3)).path, 'units walk onto its hex');
   assert.equal(unitsPerFaction(w)[1], 1, 'only the mothership counts');
 });
 
@@ -233,6 +236,100 @@ test('a mothership the parasites take gives them its robots, one a round: those 
   for (const u of snapshot(w)) if (u.tier === 'host') w.despawn(u.entity);
   zombiesAct(w);
   assert.deepEqual([near, far].map((id) => unitSnapshot(w, id).side), [ZOMBIES, 0]);
+});
+
+test('the mothership builds a new robot for a pilot with none, for a lot of energy', () => {
+  const { w, base } = field();
+  pool(w, 0, 1);
+  const [one] = rosterOf(w, 0);
+  one.afoot = true;
+  const order = { type: 'Deploy', side: 0, from: H(1, 3), at: H(2, 3), recruit: one.id };
+  assert.equal(reserves(w, 0).length, 0);
+  assert.throws(() => carryOut(w, order), (x) => x.code === 'Minerals');
+  const price = REBUILD_ENERGY / PER_MINERAL;
+  w.get(base, 'Coins').coins = price + 5;
+  const events = carryOut(w, order);
+  assert.ok(events.some((e) => e.type === 'Deployed' && e.rebuilt));
+  assert.equal(w.get(base, 'Coins').coins, 5);
+  const [u] = snapshot(w).filter((x) => x.side === 0 && x.tier === 'robot');
+  assert.deepEqual([u.hull, u.name, one.out, one.afoot], [u.maxHull, one.spec.called, true, false]);
+});
+
+test('the map caps the robots of a side: none is deployed, taken or back to work over it, and wrecks do not count', () => {
+  const { w } = field();
+  pool(w, 0, 3);
+  w.setResource('RobotCap', 2);
+  const deploy = (n, c, r) => carryOut(w, { type: 'Deploy', side: 0, from: H(1, 3), at: H(c, r), recruit: rosterOf(w, 0)[n].id });
+  deploy(0, 1, 2);
+  deploy(1, 1, 4);
+  assert.throws(() => deploy(2, 2, 3), (x) => x.code === 'Full');
+  // One off beside yours stays the rival's.
+  territory.setOwner(w, H(3, 3), 0);
+  const mine = snapshot(w).find((u) => u.side === 0 && u.tier === 'robot').entity;
+  Object.assign(w.get(mine, 'HexPos'), { hex: H(3, 3) });
+  const off = putRobot(w, 1, H(4, 3));
+  setEnergy(w, off, 0);
+  assert.deepEqual(salvage(w), []);
+  // A wreck makes room; mended, it waits until there is some again.
+  const wrecked = snapshot(w).find((u) => u.side === 0 && u.tier === 'robot' && u.entity !== mine).entity;
+  down(w, wrecked);
+  assert.equal(robotsOf(w, 0), 1);
+  deploy(2, 2, 3);
+  mend(w, wrecked, 1);
+  round(w);
+  assert.ok(robotOf(w, wrecked).wreck);
+  w.setResource('RobotCap', 3);
+  round(w);
+  assert.ok(!robotOf(w, wrecked).wreck);
+});
+
+test('a robot stands on a wreck, takes it from there, and it does not work again until its hex is free', () => {
+  const { w } = field();
+  const over = putRobot(w, 0, H(3, 3));
+  const wrecked = putRobot(w, 1, H(4, 3));
+  down(w, wrecked);
+  carryOut(w, { type: 'Move', side: 0, unit: over, to: H(4, 3) });
+  assert.ok(sameHex(unitSnapshot(w, over).hex, unitSnapshot(w, wrecked).hex));
+  assert.equal(unitOf(w, H(4, 3), 0).entity, over);
+  w.resource('Turn').round += 1;
+  salvage(w);
+  assert.equal(unitSnapshot(w, wrecked).side, 0);
+  mend(w, wrecked, 1);
+  round(w);
+  assert.ok(robotOf(w, wrecked).wreck, 'one stands on it');
+  Object.assign(w.get(over, 'HexPos'), { hex: H(3, 3) });
+  round(w);
+  assert.ok(!robotOf(w, wrecked).wreck);
+});
+
+test('a wreck no one mends falls apart in five rounds, and its pilot is afoot', () => {
+  const { w } = field();
+  pool(w, 0, 2);
+  const [left, mended] = [out(w, 0, 0, H(3, 2)), out(w, 0, 1, H(3, 4))];
+  for (const id of [left, mended]) down(w, id);
+  for (let i = 0; i < WRECK_LASTS; i++) {
+    assert.ok(w.has(left, 'Unit'), `round ${i}`);
+    w.resource('Turn').round += 1;
+    if (i === 2) mend(w, mended, 0.1);
+    salvage(w);
+  }
+  assert.deepEqual([w.has(left, 'Unit'), w.has(mended, 'Unit')], [false, true]);
+  assert.deepEqual(rosterOf(w, 0).map((r) => Boolean(r.afoot)), [true, false]);
+});
+
+test('energy reaches a robot on water, which no side holds', () => {
+  const { w } = field();
+  Object.assign(w.get(territory.tileEntity(w, H(4, 3)), 'TileTerrain'), { terrain: GROUNDS.water.terrain, ground: 'water' });
+  const id = putRobot(w, 0, H(4, 3));
+  setEnergy(w, id, 0);
+  round(w);
+  assert.ok(robotOf(w, id).energy > 0);
+});
+
+test('the bigger the map, the more robots a side may have', () => {
+  assert.equal(capFor(30, 3), LEAST_CAP);
+  assert.equal(capFor(3 * 12 * HEXES_A_ROBOT, 3), 12);
+  assert.ok(robotCap(startWorld(1)) > robotCap(startWorld(1, ISLANDS[1])));
 });
 
 test('every pool has robots with a repair arm, and with a relay', () => {

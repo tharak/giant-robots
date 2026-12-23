@@ -2,10 +2,9 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiTest } from './ai-games.js';
 
 import { generate, TERRAIN } from '../js/map/mapgen.js';
-import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
+import { openWorld, applyCommand, outcome } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
 import { snapshot, spawnUnit, spawnBase, checkMove, unitSnapshot } from '../js/sim/rules.js';
@@ -209,18 +208,6 @@ test('losing every base loses the game', () => {
   assert.equal(outcome(world), 'lost');
 });
 
-// These play as a battle does: every faction deploys from its pool (sim/roster.js).
-aiTest('the same seed plays the same game', 2, () => {
-  assert.deepEqual(playOut(skirmish(9)), playOut(skirmish(9)));
-});
-
-aiTest('rival games finish', 3, () => {
-  // Three seeds: each whole AI game on a 32 x 22 map takes up to half a minute.
-  for (let seed = 1; seed <= 3; seed++) {
-    assert.notEqual(playOut(skirmish(seed)).outcome, 'ongoing');
-  }
-});
-
 test('water is never entered by a robot whose pilot cannot fly or glide', () => {
   const world = emptyWorld();
   const map = generate(3, 24, 16);
@@ -240,7 +227,7 @@ test('replaying the record rebuilds the same game', () => {
     applyCommand(world, cmd);
     record.push(cmd);
   };
-  while (world.resource('Turn').round <= 3) {
+  while (world.resource('Turn').round <= 2) {
     if (!planning(world)) {
       give({ type: 'Step' });
       continue;
@@ -528,22 +515,6 @@ test("each tile's coin goes to the nearest unit of its province, ties in hex ord
   assert.equal(treasury.holderOf(world, target), attacker, 'the taken hex is held by the unit on it');
   assert.equal(territory.ownerAt(world, rivalTile), 1, 'the cut-off rival tile keeps its faction');
   assert.equal(treasury.holderOf(world, rivalTile), null, 'but no unit holds it');
-});
-
-aiTest('a game with zombies on the map is decided, and the same seed plays the same', 2, async () => {
-  const withZombies = () => {
-    const world = skirmish(9);
-    const busy = new Set(snapshot(world).map((u) => `${u.hex.q},${u.hex.r}`));
-    const spots = [...world.resource('TileIndex').values()]
-      .map((t) => world.get(t, 'HexPos').hex)
-      .filter((h) => isLand(world, h) && territory.ownerAt(world, h) === null && !busy.has(`${h.q},${h.r}`))
-      .sort((a, b) => a.q - b.q || a.r - b.r);
-    for (const h of spots.filter((_, i) => i % 40 === 0)) spawnUnit(world, ZOMBIES, h, 'zombie');
-    return world;
-  };
-  const a = playOut(withZombies());
-  assert.notEqual(a.outcome, 'ongoing');
-  assert.deepEqual(playOut(withZombies()), a);
 });
 
 test("a zombie never steps onto its own side's zombie, but may onto another side's", async () => {

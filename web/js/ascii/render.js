@@ -134,6 +134,14 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       rocks.style.top = `${y + Ht * 0.62}px`;
       pieces.append(rocks);
     }
+    for (const under of c.under ?? []) {
+      const lying = pieceElement(under, W);
+      if (!lying) continue;
+      lying.style.left = `${x + W / 2}px`;
+      lying.style.top = `${y + Ht * 0.62}px`;
+      listen(lying);
+      pieces.append(lying);
+    }
     const piece = pieceElement(c, W);
     if (piece) {
       // A wireframe sits on the tile's middle; a picture stands with its foot a little below it.

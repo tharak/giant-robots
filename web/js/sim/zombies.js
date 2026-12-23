@@ -31,7 +31,7 @@
 
 import { compareHex, distance, key, neighbors, sameHex, within } from '../core/hex.js';
 import { ZOMBIES } from './constants.js';
-import { snapshot, setTier, setSide, placeUnit, removeUnit, spawnUnit, spawnHauntedBase } from './rules.js';
+import { snapshot, standing, setTier, setSide, placeUnit, removeUnit, spawnUnit, spawnHauntedBase } from './rules.js';
 import { assimilate } from './robots.js';
 import { UnitType } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -74,7 +74,7 @@ export function crossesFence(world, from, to) {
   return a !== b || ((a || b) && territory.ownerAt(world, from) !== territory.ownerAt(world, to));
 }
 
-const unitAt = (world, h) => snapshot(world).find((u) => sameHex(u.hex, h)) ?? null;
+const unitAt = (world, h) => standing(world).find((u) => sameHex(u.hex, h)) ?? null;
 
 /** A robot of another side, off or not. A zombie turns it into a host. */
 const isFighter = (u) => u.side !== ZOMBIES && u.tier === UnitType.ROBOT;
@@ -161,7 +161,7 @@ function infested(world, u, from) {
 function infect(world, h, side) {
   const [inside] = reserves(world, side);
   if (inside) {
-    const taken = new Set(snapshot(world).map((u) => key(u.hex)));
+    const taken = new Set(standing(world).map((u) => key(u.hex)));
     const [out] = within(h, 3).filter((n) => territory.isLand(world, n) && !taken.has(key(n))).sort((a, b) => distance(a, h) - distance(b, h) || compareHex(a, b));
     if (!out) return [];
     const id = spawnUnit(world, ZOMBIES, out, UnitType.HOST, false, 0, { spec: inside.spec });
@@ -192,7 +192,7 @@ function zombieStep(world, id) {
 
 /** The zombies' turn: ladder zombies, then zombies nearest a base first, then the haunted bases. */
 export function zombiesAct(world) {
-  const zombies = snapshot(world).filter((u) => u.side === ZOMBIES);
+  const zombies = standing(world).filter((u) => u.side === ZOMBIES);
   if (zombies.length === 0) return [];
   const events = [];
   const dist = preyDistances(world);
