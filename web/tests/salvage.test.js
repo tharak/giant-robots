@@ -13,10 +13,12 @@ import { setEnergy, wreck, mend, isDamaged } from '../js/sim/robots.js';
 import { salvage } from '../js/sim/salvage.js';
 import { scavengersAct, COMES_FROM } from '../js/sim/scavengers.js';
 import { zombiesAct, bestStep } from '../js/sim/zombies.js';
-import { rosterOf, reserves, armyPool, MENDERS } from '../js/sim/roster.js';
+import { rosterOf, reserves, armyPool, MENDERS, RELAYS } from '../js/sim/roster.js';
 import { unitsPerFaction } from '../js/sim/world.js';
 import { FACTIONS, SCAVENGERS, ZOMBIES } from '../js/sim/constants.js';
 import { hasWorking } from '../js/combat/robots.js';
+import { projection, aiOrders } from '../js/sim/orders.js';
+import { GROUNDS } from '../js/map/ground.js';
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import { fromOffset, distance, sameHex } from '../js/core/hex.js';
@@ -204,6 +206,18 @@ test('a parasite goes to the nearest unit, robot or mothership, and to no wreck'
   assert.ok(!sameHex(bestStep(w, H(7, 6), false), H(6, 6)));
 });
 
+test('a rival crosses water to a mothership no one defends', () => {
+  const { w, theirs } = field();
+  for (const c of [4, 5]) for (let r = 0; r < 7; r++) Object.assign(w.get(territory.tileEntity(w, H(c, r)), 'TileTerrain'), { terrain: GROUNDS.water.terrain, ground: 'water' });
+  const ids = [putRobot(w, 0, H(3, 3)), putRobot(w, 0, H(3, 2))];
+  // Nothing left to take on this side, and pilots who swim well.
+  for (const c of [0, 1, 2, 3]) for (let r = 0; r < 7; r++) territory.setOwner(w, H(c, r), 0);
+  for (const id of ids) Object.assign(w.get(id, 'Move'), { odds: { sprint: 0.9, above: 0.9, below: 0.9, water: 0.9 } });
+  const before = ids.map((id) => distance(w.get(id, 'HexPos').hex, w.get(theirs, 'HexPos').hex));
+  const view = projection(w, 0, aiOrders(w, 0));
+  assert.ok(ids.some((id, i) => distance(view.get(id, 'HexPos').hex, w.get(theirs, 'HexPos').hex) < before[i]));
+});
+
 test('a mothership the parasites take gives them its robots, one a round: those inside first, then the nearest', () => {
   const { w } = field();
   pool(w, 0, 2);
@@ -221,6 +235,7 @@ test('a mothership the parasites take gives them its robots, one a round: those 
   assert.deepEqual([near, far].map((id) => unitSnapshot(w, id).side), [ZOMBIES, 0]);
 });
 
-test('every pool has robots with a repair arm', () => {
-  for (let seed = 1; seed <= 10; seed++) assert.ok(armyPool(seed, 0).filter((r) => r.spec.attachments.some((a) => a.kind === 'repair')).length >= MENDERS, `${seed}`);
+test('every pool has robots with a repair arm, and with a relay', () => {
+  const carry = (seed, kind) => armyPool(seed, 0).filter((r) => r.spec.attachments.some((a) => a.kind === kind)).length;
+  for (let seed = 1; seed <= 10; seed++) assert.ok(carry(seed, 'repair') >= MENDERS && carry(seed, 'relay') >= RELAYS, `${seed}`);
 });

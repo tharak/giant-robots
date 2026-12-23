@@ -1,5 +1,5 @@
 // Pools. In a battle every faction has a pool of POOL_SIZE robots, each rolled whole: a pilot, a core and
-// its parts (armyPool); MENDERS of them at least carry a repair arm. They start in the mothership, and it deploys them when it
+// its parts (armyPool); MENDERS of them at least carry a repair arm, and RELAYS a relay. They start in the mothership, and it deploys them when it
 // will, at no price (rules.js checkDeploy). A robot put out is a wreck on the map (robots.js wreck): it comes back only if it is
 // repaired. One gone for good, blown up or taken (salvage.js), leaves its pilot `afoot`: in the pool with no robot, healing a turn each
 // round, until its side takes a robot it can get into.
@@ -16,6 +16,8 @@ import { Mulberry32 } from '../core/rng.js';
 export const POOL_SIZE = 12;
 /** How many of them carry a repair arm at least. */
 export const MENDERS = 3;
+/** And how many others a relay, to carry energy further than the mothership does. */
+export const RELAYS = 3;
 
 /** The pool of `side` for a battle on the map of `seed`, no two pilots of one name. The same seed gives the same pools. */
 export function armyPool(seed, side, size = POOL_SIZE) {
@@ -23,7 +25,7 @@ export function armyPool(seed, side, size = POOL_SIZE) {
   const names = [...NAMES];
   return Array.from({ length: size }, (_, i) => {
     const [name] = names.splice(rng.range(0, names.length), 1);
-    return { id: `r${side}-${i}`, spec: named(rollRobot(rng, 1, name, i < MENDERS ? ['repair'] : [])), out: false };
+    return { id: `r${side}-${i}`, spec: named(rollRobot(rng, 1, name, i < MENDERS ? ['repair'] : i < MENDERS + RELAYS ? ['relay'] : [])), out: false };
   });
 }
 

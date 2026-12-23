@@ -133,7 +133,7 @@ factions' robots walk through it.
 ## Deploying
 
 - A faction gets robots only from its **pool**, which is rolled for the battle: 12 of them, at level 1, no two pilots of one name. Three
-  of them at least have a repair arm.
+  of them at least have a repair arm, and three others a relay.
 - All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. A robot comes out on a free land hex beside a mothership
   of yours, and may act that round. Or it walks on from there in the same order, as far as its moves take it, and has then acted.
 - A robot put out does not come back to the mothership: it is a wreck, to be repaired where it lies. A pilot whose robot is gone for good waits in the pool, **afoot**, for one
@@ -238,7 +238,8 @@ faction's for you rises by half of that. **No rule reads it yet.**
 
 A rival looks at everything it could order, scores each and gives the best, then looks again, until nothing is worth doing. A score adds up what the order takes (land, more
 from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, wrecks and robots that are off to take or to guard, the minerals its units
-collect, and the energy each robot uses: it deploys no more than its minerals can run, and turns back before a core is empty. It plans on what it knows: no robot hidden from it.
+collect, and the energy each robot uses: it deploys no more than its minerals can run, and turns back before a core is empty. Minerals count for less the more it has. It marches on the mothership of the rival it outnumbers most, for its
+nearness, its relays in front, over water and mountains if it must. It plans on what it knows: no robot hidden from it.
 
 ## Undo and replay
 
