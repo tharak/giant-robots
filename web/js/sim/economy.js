@@ -1,12 +1,12 @@
 // The start of a round for a faction. Each of its hexes makes a mineral, replacing any left on it from
-// the last round (a hex with a zombie on it makes none, nor does a contested one). Its units then collect the minerals
+// the last round (a hex with a zombie on it makes none). Its units then collect the minerals
 // of the hexes they reach (treasury.js). In the upkeep every core gives the energy its robot used, and each province
 // turns minerals into energy for the units its mothership and the relays reach (energy.js). A province
 // with none of its owner's units is cut off: no one collects its minerals, and they are gone after the upkeep.
 
 import { distance, sameHex } from '../core/hex.js';
 import { ZOMBIES } from './constants.js';
-import { isContested, snapshot } from './rules.js';
+import { snapshot } from './rules.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
@@ -29,12 +29,12 @@ function zombieOn(world, h) {
   return snapshot(world).some((u) => u.side === ZOMBIES && sameHex(u.hex, h));
 }
 
-/** Each hex `faction` owns makes its coins (territory.tileIncome); one with a zombie on it makes none, nor does a contested one. */
+/** Each hex `faction` owns makes its coins (territory.tileIncome); one with a zombie on it makes none. */
 function makeCoins(world, faction) {
   for (const id of world.resource('TileIndex').values()) {
     if (world.get(id, 'Owner').owner !== faction) continue;
     const h = world.get(id, 'HexPos').hex;
-    treasury.setHexCoins(world, h, zombieOn(world, h) || isContested(world, h) ? 0 : territory.tileIncome(world, h));
+    treasury.setHexCoins(world, h, zombieOn(world, h) ? 0 : territory.tileIncome(world, h));
   }
 }
 

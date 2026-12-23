@@ -50,19 +50,15 @@ export function explain(e) {
     case 'TooFar':
       return 'that hex is out of its reach';
     case 'Blocked':
-      return 'one of your units stands there';
-    case 'NoProvince':
-      return 'that province has no unit of yours';
-    case 'NotOwned':
-      return "that tile isn't yours";
+      return 'a unit stands there';
+    case 'NoMothership':
+      return 'robots come out of a mothership of yours';
     case 'Occupied':
-      return 'that spot is taken or outside the province';
+      return 'that hex is taken';
     case 'Off':
       return 'that robot is off: its core is dry, until energy reaches it';
     case 'CantMove':
       return "that unit can't move";
-    case 'Stranded':
-      return 'that unit has lost communication: it is cut off from your land (a pilot good at Signaling is not)';
     case 'NoRecruit':
       return 'that robot is not in your pool';
     case 'Unfit':
@@ -307,10 +303,13 @@ function defaultName(side) {
 const OUT = { hull: 'its hull is gone', pilot: 'its pilot is knocked out', breach: 'its reactor blew up' };
 const FATES = { lost: 'the pilot died in it', safe: 'the pilot got out', hurt: 'the pilot got out, hurt' };
 
+/** Why a unit stopped short (sim/orders.js march). */
+const STOPS = { blocked: 'its way is blocked', met: 'another got to the next hex first', sprint: 'its sprint does not come off', above: 'it fails to climb', below: 'it dares not leap' };
+
 function eventLine(e, name = defaultName) {
   switch (e.type) {
     case 'Moved':
-      return `A unit moves to ${e.to.q},${e.to.r}`;
+      return `${e.name ?? 'A unit'} moves to ${e.to.q},${e.to.r}`;
     case 'Conquered':
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'BaseDestroyed':
@@ -349,9 +348,7 @@ function eventLine(e, name = defaultName) {
     case 'Phase':
       return `-- ${e.phase} phase --`;
     case 'Stopped':
-      return `A unit is stopped at ${e.to.q},${e.to.r}: its way was blocked`;
-    case 'Jumped':
-      return `A unit jumps to ${e.to.q},${e.to.r}`;
+      return `${e.name ?? 'A unit'} stops at ${e.to.q},${e.to.r}: ${STOPS[e.why]}`;
     case 'Attacked':
       return `A robot takes aim at ${e.hex.q},${e.hex.r}`;
     case 'Fought':
@@ -366,8 +363,6 @@ function eventLine(e, name = defaultName) {
       return `${e.name} senses something hiding near ${e.hex.q},${e.hex.r}`;
     case 'OrderSkipped':
       return `${name(e.side)}: an order can no longer be carried out`;
-    case 'Contested':
-      return `Contested at ${e.hex.q},${e.hex.r}: two sides hold on there`;
     case 'RoundEnded':
       return `-- round ${e.round} ends --`;
     default:
@@ -384,7 +379,7 @@ const QUIET = new Set(['Ordered', 'Ready', 'Attacked']);
 const sideColour = (side) => css(FACTION_COLOURS[side] ?? PARASITE);
 const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** What the log puts in bold: hits, criticals, misses and what befalls a robot or its pilot. */
-const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|reaches level \d+)/g;
+const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|parries|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|reaches level \d+)/g;
 
 /**
  * The log as HTML: the `last` most recent events, newest last, less what is another faction's private business when

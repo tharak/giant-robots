@@ -18,8 +18,8 @@ import { carryOut, aiOrders, factionsPlaying, planning } from '../js/sim/orders.
 import { CommandError } from '../js/sim/errors.js';
 import { reachTargets } from '../js/game/targets.js';
 import { neighbors, sameHex, within, distance } from '../js/core/hex.js';
-import { ZOMBIES, START_REGARD } from '../js/sim/constants.js';
-import { PER_MINERAL, ENERGY_REACH, provinceUse } from '../js/sim/energy.js';
+import { ZOMBIES, START_REGARD, ENERGY_REACH } from '../js/sim/constants.js';
+import { PER_MINERAL, provinceUse } from '../js/sim/energy.js';
 import { setEnergy, sync } from '../js/sim/robots.js';
 import { nearlyOut, pool, putRobot, steadySpec } from './robots.js';
 
@@ -55,7 +55,7 @@ const unit = (world, side, h, tier) => spawnUnit(world, side, h, tier);
 const robot = (world, side, h, level = 1) => (level === 1 ? putRobot(world, side, h) : spawnUnit(world, side, h, 'robot', false, 0, { level }));
 /** Carries out the move of the unit `id` to `to`, as the move phase does. */
 const move = (world, id, to) => carryOut(world, { type: 'Move', side: world.get(id, 'Side')?.side, unit: id, to });
-/** Deploys the first robot of your pool from the province of `from`, on `at`. */
+/** Deploys the first robot of your pool from the mothership on `from`, on `at`. */
 const deploy = (world, from, at) => carryOut(world, { type: 'Deploy', side: 0, from, at, recruit: 'p0' });
 
 /** The units that make up the army: every unit but the base, which is a unit too. */
@@ -137,14 +137,13 @@ test('a province with no minerals makes no energy: its robots run on their cores
   assert.deepEqual([u().energy, u().off, u().armed, u().moveAmount], [PER_MINERAL, false, true, moveAmount]);
 });
 
-test('a robot that walks onto a guarded rival hex stops there, and the hex stays theirs until the fight', () => {
+test('a hex a unit stands on cannot be entered, whoever it is: it is put out first', () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
   baseBeside(world, home, target, 0);
   const attacker = robot(world, 0, home);
   base(world, target, 1, 0);
-  move(world, attacker, target);
-  assert.ok(sameHex(world.get(attacker, 'HexPos').hex, target), 'any hex may be entered');
+  assert.throws(() => move(world, attacker, target), (e) => e.code === 'Blocked');
   assert.equal(territory.ownerAt(world, target), 1, 'the base still stands there');
 });
 
@@ -423,16 +422,6 @@ test('taking a rival tile lowers the rival regard for the attacker', () => {
   assert.ok(relations.regard(world, 1, 0) < START_REGARD);
 });
 
-test('a robot may walk onto a hex a rival stands on', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 1);
-  robot(world, 1, next, 18);
-  const u = robot(world, 0, home, 18);
-  move(world, u, next);
-  assert.equal(army(world).filter((x) => sameHex(x.hex, next)).length, 2, 'both stand there');
-});
 
 test('deploying onto your own unit is refused', () => {
   const world = emptyWorld();
@@ -459,26 +448,22 @@ test('a refused command throws a CommandError with a code', () => {
   assert.throws(() => carryOut(world, { type: 'Move', side: 0, unit: 999999, to: { q: 0, r: 0 } }), (e) => e instanceof CommandError && e.code === 'NoSuchUnit');
 });
 
-test('Sprinting walks further, but only on land', () => {
+test('Sprinting takes a robot further, above and below land too', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
   owned(world, next, 0);
   const walker = robot(world, 0, next);
   const move = world.get(walker, 'Move');
-  move.terrains = [...new Set([...move.terrains, TERRAIN.LAND, TERRAIN.BELOW_LAND])];
-  move.costs = { ...move.costs, [TERRAIN.BELOW_LAND]: 1 };
   Object.assign(move, { amount: 1, sprint: 0 });
   const walk = reachTargets(world, walker);
-  move.sprint = 1;
-  const sprint = reachTargets(world, walker);
-  const more = sprint.filter((h) => !walk.some((w) => sameHex(w, h)));
-  assert.ok(walk.every((h) => sprint.some((x) => sameHex(x, h))), 'it reaches all it did');
-  assert.ok(more.length > 0, 'and more');
-  assert.ok(more.every((h) => isLand(world, h)), 'only on land');
+  move.sprint = 2;
+  const more = reachTargets(world, walker).filter((h) => !walk.some((w) => sameHex(w, h)));
+  assert.equal(reachTargets(world, walker).length, walk.length + more.length, 'it reaches all it did');
+  assert.ok(more.some((h) => isLand(world, h)) && more.some((h) => !isLand(world, h)));
 });
 
-test('the reach the player is shown is what 2 moves pay for, for a robot with 2: the province (a jump) and a hex beyond, or two hexes walked', () => {
+test('the reach the player is shown is what the moves pay for: 2 hexes for a robot with 2, round whoever stands there', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   base(world, home, 0, 0);
@@ -486,30 +471,31 @@ test('the reach the player is shown is what 2 moves pay for, for a robot with 2:
   const walker = robot(world, 0, next);
   Object.assign(world.get(walker, 'Move'), { amount: 2, sprint: 0 });
   const reach = reachTargets(world, walker);
-  const tiles = [home, next];
-  assert.ok(reach.length > 0);
-  assert.ok(reach.every((h) => tiles.some((t) => distance(t, h) <= 1) || distance(next, h) <= 2), 'a jump and a hex, or two hexes from where it stands');
-  assert.ok(reach.some((h) => distance(next, h) === 2 && tiles.every((t) => distance(t, h) > 1)), 'two hexes walked from where it stands');
+  assert.ok(reach.some((h) => distance(next, h) === 2) && reach.every((h) => distance(next, h) <= 2));
   assert.ok(reach.some((h) => territory.ownerAt(world, h) === null), 'unowned land beside it is in reach');
   assert.ok(!reach.some((h) => sameHex(h, home)), 'nothing moves onto its own base');
 });
 
-test('a mothership put out in the damage phase is destroyed, and the unit on its hex takes it', () => {
+/** Fights until a mothership is destroyed. Returns the events of the last fight. */
+function besiege(world) {
+  for (let i = 0; i < 20; i++) {
+    attackPhase(world);
+    const events = damagePhase(world);
+    if (events.some((e) => e.type === 'BaseDestroyed')) return events;
+  }
+  throw new Error('the mothership stands');
+}
+
+test('a mothership put out in the damage phase is destroyed, and who put it out may walk onto its hex', () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
-  base(world, home, 0, 0);
+  baseBeside(world, home, target, 0);
   base(world, target, 1, 7);
   nearlyOut(world, treasury.baseAt(world, target));
-  // The attacker stands on another tile of the home province, beside the base it will take.
-  const from = landNeighbour(world, home, target, target);
-  owned(world, from, 0);
-  const attacker = robot(world, 0, from, 4);
-  move(world, attacker, target);
-  attackPhase(world);
-  const events = damagePhase(world);
-  assert.ok(events.some((e) => e.type === 'BaseDestroyed'));
+  const attacker = robot(world, 0, home, 4);
+  assert.ok(besiege(world).some((e) => e.type === 'BaseDestroyed'));
   assert.equal(treasury.baseAt(world, target), undefined, 'the base is gone');
-  assert.ok(sameHex(world.get(attacker, 'HexPos').hex, target), 'the attacker stands where the base was');
+  move(world, attacker, target);
   assert.equal(territory.ownerAt(world, target), 0);
   assert.equal(world.get(attacker, 'Coins').coins, 7, "the destroyed base's coins go to the attacker");
 });
@@ -528,20 +514,17 @@ test('tiles with none of their side\'s units keep their owner but earn nothing',
 test("each tile's coin goes to the nearest unit of its province, ties in hex order", () => {
   const world = emptyWorld();
   const [home, target] = landPair(world);
-  base(world, home, 0, 0);
-  const from = landNeighbour(world, home, target, target);
-  owned(world, from, 0);
+  const from = baseBeside(world, home, target, 0);
   base(world, target, 1, 0);
   nearlyOut(world, treasury.baseAt(world, target));
   const rivalTile = landNeighbour(world, target, home, from);
   owned(world, rivalTile, 1);
-  assert.equal(treasury.holderOf(world, from), treasury.baseAt(world, home), 'your tile is held by your base');
+  assert.equal(treasury.holderOf(world, home), treasury.baseAt(world, from), 'your tile is held by your base');
   assert.equal(treasury.holderOf(world, rivalTile), treasury.baseAt(world, target), "the rival's tile by theirs");
-  const attacker = robot(world, 0, from, 4);
-  assert.equal(treasury.holderOf(world, home), treasury.baseAt(world, home), 'a unit holds the hex it stands on');
+  const attacker = robot(world, 0, home, 4);
+  assert.equal(treasury.holderOf(world, from), treasury.baseAt(world, from), 'a unit holds the hex it stands on');
+  besiege(world);
   move(world, attacker, target);
-  attackPhase(world);
-  damagePhase(world);
   assert.equal(treasury.holderOf(world, target), attacker, 'the taken hex is held by the unit on it');
   assert.equal(territory.ownerAt(world, rivalTile), 1, 'the cut-off rival tile keeps its faction');
   assert.equal(treasury.holderOf(world, rivalTile), null, 'but no unit holds it');

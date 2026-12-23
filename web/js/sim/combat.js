@@ -2,27 +2,28 @@
 //
 // - Attack phase: every faction's unit that is armed picks an enemy: any unit of another faction, a
 //   or a zombie that it can reach (targetsOf), the one it does the most to for what that has left.
-//   A blade reaches its own hex and those beside it; a gun its range, with a line of sight to the target
-//   (vision.js), worse from beside it and from afar (combat/aim.js). One that hides is not
+//   A blade reaches the hexes beside it; a gun its range, with a line of sight to the target
+//   (vision.js) and no one it sees on the way, worse from beside it and from afar (combat/aim.js). Drones fly over all that. One that hides is not
 //   picked until someone notices or finds it. Nothing is hurt yet: the picks are kept in the Attacks resource.
 // - Damage phase: the robots act one at a time, in the order of their initiative, rolled each round. A
 //   stunned one loses its turn. If its target is out by then it picks another. It keeps part of its
 //   attack for parrying where that pays, and one with nothing to strike parries with all it has. The d100,
-//   the hits and the criticals do the rest, and leaks and breaches run on at the end of the round.
+//   the hits and the criticals do the rest. A shot goes for the first robot on its line, its own side's too: one that
+//   misses flies on, as far as the gun reaches; one that hits or is parried stops (fire). Then and leaks and breaches run on at the end of the round.
 //   What befalls a robot stays until it is repaired at a mothership (economy.js upkeepPhase).
 //
 // A robot that is out leaves the map. Its pilot ejects and goes back to the faction's pool, hurt or
 // not (roster.js comeHome); only a reactor's blast can kill it. Whoever struck it last takes its
 // minerals. Every pilot learns from what it gave and took, by the book, and goes up a level by itself.
-// Then every hex where a faction stands is settled (rules.js settle).
+// Then every unit on land its side does not hold takes it (rules.js settle).
 
-import { distance } from '../core/hex.js';
-import { lineOfSight, hides } from './vision.js';
+import { distance, key, line, ray } from '../core/hex.js';
+import { lineOfSight, hides, overlooks } from './vision.js';
 import { FACTIONS } from './constants.js';
 import { snapshot, removeUnit, settle, killWorth, isPacifist } from './rules.js';
 import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
-import { aim, bestParry, worth, left, learnt } from '../combat/aim.js';
+import { aim, parriesIt, bestParry, worth, left, learnt } from '../combat/aim.js';
 import { isArmed, learn, sync } from './robots.js';
 import { UnitType } from './tier.js';
 import { comeHome } from './roster.js';
@@ -36,24 +37,40 @@ function battleOf(world) {
     robots[id] = world.get(id, 'Robot');
     robots[id].hex = world.get(id, 'HexPos').hex;
   }
-  return { system: percentile, rng: world.resource('Dice'), aim, robots };
+  return { system: percentile, rng: world.resource('Dice'), aim, parries: parriesIt, robots };
 }
 
 /** The enemies `u` could strike from `hex`, among `units` (a snapshot). A pacifist holds its fire at the other factions (rules.js isPacifist). */
 export function targetsOf(world, u, units, hex = u.hex) {
   const peace = isPacifist(world, u.side);
-  return units.filter((t) => {
+  const seen = units.filter((t) => t.entity !== u.entity && !hides(world, u.side, t, units));
+  const taken = new Set(seen.map((t) => key(t.hex)));
+  const { flies } = weaponOf(u.robot);
+  return seen.filter((t) => {
     if (t.side === u.side || (peace && t.side < FACTIONS)) return false;
     const d = distance(hex, t.hex);
-    return d <= u.reach && (d <= 1 || lineOfSight(world, hex, t.hex)) && !hides(world, u.side, t, units);
+    return d <= u.reach && (d <= 1 || flies || (lineOfSight(world, hex, t.hex) && clearShot(hex, t.hex, taken)));
   });
 }
 
-/** The one of `targets` that `u` does the most to, for what it has left. */
-function pick(battle, u, targets) {
+/** Whether no one stands on the straight line between `a` and `b`: `taken` holds the hexes, as keys, someone stands on. */
+export const clearShot = (a, b, taken) => line(a, b).slice(1, -1).every((h) => !taken.has(key(h)));
+
+/** Who a shot of `u` at `t` may fly on to if it misses: its own side's behind `t`, still in range. */
+function behind(u, t, units) {
+  const { ranged, flies, range } = weaponOf(u.robot);
+  if (!ranged || flies) return [];
+  const beyond = new Set(ray(u.hex, t.hex, range).slice(distance(u.hex, t.hex)).map(key));
+  return units.filter((o) => o.side === u.side && o.entity !== u.entity && beyond.has(key(o.hex)));
+}
+
+/** The one of `targets` that `u` does the most to, for what it has left, less what a miss may do to its own side behind. */
+function pick(battle, u, targets, units) {
   let best = null;
+  const does = (t) => { const odds = percentile.odds(battle, u.robot, { target: t.entity }); return { odds, value: worth(odds, left(battle, battle.robots[t.entity])) }; };
   for (const t of targets) {
-    const value = worth(percentile.odds(battle, u.robot, { target: t.entity }), left(battle, battle.robots[t.entity]));
+    const { odds, value: gain } = does(t);
+    const value = gain - (1 - odds.hit) * behind(u, t, units).reduce((sum, o) => sum + does(o).value, 0);
     if (!best || value > best.value + 1e-9) best = { t, value };
   }
   return best?.t ?? null;
@@ -68,7 +85,7 @@ export function attackPhase(world) {
   for (const u of units) {
     // A host fights for the parasites (sim/zombies.js); no other side but the factions attacks.
     if ((u.side >= FACTIONS && u.tier !== UnitType.HOST) || !u.armed) continue;
-    const t = pick(battle, u, targetsOf(world, u, units));
+    const t = pick(battle, u, targetsOf(world, u, units), units);
     if (!t) continue;
     attacks.push({ attacker: u.entity, target: t.entity });
     events.push({ type: 'Attacked', unit: u.entity, target: t.entity, from: u.hex, hex: t.hex, melee: !weaponOf(u.robot).ranged });
@@ -121,7 +138,7 @@ function teller(units, told, events) {
   return (e) => {
     told.push(e);
     const at = viewOf.get(e.target ?? e.actor);
-    events.push({ type: 'Fought', unit: e.actor, target: e.target ?? null, hex: at.hex, side: at.side, by: viewOf.get(e.actor)?.side ?? null, tone: e.tone, hits: e.hits ?? 0, severity: e.severity ?? null, out: e.out ?? null, text: e.text, detail: e.detail ?? null });
+    events.push({ type: 'Fought', unit: e.actor, target: e.target ?? null, hex: at.hex, side: at.side, by: viewOf.get(e.actor)?.side ?? null, tone: e.tone, hits: e.hits ?? 0, severity: e.severity ?? null, parried: e.parried ?? false, out: e.out ?? null, text: e.text, detail: e.detail ?? null });
   };
 }
 
@@ -131,7 +148,8 @@ function strike(world, battle, r, u, units, attacks, round, log) {
   let target = attacks.get(r.id);
   if (target === undefined || !battle.robots[target] || battle.robots[target].out) {
     const now = { ...u, reach: weaponOf(r).ranged ? weaponOf(r).range : 1 };
-    target = pick(battle, now, targetsOf(world, now, units.filter((t) => !t.robot.out)))?.entity;
+    const standing = units.filter((t) => !t.robot.out);
+    target = pick(battle, now, targetsOf(world, now, standing), standing)?.entity;
   }
   if (target === undefined) {
     r.parry = 50;
@@ -140,13 +158,34 @@ function strike(world, battle, r, u, units, attacks, round, log) {
   const t = battle.robots[target];
   // A hand lost since it took aim may leave it out of reach.
   if (distance(r.hex, t.hex) > (weaponOf(r).ranged ? weaponOf(r).range : 1)) return;
-  r.fought = round;
-  t.fought = round;
   r.parrying = target;
-  percentile.attack(battle, r, { target, parry: bestParry(battle, r, t) }, log);
+  const parry = bestParry(battle, r, t);
+  for (const { entity, side } of onTheWay(world, battle, r, t, units)) {
+    // A pacifist's shot spares the other factions (rules.js isPacifist).
+    if (entity !== target && side !== u.side && side < FACTIONS && isPacifist(world, u.side)) continue;
+    r.fought = round;
+    battle.robots[entity].fought = round;
+    const came = percentile.attack(battle, r, { target: entity, parry }, side === u.side ? (e) => log({ ...e, stray: true }) : log);
+    if (came !== 'missed') break;
+  }
   // Striking from hiding gave it away; it may hide again only after a round without a strike (vision.js stealth).
   r.hidden = false;
   r.struck = round;
+}
+
+/** Those the strike of `r` at `t` meets, one after the other as long as it misses: `t` alone for a blade or drones; for a shot, everyone on its line as far as it reaches. */
+function onTheWay(world, battle, r, t, units) {
+  const w = weaponOf(r);
+  const at = new Map(units.filter((u) => u.entity !== r.id && !battle.robots[u.entity]?.out).map((u) => [key(u.hex), u]));
+  if (!w.ranged || w.flies) return [at.get(key(t.hex))].filter(Boolean);
+  const met = [];
+  for (const h of ray(r.hex, t.hex, w.range)) {
+    const u = at.get(key(h));
+    if (u) met.push(u);
+    // Higher ground stops it, once it has passed over that hex.
+    if (!overlooks(world, r.hex, h)) break;
+  }
+  return met;
 }
 
 /** The end of the damage phase: leaks and breaches run on, the pilots learn, the ones put out leave the map and hexes are settled. Returns the events. */
@@ -203,19 +242,10 @@ function lessons(world, told, battle) {
   return events;
 }
 
-/** The hexes to settle: where two sides stand, or a faction's unit stands on land it does not hold. */
+/** The hexes to settle: where a faction's unit stands on land it does not hold. */
 export function unsettled(world) {
-  const found = new Map();
-  for (const id of world.query('HexPos', 'Unit', 'Side')) {
-    const side = world.get(id, 'Side').side;
-    const h = world.get(id, 'HexPos').hex;
-    const k = `${h.q},${h.r}`;
-    const seen = found.get(k);
-    if (seen) seen.sides.add(side);
-    else found.set(k, { h, sides: new Set([side]) });
-  }
-  return [...found.values()]
-    .filter(({ h, sides }) => sides.size > 1 || ([...sides][0] < FACTIONS && territory.isLand(world, h) && territory.ownerAt(world, h) !== [...sides][0]))
-    .map(({ h }) => h)
+  return snapshot(world)
+    .filter((u) => u.side < FACTIONS && territory.isLand(world, u.hex) && territory.ownerAt(world, u.hex) !== u.side)
+    .map((u) => u.hex)
     .sort((a, b) => a.r - b.r || a.q - b.q);
 }

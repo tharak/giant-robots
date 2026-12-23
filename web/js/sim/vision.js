@@ -31,13 +31,13 @@ const level = (world, h) => territory.terrainAt(world, h);
  * than `from`. The hex `to` itself may be higher: you see the wall, not what is behind it.
  */
 export function lineOfSight(world, from, to) {
-  const eye = level(world, from) ?? 0;
-  const path = line(from, to);
-  for (let i = 1; i < path.length - 1; i++) {
-    const l = level(world, path[i]);
-    if (l !== null && l > eye) return false;
-  }
-  return true;
+  return line(from, to).slice(1, -1).every((h) => overlooks(world, from, h));
+}
+
+/** Whether a unit on `from` sees, and shoots, over the hex `h`: it stands no higher. */
+export function overlooks(world, from, h) {
+  const l = level(world, h);
+  return l === null || l <= (level(world, from) ?? 0);
 }
 
 /**

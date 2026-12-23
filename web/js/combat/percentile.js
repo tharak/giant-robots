@@ -11,9 +11,9 @@
 //
 // The attack formula and the critical tables are ours, in the shape of the book's.
 
-import { ITEMS, CORES, FRAME_USES, ATTACHMENT_USES, BODY_SLOTS, MOUNTS, ATTACHMENTS, bodyFor, attached, armorAt, weaponsOn, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
+import { ITEMS, CORES, FRAME_USES, ATTACHMENT_USES, BODY_SLOTS, MOUNTS, ATTACHMENTS, bodyFor, attached, armorAt, SLOT_OF, weaponsOn, weaponOf, hasShield, blindness, lameness, legsLost, hurtPart, WEAPONS, PARTS, DESTROYED } from './robots.js';
 import { setFor, setBonuses } from './sets.js';
-import { CATEGORIES, SKILLS, LEARNT_SKILLS, HIDDEN_WELL, SEES, ranksAt, skillTotal, explore } from './skills.js';
+import { CATEGORIES, SKILLS, LEARNT_SKILLS, HIDDEN_WELL, SEES, EASE, ranksAt, skillTotal, explore } from './skills.js';
 import { CRITICALS, lookup, describe, SEVERITIES } from './criticals.js';
 import { Mulberry32 } from '../core/rng.js';
 
@@ -192,10 +192,23 @@ const AIMED = Object.freeze(Object.fromEntries(Object.entries(CRITICALS).map(([t
 })));
 /** Where a blow aimed at `part` lands on a robot with `parts`: what is gone lets it through to the chest. */
 const landsOn = (parts, part) => ((parts[part] ?? 0) >= DESTROYED ? 'chest' : part);
-/** The odds of a blow with `weapon` and this `shift` on the robot `spec`, its parts in the conditions `parts`: over every part it may go for, each with its own armor. */
-function oddsOn(shift, spec, weapon, parts = {}) {
+const LIGHTER = Object.freeze({ heavy: 'medium', medium: 'light', light: 'light' });
+/** The armor over `part` of the robot `t` as it is now: every critical on a part opens its armor, a step lighter for the next blow (`pierced`). */
+export function armorNow({ spec, pierced = {} }, part) {
+  let armor = armorAt(spec, part);
+  for (let i = pierced[SLOT_OF[part]] ?? 0; i > 0; i--) armor = LIGHTER[armor];
+  return armor;
+}
+/** The parry of `t` that counts against `r`: on a map not every one does (aim.js). */
+const against = (battle, r, t) => (battle.parries?.(r, t) ?? true ? parryOf(t) : 0);
+/** What the blow of `r` meets on `part` of `t`: its armor, or, as it parries with a shield, the shield, which is heavy. */
+const meets = (t, part, parry) => (parry > 0 && hasShield(t) ? 'heavy' : armorNow(t, part));
+
+/** The odds of a blow with `weapon` and this `shift` on the robot `t` ({ spec, parts, pierced }), parrying with `parry`: over every part it may go for, each with its own armor. */
+function oddsOn(shift, t, weapon, parry = 0) {
+  const { parts = {} } = t;
   const share = { light: 0, medium: 0, heavy: 0 };
-  for (const [part, n] of AIMED[weapon.type]) share[armorAt(spec, landsOn(parts, part))] += n;
+  for (const [part, n] of AIMED[weapon.type]) share[meets(t, landsOn(parts, part), parry)] += n;
   const sum = { hit: 0, critical: 0, damage: 0 };
   for (const [armor, n] of Object.entries(share)) if (n) { const o = oddsOf(shift, armor, weapon); for (const k of Object.keys(sum)) sum[k] += n * o[k]; }
   return sum;
@@ -241,15 +254,25 @@ export function skillNow(r, name) {
 export function reachOf(r) {
   const reach = explore((name) => skillNow(r, name));
   const uses = FRAME_USES + (r.spec.attachments ?? []).reduce((sum, a) => sum + ATTACHMENT_USES[ATTACHMENTS[a.kind].size], 0);
-  return { ...reach, uses: Math.max(1, uses - reach.saves), store: CORES[r.spec.core ?? 'light'].store };
+  // The chance each maneuver comes off (skills.js EASE).
+  const odds = Object.fromEntries(Object.entries(reach.maneuvers).map(([k, skill]) => [k, managing(skill)]));
+  return { ...reach, odds, uses: Math.max(1, uses - reach.saves), store: CORES[r.spec.core ?? 'light'].store };
 }
+
+/** Whether a moving maneuver comes off: `roll` an open-ended d100, `skill` what it is made with. */
+export const maneuver = (roll, skill) => roll + skill + EASE > 100;
+/** The share of open-ended rolls that `comes off`. */
+const chanceOf = (comesOff) => rolls().filter(comesOff).length / rolls().length;
+const manageable = new Map();
+/** The chance a moving maneuver made with `skill` comes off. */
+const managing = (skill) => manageable.get(skill) ?? manageable.set(skill, chanceOf((roll) => maneuver(roll, skill))).get(skill);
 
 /** Whether `r` is off: a robot whose core has run dry (sim/energy.js). Nothing on it works. In the lab none runs dry. */
 export const isOff = (r) => r.energy === 0;
 
 /** The chance, for each hidden robot around it, that the pilot sees it: `idle` by Alertness, whatever it does; `looking`, in a round it neither moves nor strikes, by the better of that and Observation (sim/vision.js notice). */
 export function noticing(r) {
-  const chance = (skill) => rolls().filter((x) => x - HIDDEN_WELL + skill >= SEES).length / rolls().length;
+  const chance = (skill) => chanceOf((x) => x - HIDDEN_WELL + skill >= SEES);
   const idle = chance(skillNow(r, 'Alertness'));
   return { idle, looking: Math.max(idle, chance(skillNow(r, 'Observation'))) };
 }
@@ -259,7 +282,8 @@ export const SURPRISE = 20;
 
 function offence(r, parry) {
   const w = weaponOf(r);
-  const skill = w === WEAPONS.ram ? r.build.ram
+  // A shield bashes: ramming, and a little more.
+  const skill = w === WEAPONS.ram || w === WEAPONS.shield ? r.build.ram + (w.bash ?? 0)
     : r.build.weapons[w.name] + attached(r.spec, ATTACHMENTS[w.name].name, r.parts);
   return skill + (r.hidden ? SURPRISE : 0) - r.penalty - 15 * blindness(r) - injury(r) - parry;
 }
@@ -273,10 +297,13 @@ export function reaction(spec) {
 /** What Swashbuckling adds to defence: half of what is left of it in this armor. */
 export const dodging = (spec, skill) => Math.max(0, Math.round((skill - burden(spec)) / 2));
 
+/** What the parry of `r` adds to its defence: all of the attack it gave for it with a shield, half with any other weapon. */
+export const parryOf = (r) => (r.stun > 0 || isOff(r) ? 0 : Math.round(r.parry * (hasShield(r) ? 1 : 0.5)));
+
 /** Defence: the pilot's own, and the shield, whose bonus counts in full. */
 function defence(r) {
   const still = r.stun > 0 || isOff(r);
-  const dodge = still ? 0 : reaction(r.spec) + dodging(r.spec, r.build.dodge) + r.parry;
+  const dodge = still ? 0 : reaction(r.spec) + dodging(r.spec, r.build.dodge) + parryOf(r);
   const shield = hasShield(r) && !still ? 20 + attached(r.spec, 'Swashbuckling', r.parts) : 0;
   return dodge + shield - 8 * lameness(r) - (r.down ? 25 : 0);
 }
@@ -325,7 +352,7 @@ export const percentile = {
   parts: true,
 
   create(r) {
-    Object.assign(r, { taken: 0, stun: 0, defend: 0, penalty: 0, leak: 0, down: false, breach: null, parry: 0, wounds: r.spec.wounds ?? 0, injuries: [], fate: null, build: build(r.spec) });
+    Object.assign(r, { taken: 0, stun: 0, defend: 0, penalty: 0, leak: 0, down: false, breach: null, parry: 0, pierced: {}, wounds: r.spec.wounds ?? 0, injuries: [], fate: null, build: build(r.spec) });
   },
 
   /** The bar under the robot: how much it can still take. */
@@ -383,13 +410,15 @@ export const percentile = {
     const t = battle.robots[order.target];
     const w = weaponOf(r);
     const shift = offence(r, order.parry ?? 0) + (battle.aim?.(r, t) ?? 0) - defence(t);
-    const from = [...new Set(BODY_SLOTS.map((slot) => ARMORS[t.spec.armor[slot]].from))].sort((a, b) => a - b);
+    const parry = against(battle, r, t);
+    const from = [...new Set(BODY_SLOTS.map((slot) => ARMORS[meets(t, slot, parry)].from))].sort((a, b) => a - b);
     return {
-      ...oddsOn(shift, t.spec, w, t.parts),
+      ...oddsOn(shift, t, w, parry),
       note: `d100 ${shift >= 0 ? '+' : '−'} ${Math.abs(shift)}, needs ${from.length > 1 ? `${from[0]} to ${from.at(-1)}, by the armor of the part it goes for` : from[0]}`,
     };
   },
 
+  /** `r` strikes as `order` says. Returns what came of it: 'hit', 'parried' (it would have hit, but for the parry) or 'missed'. */
   attack(battle, r, order, log) {
     const { rng } = battle;
     const t = battle.robots[order.target];
@@ -403,12 +432,15 @@ export const percentile = {
     r.parry = parry;
     // The part first, then what its armor makes of the blow.
     const at = d100(rng);
-    const armor = armorAt(t.spec, landsOn(t.parts, lookup(w.type, 'A', at).part));
+    const goesFor = landsOn(t.parts, lookup(w.type, 'A', at).part);
+    const stopped = against(battle, r, t);
+    const armor = meets(t, goesFor, stopped);
     const { hits, severity } = attackResult(total, armor, w);
     const sum = `d100 ${roll} + ${ob} OB ${db < 0 ? '+' : '−'} ${Math.abs(db)} DB = ${total}`;
     if (hits === 0) {
-      log({ actor: r.id, target: t.id, tone: 'miss', text: `${nameOf(r)}'s ${w.name} misses ${nameOf(t)}.`, detail: sum });
-      return;
+      const parried = stopped > 0 && attackResult(total + stopped, armorNow(t, goesFor), w).hits > 0;
+      log({ actor: r.id, target: t.id, tone: 'miss', parried, text: parried ? `${nameOf(t)} parries ${nameOf(r)}'s ${w.name}.` : `${nameOf(r)}'s ${w.name} misses ${nameOf(t)}.`, detail: sum });
+      return parried ? 'parried' : 'missed';
     }
     t.taken += hits;
     if (!severity) {
@@ -424,10 +456,11 @@ export const percentile = {
       });
     }
     this.checkOut(battle, t, log);
+    return 'hit';
   },
 
   /**
-   * Applies a critical. A part already gone lets the blow through to the chest, one step weaker. With
+   * Applies a critical, which opens the armor of the part (armorNow). A part already gone lets the blow through to the chest, one step weaker. With
    * `rng`, the pilot's athletics: Tumbling rolls with the blow, a round less stunned, and Acrobatics springs
    * back up, each on an open-ended roll past 100.
    */
@@ -436,6 +469,7 @@ export const percentile = {
     const part = landsOn(t.parts, crit.part);
     const steps = part === crit.part ? e.w : Math.max(0, e.w - 1);
     const broke = hurtPart(t, part, steps);
+    t.pierced = { ...t.pierced, [SLOT_OF[part]]: (t.pierced[SLOT_OF[part]] ?? 0) + 1 };
     t.taken += e.h;
     t.wounds += SHAKES[severity];
     t.injuries.push({ kind: ['head', 'sensor'].includes(part) ? 'Head' : INJURIES[type], grade: severity });

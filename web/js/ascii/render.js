@@ -131,28 +131,15 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       rocks.style.top = `${y + Ht * 0.62}px`;
       pieces.append(rocks);
     }
-    // On a contested hex two units stand side by side, each a little off the middle.
-    const shares = c.also ? [[c, -0.2], [{ ...c, ...c.also }, 0.2]] : [[c, 0]];
-    for (const [who, dx] of shares) {
-      const piece = pieceElement(who, W);
-      if (!piece) continue;
+    const piece = pieceElement(c, W);
+    if (piece) {
       // A wireframe sits on the tile's middle; a picture stands with its foot a little below it.
-      piece.style.left = `${x + W / 2 + dx * W}px`;
-      piece.style.top = `${y + Ht * (who.wire ? 0.5 : 0.62)}px`;
-      const glide = (c.glides ?? []).find((g) => g.unit === who.entity);
-      if (glide) glideAlong(piece, glide, cellAt, geo, dx);
-      else if (who.jumped) piece.classList.add('jumping');
+      piece.style.left = `${x + W / 2}px`;
+      piece.style.top = `${y + Ht * (c.wire ? 0.5 : 0.62)}px`;
+      const glide = (c.glides ?? []).find((g) => g.unit === c.entity);
+      if (glide) glideAlong(piece, glide, cellAt, geo);
       listen(piece);
       pieces.append(piece);
-    }
-    // A hyperjump: the hex a unit left flashes out, the hex it reached flashes in.
-    if (c.jumped || c.jumpedFrom) {
-      const flash = document.createElement('div');
-      flash.className = `hyperjump ${c.jumped ? 'jump-in' : 'jump-out'}`;
-      flash.style.left = `${x + W / 2}px`;
-      flash.style.top = `${y + Ht * 0.5}px`;
-      flash.style.width = `${W * 1.6}px`;
-      marks.append(flash);
     }
     // A unit shot at in the attack phase: a red target mark, one ring for each shot.
     if (c.shot) {
@@ -318,10 +305,10 @@ const glideStarts = new WeakMap();
  * where it stands: a walk is shown as one continuous movement, not a hop from hex to hex. A redraw
  * in the middle of it picks it up where it was.
  */
-function glideAlong(piece, glide, cellAt, { W, Ht, rowStep, top }, dx) {
+function glideAlong(piece, glide, cellAt, { W, Ht, rowStep, top }) {
   const spots = glide.points.map((h) => cellAt.get(`${h.q},${h.r}`)).filter(Boolean);
   if (spots.length < 2) return;
-  const frames = spots.map((c) => ({ left: `${c.col * W + (c.odd ? W / 2 : 0) + W / 2 + dx * W}px`, top: `${top + c.row * rowStep + Ht * 0.62}px` }));
+  const frames = spots.map((c) => ({ left: `${c.col * W + (c.odd ? W / 2 : 0) + W / 2}px`, top: `${top + c.row * rowStep + Ht * 0.62}px` }));
   const duration = glideMs * (spots.length - 1);
   const now = performance.now();
   if (!glideStarts.has(glide.event)) glideStarts.set(glide.event, now);
@@ -333,8 +320,8 @@ function glideAlong(piece, glide, cellAt, { W, Ht, rowStep, top }, dx) {
 
 /**
  * The planned paths (view.js `paths`): a line through the centres of the hexes each move enters,
- * from where its unit stands, an arrow at its end. A jump inside the province is dashed (a
- * hyperjump), a walk solid.
+ * from where its unit stands, an arrow at its end. What takes a roll is dashed (`sure`: how many
+ * of its hexes do not).
  */
 function pathLines(cells, paths, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -358,7 +345,7 @@ function pathLines(cells, paths, { W, Ht, rowStep, top }) {
       if (dashed) l.setAttribute('stroke-dasharray', `${width * 1.5} ${width * 2.5}`);
       svg.append(l);
     };
-    for (let i = 1; i < pts.length; i++) line(pts[i - 1], pts[i], p.jump && i === 1);
+    for (let i = 1; i < pts.length; i++) line(pts[i - 1], pts[i], i > (p.sure ?? Infinity));
     // An arrowhead at the end, pointing the way the path goes.
     const [a, b] = [pts[pts.length - 2], pts[pts.length - 1]];
     const angle = Math.atan2(b.y - a.y, b.x - a.x);
@@ -401,7 +388,8 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
         add(colour, edge(x, y, e, inset));
       }
     }
-    if (c.mark === 'ring') for (const e of EDGES) add(HIGHLIGHT, edge(x, y, e, inset * 4.5));
+    // Every other side only where getting there takes a roll.
+    if (c.mark === 'ring') for (const [i, e] of EDGES.entries()) if (!(c.chance < 1) || i % 2) add(HIGHLIGHT, edge(x, y, e, inset * 4.5));
     // Inside it, a red hexagon where an enemy could strike.
     if (c.mark === 'ring' && c.danger) for (const e of EDGES) add(DANGER, edge(x, y, e, inset * 8));
   }
@@ -468,15 +456,15 @@ function fenceFloor(cells, { W, Ht, rowStep, top }) {
     return bestD <= (Ht / 2) * 1.001 ? best : null;
   };
   // The hexes each side fences: its own in the zone of each unit that fences but one being held, none in a nebula but
-  // the unit's own. The second unit on a contested hex fences too, and a contested hex is fenced by every side on it,
+  // the unit's own,
   // so their belts mix over it.
   const key = (c) => `${c.row},${half(c)}`;
   const fenced = new Map(); // side -> the keys of its fenced hexes
-  for (const c of cells.flatMap((c) => (c.also ? [c, { ...c, ...c.also }] : [c]))) {
+  for (const c of cells) {
     if (c.held || !c.fence || c.side === undefined || !c.h) continue;
     if (!fenced.has(c.side)) fenced.set(c.side, new Set());
     for (const o of cells) {
-      if (o.owner !== c.side && !o.contested?.includes(c.side)) continue;
+      if (o.owner !== c.side) continue;
       if (hexDistance(c.h, o.h) > (c.range ?? 0) || (o.nebula && o !== c)) continue;
       fenced.get(c.side).add(key(o));
     }
@@ -566,9 +554,7 @@ function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   // the same colour, with no seams between its hexes, not
   // by the hex. A unit that has acted is dimmed. The reach mark is a hex outline at 80% of each
   // hex the player's units can take.
-  // A contested hex mixes the colours of the sides sharing it, half each.
-  if (c.contested) hex.style.background = `linear-gradient(90deg, ${c.contested.map((side, i, all) => `${css(FACTION_COLOURS[side] ?? GRID)}55 ${(i / all.length) * 100}% ${((i + 1) / all.length) * 100}%`).join(', ')})`;
-  else if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
+  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
   // Below land has a deep blue of its own.
   else if (c.terrain === TERRAIN.BELOW_LAND) hex.style.backgroundColor = `${css(BELOW_LAND)}b0`;
   if (c.mark === 'reach') {
@@ -608,7 +594,7 @@ function pieceElement(c, W) {
     piece.classList.add('piece-wire');
     if (c.wire === 'base') piece.classList.add('piece-base');
     piece.innerHTML = wireMarkup(c.wire, c.parts);
-    piece.style.width = `${W * (c.wire === 'base' ? BASE_WIDTH : WIRE_WIDTH) * (c.size ?? 1) * (c.also ? 0.8 : 1)}px`;
+    piece.style.width = `${W * (c.wire === 'base' ? BASE_WIDTH : WIRE_WIDTH) * (c.size ?? 1)}px`;
     piece.style.setProperty('--side', css(FACTION_COLOURS[c.side] ?? PARASITE));
   } else if (c.sprite?.startsWith('3d/')) {
     // A 3D render: FRAME_3D hex widths wide, its foot FOOT_3D of the way up from the bottom.

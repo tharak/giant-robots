@@ -20,20 +20,20 @@
 // so the same position always gives the same command (unless the AiNoise resource jitters the
 // scores, to vary games for testing: noiseOf).
 
-import { compareHex, distance, key, neighbors, sameHex, within } from '../core/hex.js';
+import { compareHex, distance, key, line, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
-import { snapshot, checkMove, moveReach, checkDeploy, isPacifist, unitMight, killWorth } from './rules.js';
+import { snapshot, checkMove, moveReach, checkDeploy, deployReach, isPacifist, unitMight, killWorth } from './rules.js';
 import { newRobot, mightOf, mapFigures, robotWorth } from './robots.js';
 import { lineOfSight, hides } from './vision.js';
 import { weaponOf } from '../combat/robots.js';
 import { fit } from '../combat/hangar.js';
 import { REPAIR_RANGE } from './economy.js';
-import { sources, reaches, provinceUse, ENERGY_REACH, PER_MINERAL } from './energy.js';
+import { sources, reaches, provinceUse, PER_MINERAL } from './energy.js';
 import { CommandError } from './errors.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
-import { reserves } from './roster.js';
+import { reserves, reserveRecruit } from './roster.js';
 
 /** Personalities: how bold, how careful with coins and how eager to grow a rival is, each 0 to 1. */
 export const PERSONALITIES = {
@@ -146,7 +146,9 @@ function context(world, side, personality) {
   for (const u of units) {
     if (u.side >= FACTIONS || u.side === side || !u.armed) continue;
     const walks = u.canMove.length > 0 ? u.moveAmount : 0;
-    for (const n of within(u.hex, u.reach + Math.min(walks, 2))) add(fire, key(n), u.power);
+    // It strikes from where it stands, or a few hexes on: less surely there.
+    const near = u.reach + Math.min(walks, 1);
+    for (const n of within(u.hex, near + (walks > 1 ? 2 : 0))) add(fire, key(n), distance(n, u.hex) <= near ? u.power : u.power / 3);
     if (walks) for (const n of within(u.hex, walks)) add(threat, key(n), u.power);
   }
   // The rounds the stoutest of our units covering each hex stands.
@@ -279,8 +281,6 @@ function takeGain(ctx, h, from) {
   let gain = owner === null ? 1 + ambitious * 0.5 : 1.6 + ambitious * 0.5;
   // A nebula makes nothing.
   if (ctx.income.get(k) === 0) gain -= 0.5;
-  // Who stands there has to be put out first (strikeGain).
-  if (ctx.unitAt.has(k)) return CONTEST;
   if (owner !== null && owner !== ctx.side) gain += cutGain(ctx, h, owner);
   // Joining two of our provinces.
   const fromProvince = ctx.provinceOfKey.get(key(from));
@@ -346,8 +346,6 @@ const canTake = (ctx, h) => ctx.ownerOf.get(key(h)) !== ctx.side;
 
 /** How many rounds of the rivals' strikes a hex should hold out for. */
 const HOLD = 2;
-/** What it is worth to stand on an enemy's hex: it makes no minerals meanwhile. */
-const CONTEST = 0.6;
 
 /** What a unit that stands `stand` rounds, worth `worth`, risks on `h`: more the more of it the rivals' fire there would take. */
 function danger(ctx, h, stand, worth = 10) {
@@ -369,7 +367,7 @@ function strikeGain(ctx, u, h) {
   let best = 0;
   for (const t of ctx.foes) {
     const d = distance(h, t.hex);
-    if (d > u.reach || (d > 1 && !clear(ctx, h, t.hex))) continue;
+    if (d > u.reach || (d > 1 && !w.flies && !clear(ctx, u, h, t.hex))) continue;
     // A gun is worse from beside its target, and from afar.
     const aim = !w.ranged ? 1 : d <= 1 ? 0.75 : Math.max(0.3, 1 - 0.13 * Math.max(0, d - w.near));
     best = Math.max(best, prize(t) * Math.min(1, 0.15 + (u.power * aim) / Math.max(0.5, t.stand)));
@@ -377,11 +375,11 @@ function strikeGain(ctx, u, h) {
   return best;
 }
 
-/** Whether nothing higher stands between the hexes `a` and `b`, kept for the call. */
-function clear(ctx, a, b) {
+/** Whether nothing higher and no one but `u` stands between the hexes `a` and `b`. The sights are kept for the call. */
+function clear(ctx, u, a, b) {
   const k = `${key(a)}|${key(b)}`;
-  if (!ctx.sights.has(k)) ctx.sights.set(k, lineOfSight(ctx.world, a, b));
-  return ctx.sights.get(k);
+  if (!ctx.sights.has(k)) ctx.sights.set(k, lineOfSight(ctx.world, a, b) ? line(a, b).slice(1, -1).map((h) => ctx.unitAt.get(key(h))).filter(Boolean) : null);
+  return ctx.sights.get(k)?.every((o) => o.entity === u.entity) ?? false;
 }
 
 /** What it is worth for the damaged unit `u` to stand on `h`, where a mothership can repair it: more the worse it is. */
@@ -406,7 +404,7 @@ function running(ctx, u, h) {
   if (reaches(ctx.powers, h)) return 0;
   const lost = 6 + u.worth * 0.4;
   if (!ctx.powers.length) return lost;
-  const back = Math.min(...ctx.powers.map((s) => distance(s, h))) - ENERGY_REACH;
+  const back = Math.min(...ctx.powers.map((s) => distance(s.hex, h) - s.reach));
   const spare = Math.floor((u.energy - u.uses - 1) / u.uses) - Math.ceil(back / Math.max(1, u.moveAmount));
   return spare < 0 ? lost : spare < 1 ? 1 : 0.3;
 }
@@ -415,7 +413,7 @@ function running(ctx, u, h) {
 function relayGain(ctx, u, h) {
   if (!u.sendsOn || !reaches(ctx.powersBut(u), h)) return 0;
   const far = ctx.units.filter((t) => t.side === ctx.side && t.uses > 0 && t !== u && !reaches(ctx.powersBut(u), t.hex));
-  return 0.3 * distance(h, ctx.bases[0]?.hex ?? h) + 1.5 * far.filter((t) => distance(t.hex, h) <= ENERGY_REACH).length;
+  return 0.3 * distance(h, ctx.bases[0]?.hex ?? h) + 1.5 * far.filter((t) => distance(t.hex, h) <= u.sendsOn).length;
 }
 
 /** A bonus for standing next to a rival's ground, ready to act. */
@@ -430,6 +428,12 @@ function frontline(ctx, h) {
 
 // ---------------------------------------------------------------- Candidates
 
+/** The least chance of getting there (rules.js moveReach) worth setting out for. */
+const LIKELY = 0.45;
+
+/** What the hexes a unit walks through on `path` are worth, less the one it ends on: they become ours too. */
+const passed = (ctx, path) => 0.6 * path.slice(0, -1).filter((h) => ctx.landOf.get(key(h)) && canTake(ctx, h)).length;
+
 /** Every move of every ready unit, scored. */
 function moveCandidates(ctx) {
   const { daring } = ctx.personality;
@@ -441,11 +445,11 @@ function moveCandidates(ctx) {
     const here = at(u.hex);
     const p = ctx.provinceOfKey.get(key(u.hex));
     const own = new Set((p?.tiles ?? []).map(key));
-    for (const { hex: h, cost } of moveReach(ctx.world, u).values()) {
+    for (const { hex: h, cost, path, chance } of moveReach(ctx.world, u).values()) {
+      if (chance < LIKELY) continue;
       const k = key(h);
       const inside = own.has(k);
-      const other = ctx.unitAt.get(k);
-      if (other?.side === ctx.side || !ctx.landOf.get(k)) continue;
+      if (!ctx.landOf.get(k)) continue;
       if (!inside && !canTake(ctx, h)) continue;
       const placed = new Map([[u.entity, { hex: h, stand: u.stand, range: u.zone }]]);
       const taken = inside ? null : h;
@@ -453,50 +457,35 @@ function moveCandidates(ctx) {
       let gain = at(h) - here;
       if (inside) gain += frontline(ctx, h) - frontline(ctx, u.hex);
       else gain += takeGain(ctx, h, u.hex) + frontline(ctx, h) * 0.5;
-      const score = gain + defenceWeight * fx.defence + 0.4 * fx.income - 0.01 * cost;
+      const score = chance * (gain + passed(ctx, path) + defenceWeight * fx.defence + 0.4 * fx.income) - 0.01 * cost;
       out.push({ score, cmd: { type: 'Move', unit: u.entity, to: h } });
     }
   }
   return out;
 }
 
-/** Every useful deployment in every province that can keep it going, scored. */
+/** Every useful deployment from every mothership whose province can keep it going, scored: onto the hexes it can walk to. */
 function deployCandidates(ctx) {
   const { daring, thrifty } = ctx.personality;
   const defenceWeight = 1.5 - daring;
   const out = [];
   const options = deployOptions(ctx.world, ctx.side);
-  for (const p of ctx.provinces) {
-    const from = p.tiles[0];
+  for (const { hex: from } of ctx.bases) {
+    const p = ctx.provinceOfKey.get(key(from));
+    if (!p) continue;
     const edge = border(ctx, p);
-    // Where a deployed unit may stand inside: free hexes that are exposed, on the border, or near a base.
-    const spots = p.tiles.filter((t) => {
-      const k = key(t);
-      if (!ctx.landOf.get(k)) return false;
-      const other = ctx.unitAt.get(k);
-      return !other;
-    });
-    for (const stats of options) {
-      const { recruit, worth, uses } = stats;
+    for (const { recruit, worth, uses, stand, zone } of options) {
       const cost = uses * 0.3 * (0.5 + thrifty);
-      const put = (at) => ({ type: 'Deploy', from, at, recruit });
-      // Placed inside the province: for defence and collecting.
-      for (const t of spots) {
-        if (!affordable(ctx, p, uses)) continue;
-        const placed = new Map([['new', { hex: t, stand: stats.stand, range: stats.zone, worth }]]);
-        const fx = effect(ctx, placed, [t], null);
-        // A unit that can still act this turn is worth the conquests it can then make.
-        const score = defenceWeight * fx.defence + 0.4 * fx.income + Math.min(edge.length, 2) * 0.45 - cost - danger(ctx, t, stats.stand, worth);
-        out.push({ score, cmd: put(t) });
-      }
-      // Placed on a hex outside, which it conquers.
-      for (const h of edge) {
-        if (ctx.unitAt.has(key(h))) continue;
-        if (!affordable(ctx, p, uses, 1)) continue;
-        const placed = new Map([['new', { hex: h, stand: stats.stand, range: stats.zone, worth }]]);
-        const fx = effect(ctx, placed, [h], h);
-        const score = takeGain(ctx, h, from) + defenceWeight * fx.defence + 0.4 * fx.income - cost - danger(ctx, h, stats.stand, worth);
-        out.push({ score, cmd: put(h) });
+      for (const { hex: h, path, chance } of deployReach(ctx.world, ctx.side, from, reserveRecruit(ctx.world, ctx.side, recruit)).values()) {
+        if (chance < LIKELY || !ctx.landOf.get(key(h))) continue;
+        const inside = !canTake(ctx, h);
+        if (!affordable(ctx, p, uses, inside ? 0 : 1)) continue;
+        const placed = new Map([['new', { hex: h, stand, range: zone, worth }]]);
+        const fx = effect(ctx, placed, [h], inside ? null : h);
+        // Beside the mothership it can still act this round, and is worth the conquests it can then make.
+        const gain = inside ? (path.length === 1 ? Math.min(edge.length, 2) * 0.45 : frontline(ctx, h)) : takeGain(ctx, h, from);
+        const score = chance * (gain + passed(ctx, path) + defenceWeight * fx.defence + 0.4 * fx.income) - cost - danger(ctx, h, stand, worth);
+        out.push({ score, cmd: { type: 'Deploy', from, at: h, recruit } });
       }
     }
   }

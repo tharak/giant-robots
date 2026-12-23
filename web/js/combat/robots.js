@@ -26,19 +26,21 @@ export const DESTROYED = 4;
 
 /**
  * Weapons. `type`: the critical they cause; `hits`: how hard they hit (percentile). `category`: the
- * Rolemaster skill category. `size`: where it can be mounted (MOUNTS). A shield does not strike. On a map (field.js), a gun shoots to `range` hexes, with 10 less for each past `near`.
+ * Rolemaster skill category. `size`: where it can be mounted (MOUNTS). A shield is for parrying (percentile.js parryOf), and
+ * bashes when no other weapon is left, `bash` better than a ram. On a map (sim/combat.js), a gun shoots to `range` hexes, with 10 less for each past `near`;
+ * what `flies` goes over whatever stands between.
  */
 export const WEAPONS = Object.freeze({
   saber: { name: 'saber', size: 'medium', type: 'slash', hits: 1, category: '1-H Edged' },
   axe: { name: 'axe', size: 'heavy', type: 'slash', hits: 1.3, category: '1-H Edged' },
   lance: { name: 'lance', size: 'heavy', type: 'puncture', hits: 1.9, category: 'Pole Arms' },
   hammer: { name: 'hammer', size: 'medium', type: 'crush', hits: 1.9, category: '2-Handed' },
-  rifle: { name: 'rifle', size: 'heavy', type: 'puncture', ranged: true, range: 5, near: 2, hits: 1.8, category: 'Missile' },
-  cannon: { name: 'cannon', size: 'heavy', type: 'crush', ranged: true, range: 4, near: 2, hits: 2.4, category: 'Missile Artillery' },
-  gun: { name: 'gun', size: 'light', type: 'puncture', ranged: true, range: 3, near: 1, hits: 1, category: 'Missile' },
-  drones: { name: 'drones', size: 'heavy', type: 'puncture', ranged: true, range: 5, near: 3, hits: 1.7, category: 'Missile Artillery' },
+  rifle: { name: 'rifle', size: 'heavy', type: 'puncture', ranged: true, range: 8, near: 4, hits: 1.8, category: 'Missile' },
+  cannon: { name: 'cannon', size: 'heavy', type: 'crush', ranged: true, range: 6, near: 3, hits: 2.4, category: 'Missile Artillery' },
+  gun: { name: 'gun', size: 'light', type: 'puncture', ranged: true, range: 4, near: 2, hits: 1, category: 'Missile' },
+  drones: { name: 'drones', size: 'heavy', type: 'puncture', ranged: true, flies: true, range: 6, near: 4, hits: 1.7, category: 'Missile Artillery' },
   knife: { name: 'knife', size: 'light', type: 'slash', hits: 0.7, category: '1-H Edged' },
-  shield: { name: 'shield', size: 'medium', category: null },
+  shield: { name: 'shield', size: 'medium', type: 'crush', hits: 0.8, bash: 10, category: null },
   ram: { name: 'ram', type: 'crush', hits: 0.6, category: null },
 });
 
@@ -122,7 +124,7 @@ export function itemOf(r, id) {
 }
 
 /** Which slot of the frame each part of the robot belongs to. */
-const SLOT_OF = Object.freeze({ sensor: 'head', head: 'head', chest: 'chest', waist: 'waist', armR: 'armR', handR: 'armR', armL: 'armL', handL: 'armL', legR: 'legR', footR: 'legR', legL: 'legL', footL: 'legL' });
+export const SLOT_OF = Object.freeze({ sensor: 'head', head: 'head', chest: 'chest', waist: 'waist', armR: 'armR', handR: 'armR', armL: 'armL', handL: 'armL', legR: 'legR', footR: 'legR', legL: 'legL', footL: 'legL' });
 /** The armor of a frame with nothing on it. */
 export const BARE = 'light';
 /** The armor of a body with parts of the sets `makes`, by slot. */
@@ -156,10 +158,10 @@ const holds = (r, mount) => { const { part } = MOUNTS[mount]; return !gone(r, pa
 const HANDS = Object.freeze({ armR: 'handR', armL: 'handL' });
 const isWeapon = (a) => a.kind !== 'shield' && a.kind in WEAPONS;
 
-/** The weapon `r` fights with: the first of its attachments that still works (they are in order, hangar.js assemble), or it rams. */
+/** The weapon `r` fights with: the first of its attachments that still works (they are in order, hangar.js assemble), or its shield, or it rams. */
 export function weaponOf(r) {
   const a = (r.spec.attachments ?? []).find((x) => isWeapon(x) && holds(r, x.on));
-  return a ? WEAPONS[a.kind] : WEAPONS.ram;
+  return a ? WEAPONS[a.kind] : hasShield(r) ? WEAPONS.shield : WEAPONS.ram;
 }
 /** The weapons and shield among `attachments`, as a robot is drawn and named: `main`, its first weapon, and `off`, a shield or its second. */
 export function armsIn(attachments) {

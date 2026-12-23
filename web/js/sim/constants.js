@@ -26,3 +26,6 @@ export const START_COINS = 24;
 /** The size of a random map, in hexes: big enough that battles last and pilots go up levels. */
 export const COLS = 32;
 export const ROWS = 22;
+
+/** How far a mothership sends energy, and a relay with a pilot of no Signaling, in hexes (energy.js). */
+export const ENERGY_REACH = 5;

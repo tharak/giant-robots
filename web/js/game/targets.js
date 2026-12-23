@@ -2,14 +2,10 @@
 // unit can be placed. Pure reads: each asks the rule's own check (checkMove, checkDeploy),
 // which changes nothing, so the answers can never disagree with what the rules allow.
 
-import { compareHex, sameHex, key, within } from '../core/hex.js';
-import { snapshot, unitSnapshot, unitMight, moveReach, checkMove, checkDeploy } from '../sim/rules.js';
-import { mapFigures } from '../sim/robots.js';
-import { reserveRecruit } from '../sim/roster.js';
-import * as territory from '../sim/territory.js';
-import * as treasury from '../sim/treasury.js';
+import { compareHex, sameHex, key } from '../core/hex.js';
+import { snapshot, unitSnapshot, unitMight, moveReach, checkMove, checkDeploy, deployReach, mayComeOut, basesOf } from '../sim/rules.js';
 
-/** The unit of `side` standing on `h`, if any: on a contested hex two sides' units stand together. */
+/** The unit of `side` standing on `h`, if any. */
 export function unitOf(world, h, side) {
   for (const id of world.query('HexPos', 'Unit', 'Side')) {
     if (world.get(id, 'Side').side !== side || !sameHex(world.get(id, 'HexPos').hex, h)) continue;
@@ -19,47 +15,37 @@ export function unitOf(world, h, side) {
   return null;
 }
 
-/** `side`'s provinces that have a unit of its own in them: those it deploys from, in hex order. */
-function yourProvinces(world, side) {
-  return territory.provinces(world, side).filter((p) => treasury.isAlive(world, p));
-}
+/** The hex of the mothership `side` would deploy the recruit `recruit` (its id in the pool) from onto `h`, or null when none may (rules.js checkDeploy). */
+export const placementFrom = (world, h, side, recruit) => basesOf(world, side).find((b) => allowed(() => checkDeploy(world, side, b, h, recruit))) ?? null;
 
-/**
- * A hex of the province that would deploy the recruit `recruit` (its id in the pool) on `h`: the first of
- * `side`'s provinces that may place it there (on its own tiles, or on any hex it can take in the robot's reach), or
- * null when none may.
- */
-export function placementFrom(world, h, side, recruit) {
-  for (const p of yourProvinces(world, side)) {
-    if (allowed(() => checkDeploy(world, side, p.tiles[0], h, recruit))) return p.tiles[0];
-  }
-  return null;
-}
-
-/**
- * Every hex `side` can deploy the recruit `recruit` on: tiles of its provinces, and every hex within the robot's
- * reach of them that it can take, neutral or a rival's.
- */
-export function placementSpots(world, side, recruit) {
-  const called = reserveRecruit(world, side, recruit);
-  if (!called) return [];
-  const reach = Math.max(1, mapFigures(called.spec).move.amount);
-  const candidates = new Map();
-  for (const p of yourProvinces(world, side)) {
-    for (const t of p.tiles) for (const h of within(t, reach)) candidates.set(key(h), h);
-  }
-  return [...candidates.values()].sort(compareHex).filter((h) => placementFrom(world, h, side, recruit) !== null);
-}
-
-/**
- * Hexes the unit may go to this round: anywhere in its province (a jump) and the hexes it can walk
- * to beyond it (rules.js moveReach), less the ones the rules refuse.
- */
-export function reachTargets(world, unit) {
+/** Where the unit `unit` can go this round, on foot (rules.js moveReach), by hex key. */
+function reachOfUnit(world, unit) {
   const u = unitSnapshot(world, unit);
-  if (!u) return [];
-  return [...moveReach(world, u).values()].map((r) => r.hex).sort(compareHex).filter((h) => allowed(() => checkMove(world, unit, h)));
+  return !u || u.acted || u.off ? new Map() : moveReach(world, u);
 }
+
+/** The same for `side`'s recruit `recruit`: beside its motherships, and as far on as the robot walks from there (deployReach). */
+function reachOfRecruit(world, side, recruit) {
+  const found = new Map();
+  for (const b of basesOf(world, side)) {
+    let called;
+    try {
+      called = mayComeOut(world, side, b, recruit);
+    } catch {
+      continue;
+    }
+    for (const [k, way] of deployReach(world, side, b, called)) if (!(found.get(k)?.chance >= way.chance)) found.set(k, way);
+  }
+  return found;
+}
+
+const hexesOf = (reach) => [...reach.values()].map((way) => way.hex).sort(compareHex);
+/** Every hex `side` can deploy the recruit `recruit` on. */
+export const placementSpots = (world, side, recruit) => hexesOf(reachOfRecruit(world, side, recruit));
+/** Every hex the unit `unit` can go to this round. */
+export const reachTargets = (world, unit) => hexesOf(reachOfUnit(world, unit));
+/** The chance (0 to 1) that what is held gets to each hex it can be sent to, by hex key: the unit `unit`, or, when it is null, `side`'s recruit `recruit`. */
+export const chances = (world, unit, side, recruit) => new Map([...(unit !== null ? reachOfUnit(world, unit) : reachOfRecruit(world, side, recruit))].map(([k, way]) => [k, way.chance]));
 
 /** Every hex some ready unit of `side` can go to this turn, each once, in hex order. */
 export function takeableHexes(world, side) {

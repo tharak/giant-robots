@@ -6,11 +6,13 @@
 
 import { snapshot, unitSnapshot } from '../sim/rules.js';
 import { ROBOTS } from '../combat/suits.js';
-import { toOffset, sameHex, distance } from '../core/hex.js';
+import { toOffset, sameHex, distance, key } from '../core/hex.js';
 import { hides, lineOfSight } from '../sim/vision.js';
 import { FACTIONS } from '../sim/constants.js';
 import { isNebula } from '../sim/territory.js';
-import { selectionMarks, heldPreview, floating, covered, watchers } from '../game/session.js';
+import { weaponOf } from '../combat/robots.js';
+import { chances } from '../game/targets.js';
+import { selectionMarks, held, heldPreview, floating, covered, watchers } from '../game/session.js';
 import { planning } from '../sim/orders.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -104,8 +106,7 @@ const UNKNOWN = '❓';
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there, `size` times its size.
  * `fence` is 1 for a unit that fences (a mothership, a tower), and `range` how far.
- * While the screen is handed over (session.js covered) only the ground shows. On a contested hex (two factions' units sharing it, rules.js clash) `also` is the second
- * unit, drawn beside the first, and `contested` lists both sides.
+ * While the screen is handed over (session.js covered) only the ground shows.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -156,18 +157,14 @@ export function emojiHexes(s, faction = null) {
       continue;
     }
     const fields = unitFields(w, u);
-    // A second faction on the hex: the two share it, contested, and both show.
-    const first = cells.get(`${u.hex.q},${u.hex.r}`);
-    if (first?.side !== undefined && first.side < FACTIONS && u.side < FACTIONS && first.side !== u.side) put(u.hex, { also: fields, contested: [first.side, u.side] });
-    else put(u.hex, fields);
+    put(u.hex, fields);
   }
-  // The path of each move planned this round: where it jumps, and where it walks.
+  // The path of each order given this round, and how many of its lines take no roll.
   const paths = [];
   if (s.game && planning(s.game) && !hidden) {
     for (const side of ours) {
       for (const o of s.game.resource('Orders')?.[side] ?? []) {
-        if (o.type !== 'Move' || !o.path?.length || !o.from) continue;
-        paths.push({ points: [o.from, ...o.path], jump: Boolean(o.jump), side });
+        if (o.path?.length) paths.push({ points: [o.from, ...o.path], sure: o.sure, side });
       }
     }
   }
@@ -184,6 +181,8 @@ export function emojiHexes(s, faction = null) {
   }
   const marks = selectionMarks(s);
   // The enemies the map shows that can strike: where the held unit could go within their reach gets a red mark.
+  const hold = held(s);
+  const odds = hold && marks.rings.length ? chances(world, hold.unit, s.me ?? 0, hold.recruit) : new Map();
   const threats = marks.rings.length ? threatsOf(world, cells, s.me ?? 0) : [];
   // The reach skips the playing side's own hexes: it marks only where the unit would take ground.
   const side = s.me ?? 0;
@@ -191,7 +190,7 @@ export function emojiHexes(s, faction = null) {
     const cell = cells.get(`${h.q},${h.r}`);
     if (cell && cell.owner !== side) put(h, { mark: 'reach' });
   }
-  for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring', danger: threatened(world, threats, h) });
+  for (const h of marks.rings) if (cells.has(`${h.q},${h.r}`)) put(h, { mark: 'ring', danger: threatened(world, threats, h), chance: odds.get(key(h)) ?? 1 });
   // A unit picked up (clicked or dragged) or being deployed floats under the pointer (drawEmojiMap
   // places it); its own hex is faded.
   const afloat = faction === null ? floating(s) : null;
@@ -206,20 +205,12 @@ export function emojiHexes(s, faction = null) {
     if (preview.from && cells.has(`${preview.from.q},${preview.from.r}`)) put(preview.from, { lifted: true });
     put(preview.at, { emoji: UNIT[preview.tier] ?? UNKNOWN, ...pictureOf(preview.tier, heldSpec(world, preview, side)), parts: heldParts(world, preview), side: heldSide(world, preview, side), held: true });
   }
-  // A unit that just jumped inside its province (a hyperjump) flashes in, and its old hex flashes out.
-  for (const e of s.lastEvents ?? []) {
-    if (e.type !== 'Jumped' || unseen.has(e.unit)) continue;
-    if (cells.has(`${e.to.q},${e.to.r}`)) put(e.to, { jumped: true });
-    if (cells.has(`${e.from.q},${e.from.r}`)) put(e.from, { jumpedFrom: true });
-  }
   // A unit that just walked glides along its path, hex centre to hex centre, rather than appearing
-  // on its new hex (render.js): from where it stood, or from where it jumped to.
+  // on its new hex (render.js).
   for (const e of s.lastEvents ?? []) {
     if ((e.type !== 'Moved' && e.type !== 'Stopped') || !e.path?.length || !e.from) continue;
-    const end = e.path.findIndex((h) => h.q === e.to.q && h.r === e.to.r);
-    if (end < 0) continue;
-    const walked = e.jump ? e.path.slice(0, end + 1) : [e.from, ...e.path.slice(0, end + 1)];
-    if (walked.length < 2 || !walked.every((h) => cells.has(`${h.q},${h.r}`))) continue;
+    const walked = [e.from, ...e.path];
+    if (!walked.every((h) => cells.has(`${h.q},${h.r}`))) continue;
     const cell = cells.get(`${e.to.q},${e.to.r}`);
     cell.glides = [...(cell.glides ?? []), { unit: e.unit, points: walked, event: e }];
   }
@@ -272,27 +263,26 @@ function layout(cells) {
 function threatsOf(world, cells, side) {
   const out = [];
   for (const c of cells.values()) {
-    for (const id of [c.entity, c.also?.entity]) {
-      if (id === undefined || id === null || !world.has(id, 'Unit')) continue;
-      const u = unitSnapshot(world, id);
-      const striker = (u.side < FACTIONS && u.side !== side) || u.tier === UnitType.HOST;
-      if (striker && u.armed && u.reach > 0) out.push(u);
-    }
+    const id = c.entity;
+    if (id === undefined || id === null || !world.has(id, 'Unit')) continue;
+    const u = unitSnapshot(world, id);
+    const striker = (u.side < FACTIONS && u.side !== side) || u.tier === UnitType.HOST;
+    if (striker && u.armed && u.reach > 0) out.push(u);
   }
   return out;
 }
 
-/** Whether one of `threats` reaches `h`: a blade beside it, a gun in range with a line of sight (combat.js targetsOf). */
+/** Whether one of `threats` reaches `h`: a blade beside it, a gun in range with a line of sight, drones over anything (combat.js targetsOf). */
 function threatened(world, threats, h) {
   return threats.some((u) => {
     const d = distance(u.hex, h);
-    return d <= u.reach && (d <= 1 || lineOfSight(world, u.hex, h));
+    return d <= u.reach && (d <= 1 || weaponOf(u.robot).flies || lineOfSight(world, u.hex, h));
   });
 }
 
 /** The floating text a fight event (`Fought`) shows over its hex, or null: { text, kind }. */
 function floatOf(e) {
-  if (e.tone === 'miss') return { text: 'MISS', kind: 'miss' };
+  if (e.tone === 'miss') return { text: e.parried ? 'PARRIED' : 'MISS', kind: 'miss' };
   if (e.tone === 'critical') return { text: `−${e.hits} ${e.severity}`, kind: 'critical' };
   if (e.tone === 'hit') return { text: `−${e.hits}`, kind: 'hit' };
   if (e.tone === 'out') return { text: 'OUT', kind: 'out' };

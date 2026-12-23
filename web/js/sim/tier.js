@@ -62,6 +62,6 @@ export function unitComponents(tier) {
     // How many hexes further than the one beside it a unit finds a hidden robot (vision.js hides).
     Finds: { range: 0 },
     // The energy it uses each round, what its core stores, and whether it sends energy on (energy.js).
-    Energy: { uses: t.uses, store: CORES.heavy.store, sendsOn: false },
+    Energy: { uses: t.uses, store: CORES.heavy.store, sendsOn: 0 },
   };
 }

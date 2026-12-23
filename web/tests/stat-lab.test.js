@@ -23,10 +23,10 @@ test('a blow is read against the armor of the part it goes for, and of the chest
   const spec = { ...man(0), armor: { ...armored('light'), chest: 'heavy', legR: 'medium' } };
   assert.deepEqual(['sensor', 'chest', 'legR', 'footR', 'handL'].map((p) => armorAt(spec, p)), ['light', 'heavy', 'medium', 'medium', 'light']);
   const w = weaponOf({ spec, parts: {} });
-  const mixed = percentile.oddsOn(40, spec, w);
-  const [light, heavy] = ['light', 'heavy'].map((a) => percentile.oddsOn(40, { ...spec, armor: armored(a) }, w));
+  const mixed = percentile.oddsOn(40, { spec, parts: {} }, w);
+  const [light, heavy] = ['light', 'heavy'].map((a) => percentile.oddsOn(40, { spec: { ...spec, armor: armored(a) }, parts: {} }, w));
   assert.ok(mixed.hit > light.hit && mixed.hit < heavy.hit);
-  const limbless = percentile.oddsOn(40, spec, w, Object.fromEntries(['armR', 'handR', 'armL', 'handL', 'head', 'sensor', 'waist', 'legR', 'footR', 'legL', 'footL'].map((p) => [p, DESTROYED])));
+  const limbless = percentile.oddsOn(40, { spec, parts: Object.fromEntries(['armR', 'handR', 'armL', 'handL', 'head', 'sensor', 'waist', 'legR', 'footR', 'legL', 'footL'].map((p) => [p, DESTROYED])) }, w);
   assert.ok(Math.abs(limbless.hit - heavy.hit) < 1e-9, 'only the chest is left');
   // In a fight, the odds are what happens.
   const b = createBattle(3);
@@ -120,16 +120,16 @@ test('what the skills let a robot do stays within what the game allows, and dama
   assert.deepEqual([-100, -50, -49, -1, 0, 14, 15, 30].map(step), [-3, -2, -1, -1, 0, 0, 1, 2]);
   for (const r of createBattle(1).robots) {
     const { moves } = reachOf(r);
-    assert.ok(moves >= 1 && moves <= 4, r.spec.name);
+    assert.ok(moves >= 1 && moves <= 6, r.spec.name);
     const [eyes, run, notices] = [skillNow(r, 'Observation'), skillNow(r, 'Distance Running'), noticing(r)];
     const head = r.spec.items.head;
     hurtPart(r, 'sensor', DESTROYED);
     hurtPart(r, 'head', DESTROYED);
     hurtPart(r, 'legR', DESTROYED);
     assert.equal(skillNow(r, 'Observation'), eyes - 45 - head, 'and what the head added');
-    // A lost leg is a useless limb: −100, and the robot is left with no moves.
+    // A lost leg is a useless limb: −100, and the robot can only hobble.
     assert.equal(skillNow(r, 'Distance Running'), run - USELESS - r.spec.items.legR / 2);
-    assert.ok(reachOf(r).moves <= 0, r.spec.name);
+    assert.ok(reachOf(r).moves <= 1, r.spec.name);
     assert.ok(noticing(r).looking <= notices.looking);
   }
 });

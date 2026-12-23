@@ -19,7 +19,7 @@
 import { applyCommand, outcome, inGame } from '../sim/world.js';
 import { reserveRecruit } from '../sim/roster.js';
 import { fit, turnsToHeal } from '../combat/hangar.js';
-import { planView, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
+import { projection, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
 import { humans, setHumans } from '../sim/players.js';
 import { canMoveAtAll, unitSnapshot } from '../sim/rules.js';
 import { startWorld } from '../sim/scenario.js';
@@ -96,7 +96,7 @@ export function isLocal(s, side) {
  */
 function refreshView(s) {
   const plan = planning(s.game) && isLocal(s, s.me) && s.outcome === 'ongoing' && s.replay === null;
-  s.world = plan ? planView(s.game, s.me) : s.game;
+  s.world = plan ? projection(s.game, s.me) : s.game;
   s.dirty = true;
 }
 
@@ -283,7 +283,7 @@ export function act(s, cmd) {
  */
 function record(s, cmd) {
   const events = applyCommand(s.game, cmd);
-  // What the last command did, for the map to show: the units that jumped (a hyperjump).
+  // What the last command did, for the map to show.
   s.lastEvents = events;
   s.history.push({ side: cmd.side ?? null, cmd, text: describe(events, (f) => seatName(s, f)) });
   refreshView(s);

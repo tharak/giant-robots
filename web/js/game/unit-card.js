@@ -14,6 +14,8 @@ import { TERRAIN } from '../map/mapgen.js';
 import { armourOf } from './text.js';
 
 /** Escapes text for HTML. */
+const percent = (x) => `${Math.round(100 * x)}%`;
+
 export const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 
 /** The card of unit `id` in `world`, as it is now, or null. */
@@ -31,7 +33,8 @@ export function cardOfUnit(world, id) {
     costs: u.costs,
     zone: u.zone,
     hidden: u.hidden,
-    relay: u.relay,
+    odds: u.odds,
+    sprint: u.sprint,
     uses: u.uses,
     energy: u.energy,
     store: u.store,
@@ -54,7 +57,8 @@ export function cardOfRecruit(recruit) {
     costs: move.costs,
     zone: zone.range,
     hidden: false,
-    relay: move.relay,
+    odds: move.odds,
+    sprint: move.sprint,
     uses: energy.uses,
     energy: energy.store,
     store: energy.store,
@@ -88,18 +92,18 @@ export function cardHtml(card) {
     out.push(stat('Hull', `${f.hull}/${f.maxHull}`, 'The hits it can take; it is out at 0'));
     if (card.armed) {
       out.push(stat('OB', f.ob, 'Offensive bonus: added to the d100 when it strikes'));
-      out.push(stat('Weapon', `${w.name}`, w.ranged ? `A gun: reaches ${w.range} hexes, −10 for each past 2, −20 against one beside it` : 'A melee weapon: reaches its own hex and those beside it'));
+      out.push(stat('Weapon', `${w.name}`, w.ranged ? `${w.flies ? 'They fly over whatever stands between: reach' : 'A gun, which hits the first robot on its line, yours too: reaches'} ${w.range} hexes, −10 for each past ${w.near}, −20 against one beside it` : 'A melee weapon: reaches the hexes beside it'));
     }
     out.push(stat('DB', f.db, 'Defensive bonus: taken off the d100 of whoever strikes it'));
     out.push(stat('Armour', armourOf(r.spec), 'Of its chest, then of its other parts. The dice say which part a blow goes for, and its armour how it turns hits and how easily they become criticals'));
   }
   if (card.move > 0) {
-    out.push(stat('Moves', card.move, 'What it can move in a round: a hex of land costs 1, a hyperjump inside your province 1'));
+    out.push(stat('Moves', card.move, 'What it runs in a round: a hex of land costs 1. It walks round whoever stands in its way'));
+    if (card.sprint > 0 && card.odds) out.push(stat('Sprint', `+${card.sprint}, ${percent(card.odds.sprint)}`, 'How much further it goes if a roll of its Sprinting comes off, and the chance of that. If not, it only runs'));
   }
   if (card.crewed) {
-    const pct = (x) => `${Math.round(100 * x)}%`;
     const n = noticing(r);
-    out.push(stat('Notices', `${pct(n.idle)}–${pct(n.looking)}`, 'The chance, each round, that it sees an enemy hiding within 5 hexes: with Alertness alone, and with Observation when it neither moved nor struck. A lesser roll only tells that something hides'));
+    out.push(stat('Notices', `${percent(n.idle)}–${percent(n.looking)}`, 'The chance, each round, that it sees an enemy hiding within 5 hexes: with Alertness alone, and with Observation when it neither moved nor struck. A lesser roll only tells that something hides'));
   }
   if (r) out.push(stat('Collects', card.zone, 'How far the minerals it collects and the hexes it covers reach'));
   // Energy (sim/energy.js): what its core holds, and what it uses. The mothership makes it, and needs none.
@@ -120,11 +124,10 @@ export function cardHtml(card) {
   }
   if (card.crewed) {
     const does = [
-      card.costs?.[TERRAIN.ABOVE_LAND] ? `climbs, ${card.costs[TERRAIN.ABOVE_LAND]} a hex` : '',
-      card.costs?.[TERRAIN.BELOW_LAND] ? `glides over the deep, ${card.costs[TERRAIN.BELOW_LAND]} a hex` : '',
+      card.odds ? `climbs onto the asteroids ${percent(card.odds.above)} of the time, ${card.costs[TERRAIN.ABOVE_LAND]} moves a hex` : '',
+      card.odds ? `glides onto the deep ${percent(card.odds.below)}, ${card.costs[TERRAIN.BELOW_LAND]} a hex` : '',
       card.hidden ? 'hidden: seen from beside it, as far as an enemy\'s Locate Hidden reaches, or by an enemy who notices it' : '',
-      card.relay ? 'keeps in touch when cut off' : '',
-      card.sendsOn ? 'sends the mothership\'s energy on' : '',
+      card.sendsOn ? `sends the mothership's energy ${card.sendsOn} hexes on` : '',
     ].filter(Boolean);
     if (does.length) out.push(line(`Skills: ${esc(does.join(', '))}`, 'does'));
     const fitted = Object.entries(r.spec.equipped).filter(([, p]) => p?.bonus).map(([, p]) => partName(p));

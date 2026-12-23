@@ -3,7 +3,7 @@
 
 import { distance } from '../core/hex.js';
 import { weaponOf, hasShield } from './robots.js';
-import { SHAKES } from './percentile.js';
+import { SHAKES, parryOf } from './percentile.js';
 
 /** What a shot at an enemy beside the shooter loses, and one at each hex past what is near for the gun. */
 export const CLOSE_SHOT = 20;
@@ -14,12 +14,14 @@ export const parries = (r, shot) => (shot ? hasShield(r) : !weaponOf(r).ranged |
 /** Whether `r` may parry at all. */
 export const canParry = (r) => parries(r, false);
 
-/** What the place of `t` adds to or takes from the attack of `r`. A parry it cannot make is given
- * back: a pilot parries only the enemy it attacks, unless it does nothing else, and shots only with a shield (section 23.2.6). */
+/** Whether the parry of `t` counts against `r`: a pilot parries only the enemy it attacks, unless it does nothing else, and shots only with a shield (section 23.2.6). */
+export const parriesIt = (r, t) => parries(t, weaponOf(r).ranged) && [null, r.id].includes(t.parrying ?? null);
+
+/** What the place of `t` adds to or takes from the attack of `r`. A parry it cannot make (parriesIt) is given back. */
 export function aim(r, t) {
   const w = weaponOf(r);
   const d = distance(r.hex, t.hex);
-  const parried = t.parry && t.stun === 0 && (!parries(t, w.ranged) || ![null, r.id].includes(t.parrying ?? null)) ? t.parry : 0;
+  const parried = parriesIt(r, t) ? 0 : parryOf(t);
   if (!w.ranged) return parried;
   return parried - (d <= 1 ? CLOSE_SHOT : FAR_SHOT * Math.max(0, d - w.near));
 }
@@ -70,7 +72,8 @@ export function learnt(log, levelOf, memory = { given: {}, last: {} }) {
   const add = (id, n) => { xp[id] = (xp[id] ?? 0) + n; };
   const { given, last } = memory;
   for (const e of log) {
-    if (e.hits) {
+    // No one learns from hitting its own.
+    if (e.hits && !e.stray) {
       add(e.actor, e.hits);
       add(e.target, e.hits);
       if (e.severity) {

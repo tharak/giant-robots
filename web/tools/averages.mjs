@@ -13,6 +13,7 @@ import { SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { WEAPONS, ITEMS, ATTACHMENTS, MOUNTS, BODY_SLOTS } from '../js/combat/robots.js';
 import { setBonuses } from '../js/combat/sets.js';
 import { armyPool } from '../js/sim/roster.js';
+import { ENERGY_REACH } from '../js/sim/constants.js';
 import { newRobot, figuresOf, mapFigures } from '../js/sim/robots.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -176,11 +177,11 @@ table(
     ['Finds one that hides from, in hexes', ...LEVELS.map((l) => avg(map(l, (m) => 1 + m.finds.range), 2))],
     ['Rounds a full core lasts', ...LEVELS.map((l) => avg(map(l, (m) => m.energy.store / m.energy.uses), 2))],
     ['Zone (collects), in hexes', ...LEVELS.map((l) => avg(map(l, (m) => m.zone.range), 2))],
-    ['Climbs or scales above land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[1] !== null)))],
-    ['Glides or leaps over below land', ...LEVELS.map((l) => pct(map(l, (m) => m.move.costs[-1] !== null)))],
-    ['Sprints: more moves on land', ...LEVELS.map((l) => avg(map(l, (m) => m.move.sprint), 2))],
+    ['A climb or a scaling above land comes off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.odds.above)))],
+    ['A glide or a leap below land comes off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.odds.below)))],
+    ['A sprint comes off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.odds.sprint)))],
     ['Swims through a nebula, of the heavy ones', ...LEVELS.map((l) => pct(rolled[l].filter(isHeavy).map((spec) => mapFigures(spec).move.swims)))],
-    ['Keeps in touch cut off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.relay)))],
+    ['A relay it carries sends energy, in hexes', ...LEVELS.map((l) => avg(each(l, (r) => ENERGY_REACH + reachOf(r).signals), 2))],
   ],
 );
 const dist = (l) => {
@@ -188,7 +189,7 @@ const dist = (l) => {
   for (const m of map(l, (x) => x.move.amount)) n[m] = (n[m] ?? 0) + 1;
   return Object.keys(n).sort((a, b) => a - b).map((k) => `${k}: ${Math.round((100 * n[k]) / rolled[l].length)}%`).join(', ');
 };
-out(`Moves, robot by robot: ${LEVELS.map((l) => `level ${l}, ${dist(l)}`).join('; ')}. A robot that loses a leg (the leg or its foot destroyed) takes −100 on running, climbing and gliding, and is left with no moves.`);
+out(`Moves, robot by robot: ${LEVELS.map((l) => `level ${l}, ${dist(l)}`).join('; ')}. A robot that loses a leg (the leg or its foot destroyed) takes −100 on running, climbing and gliding, and is left with a move or none.`);
 out();
 
 writeFileSync(join(root, 'docs', 'pilot-averages.md'), `${lines.join('\n')}\n`);

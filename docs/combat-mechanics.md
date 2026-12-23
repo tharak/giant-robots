@@ -99,11 +99,11 @@ that help the same skill the better counts.
 | Knife, Gun | light | The skill of the same name |
 | Saber, Hammer | medium | The skill of the same name |
 | Axe, Lance, Rifle, Cannon, Drones | heavy | The skill of the same name |
-| Shield | medium | Swashbuckling, all of it defence (DB), and 20 more |
+| Shield | medium | Swashbuckling, all of it defence (DB), and 20 more. It parries best, and bashes when no weapon is left |
 
 **A weapon is an attachment** like the others. A robot may carry several, and fights with the one that is best in its pilot's hands
 (its attack, and how hard it hits) of those that still work: one is lost when the part it is on is destroyed, or for an arm its hand.
-With none left, it rams. A heavy weapon goes on the back, so it is never lost before the robot, but takes the place of a jetpack,
+With none left it bashes with its shield, or rams. A heavy weapon goes on the back, so it is never lost before the robot, but takes the place of a jetpack,
 plating, camouflage or cargo pack.
 
 The lab has twelve robots, one wearing each set whole with +10 on every part and on its weapon, a medium core, and a plain shield beside a
@@ -247,26 +247,27 @@ destroyed goes to the chest. Each step takes a quarter of its item's bonus (the 
 
 | Part destroyed | What it costs the robot | Attack and defence | Other skills |
 |---|---|---|---|
-| An arm or its hand | The weapon or shield on that arm: it uses its next weapon, or rams | that weapon's OB, or −20 DB for a shield | |
+| An arm or its hand | The weapon or shield on that arm: it uses its next weapon, or rams | that weapon's OB, or for a shield −20 DB and the better parry | |
 | Sensor | Aim and looking: 1 step | −15 OB | −15 Observation and Locate Hidden |
 | Head | Aim and looking: 2 steps more | −30 OB | −30 to the same |
 | A foot | Dodging and moving: 1 step, and its leg no longer carries it | −8 DB | −100 on every athletic skill |
-| A leg (with its foot) | 2 steps | −16 DB | −100 on every athletic skill: no moves left |
+| A leg (with its foot) | 2 steps | −16 DB | −100 on every athletic skill: a move or none left |
 | Waist | 2 steps, 4 at most in all | −16 DB | −16 on every athletic skill |
 | Chest | The robot | out of the fight | out |
 
-| Weapon | Critical | Skill category | Hits × |
-| --- | --- | --- | --- |
-| Saber | slash | 1-H Edged | 1 |
-| Axe | slash | 1-H Edged | 1.3 |
-| Lance | puncture | Pole Arms | 1.9 |
-| Hammer | crush | 2-Handed | 1.9 |
-| Rifle (gun) | puncture | Missile | 1.8 |
-| Cannon (gun) | crush | Missile Artillery | 2.4 |
-| Gun (gun) | puncture | Missile | 1 |
-| Drones (gun) | puncture | Missile Artillery | 1.7 |
-| Knife | slash | 1-H Edged | 0.7 |
-| Ramming | crush | none | 0.6 |
+| Weapon | Critical | Skill category | Hits × | Reaches, in hexes | −10 for each past |
+| --- | --- | --- | --- | --- | --- |
+| Saber | slash | 1-H Edged | 1 | 1 |  |
+| Axe | slash | 1-H Edged | 1.3 | 1 |  |
+| Lance | puncture | Pole Arms | 1.9 | 1 |  |
+| Hammer | crush | 2-Handed | 1.9 | 1 |  |
+| Rifle (gun) | puncture | Missile | 1.8 | 8 | 4 |
+| Cannon (gun) | crush | Missile Artillery | 2.4 | 6 | 3 |
+| Gun (gun) | puncture | Missile | 1 | 4 | 2 |
+| Drones (they fly) | puncture | Missile Artillery | 1.7 | 6 | 4 |
+| Knife | slash | 1-H Edged | 0.7 | 1 |  |
+| Shield | crush | none: ramming + 10 | 0.8 | 1 |  |
+| Ramming | crush | none: Weight-lifting | 0.6 | 1 |  |
 
 ## Stats
 
@@ -330,6 +331,7 @@ in the round, −20 after a move, −40 after a strike, and not after both. The 
 | +n hits | Off the hull at once | Constitution |
 | Wounds | Steps of the part's colour, 4 destroy it | They add up from critical to critical |
 | Any critical | Wounds the pilot too: 1 for an A to 5 for an E | Self discipline |
+| Any critical | Opens the armor of the part a step, heavy to medium to light, until it is repaired: the next blow there does more | Nothing |
 | Stunned n turns | Loses those turns; no Quickness, parry or shield meanwhile | Stun Removal: each lost turn, d100 + skill past 100 takes off one more |
 | Must defend n turns | Full parry (+50 DB) in place of its turn | Comes after any stun |
 | −n | Off its OB for the rest of the fight; they add up | Nothing |
@@ -340,7 +342,8 @@ in the round, −20 after a move, −40 after a strike, and not after both. The 
 **Dodging**: half of the pilot's Swashbuckling, less what its armor takes off maneuvers, is DB; none while stunned. That half is ours: without
 it, attack outgrows defence as pilots gain levels.
 
-**Parrying**: 20 or 40 moves from OB to DB until its next turn. Full parry gives +50 DB and no attack.
+**Parrying**: a robot keeps back 0 to 80 of its OB, in steps of 20, until its next turn. **With a shield all of it is DB, and what the shield meets counts as heavy
+armor**, whatever the part wears. With any other weapon half of it is DB. Full parry gives +50 DB and no attack. The book gives every weapon the whole; ours sets the shield apart.
 
 ## Battles on a map
 
@@ -354,9 +357,11 @@ Where a robot stands changes its attack (`web/js/combat/aim.js`), in every game:
 
 | | Melee weapon | Gun |
 |---|---|---|
-| Reaches | The next hex | Rifle and drones 5 hexes, cannon 4, small gun 3, with nothing higher in between |
-| Loses | Nothing | 10 for each hex past the second (the first for a small gun, the third for drones); 20 against an enemy in the next hex |
-| Parries | The enemy it attacks: 0 to 80 of its OB | Only with a shield |
+| Reaches | The next hex | Rifle 8 hexes, cannon and drones 6, small gun 4, with nothing higher in between |
+| Loses | Nothing | 10 for each hex past the fourth for a rifle and drones, the third for a cannon, the second for a small gun; 20 against an enemy in the next hex |
+| Hits | The one it goes for | The first robot on its line, friend or foe. A miss flies on and rolls against the next, till it hits, is parried, meets higher ground or is out of reach. Drones fly over all: only the one they go for |
+| Parries | The enemy it attacks | Only with a shield |
+| Is parried | By a shield or a melee weapon | Only by a shield |
 
 ## The robots
 With the test pilot (Agility 80, Constitution 75, Memory 45, Reasoning 70, Self discipline 70, Empathy 42, Intuition 70, Presence 43, Quickness 85, Strength 80) in each:
@@ -368,30 +373,30 @@ With the test pilot (Agility 80, Constitution 75, Memory 45, Reasoning 70, Self 
 | Gemini | drones, light | 35 + 10 = 45 | 22 | 39 + 10 = 49 | 40% |
 | Cancer | hammer, heavy | 39 + 10 = 49 | 7 | 39 + 20 = 59 | 46% |
 | Leo | saber and shield, medium | 49 + 10 = 59 | 31 | 39 + 10 = 49 | 63% |
-| Virgo | axe, light | 39 + 10 = 49 | 22 | 39 + 10 = 49 | 39% |
-| Libra | saber and shield, medium | 39 + 10 = 49 | 31 | 39 + 10 = 49 | 48% |
+| Virgo | axe, light | 39 + 10 = 49 | 22 | 39 + 10 = 49 | 38% |
+| Libra | saber and shield, medium | 39 + 10 = 49 | 31 | 39 + 10 = 49 | 49% |
 | Scorpio | knife and shield, light | 39 + 10 = 49 | 42 | 39 + 10 = 49 | 63% |
-| Sagittarius | rifle, light | 49 + 10 = 59 | 22 | 39 + 10 = 49 | 63% |
-| Capricorn | lance, heavy | 39 + 10 = 49 | 7 | 39 + 10 = 49 | 43% |
+| Sagittarius | rifle, light | 49 + 10 = 59 | 22 | 39 + 10 = 49 | 62% |
+| Capricorn | lance, heavy | 39 + 10 = 49 | 7 | 39 + 10 = 49 | 42% |
 | Aquarius | cannon, heavy | 45 + 10 = 55 | 7 | 39 + 10 = 49 | 58% |
-| Pisces | gun and shield, medium | 39 + 10 = 49 | 31 | 39 + 10 = 49 | 49% |
+| Pisces | gun and shield, medium | 39 + 10 = 49 | 31 | 39 + 10 = 49 | 50% |
 
 How often the robot of the row beats the one of the column, over 300 fights of each pair:
 
 |  | Aries | Taurus | Gemini | Cancer | Leo | Virgo | Libra | Scorpio | Sagittarius | Capricorn | Aquarius | Pisces |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aries |  | 23% | 34% | 33% | 26% | 38% | 34% | 20% | 20% | 37% | 23% | 34% |
-| Taurus | 77% |  | 64% | 63% | 51% | 70% | 65% | 43% | 40% | 70% | 47% | 61% |
-| Gemini | 66% | 36% |  | 56% | 24% | 40% | 35% | 19% | 28% | 51% | 46% | 41% |
-| Cancer | 67% | 37% | 44% |  | 40% | 52% | 51% | 35% | 26% | 66% | 37% | 49% |
-| Leo | 74% | 49% | 76% | 60% |  | 80% | 68% | 60% | 58% | 59% | 47% | 58% |
-| Virgo | 62% | 30% | 60% | 48% | 20% |  | 33% | 23% | 33% | 41% | 39% | 37% |
-| Libra | 66% | 35% | 65% | 49% | 32% | 67% |  | 44% | 43% | 45% | 37% | 45% |
-| Scorpio | 80% | 57% | 82% | 65% | 40% | 77% | 56% |  | 64% | 61% | 56% | 54% |
-| Sagittarius | 81% | 60% | 73% | 74% | 42% | 67% | 57% | 37% |  | 70% | 66% | 67% |
-| Capricorn | 63% | 30% | 49% | 34% | 41% | 59% | 55% | 40% | 30% |  | 26% | 50% |
-| Aquarius | 77% | 53% | 54% | 63% | 53% | 61% | 63% | 44% | 34% | 74% |  | 62% |
-| Pisces | 66% | 39% | 59% | 51% | 42% | 63% | 55% | 46% | 33% | 50% | 38% |  |
+| Aries |  | 23% | 35% | 32% | 25% | 38% | 34% | 18% | 21% | 37% | 22% | 33% |
+| Taurus | 77% |  | 66% | 59% | 50% | 72% | 65% | 46% | 43% | 69% | 46% | 60% |
+| Gemini | 65% | 34% |  | 56% | 24% | 41% | 34% | 19% | 28% | 52% | 44% | 41% |
+| Cancer | 68% | 41% | 44% |  | 37% | 54% | 49% | 35% | 29% | 65% | 38% | 47% |
+| Leo | 75% | 50% | 76% | 63% |  | 81% | 67% | 58% | 60% | 62% | 48% | 58% |
+| Virgo | 62% | 28% | 59% | 46% | 19% |  | 33% | 24% | 33% | 45% | 37% | 37% |
+| Libra | 66% | 35% | 66% | 51% | 33% | 67% |  | 44% | 43% | 49% | 39% | 46% |
+| Scorpio | 82% | 54% | 82% | 65% | 42% | 77% | 56% |  | 63% | 63% | 56% | 55% |
+| Sagittarius | 80% | 57% | 72% | 71% | 40% | 67% | 57% | 37% |  | 72% | 64% | 66% |
+| Capricorn | 63% | 31% | 48% | 35% | 38% | 55% | 51% | 37% | 28% |  | 25% | 47% |
+| Aquarius | 78% | 54% | 56% | 62% | 52% | 63% | 61% | 44% | 36% | 75% |  | 61% |
+| Pisces | 67% | 40% | 59% | 53% | 42% | 63% | 54% | 45% | 34% | 53% | 39% |  |
 
 ## Critical tables
 
@@ -448,8 +453,8 @@ How often the robot of the row beats the one of the column, over 300 fights of e
 
 # What the other skills come to
 
-Most skills outside a fight give fixed numbers, not rolls: a player has to know what a robot reaches while planning, and orders all play
-out at once. Hiding and noticing are rolled, each round after the fighting. `web/js/combat/skills.js` `explore` has the numbers.
+Most skills outside a fight give fixed numbers, not rolls: a player has to know what a robot reaches while planning. What is hard is rolled: sprinting, going above and below land
+(the map shows the chance), and, each round after the fighting, hiding and noticing. `web/js/combat/skills.js` `explore` has the numbers.
 
 **Total** = three stat bonuses + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + 5 if the pilot
 prefers the skill + what the robot's part, attachment and sets add − what armor takes − lost parts − 2 for each wound of the pilot.
@@ -460,18 +465,20 @@ prefers the skill + what the robot's part, attachment and sets add − what armo
 
 | Skill | Under 0 | 0 to 14 | 15 to 29 | 30 to 59 |
 |---|---|---|---|---|
-| Distance Running: moves (none from −50) | 1 | 2 | 3 | 4 |
-| Sprinting: more moves on a round only on land | 0 | 0 | 1 | 2 |
-| Climbing or Scaling, the better: onto above-land hexes | no | no | 2 moves a hex | 1 move |
-| Flying/Gliding or Jumping, the better: across below-land hexes | no | no | 2 moves a hex | 1 move |
+| Distance Running: moves (none from −100) | 2 | 3 | 4 | 5 |
+| Climbing or Scaling, the better: moves an above-land hex costs | 2 | 2 | 2 | 1 |
+| Flying/Gliding or Jumping, the better: moves a below-land hex costs | 2 | 2 | 2 | 1 |
 | Swimming: through a nebula in heavy armor | no | no | yes | yes |
 | Locate Hidden: finds one that hides from this many hexes | 1 | 1 | 2 | 3 |
 | Foraging: collects minerals from this many hexes | 1 | 1 | 2 | 3 |
 | Survival: energy it uses less a round | −1 (1 more) | 0 | 1 | 2 |
-| Signaling: takes orders when cut off | no | no | yes | yes |
+| Signaling: how much further a relay it carries sends energy | 0 | 0 | 1 | 2 |
 
-There is no most: one more at 60, 100, 150, 210, 280 and so on, each further off, but for crossing, Swimming and Signaling, which have no more to give. Under 0 a total is
-one step down, and one more for each 50 further: a robot with a lost leg has no moves left. The steps are ours: Rolemaster rolls these skills against a difficulty.
+There is no most: one more at 60, 100, 150, 210, 280 and so on, each further off, but for crossing and Swimming, which have no more to give. Under 0 a total is
+one step down, and one more for each 50 further: a robot with a lost leg has a move or none left. The steps are ours: Rolemaster rolls these skills against a difficulty.
+
+**Moving maneuvers** are Rolemaster's: running is routine and takes no dice. A sprint (2 moves more, one roll as it sets out) and each hex above or below land take an open-ended d100 + the skill
++ 30, and come off past 100: 30% at 0, half the time at 20, 75% at 45.
 
 The rest are open-ended rolls that succeed past 100: Hiding, Acrobatics (up at once when a critical knocks it down) and Tumbling (a round off a critical's stun). Diving, if above 0, adds to the roll to eject. Weight-lifting is the attack of a ramming robot.
 
@@ -492,20 +499,20 @@ With the test pilot, at level 1:
 | Aquarius | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +1 |
 | Pisces | +24 | +24 | +18 | +23 | +28 | +28 | +28 | +28 | +25 | +20 | +25 | +20 | +25 | +14 | +18 | +18 | +6 | +7 | +7 | +5 |
 
-|  | Moves | Sprints on land | Above land | Below land | Swims a nebula | Notices, busy | Notices, standing still | Finds from | Collects from | Signals | Energy a round, of what it stores |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aries | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 6 of 24 |
-| Taurus | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 5 of 24 |
-| Gemini | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | yes | 6 of 24 |
-| Cancer | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 5 of 24 |
-| Leo | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 6 of 24 |
-| Virgo | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 2 | no | 5 of 24 |
-| Libra | 3 | +1 | 1 a hex | 1 a hex | yes | 4% | 4% | 2 | 1 | no | 6 of 24 |
-| Scorpio | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 5 of 24 |
-| Sagittarius | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 6 of 24 |
-| Capricorn | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 6 of 24 |
-| Aquarius | 2 | no | 2 a hex | 2 a hex | no | 4% | 4% | 2 | 1 | no | 6 of 24 |
-| Pisces | 3 | +1 | 2 a hex | 2 a hex | yes | 4% | 4% | 2 | 1 | no | 5 of 24 |
+|  | Moves | Sprints | Climbs above land | Glides below land | Swims a nebula | Notices | Finds from | Collects from | Its relay sends further | Energy a round, of what it stores |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Aries | 4 | 48% | 50%, 2 a hex | 57%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
+| Taurus | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | no | 4%, 4% standing still | 2 | 1 | 0 | 5 of 24 |
+| Gemini | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 1 | 6 of 24 |
+| Cancer | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | no | 4%, 4% standing still | 2 | 1 | 0 | 5 of 24 |
+| Leo | 4 | 48% | 50%, 2 a hex | 50%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
+| Virgo | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | yes | 4%, 4% standing still | 2 | 2 | 0 | 5 of 24 |
+| Libra | 4 | 48% | 59%, 1 a hex | 59%, 1 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
+| Scorpio | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 5 of 24 |
+| Sagittarius | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
+| Capricorn | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | no | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
+| Aquarius | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | no | 4%, 4% standing still | 2 | 1 | 0 | 6 of 24 |
+| Pisces | 4 | 57% | 57%, 2 a hex | 50%, 2 a hex | yes | 4%, 4% standing still | 2 | 1 | 0 | 5 of 24 |
 
 # Every Rolemaster skill
 
@@ -521,18 +528,18 @@ description is only an idea: no code does it.
 | Armor • Heavy | St/Ag/St | Plate | **In use.** Takes the burden of heavy armor off its maneuvers, down to half |
 | Artistic • Active | Pr/Em/Ag | Acting, Dancing, Mimery, Mimicry, Play Instrument, Poetic Improvisation, Singing, Tale Telling, Ventriloquism | No use |
 | Artistic • Passive | Em/In/Pr | Music, Painting, Poetry, Sculpting | No use |
-| Athletic • Brawn | St/Co/Ag | Jumping | **In use.** Leaps over below-land hexes: the better of it and Flying/Gliding counts |
+| Athletic • Brawn | St/Co/Ag | Jumping | **In use.** Leaps onto below-land hexes, on a roll: the better of it and Flying/Gliding counts |
 |  |  | Weight-lifting | **In use.** Ramming: what a robot with no weapon attacks with |
 |  |  | Athletic Games (Brawn) | No use |
 | Athletic • Endurance | Co/Ag/St | Distance Running | **In use.** Moves: hexes it walks in a round |
-|  |  | Scaling | **In use.** Scales above-land hexes: the better of it and Climbing counts |
-|  |  | Sprinting | **In use.** One more move a step, on a round it walks only on land |
+|  |  | Scaling | **In use.** Scales above-land hexes, on a roll: the better of it and Climbing counts |
+|  |  | Sprinting | **In use.** Runs 2 hexes further, on a roll |
 |  |  | Swimming | **In use.** Goes through a nebula, even in heavy armor |
 |  |  | Athletic Games (Endurance), Rowing | No use |
 | Athletic • Gymnastics | Ag/Qu/Ag | Acrobatics | **In use.** Springs back up when a critical knocks it down: a roll past 100 |
-|  |  | Climbing | **In use.** Walks onto above-land hexes |
+|  |  | Climbing | **In use.** Climbs onto above-land hexes, on a roll |
 |  |  | Diving | **In use.** Dives clear: adds to the pilot's roll to eject when the robot is out |
-|  |  | Flying/Gliding | **In use.** Crosses below-land hexes |
+|  |  | Flying/Gliding | **In use.** Glides onto below-land hexes, on a roll |
 |  |  | Tumbling | **In use.** Rolls with a blow: a roll past 100 takes a round off a critical's stun |
 |  |  | Athletic Games (Gymnastics), Contortions, Juggling | No use |
 | Awareness • Perceptions | In/Sd/In | Alertness | **In use.** Notices hidden robots around it, whatever it is doing |
@@ -553,7 +560,7 @@ description is only an idea: no code does it.
 |  |  | Two-weapon Combat | Attacks with both hands |
 |  |  | Mounted Combat | No use |
 | Communications | Re/Me/Em | Lip Reading | Shows an enemy order nearby |
-|  |  | Signaling | **In use.** Takes orders when cut off from its side |
+|  |  | Signaling | **In use.** A relay it carries sends energy a hex further a step |
 |  |  | Language (spoken), Language (written) | No use |
 | Crafts | Ag/Me/Sd | Metal-crafts | Repairs a part between fights |
 |  |  | Stone-crafts | Cheaper towers |
@@ -613,7 +620,7 @@ description is only an idea: no code does it.
 | Technical/Trade • Vocational | Me/In/Re | Administration | Its province makes more energy of a mineral |
 |  |  | Evaluate Armor | Shows an enemy's weakest armor |
 |  |  | Evaluate Weapon | Shows an enemy's attack |
-|  |  | Navigation | Jumps to another province of its side |
+|  |  | Navigation | Runs further inside its own province |
 |  |  | Tactics | Its side acts earlier in the round |
 |  |  | Appraisal, Evaluate Metal, Evaluate Stone, Boat Pilot | No use |
 | Urban | In/Pr/Re | Scrounging | Gets the minerals of what it helped kill |

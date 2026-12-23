@@ -10,7 +10,8 @@ import { rollRobot, seat, injure, heal, learnFrom, WORTH } from '../combat/hanga
 import { Mulberry32 } from '../core/rng.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { TIERS, UnitType } from './tier.js';
-import { FACTIONS } from './constants.js';
+import { FACTIONS, ENERGY_REACH } from './constants.js';
+import { SPRINT } from '../combat/skills.js';
 
 /** A robot on the map. Its spec (pilot, frame, parts) never changes in place, so copies of the world share it. */
 export class Robot {
@@ -102,10 +103,11 @@ function mapOf(r) {
   const reach = reachOf(r);
   const costs = { [TERRAIN.LAND]: 1, [TERRAIN.ABOVE_LAND]: reach.above, [TERRAIN.BELOW_LAND]: reach.below };
   return {
-    move: { terrains: Object.keys(costs).map(Number).filter((t) => costs[t] !== null).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: isHeavy(r.spec), relay: reach.relay, sprint: reach.sprint, swims: reach.swims },
+    // It tries any terrain: above and below land take a roll (`odds`, its chance; `maneuvers`, what it rolls with), and so does a sprint.
+    move: { terrains: Object.keys(costs).map(Number).sort((a, b) => a - b), amount: Math.max(0, reach.moves), costs, heavy: isHeavy(r.spec), sprint: reach.moves > 0 ? SPRINT : 0, odds: reach.odds, maneuvers: reach.maneuvers, swims: reach.swims },
     finds: { range: reach.finds },
     zone: { range: USUAL_ZONE + reach.collects },
-    energy: { uses: reach.uses, store: reach.store, sendsOn: r.spec.attachments.some((a) => a.kind === 'relay' && r.parts[MOUNTS[a.on].part] < DESTROYED) },
+    energy: { uses: reach.uses, store: reach.store, sendsOn: r.spec.attachments.some((a) => a.kind === 'relay' && r.parts[MOUNTS[a.on].part] < DESTROYED) ? ENERGY_REACH + reach.signals : 0 },
   };
 }
 
@@ -124,6 +126,7 @@ export function sync(world, id) {
   if (world.get(id, 'Side').side >= FACTIONS) {
     // What is no faction's keeps to the land, and the parasite in it feeds it.
     move.terrains = [TERRAIN.LAND];
+    move.sprint = 0;
     energy.uses = 0;
     r.energy = null;
   } else if (isOff(r)) {
@@ -153,13 +156,13 @@ export function mightOf(r) {
   const [[, ob], [, db]] = percentile.figures(null, r);
   const strike = (o) => o.damage + 5 * o.critical;
   return {
-    power: isArmed(r) ? strike(percentile.oddsOn(ob - MIDDLING.db, MIDDLING.spec, weaponOf(r))) / MIDDLING.strike : 0,
-    stand: percentile.health(r).left / Math.max(0.5, strike(percentile.oddsOn(MIDDLING.ob - db, r.spec, MIDDLING.weapon, r.parts))),
+    power: isArmed(r) ? strike(percentile.oddsOn(ob - MIDDLING.db, MIDDLING, weaponOf(r))) / MIDDLING.strike : 0,
+    stand: percentile.health(r).left / Math.max(0.5, strike(percentile.oddsOn(MIDDLING.ob - db, r, MIDDLING.weapon))),
   };
 }
 /** About the average robot with a pilot of level 1 (combat/hangar.js rollRobot). */
 const MIDDLING = { ob: 55, db: 17, spec: { armor: armored('medium') }, weapon: WEAPONS.rifle };
-MIDDLING.strike = (() => { const o = percentile.oddsOn(MIDDLING.ob - MIDDLING.db, MIDDLING.spec, MIDDLING.weapon); return o.damage + 5 * o.critical; })();
+MIDDLING.strike = (() => { const o = percentile.oddsOn(MIDDLING.ob - MIDDLING.db, MIDDLING, MIDDLING.weapon); return o.damage + 5 * o.critical; })();
 
 /** What a robot is worth, by its pilot's level and its parts: what putting it out costs in regard, and what the AI counts. */
 export const robotWorth = (spec) => 8 + 4 * (spec.pilot.level - 1) + Math.round(Object.values(spec.equipped).reduce((sum, p) => sum + (p ? WORTH[p.bonus] : 0), 0) / 5);

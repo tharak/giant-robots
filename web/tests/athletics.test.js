@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { rollRobot, rollPart, partName } from '../js/combat/hangar.js';
-import { build, burden, weight, skillNow, reachOf, percentile } from '../js/combat/percentile.js';
-import { explore, SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
+import { build, burden, weight, skillNow, reachOf, maneuver, percentile } from '../js/combat/percentile.js';
+import { explore, EASE, SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { lookup, SEVERITIES } from '../js/combat/criticals.js';
 import { ITEMS, CORES, armored } from '../js/combat/robots.js';
 import { newRobot } from '../js/sim/robots.js';
@@ -51,14 +51,13 @@ test('what a robot wears weighs by the piece, an eighth each; the skill of its a
   assert.equal(weight(suit('heavy', 'heavy', sergeant)), 20, 'Quickness loses it all the same');
 });
 
-test('Scaling and Jumping are other ways across, Sprinting adds moves and Swimming goes through a nebula', () => {
+test('running takes no dice; a sprint, a climb and a glide do, with the better of two skills', () => {
   const totals = (t) => explore((name) => t[name] ?? -10);
-  assert.equal(totals({}).above, null);
-  assert.equal(totals({ Scaling: 30 }).above, 1);
-  assert.equal(totals({ Climbing: 15, Scaling: 30 }).above, 1);
-  assert.deepEqual([totals({ Jumping: 14 }).below, totals({ Jumping: 15 }).below], [null, 2]);
-  assert.deepEqual([totals({}).sprint, totals({ Sprinting: 15 }).sprint, totals({ Sprinting: 30 }).sprint], [0, 1, 2]);
+  assert.deepEqual([totals({}).moves, totals({ 'Distance Running': 15 }).moves], [2, 4]);
+  assert.deepEqual(totals({ Climbing: 15, Scaling: 30, Jumping: 14, Sprinting: 5 }).maneuvers, { sprint: 5, above: 30, below: 14 });
+  assert.deepEqual([totals({ Scaling: 29 }).above, totals({ Scaling: 30 }).above, totals({}).below], [2, 1, 2]);
   assert.deepEqual([totals({ Swimming: 14 }).swims, totals({ Swimming: 15 }).swims], [false, true]);
+  assert.deepEqual([maneuver(100 - EASE, 0), maneuver(101 - EASE, 0), maneuver(81 - EASE, 20)], [false, true, true]);
 });
 
 test('Acrobatics gets up, Tumbling rolls with a blow, and Diving helps the pilot eject', () => {

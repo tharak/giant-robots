@@ -4,7 +4,7 @@
 import { PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { ROBOTS, TEST_PILOTS, duel } from '../combat/suits.js';
 import { CRITICALS, SEVERITIES, parseCell, describe } from '../combat/criticals.js';
-import { CATEGORIES, SKILLS } from '../combat/skills.js';
+import { CATEGORIES, SKILLS, SPRINT } from '../combat/skills.js';
 import { percentile, reachOf, noticing } from '../combat/percentile.js';
 import { createBattle, current, act, actAi, measure } from './battle.js';
 import { MEASURES, showMeasure } from './measures.js';
@@ -173,20 +173,20 @@ function drawReference() {
 }
 const CONDITION_STEPS = ['', '1 wound', '2 wounds', '3 wounds', 'part destroyed'];
 
-const crossing = (cost) => (cost === null ? 'no' : `yes, ${cost} move${cost > 1 ? 's' : ''} a hex`);
+const crossing = (cost, chance) => `${percent(chance)}, ${cost} move${cost > 1 ? 's' : ''} a hex`;
 const yes = (x) => (x ? 'yes' : 'no');
 /** What a robot's skills come to: [what it is, its skills, how it shows]. */
 const DOES = [
   ['Moves a round', 'Distance Running', (m) => `${m.moves}`],
-  ['More, walking only on land', 'Sprinting', (m) => `${m.sprint}`],
-  ['Crosses above land', 'Climbing, Scaling', (m) => crossing(m.above)],
-  ['Crosses below land', 'Flying/Gliding, Jumping', (m) => crossing(m.below)],
+  [`Sprints ${SPRINT} hexes further`, 'Sprinting', (m) => percent(m.odds.sprint)],
+  ['Climbs above land', 'Climbing, Scaling', (m) => crossing(m.above, m.odds.above)],
+  ['Glides below land', 'Flying/Gliding, Jumping', (m) => crossing(m.below, m.odds.below)],
   ['Goes through a nebula in heavy armor', 'Swimming', (m) => yes(m.swims)],
   ['Sees an enemy hiding within 5 hexes, a round', 'Alertness, Observation', (m) => (m.idle === m.looking ? percent(m.idle) : `${percent(m.idle)}, ${percent(m.looking)} when it stands still`)],
   ['Finds one hiding within', 'Locate Hidden', (m) => `${1 + m.finds} hex${m.finds ? 'es' : ''}`],
   ['Collects minerals from', 'Foraging', (m) => `${1 + m.collects} hex${m.collects ? 'es' : ''} away`],
   ['Energy it uses a round, and stores', 'Survival', (m) => `${m.uses} of ${m.store}`],
-  ['Takes orders when cut off', 'Signaling', (m) => yes(m.relay)],
+  ['A relay sends energy further', 'Signaling', (m) => `${m.signals}`],
 ];
 const does = (r) => ({ ...reachOf(r), ...noticing(r) });
 /** What each robot's skills let it do, as it stands now: lost sensors and legs count. */
