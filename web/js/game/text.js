@@ -2,9 +2,10 @@
 // formatting over the simulation state.
 
 import { sameHex } from '../core/hex.js';
-import { TERRAIN_NAMES } from '../map/mapgen.js';
+import { TERRAIN, TERRAIN_NAMES } from '../map/mapgen.js';
+import { GROUNDS } from '../map/ground.js';
 import { snapshot } from '../sim/rules.js';
-import { FACTIONS, REBELS, ZOMBIES } from '../sim/constants.js';
+import { FACTIONS, ZOMBIES, SCAVENGERS } from '../sim/constants.js';
 import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
 import { regard } from '../sim/relations.js';
@@ -13,8 +14,9 @@ import * as treasury from '../sim/treasury.js';
 import { basesPerFaction, inGame, winner } from '../sim/world.js';
 import { humans } from '../sim/players.js';
 import { weakestTaker } from './targets.js';
-import { provinceUpkeep, provinceIncome } from '../sim/economy.js';
-import { FACTION_COLOURS, REBEL_BELT, PARASITE, css } from './colours.js';
+import { provinceIncome } from '../sim/economy.js';
+import { provinceUse, sources, reaches, lasts } from '../sim/energy.js';
+import { sideColour as colourOf, css } from './colours.js';
 
 
 export function outcomeLabel(outcome) {
@@ -49,21 +51,21 @@ export function explain(e) {
     case 'TooFar':
       return 'that hex is out of its reach';
     case 'Blocked':
-      return 'one of your units stands there';
-    case 'NoProvince':
-      return 'that province has no unit of yours';
-    case 'NotOwned':
-      return "that tile isn't yours";
-    case 'Cannot':
-      return `needs ${e.need} minerals, has ${e.have}`;
+      return 'a unit stands there';
+    case 'NoMothership':
+      return 'robots come out of a mothership of yours';
     case 'Occupied':
-      return 'that spot is taken or outside the province';
+      return 'that hex is taken';
+    case 'Off':
+      return 'that robot is off: its core is dry, until energy reaches it';
     case 'CantMove':
       return "that unit can't move";
-    case 'Stranded':
-      return 'that unit has lost communication: it is cut off from your land (a pilot good at Signaling is not)';
     case 'NoRecruit':
       return 'that robot is not in your pool';
+    case 'Full':
+      return 'you have as many robots as this map allows';
+    case 'Minerals':
+      return 'you have too few minerals for a new robot';
     case 'Unfit':
       return 'its pilot is too badly hurt to fight';
     default:
@@ -71,26 +73,40 @@ export function explain(e) {
   }
 }
 
-/** A tile's terrain: below land, land or above land. */
+/** What lies on a tile (map/ground.js), and its level when it is not land: "forest", "water, below land". */
 function terrainName(world, h) {
-  return TERRAIN_NAMES[territory.terrainAt(world, h)] ?? 'unknown';
+  const ground = territory.groundAt(world, h);
+  if (!ground) return 'unknown';
+  return ground.terrain === TERRAIN.LAND ? ground.name : `${ground.name}, ${TERRAIN_NAMES[ground.terrain]}`;
 }
+
+/** What each ground does, for the panel. */
+const GROUND_DOES = {
+  open: '',
+  forest: 'Two moves to enter, one for a pilot good at Stalking, who can hide in it. It blocks the sight of what lies behind it',
+  nebula: 'Makes no minerals; no heavy robot enters it unless its pilot is good at Swimming; no fence covers it. One who is good at it can hide in it',
+  space: 'Entered on a roll of Flying/Gliding or Jumping',
+  water: 'Entered on a roll of Swimming or Flying/Gliding. A pilot good at Swimming can hide in it',
+  asteroids: 'Entered on a roll of Climbing or Scaling. A pilot good at one can hide in them. They block the sight of what lies behind them',
+  mountains: 'Entered on a roll of Climbing or Scaling. A pilot good at one can hide in them. They block the sight of what lies behind them',
+};
+const doesOf = (ground) => GROUND_DOES[Object.keys(GROUNDS).find((k) => GROUNDS[k] === ground)];
 
 /**
  * The label under a base: the coins its province holds now (all its units' coins), then what the
- * province adds each turn (income less upkeep), e.g. "10+3" or "4-2". A base on no province of
+ * province adds each turn (income less what becomes energy), e.g. "10+3" or "4-2". A base on no province of
  * its side shows its own coins alone.
  */
 export function baseLabel(world, id) {
   const province = territory.provinceOf(world, world.get(id, 'HexPos').hex);
   if (!province || province.owner !== world.get(id, 'Side').side) return String(treasury.coinsOf(world, id));
   const coins = treasury.treasuryOf(world, province);
-  const net = provinceIncome(world, province) - provinceUpkeep(world, province);
+  const net = provinceIncome(world, province) - provinceUse(world, province);
   return `${coins}${net >= 0 ? '+' : ''}${net}`;
 }
 
 /**
- * Everything about the hex `h`: its terrain, owner, base, rebel base and the units on it,
+ * Everything about the hex `h`: its terrain, owner, base and the units on it,
  * as seen by the side `me` (what is its is "yours").
  */
 export function hexDetails(world, h, me = 0) {
@@ -99,7 +115,8 @@ export function hexDetails(world, h, me = 0) {
   if (tile === undefined) return [...lines, 'Off the map'].join('\n');
 
   lines.push(`Terrain: ${terrainName(world, h)}`);
-  if (territory.isNebula(world, h)) lines.push("Nebula: makes no minerals; no heavy robot enters it unless its pilot is good at Swimming; no fence covers it");
+  const does = doesOf(territory.groundAt(world, h));
+  if (does) lines.push(does);
   const owner = territory.ownerAt(world, h);
   lines.push(`Owner: ${owner === null ? 'neutral' : owner === me ? 'yours' : `faction ${owner}`}`);
   const holder = treasury.holderOf(world, h);
@@ -108,30 +125,31 @@ export function hexDetails(world, h, me = 0) {
     lines.push(`Its mineral is collected by the unit at ${at.q},${at.r}`);
   } else if (owner !== null && treasury.isCutOff(world, h)) lines.push('No unit of its side in its province (cut off: no one collects its mineral)');
   else if (owner !== null) lines.push('No unit of its side is near enough, or another side stands on it: no one collects its mineral');
+  if (owner === me) lines.push(energyReaches(world, h) ? 'Energy reaches it' : 'No energy reaches it');
   const base = treasury.baseAt(world, h);
   if (base !== undefined) {
     lines.push(`Mothership with ${treasury.coinsOf(world, base)} minerals`);
     const province = territory.provinceOf(world, h);
     if (province) {
       const income = provinceIncome(world, province);
-      const upkeep = provinceUpkeep(world, province);
-      const net = income - upkeep;
-      lines.push(`  income ${income} a turn, upkeep ${upkeep}, net ${net >= 0 ? '+' : ''}${net}`);
+      const uses = provinceUse(world, province);
+      const net = income - uses;
+      lines.push(`  income ${income} a turn, ${uses} for energy, net ${net >= 0 ? '+' : ''}${net}`);
     }
   }
-  const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-  if (rebelBase !== undefined) lines.push(`Rebel base with ${treasury.coinsOf(world, rebelBase)} minerals`);
 
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
   for (const u of units) {
-    const side = u.side === REBELS ? 'rebel' : u.side === ZOMBIES ? 'parasite' : u.side === me ? 'yours' : `faction ${u.side}`;
+    const side = u.side === ZOMBIES ? 'parasite' : u.side === SCAVENGERS ? 'scavengers' : u.side === me ? 'yours' : `faction ${u.side}`;
     lines.push(
       `Unit: ${u.name ?? u.unitName} (${side}${u.acted ? ', acted' : ''})${u.level ? `, level ${u.level}` : ''}`,
       ...fightLines(u).map((l) => `  ${l}`),
-      `  upkeep ${u.upkeep}${u.canMove.length > 0 ? `, ${u.moveAmount} moves` : ", can't move"}, holds ${u.coins} minerals`,
+      `  ${energyLine(u)}${u.canMove.length > 0 ? `${u.moveAmount} moves` : "can't move"}, holds ${u.coins} minerals`,
     );
-    if (u.immune) lines.push('  no parasite takes it');
+    if (u.wreck) lines.push('  a wreck: a repair arm or a mothership beside it repairs it, and any robot of another side takes it unless one of its own guards it');
+    else if (u.off) lines.push('  off: any robot of another side beside it takes it, unless one of its own guards it');
+    else if (u.immune) lines.push('  no parasite takes it');
   }
 
   const p = territory.provinceOf(world, h);
@@ -139,12 +157,27 @@ export function hexDetails(world, h, me = 0) {
   return lines.join('\n');
 }
 
+/** Whether energy sent out in the province of the hex `h` reaches it. */
+function energyReaches(world, h) {
+  const province = territory.provinceOf(world, h);
+  return Boolean(province) && reaches(sources(province, snapshot(world)), h);
+}
+
+/** The energy of the unit `u`, in words, or nothing for one that uses none. */
+const energyLine = (u) => (u.uses > 0 ? `energy ${u.energy} of ${u.store}, uses ${u.uses} a round (lasts ${lasts(u.energy, u.uses)}); ` : '');
+
+/** The armour of the parts of `spec`, in words: of its chest, and of the others where they differ. */
+export function armourOf(spec) {
+  const others = [...new Set(Object.values(spec.armor))].filter((a) => a !== spec.armor.chest);
+  return `${spec.armor.chest}${others.length ? ` and ${others.join(', ')}` : ''}`;
+}
+
 /** What the unit `u` (rules.js snapshot) fights with, and what ails it. */
 function fightLines(u) {
   const w = weaponOf(u.robot);
   const arms = u.armed ? `${w.name}, OB ${u.ob}, reach ${u.reach}` : 'unarmed';
   const state = percentile.status(u.robot).join(', ');
-  return [`${arms}; DB ${u.db}, ${u.robot.spec.armor} armour`, `hull ${u.hull} of ${u.maxHull}${state ? `; ${state}` : ''}`];
+  return [`${arms}; DB ${u.db}, ${armourOf(u.robot.spec)} armour`, `hull ${u.hull} of ${u.maxHull}${state ? `; ${state}` : ''}`];
 }
 
 /** One line about the hex under the cursor, as `me` sees it. */
@@ -152,25 +185,23 @@ function tileLine(world, h, me) {
   const owner = territory.ownerAt(world, h);
   const ownerText = owner === me ? 'yours' : owner === null ? 'neutral' : `faction ${owner}`;
   const baseText = treasury.isBase(world, h) ? ', mothership' : '';
-  const rebelBase = world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-  const base = rebelBase !== undefined ? `, rebel base with ${treasury.coinsOf(world, rebelBase)} minerals` : '';
-  return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}${base}, ${ownerText}`;
+  return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}, ${ownerText}`;
 }
 
 /** The money of the side `me` across all its provinces. */
 export function finance(world, me = 0) {
-  const f = { coins: 0, upkeep: 0, next: 0, short: 0 };
+  const f = { coins: 0, uses: 0, next: 0, short: 0 };
   let income = 0;
   for (const p of territory.provinces(world, me).filter((p) => treasury.isAlive(world, p))) {
     const held = treasury.treasuryOf(world, p);
-    const units = provinceUpkeep(world, p);
+    const units = provinceUse(world, p);
     const earn = p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0);
     f.coins += held;
     income += earn;
-    f.upkeep += units;
+    f.uses += units;
     if (held + earn - units < 0) f.short += 1;
   }
-  f.next = f.coins + income - f.upkeep;
+  f.next = f.coins + income - f.uses;
   return f;
 }
 
@@ -228,9 +259,12 @@ export function panel(s) {
   if (s.selected !== null) {
     const u = snapshot(world).find((x) => x.entity === s.selected);
     if (u) {
-      lines.push(`${u.name ?? u.unitName} (yours)${u.level ? `, level ${u.level}` : ''}`, ...fightLines(u), `Upkeep ${u.upkeep}/turn`);
+      lines.push(`${u.name ?? u.unitName} (yours)${u.level ? `, level ${u.level}` : ''}`, ...fightLines(u));
+      if (u.uses > 0) lines.push(`Energy ${u.energy} of ${u.store}, uses ${u.uses} a round`);
       lines.push(`Holds ${u.coins} minerals`);
       if (u.canMove.length === 0) lines.push("It can't move");
+      else if (u.wreck) lines.push('A wreck: it needs repairs');
+      else if (u.off) lines.push('Off: its core is dry');
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       // A unit out on land no one holds stands in no province.
       const p = territory.provinceOf(world, u.hex);
@@ -240,7 +274,7 @@ export function panel(s) {
       }
     }
   } else {
-    const mine = snapshot(world).filter((u) => u.side === me && u.upkeep > 0).length;
+    const mine = snapshot(world).filter((u) => u.side === me && !world.has(u.entity, 'Base')).length;
     const bases = basesPerFaction(world)[me];
     lines.push('Your squad');
     lines.push(`${mine} units, ${bases} motherships`);
@@ -271,11 +305,10 @@ export function panel(s) {
 
 function provinceLines(world, p, lines) {
   const coins = treasury.treasuryOf(world, p);
-  const units = snapshot(world).filter((u) => u.side === p.owner && u.upkeep > 0 && p.tiles.some((t) => sameHex(t, u.hex)));
-  const upkeep = provinceUpkeep(world, p);
+  const units = snapshot(world).filter((u) => u.side === p.owner && !world.has(u.entity, 'Base') && p.tiles.some((t) => sameHex(t, u.hex)));
   const bases = p.tiles.filter((t) => treasury.isBase(world, t)).length;
   lines.push(`Province: ${p.tiles.length} tiles, ${bases} motherships, ${units.length} units`);
-  lines.push(`Income ${p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0)} / upkeep ${upkeep} per turn`);
+  lines.push(`Income ${p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0)} a turn, ${provinceUse(world, p)} for energy`);
   lines.push(`Treasury ${coins} minerals`);
 }
 
@@ -293,10 +326,16 @@ function defaultName(side) {
 const OUT = { hull: 'its hull is gone', pilot: 'its pilot is knocked out', breach: 'its reactor blew up' };
 const FATES = { lost: 'the pilot died in it', safe: 'the pilot got out', hurt: 'the pilot got out, hurt' };
 
+/** Why a unit stopped short (sim/orders.js march). */
+const STOPS = { blocked: 'its way is blocked', met: 'another got to the next hex first', sprint: 'its sprint does not come off', above: 'it fails to climb', below: 'its leap comes to nothing', water: 'it does not get into the water' };
+
+/** A side's name, the scavengers' too, to begin a line with. */
+const nameOfSide = (side, name) => { const n = side === SCAVENGERS ? 'the scavengers' : name(side); return n[0].toUpperCase() + n.slice(1); };
+
 function eventLine(e, name = defaultName) {
   switch (e.type) {
     case 'Moved':
-      return `A unit moves to ${e.to.q},${e.to.r}`;
+      return `${e.name ?? 'A unit'} moves to ${e.to.q},${e.to.r}`;
     case 'Conquered':
       return `A tile falls at ${e.hex.q},${e.hex.r} (${e.from === null ? 'neutral' : `faction ${e.from}`})`;
     case 'BaseDestroyed':
@@ -314,21 +353,14 @@ function eventLine(e, name = defaultName) {
     case 'Ladder':
       return `A parasite at ${e.hex.q},${e.hex.r} starts to climb`;
     case 'Defeated':
-      return `${e.name ?? 'A unit'} is out at ${e.hex.q},${e.hex.r}${OUT[e.why] ? `: ${OUT[e.why]}` : ''}${FATES[e.fate] ? `; ${FATES[e.fate]}` : ''}`;
-    case 'Bought':
-      return `${e.name} is deployed at ${e.hex.q},${e.hex.r}`;
-    case 'Stole':
-      return `A rebel steals ${e.coins} mineral${e.coins === 1 ? '' : 's'} at ${e.hex.q},${e.hex.r}`;
-    case 'Unsupplied':
+      return `${e.name ?? 'A unit'} is out at ${e.hex.q},${e.hex.r}${OUT[e.why] ? `: ${OUT[e.why]}` : ''}${FATES[e.fate] ? `; ${FATES[e.fate]}` : ''}${e.wreck ? '. A wreck is left' : ''}`;
+    case 'Deployed':
+      return `${e.name} is ${e.rebuilt ? 'built anew and ' : ''}deployed at ${e.hex.q},${e.hex.r}`;
+    case 'Energy':
+      if (e.back) return `${e.name} is on again at ${e.hex.q},${e.hex.r}: energy reaches it`;
       return e.left > 0
-        ? `${e.name ?? 'A unit'} needs supply at ${e.hex.q},${e.hex.r}: its own last ${e.left} more round(s)`
-        : `${e.name ?? 'A unit'} is out of supply at ${e.hex.q},${e.hex.r}: it cannot attack until its province supplies it`;
-    case 'RebelBaseCreated':
-      return `Rebels create a base at ${e.hex.q},${e.hex.r}`;
-    case 'RebelUnowned':
-      return `A rebel stays at ${e.hex.q},${e.hex.r} and the hex loses its owner`;
-    case 'RebelSpawned':
-      return `A rebel base spawns a rebel at ${e.hex.q},${e.hex.r}`;
+        ? `${e.name} is low on energy at ${e.hex.q},${e.hex.r}: its core lasts this round`
+        : `${e.name} is off at ${e.hex.q},${e.hex.r}: its core is dry`;
     case 'Income':
       return `Faction ${e.faction} collects ${e.coins} minerals`;
     case 'Ordered':
@@ -342,9 +374,7 @@ function eventLine(e, name = defaultName) {
     case 'Phase':
       return `-- ${e.phase} phase --`;
     case 'Stopped':
-      return `A unit is stopped at ${e.to.q},${e.to.r}: its way was blocked`;
-    case 'Jumped':
-      return `A unit jumps to ${e.to.q},${e.to.r}`;
+      return `${e.name ?? 'A unit'} stops at ${e.to.q},${e.to.r}: ${STOPS[e.why]}`;
     case 'Attacked':
       return `A robot takes aim at ${e.hex.q},${e.hex.r}`;
     case 'Fought':
@@ -352,15 +382,25 @@ function eventLine(e, name = defaultName) {
     case 'LevelUp':
       return `${e.name}: the pilot reaches level ${e.level}`;
     case 'Repaired':
-      return `${e.name} is repaired at ${e.hex.q},${e.hex.r}`;
+      return `${e.name} is ${e.whole ? 'repaired' : 'being repaired'} at ${e.hex.q},${e.hex.r}`;
+    case 'Woke':
+      return `${e.name} works again at ${e.hex.q},${e.hex.r}: its pilot is back in it`;
+    case 'Stolen':
+      return `${nameOfSide(e.by, name)} ${e.by === 0 && name(0) === 'you' ? 'take' : 'take' + (e.by === SCAVENGERS ? '' : 's')} ${e.name}, ${e.wreck ? 'a wreck' : 'off'}, at ${e.hex.q},${e.hex.r}: it is ${e.called} now`;
+    case 'FellApart':
+      return `The wreck of ${e.name} at ${e.hex.q},${e.hex.r} falls apart: no one repaired it`;
+    case 'Stripped':
+      return `The scavengers carry off ${e.name} at ${e.hex.q},${e.hex.r}, in parts`;
+    case 'ScavengerCame':
+      return `A scavenger comes, at ${e.hex.q},${e.hex.r}`;
+    case 'ScavengerLeft':
+      return 'A scavenger goes away';
     case 'Noticed':
       return `${e.name} sees ${e.what}, which was hiding at ${e.hex.q},${e.hex.r}`;
     case 'Sensed':
       return `${e.name} senses something hiding near ${e.hex.q},${e.hex.r}`;
     case 'OrderSkipped':
       return `${name(e.side)}: an order can no longer be carried out`;
-    case 'Contested':
-      return `Contested at ${e.hex.q},${e.hex.r}: two sides hold on there`;
     case 'RoundEnded':
       return `-- round ${e.round} ends --`;
     default:
@@ -373,11 +413,10 @@ const privateTo = (e) => (e.type === 'Income' ? e.faction : e.hidden || ['OrderS
 /** Who gave an order, who is ready and who takes aim is not news: the log leaves it out. */
 const QUIET = new Set(['Ordered', 'Ready', 'Attacked']);
 
-/** The colour of `side` in the log: a faction's, the rebels' grey, the parasites' green. */
-const sideColour = (side) => css(FACTION_COLOURS[side] ?? (side === ZOMBIES ? PARASITE : REBEL_BELT));
+const sideColour = (side) => css(colourOf(side));
 const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** What the log puts in bold: hits, criticals, misses and what befalls a robot or its pilot. */
-const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|reaches level \d+)/g;
+const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|parries|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|works again|carry off|reaches level \d+)/g;
 
 /**
  * The log as HTML: the `last` most recent events, newest last, less what is another faction's private business when
@@ -404,7 +443,7 @@ export function logHtml(world, ours = null, last = 200) {
   }
   const names = [...sides.keys()].sort((a, b) => b.length - a.length).map((n) => escHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const nameRe = names.length ? new RegExp(names.join('|'), 'g') : null;
-  const kind = (e) => (e.type === 'Fought' ? `log-${e.tone}` : ['Phase', 'Step', 'Resolving', 'RoundEnded'].includes(e.type) ? 'log-phase' : ['Defeated', 'BaseDestroyed', 'Zombified', 'Haunted'].includes(e.type) ? 'log-out' : '');
+  const kind = (e) => (e.type === 'Fought' ? `log-${e.tone}` : ['Phase', 'Step', 'Resolving', 'RoundEnded'].includes(e.type) ? 'log-phase' : ['Defeated', 'BaseDestroyed', 'Zombified', 'Haunted', 'Stolen', 'Stripped'].includes(e.type) ? 'log-out' : '');
   return shown.map((e) => {
     let html = escHtml(eventLine(e, name)).replace(STRONG, '<b>$1</b>');
     if (nameRe) html = html.replace(nameRe, (n) => `<span class="log-name" style="color:${sideColour(sides.get(n.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')))}">${n}</span>`);

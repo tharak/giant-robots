@@ -1,14 +1,15 @@
 // The hangar's page (hangar.html): the campaign kept in this browser (campaign.js). Its frames are equipped and
 // its pilots seated here, spare parts are sold and boxes bought, and from here it goes to the next battle: a game (game.html?campaign).
 
-import { ROBOTS, ITEMS, SLOTS, MOUNTS, BODY_SLOTS, WEAPONS, ATTACHMENTS, armsIn, bodyFor, attached } from '../combat/robots.js';
+import { ITEMS, SLOTS, MOUNTS, BODY_SLOTS, WEAPONS, ATTACHMENTS, armsIn, armorsOf, nameFor, attached } from '../combat/robots.js';
 import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, reachOf, noticing } from '../combat/percentile.js';
 import { createBattle } from './battle.js';
-import { autoEquip, bare, put, assemble, works, fits, attachmentsOn, partName, partDoes, levelOf, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
+import { autoEquip, bare, put, assemble, works, fits, attachmentsOn, partName, partDoes, levelOf, helpText, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
 import { newCampaign, load, save, sell, canSell, buyBox, battleOf, nextEnemy, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
 import { playOut } from '../sim/world.js';
 import { setBonuses } from '../combat/sets.js';
 import { wireframe } from '../combat/wireframe.js';
+import { armourOf } from '../game/text.js';
 
 const $ = (id) => document.getElementById(id);
 const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
@@ -27,7 +28,9 @@ function change(next) {
 
 /** The number of the frame that uses this pilot or part, or -1. */
 const userOf = (slot, what) => state.loadout.findIndex((o) => (slot === 'pilot' ? o.pilot === what : Object.values(o.parts).includes(what)));
-const frameName = (i) => ROBOTS[state.frames[i]].name;
+/** The set of the part in each slot of frame `i`. */
+const makesOf = (i) => Object.fromEntries(BODY_SLOTS.map((s) => [s, state.parts[state.loadout[i].parts[s]]?.make ?? null]));
+const frameName = (i) => `frame ${i + 1}`;
 
 /** The menu of a slot of frame `i`: what fits it, the best first. A weapon says the attack it would give this pilot. */
 function menu(i, slot) {
@@ -38,10 +41,10 @@ function menu(i, slot) {
     : parts.map((p, n) => ({ n, p })).filter(({ p }) => fits(p, slot)).sort((a, b) => b.p.bonus - a.p.bonus).map(({ n, p }) => {
       if (!(p.kind in WEAPONS) || p.kind === 'shield' || loadout[i].pilot === null) return { n, text: partName(p) };
       const spec = assemble(state, loadout.map((o, k) => (k === i ? { ...o, parts: { ...o.parts, [slot]: n } } : o)), i);
-      return { n, text: `${partName(p)}: OB ${build(spec).weapons[p.kind] + bodyFor(spec, ATTACHMENTS[p.kind].name) + attached(spec, ATTACHMENTS[p.kind].name)}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
+      return { n, text: `${partName(p)}: OB ${build(spec).weapons[p.kind] + attached(spec, ATTACHMENTS[p.kind].name)}, hits ×${WEAPONS[p.kind].hits}${WEAPONS[p.kind].ranged ? `, range ${WEAPONS[p.kind].range}` : ''}` };
     });
   const label = slot === 'pilot' ? 'Pilot' : SLOTS[slot].name;
-  return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : MOUNTS[slot] ? `A ${MOUNTS[slot].size} attachment` : BODY_SLOTS.includes(slot) ? 'A body part: its set says which skill it helps' : 'A frame does not work without a core. It helps every skill of its category'}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
+  return `<label class="slot" title="${slot === 'pilot' ? 'Every skill is theirs' : MOUNTS[slot] ? `A ${MOUNTS[slot].size} attachment` : BODY_SLOTS.includes(slot) ? helpText(slot) : 'A frame does not work without a core. A larger one lasts longer with no supply, and weighs more'}"><span>${label}</span><select data-frame="${i}" data-slot="${slot}">
     <option value="">${options.length ? '–' : 'you own none'}</option>${options.map(({ n, text, no }) => {
     const user = userOf(slot, n);
     return `<option value="${n}" ${n === here ? 'selected' : ''} ${no ? 'disabled' : ''}>${text}${user >= 0 && user !== i ? ` (on ${frameName(user)})` : ''}</option>`;
@@ -54,7 +57,7 @@ function figures(i) {
   const spec = assemble(state, state.loadout, i);
   const [r] = createBattle(1, [spec, { ...spec, side: 1 }]).robots;
   const now = { spec, parts: {}, wounds: spec.wounds };
-  const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', reachOf(now).moves], ['Notices one hiding, a round', `${Math.round(100 * noticing(now).looking)}%`]];
+  const rows = [...percentile.figures(null, r), ['Hull', r.build.hull], ['Moves', reachOf(now).moves], ['Notices one hiding, a round', `${Math.round(100 * noticing(now))}%`]];
   const does = { OB: 'Offence (OB)', DB: 'Defence (DB)' };
   return `<dl class="figures">${rows.map(([k, v]) => `<dt>${does[k] ?? k}</dt><dd>${v}</dd>`).join('')}</dl>${setBonuses(spec).map((x) => `<p class="note">${x.make} set, ${x.count} items: +${x.bonus} to ${x.category}</p>`).join('')}`;
 }
@@ -68,22 +71,23 @@ function health(p) {
 }
 
 /** A table of pilots, with one column of its own after the level. Only of the player's is the potential known. */
-const table = (pilots, title, cell, known) => `<thead><tr><th>Pilot</th><th>Level</th><th>${title}</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Prefers</th><th>Weapons, best first</th></tr></thead><tbody>${pilots.map((p, n) => `<tr><th>${p.name}</th><td>${p.level}${known ? `<br><small>${p.xp.toLocaleString('en')} of ${xpFor(p.level).toLocaleString('en')}</small>` : ''}</td><td>${cell(p, n)}</td>${Object.keys(STATS).map((s) => {
+const table = (pilots, title, cell, known) => `<thead><tr><th>Pilot</th><th>Level</th><th>${title}</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Prefers</th><th>Weapon it knows best</th></tr></thead><tbody>${pilots.map((p, n) => `<tr><th>${p.name}</th><td>${p.level}${known ? `<br><small>${p.xp.toLocaleString('en')} of ${xpFor(p.level).toLocaleString('en')}</small>` : ''}</td><td>${cell(p, n)}</td>${Object.keys(STATS).map((s) => {
   const b = statBonus({ stats: p.stats, pilot: p }, s);
   const liked = p.likes.stats.includes(s);
   return `<td title="${liked ? `Preferred: +${LIKED_STAT}, and grows faster` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${liked ? ' ★' : ''}${known ? ` <small>of ${p.potential[s]}</small>` : ''}</td>`;
-}).join('')}<td>${p.likes.skills.map((s) => `${s} +${LIKED_SKILL}`).join(', ')}</td><td>${Object.keys(p.weapons).join(', ')}</td></tr>`).join('')}</tbody>`;
+}).join('')}<td>${p.likes.skills.map((s) => `${s} +${LIKED_SKILL}`).join(', ')}</td><td>${p.trained[0]}</td></tr>`).join('')}</tbody>`;
 
 function draw() {
   const { frames, pilots, parts, loadout } = state;
-  $('frames').innerHTML = frames.map((n, i) => {
-    const frame = ROBOTS[n];
-    return `<article class="frame" data-frame="${i}"><h2>${frame.name}<span>${frame.armor} armor</span></h2>
-      ${wireframe({ ...frame, ...armsIn(attachmentsOn(state, loadout[i].parts, pilots[loadout[i].pilot])) })}
+  const all = Array.from({ length: frames }, (_, i) => i);
+  $('frames').innerHTML = all.map((i) => {
+    const makes = makesOf(i);
+    return `<article class="frame" data-frame="${i}"><h2>${nameFor(makes)}<span>${armourOf({ armor: armorsOf(makes) })} armor</span></h2>
+      ${wireframe({ name: nameFor(makes), makes, ...armsIn(attachmentsOn(state, loadout[i].parts, pilots[loadout[i].pilot])) })}
       ${['pilot', ...Object.keys(SLOTS)].map((slot) => menu(i, slot)).join('')}${figures(i)}</article>`;
   }).join('');
   // Where the frame is naked, it is grey.
-  frames.forEach((_, i) => BODY_SLOTS.forEach((slot) => {
+  all.forEach((i) => BODY_SLOTS.forEach((slot) => {
     if (loadout[i].parts[slot] === null) for (const p of ITEMS[slot].parts) document.querySelector(`.frame[data-frame="${i}"] [data-part="${p}"]`).classList.add('empty');
   }));
   const spare = parts.map((p, n) => ({ p, n })).filter(({ p, n }) => userOf(p.slot, n) < 0).sort((a, b) => b.p.bonus - a.p.bonus);
@@ -102,7 +106,7 @@ function draw() {
   const ready = seated > 0;
   $('fight').disabled = !ready;
   $('try').disabled = !ready;
-  $('next').innerHTML = `<strong>Turn ${state.turn + 1}, battle ${state.battles + 1}</strong> against ${enemy.frames.map((n) => ROBOTS[n].name).join(', ')}, pilots of level ${enemy.pilots[0].level}. ${ready ? seated < frames.length ? `<b>You go in with only ${seated}.</b> A frame with no pilot or no core stays at the base.` : '' : 'Seat a pilot in a frame with a core to fight.'} <small>${state.wins} of ${state.battles} won.</small>`;
+  $('next').innerHTML = `<strong>Turn ${state.turn + 1}, battle ${state.battles + 1}</strong> against ${enemy.frames} robots, pilots of level ${enemy.pilots[0].level}. ${ready ? seated < frames ? `<b>You go in with only ${seated}.</b> A frame with no pilot or no core stays at the base.` : '' : 'Seat a pilot in a frame with a core to fight.'} <small>${state.wins} of ${state.battles} won.</small>`;
 }
 
 document.addEventListener('change', (event) => {

@@ -1,17 +1,17 @@
 // The sample map: one island with every kind of unit, to look at them.
 // Most of it is the player's (faction 0): its mothership, a tower and robots with pilots of several levels. A rival
 // (faction 1) holds the east, with a mothership, a robot and a tower, so two sides' fences meet
-// at a border. Between them lies a strip of land no one holds, with a rebel, a rebel base and the
-// aliens (a zombie and a ladder zombie). The outermost ring is a border of asteroids. The sample
+// at a border. Between them lies a strip of land no one holds, with the
+// aliens and a scavenger. The outermost ring is a border of asteroids. The sample
 // screen (app.js) lets you move any unit anywhere (moveSampleUnit).
 
 import { within, distance, sameHex, key } from '../core/hex.js';
 import { openWorld } from './world.js';
-import { spawnUnit, spawnBase, spawnRebelBase, spawnHauntedBase, placeUnit, canMoveAtAll, unitSnapshot } from './rules.js';
+import { spawnUnit, spawnBase, spawnHauntedBase, placeUnit, canMoveAtAll, unitSnapshot, standing } from './rules.js';
 import * as territory from './territory.js';
 import { UnitType } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
-import { START_COINS, FACTIONS, REBELS, ZOMBIES } from './constants.js';
+import { START_COINS, FACTIONS, ZOMBIES, SCAVENGERS } from './constants.js';
 
 /** The faction whose units the sample shows first: the player's. */
 export const SAMPLE_FACTION = 0;
@@ -29,12 +29,11 @@ const UNITS = [
   [-1, 2, SAMPLE_FACTION, T.ROBOT, 8],
   [-1, -1, SAMPLE_FACTION, T.ROBOT, 18],
   [-4, -2, SAMPLE_FACTION, T.TOWER],
-  [1, 0, REBELS, T.REBEL],
-  [2, -4, REBELS, T.REBEL_BASE],
   [1, 3, ZOMBIES, T.ZOMBIE],
   [0, 5, ZOMBIES, T.LADDER_ZOMBIE],
   [2, -1, ZOMBIES, T.HOST],
   [2, 3, ZOMBIES, T.HAUNTED_BASE],
+  [1, 1, SCAVENGERS, T.SCAVENGER],
   [4, -1, RIVAL, T.BASE],
   [4, 2, RIVAL, T.ROBOT, 8],
   [5, -4, RIVAL, T.TOWER],
@@ -63,27 +62,28 @@ export function sampleWorld() {
   for (const [q, r, side, tier, level] of UNITS) {
     const h = { q, r };
     if (tier === T.BASE) spawnBase(world, side, h, START_COINS);
-    else if (tier === T.REBEL_BASE) spawnRebelBase(world, h, 0);
     else if (tier === T.HAUNTED_BASE) spawnHauntedBase(world, h, 0);
     else spawnUnit(world, side, h, tier, false, 0, { level });
   }
   return world;
 }
 
-/** The unit on `h`, or undefined. */
+/** The unit on `h`, or a wreck if none stands there, or undefined. */
 export function unitAt(world, h) {
-  return world.query('HexPos', 'Unit').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
+  const there = world.query('HexPos', 'Unit').filter((id) => sameHex(world.get(id, 'HexPos').hex, h));
+  return there.find((id) => !isWreck(world, id)) ?? there[0];
 }
+const isWreck = (world, id) => Boolean(world.get(id, 'Robot')?.wreck);
 
 /** Whether `h` is a land hex with no unit on it: where a sandbox unit may be put. */
 export function isFreeLand(world, h) {
   const tile = territory.tileEntity(world, h);
-  return tile !== undefined && world.get(tile, 'TileTerrain').terrain === TERRAIN.LAND && unitAt(world, h) === undefined;
+  return tile !== undefined && world.get(tile, 'TileTerrain').terrain === TERRAIN.LAND && !standing(world).some((u) => sameHex(u.hex, h));
 }
 
 /** Every free land hex (isFreeLand): where a unit of a sandbox world can go (moveSampleUnit). */
 export function freeLandHexes(world) {
-  const taken = new Set(world.query('HexPos', 'Unit').map((id) => key(world.get(id, 'HexPos').hex)));
+  const taken = new Set(standing(world).map((u) => key(u.hex)));
   const out = [];
   for (const t of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(t, 'HexPos').hex;

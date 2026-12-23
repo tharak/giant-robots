@@ -93,6 +93,14 @@ export function line(a, b) {
   return out;
 }
 
+/** The hexes a shot from `a` at `b` flies over, up to `range` from `a`: the straight line between them (line), and on beyond `b`. */
+export function ray(a, b, range) {
+  const n = distance(a, b);
+  const out = [];
+  for (let i = 1; n > 0 && i <= range; i++) out.push(roundAxial(a.q + 1e-6 + ((b.q - a.q) * i) / n, a.r + 2e-6 + ((b.r - a.r) * i) / n));
+  return out;
+}
+
 /** Every hex within `radius` steps of `h`, including `h`. */
 export function within(h, radius) {
   const out = [];

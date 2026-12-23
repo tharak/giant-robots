@@ -7,25 +7,34 @@ import { fits, MAKES } from '../js/combat/hangar.js';
 import { ATTACHMENTS, MOUNTS } from '../js/combat/robots.js';
 import { setTree, skillTree, frameTree } from '../js/lab/trees.js';
 
-test('the skill tree has every category, each with its skills', () => {
-  const tree = skillTree();
-  assert.deepEqual(tree.map((c) => c.name), Object.keys(CATEGORIES));
-  for (const c of tree) {
-    assert.ok(c.children.length || c.note, c.name);
-    if (!c.name.startsWith('Weapon')) assert.deepEqual(c.children.map((s) => s.name), SKILLS.filter((s) => s.category === c.name).map((s) => s.name));
+test('the skill tree has every category', () => {
+  assert.deepEqual(skillTree().map((c) => c.name), Object.keys(CATEGORIES));
+});
+
+test('each category of the skill tree has its skills, or a note', () => {
+  assert.deepEqual(skillTree().filter((c) => !c.children.length && !c.note).map((c) => c.name), []);
+});
+
+test('the skills of a category are those of the rules', () => {
+  for (const c of skillTree().filter((x) => !x.name.startsWith('Weapon'))) assert.deepEqual(c.children.map((s) => s.name), SKILLS.filter((s) => s.category === c.name).map((s) => s.name));
+});
+
+test('the frame tree has every socket', () => {
+  assert.deepEqual(frameTree().children.map((s) => s.name), Object.values(SLOTS).map((s) => s.name));
+});
+
+test('each mount of the frame tree has the attachments that go on it', () => {
+  const kindOf = (name) => (name.match(/ (\S+)\)$/)?.[1] ?? name).toLowerCase();
+  for (const [mount, m] of Object.entries(MOUNTS)) {
+    const own = frameTree().children.find((s) => s.name === m.name).children.map((x) => x.name.toLowerCase());
+    const kinds = Object.entries(ATTACHMENTS).filter(([kind]) => fits({ slot: 'attachment', kind }, mount)).map(([, a]) => a.name.toLowerCase());
+    const has = (k) => (n) => n === k || n.endsWith(` ${k})`);
+    assert.deepEqual([kinds.filter((k) => !own.some(has(k))), own.filter((n) => !kinds.some((k) => has(k)(n)))], [[], []], m.name);
   }
 });
 
-test('the frame tree has every socket, each with the items that go in it', () => {
-  const { children } = frameTree();
-  assert.deepEqual(children.map((s) => s.name), Object.values(SLOTS).map((s) => s.name));
-  for (const [mount, m] of Object.entries(MOUNTS)) {
-    const own = children.find((s) => s.name === m.name).children.map((x) => x.name);
-    const kinds = Object.entries(ATTACHMENTS).filter(([kind]) => fits({ slot: 'attachment', kind }, mount)).map(([, a]) => a.name.toLowerCase());
-    for (const k of kinds) assert.ok(own.some((n) => n.toLowerCase() === k || n.endsWith(` ${k})`)), k);
-    assert.ok(own.every((n) => kinds.some((k) => n.toLowerCase() === k || n.endsWith(` ${k})`))));
-  }
-  assert.equal(children.find((s) => s.name === 'Head').children.length, MAKES.length);
+test('a body socket of the frame tree has a part of every set', () => {
+  assert.equal(frameTree().children.find((s) => s.name === 'Head').children.length, MAKES.length);
 });
 
 test('the set tree has the twelve sets, each with eight items', () => {

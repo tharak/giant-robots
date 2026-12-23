@@ -1,12 +1,12 @@
 // Territory: who holds each tile, and provinces. A province is connected tiles of one owner.
 // It knows only tiles: each tile's Owner names its faction, and its Fenced lists the fencing
 // units that cover it (marked by the units themselves, see fence.js). A fence stands only on its
-// side's own hexes (the rebels own none, so theirs stands anywhere), and keeps out every side but
+// side's own hexes, and keeps out every side but
 // its own. Coins, and whether a province is alive, are the units' business (treasury.js).
 
 import { compareHex, key, neighbors, toPixel } from '../core/hex.js';
-import { REBELS } from './constants.js';
 import { HEX_SIZE, TERRAIN } from '../map/mapgen.js';
+import { GROUNDS, usualGround } from '../map/ground.js';
 
 /** @typedef {{owner: number, tiles: object[]}} Province */
 
@@ -24,24 +24,26 @@ export function setOwner(world, h, owner) {
   world.get(tile, 'Owner').owner = owner;
 }
 
-/** Whether the tile at `h` lies in a nebula: it makes no minerals, no heavy robot enters it unless it swims, and no fence stands on it. */
-export function isNebula(world, h) {
+/** The ground of the tile at `h` (map/ground.js GROUNDS), or null off the map. A tile that names none has the usual one of its terrain, in space. */
+export function groundAt(world, h) {
   const tile = tileEntity(world, h);
-  return tile !== undefined && world.has(tile, 'Nebula');
+  if (tile === undefined) return null;
+  const { terrain, ground } = world.get(tile, 'TileTerrain');
+  return GROUNDS[ground ?? usualGround(terrain)];
 }
 
-/** The minerals the tile at `h` makes each turn for its owner: one, or none in a nebula. */
-export const tileIncome = (world, h) => (isNebula(world, h) ? 0 : 1);
+/** The minerals the tile at `h` makes each turn for its owner: one, or none on barren ground, a nebula. */
+export const tileIncome = (world, h) => (groundAt(world, h)?.barren ? 0 : 1);
 
-/** The sides whose fence stands on the tile at `h`: marks of the owner's side, or of the rebels. */
+/** The sides whose fence stands on the tile at `h`: marks of the owner's side. */
 export function fenceSides(world, h) {
   const tile = tileEntity(world, h);
   if (tile === undefined) return [];
-  // No fence stands in a nebula.
-  if (world.has(tile, 'Nebula')) return [];
+  // No fence stands on barren ground, a nebula.
+  if (groundAt(world, h).barren) return [];
   const owner = world.get(tile, 'Owner').owner;
   const sides = new Set();
-  for (const m of world.get(tile, 'Fenced').by) if (m.side === REBELS || m.side === owner) sides.add(m.side);
+  for (const m of world.get(tile, 'Fenced').by) if (m.side === owner) sides.add(m.side);
   return [...sides].sort((a, b) => a - b);
 }
 
@@ -59,7 +61,7 @@ export function terrainAt(world, h) {
   return tile === undefined ? null : world.get(tile, 'TileTerrain').terrain;
 }
 
-/** Whether the tile at `h` is land: where units stand, are bought and spawn. */
+/** Whether the tile at `h` is land: where units stand, are deployed and spawn. */
 export function isLand(world, h) {
   return terrainAt(world, h) === TERRAIN.LAND;
 }

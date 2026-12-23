@@ -20,7 +20,7 @@
 //    MAX_MATCHES (or out of time) it is leaning when a start is 2 standard errors off, else unclear.
 //
 // With --peace the matches are a peaceful race instead: every faction a pacifist (rules.js
-// isPacifist: it never shoots another faction, nor moves or buys onto its land or units), and the
+// isPacifist: it never shoots another faction, nor moves or deploys onto its land or units), and the
 // match ends once all land is owned (or no hex has changed hands for STALL rounds, or at round
 // PEACE_ROUNDS). The starts are placed by the minerals they earned (their income, summed), equal
 // ones sharing their places. Equal starts on a fair map can earn the same: this measures that

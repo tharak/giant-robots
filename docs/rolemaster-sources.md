@@ -26,7 +26,7 @@ A link to a section is the book's page with `#RMSR_` and its number.
 | [18.1](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_18.1) | The order of a round | Not used: the lab has a simpler round |
 | [20.0](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_20.0) | How much of a round an action takes | Used for Observation: looking on purpose costs time that moving and striking take too |
 | [21.2](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_21.2), with table T-4.8.7 | Static maneuvers: difficulties, and what each total comes to | Used to notice a hidden robot: Extremely Hard, −30; 111 succeeds, 76 is a partial success |
-| [23.2.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.2.6) | Parrying | Used on the map; a simpler version in the lab |
+| [23.2.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.2.6) | Parrying | Used; only a shield gives the whole of what is kept back |
 | [23.2.7](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.2.7) | Quickness in defence | Used, with armor taking it away |
 | [23.3.6](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_23.3.6) | Range of missile attacks | The idea is used on the map, with our own numbers |
 | [31.2.3](https://skippern.github.io/iRoleMaster.help/Contents/Resources/books/5500.html#RMSR_31.2.3) | Experience from combat: for hits, criticals and kills | Used, times 5 |

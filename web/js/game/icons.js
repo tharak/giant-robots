@@ -1,5 +1,4 @@
-// The icons of the Key's columns: a sword for attack, a shield for defence and a mineral crystal for price and
-// upkeep. Each is drawn in a box from -0.5 to 0.5, with y pointing up.
+// The icons of the pool's columns: a sword for attack, a shield for defence and a bolt for energy. Each is drawn in a box from -0.5 to 0.5, with y pointing up.
 
 import { INK, css } from './colours.js';
 
@@ -20,20 +19,20 @@ const SHIELD = [
   [-0.36, 0.0],
 ];
 
-/** The mineral crystal that stands for price and upkeep: a six-sided gem standing on its point. */
-const CRYSTAL = [
-  [0, 0.47],
-  [0.3, 0.2],
-  [0.3, -0.18],
-  [0, -0.47],
-  [-0.3, -0.18],
-  [-0.3, 0.2],
+/** The bolt that stands for energy. */
+const BOLT = [
+  [0.12, 0.47],
+  [-0.3, -0.06],
+  [-0.02, -0.06],
+  [-0.12, -0.47],
+  [0.3, 0.08],
+  [0.02, 0.08],
 ];
 
 /** Outline thickness, as a share of the icon's size, added around each icon for contrast. */
 const OUTLINE = 0.08;
 
-/** The sword (`'attack'`), shield (`'defense'`) or mineral crystal (`'coin'`, `'upkeep'`) as an SVG element of `px` pixels. */
+/** The sword (`'attack'`), shield (`'defense'`) or bolt (`'energy'`) as an SVG element of `px` pixels. */
 export function iconSvg(kind, colour, px) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
@@ -55,14 +54,8 @@ export function iconSvg(kind, colour, px) {
         add('line', { x1, y1, x2, y2, stroke: pass.colour, 'stroke-width': l.width + pass.extra, 'stroke-linecap': 'round' });
       }
     }
-  } else if (kind === 'coin' || kind === 'upkeep') {
-    const points = CRYSTAL.map((p) => flip(p).join(',')).join(' ');
-    add('polygon', { points, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2, 'stroke-linejoin': 'round' });
-    // The crystal's facets.
-    if (kind === 'coin') add('polyline', { points: '-0.3,-0.2 0,0 0.3,-0.2', fill: 'none', stroke: css(INK), 'stroke-width': 0.05, 'stroke-opacity': 0.5 });
-    if (kind === 'upkeep') add('line', { x1: -0.22, y1: 0, x2: 0.22, y2: 0, stroke: css(INK), 'stroke-width': 0.12 });
   } else {
-    const points = SHIELD.map((p) => flip(p).join(',')).join(' ');
+    const points = (kind === 'energy' ? BOLT : SHIELD).map((p) => flip(p).join(',')).join(' ');
     add('polygon', { points, fill: css(colour), stroke: css(INK), 'stroke-width': OUTLINE * 2, 'stroke-linejoin': 'round' });
   }
   return svg;

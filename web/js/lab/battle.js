@@ -3,7 +3,8 @@
 // (combat/percentile.js). The seed and the orders are the whole fight.
 
 import { Mulberry32 } from '../core/rng.js';
-import { ROBOTS, duel, PART_IDS, weaponOf } from '../combat/robots.js';
+import { PART_IDS, weaponOf } from '../combat/robots.js';
+import { ROBOTS, duel } from '../combat/suits.js';
 import { percentile } from '../combat/percentile.js';
 
 /** A fight still going after this many rounds is a draw. */

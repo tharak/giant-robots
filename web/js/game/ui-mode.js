@@ -1,6 +1,6 @@
 // Which of the two UIs the page shows: the desktop one (a side panel, the Key and the action bar
 // over the map, keys and the mouse) or the mobile one (portrait: a top bar, the map, a bottom bar,
-// and sheets that slide up for buying, the unit and the menu; see mobile.css). `auto` picks from
+// and sheets that slide up for deploying, the unit and the menu; see mobile.css). `auto` picks from
 // the device: a touch screen, or a window narrower than a phone held upright, gets the mobile UI.
 // The choice is kept in this browser; body[data-ui] says which UI is on.
 

@@ -5,16 +5,17 @@ import { toPixel, key } from '../core/hex.js';
 import { TERRAIN } from '../map/mapgen.js';
 import * as c from './colours.js';
 
-/** The colour of each kind of extra: rebels grey, zombies green, haunted bases darker. */
-const EXTRA = { rebel: c.REBEL, rebelBase: c.REBEL_ACTED, zombie: 0x5a8a3c, ladderZombie: 0x5a8a3c, hauntedBase: 0x2f4f2a };
+/** The colour of each kind of extra: zombies green, haunted bases darker. */
+const EXTRA = { zombie: 0x5a8a3c, ladderZombie: 0x5a8a3c, hauntedBase: 0x2f4f2a };
 
 /**
- * The neon line of a tile, as on the board: its home faction's colour, silver for a mountain,
- * violet for land no one holds; null for water, which is open space.
+ * The neon line of a tile, as on the board: its home faction's colour, silver above land, green for a forest,
+ * violet for land no one holds, blue for water; null for open space.
  */
 function lineColour(t) {
   if (t.region >= 1 && t.region <= c.FACTION_COLOURS.length) return c.FACTION_COLOURS[t.region - 1];
-  if (t.terrain === TERRAIN.BELOW_LAND) return null;
+  if (t.terrain === TERRAIN.BELOW_LAND) return t.ground === 'water' ? c.WATER : null;
+  if (t.ground === 'forest') return c.FOREST;
   return t.terrain === TERRAIN.ABOVE_LAND ? c.MOUNTAIN_LINE : c.GRID;
 }
 
@@ -60,7 +61,7 @@ export function drawPreview(canvas, map, sharpness = 1) {
   stars(ctx, W, H);
   const view = previewView(map, W, H);
   const extras = new Map((map.extras ?? []).map((e) => [key(e.hex), e.kind]));
-  // Each hex an open neon outline, a held one with a faint tint of its owner; water is left empty.
+  // Each hex an open neon outline, a held one with a faint tint of its owner; open space is left empty.
   ctx.lineWidth = Math.max(0.6, view.size * 0.16);
   for (const t of map.tiles) {
     const colour = lineColour(t);

@@ -3,88 +3,163 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { rollRobot, rollPart, partName } from '../js/combat/hangar.js';
-import { build, burden, skillOf, skillNow, percentile } from '../js/combat/percentile.js';
-import { explore, USED_CATEGORIES, LEARNT_SKILLS } from '../js/combat/skills.js';
+import { build, burden, weight, skillNow, reachOf, maneuver, percentile } from '../js/combat/percentile.js';
+import { explore, EASE, SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { lookup, SEVERITIES } from '../js/combat/criticals.js';
+import { ITEMS, CORES, armored } from '../js/combat/robots.js';
 import { newRobot } from '../js/sim/robots.js';
+import { loaded } from './robots.js';
 
-/** A rolled robot with no core and no set to its name. */
-const spec = (seed = 3) => ({ ...rollRobot(new Mulberry32(seed), 1), core: null, sets: {} });
-const withCore = (s, category, bonus = 10) => ({ ...s, core: category, items: { ...s.items, core: bonus } });
-const learnt = (s, skills) => ({ ...s, pilot: { ...s.pilot, learnt: { categories: s.pilot.learnt.categories, skills: { ...s.pilot.learnt.skills, ...skills } } } });
+/** A rolled robot with no attachment and no set to its name, its parts plain. */
+const spec = (seed = 3) => { const s = rollRobot(new Mulberry32(seed), 1); return { ...s, attachments: [], sets: {}, items: Object.fromEntries(Object.keys(s.items).map((k) => [k, 0])) }; };
+const wear = (s, bonuses) => ({ ...s, items: { ...s.items, ...bonuses } });
 
-test('a core adds its bonus to every skill of its category, and to no other', () => {
+/** How much more each skill has with `bonuses` on the parts, those that have more. */
+function more(bonuses) {
   const s = spec();
-  const run = (x) => skillNow(newRobot(0, x), 'Distance Running');
-  assert.equal(run(withCore(s, 'Athletic • Endurance')), run(s) + 10);
-  assert.equal(run(withCore(s, 'Subterfuge • Stealth')), run(s));
-  assert.equal(build(withCore(s, 'Body Development')).hull, build(s).hull + 10);
-  assert.equal(build(withCore(s, 'Self Control')).stun, build(s).stun + 10);
-  assert.equal(skillOf(withCore(s, 'Athletic • Brawn'), 'Weight-lifting'), skillOf(s, 'Weight-lifting') + 10);
-  // Rolled, a core is for a category in use.
-  const rng = new Mulberry32(5);
-  for (let i = 0; i < 50; i++) {
-    const p = rollPart(rng, 'core');
-    assert.ok(USED_CATEGORIES.includes(p.kind), p.kind);
-    assert.match(partName(p), /^Core \(/);
-  }
+  const now = (x, name) => skillNow(newRobot(0, x), name);
+  return LEARNT_SKILLS.map((k) => [k, now(wear(s, bonuses), k) - now(s, k)]).filter(([, n]) => n !== 0);
+}
+/** Every skill of `categories`, with `n`. */
+const all = (categories, n) => SKILLS.filter((k) => LEARNT_SKILLS.includes(k.name) && categories.includes(k.category)).map((k) => [k.name, n]);
+/** How much more a robot has of `figure` with `bonuses` on the parts. */
+const built = (bonuses, figure) => build(wear(spec(), bonuses))[figure] - build(spec())[figure];
+
+test('a body part adds its bonus to every skill of its categories, and to no other', () => {
+  assert.deepEqual(more({ head: 10 }), all(ITEMS.head.helps, 10));
 });
 
-test('a core for an athletic category helps every skill of it, the ones used in a fight too; the skill of its armor takes its burden off, down to half', () => {
-  const s = { ...spec(), armor: 'heavy', attachments: [], core: 'Athletic • Endurance', items: { ...spec().items, core: 10 } };
-  const r = (x) => newRobot(0, x);
-  const more = { ...s, items: { ...s.items, core: 20 } };
-  for (const name of ['Distance Running', 'Scaling', 'Sprinting', 'Swimming']) assert.equal(skillNow(r(more), name), skillNow(r(s), name) + 10, name);
-  for (const name of ['Climbing', 'Jumping', 'Observation']) assert.equal(skillNow(r(more), name), skillNow(r(s), name), name);
-  const tumbler = { ...s, core: 'Athletic • Gymnastics' };
-  assert.equal(skillOf(tumbler, 'Tumbling'), skillOf(s, 'Tumbling') + 10, 'a Gymnastics core helps it roll with a blow');
-  assert.equal(r(tumbler).build.acrobatics, r(s).build.acrobatics + 10);
-  const rammer = { ...s, core: 'Athletic • Brawn' };
-  assert.equal(skillOf(rammer, 'Weight-lifting'), skillOf(s, 'Weight-lifting') + 10, 'a Brawn core rams harder');
-  assert.equal(burden({ ...s, armor: 'light' }), 0);
-  const trained = learnt(s, { Plate: 30 });
-  assert.ok(burden(s) > burden(trained), 'ranks of Plate lighten it');
-  assert.equal(burden(trained), 10, 'never below half');
-  assert.ok(LEARNT_SKILLS.includes('Plate') && LEARNT_SKILLS.includes('Chain') && LEARNT_SKILLS.includes('Sprinting'));
+test('the waist helps Gymnastics', () => {
+  assert.deepEqual(more({ waist: 20 }), all(['Athletic • Gymnastics'], 20));
 });
 
-test('Scaling and Jumping are other ways across, Sprinting adds moves and Swimming goes through a nebula', () => {
-  const totals = (t) => explore((name) => t[name] ?? -10);
-  assert.equal(totals({}).above, null);
-  assert.equal(totals({ Scaling: 30 }).above, 1);
-  assert.equal(totals({ Climbing: 0, Scaling: 30 }).above, 1);
-  assert.equal(totals({ Jumping: 5 }).below, 2);
-  assert.deepEqual([totals({}).sprint, totals({ Sprinting: 15 }).sprint, totals({ Sprinting: 30 }).sprint], [0, 1, 2]);
-  assert.deepEqual([totals({ Swimming: 14 }).swims, totals({ Swimming: 15 }).swims], [false, true]);
+test('a leg adds half of its bonus', () => {
+  assert.deepEqual(more({ legR: 10 }), all(['Athletic • Endurance'], 5));
 });
 
-test('Acrobatics gets up, Tumbling rolls with a blow, and Diving helps the pilot eject', () => {
-  let down = null;
-  for (const sev of SEVERITIES) for (let roll = 1; roll <= 100 && !down; roll++) for (const type of ['crush', 'slash', 'puncture']) {
-    const c = lookup(type, sev, roll);
-    if (c.effects.d && c.effects.s > 0) { down = c; break; }
-  }
-  assert.ok(down, 'some critical knocks down and stuns');
-  const t = (skill) => {
-    const r = newRobot(0, spec());
-    percentile.create(r);
-    Object.assign(r.build, { acrobatics: skill, tumbling: skill });
-    return r;
-  };
-  const clumsy = t(-200);
-  percentile.applyCritical(clumsy, down, 'C', 'crush', new Mulberry32(1));
-  assert.equal(clumsy.down, true);
-  assert.equal(clumsy.stun, down.effects.s);
-  const nimble = t(200);
-  percentile.applyCritical(nimble, down, 'C', 'crush', new Mulberry32(1));
-  assert.equal(nimble.down, false);
-  assert.equal(nimble.stun, down.effects.s - 1);
-  // A diver ejects safe more often.
-  const ejects = (diving) => {
-    const battle = { rng: new Mulberry32(9) };
-    const r = t(0);
-    r.build.diving = diving;
-    return Array.from({ length: 300 }, () => percentile.eject(battle, r, 'breach')).filter((f) => f === 'safe').length;
-  };
-  assert.ok(ejects(40) > ejects(0));
+test('the halves of two legs add up', () => {
+  assert.deepEqual(more({ legR: 10, legL: 20 }), all(['Athletic • Endurance'], 15));
+});
+
+test('the arms help Brawn', () => {
+  assert.deepEqual(more({ armR: 10, armL: 10 }), all(['Athletic • Brawn'], 10));
+});
+
+test('the chest helps no skill a pilot learns', () => {
+  assert.deepEqual(more({ chest: 25 }), []);
+});
+
+test('the chest adds its bonus to the hull', () => {
+  assert.equal(built({ chest: 25 }, 'hull'), 25);
+});
+
+test('the arms ram harder', () => {
+  assert.equal(built({ armR: 10, armL: 10 }, 'ram'), 10);
+});
+
+test('the waist helps Acrobatics', () => {
+  assert.equal(built({ waist: 10 }, 'acrobatics'), 10);
+});
+
+test('a larger core stores more energy', () => {
+  assert.deepEqual(Object.keys(CORES).map((core) => reachOf(newRobot(0, { ...spec(), core })).store), [16, 24, 32]);
+});
+
+test('a core rolled has a size and no bonus', () => {
+  const p = rollPart(new Mulberry32(5), 'core');
+  assert.ok(p.kind in CORES && p.bonus === 0);
+});
+
+test('a core is named by its size', () => {
+  assert.equal(partName({ slot: 'core', bonus: 0, kind: 'medium', make: null }), 'Medium core');
+});
+
+/** A robot all in `armor` with a core of that size, its pilot plain and of `level`. */
+function suit(size, level = 0) {
+  const s = spec();
+  return { ...s, pilot: { ...s.pilot, level, likes: undefined }, stats: Object.fromEntries(Object.keys(s.stats).map((k) => [k, 50])), armor: armored(size), core: size };
+}
+
+test('heavier armor and a heavier core weigh more', () => {
+  assert.deepEqual(['light', 'medium', 'heavy'].map((a) => weight(suit(a))), [0, 10, 20]);
+});
+
+test('armor weighs by the piece, an eighth each', () => {
+  assert.equal(weight({ ...suit('light'), armor: { ...armored('light'), legR: 'heavy', legL: 'heavy' } }), 5);
+});
+
+test('armor burdens an untrained pilot with all its weight', () => {
+  assert.equal(burden(suit('heavy')), 20);
+});
+
+test('the skill of its armor takes the burden down to half, never below', () => {
+  assert.equal(burden(suit('heavy', 10)), 10);
+});
+
+test('the skill of its armor makes the robot no lighter', () => {
+  assert.equal(weight(suit('heavy', 10)), 20);
+});
+
+/** What a pilot with the skills `t`, and −10 in every other, can do. */
+const totals = (t) => explore((name) => t[name] ?? -10);
+
+test('Distance Running gives moves', () => {
+  assert.deepEqual([totals({}).moves, totals({ 'Distance Running': 15 }).moves], [2, 4]);
+});
+
+test('a maneuver is made with the better of its two skills', () => {
+  assert.deepEqual(totals({ Climbing: 15, Scaling: 30, Jumping: 14, Sprinting: 5 }).maneuvers, { sprint: 5, above: 30, below: 14, water: -10 });
+});
+
+test('two steps of Scaling make a step above land cost one move', () => {
+  assert.deepEqual([29, 30].map((n) => totals({ Scaling: n }).costs.above), [2, 1]);
+});
+
+test('two steps of Swimming make a step into water cost one move', () => {
+  assert.deepEqual([29, 30].map((n) => totals({ Swimming: n }).costs.water), [2, 1]);
+});
+
+test('a pilot swims with a step of Swimming', () => {
+  assert.deepEqual([14, 15].map((n) => totals({ Swimming: n }).swims), [false, true]);
+});
+
+test('a maneuver comes off when the roll, the skill and the ease pass 100', () => {
+  assert.deepEqual([maneuver(100 - EASE, 0), maneuver(101 - EASE, 0), maneuver(81 - EASE, 20)], [false, true, true]);
+});
+
+/** The first critical in the tables that knocks down and stuns. */
+const FELLING = [...SEVERITIES].flatMap((sev) => Array.from({ length: 100 }, (_, i) => lookup('crush', sev, i + 1))).find((c) => c.effects.d && c.effects.s > 0);
+/** A robot whose pilot has `skills` in what helps after a blow. */
+function trained(skills) {
+  const r = newRobot(0, spec());
+  percentile.create(r);
+  Object.assign(r.build, { acrobatics: -200, tumbling: -200, diving: 0, ...skills });
+  return r;
+}
+/** The same, after a critical that knocks down and stuns. */
+function felled(skills) {
+  const r = trained(skills);
+  percentile.applyCritical(r, FELLING, 'C', 'crush', loaded(50));
+  return r;
+}
+
+test('a critical that knocks down leaves a clumsy robot down', () => {
+  assert.equal(felled({}).down, true);
+});
+
+test('Acrobatics gets up', () => {
+  assert.equal(felled({ acrobatics: 200 }).down, false);
+});
+
+test('a critical stuns a clumsy robot in full', () => {
+  assert.equal(felled({}).stun, FELLING.effects.s);
+});
+
+test('Tumbling rolls with a blow, a round less stunned', () => {
+  assert.equal(felled({ tumbling: 200 }).stun, FELLING.effects.s - 1);
+});
+
+test('Diving helps the pilot eject', () => {
+  const ejects = (diving) => percentile.eject({ rng: loaded(30) }, trained({ diving }), 'hull');
+  assert.deepEqual([ejects(0), ejects(200)], ['hurt', 'safe']);
 });

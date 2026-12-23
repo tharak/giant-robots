@@ -4,6 +4,8 @@
 // The interface's colours are always solid: a state is shown by picking another palette colour,
 // never by transparency. The board's hexes are open, with only a faint tint of their owner.
 
+import { SCAVENGERS } from '../sim/constants.js';
+
 /** A palette colour as a CSS colour, from its hex value. */
 export const css = (v) => `#${v.toString(16).padStart(6, '0')}`;
 
@@ -29,18 +31,20 @@ export const GRID = 0x7b4dff;
 export const SPACE = 0x05040f;
 /** Below land (what was water): a deep blue fill, so the open hexes have a colour of their own. */
 export const BELOW_LAND = 0x13275e;
+/** Water, on a planet: a brighter blue. */
+export const WATER = 0x0f5f8a;
+/** A forest's trees. */
+export const FOREST = 0x2fbf71;
 /** A nebula: the haze over its hex. */
 export const NEBULA = 0x9b5cff;
 /** The outline of ground above land: a cold silver neon round its wall. */
 export const MOUNTAIN_LINE = 0xa9b4e8;
-/** The energy belt round the rebels' fences: a pale grey, as they are no faction. */
-export const REBEL_BELT = 0xb8b4c8;
 /** The ring of the alien parasites and of the robots they have taken over. */
 export const PARASITE = 0x8fd14f;
-/** Rebels, a light black. */
-export const REBEL = 0x625565;
-/** Rebels that have acted: the next colour down the palette from REBEL. */
-export const REBEL_ACTED = 0x3e3546;
+/** The ring of the scavengers and of the robots they drive. */
+export const SCAVENGER = 0xc98a4b;
+/** The colour of `side`: a faction's, the parasites' green or the scavengers' rust. */
+export const sideColour = (side) => FACTION_COLOURS[side] ?? (side === SCAVENGERS ? SCAVENGER : PARASITE);
 
 /** The colour of each faction, neon: blue (you), red, green, purple, pink, yellow. */
 export const FACTION_COLOURS = [0x2f7bff, 0xff2e63, 0x1fe08a, 0xa64dff, 0xff4fd8, 0xffd93d];

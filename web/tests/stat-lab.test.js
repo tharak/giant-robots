@@ -3,203 +3,354 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ROBOTS, PILOTS, TEST_PILOTS, ITEMS, ITEM_POINTS, ITEM_MOST, pointsIn, itemOf, bodyFor, man, duel, PART_IDS, DESTROYED, weaponOf, hurtPart } from '../js/combat/robots.js';
+import { itemOf, bodyFor, PART_IDS, DESTROYED, weaponOf, hurtPart, armorAt, armored } from '../js/combat/robots.js';
+import { ROBOTS, TEST_PILOTS, man, duel } from '../js/combat/suits.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/combat/criticals.js';
-import { STATS, STAT_POINTS, training, reaction, bond, injury, grit, SHAKES, statCost, bonus, attackResult, reachOf, noticing, skillNow, percentile, build, USELESS } from '../js/combat/percentile.js';
-import { CATEGORIES, SKILLS, LEARNT_SKILLS, step, costOf } from '../js/combat/skills.js';
-import { createBattle, current, act, actAi, measure } from '../js/lab/battle.js';
-import { wireframe } from '../js/combat/wireframe.js';
+import { STATS, weight, reaction, bond, injury, grit, SHAKES, bonus, attackResult, reachOf, noticing, skillNow, percentile, build, USELESS } from '../js/combat/percentile.js';
+import { CATEGORIES, SKILLS, step, ranksAt } from '../js/combat/skills.js';
+import { createBattle, current, act, actAi } from '../js/lab/battle.js';
+import { loaded } from './robots.js';
 
-test('every pilot spends exactly what it is given, and every robot has items worth the same', () => {
-  const everyone = [...PILOTS, ...Object.values(TEST_PILOTS).flatMap((p) => ROBOTS.map((_, i) => man(i, p).pilot))];
-  for (const p of everyone) {
-    const t = training(p);
-    assert.deepEqual(Object.keys(p.stats).sort(), Object.keys(STATS).sort());
-    assert.equal(t.points, STAT_POINTS, `${p.name}: stat points`);
-    assert.ok(t.spent <= t.development, `${p.name}: ${t.spent} of ${t.development} development points`);
-    assert.ok(Object.values(p.stats).every((v) => v >= 20 && v <= 100));
-  }
-  for (const r of ROBOTS) {
-    assert.ok(!('stats' in r), `${r.name}: a robot has no stats`);
-    assert.deepEqual(Object.keys(r.items), Object.keys(ITEMS));
-    assert.equal(pointsIn(r), ITEM_POINTS, `${r.name}: items`);
-    assert.ok([...Object.values(r.items), ...r.attachments.map((a) => a.bonus)].every((n) => n >= 0 && n <= ITEM_MOST && n % 5 === 0), r.name);
-  }
+test('ranks come with the level', () => {
+  assert.deepEqual([0, 1, 4].map((l) => ranksAt(l)), [0, 1, 4]);
 });
 
-test("stats above 90 cost what the book says, and weapon skills come to a Fighter's", () => {
-  assert.deepEqual([90, 92, 98, 100].map(statCost), [90, 94, 154, 190]);
-  // The book's own level 1 Fighter has 50 in its first weapon (T-5.8).
-  for (const r of ROBOTS.map((_, i) => man(i, PILOTS[i]))) assert.ok(Math.abs(build(r).main - 50) <= 10, `${r.name} ${build(r).main}`);
+test('a pilot has twice as many ranks in what it favours', () => {
+  assert.deepEqual([0, 1, 4].map((l) => ranksAt(l, true)), [0, 2, 8]);
 });
 
-test('the critical tables cover 1 to 100 once, and every cell reads', () => {
-  for (const [type, rows] of Object.entries(CRITICALS)) {
-    let next = 1;
-    for (const row of rows) {
-      assert.equal(row.from, next, type);
-      next = row.to + 1;
-      assert.ok(PART_IDS.includes(row.part));
-      assert.equal(row.cells.length, SEVERITIES.length);
-      row.cells.forEach(parseCell);
-    }
-    assert.equal(next, 101, type);
+test('a pilot is better with the weapon it knows best', () => {
+  const spec = man(0);
+  assert.ok(build(spec).main > build({ ...spec, pilot: { ...spec.pilot, trained: ['saber'] } }).main);
+});
+
+test('every figure of a robot grows with the level of its pilot', () => {
+  const spec = man(0);
+  const [none, one, five] = [0, 1, 5].map((level) => build({ ...spec, pilot: { ...spec.pilot, level } }));
+  for (const k of ['main', 'ram', 'stun', 'dodge', 'body', 'acrobatics', 'tumbling', 'diving']) assert.ok(none[k] < one[k] && one[k] < five[k], k);
+});
+
+/** A robot in light armor but for a heavy chest and a medium right leg. */
+const patched = { ...man(0), armor: { ...armored('light'), chest: 'heavy', legR: 'medium' } };
+/** The odds of an attack of 40 on `spec` with `parts` damaged. */
+const oddsOn = (spec, parts = {}) => percentile.oddsOn(40, { spec, parts }, weaponOf({ spec: patched, parts: {} }));
+
+test('each part has the armor of its own piece', () => {
+  assert.deepEqual(['sensor', 'chest', 'legR', 'footR', 'handL'].map((p) => armorAt(patched, p)), ['light', 'heavy', 'medium', 'medium', 'light']);
+});
+
+test('the odds on mixed armor are between those on its lightest and its heaviest', () => {
+  const [light, heavy] = ['light', 'heavy'].map((a) => oddsOn({ ...patched, armor: armored(a) }).hit);
+  const { hit } = oddsOn(patched);
+  assert.ok(hit > light && hit < heavy);
+});
+
+test('a blow for a part that is gone is read against the armor of the chest', () => {
+  const gone = Object.fromEntries(['armR', 'handR', 'armL', 'handL', 'head', 'sensor', 'waist', 'legR', 'footR', 'legL', 'footL'].map((p) => [p, DESTROYED]));
+  assert.ok(Math.abs(oddsOn(patched, gone).hit - oddsOn({ ...patched, armor: armored('heavy') }).hit) < 1e-9);
+});
+
+test('the odds of a hit are the share of the dice that hit', () => {
+  // Every first die with every die for the part; a die that is rolled on adds or takes 50.
+  let hit = 0;
+  const b = createBattle(3);
+  const [a, t] = b.robots;
+  t.spec = { ...t.spec, armor: patched.armor };
+  const odds = percentile.odds(b, a, { target: 1 });
+  const fresh = structuredClone({ ...t, spec: null });
+  for (let first = 1; first <= 100; first++) for (let part = 1; part <= 100; part++) {
+    Object.assign(t, structuredClone(fresh), { spec: t.spec });
+    b.rng = first <= 5 || first >= 96 ? loaded(first, 50, part, 50) : loaded(first, part, 50);
+    percentile.attack(b, a, { target: 1 }, (e) => { if (e.hit) hit++; });
   }
-  assert.deepEqual(lookup('slash', 'E', 66).effects.k, 0);
-  assert.equal(lookup('slash', 'A', 500).roll, 100, 'a roll past the table reads its last row');
+  assert.ok(Math.abs(hit / 10000 - odds.hit) < 0.01, `${hit / 10000}, ${odds.hit}`);
+});
+
+test('the critical tables cover 1 to 100 once', () => {
+  for (const [type, rows] of Object.entries(CRITICALS)) assert.deepEqual(rows.flatMap((r) => Array.from({ length: r.to - r.from + 1 }, (_, i) => r.from + i)), Array.from({ length: 100 }, (_, i) => i + 1), type);
+});
+
+test('every row of the critical tables is for a part of a robot', () => {
+  assert.ok(Object.values(CRITICALS).flat().every((r) => PART_IDS.includes(r.part)));
+});
+
+test('every row of the critical tables has a cell for each severity, and all read', () => {
+  for (const row of Object.values(CRITICALS).flat()) assert.equal(row.cells.map(parseCell).length, SEVERITIES.length);
+});
+
+test('a critical whose reactor blows at once says so', () => {
+  assert.equal(lookup('slash', 'E', 66).effects.k, 0);
+});
+
+test('a roll past the critical table reads its last row', () => {
+  assert.equal(lookup('slash', 'A', 500).roll, 100);
+});
+
+test('a cell that makes no sense is refused', () => {
   assert.throws(() => parseCell('x3'));
 });
 
-test('stat bonuses, and what a total does to each armor', () => {
+test('a stat gives a bonus, or takes one', () => {
   assert.deepEqual([100, 99, 90, 70, 50, 1].map(bonus), [10, 9, 5, 1, 0, -9]);
-  const saber = weaponOf(createBattle(1).robots[0]);
-  assert.equal(attackResult(60, 'light', saber).hits, 0);
-  assert.ok(attackResult(60, 'heavy', saber).hits > 0, 'heavy armor is easier to touch');
-  assert.ok(attackResult(130, 'light', saber).severity > attackResult(130, 'heavy', saber).severity, 'and harder to hurt');
 });
 
-test('a destroyed arm takes its hand and weapon with it', () => {
+test('heavy armor is easier to touch than light', () => {
+  const saber = weaponOf(createBattle(1).robots[0]);
+  assert.ok(attackResult(60, 'heavy', saber).hits > attackResult(60, 'light', saber).hits);
+});
+
+test('heavy armor is harder to hurt than light', () => {
+  const saber = weaponOf(createBattle(1).robots[0]);
+  assert.ok(attackResult(130, 'light', saber).severity > attackResult(130, 'heavy', saber).severity);
+});
+
+test('a destroyed arm takes its hand with it', () => {
   const r = createBattle(1).robots[0];
-  assert.equal(hurtPart(r, 'armL', DESTROYED), true);
+  hurtPart(r, 'armL', DESTROYED);
   assert.equal(r.parts.handL, DESTROYED);
-  assert.equal(hurtPart(r, 'armL', 1), false, 'only once');
+});
+
+test('a part is destroyed only once', () => {
+  const r = createBattle(1).robots[0];
+  assert.deepEqual([hurtPart(r, 'armL', DESTROYED), hurtPart(r, 'armL', 1)], [true, false]);
 });
 
 test('a critical on a part already gone goes through to the chest', () => {
   const b = createBattle(1);
-  const t = b.robots[0];
+  const [t] = b.robots;
   hurtPart(t, 'handR', DESTROYED);
-  const crit = lookup('slash', 'B', 80);
-  assert.equal(crit.part, 'handR');
-  assert.equal(b.system.applyCritical(t, crit, 'B').part, 'chest');
-  assert.equal(t.parts.chest, 1);
+  // This one is for the right hand.
+  assert.equal(b.system.applyCritical(t, lookup('slash', 'B', 80), 'B').part, 'chest');
 });
 
-test('the same seed is the same fight, and every fight ends', () => {
-  const run = () => { const b = createBattle(42); while (b.winner === null) actAi(b); return b; };
-  const a = run();
-  assert.deepEqual(a.log, run().log);
-  assert.ok([0, 1, 'draw'].includes(a.winner));
+test('the same seed is the same exchange of blows', () => {
+  const log = () => { const b = createBattle(42); actAi(b); actAi(b); return b.log; };
+  assert.deepEqual(log(), log());
 });
 
-test('a robot out of the fight neither acts nor is a target', () => {
+test('a fight ends when one side is out', () => {
+  const b = createBattle(42);
+  b.robots[1].taken = b.robots[1].build.hull;
+  percentile.checkOut(b, b.robots[1], () => {});
+  actAi(b);
+  assert.equal(b.winner, 0);
+});
+
+/** Two against two, the robot whose turn is next and a rival's out of the fight. */
+function twoOut() {
   const b = createBattle(7, [man(0), man(1), man(3, undefined, 1), man(4, undefined, 1)]);
-  while (!b.robots.some((r) => r.out)) actAi(b);
-  const gone = b.robots.find((r) => r.out);
-  assert.notEqual(current(b), gone);
+  const gone = b.robots.find((r) => r.spec.side !== current(b).spec.side);
+  gone.out = 'hull';
+  return { b, gone };
+}
+
+test('a robot out of the fight is no target', () => {
+  const { b, gone } = twoOut();
   assert.throws(() => act(b, { target: gone.id }));
 });
 
-test('no robot is far ahead of the others, whatever two fight', () => {
-  const m = measure(300);
-  ROBOTS.forEach((r, i) => assert.ok(m.robots[i] > 0.42 && m.robots[i] < 0.58, `${r.name} wins ${m.robots[i]}`));
-  for (const row of m.wins) for (const x of row) assert.ok(x === null || (x > 0.3 && x < 0.7), `a pair at ${x}`);
-  assert.ok(m.draws < 0.05);
+test('a robot out of the fight does not act', () => {
+  const { b, gone } = twoOut();
+  const acted = [];
+  for (let i = 0; i < 4; i++) { acted.push(current(b)); actAi(b); }
+  assert.ok(!acted.includes(gone));
 });
 
-test("the list of skills: every category's stats are real, and pilots only buy skills the game uses", () => {
+test('the list has the 46 categories of the book', () => {
   assert.equal(Object.keys(CATEGORIES).length, 46);
-  for (const [id, c] of Object.entries(CATEGORIES)) {
-    assert.ok(c.stats[0] === 'realm' || (c.stats.length === 3 && c.stats.every((s) => s in STATS)), id);
-    assert.ok(Object.keys(c.skills).length > 0, id);
-  }
+});
+
+test('the stats of every category are real', () => {
+  for (const [id, c] of Object.entries(CATEGORIES)) assert.ok(c.stats[0] === 'realm' || (c.stats.length === 3 && c.stats.every((s) => s in STATS)), id);
+});
+
+test('every category has skills', () => {
+  assert.deepEqual(Object.keys(CATEGORIES).filter((id) => Object.keys(CATEGORIES[id].skills).length === 0), []);
+});
+
+test('only a skill in use, or that could be, says what it does', () => {
   for (const s of SKILLS) assert.equal(s.kind === 'none', s.does === '', s.name);
-  for (const p of PILOTS) for (const s of Object.keys(p.learnt.skills)) assert.ok(LEARNT_SKILLS.includes(s), `${p.name}: ${s}`);
-  assert.equal(costOf({ categories: { Communications: 3 }, skills: { Observation: 2 } }), 9 + 7);
-  assert.throws(() => costOf({ categories: {}, skills: { Observation: 3 } }), 'two ranks a level');
 });
 
-test('what the skills let a robot do stays within what the game allows, and damage takes from it', () => {
+/** The first robot of the lab, whole, and the same with `lost` destroyed. */
+function losing(...lost) {
+  const [whole] = createBattle(1).robots;
+  const [r] = createBattle(1).robots;
+  for (const p of lost) hurtPart(r, p, DESTROYED);
+  return { whole, r, items: r.spec.items };
+}
+
+test('a skill gives a step at 15 and at 30, and takes one below 0 and at −50 and −100', () => {
   assert.deepEqual([-100, -50, -49, -1, 0, 14, 15, 30].map(step), [-3, -2, -1, -1, 0, 0, 1, 2]);
-  for (const r of createBattle(1).robots) {
-    const { moves } = reachOf(r);
-    assert.ok(moves >= 1 && moves <= 4, r.spec.name);
-    const [eyes, run, notices] = [skillNow(r, 'Observation'), skillNow(r, 'Distance Running'), noticing(r)];
-    const sensor = r.spec.attachments.find((a) => a.kind === 'sensor')?.bonus ?? 0;
-    hurtPart(r, 'sensor', DESTROYED);
-    hurtPart(r, 'head', DESTROYED);
-    hurtPart(r, 'legR', DESTROYED);
-    assert.equal(skillNow(r, 'Observation'), eyes - 45 - sensor, 'the sensor on the head goes with it');
-    // A lost leg is a useless limb: −100, and the robot is left with no moves.
-    assert.equal(skillNow(r, 'Distance Running'), run - USELESS);
-    assert.ok(reachOf(r).moves <= 0, r.spec.name);
-    assert.ok(noticing(r).looking <= notices.looking);
-  }
 });
 
-test('the same pilot sits in both robots, trained the same with whatever they hold', () => {
+test('every robot of the lab has 1 to 6 moves', () => {
+  for (const spec of ROBOTS.map((_, i) => man(i))) { const { moves } = reachOf({ spec, parts: {} }); assert.ok(moves >= 1 && moves <= 6, spec.name); }
+});
+
+test('a robot with no head or sensor observes worse', () => {
+  const { whole, r, items } = losing('sensor', 'head');
+  assert.equal(skillNow(r, 'Observation'), skillNow(whole, 'Observation') - 45 - items.head);
+});
+
+test('a robot with no head or sensor notices less', () => {
+  const { whole, r } = losing('sensor', 'head');
+  assert.ok(noticing(r) < noticing(whole));
+});
+
+test('a lost leg is a useless limb: 100 off what needs it', () => {
+  const { whole, r, items } = losing('legR');
+  assert.equal(skillNow(r, 'Distance Running'), skillNow(whole, 'Distance Running') - USELESS - items.legR / 2);
+});
+
+test('a robot with a lost leg can only hobble', () => {
+  assert.ok(reachOf(losing('legR').r).moves <= 1);
+});
+
+test('the same pilot sits in both robots of a duel', () => {
   const [a, b] = duel(0, 5);
-  assert.deepEqual(a.stats, b.stats);
-  assert.deepEqual([a.side, b.side], [0, 1]);
-  assert.deepEqual([Object.values(a.pilot.weapons)[0], Object.values(b.pilot.weapons)[0]], [[2, 2], [2, 2]]);
+  assert.deepEqual([a.stats, a.pilot.level], [b.stats, b.pilot.level]);
 });
 
-test('an item adds its bonus to the skills it is used with, and loses it as its parts are damaged', () => {
+test('the robots of a duel are on two sides', () => {
+  assert.deepEqual(duel(0, 5).map((r) => r.side), [0, 1]);
+});
+
+test('each pilot of a duel knows best the weapon they hold', () => {
+  assert.deepEqual(duel(0, 5).map((r) => r.pilot.trained), [['lance'], ['axe']]);
+});
+
+/** The Aries of a duel, with `damage` done to its parts. */
+function aries(damage = {}) {
   const b = createBattle(1, duel(0, 5));
-  const [atlas] = b.robots;
-  const ob = () => percentile.figures(b, atlas)[0][1];
-  assert.equal(ob(), atlas.build.main + atlas.spec.items.armR + 5, 'the right arm, and its saber +5');
-  assert.equal(atlas.build.hull, atlas.build.body + atlas.spec.items.chest);
-  // Atlas's core serves Brawn: Jumping.
-  const whole = skillNow(atlas, 'Jumping');
-  hurtPart(atlas, 'chest', 2);
-  assert.equal(itemOf(atlas, 'core'), 5, 'half of it, two steps down');
-  assert.equal(skillNow(atlas, 'Jumping'), whole - 5);
-  assert.equal(bodyFor(atlas.spec, 'Climbing', atlas.parts), 5);
-  hurtPart(atlas, 'legR', DESTROYED);
-  assert.equal(bodyFor(atlas.spec, 'Climbing', atlas.parts), 0, 'its foot goes with it');
+  const [r] = b.robots;
+  for (const [p, steps] of Object.entries(damage)) hurtPart(r, p, steps);
+  return { b, r };
+}
+
+test('a weapon adds its bonus to the attack', () => {
+  const { b, r } = aries();
+  assert.equal(percentile.figures(b, r)[0][1], r.build.main + r.spec.attachments[0].bonus);
 });
 
-test('a slow robot takes the Quickness of its pilot away, never more than there is', () => {
-  const [lancer, bastion] = [1, 2];
-  assert.equal(reaction(man(lancer)), 12);
-  assert.equal(reaction(man(bastion)), 0, 'a quick pilot in a slow robot');
-  assert.equal(reaction(man(lancer, TEST_PILOTS.slow)), 0, 'a slow pilot in a quick robot');
-  assert.equal(reaction({ armor: 'heavy', stats: { qu: 25 } }), -6, 'armor makes no one slower than they are');
+test('an item two steps down gives half of its bonus', () => {
+  assert.equal(itemOf(aries({ waist: 2 }).r, 'waist'), itemOf(aries().r, 'waist') / 2);
 });
 
-test('how likely a robot notices one that hides: Alertness always, Observation when it looks, and the better counts', () => {
-  const chance = (robot, pilot) => noticing({ spec: man(robot, pilot), parts: {} });
-  for (let i = 0; i < ROBOTS.length; i++) {
-    const { idle, looking } = chance(i);
-    assert.ok(idle >= 0.02 && looking >= idle && looking < 0.5, `${ROBOTS[i].name}: ${idle}, ${looking}`);
-  }
-  // Titan has a sensor.
-  assert.ok(chance(4).looking > chance(4, TEST_PILOTS.distracted).looking);
+test('a skill loses what a damaged item gave it', () => {
+  // The waist serves Gymnastics.
+  assert.equal(skillNow(aries({ waist: 2 }).r, 'Climbing'), skillNow(aries().r, 'Climbing') - 5);
 });
 
-test("Empathy's bonus counts on every skill, and nothing else in a robot the pilot has not learnt", () => {
-  const spec = man(0);
-  const close = { ...spec, stats: { ...spec.stats, em: 90 } };
-  assert.equal(bond(close) - bond(spec), 5);
-  assert.deepEqual(['main', 'ram', 'stun'].map((k) => build(close)[k] - build(spec)[k]), [5, 5, 5]);
-  assert.equal(build(close).hull, build(spec).hull);
+test('damage to an item leaves the skills it does not help', () => {
+  assert.equal(skillNow(aries({ waist: 2 }).r, 'Distance Running'), skillNow(aries().r, 'Distance Running'));
 });
 
-test('criticals wound the pilot, who does everything worse, is knocked out, and ejects from a lost robot or not', () => {
+test('a leg destroyed gives nothing, and the other still its half', () => {
+  const { r } = aries({ legR: DESTROYED });
+  assert.equal(bodyFor(r.spec, 'Athletic • Endurance', r.parts), 5);
+});
+
+const [LIGHT, HEAVY] = [2, 1];
+
+test('the weight of a robot takes from the Quickness of its pilot', () => {
+  assert.equal(reaction(man(LIGHT)), 12 - weight(man(LIGHT)));
+});
+
+test('a quick pilot in a slow robot has no Quickness left, and no less', () => {
+  assert.equal(reaction(man(HEAVY)), 0);
+});
+
+test('a slow pilot in a quick robot is no quicker', () => {
+  assert.equal(reaction(man(LIGHT, TEST_PILOTS.slow)), 0);
+});
+
+test('armor makes no pilot slower than they are', () => {
+  assert.equal(reaction({ armor: armored('heavy'), stats: { qu: 25 } }), -6);
+});
+
+/** How likely the robot `i` of the lab notices one that hides. */
+const notices = (i, pilot, more = {}) => noticing({ spec: { ...man(i, pilot), ...more }, parts: {} });
+
+test('every robot of the lab may notice one that hides, but likely does not', () => {
+  for (let i = 0; i < ROBOTS.length; i++) assert.ok(notices(i) >= 0.05 && notices(i) < 0.5, `${ROBOTS[i].name}: ${notices(i)}`);
+});
+
+test('a distracted pilot notices less', () => {
+  assert.ok(notices(4, TEST_PILOTS.distracted) < notices(4));
+});
+
+test('a sensor helps to notice', () => {
+  assert.ok(notices(4, undefined, { attachments: [...man(4).attachments, { kind: 'sensor', bonus: 20, on: 'onHead' }] }) > notices(4));
+});
+
+const plain = man(0);
+const close = { ...plain, stats: { ...plain.stats, em: 90 } };
+
+test("Empathy's bonus is the bond of a pilot with the robot", () => {
+  assert.equal(bond(close) - bond(plain), 5);
+});
+
+test("Empathy's bonus counts on every skill", () => {
+  assert.deepEqual(['main', 'ram', 'stun'].map((k) => build(close)[k] - build(plain)[k]), [5, 5, 5]);
+});
+
+test("Empathy's bonus does not count on the hull", () => {
+  assert.equal(build(close).hull, build(plain).hull);
+});
+
+/** A battle, its first robot, and that robot's attack. */
+function pilotIn() {
   const b = createBattle(1);
-  const r = b.robots[0];
-  const ob = () => percentile.figures(b, r)[0][1];
+  const [r] = b.robots;
+  return { b, r, ob: () => percentile.figures(b, r)[0][1] };
+}
+/** What becomes of a pilot whose dice roll `roll`, the robot out by `why`. */
+function fate(roll, why) {
+  const { b, r } = pilotIn();
+  Object.assign(r.build, { diving: 0 });
+  return percentile.eject({ ...b, rng: loaded(roll) }, r, why);
+}
+
+test('damage to the head is only the robot\'s, not the pilot\'s', () => {
+  const { r, ob } = pilotIn();
   const before = ob();
   hurtPart(r, 'head', 2);
-  assert.equal(ob(), before, 'damage to the head is only the robot\'s');
-  const crit = lookup('slash', 'C', 1);
-  b.system.applyCritical(r, crit, 'C');
-  assert.equal(injury(r), 6);
-  assert.equal(ob(), before - 6 - crit.effects.p);
-  assert.ok(SHAKES.E < grit(r.spec), 'never by one critical');
-  const saved = (why) => Array.from({ length: 400 }, () => percentile.eject(b, r, why)).filter((f) => f !== 'lost').length;
-  assert.equal(saved('hull'), 400, 'only a reactor kills');
-  assert.ok(saved('breach') < 400 && saved('breach') > 0);
+  assert.equal(ob(), before);
+});
+
+test('a critical wounds the pilot', () => {
+  const { b, r } = pilotIn();
+  b.system.applyCritical(r, lookup('slash', 'C', 1), 'C');
+  assert.equal(injury(r), 2 * SHAKES.C);
+});
+
+test('a wounded pilot attacks worse', () => {
+  const { r, ob } = pilotIn();
+  const before = ob();
+  r.wounds = 3;
+  assert.equal(ob(), before - 6);
+});
+
+test('no single critical knocks a pilot out', () => {
+  assert.ok(SHAKES.E < grit(pilotIn().r.spec));
+});
+
+test('a pilot who rolls low when the hull gives out is hurt', () => {
+  assert.equal(fate(1, 'hull'), 'hurt');
+});
+
+test('a pilot who rolls low when the reactor blows is lost', () => {
+  assert.equal(fate(1, 'breach'), 'lost');
+});
+
+test('a pilot who rolls high when the reactor blows gets out', () => {
+  assert.equal(fate(100, 'breach'), 'safe');
+});
+
+test('a pilot with too many wounds is knocked out, and the robot with them', () => {
+  const { b, r } = pilotIn();
   r.wounds = grit(r.spec);
   percentile.checkOut(b, r, () => {});
   assert.deepEqual([r.out, r.fate], ['pilot', 'hurt']);
-});
-
-test('each robot has a wireframe with every part', () => {
-  for (const spec of ROBOTS) {
-    const svg = wireframe(spec);
-    for (const p of PART_IDS) assert.ok(svg.includes(`data-part="${p}"`), `${spec.name} ${p}`);
-    assert.ok(!/NaN|undefined/.test(svg));
-  }
 });

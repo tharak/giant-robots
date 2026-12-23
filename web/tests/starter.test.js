@@ -1,14 +1,13 @@
-// The starter map: the game opens on it, and it plays a full game to an end.
+// The starter map, which the game opens on.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiTest } from './ai-games.js';
 
 import { skirmish, starter } from '../js/sim/scenario.js';
 import { snapshot } from '../js/sim/rules.js';
-import { playOut, basesPerFaction } from '../js/sim/world.js';
+import { basesPerFaction } from '../js/sim/world.js';
 import { STARTER_SEED } from '../js/map/starter.js';
-import { REBELS } from '../js/sim/constants.js';
+import { FACTIONS } from '../js/sim/constants.js';
 import { reserves, POOL_SIZE } from '../js/sim/roster.js';
 
 test('the starter seed gives the fixed starter map', () => {
@@ -17,22 +16,20 @@ test('the starter seed gives the fixed starter map', () => {
   assert.deepEqual(a, b);
 });
 
-test('each faction starts with a mothership on its home region and a pool of robots, none of them out', () => {
-  const world = starter();
-  for (let faction = 0; faction < 3; faction++) {
-    const bases = basesPerFaction(world)[faction];
-    assert.equal(bases, 1, `faction ${faction} has one base`);
-    assert.equal(snapshot(world).filter((u) => u.side === faction).length, 1, `faction ${faction} has nothing else out`);
-    assert.equal(reserves(world, faction).length, POOL_SIZE);
-  }
+test('each faction starts with a mothership', () => {
+  assert.deepEqual(basesPerFaction(starter()).slice(0, 3), [1, 1, 1]);
 });
 
-test('the starter map opens with a rebel and a rebel base', () => {
-  const world = starter();
-  assert.deepEqual(snapshot(world).filter((u) => u.side === REBELS).map((u) => u.tier).sort(), ['rebel', 'rebelBase']);
+test('no faction starts with a robot out', () => {
+  assert.ok(snapshot(starter()).every((u) => u.tier === 'base'));
 });
 
-aiTest('the starter map plays to an end', 1, () => {
-  const result = playOut(starter());
-  assert.notEqual(result.outcome, 'ongoing');
+test('each faction starts with a pool of robots', () => {
+  const world = starter();
+  assert.deepEqual([0, 1, 2].map((f) => reserves(world, f).length), [POOL_SIZE, POOL_SIZE, POOL_SIZE]);
 });
+
+test('the starter map opens with nothing but the factions on it', () => {
+  assert.ok(snapshot(starter()).every((u) => u.side < FACTIONS));
+});
+

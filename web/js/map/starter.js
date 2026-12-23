@@ -1,16 +1,16 @@
 // The starter map: a fixed 24 by 16 battlefield the game opens on. Three home regions
-// (one per faction), a lake and a mountain in the middle, and a small rebel patch
-// so rebels and rebel bases are on the map from the first turn.
+// (one per faction), a lake and a mountain in the middle, a wood by each home. It is on a planet.
 
 import { fromOffset } from '../core/hex.js';
 import { TERRAIN } from './mapgen.js';
+import { usualGround } from './ground.js';
 
 /** The starter map's size, in hexes. */
 const COLS = 24;
 const ROWS = 16;
 
 /** The terrain each painted obstacle is. */
-const TERRAIN_OF = { below: TERRAIN.BELOW_LAND, above: TERRAIN.ABOVE_LAND };
+const TERRAIN_OF = { below: TERRAIN.BELOW_LAND, above: TERRAIN.ABOVE_LAND, forest: TERRAIN.LAND };
 
 /** Region numbers. Region 0 is neutral ground; regions 1 to 3 are the faction home regions (a drawn island may have up to 6: see ISLAND_HOMES). */
 export const NEUTRAL = 0;
@@ -27,13 +27,13 @@ const PAINT = [
   // Obstacles in the neutral middle.
   [9, 2, 13, 4, 'below'],
   [17, 8, 18, 9, 'above'],
+  [2, 8, 4, 10, 'forest'],
+  [20, 10, 22, 12, 'forest'],
+  [11, 6, 13, 8, 'forest'],
 ];
 
 /** The seed that means "the starter map" in the game. */
 export const STARTER_SEED = 0;
-
-/** Rebel patch on neutral land: a rebel beside a rebel base, in the middle of the map. */
-const REBEL_PATCH = [{ hex: fromOffset(11, 7), kind: 'rebel' }, { hex: fromOffset(12, 7), kind: 'rebelBase' }];
 
 /** The starter map as { seed, tiles, extras }, the same shape islands.js islandMap returns. */
 export function starterMap() {
@@ -42,6 +42,7 @@ export function starterMap() {
     for (let col = 0; col < COLS; col++) {
       let region = NEUTRAL;
       let terrain = TERRAIN.LAND;
+      let ground = null;
       for (const [c0, r0, c1, r1, value] of PAINT) {
         if (col < c0 || col > c1 || row < r0 || row > r1) continue;
         if (typeof value === 'number') {
@@ -49,11 +50,12 @@ export function starterMap() {
           terrain = TERRAIN.LAND;
         } else if (region === NEUTRAL) {
           terrain = TERRAIN_OF[value];
+          ground = value === 'forest' ? 'forest' : null;
         }
       }
       const hex = fromOffset(col, row);
-      tiles.push({ hex, biome: 'plains', terrain, region });
+      tiles.push({ hex, biome: 'plains', terrain, region, ground: ground ?? usualGround(terrain, true) });
     }
   }
-  return { seed: STARTER_SEED, tiles, extras: REBEL_PATCH };
+  return { seed: STARTER_SEED, tiles };
 }

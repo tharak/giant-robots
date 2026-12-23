@@ -5,79 +5,91 @@ out, see [stat-systems.md](stat-systems.md); for the round, the land and the res
 
 ## Robots and pilots
 
-**A pilot is a whole Rolemaster character. A robot is what they wear: armor, and parts that are items.** Every
-total is the pilot's skill plus the robot's bonus:
+**A pilot is a whole Rolemaster character. A robot is what they wear: a frame, which is only a skeleton, with a core in it and
+parts on it that are items.** Every total is the pilot's skill plus the robot's bonus:
 
-> ranks (pilot) + stats (pilot) + the Fighter's bonus (pilot) + **item bonus (robot)** − what armor, damage and wounds take
+> ranks (the pilot's level) + stats (pilot) + the Fighter's bonus (pilot) + **item bonus (robot)** − what armor, damage and wounds take
 
 | | Pilot | Robot |
 |---|---|---|
-| Has | Ten stats, ranks in categories and skills | An armor type, weapons, and items from +5 to +25 |
-| Bought with | 660 stat points, then development points | 60 points of items |
-| Gets better by | Experience: new ranks each level | Better parts |
+| Has | Ten stats and every skill | A core, body parts each with its own armor and a bonus up to +25, and attachments on them, weapons too |
+| Gets better by | Experience: every skill rises with the level | Better parts |
 | Hurt | By every critical its robot takes: A 1, B 2, C 3, D 4, E 5 wounds. Each is −2 on every skill | Part by part: each step of damage takes a quarter of the item's bonus |
 | Out | At 6 + Self discipline's bonus in wounds, it is knocked out, and the robot stops with it | Hull at 0, chest destroyed or a breach |
 | When the robot is lost | Ejects: d100 + 3 × Agility's bonus − 3 a wound − 40 in a breach. 50 is safe, under it hurt; **only in a breach, under 20 is death** | |
 
-Empathy's bonus is the bond with the robot: it counts on every skill. In the combat lab the same test pilot sits in every
-robot, trained the same with whatever weapons it holds, so that only the robots differ.
+Empathy's bonus is the bond with the robot: it counts on every skill but the hull. In the combat lab the same test pilot sits in every
+robot, trained the same with whatever weapon it holds, so that only the robots differ.
 
 ## What each part helps
 
 As the book has it, a "+10 item" adds 10 to any skill it is used with (table T-1.5).
 
-**A frame with a core in it is a working robot, naked.** The frame gives the armor. Every other part only adds bonuses, each to skills.
+**The core is the robot's energy, the body parts help whole categories of skills, and the attachments single skills.** A frame with a core
+in it is a working robot, naked: all the rest only adds.
 
-| Slot | Made of | Helps |
-|---|---|---|
-| Core | chest, where the reactor is | Every skill of one category, rolled with it: a weapon's, an athletic one, Body Development, an armor's and so on. Each frame comes with a plain one, which helps nothing |
-| Head, chest, waist, arms, legs | the part of that name; a leg has its foot too | The skill its set says: see the sets |
+| Slot | Helps |
+| --- | --- |
+| Core | No skill. It stores the energy the robot runs on: 16 in a light one, 24 in a medium one, 32 in a heavy one. Each weighs as armor of its size |
+| Head | Every skill of Awareness • Searching |
+| Chest | Every skill of Body Development |
+| Waist | Every skill of Athletic • Gymnastics |
+| Right arm | Every skill of Athletic • Brawn, half of its bonus: the pair makes a whole |
+| Left arm | Every skill of Athletic • Brawn, half of its bonus: the pair makes a whole |
+| Right leg | Every skill of Athletic • Endurance, half of its bonus: the pair makes a whole |
+| Left leg | Every skill of Athletic • Endurance, half of its bonus: the pair makes a whole |
 
-**The twelve sets** (`web/js/combat/sets.js`), one for each sign of the zodiac. A set has seven body parts and a weapon, and each
-helps a skill that suits the set. **There are no other body parts.** Any fits any frame. Of two body parts that help the same skill the
-better counts; a body part and an attachment that help the same skill both count. A bonus fades as its part is damaged.
+**Each body part has an armor of its own**, light, medium or heavy, and a bare place counts as light. What a robot wears weighs by the
+piece: an eighth of a suit for each of the seven body parts, and an eighth for the core. A blow is read against the armor of the part it goes for.
+
+**The twelve sets** (`web/js/combat/sets.js`), one for each sign of the zodiac: seven body parts, all of one armor, and a weapon. A set gives its
+parts their armor and their looks, and a robot goes by the set of its chest. **There are no other body parts.** Any fits any frame. A
+bonus fades as its part is damaged.
 
 **Three items of one set, its weapon too, add 5 to every skill of the set's category; all eight add 10.** A destroyed part no longer
 counts, nor what is on it. Two sets of three count both. The plain weapon a pilot brings is of no set.
 
-| Set | Theme | Set bonus |
-|---|---|---|
-| Aries, the ram | Charges, and rams what it reaches | Athletic • Brawn |
-| Taurus, the bull | Slow, thick and hard-hitting | Weapon • 2-Handed |
-| Gemini, the twins | Two blades of one skill, and always in touch | Communications |
-| Cancer, the crab | A shell that outlasts the fight | Body Development |
-| Leo, the lion | Leads from the front, blade in hand | Weapon • 1-H Edged |
-| Virgo, the maiden | Reaps the land and lives off it | Outdoor • Environmental |
-| Libra, the scales | Never off balance, on the ground or over it | Athletic • Gymnastics |
-| Scorpio, the scorpion | Hides, grips and stings | Subterfuge • Stealth |
-| Sagittarius, the archer | Runs, sees far and shoots | Weapon • Missile |
-| Capricorn, the sea-goat | Climbs anything and does not flinch | Self Control |
-| Aquarius, the water-bearer | Pours fire from afar behind a shield | Weapon • Missile Artillery |
-| Pisces, the fishes | Swims the nebulae unseen | Athletic • Endurance |
+| Set | Theme | Armor | Set bonus |
+| --- | --- | --- | --- |
+| Aries, the ram | Charges, and rams what it reaches | medium | Athletic • Brawn |
+| Taurus, the bull | Slow, thick and hard-hitting | heavy | Weapon • 2-Handed |
+| Gemini, the twins | Never fights alone: its drones are always in touch | light | Communications |
+| Cancer, the crab | A shell that outlasts the fight | heavy | Body Development |
+| Leo, the lion | Leads from the front, blade in hand | medium | Weapon • 1-H Edged |
+| Virgo, the maiden | Reaps the land and lives off it | light | Outdoor • Environmental |
+| Libra, the scales | Never off balance, on the ground or over it | medium | Athletic • Gymnastics |
+| Scorpio, the scorpion | Hides, grips and stings | light | Subterfuge • Stealth |
+| Sagittarius, the archer | Runs, sees far and shoots | light | Weapon • Missile |
+| Capricorn, the sea-goat | Climbs anything and does not flinch | heavy | Self Control |
+| Aquarius, the water-bearer | Pours fire from afar behind a shield | heavy | Weapon • Missile Artillery |
+| Pisces, the fishes | Swims the nebulae unseen | medium | Athletic • Endurance |
 
 | Set | Head | Chest | Waist | Right arm | Left arm | Right leg | Left leg | Weapon |
-|---|---|---|---|---|---|---|---|---|
-| Aries | Ram horns: Weight-lifting | Fleece mantle: Body Development | Charger waist: Jumping | Butting shoulder: Lance | Bracing arm: Stun Removal | Trampling hoof: Sprinting | Driving hoof: Distance Running | Battering ram: Lance |
-| Taurus | Bull horns: Weight-lifting | Ox chest: Body Development | Yoke belt: Plate | Goring arm: Hammer | Anvil arm: Stun Removal | Stamping hoof: Distance Running | Plough hoof: Foraging | Stampede maul: Hammer |
-| Gemini | Twin visor: Observation | Mirror chest: Swashbuckling | Joined waist: Acrobatics | Castor's arm: Knife | Pollux's arm: Signaling | Castor's stride: Sprinting | Pollux's stride: Tumbling | Twin daggers: Knife |
-| Cancer | Stalk eyes: Alertness | Carapace: Body Development | Shell girdle: Chain | Crusher claw: Hammer | Cutter claw: Swashbuckling | Sidestep leg: Tumbling | Tidal leg: Swimming | Shell crusher: Hammer |
-| Leo | Mane crest: Signaling | Proud chest: Stun Removal | Tail guard: Swashbuckling | Right paw: Saber | Left paw: Climbing | Pouncing leg: Jumping | Prowling leg: Hiding | King's fang: Saber |
-| Virgo | Wheat crown: Alertness | Harvest robe: Survival | Sheaf sash: Swashbuckling | Reaping arm: Axe | Gathering arm: Foraging | Furrow step: Distance Running | Orchard step: Climbing | Harvest scythe: Axe |
-| Libra | Pointer crest: Observation | Fulcrum chest: Stun Removal | Beam waist: Acrobatics | Right pan: Saber | Left pan: Swashbuckling | Plumb leg: Tumbling | Counterweight leg: Flying/Gliding | Blade of justice: Saber |
-| Scorpio | Many-eyed mask: Locate Hidden | Chitin plate: Body Development | Tail coil: Swashbuckling | Pincer arm: Scaling | Venom arm: Knife | Skittering leg: Climbing | Burrowing leg: Hiding | Stinger: Knife |
-| Sagittarius | Hunter's hood: Observation | Quiver chest: Survival | Centaur waist: Jumping | Drawing arm: Rifle | Bow arm: Locate Hidden | Galloping leg: Distance Running | Cantering leg: Sprinting | Centaur's bow: Rifle |
-| Capricorn | Ibex horns: Weight-lifting | Crag chest: Plate | Fishtail waist: Swimming | Summit arm: Scaling | Ledge arm: Lance | Cliff hoof: Climbing | Scree hoof: Jumping | Horn pike: Lance |
-| Aquarius | Rain visor: Locate Hidden | Urn chest: Body Development | Spillway waist: Diving | Pouring arm: Cannon | Vessel arm: Foraging | Current leg: Swimming | Eddy leg: Flying/Gliding | Flood cannon: Cannon |
-| Pisces | Gill mask: Swimming | Scale chest: Chain | Ribbon waist: Diving | Right fin: Lance | Left fin: Tumbling | Upstream fluke: Sprinting | Downstream fluke: Hiding | Trident: Lance |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Aries | Ram horns | Fleece mantle | Charger waist | Butting shoulder | Bracing arm | Trampling hoof | Driving hoof | Battering ram: Lance |
+| Taurus | Bull horns | Ox chest | Yoke belt | Goring arm | Anvil arm | Stamping hoof | Plough hoof | Stampede maul: Hammer |
+| Gemini | Twin visor | Mirror chest | Joined waist | Castor's arm | Pollux's arm | Castor's stride | Pollux's stride | Castor and Pollux: Drones |
+| Cancer | Stalk eyes | Carapace | Shell girdle | Crusher claw | Cutter claw | Sidestep leg | Tidal leg | Shell crusher: Hammer |
+| Leo | Mane crest | Proud chest | Tail guard | Right paw | Left paw | Pouncing leg | Prowling leg | King's fang: Saber |
+| Virgo | Wheat crown | Harvest robe | Sheaf sash | Reaping arm | Gathering arm | Furrow step | Orchard step | Harvest scythe: Axe |
+| Libra | Pointer crest | Fulcrum chest | Beam waist | Right pan | Left pan | Plumb leg | Counterweight leg | Blade of justice: Saber |
+| Scorpio | Many-eyed mask | Chitin plate | Tail coil | Pincer arm | Venom arm | Skittering leg | Burrowing leg | Stinger: Knife |
+| Sagittarius | Hunter's hood | Quiver chest | Centaur waist | Drawing arm | Bow arm | Galloping leg | Cantering leg | Centaur's bow: Rifle |
+| Capricorn | Ibex horns | Crag chest | Fishtail waist | Summit arm | Ledge arm | Cliff hoof | Scree hoof | Horn pike: Lance |
+| Aquarius | Rain visor | Urn chest | Spillway waist | Pouring arm | Vessel arm | Current leg | Eddy leg | Flood cannon: Cannon |
+| Pisces | Gill mask | Scale chest | Ribbon waist | Right fin | Left fin | Upstream fluke | Downstream fluke | Harpoon gun: Gun |
 
 **Attachments** are no part of the body, but are fixed on one, on a mount of their own size: the head's is light, those of arms,
-waist and legs medium, the back's heavy. The back belongs to the chest, and is damaged with it. Each place takes one. Its bonus fades with the part it is on, and of two
+chest, waist and legs medium, the back's heavy. The back belongs to the chest, and is damaged with it. Each place takes one. Its bonus fades with the part it is on, and of two
 that help the same skill the better counts.
 
 | Attachment | Size | Helps |
 |---|---|---|
 | Sensor | light | Observation, Locate Hidden |
+| Horn | light | Weight-lifting: ramming |
 | Antenna | light | Signaling |
+| Repair arm | medium | Metal-crafts, and repairs a robot beside it (RULES.md, Wrecks, repairs and salvage) |
+| Relay | medium | Signaling, and sends the mothership's energy on (RULES.md, Income and energy) |
 | Camouflage | heavy | Hiding |
 | Propulsor | medium | Distance Running, Sprinting |
 | Grapple | medium | Climbing, Scaling |
@@ -85,41 +97,18 @@ that help the same skill the better counts.
 | Jetpack | heavy | Flying/Gliding, Jumping |
 | Plating | heavy | Body Development: the hull |
 | Cargo pack | heavy | Foraging, Survival |
-| Knife | light | Knife |
+| Knife, Gun | light | The skill of the same name |
 | Saber, Hammer | medium | The skill of the same name |
-| Axe, Lance, Rifle, Cannon | heavy | The skill of the same name |
-| Shield | medium | Swashbuckling, all of it defence (DB), and 20 more |
+| Axe, Lance, Rifle, Cannon, Drones | heavy | The skill of the same name |
+| Shield | medium | Swashbuckling, all of it defence (DB), and 20 more. It parries best, and bashes when no weapon is left |
 
 **A weapon is an attachment** like the others. A robot may carry several, and fights with the one that is best in its pilot's hands
 (its attack, and how hard it hits) of those that still work: one is lost when the part it is on is destroyed, or for an arm its hand.
-With none left, it rams. A heavy weapon goes on the back, so it is never lost before the robot, but takes the place of a jetpack,
+With none left it bashes with its shield, or rams. A heavy weapon goes on the back, so it is never lost before the robot, but takes the place of a jetpack,
 plating, camouflage or cargo pack.
 
-The lab's six robots, whose cores help one athletic category and whose sensors are on the head:
-
-| Robot | Core | Head | Chest | Waist | Each arm | Each leg | Weapon | Second | Sensor |
-|---|---|---|---|---|---|---|---|---|---|
-| Atlas | +10 Brawn | +10 | +10 |  | +5 | +5 | Saber +5 | Shield +5 | +10 |
-| Lancer | +15 Endurance | +5 | +5 | +10 | +5 | +15 | Lance +5 | Knife |  |
-| Bastion | +10 Endurance | +10 | +15 |  | +5 |  | Hammer +10 |  | +10 |
-| Cinder | +10 Gymnastics | +5 | +5 | +10 | +10 | +15 | Axe +5 | Knife |  |
-| Titan | +5 Endurance | +5 | +15 |  | +5 |  | Cannon +10 |  | +20 |
-| Vector | +5 Gymnastics | +5 | +5 | +5 | +5 | +10 | Rifle +10 |   | +15 |
-
-## How each holds the other back
-
-| | A good pilot in a poor robot | A poor pilot in a good robot |
-|---|---|---|
-| Reaction | Medium armor takes 10 and heavy 20 off what Quickness gives (3 × its bonus), never more than there is: the book's Armor Quickness Penalty | A slow pilot has nothing for a light robot to use |
-| Noticing one that hides | Untrained, it starts at −15 or −30, whatever the sensor adds | A pilot with no sensor has only their own Observation and Alertness |
-| Any skill | No bonus from the part | A skill with no ranks starts at −30, more than any part gives back |
-
-What a slow pilot costs each robot, in fights won over 1000 of each pair, with the same pilot in both:
-
-| Pilot | Atlas | Lancer | Bastion | Cinder | Titan | Vector |
-|---|---|---|---|---|---|---|
-| Quickness 85 | 48% | 51% | 48% | 52% | 48% | 53% |
-| Quickness 40 | 57% | 40% | 63% | 40% | 63% | 38% |
+The lab has twelve robots, one wearing each set whole with +10 on every part and on its weapon, a medium core, and a plain shield beside a
+one-handed weapon.
 
 ## Making a character
 
@@ -128,23 +117,22 @@ Rolemaster's steps, and what they become:
 | Step in the book | For the pilot | For the robot |
 |---|---|---|
 | 1. Race: stat bonuses, background options | Rolled pilots: +2 on the bonus of two random stats in place of a race | |
-| 2. Profession: costs and bonuses | One for all, the Fighter's. What sets rolled pilots apart is what they prefer | |
-| 3. Stats: 660 points; above 90, 90 + the square of the rest | As the book | None |
+| 2. Profession: costs and bonuses | One for all, the Fighter's bonuses. What sets rolled pilots apart is what they prefer | |
+| 3. Stats | Rolled, below | None |
 | 4. Potential stats, and stat gain each level | Rolled pilots have both: a gain roll for every stat at each new level | |
-| 5. Adolescence: free ranks (T-1.6) | As the book, for the skills used. The 12 hobby ranks are not used yet | |
+| 5. Adolescence: free ranks (T-1.6) | None: every skill has a rank a level | |
 | 6. Background options (T-1.5): special items, +5 to +20 | Not used yet: six for a Common Man | **Its parts are these items**, rolled with this table's odds |
-| 7. Apprenticeship: development points, the average of Ag, Co, Me, Re and SD | As the book: two ranks a level at most | |
-| 8. Equipment: armor, weapons | | Its armor and weapons |
-| New levels: development points again | Rolled pilots grow by themselves, with the experience of their battles | Better items, won or from the shop |
+| 7. Apprenticeship: development points | **None. Nobody buys ranks**: every pilot has every skill, and all rise with the level | |
+| 8. Equipment: armor, weapons | | Its parts, their armor, and its weapons |
+| New levels | Rolled pilots grow by themselves, with the experience of their battles | Better items, won or from the shop |
 
 The book prices an item by its bonus (T-5.3): +5 costs 10 times the plain item, +10 50 times, +15 250, +20 1000 and +25
 5000. Prices that steep would make a great part a treasure; the lab only counts bonuses, up to +25.
 
 ## What a player starts with
 
-`web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**, and each pilot brings a weapon of the kind it knows best, with no bonus. The player seats a pilot in each frame and equips it, then
-fights three against three [on a map](#battles-on-a-map). A frame is a robot with nothing on it: its armor and its looks. The enemy has the other three
-frames, with pilots and parts rolled the same way. The code is `web/js/combat/hangar.js`.
+`web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**. Each pilot brings a weapon of the kind it knows best, and each frame a light core and a whole body of one set, by chance, all with no bonus. The player seats a pilot in each frame and equips it, then
+fights three against three [on a map](#battles-on-a-map). The enemy is rolled the same way. The code is `web/js/combat/hangar.js`.
 
 **A pilot is never built, only rolled:**
 
@@ -152,9 +140,9 @@ frames, with pilots and parts rolled the same way. The code is `web/js/combat/ha
 |---|---|---|
 | Start | Every stat at 20 | Ours |
 | Stat gain rolls | Two for each of the ten stats; then two stats, by chance, drop out and the other eight roll once more; then six, four and two | T-2.3; making a pilot with it is ours |
-| Prefers | Two stats and two of the 28 skills in use (a weapon's goes by its category), by chance: +2 on the bonus of the stats, +5 to the skills, and all four grow faster | In place of the book's race and professions; ours |
+| Prefers | Two stats and two of the 28 skills in use (a weapon's goes by its category), by chance: +2 on the bonus of the stats, +5 to the skills, and all four rise twice as fast | In place of the book's race and professions; ours |
 | Potential, the most a stat can ever be | From where it ended: at 20–24, 20 + 8d10; at 25–34, 30 + 7d10; and so on up | T-1.3 |
-| Training | The level's development points, by chance: the first weapon and the hull come up most, and a preferred skill six times as often | The book's costs for a Fighter; the chance is ours |
+| Its weapon | The one it knows best, by chance: that skill rises twice as fast too. One who prefers a kind of weapon knows it best | Ours |
 
 So a pilot has 40 rolls: two stats get 6, two get 5, two 4, two 3 and two 2.
 
@@ -176,19 +164,19 @@ Nobody spends anything: a pilot grows by itself, and **there is no highest level
 level needs (section 7.3):
 
 1. Every stat has a stat gain roll towards its potential; the two it prefers have two. Doubles of 1 to 5 still lose.
-2. The new development points, the average of the five stats, go to ranks by chance. A preferred skill comes up six times as often.
+2. Every skill has one rank more, and its category too. The two skills it prefers and the weapon it knows best have two.
 
 The same pilot always grows the same way. Ranks count for less past 10, 20 and 30 (T-2.2), which is what slows high levels
 down. On average, before any part, for who prefers it / who does not:
 
 | Level | Own weapon | Hull | Swashbuckling | Any other skill, in medium armor |
-|---|---|---|---|---|
-| 1 | 51 / 43 | 44 / 34 | 31 / 10 | 16 / −4 |
-| 3 | 77 / 66 | 73 / 57 | 57 / 37 | 42 / 15 |
-| 5 | 96 / 85 | 97 / 78 | 80 / 52 | 61 / 26 |
-| 10 | 124 / 113 | 145 / 120 | 111 / 79 | 91 / 41 |
-| 20 | 142 / 134 | 214 / 183 | 131 / 111 | 115 / 63 |
-| 30 | 152 / 143 | 274 / 232 | 141 / 124 | 123 / 78 |
+| --- | --- | --- | --- | --- |
+| 1 | 42 / 36 | 49 / 38 | 31 / 21 | 19 / 10 |
+| 3 | 68 / 62 | 77 / 55 | 57 / 37 | 45 / 25 |
+| 5 | 91 / 85 | 101 / 69 | 80 / 50 | 67 / 38 |
+| 10 | 122 / 116 | 149 / 97 | 111 / 76 | 97 / 63 |
+| 20 | 142 / 136 | 216 / 144 | 131 / 106 | 116 / 92 |
+| 30 | 152 / 146 | 276 / 181 | 141 / 121 | 126 / 107 |
 
 ### Experience
 
@@ -207,9 +195,9 @@ The next level needs 10,000 up to level 4, 20,000 up to 9, 30,000 up to 14, 40,0
 
 All of this is ours (`web/js/lab/campaign.js`):
 
-- A win takes one part, by chance, off each enemy robot that is out. Scrap picked up on the map is kept, win or lose.
+- A win takes one part, by chance, off each enemy robot it put out. Scrap picked up on the map is kept, win or lose.
 - Robots are whole again for the next battle.
-- The next enemy has the other three frames, pilots of the squad's average level and as many random parts as the player owns. It always sends three robots; the player may go in with fewer.
+- The next enemy has pilots of the squad's average level and as many random parts as the player owns. It always sends three robots; the player may go in with fewer.
 - Any part can be sold, for scrap: plain 1, +5 2, +10 4, +15 8, +20 16, +25 32.
 - **A box costs 6 scrap and holds one part**, rolled on the two tables below. Its part sells for 4.4 on average, so boxes never pay for themselves.
 - **Pilots for hire**: three others every turn, of any level up to the average of the player's three best, for 8 scrap and 4 more a level above
@@ -237,8 +225,8 @@ The hangar is kept in the browser. A new start replaces it.
 
 | d100 | Part | | d100 | Bonus |
 |---|---|---|---|---|
-| 1–35 | Attachment, one of 17, eight of them weapons and a shield | | 1–5 | plain |
-| 36–47 | Core, for one of the 18 categories with a skill in use | | 6–34 | +5 |
+| 1–35 | Attachment, one of 21, 10 of them weapons and a shield | | 1–5 | plain |
+| 36–47 | Core, light, medium or heavy, with no bonus | | 6–34 | +5 |
 | 48–55 | Head | | 35–85 | +10 |
 | 56–64 | Chest | | 86–95 | +15 |
 | 65–72 | Waist | | 96–99 | +20 |
@@ -260,80 +248,78 @@ destroyed goes to the chest. Each step takes a quarter of its item's bonus (the 
 
 | Part destroyed | What it costs the robot | Attack and defence | Other skills |
 |---|---|---|---|
-| An arm or its hand | The weapon or shield on that arm: it uses its next weapon, or rams | that weapon's OB, or −20 DB for a shield | |
+| An arm or its hand | The weapon or shield on that arm: it uses its next weapon, or rams | that weapon's OB, or for a shield −20 DB and the better parry | |
 | Sensor | Aim and looking: 1 step | −15 OB | −15 Observation and Locate Hidden |
 | Head | Aim and looking: 2 steps more | −30 OB | −30 to the same |
 | A foot | Dodging and moving: 1 step, and its leg no longer carries it | −8 DB | −100 on every athletic skill |
-| A leg (with its foot) | 2 steps | −16 DB | −100 on every athletic skill: no moves left |
+| A leg (with its foot) | 2 steps | −16 DB | −100 on every athletic skill: a move or none left |
 | Waist | 2 steps, 4 at most in all | −16 DB | −16 on every athletic skill |
 | Chest | The robot | out of the fight | out |
 
-| Weapon | Critical | Skill category | Hits × |
-|---|---|---|---|
-| Saber | slash | 1-H Edged | 1 |
-| Axe | slash | 1-H Edged | 1.2 |
-| Lance | puncture | Pole Arms | 1.7 |
-| Hammer | crush | 2-Handed | 1.9 |
-| Rifle (gun) | puncture | Missile | 1.8 |
-| Cannon (gun) | crush | Missile Artillery | 2.4 |
-| Knife | slash | 1-H Edged | 0.7 |
-| Ramming | crush | none | 0.6 |
+| Weapon | Critical | Skill category | Hits × | Reaches, in hexes | −10 for each past |
+| --- | --- | --- | --- | --- | --- |
+| Saber | slash | 1-H Edged | 1 | 1 |  |
+| Axe | slash | 1-H Edged | 1.3 | 1 |  |
+| Lance | puncture | Pole Arms | 1.9 | 1 |  |
+| Hammer | crush | 2-Handed | 1.9 | 1 |  |
+| Rifle (gun) | puncture | Missile | 1.8 | 8 | 4 |
+| Cannon (gun) | crush | Missile Artillery | 2.4 | 6 | 3 |
+| Gun (gun) | puncture | Missile | 1 | 4 | 2 |
+| Drones (they fly) | puncture | Missile Artillery | 1.7 | 6 | 4 |
+| Knife | slash | 1-H Edged | 0.7 | 1 |  |
+| Shield | crush | none: ramming + 10 | 0.8 | 1 |  |
+| Ramming | crush | none: Weight-lifting | 0.6 | 1 |  |
 
 ## Stats
 
 All the pilot's.
 
-| Stat | Part of | Development points |
-|---|---|---|
-| Strength | Melee weapons (twice), the rifle, ramming (twice), Distance Running | |
-| Agility | The rifle (twice), melee weapons, the cannon, climbing and gliding (twice), running, Hiding | yes |
-| Quickness | Defence, 3 × its bonus; turn order; climbing and gliding | |
-| Constitution | The hull (twice), running, healing | yes |
-| Self discipline | Stun Removal (twice), the hull, the wounds the pilot stands, Observation, Locate Hidden, Hiding, Foraging | yes |
-| Reasoning | The cannon, Observation, Locate Hidden, Signaling | yes |
-| Intuition | The cannon, Alertness, Observation, Locate Hidden, Hiding, Foraging | |
-| Memory | Signaling, Foraging | yes |
-| Empathy | Every skill, and once more in Signaling | |
-| Presence | Stun Removal | |
+| Stat | Part of |
+|---|---|
+| Strength | Melee weapons (twice), the rifle, ramming (twice), Distance Running |
+| Agility | The rifle (twice), melee weapons, the cannon, climbing and gliding (twice), running, Hiding |
+| Quickness | Defence, 3 × its bonus; turn order; climbing and gliding |
+| Constitution | The hull (twice), running, healing |
+| Self discipline | Stun Removal (twice), the hull, the wounds the pilot stands, Observation, Locate Hidden, Hiding, Foraging |
+| Reasoning | The cannon, Observation, Locate Hidden, Signaling |
+| Intuition | The cannon, Observation, Locate Hidden, Hiding, Foraging |
+| Memory | Signaling, Foraging |
+| Empathy | Every skill, and once more in Signaling |
+| Presence | Stun Removal |
 
 | Stat value | 31–69 | 70 | 75 | 80 | 85 | 90 | 92 | 94 | 96 | 98 | 100 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Bonus | 0 | +1 | +2 | +3 | +4 | +5 | +6 | +7 | +8 | +9 | +10 |
-| Points it costs | itself | 70 | 75 | 80 | 85 | 90 | 94 | 106 | 126 | 154 | 190 |
 
 Under 31 the bonus is negative: −1 at 26–30, −2 at 21–25, −3 at 20, the least allowed.
 
 ## Skills
 
-**Development points** = the average of Agility, Constitution, Memory, Reasoning and Self discipline.
-A category or a skill gains 2 ranks at most.
+**Every pilot has every skill.** At level n a skill and its category have n ranks each, or 2n for the two skills the pilot prefers and the weapon
+it knows best. Category ranks give 2 each and skill ranks 3 each, up to 10 ranks. Nobody buys any.
 
-| Skill | Total | Cost of the 1st and 2nd rank | Used for |
-|---|---|---|---|
-| Weapon | three stat bonuses + 20 (a Fighter's) + category ranks + skill ranks | 1, 5 in the first category learnt, 2, 5 in the second (for each) | OB |
-| Ramming, no skill | Strength twice + Agility − 30 | cannot be trained | OB with no weapon |
-| Stun Removal | Self discipline twice + Presence + category ranks + skill ranks | 2, 6 (for each) | Shaking off stun |
-| Body Development | Constitution twice + Self discipline + 10 + 6 a rank | 2, 5 | Hull |
-
-Category ranks give 2 each and skill ranks 3 each; none at all is −15. A pilot starts with 1 rank in its
-first weapon and in that weapon's category, and 2 in Body Development. A category's ranks serve all its weapons: one trained with an axe
-knows something of a saber.
+| Skill | Total | Used for |
+|---|---|---|
+| Weapon | three stat bonuses + 20 (a Fighter's) + 5 a rank | OB |
+| Ramming | Weight-lifting: Strength + Constitution + Agility + 5 a rank | OB with no weapon |
+| Stun Removal | Self discipline twice + Presence + 5 a rank | Shaking off stun |
+| Swashbuckling | Agility + Quickness + Self discipline + 10 + 5 a rank | Half of it is DB |
+| Body Development | Constitution twice + Self discipline + 10 + 6 a rank, and 3 ranks more | Hull |
 
 The other skills in use add up the same way: [RULES.md](../RULES.md#units) says what each does, and
 [pilot-averages.md](pilot-averages.md) lists every one of Rolemaster's skills, whether the game uses it, and what a pilot has in it.
 
-**Noticing one that hides** is Rolemaster's (section 21.2, table T-4.8.7): an open-ended d100 − 30 (Extremely Hard) + the skill. 111 or more
-sees it; 76 to 110 only senses that something is there. Alertness always counts. Observation is an action, so it counts whole for a robot that did nothing else
-in the round, −20 after a move, −40 after a strike, and not after both. The better of the two is rolled. The 5 hexes it works within are ours.
+**Noticing one that hides** is Rolemaster's (section 21.2, table T-4.8.7): an open-ended d100 + Observation, for free every round. 111 or more
+sees it; 76 to 110 only senses that something is there, and an open-ended d100 + Locate Hidden past 100 then finds it. The 8 hexes it works within are ours,
+as far as a rifle shoots.
 
 ## An attack, step by step
 
 1. **Roll** an open-ended d100: on 96–100 roll again and add, on 1–5 roll again and take away; either goes on while the new roll is 96 or more.
 2. **Total** = three stat bonuses + the Fighter's + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + the robot's item − armor
-(medium 10, heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot. Ranks from
-adolescence count (table T-1.6).
+(a whole suit of medium 10, of heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot.
 
-| Target's armor | First hit at | One more hit every | Slash critical from | Puncture from | Crush from | Taken off its Quickness (3 × bonus) |
+| Armor of the part it goes for | First hit at | One more hit every | Slash critical from | Puncture from | Crush from | A whole suit takes off its Quickness (3 × bonus) |
 |---|---|---|---|---|---|---|
 | Light | 78 | 6 | 91 | 96 | 100 | 0 |
 | Medium | 68 | 6 | 101 | 99 | 101 | 10 |
@@ -346,17 +332,19 @@ adolescence count (table T-1.6).
 | +n hits | Off the hull at once | Constitution |
 | Wounds | Steps of the part's colour, 4 destroy it | They add up from critical to critical |
 | Any critical | Wounds the pilot too: 1 for an A to 5 for an E | Self discipline |
-| Stunned n turns | Loses those turns; no Quickness, parry or shield meanwhile | Stun Removal: each lost turn, d100 + skill + the head's item past 100 takes off one more |
+| Any critical | Opens the armor of the part a step, heavy to medium to light, until it is repaired: the next blow there does more | Nothing |
+| Stunned n turns | Loses those turns; no Quickness, parry or shield meanwhile | Stun Removal: each lost turn, d100 + skill past 100 takes off one more |
 | Must defend n turns | Full parry (+50 DB) in place of its turn | Comes after any stun |
 | −n | Off its OB for the rest of the fight; they add up | Nothing |
 | Leaks n a round | n hits at the end of every round; they add up | Nothing |
 | Knocked down | −25 DB until its next turn that is not lost to stun | So stun keeps it down |
 | Reactor breach | Out of the fight, at once or in n rounds | Nothing |
 
-**Dodging**: a pilot with ranks in Swashbuckling adds half of the skill to DB, less 5 in medium armor and 10 in heavy; none while
-stunned. That half is ours: without it, attack outgrows defence as pilots gain levels.
+**Dodging**: half of the pilot's Swashbuckling, less what its armor takes off maneuvers, is DB; none while stunned. That half is ours: without
+it, attack outgrows defence as pilots gain levels.
 
-**Parrying**: 20 or 40 moves from OB to DB until its next turn. Full parry gives +50 DB and no attack.
+**Parrying**: a robot keeps back 0 to 80 of its OB, in steps of 20, until its next turn. **With a shield all of it is DB, and what the shield meets counts as heavy
+armor**, whatever the part wears. With any other weapon half of it is DB. Full parry gives +50 DB and no attack. The book gives every weapon the whole; ours sets the shield apart.
 
 ## Battles on a map
 
@@ -370,43 +358,46 @@ Where a robot stands changes its attack (`web/js/combat/aim.js`), in every game:
 
 | | Melee weapon | Gun |
 |---|---|---|
-| Reaches | The next hex | Rifle 5 hexes, cannon 4, with nothing higher in between |
-| Loses | Nothing | 10 for each hex past the second; 20 against an enemy in the next hex |
-| Parries | The enemy it attacks: 0 to 80 of its OB | Only with a shield |
+| Reaches | The next hex | Rifle 8 hexes, cannon and drones 6, small gun 4, with nothing higher in between |
+| Loses | Nothing | 10 for each hex past the fourth for a rifle and drones, the third for a cannon, the second for a small gun; 20 against an enemy in the next hex |
+| Hits | The one it goes for | The first robot on its line, friend or foe. A miss flies on and rolls against the next, till it hits, is parried, meets higher ground or is out of reach. Drones fly over all: only the one they go for |
+| Parries | The enemy it attacks | Only with a shield |
+| Is parried | By a shield or a melee weapon | Only by a shield |
 
 ## The robots
 With the test pilot (Agility 80, Constitution 75, Memory 45, Reasoning 70, Self discipline 70, Empathy 42, Intuition 70, Presence 43, Quickness 85, Strength 80) in each:
 
 | Robot | Weapons, armor | OB: pilot + robot | DB | Hull: pilot + robot | Wins |
-|---|---|---|---|---|---|
-| Atlas | saber and shield, medium | 44 + 10 = 54 | 27 | 39 + 10 = 49 | 48% |
-| Lancer | lance and knife, light | 44 + 10 = 54 | 22 | 39 + 5 = 44 | 51% |
-| Bastion | hammer, heavy | 44 + 15 = 59 | 0 | 39 + 15 = 54 | 48% |
-| Cinder | axe and knife, light | 44 + 15 = 59 | 22 | 39 + 5 = 44 | 52% |
-| Titan | cannon, heavy | 40 + 15 = 55 | 0 | 39 + 15 = 54 | 48% |
-| Vector | rifle and knife, light | 44 + 15 = 59 | 17 | 39 + 5 = 44 | 53% |
+| --- | --- | --- | --- | --- | --- |
+| Aries | lance, medium | 39 + 10 = 49 | 11 | 39 + 10 = 49 | 29% |
+| Taurus | hammer, heavy | 49 + 10 = 59 | 7 | 39 + 10 = 49 | 59% |
+| Gemini | drones, light | 35 + 10 = 45 | 22 | 39 + 10 = 49 | 40% |
+| Cancer | hammer, heavy | 39 + 10 = 49 | 7 | 39 + 20 = 59 | 46% |
+| Leo | saber and shield, medium | 49 + 10 = 59 | 31 | 39 + 10 = 49 | 63% |
+| Virgo | axe, light | 39 + 10 = 49 | 22 | 39 + 10 = 49 | 38% |
+| Libra | saber and shield, medium | 39 + 10 = 49 | 31 | 39 + 10 = 49 | 49% |
+| Scorpio | knife and shield, light | 39 + 10 = 49 | 42 | 39 + 10 = 49 | 63% |
+| Sagittarius | rifle, light | 49 + 10 = 59 | 22 | 39 + 10 = 49 | 62% |
+| Capricorn | lance, heavy | 39 + 10 = 49 | 7 | 39 + 10 = 49 | 42% |
+| Aquarius | cannon, heavy | 45 + 10 = 55 | 7 | 39 + 10 = 49 | 58% |
+| Pisces | gun and shield, medium | 39 + 10 = 49 | 31 | 39 + 10 = 49 | 50% |
 
-How often the robot of the row beats the one of the column, over 1000 fights of each pair:
+How often the robot of the row beats the one of the column, over 300 fights of each pair:
 
-| | Atlas | Lancer | Bastion | Cinder | Titan | Vector |
-|---|---|---|---|---|---|---|
-| Atlas |  | 52% | 41% | 55% | 41% | 49% |
-| Lancer | 48% |  | 57% | 44% | 59% | 49% |
-| Bastion | 59% | 43% |  | 47% | 50% | 42% |
-| Cinder | 45% | 56% | 53% |  | 52% | 54% |
-| Titan | 59% | 41% | 50% | 48% |  | 43% |
-| Vector | 51% | 51% | 58% | 46% | 57% |  |
-
-Six pilots of their own wait until the robots are settled:
-
-| Pilot | Agility | Constitution | Memory | Reasoning | Self discipline | Empathy | Intuition | Presence | Quickness | Strength | Weapons | Development points spent |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mara, squad leader | 85 | 85 | 68 | 70 | 80 | 31 | 31 | 31 | 85 | 92 | saber | 75 of 78 |
-| Juno, scout | 90 | 75 | 66 | 65 | 75 | 31 | 31 | 31 | 94 | 90 | lance, knife | 70 of 74 |
-| Oskar, veteran searcher | 75 | 94 | 65 | 60 | 90 | 31 | 31 | 31 | 65 | 94 | hammer | 67 of 77 |
-| Kestrel, duelist | 90 | 80 | 60 | 60 | 65 | 31 | 31 | 31 | 94 | 94 | axe, knife | 71 of 71 |
-| Ines, gunner | 92 | 94 | 31 | 90 | 90 | 31 | 90 | 31 | 45 | 52 | cannon | 71 of 79 |
-| Wren, sniper | 98 | 70 | 31 | 45 | 70 | 31 | 75 | 31 | 88 | 65 | rifle, knife | 63 of 63 |
+|  | Aries | Taurus | Gemini | Cancer | Leo | Virgo | Libra | Scorpio | Sagittarius | Capricorn | Aquarius | Pisces |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Aries |  | 23% | 35% | 32% | 25% | 38% | 34% | 18% | 21% | 37% | 22% | 33% |
+| Taurus | 77% |  | 66% | 59% | 50% | 72% | 65% | 46% | 43% | 69% | 46% | 60% |
+| Gemini | 65% | 34% |  | 56% | 24% | 41% | 34% | 19% | 28% | 52% | 44% | 41% |
+| Cancer | 68% | 41% | 44% |  | 37% | 54% | 49% | 35% | 29% | 65% | 38% | 47% |
+| Leo | 75% | 50% | 76% | 63% |  | 81% | 67% | 58% | 60% | 62% | 48% | 58% |
+| Virgo | 62% | 28% | 59% | 46% | 19% |  | 33% | 24% | 33% | 45% | 37% | 37% |
+| Libra | 66% | 35% | 66% | 51% | 33% | 67% |  | 44% | 43% | 49% | 39% | 46% |
+| Scorpio | 82% | 54% | 82% | 65% | 42% | 77% | 56% |  | 63% | 63% | 56% | 55% |
+| Sagittarius | 80% | 57% | 72% | 71% | 40% | 67% | 57% | 37% |  | 72% | 64% | 66% |
+| Capricorn | 63% | 31% | 48% | 35% | 38% | 55% | 51% | 37% | 28% |  | 25% | 47% |
+| Aquarius | 78% | 54% | 56% | 62% | 52% | 63% | 61% | 44% | 36% | 75% |  | 61% |
+| Pisces | 67% | 40% | 59% | 53% | 42% | 63% | 54% | 45% | 34% | 53% | 39% |  |
 
 ## Critical tables
 
@@ -463,168 +454,185 @@ Six pilots of their own wait until the robots are settled:
 
 # What the other skills come to
 
-Most skills outside a fight give fixed numbers, not rolls: a player has to know what a robot reaches while planning, and orders all play
-out at once. Hiding and noticing are rolled, each round after the fighting. `web/js/combat/skills.js` `explore` has the numbers.
+Most skills outside a fight give fixed numbers, not rolls: a player has to know what a robot reaches while planning. What is hard is rolled: sprinting, going above and below land
+(the map shows the chance), and, each round after the fighting, hiding and noticing. `web/js/combat/skills.js` `explore` has the numbers.
 
 **Total** = three stat bonuses + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + 5 if the pilot
-prefers the skill + what the robot's part, attachment, core and sets add − what armor takes − lost parts − 2 for each wound of the pilot. Ranks from adolescence count (table T-1.6).
+prefers the skill + what the robot's part, attachment and sets add − what armor takes − lost parts − 2 for each wound of the pilot.
 
-- **Armor** burdens every athletic skill, Hiding and dodging: medium 10, heavy 20, less the pilot's Chain or Plate total, but never less than half. Quickness's bonus loses the whole of it.
+- **Armor** burdens every athletic skill, Hiding and dodging: a whole suit of medium 10, of heavy 20, by the piece, less the pilot's Chain or Plate total, but never less than half. Quickness's bonus loses the whole of it.
 - **A lost leg** (the leg or its foot destroyed) is a useless limb: −100 on every athletic skill for each, as the book has it for an appendage made
   useless (section 32.2.3.6), and −16 for a destroyed waist. A lost sensor takes 15 off Observation and Locate Hidden, a lost head 30.
 
 | Skill | Under 0 | 0 to 14 | 15 to 29 | 30 to 59 |
 |---|---|---|---|---|
-| Distance Running: moves (none from −50) | 1 | 2 | 3 | 4 |
-| Sprinting: more moves on a round only on land | 0 | 0 | 1 | 2 |
-| Climbing or Scaling, the better: onto above-land hexes | no | 2 moves a hex | 1 move | 1 move |
-| Flying/Gliding or Jumping, the better: across below-land hexes | no | 2 moves a hex | 1 move | 1 move |
+| Distance Running: moves (none from −100) | 2 | 3 | 4 | 5 |
+| Climbing or Scaling, the better: moves a hex of asteroids or mountains costs | 2 | 2 | 2 | 1 |
+| Flying/Gliding or Jumping, the better: moves a hex of open space costs | 2 | 2 | 2 | 1 |
+| Swimming or Flying/Gliding, the better: moves a hex of water costs | 2 | 2 | 2 | 1 |
+| Stalking: moves a hex of forest costs | 2 | 2 | 1 | 1 |
+| Climbing or Scaling, Swimming, Stalking: can hide in the ground of that skill | no | no | yes | yes |
 | Swimming: through a nebula in heavy armor | no | no | yes | yes |
-| Locate Hidden: finds one that hides from this many hexes | 1 | 1 | 2 | 3 |
 | Foraging: collects minerals from this many hexes | 1 | 1 | 2 | 3 |
-| Survival: rounds it fights on without supply | 1 | 1 | 2 | 3 |
-| Signaling: takes orders when cut off | no | no | yes | yes |
+| Survival: energy it uses less a round | −1 (1 more) | 0 | 1 | 2 |
+| Signaling: how much further a relay it carries sends energy | 0 | 0 | 1 | 2 |
+| Metal-crafts: the share of a hull its repair arm gives back a round | 20% | 20% | 25% | 30% |
 
-There is no most: one more at 60, 100, 150, 210, 280 and so on, each further off, but for crossing, Swimming and Signaling, which have no more to give. Under 0 a total is
-one step down, and one more for each 50 further: a robot with a lost leg has no moves left. The steps are ours: Rolemaster rolls these skills against a difficulty.
+There is no most: one more at 60, 100, 150, 210, 280 and so on, each further off, but for hard ground, hiding in it and Swimming, which have no more to give. Under 0 a total is
+one step down, and one more for each 50 further: a robot with a lost leg has a move or none left. The steps are ours: Rolemaster rolls these skills against a difficulty.
 
-The rest are open-ended rolls that succeed past 100: Hiding, Acrobatics (up at once when a critical knocks it down) and Tumbling (a round off a critical's stun). Diving, if above 0, adds to the roll to eject. Weight-lifting is the attack of a ramming robot.
+**Moving maneuvers** are Rolemaster's: running is routine and takes no dice. A sprint (2 moves more, one roll as it sets out) and each hex above or below land take an open-ended d100 + the skill
++ 30, and come off past 100: 30% at 0, half the time at 20, 75% at 45.
 
-With the test pilot, who has one rank of a few skills and categories:
+Hiding is a maneuver too. The rest are open-ended rolls that succeed past 100: Acrobatics (up at once when a critical knocks it down) and Tumbling (a round off a critical's stun). Diving, if above 0, adds to the roll to eject. Weight-lifting is the attack of a ramming robot.
 
-| | Jumping | Weight-lifting | Distance Running | Scaling | Sprinting | Swimming | Acrobatics | Climbing | Diving | Flying/Gliding | Tumbling | Alertness | Locate Hidden | Observation | Signaling | Foraging | Survival | Hiding |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Atlas | −22 | −12 | +5 | −13 | −13 | −13 | −1 | +12 | −1 | +7 | −1 | +5 | +20 | +20 | +16 | +9 | −9 | +8 |
-| Lancer | −22 | −22 | +30 | +12 | +12 | +12 | −1 | +32 | −1 | +17 | −1 | +5 | +10 | +10 | +11 | +9 | −9 | +28 |
-| Bastion | −42 | −22 | +5 | −13 | −13 | −13 | −1 | −3 | −1 | −3 | −1 | +5 | +20 | +20 | +16 | +9 | −9 | −7 |
-| Cinder | −22 | −22 | +15 | −3 | −3 | −3 | +9 | +42 | +9 | +27 | +9 | +5 | +10 | +10 | +11 | +9 | −9 | +28 |
-| Titan | −42 | −22 | +0 | −18 | −18 | −18 | −1 | −3 | −1 | −3 | −1 | +5 | +30 | +30 | +11 | +9 | −9 | −7 |
-| Vector | −22 | −22 | +15 | −3 | −3 | −3 | +4 | +32 | +4 | +22 | +4 | +5 | +25 | +25 | +11 | +9 | −9 | +23 |
+With the test pilot, at level 1:
 
-| | Moves | Sprints on land | Above land | Below land | Swims a nebula | Notices, busy | Notices, standing still | Finds from | Collects from | Signals | Rounds without supply |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Atlas | 2 | no | 2 a hex | 2 a hex | no | 3% | 4% | 2 | 1 | yes | 1 |
-| Lancer | 4 | no | 1 a hex | 1 a hex | no | 3% | 3% | 1 | 1 | no | 1 |
-| Bastion | 2 | no | no | no | no | 3% | 4% | 2 | 1 | yes | 1 |
-| Cinder | 3 | no | 1 a hex | 1 a hex | no | 3% | 3% | 1 | 1 | no | 1 |
-| Titan | 2 | no | no | no | no | 3% | 4% | 3 | 1 | no | 1 |
-| Vector | 3 | no | 1 a hex | 1 a hex | no | 3% | 4% | 2 | 1 | no | 1 |
+|  | Chain | Plate | Jumping | Weight-lifting | Distance Running | Scaling | Sprinting | Swimming | Acrobatics | Climbing | Diving | Flying/Gliding | Tumbling | Locate Hidden | Observation | Signaling | Metal-crafts | Foraging | Survival | Hiding | Stalking |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Aries | +24 | +24 | +28 | +33 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +5 | +10 |
+| Taurus | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +1 | +10 |
+| Gemini | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +16 | +9 | +7 | +7 | +9 | +10 |
+| Cancer | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +1 | +10 |
+| Leo | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +5 | +10 |
+| Virgo | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +9 | +17 | +17 | +9 | +10 |
+| Libra | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +35 | +30 | +35 | +30 | +35 | +18 | +18 | +6 | +9 | +7 | +7 | +5 | +10 |
+| Scorpio | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +19 | +20 |
+| Sagittarius | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +9 | +10 |
+| Capricorn | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +1 | +10 |
+| Aquarius | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +1 | +10 |
+| Pisces | +24 | +24 | +18 | +23 | +28 | +28 | +28 | +28 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +5 | +10 |
+
+|  | Moves | Sprints | Climbs | Leaps over space | Swims | Forest | Can hide in | Hides | Finds one hiding | Collects from | Its relay sends further | Energy a round, of what it stores |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Aries | 4 | 48% | 50%, 2 a hex | 57%, 2 a hex | 50%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 35% | 14% | 1 | 0 | 6 of 24 |
+| Taurus | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | 46%, 2 a hex | 2 a hex | asteroids, mountains | 31% | 14% | 1 | 0 | 5 of 24 |
+| Gemini | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | 54%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 39% | 14% | 1 | 1 | 6 of 24 |
+| Cancer | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | 46%, 2 a hex | 2 a hex | asteroids, mountains | 31% | 14% | 1 | 0 | 5 of 24 |
+| Leo | 4 | 48% | 50%, 2 a hex | 50%, 2 a hex | 50%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 35% | 14% | 1 | 0 | 6 of 24 |
+| Virgo | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | 54%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 39% | 14% | 2 | 0 | 5 of 24 |
+| Libra | 4 | 48% | 59%, 1 a hex | 59%, 1 a hex | 59%, 1 a hex | 2 a hex | nebula, water, asteroids, mountains | 35% | 14% | 1 | 0 | 6 of 24 |
+| Scorpio | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | 54%, 2 a hex | 1 a hex | forest, nebula, water, asteroids, mountains | 49% | 14% | 1 | 0 | 5 of 24 |
+| Sagittarius | 4 | 52% | 54%, 2 a hex | 54%, 2 a hex | 54%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 39% | 14% | 1 | 0 | 6 of 24 |
+| Capricorn | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | 46%, 2 a hex | 2 a hex | asteroids, mountains | 31% | 14% | 1 | 0 | 6 of 24 |
+| Aquarius | 3 | 44% | 46%, 2 a hex | 46%, 2 a hex | 46%, 2 a hex | 2 a hex | asteroids, mountains | 31% | 14% | 1 | 0 | 6 of 24 |
+| Pisces | 4 | 57% | 57%, 2 a hex | 50%, 2 a hex | 57%, 2 a hex | 2 a hex | nebula, water, asteroids, mountains | 35% | 14% | 1 | 0 | 5 of 24 |
 
 # Every Rolemaster skill
 
-All 168, by category (tables T-2.5 and T-2.8): 28 in use, 47 that could work and 93 with no use. A skill that stands for several
-in the book (a weapon, a language, a lore) is one here. The cost is a Fighter's, for each rank in a level. A plain
+All 168, by category (tables T-2.5 and T-2.8): 29 in use, 46 that could work and 93 with no use. A skill that stands for several
+in the book (a weapon, a language, a lore) is one here. A plain
 description is only an idea: no code does it.
 
-| Category | Stats | Cost | Skill | What it does |
-|---|---|---|---|---|
-| Armor • Light | Ag/St/Ag | 1, 1, 1 | Rigid Leather | Light armor slows no one here, so nothing |
-|  |  |  | Soft Leather | Light armor slows no one here, so nothing |
-| Armor • Medium | St/Ag/St | 2, 2, 2 | Chain | **In use.** Takes the burden of medium armor off its maneuvers, down to half |
-| Armor • Heavy | St/Ag/St | 2, 2, 2 | Plate | **In use.** Takes the burden of heavy armor off its maneuvers, down to half |
-| Artistic • Active | Pr/Em/Ag | 2, 5 | Acting, Dancing, Mimery, Mimicry, Play Instrument, Poetic Improvisation, Singing, Tale Telling, Ventriloquism | No use |
-| Artistic • Passive | Em/In/Pr | 2, 5 | Music, Painting, Poetry, Sculpting | No use |
-| Athletic • Brawn | St/Co/Ag | 2, 5 | Jumping | **In use.** Leaps over below-land hexes: the better of it and Flying/Gliding counts |
-|  |  |  | Weight-lifting | **In use.** Ramming: what a robot with no weapon attacks with |
-|  |  |  | Athletic Games (Brawn) | No use |
-| Athletic • Endurance | Co/Ag/St | 2, 6 | Distance Running | **In use.** Moves: hexes it walks in a round |
-|  |  |  | Scaling | **In use.** Scales above-land hexes: the better of it and Climbing counts |
-|  |  |  | Sprinting | **In use.** One more move a step, on a round it walks only on land |
-|  |  |  | Swimming | **In use.** Goes through a nebula, even in heavy armor |
-|  |  |  | Athletic Games (Endurance), Rowing | No use |
-| Athletic • Gymnastics | Ag/Qu/Ag | 2, 5 | Acrobatics | **In use.** Springs back up when a critical knocks it down: a roll past 100 |
-|  |  |  | Climbing | **In use.** Walks onto above-land hexes |
-|  |  |  | Diving | **In use.** Dives clear: adds to the pilot's roll to eject when the robot is out |
-|  |  |  | Flying/Gliding | **In use.** Crosses below-land hexes |
-|  |  |  | Tumbling | **In use.** Rolls with a blow: a roll past 100 takes a round off a critical's stun |
-|  |  |  | Athletic Games (Gymnastics), Contortions, Juggling | No use |
-| Awareness • Perceptions | In/Sd/In | 2, 9 | Alertness | **In use.** Notices hidden robots around it, whatever it is doing |
-|  |  |  | Sense Ambush | A robot that strikes it from hiding gets no bonus for surprise |
-| Awareness • Searching | In/Re/Sd | 2, 5 | Detect Traps | Sees traps, if the game gets them |
-|  |  |  | Locate Hidden | **In use.** Finds a hidden robot with no roll from further than the hex beside it: a hex more a step |
-|  |  |  | Observation | **In use.** Looks for hidden robots around it: best in a round it neither moves nor strikes, and it cannot do all three |
-|  |  |  | Reading Tracks | Shows which units crossed a hex last round |
-|  |  |  | Surveillance | Notices better the longer it stands still |
-|  |  |  | Tracking | Keeps a hidden robot it noticed in sight for a round more |
-|  |  |  | Lie Perception, Poison Perception | No use |
-| Awareness • Senses | In/Sd/In | 2, 6 | Sense Awareness | Notices over higher ground |
-|  |  |  | Situational Awareness | Two attackers get no advantage on it |
-|  |  |  | Direction Sense, Time Sense | No use |
-| Body Development | Co/Sd/Co | 2, 5 | Body Development | **In use.** Its hull |
-| Combat Maneuvers | Ag/Qu/Sd | 3, 9 | Quickdraw | Acts earlier in the first round |
-|  |  |  | Swashbuckling | **In use.** Dodging: half of it is defence (DB), the less the heavier the armor |
-|  |  |  | Two-weapon Combat | Attacks with both hands |
-|  |  |  | Mounted Combat | No use |
-| Communications | Re/Me/Em | 3, 3, 3 | Lip Reading | Shows an enemy order nearby |
-|  |  |  | Signaling | **In use.** Takes orders when cut off from its side |
-|  |  |  | Language (spoken), Language (written) | No use |
-| Crafts | Ag/Me/Sd | 4, 10 | Metal-crafts | Repairs a part between fights |
-|  |  |  | Stone-crafts | Cheaper towers |
-|  |  |  | Cooking, Leather-crafts, Rope Mastery, Wood-crafts, Other craft | No use |
-| Directed Spells | Ag/Sd/Ag | 20 | Directed attack | No use |
-| Influence | Pr/Em/In | 2, 7 | Bribery | Turns a rebel for minerals |
-|  |  |  | Diplomacy | Its kills cost less regard |
-|  |  |  | Duping | Shows enemies a false order |
-|  |  |  | Leadership | Robots beside it fight better |
-|  |  |  | Trading | Sells minerals or stats for more |
-|  |  |  | Interrogation, Public Speaking, Seduction | No use |
-| Lore • General | Me/Re/Me | 1, 3 | Race Lore | Shows a rival robot's stats and skills |
-|  |  |  | Flora Lore, Heraldry, History, Philosophy, Religion, Fauna Lore, Region Lore | No use |
-| Lore • Magical | Me/Re/Me | 6 | Undead Lore | Fights the parasites better |
-|  |  |  | Artifact Lore, Spell Lore | No use |
-| Lore • Obscure | Me/Re/Me | 3, 7 | Demon/Devil Lore, Dragon Lore, Faerie Lore, Xeno-Lores | No use |
-| Lore • Technical | Me/Re/Me | 2, 6 | Herb Lore, Lock Lore, Poison Lore, Trading Lore, Metal Lore, Stone Lore | No use |
-| Martial Arts • Striking | St/Ag/St | 3, 5 | Tackling | Knocks down in place of a wound |
-|  |  |  | Boxing | No use |
-| Outdoor • Animal | Em/Ag/Em | 1, 4 | Animal Handling, Animal Training, Driving, Riding | No use |
-| Outdoor • Environmental | Sd/In/Me | 2, 5 | Foraging | **In use.** Collects minerals from hexes further off |
-|  |  |  | Star-gazing | Notices from further on above-land hexes |
-|  |  |  | Survival | **In use.** Rounds it fights on while it needs supply: 1, and 1 more a step |
-|  |  |  | Weather Watching, Caving, Hunting | No use |
-| Power Awareness | Em/In/Pr | 8 | Attunement, Read Runes | No use |
-| Power Point Development | Realm | 20 | Power Point Development | No use |
-| Science/Analytic • Basic | Re/Me/Re | 3, 6 | Research | Learns ranks faster |
-|  |  |  | Basic Math | No use |
-| Science/Analytic • Specialized | Re/Me/Re | 12 | Advanced Math, Alchemy, Anthropology, Other specialized science | No use |
-| Self Control | Sd/Pr/Sd | 2, 6 | Frenzy | Attacks better and cannot parry |
-|  |  |  | Stun Removal | **In use.** Shakes off turns of stun |
-|  |  |  | Meditation, Mnemonics | No use |
-| Spells • Own Realm Closed Lists | Realm | 40 | Spell list | No use |
-| Spells • Own Realm Open Lists | Realm | 25 | Spell list | No use |
-| Spells • Own Realm Own Base Lists | Realm | – | Spell list | No use |
-| Subterfuge • Attack | Ag/Sd/In | 6, 10 | Ambush | Strikes harder from hiding, or picks the part it hits |
-|  |  |  | Silent Attack | Its shots land first |
-| Subterfuge • Mechanics | In/Ag/Re | 3, 8 | Camouflage | Hides better while it stands still |
-|  |  |  | Disarming Traps | Takes a trap away, if the game gets them |
-|  |  |  | Disguise | Looks like a rival's robot from far |
-|  |  |  | Setting Traps | Leaves a trap on a hex, if the game gets them |
-|  |  |  | Picking Locks, Using/Removing Poison | No use |
-| Subterfuge • Stealth | Ag/Sd/In | 2, 5 | Hiding | **In use.** Hides each round it does not strike; seen only by who notices it or comes near |
-|  |  |  | Picking Pockets | Takes minerals from the hex beside it |
-|  |  |  | Stalking | Keeps hidden in a round it moved |
-|  |  |  | Trickery | No use |
-| Technical/Trade • General | Re/Me/Sd | 3, 7 | First Aid | Stops a leak on an ally beside it |
-|  |  |  | Operating Equipment | A tower fires better with it inside |
-|  |  |  | Orienteering | Plans a walk over two rounds |
-|  |  |  | Sailing | Moves at no loss through space, as a ship |
-|  |  |  | Begging, Gambling, Tactical Games, Using Prepared Herbs, Mapping | No use |
-| Technical/Trade • Professional | Re/Me/In | 8 | Diagnostics | Shows the state of an enemy's parts |
-|  |  |  | Engineering | Builds a tower where it stands |
-|  |  |  | Mining | Its hex makes one more mineral |
-|  |  |  | Second Aid | Repairs a destroyed part |
-|  |  |  | Mechanition | No use |
-| Technical/Trade • Vocational | Me/In/Re | 5, 12 | Administration | Its province pays less upkeep |
-|  |  |  | Evaluate Armor | Shows an enemy's weakest armor |
-|  |  |  | Evaluate Weapon | Shows an enemy's attack |
-|  |  |  | Navigation | Jumps to another province of its side |
-|  |  |  | Tactics | Its side acts earlier in the round |
-|  |  |  | Appraisal, Evaluate Metal, Evaluate Stone, Boat Pilot | No use |
-| Urban | In/Pr/Re | 2, 4 | Scrounging | Gets the minerals of what it helped kill |
-|  |  |  | Contacting, Mingling, Streetwise | No use |
-| Weapon • 1-H Concussion | St/Ag/St | 1, 5 | One skill for each weapon | No use |
-| Weapon • 1-H Edged | St/Ag/St | 2, 5 | One skill for each weapon | **In use.** Sabers, axes and knives |
-| Weapon • 2-Handed | St/Ag/St | 2, 7 | One skill for each weapon | **In use.** Hammers |
-| Weapon • Missile | Ag/St/Ag | 2, 7 | One skill for each weapon | **In use.** Rifles |
-| Weapon • Missile Artillery | In/Ag/Re | 2, 7 | One skill for each weapon | **In use.** Cannons |
-| Weapon • Pole Arms | St/Ag/St | 5 | One skill for each weapon | **In use.** Lances |
-| Weapon • Thrown | Ag/St/Ag | 5 | One skill for each weapon | No use |
+| Category | Stats | Skill | What it does |
+|---|---|---|---|
+| Armor • Light | Ag/St/Ag | Rigid Leather | Light armor slows no one here, so nothing |
+|  |  | Soft Leather | Light armor slows no one here, so nothing |
+| Armor • Medium | St/Ag/St | Chain | **In use.** Takes the burden of medium armor off its maneuvers, down to half |
+| Armor • Heavy | St/Ag/St | Plate | **In use.** Takes the burden of heavy armor off its maneuvers, down to half |
+| Artistic • Active | Pr/Em/Ag | Acting, Dancing, Mimery, Mimicry, Play Instrument, Poetic Improvisation, Singing, Tale Telling, Ventriloquism | No use |
+| Artistic • Passive | Em/In/Pr | Music, Painting, Poetry, Sculpting | No use |
+| Athletic • Brawn | St/Co/Ag | Jumping | **In use.** Leaps over open space, on a roll: the better of it and Flying/Gliding counts |
+|  |  | Weight-lifting | **In use.** Ramming: what a robot with no weapon attacks with |
+|  |  | Athletic Games (Brawn) | No use |
+| Athletic • Endurance | Co/Ag/St | Distance Running | **In use.** Moves: hexes it walks in a round |
+|  |  | Scaling | **In use.** Scales asteroids and mountains, on a roll, and hides there: the better of it and Climbing counts |
+|  |  | Sprinting | **In use.** Runs 2 hexes further, on a roll |
+|  |  | Swimming | **In use.** Swims through water, on a roll, and through a nebula, even in heavy armor; hides in both |
+|  |  | Athletic Games (Endurance), Rowing | No use |
+| Athletic • Gymnastics | Ag/Qu/Ag | Acrobatics | **In use.** Springs back up when a critical knocks it down: a roll past 100 |
+|  |  | Climbing | **In use.** Climbs onto asteroids and mountains, on a roll, and hides there |
+|  |  | Diving | **In use.** Dives clear: adds to the pilot's roll to eject when the robot is out |
+|  |  | Flying/Gliding | **In use.** Glides over open space and water, on a roll |
+|  |  | Tumbling | **In use.** Rolls with a blow: a roll past 100 takes a round off a critical's stun |
+|  |  | Athletic Games (Gymnastics), Contortions, Juggling | No use |
+| Awareness • Perceptions | In/Sd/In | Alertness | Notices one that moves while it hides |
+|  |  | Sense Ambush | A robot that strikes it from hiding gets no bonus for surprise |
+| Awareness • Searching | In/Re/Sd | Detect Traps | Sees traps, if the game gets them |
+|  |  | Locate Hidden | **In use.** Finds the hidden robot its Observation only senses, on a roll past 100 |
+|  |  | Observation | **In use.** Looks for hidden robots around it, every round, whatever it does: sees them, or only senses that one is there |
+|  |  | Reading Tracks | Shows which units crossed a hex last round |
+|  |  | Surveillance | Notices better the longer it stands still |
+|  |  | Tracking | Keeps a hidden robot it noticed in sight for a round more |
+|  |  | Lie Perception, Poison Perception | No use |
+| Awareness • Senses | In/Sd/In | Sense Awareness | Notices over higher ground |
+|  |  | Situational Awareness | Two attackers get no advantage on it |
+|  |  | Direction Sense, Time Sense | No use |
+| Body Development | Co/Sd/Co | Body Development | **In use.** Its hull |
+| Combat Maneuvers | Ag/Qu/Sd | Quickdraw | Acts earlier in the first round |
+|  |  | Swashbuckling | **In use.** Dodging: half of it is defence (DB), the less the heavier the armor |
+|  |  | Two-weapon Combat | Attacks with both hands |
+|  |  | Mounted Combat | No use |
+| Communications | Re/Me/Em | Lip Reading | Shows an enemy order nearby |
+|  |  | Signaling | **In use.** A relay it carries sends energy a hex further a step |
+|  |  | Language (spoken), Language (written) | No use |
+| Crafts | Ag/Me/Sd | Metal-crafts | **In use.** Its repair arm gives more of the hull back a round |
+|  |  | Stone-crafts | Cheaper towers |
+|  |  | Cooking, Leather-crafts, Rope Mastery, Wood-crafts, Other craft | No use |
+| Directed Spells | Ag/Sd/Ag | Directed attack | No use |
+| Influence | Pr/Em/In | Bribery | Turns a scavenger for minerals |
+|  |  | Diplomacy | Its kills cost less regard |
+|  |  | Duping | Shows enemies a false order |
+|  |  | Leadership | Robots beside it fight better |
+|  |  | Trading | Sells minerals or stats for more |
+|  |  | Interrogation, Public Speaking, Seduction | No use |
+| Lore • General | Me/Re/Me | Race Lore | Shows a rival robot's stats and skills |
+|  |  | Flora Lore, Heraldry, History, Philosophy, Religion, Fauna Lore, Region Lore | No use |
+| Lore • Magical | Me/Re/Me | Undead Lore | Fights the parasites better |
+|  |  | Artifact Lore, Spell Lore | No use |
+| Lore • Obscure | Me/Re/Me | Demon/Devil Lore, Dragon Lore, Faerie Lore, Xeno-Lores | No use |
+| Lore • Technical | Me/Re/Me | Herb Lore, Lock Lore, Poison Lore, Trading Lore, Metal Lore, Stone Lore | No use |
+| Martial Arts • Striking | St/Ag/St | Tackling | Knocks down in place of a wound |
+|  |  | Boxing | No use |
+| Outdoor • Animal | Em/Ag/Em | Animal Handling, Animal Training, Driving, Riding | No use |
+| Outdoor • Environmental | Sd/In/Me | Foraging | **In use.** Collects minerals from hexes further off |
+|  |  | Star-gazing | Notices from further on above-land hexes |
+|  |  | Survival | **In use.** Uses 1 energy a round less a step |
+|  |  | Weather Watching, Caving, Hunting | No use |
+| Power Awareness | Em/In/Pr | Attunement, Read Runes | No use |
+| Power Point Development | Realm | Power Point Development | No use |
+| Science/Analytic • Basic | Re/Me/Re | Research | Learns ranks faster |
+|  |  | Basic Math | No use |
+| Science/Analytic • Specialized | Re/Me/Re | Advanced Math, Alchemy, Anthropology, Other specialized science | No use |
+| Self Control | Sd/Pr/Sd | Frenzy | Attacks better and cannot parry |
+|  |  | Stun Removal | **In use.** Shakes off turns of stun |
+|  |  | Meditation, Mnemonics | No use |
+| Spells • Own Realm Closed Lists | Realm | Spell list | No use |
+| Spells • Own Realm Open Lists | Realm | Spell list | No use |
+| Spells • Own Realm Own Base Lists | Realm | Spell list | No use |
+| Subterfuge • Attack | Ag/Sd/In | Ambush | Strikes harder from hiding, or picks the part it hits |
+|  |  | Silent Attack | Its shots land first |
+| Subterfuge • Mechanics | In/Ag/Re | Camouflage | Hides better while it stands still |
+|  |  | Disarming Traps | Takes a trap away, if the game gets them |
+|  |  | Disguise | Looks like a rival's robot from far |
+|  |  | Setting Traps | Leaves a trap on a hex, if the game gets them |
+|  |  | Picking Locks, Using/Removing Poison | No use |
+| Subterfuge • Stealth | Ag/Sd/In | Hiding | **In use.** Hides, on a roll, at the end of each round it does not strike, in ground its pilot is at home in or anywhere with camouflage |
+|  |  | Picking Pockets | Takes minerals from the hex beside it |
+|  |  | Stalking | **In use.** Goes through a forest as over open land, and hides in it |
+|  |  | Trickery | No use |
+| Technical/Trade • General | Re/Me/Sd | First Aid | Stops a leak on an ally beside it |
+|  |  | Operating Equipment | A tower fires better with it inside |
+|  |  | Orienteering | Plans a walk over two rounds |
+|  |  | Sailing | Moves at no loss through space, as a ship |
+|  |  | Begging, Gambling, Tactical Games, Using Prepared Herbs, Mapping | No use |
+| Technical/Trade • Professional | Re/Me/In | Diagnostics | Shows the state of an enemy's parts |
+|  |  | Engineering | Builds a tower where it stands |
+|  |  | Mining | Its hex makes one more mineral |
+|  |  | Second Aid | Repairs a destroyed part |
+|  |  | Mechanition | No use |
+| Technical/Trade • Vocational | Me/In/Re | Administration | Its province makes more energy of a mineral |
+|  |  | Evaluate Armor | Shows an enemy's weakest armor |
+|  |  | Evaluate Weapon | Shows an enemy's attack |
+|  |  | Navigation | Runs further inside its own province |
+|  |  | Tactics | Its side acts earlier in the round |
+|  |  | Appraisal, Evaluate Metal, Evaluate Stone, Boat Pilot | No use |
+| Urban | In/Pr/Re | Scrounging | Gets the minerals of what it helped kill |
+|  |  | Contacting, Mingling, Streetwise | No use |
+| Weapon • 1-H Concussion | St/Ag/St | One skill for each weapon | No use |
+| Weapon • 1-H Edged | St/Ag/St | One skill for each weapon | **In use.** Sabers, axes and knives |
+| Weapon • 2-Handed | St/Ag/St | One skill for each weapon | **In use.** Hammers |
+| Weapon • Missile | Ag/St/Ag | One skill for each weapon | **In use.** Rifles |
+| Weapon • Missile Artillery | In/Ag/Re | One skill for each weapon | **In use.** Cannons |
+| Weapon • Pole Arms | St/Ag/St | One skill for each weapon | **In use.** Lances |
+| Weapon • Thrown | Ag/St/Ag | One skill for each weapon | No use |

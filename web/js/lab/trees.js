@@ -1,8 +1,9 @@
 // The trees of trees.html, read from the game's own tables. A node: { name, note, children }, `note` what it does or helps.
 
-import { ITEMS, MOUNTS, ATTACHMENTS, BODY_SLOTS } from '../combat/robots.js';
-import { CATEGORIES, USED_CATEGORIES } from '../combat/skills.js';
+import { ITEMS, MOUNTS, ATTACHMENTS, BODY_SLOTS, CORES } from '../combat/robots.js';
+import { CATEGORIES } from '../combat/skills.js';
 import { SETS } from '../combat/sets.js';
+import { partName, partDoes, helpText } from '../combat/hangar.js';
 import { skillsOf, itemsOf, bonusOf } from './parts-graph.js';
 
 /** Rolemaster's categories of skills, each with its skills. */
@@ -17,7 +18,7 @@ const helps = (names) => `Bonus to ${names.join(', ')}`;
 export const setTree = () => Object.entries(SETS).map(([make, set]) => ({
   name: make,
   note: `${set.theme}. ${bonusOf()} to ${set.core}`,
-  children: itemsOf(make).map((x) => ({ name: x.name, note: `${x.where}. ${helps(x.helps)}`, children: [] })),
+  children: itemsOf(make).map((x) => ({ name: x.name, note: `${x.where}. ${x.helps.length ? helps(x.helps) : helpText(x.slot)}`, children: [] })),
 }));
 /** A weapon of a set goes by its own name. */
 const attachmentsOf = (kind) => {
@@ -29,8 +30,8 @@ export const frameTree = () => ({
   name: 'Frame',
   note: '',
   children: [
-    { name: 'Core', note: '', children: USED_CATEGORIES.map((c) => ({ name: `Core (${c})`, note: `Bonus to every skill of ${c}`, children: [] })) },
-    ...BODY_SLOTS.map((slot) => ({ name: ITEMS[slot].name, note: '', children: Object.entries(SETS).map(([make, set]) => ({ name: `${set.parts[slot].name} (${make})`, note: helps(set.parts[slot].helps), children: [] })) })),
+    { name: 'Core', note: '', children: Object.keys(CORES).map((kind) => { const p = { slot: 'core', bonus: 0, kind }; return { name: partName(p), note: partDoes(p), children: [] }; }) },
+    ...BODY_SLOTS.map((slot) => ({ name: ITEMS[slot].name, note: helpText(slot), children: Object.entries(SETS).map(([make, set]) => ({ name: `${set.parts[slot]} (${make})`, note: `${set.armor} armor`, children: [] })) })),
     ...Object.values(MOUNTS).map((m) => ({ name: m.name, note: m.size, children: Object.entries(ATTACHMENTS).filter(([, a]) => a.size === m.size).flatMap(([kind, a]) => attachmentsOf(kind).map((name) => ({ name, note: helps(a.helps), children: [] }))) })),
   ],
 });

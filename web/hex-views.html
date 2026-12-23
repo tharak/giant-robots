@@ -45,10 +45,9 @@
 </div>
 <script type="module">
   import { openWorld } from './js/sim/world.js';
-  import { spawnUnit, spawnBase, spawnRebelBase } from './js/sim/rules.js';
+  import { spawnUnit, spawnBase } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
   import { within } from './js/core/hex.js';
-  import { REBELS } from './js/sim/constants.js';
   import { TERRAIN } from './js/map/mapgen.js';
   import { zoomable } from './js/ascii/zoom.js';
   import { fitScale, hexPixels } from './js/game/session.js';
@@ -62,14 +61,12 @@
 
   // Every unit, each on its own world: a hexmap of radius 3 with the unit in the middle. The
   // player owns the ground under their units, so each map shows how far the unit defends and,
-  // for a unit that fences (tower, base, rebel base), its fence. Rebels stand on neutral ground.
+  // for a unit that fences (tower, base), its fence.
   const UNITS = [
     { label: 'robot', place: (w) => spawnUnit(w, 0, CENTRE, 'robot') },
     { label: 'tower', place: (w) => spawnUnit(w, 0, CENTRE, 'tower') },
     // The base is a unit too, spawned with its Base component (its coins).
     { label: 'base', place: (w) => spawnBase(w, 0, CENTRE, 10) },
-    { label: 'rebel', neutral: true, place: (w) => spawnUnit(w, REBELS, CENTRE, 'rebel') },
-    { label: 'rebel base', neutral: true, place: (w) => spawnRebelBase(w, CENTRE, 4) },
   ];
 
   const worlds = UNITS.map((u) => {
@@ -84,19 +81,17 @@
   // The components, each with a sample value from the world.
   const COMPONENTS = [
     { name: 'HexPos', reads: 'a hex, in axial q and r' },
-    { name: 'TileTerrain', reads: 'terrain: below land (-1), land (0) or above land (1)' },
+    { name: 'TileTerrain', reads: 'terrain: below land (-1), land (0) or above land (1), and its ground (map/ground.js), if not the usual' },
     { name: 'Owner', reads: 'faction 0 to 5, or null' },
     { name: 'Fenced', reads: 'marks of the fencing units whose zone covers the hex; a mark counts on its side\'s own hexes, and keeps out other sides only' },
     { name: 'Coins', reads: 'minerals the unit holds' },
     { name: 'Base', reads: 'marks a mothership' },
-    { name: 'RebelBase', reads: 'marks a rebel base (a rebel unit)' },
     { name: 'Unit', reads: 'tier, unitName, fenced, immune' },
     { name: 'Robot', reads: 'the robot and pilot in the unit: its frame, parts and all that befalls it' },
     { name: 'Move', reads: 'terrains, moves and what each hex costs' },
     { name: 'Zone', reads: 'how far it collects minerals, and what it fences' },
-    { name: 'Finds', reads: 'how much further than the next hex it finds a hidden robot' },
-    { name: 'Upkeep', reads: 'minerals paid each round' },
-    { name: 'Side', reads: 'faction, rebels or parasites' },
+    { name: 'Energy', reads: 'energy in its core, what it uses each round, and whether it sends energy on' },
+    { name: 'Side', reads: 'faction or parasites' },
     { name: 'Acted', reads: 'has the unit moved this round' },
   ];
 
@@ -117,7 +112,7 @@
 
   // What each view reads, over every entity in the world.
   const VIEW_READS = {
-    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Fenced', 'Coins', 'Base', 'RebelBase', 'Unit', 'Robot', 'Move', 'Side', 'Acted'],
+    emoji: ['HexPos', 'TileTerrain', 'Owner', 'Fenced', 'Coins', 'Base', 'Unit', 'Robot', 'Move', 'Side', 'Acted'],
   };
 
   const links = [];

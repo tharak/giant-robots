@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dominion Isles: sets, items and skills</title>
 <style>
-  :root { --text: #dfe6ff; --dim: #9aa3c7; --core: #d28e05; --item: #338ced; --plain: #7c86b0; }
+  :root { --text: #dfe6ff; --dim: #9aa3c7; --whole: #d28e05; --item: #338ced; --plain: #7c86b0; }
   * { box-sizing: border-box; }
   body { margin: 0; color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
   body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 16px; }
@@ -30,20 +30,19 @@
 
   .edge, .node, .key li { --c: var(--plain); }
   .edge.helps, .edge.has, .node.part, .key .item { --c: var(--item); }
-  .edge.g-core, .node.g-core, .key .core { --c: var(--core); }
   svg { display: block; }
   svg text { font: 12px system-ui, sans-serif; fill: var(--text); }
   svg .title { font-size: 13px; font-weight: 600; }
   svg .head { fill: var(--dim); font-size: 11.5px; }
   .ground { fill: transparent; }
   .edge { fill: none; stroke: var(--c); stroke-width: 1.4; stroke-opacity: .5; pointer-events: none; }
-  .edge.core { stroke-opacity: .18; }
+  .edge.whole { stroke-opacity: .18; }
   .edge.in { stroke-opacity: .35; }
   .node { cursor: pointer; }
   .node rect { fill: #14102f; stroke: var(--plain); stroke-opacity: .7; }
   .node.part rect.tab { fill: var(--c); stroke: none; }
-  /* A skill only a core helps is dashed; what the game does not use is faint. */
-  .node.skill.g-core rect { stroke: var(--core); stroke-opacity: 1; stroke-dasharray: 4 3; }
+  /* A skill only a whole set helps is dashed; what the game does not use is faint. */
+  .node.skill.g-whole rect { stroke: var(--whole); stroke-opacity: 1; stroke-dasharray: 4 3; }
   .node.g-unused { opacity: .5; }
   .node:hover rect:not(.tab), .node.picked rect:not(.tab) { stroke: var(--text); stroke-opacity: 1; stroke-width: 2; }
   .some .node { opacity: .22; }
@@ -85,12 +84,11 @@
   </section>
   <section class="panel">
     <h2>What helps what</h2>
-    <p class="note">Each set has its items, and each item adds its bonus to a skill. A set also helps every skill of one category, once a robot wears enough of it, and so does a core.</p>
+    <p class="note">Each set has its items. A body part adds its bonus to every skill of a category, by where it goes, and has the armor of its set. A weapon or another attachment adds to single skills. A set also helps every skill of one category, once a robot wears enough of it.</p>
     <ul class="key">
       <li class="item"><i></i>Item</li>
-      <li class="core"><i></i>Core</li>
-      <li><i></i>Set bonus, and the skills of a category</li>
-      <li><i class="box dashed" style="border-color: var(--core)"></i>Skill only a core or a set helps</li>
+      <li><i></i>Help to a whole category, and the skills of it</li>
+      <li><i class="box dashed" style="border-color: var(--whole)"></i>Skill only a whole set helps</li>
       <li id="unused" hidden><i class="box faint"></i>Not used by the game</li>
     </ul>
     <div class="scroll" id="graph"></div>

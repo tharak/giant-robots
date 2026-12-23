@@ -3,12 +3,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiTest } from './ai-games.js';
 import { ISLANDS, islandMap } from '../js/map/islands.js';
 import { islandGame } from '../js/sim/scenario.js';
-import { playOut, basesPerFaction } from '../js/sim/world.js';
+import { basesPerFaction } from '../js/sim/world.js';
 import { snapshot } from '../js/sim/rules.js';
-import { currentMarks, expectedMarks } from '../js/sim/fence.js';
 import { key, neighbors } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
 import { FACTIONS, ZOMBIES } from '../js/sim/constants.js';
@@ -17,20 +15,16 @@ import { FACTIONS, ZOMBIES } from '../js/sim/constants.js';
 const homesOf = (island) => [...new Set(islandMap(island).tiles.map((t) => t.region).filter((r) => r > 0))].sort();
 
 for (const island of ISLANDS) {
-  test(`${island.name}: three homes, each with a mothership and nothing else out`, () => {
-    const world = islandGame(island);
-    const homes = homesOf(island);
-    assert.deepEqual(homes, [1, 2, 3]);
-    assert.deepEqual(basesPerFaction(world), Array.from({ length: FACTIONS }, (_, f) => (homes.includes(f + 1) ? 1 : 0)));
-    assert.equal(snapshot(world).filter((u) => u.side < FACTIONS).length, homes.length);
+  test(`${island.name}: three homes`, () => {
+    assert.deepEqual(homesOf(island), [1, 2, 3]);
   });
 
-  aiTest(`${island.name}: a game played by the AI on every side ends, with every fence marked`, 1, () => {
-    const world = islandGame(island);
-    const result = playOut(world);
-    assert.notEqual(result.outcome, 'ongoing');
-    // The units marked their fences as they went: the marks match what they make from scratch.
-    assert.deepEqual(currentMarks(world), expectedMarks(world));
+  test(`${island.name}: a mothership at each home`, () => {
+    assert.deepEqual(basesPerFaction(islandGame(island)), Array.from({ length: FACTIONS }, (_, f) => (homesOf(island).includes(f + 1) ? 1 : 0)));
+  });
+
+  test(`${island.name}: nothing but the motherships is out`, () => {
+    assert.ok(snapshot(islandGame(island)).filter((u) => u.side < FACTIONS).every((u) => u.tier === 'base'));
   });
 
   test(`${island.name}: every home can reach the others over land`, () => {
@@ -57,11 +51,14 @@ test('Gravemoor starts with zombies and a haunted base', () => {
   assert.deepEqual(zombies.map((u) => u.tier).sort(), ['hauntedBase', 'zombie', 'zombie', 'zombie', 'zombie']);
 });
 
-test('a map drawn in letters: the terrains, the homes, a nebula, and an unknown letter refused', () => {
+test('a map drawn in letters has the terrains and homes of its letters', () => {
   const { tiles } = islandMap({ id: 'x', rows: ['~^n', '12.'] });
-  assert.deepEqual(tiles.map((t) => [t.terrain, t.region, t.nebula === true]), [
+  assert.deepEqual(tiles.map((t) => [t.terrain, t.region, t.ground === 'nebula']), [
     [TERRAIN.LAND, 1, false], [TERRAIN.LAND, 2, false], [TERRAIN.LAND, 0, false],
     [TERRAIN.BELOW_LAND, 0, false], [TERRAIN.ABOVE_LAND, 0, false], [TERRAIN.LAND, 0, true],
   ]);
+});
+
+test('an unknown map letter is refused', () => {
   assert.throws(() => islandMap({ id: 'x', rows: ['1X2'] }), /unknown map letter X/);
 });

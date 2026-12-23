@@ -18,7 +18,7 @@ export function openWorld(tiles, seed) {
   const world = new World();
   world.setResource('Seed', seed >>> 0);
   world.setResource('Rng', new Mulberry32(Math.imul(seed >>> 0, 2654435761) + 1));
-  // The dice of the fighting are their own, so they leave the game's other chances (the rebels'
+  // The dice of the fighting are their own, so they leave the game's other chances (the parasites'
   // steps) as they were.
   world.setResource('Dice', new Mulberry32(Math.imul(seed >>> 0, 1597334677) + 3));
   // Every faction plans its orders at once, then they play out (sim/orders.js).
@@ -28,8 +28,7 @@ export function openWorld(tiles, seed) {
   world.setResource('Relations', newRelations());
   const index = new Map();
   for (const tile of tiles) {
-    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { terrain: tile.terrain }, Owner: { owner: null }, Fenced: { by: [] }, HexCoins: { coins: 0 } });
-    if (tile.nebula) world.insert(e, 'Nebula', {});
+    const e = world.spawn({ HexPos: { hex: tile.hex }, TileTerrain: { terrain: tile.terrain, ground: tile.ground ?? null }, Owner: { owner: null }, Fenced: { by: [] }, HexCoins: { coins: 0 } });
     index.set(key(tile.hex), e);
   }
   world.setResource('TileIndex', index);
@@ -59,9 +58,9 @@ export function applyCommand(world, cmd) {
   return events;
 }
 
-/** Units (the base among them) of each faction. Rebels and zombies don't count. */
+/** Units (the base among them) of each faction, but for its wrecks. */
 export function unitsPerFaction(world) {
-  return perFaction(world, world.query('Unit', 'Side'));
+  return perFaction(world, world.query('Unit', 'Side').filter((id) => !world.get(id, 'Robot')?.wreck));
 }
 
 /** Bases of each faction. */

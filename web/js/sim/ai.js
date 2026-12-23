@@ -11,27 +11,33 @@
 //             exposed hex counts its worth, a base far more; moving a unit away can expose hexes, and
 //             counts against the move;
 //   risk      what the rivals' fire there would do to the unit, against what it stands;
-//   repair    a badly damaged robot goes back to a mothership;
-//   income    the hexes a move or buy brings into a unit's collecting range (or takes out);
-//   cost      price and upkeep of what is bought.
-// A candidate that leaves its province unable to pay its upkeep is never played. The weights come
+//   repair    a badly damaged robot goes back to a mothership, and one with a repair arm to the damaged and the wrecks;
+//   still     it stands beside a robot that lies still, to take a rival's or to guard one of ours;
+//   income    the hexes a move or deployment brings into a unit's collecting range (or takes out), less the more minerals it has;
+//   march     the way to the mothership of the rival it outnumbers most, for its nearness, relays in front;
+//   energy    how long the unit's core lasts where it goes: past the mothership's and the relays' reach it runs dry;
+//   cost      the energy a deployed robot uses.
+// No robot is deployed that would leave its province out of minerals for its energy too soon (affordable). The weights come
 // from a personality (daring, thrifty, ambitious). Ties go to the first candidate in a fixed order,
 // so the same position always gives the same command (unless the AiNoise resource jitters the
 // scores, to vary games for testing: noiseOf).
 
-import { compareHex, distance, key, neighbors, sameHex, within } from '../core/hex.js';
+import { compareHex, distance, key, line, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
-import { snapshot, checkMove, moveReach, checkBuy, isPacifist, unitMight, killWorth } from './rules.js';
-import { newRobot, mightOf, mapFigures, robotPrice, robotUpkeep } from './robots.js';
+import { snapshot, standing, checkMove, moveReach, checkDeploy, deployReach, isPacifist, unitMight, killWorth, rebuildPrice } from './rules.js';
+import { newRobot, mightOf, mapFigures, robotWorth } from './robots.js';
 import { lineOfSight, hides } from './vision.js';
 import { weaponOf } from '../combat/robots.js';
+import { canHide } from '../combat/percentile.js';
 import { fit } from '../combat/hangar.js';
-import { REPAIR_RANGE } from './economy.js';
+import { REPAIR_RANGE, REPAIR_ENERGY } from './economy.js';
+import { lies } from './salvage.js';
+import { sources, reaches, provinceUse, PER_MINERAL } from './energy.js';
 import { CommandError } from './errors.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
-import { reserves } from './roster.js';
+import { reserves, afoot, reserveRecruit, hasRoom } from './roster.js';
 
 /** Personalities: how bold, how careful with coins and how eager to grow a rival is, each 0 to 1. */
 export const PERSONALITIES = {
@@ -78,26 +84,26 @@ function noiseOf(world, side) {
 }
 
 /**
- * Whether a pacifist (rules.js isPacifist) may give `cmd`: a move or buy whose hex is neither
- * another faction's land nor holds another faction's unit. Rebels' it may take.
+ * Whether a pacifist (rules.js isPacifist) may give `cmd`: a move or deployment whose hex is neither
+ * another faction's land nor holds another faction's unit.
  */
 function peaceful(world, side, cmd) {
   const h = cmd.to ?? cmd.at;
   if (!h) return true;
   const owner = territory.ownerAt(world, h);
   if (owner !== null && owner !== side && owner < FACTIONS) return false;
-  return !snapshot(world).some((u) => sameHex(u.hex, h) && u.side !== side && u.side < FACTIONS);
+  return !standing(world).some((u) => sameHex(u.hex, h) && u.side !== side && u.side < FACTIONS);
 }
 
 /** Every candidate for `side`, scored, in a fixed order. For tools that show why the AI chose. */
 export function scoredCandidates(world, side, personality = PERSONALITIES.competitive) {
   const ctx = context(world, side, personality);
-  return [...moveCandidates(ctx), ...buyCandidates(ctx)];
+  return [...moveCandidates(ctx), ...deployCandidates(ctx)];
 }
 
-/** What `side` may deploy: the recruits of its pool who can fight (roster.js), each as {recruit, price, upkeep, power, stand, zone}. */
-const buyOptions = (world, side) => reserves(world, side).filter((r) => fit(r.spec.pilot))
-  .map((r) => ({ recruit: r.id, price: robotPrice(r.spec), upkeep: robotUpkeep(r.spec), zone: mapFigures(r.spec).zone.range, ...soundMight(r.spec) }));
+/** What `side` may deploy: the recruits of its pool who can fight (roster.js), each as {recruit, price, worth, uses, power, stand, zone}, `uses` and `price`, a new robot's, in minerals. */
+const deployOptions = (world, side) => (!hasRoom(world, side) ? [] : [...reserves(world, side), ...afoot(world, side)]).filter((r) => fit(r.spec.pilot))
+  .map((r) => ({ recruit: r.id, price: rebuildPrice(r), worth: robotWorth(r.spec), uses: mapFigures(r.spec).energy.uses / PER_MINERAL, zone: mapFigures(r.spec).zone.range, ...soundMight(r.spec) }));
 
 /** What a sound robot of `spec` strikes and stands. */
 function soundMight(spec) {
@@ -110,7 +116,7 @@ const sound = new WeakMap();
 function legal(world, side, cmd) {
   try {
     if (cmd.type === 'Move') checkMove(world, cmd.unit, cmd.to);
-    else checkBuy(world, side, cmd.from, cmd.at, cmd.recruit);
+    else checkDeploy(world, side, cmd.from, cmd.at, cmd.recruit);
     return true;
   } catch (e) {
     if (e instanceof CommandError) return false;
@@ -122,8 +128,12 @@ function legal(world, side, cmd) {
 
 /** Everything the scores read, worked out once per call. */
 function context(world, side, personality) {
-  const units = snapshot(world).map((u) => ({ ...u, ...unitMight(world, u.entity), price: killWorth(world, u.entity) }));
+  const all = snapshot(world).map((u) => ({ ...u, ...unitMight(world, u.entity), worth: killWorth(world, u.entity) }));
+  // The wrecks stand in the way, but do nothing.
+  const units = all.filter((u) => !u.wreck);
   const unitAt = new Map(units.map((u) => [key(u.hex), u]));
+  // The robots that lie still, there to be taken, repaired or guarded (salvage.js).
+  const still = all.filter(lies);
   const tiles = [...world.resource('TileIndex').values()].map((t) => world.get(t, 'HexPos').hex);
   const ownerOf = new Map(tiles.map((h) => [key(h), territory.ownerAt(world, h)]));
   const landOf = new Map(tiles.map((h) => [key(h), territory.isLand(world, h)]));
@@ -144,7 +154,9 @@ function context(world, side, personality) {
   for (const u of units) {
     if (u.side >= FACTIONS || u.side === side || !u.armed) continue;
     const walks = u.canMove.length > 0 ? u.moveAmount : 0;
-    for (const n of within(u.hex, u.reach + Math.min(walks, 2))) add(fire, key(n), u.power);
+    // It strikes from where it stands, or a few hexes on: less surely there.
+    const near = u.reach + Math.min(walks, 1);
+    for (const n of within(u.hex, near + (walks > 1 ? 2 : 0))) add(fire, key(n), distance(n, u.hex) <= near ? u.power : u.power / 3);
     if (walks) for (const n of within(u.hex, walks)) add(threat, key(n), u.power);
   }
   // The rounds the stoutest of our units covering each hex stands.
@@ -154,14 +166,26 @@ function context(world, side, personality) {
   const bases = units.filter((u) => u.side === side && u.tier === UnitType.BASE);
 
   const hexes = new Map(tiles.map((h) => [key(h), h]));
-  // Each live province's coins, upkeep and collecting, for `affordable`.
+  // Each live province's coins, the minerals its units' energy takes and its collecting, for `affordable`; and the hexes its energy goes out from.
+  const powers = [];
   const purse = new Map();
   for (const p of provinces) {
     const inside = new Set(p.tiles.map(key));
-    const upkeep = units.filter((u) => u.side === side && inside.has(key(u.hex))).reduce((s, u) => s + u.upkeep, 0);
-    purse.set(p, { coins: treasury.treasuryOf(world, p), upkeep, inside });
+    purse.set(p, { coins: treasury.treasuryOf(world, p), uses: provinceUse(world, p, units), inside });
+    powers.push(...sources(p, units));
   }
-  const ctx = { world, side, personality, units, unitAt, ownerOf, landOf, income, provinces, provinceOfKey, threat, fire, shield, foes, bases, sights: new Map(), tiles, hexes, borders: new Map(), rivalProvinceOf, purse, cuts: new Map() };
+  const ctx = { world, side, personality, still, units, unitAt, ownerOf, landOf, income, provinces, provinceOfKey, threat, fire, shield, foes, bases, sights: new Map(), covers: new Map(), tiles, hexes, borders: new Map(), rivalProvinceOf, purse, powers, cuts: new Map() };
+  ctx.goal = goalOf(ctx);
+  ctx.room = hasRoom(world, side);
+  ctx.hunger = hungerOf(ctx);
+  // How far it has minerals to spare, 0 to 0.9: a robot lost is then soon replaced, so it dares more.
+  ctx.spare = 1 - ctx.hunger / HUNGER;
+  // The hexes energy would go out from without the relay `u`.
+  const without = new Map();
+  ctx.powersBut = (u) => {
+    if (!without.has(u)) without.set(u, provinces.flatMap((p) => sources(p, units.filter((t) => t !== u))));
+    return without.get(u);
+  };
   for (const p of provinces) purse.get(p).collected = covered(ctx, purse.get(p).inside, new Map(), null);
   return ctx;
 }
@@ -197,13 +221,28 @@ function worthAfter(ctx, h, placed) {
     if (u.side !== ctx.side) continue;
     const at = placed.has(u.entity) ? placed.get(u.entity)?.hex : u.hex;
     if (!at || !sameHex(at, h)) continue;
-    w += u.price / 10;
-    if (u.tier === UnitType.BASE) w += 12 + u.coins * 0.5;
+    w += u.worth / 10;
+    if (u.tier === UnitType.BASE) w += 12 + Math.min(u.coins, HOARD) * 0.5;
   }
   const fresh = placed.get('new');
-  if (fresh && sameHex(fresh.hex, h)) w += fresh.price / 10;
+  if (fresh && sameHex(fresh.hex, h)) w += fresh.worth / 10;
   return w;
 }
+
+/** The most minerals in a mothership that make it worth more to keep: past that it has no use for them. */
+const HOARD = 40;
+
+/** What a mineral more a round is worth: less the longer what we hold lasts, and next to nothing with FULL rounds of it. */
+function hungerOf(ctx) {
+  let coins = 0;
+  let uses = 0;
+  for (const p of ctx.purse.values()) { coins += p.coins; uses += p.uses; }
+  return HUNGER * Math.max(0.1, 1 - coins / (FULL * Math.max(4, uses)));
+}
+const FULL = 10;
+const HUNGER = 0.4;
+/** What a robot more on the map is worth to a side with all the minerals it can use. */
+const SPARE = 4;
 
 /** The hex of the key `k`, kept so each is split only once. */
 function hexOfKey(ctx, k) {
@@ -251,14 +290,13 @@ function effect(ctx, placed, touched, gained) {
   };
 }
 
-/** Whether the province `p` can still pay its upkeep next turn after spending `spend` and adding `upkeep`. */
-function affordable(ctx, p, spend, upkeep, income = 0) {
+/** The rounds ahead a province's minerals must last, for one that deploys: a thrifty rival looks further. */
+const AHEAD = 3;
+
+/** Whether the province `p` still has the minerals for its energy some rounds on, with robots that use `uses` more a round and `income` more. */
+function affordable(ctx, p, uses, income = 0, price = 0) {
   const purse = ctx.purse.get(p);
-  const coins = purse.coins - spend;
-  const net = purse.collected + income - purse.upkeep - upkeep;
-  if (coins < 0) return false;
-  // Pays next turn; and when it loses coins each turn, the turn after too.
-  return coins + net >= 0 && (net >= 0 || coins + 2 * net >= 0);
+  return purse.coins >= price && purse.coins - price + (AHEAD + 4 * ctx.personality.thrifty) * (purse.collected + income - purse.uses - uses) >= 0;
 }
 
 // ---------------------------------------------------------------- What a hex is worth taking
@@ -271,8 +309,6 @@ function takeGain(ctx, h, from) {
   let gain = owner === null ? 1 + ambitious * 0.5 : 1.6 + ambitious * 0.5;
   // A nebula makes nothing.
   if (ctx.income.get(k) === 0) gain -= 0.5;
-  // Who stands there has to be put out first (strikeGain).
-  if (ctx.unitAt.has(k)) return CONTEST;
   if (owner !== null && owner !== ctx.side) gain += cutGain(ctx, h, owner);
   // Joining two of our provinces.
   const fromProvince = ctx.provinceOfKey.get(key(from));
@@ -310,12 +346,12 @@ function cutOff(ctx, h, owner) {
       }
     }
     const inPart = part.map((pk) => ctx.unitAt.get(pk)).filter((u) => u && u.side === owner);
-    if (!inPart.some((u) => u.tier === UnitType.BASE)) gain += inPart.reduce((s, u) => s + u.price / 20, 0);
+    if (!inPart.some((u) => u.tier === UnitType.BASE)) gain += inPart.reduce((s, u) => s + u.worth / 20, 0);
   }
   return gain;
 }
 
-/** The hexes next to our province `p`: where its units and buys can conquer. */
+/** The hexes next to our province `p`: where its units and deployments can conquer. */
 function border(ctx, p) {
   if (!ctx.borders.has(p)) ctx.borders.set(p, borderOf(ctx, p));
   return ctx.borders.get(p);
@@ -338,20 +374,18 @@ const canTake = (ctx, h) => ctx.ownerOf.get(key(h)) !== ctx.side;
 
 /** How many rounds of the rivals' strikes a hex should hold out for. */
 const HOLD = 2;
-/** What it is worth to stand on an enemy's hex: it makes no minerals meanwhile. */
-const CONTEST = 0.6;
 
-/** What a unit that stands `stand` rounds, worth `price`, risks on `h`: more the more of it the rivals' fire there would take. */
-function danger(ctx, h, stand, price = 10) {
-  return Math.min(1, (ctx.fire.get(key(h)) ?? 0) / Math.max(0.5, stand)) * (1 + price * 0.12) * (1.6 - ctx.personality.daring);
+/** What a unit that stands `stand` rounds, worth `worth`, risks on `h`: more the more of it the rivals' fire there would take. */
+function danger(ctx, h, stand, worth = 10) {
+  return Math.min(1, (ctx.fire.get(key(h)) ?? 0) / Math.max(0.5, stand)) * (1 + worth * 0.12) * (1.6 - ctx.personality.daring) * (1 - CALM * ctx.spare);
 }
 
 /** What putting the enemy `t` out is worth: a base above all. */
 function prize(t) {
   if (t.tier === UnitType.BASE) return 25 + t.coins * 0.4;
-  if (t.tier === UnitType.REBEL_BASE || t.tier === UnitType.HAUNTED_BASE) return 6 + t.coins * 0.4;
+  if (t.tier === UnitType.HAUNTED_BASE) return 6 + t.coins * 0.4;
   if (t.side >= FACTIONS) return 3 + t.coins * 0.4;
-  return 2 + t.price / 4 + t.coins * 0.3;
+  return 2 + t.worth / 4 + t.coins * 0.3;
 }
 
 /** What the unit `u` could strike from `h`: the best of the enemies there, by its prize and by how much of it a round would take. */
@@ -361,7 +395,7 @@ function strikeGain(ctx, u, h) {
   let best = 0;
   for (const t of ctx.foes) {
     const d = distance(h, t.hex);
-    if (d > u.reach || (d > 1 && !clear(ctx, h, t.hex))) continue;
+    if (d > u.reach || (d > 1 && !w.flies && !clear(ctx, u, h, t.hex))) continue;
     // A gun is worse from beside its target, and from afar.
     const aim = !w.ranged ? 1 : d <= 1 ? 0.75 : Math.max(0.3, 1 - 0.13 * Math.max(0, d - w.near));
     best = Math.max(best, prize(t) * Math.min(1, 0.15 + (u.power * aim) / Math.max(0.5, t.stand)));
@@ -369,11 +403,11 @@ function strikeGain(ctx, u, h) {
   return best;
 }
 
-/** Whether nothing higher stands between the hexes `a` and `b`, kept for the call. */
-function clear(ctx, a, b) {
+/** Whether nothing higher and no one but `u` stands between the hexes `a` and `b`. The sights are kept for the call. */
+function clear(ctx, u, a, b) {
   const k = `${key(a)}|${key(b)}`;
-  if (!ctx.sights.has(k)) ctx.sights.set(k, lineOfSight(ctx.world, a, b));
-  return ctx.sights.get(k);
+  if (!ctx.sights.has(k)) ctx.sights.set(k, lineOfSight(ctx.world, a, b) ? line(a, b).slice(1, -1).map((h) => ctx.unitAt.get(key(h))).filter(Boolean) : null);
+  return ctx.sights.get(k)?.every((o) => o.entity === u.entity) ?? false;
 }
 
 /** What it is worth for the damaged unit `u` to stand on `h`, where a mothership can repair it: more the worse it is. */
@@ -383,11 +417,78 @@ function repairGain(ctx, u, h) {
   return hurt < 0.4 ? 0 : 5 * Math.min(1.5, hurt);
 }
 
-/** How far the unit `u` on `h` is from the nearest enemy worth going for, as a small pull towards it. */
+/** What it is worth for the unit `u` to stand on `h` for the damaged units of its side beside it, if it can repair them. */
+function mendGain(ctx, u, h) {
+  if (!u.mends || u.energy <= REPAIR_ENERGY) return 0;
+  const near = [...ctx.units, ...ctx.still.filter((t) => t.wreck)].filter((t) => t.side === ctx.side && t.entity !== u.entity && distance(t.hex, h) <= 1);
+  return Math.max(0, ...near.map((t) => (t.wreck ? 2 + t.worth * 0.2 : 3 * Math.max(0, 0.8 - t.hull / Math.max(1, t.maxHull)))));
+}
+
+/** What it is worth for the unit `u` to stand on `h` for the robots that lie still beside it: to take another side's, or to keep one of ours from being taken. */
+function stillGain(ctx, u, h) {
+  if (u.tier !== UnitType.ROBOT || u.off) return 0;
+  let gain = 0;
+  for (const t of ctx.still) {
+    if (distance(t.hex, h) > 1) continue;
+    const beside = (side) => ctx.units.some((o) => o.side === side && o.entity !== u.entity && !o.off && distance(o.hex, t.hex) <= 1);
+    if (t.side !== ctx.side) {
+      if (!ctx.room) continue;
+      if (!beside(t.side) && !(isPacifist(ctx.world, ctx.side) && t.side < FACTIONS)) gain += t.worth * (t.wreck ? 0.25 : 0.35);
+    } else if (!beside(ctx.side) && ctx.foes.some((o) => distance(o.hex, t.hex) <= 5)) gain += t.worth * 0.12;
+  }
+  return gain;
+}
+
+/**
+ * The rival mothership to march on: { hex, press }, the nearest for how badly its side is outnumbered, or null. `press`: how many working robots
+ * we have for each of its, at most MOST_PRESS.
+ */
+function goalOf(ctx) {
+  const robots = (side) => ctx.units.filter((u) => u.side === side && u.tier === UnitType.ROBOT && !u.off).length;
+  const [home] = ctx.bases;
+  let best = null;
+  for (const t of ctx.foes) {
+    if (t.tier !== UnitType.BASE) continue;
+    const press = Math.min(MOST_PRESS, robots(ctx.side) / (robots(t.side) + 1));
+    const far = distance(t.hex, home?.hex ?? t.hex) / (0.5 + press);
+    if (!best || far < best.far) best = { hex: t.hex, press, far };
+  }
+  return best;
+}
+const MOST_PRESS = 4;
+/** How much harder a side with minerals to spare marches. */
+const BOLD = 2;
+/** The part of the danger it no longer minds, with all it can use. */
+const CALM = 0.5;
+
+/** How far the unit `u` on `h` is from the nearest enemy worth going for, as a small pull towards it, and from the mothership to march on, harder the more we outnumber its side. */
 function pull(ctx, h) {
   let near = Infinity;
   for (const t of ctx.foes) if (t.side < FACTIONS) near = Math.min(near, distance(h, t.hex) - (t.tier === UnitType.BASE ? 1 : 0));
-  return near === Infinity ? 0 : -0.08 * near * (0.5 + ctx.personality.daring);
+  const march = ctx.goal ? 0.07 * ctx.goal.press * (1 + BOLD * ctx.spare) * distance(h, ctx.goal.hex) : 0;
+  return near === Infinity ? 0 : -(0.08 * near + march) * (0.5 + ctx.personality.daring);
+}
+
+/**
+ * What it costs the unit `u` to end on `h` for its energy: nothing where energy reaches it, else more the fewer rounds its core
+ * has to spare after this one, on the way back to where it does. Off, a robot is as good as lost.
+ */
+function running(ctx, u, h) {
+  if (reaches(ctx.powers, h)) return 0;
+  const lost = 6 + u.worth * 0.4;
+  if (!ctx.powers.length) return lost;
+  const back = Math.min(...ctx.powers.map((s) => distance(s.hex, h) - s.reach));
+  const spare = Math.floor((u.energy - u.uses - 1) / u.uses) - Math.ceil(back / Math.max(1, u.moveAmount));
+  return spare < 0 ? lost : spare < 1 ? 1 : 0.3;
+}
+
+/** What it is worth for a relay to stand on `h`: every robot of ours that only it feeds from there. */
+function relayGain(ctx, u, h) {
+  if (!u.sendsOn || !reaches(ctx.powersBut(u), h)) return 0;
+  const far = ctx.units.filter((t) => t.side === ctx.side && t.uses > 0 && t !== u && !reaches(ctx.powersBut(u), t.hex));
+  // As far on the way to the mothership we march on as energy reaches, for the others to follow.
+  const ahead = ctx.goal ? -distance(h, ctx.goal.hex) : distance(h, ctx.bases[0]?.hex ?? h);
+  return 0.4 * ahead + 1.5 * far.filter((t) => distance(t.hex, h) <= u.sendsOn).length;
 }
 
 /** A bonus for standing next to a rival's ground, ready to act. */
@@ -402,6 +503,22 @@ function frontline(ctx, h) {
 
 // ---------------------------------------------------------------- Candidates
 
+/** What it is worth to end a round where the robot can hide. */
+const COVERED = 0.25;
+/** Whether the unit `u` could hide on `h` (percentile.js canHide): 1 or 0. */
+function inCover(ctx, u, h) {
+  const ground = territory.groundAt(ctx.world, h);
+  const k = `${u.entity}|${ground.name}`;
+  if (!ctx.covers.has(k)) ctx.covers.set(k, canHide(u.robot, ground) ? 1 : 0);
+  return ctx.covers.get(k);
+}
+
+/** The least chance of getting there (rules.js moveReach) worth setting out for. */
+const LIKELY = 0.3;
+
+/** What the hexes a unit walks through on `path` are worth, less the one it ends on: they become ours too. */
+const passed = (ctx, path) => 0.6 * path.slice(0, -1).filter((h) => ctx.landOf.get(key(h)) && canTake(ctx, h)).length;
+
 /** Every move of every ready unit, scored. */
 function moveCandidates(ctx) {
   const { daring } = ctx.personality;
@@ -409,69 +526,54 @@ function moveCandidates(ctx) {
   const out = [];
   const ready = ctx.units.filter((u) => u.side === ctx.side && !u.acted && u.canMove.length > 0).sort((a, b) => compareHex(a.hex, b.hex));
   for (const u of ready) {
-    const at = (h) => strikeGain(ctx, u, h) + repairGain(ctx, u, h) + pull(ctx, h) - danger(ctx, h, u.stand, u.price);
+    const at = (h) => strikeGain(ctx, u, h) + repairGain(ctx, u, h) + mendGain(ctx, u, h) + stillGain(ctx, u, h) + pull(ctx, h) - danger(ctx, h, u.stand, u.worth) - running(ctx, u, h) + relayGain(ctx, u, h);
     const here = at(u.hex);
     const p = ctx.provinceOfKey.get(key(u.hex));
     const own = new Set((p?.tiles ?? []).map(key));
-    for (const { hex: h, cost } of moveReach(ctx.world, u).values()) {
+    for (const { hex: h, cost, path, chance } of moveReach(ctx.world, u).values()) {
+      if (chance < LIKELY) continue;
       const k = key(h);
       const inside = own.has(k);
-      const other = ctx.unitAt.get(k);
-      if (other?.side === ctx.side || !ctx.landOf.get(k)) continue;
+      const land = ctx.landOf.get(k);
       if (!inside && !canTake(ctx, h)) continue;
       const placed = new Map([[u.entity, { hex: h, stand: u.stand, range: u.zone }]]);
-      const taken = inside ? null : h;
+      const taken = inside || !land ? null : h;
       const fx = effect(ctx, placed, [u.hex, h], taken);
       let gain = at(h) - here;
       if (inside) gain += frontline(ctx, h) - frontline(ctx, u.hex);
-      else gain += takeGain(ctx, h, u.hex) + frontline(ctx, h) * 0.5;
-      const score = gain + defenceWeight * fx.defence + 0.4 * fx.income - 0.01 * cost;
+      // On water or up a mountain it takes nothing: it is only on its way.
+      else if (land) gain += takeGain(ctx, h, u.hex) + frontline(ctx, h) * 0.5;
+      gain += (inCover(ctx, u, h) - inCover(ctx, u, u.hex)) * COVERED;
+      const score = chance * (gain + passed(ctx, path) + defenceWeight * fx.defence + ctx.hunger * fx.income) - 0.01 * cost;
       out.push({ score, cmd: { type: 'Move', unit: u.entity, to: h } });
     }
   }
   return out;
 }
 
-/** Every useful buy in every province that can pay, scored. */
-function buyCandidates(ctx) {
+/** Every useful deployment from every mothership whose province can keep it going, scored: onto the hexes it can walk to. */
+function deployCandidates(ctx) {
   const { daring, thrifty } = ctx.personality;
   const defenceWeight = 1.5 - daring;
   const out = [];
-  const options = buyOptions(ctx.world, ctx.side);
-  for (const p of ctx.provinces) {
-    const coins = ctx.purse.get(p).coins;
-    if (coins < Math.min(...options.map((o) => o.price))) continue;
-    const from = p.tiles[0];
+  const options = deployOptions(ctx.world, ctx.side);
+  for (const { hex: from } of ctx.bases) {
+    const p = ctx.provinceOfKey.get(key(from));
+    if (!p) continue;
     const edge = border(ctx, p);
-    // Where a bought unit may stand inside: free hexes that are exposed, on the border, or near a base.
-    const spots = p.tiles.filter((t) => {
-      const k = key(t);
-      if (!ctx.landOf.get(k)) return false;
-      const other = ctx.unitAt.get(k);
-      return !other;
-    });
-    for (const stats of options) {
-      const { recruit, price, upkeep } = stats;
-      if (price > coins) continue;
-      const cost = price * 0.05 * (0.5 + thrifty) + upkeep * 0.15 * (0.5 + thrifty);
-      const buy = (at) => ({ type: 'Buy', from, at, recruit });
-      // Placed inside the province: for defence and collecting.
-      for (const t of spots) {
-        if (!affordable(ctx, p, price, upkeep)) continue;
-        const placed = new Map([['new', { hex: t, stand: stats.stand, range: stats.zone, price }]]);
-        const fx = effect(ctx, placed, [t], null);
-        // A unit that can still act this turn is worth the conquests it can then make.
-        const score = defenceWeight * fx.defence + 0.4 * fx.income + Math.min(edge.length, 2) * 0.45 - cost - danger(ctx, t, stats.stand, price);
-        out.push({ score, cmd: buy(t) });
-      }
-      // Placed on a hex outside, which it conquers.
-      for (const h of edge) {
-        if (ctx.unitAt.has(key(h))) continue;
-        if (!affordable(ctx, p, price, upkeep, 1)) continue;
-        const placed = new Map([['new', { hex: h, stand: stats.stand, range: stats.zone, price }]]);
-        const fx = effect(ctx, placed, [h], h);
-        const score = takeGain(ctx, h, from) + defenceWeight * fx.defence + 0.4 * fx.income - cost - danger(ctx, h, stats.stand, price);
-        out.push({ score, cmd: buy(h) });
+    for (const { recruit, price, worth, uses, stand, zone } of options) {
+      // With minerals to spare, one robot more is worth having wherever it stands.
+      const cost = (uses * 0.3 + price * ctx.hunger * 0.3) * (0.5 + thrifty) - SPARE * ctx.spare;
+      for (const { hex: h, path, chance } of deployReach(ctx.world, ctx.side, from, reserveRecruit(ctx.world, ctx.side, recruit)).values()) {
+        if (chance < LIKELY || !ctx.landOf.get(key(h))) continue;
+        const inside = !canTake(ctx, h);
+        if (!affordable(ctx, p, uses, inside ? 0 : 1, price)) continue;
+        const placed = new Map([['new', { hex: h, stand, range: zone, worth }]]);
+        const fx = effect(ctx, placed, [h], inside ? null : h);
+        // Beside the mothership it can still act this round, and is worth the conquests it can then make.
+        const gain = inside ? (path.length === 1 ? Math.min(edge.length, 2) * 0.45 : frontline(ctx, h)) : takeGain(ctx, h, from);
+      const score = chance * (gain + passed(ctx, path) + defenceWeight * fx.defence + ctx.hunger * fx.income) - cost - danger(ctx, h, stand, worth);
+        out.push({ score, cmd: { type: 'Deploy', from, at: h, recruit } });
       }
     }
   }

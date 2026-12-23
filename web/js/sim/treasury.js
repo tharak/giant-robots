@@ -3,7 +3,7 @@
 // alive while it has one of them, and cut off when it has none. At the start of a round
 // each of its hexes makes a coin (economy.js), and its units collect them: a hex's coins go to its
 // holder, the nearest unit of its province whose zone it is in, ties in hex order. The coins of a hex in no zone, or with a
-// rebel or zombie on it, are gone after the upkeep (a rebel steals the one under it), so the hexes
+// zombie on it, are gone after the upkeep, so the hexes
 // are empty while units move. Spending takes from the units nearest where the coins are spent first.
 
 import { compareHex, distance, key, sameHex } from '../core/hex.js';
@@ -35,13 +35,13 @@ export function takeHexCoins(world, h) {
   return coins;
 }
 
-/** The units of the province's owner standing in it, in entity order: its coin holders. */
+/** The units of the province's owner standing in it, but for wrecks, in entity order: its coin holders. */
 export function holdersIn(world, province) {
   if (!province) return [];
   const inside = new Set(province.tiles.map(key));
   return world
     .query('HexPos', 'Side', 'Unit', 'Coins')
-    .filter((id) => world.get(id, 'Side').side === province.owner && inside.has(key(world.get(id, 'HexPos').hex)));
+    .filter((id) => !world.get(id, 'Robot')?.wreck && world.get(id, 'Side').side === province.owner && inside.has(key(world.get(id, 'HexPos').hex)));
 }
 
 /** Whether the province has a unit of its owner in it: a treasury to earn into and pay from. */
@@ -65,9 +65,9 @@ function nearest(world, ids, h) {
   return [...ids].sort((a, b) => distance(at(a), h) - distance(at(b), h) || compareHex(at(a), at(b)));
 }
 
-/** Whether a unit of another side (a rebel, a zombie) stands on `h`: then no one can collect its coins. */
+/** Whether a unit of another side (a zombie, a rival's) stands on `h`: then no one can collect its coins. */
 function occupiedByOther(world, h, side) {
-  return world.query('HexPos', 'Side', 'Unit').some((id) => sameHex(world.get(id, 'HexPos').hex, h) && world.get(id, 'Side').side !== side);
+  return world.query('HexPos', 'Side', 'Unit').some((id) => !world.get(id, 'Robot')?.wreck && sameHex(world.get(id, 'HexPos').hex, h) && world.get(id, 'Side').side !== side);
 }
 
 /**

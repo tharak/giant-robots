@@ -3,7 +3,8 @@
 // gives a new state and leaves the old one as it was. A state is plain data, kept in the browser.
 
 import { Mulberry32 } from '../core/rng.js';
-import { ROBOTS, BODY_SLOTS } from '../combat/robots.js';
+import { BODY_SLOTS } from '../combat/robots.js';
+import { SETS } from '../combat/sets.js';
 import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, plainCore, MAKES, rollMake, bare, works, fits, autoEquip, squad, heal, fit, xpFor, seat, WORTH } from '../combat/hangar.js';
 import { fieldGame } from '../sim/scenario.js';
 import { outcome } from '../sim/world.js';
@@ -21,7 +22,7 @@ export function newCampaign(seed, level = 1) {
   const { player } = rollStart(seed, level);
   return withRecruits({ version: VERSION, seed, ...player, loadout: bare(), scrap: 0, boxes: 0, battles: 0, wins: 0, turn: 0, fallen: [] });
 }
-const VERSION = 9;
+const VERSION = 10;
 
 /** How many pilots look for work each turn. */
 export const RECRUITS = 3;
@@ -55,7 +56,7 @@ export const rest = (state) => withRecruits({ ...state, pilots: state.pilots.map
 const without = (list, n) => list.filter((_, i) => i !== n);
 
 /** Whether part `n` can be sold: a frame does not work without a core, so there is always one left for each. */
-export const canSell = (state, n) => state.parts[n].slot !== 'core' || state.parts.filter((p) => p.slot === 'core').length > state.frames.length;
+export const canSell = (state, n) => state.parts[n].slot !== 'core' || state.parts.filter((p) => p.slot === 'core').length > state.frames;
 
 /** Sells the part of number `n`. It is taken off the frame it is on. */
 export function sell(state, n) {
@@ -73,12 +74,11 @@ export function buyBox(state) {
   return { ...state, parts: [...state.parts, part], scrap: state.scrap - BOX_PRICE, boxes: state.boxes + 1 };
 }
 
-/** The enemy of the next battle: other pilots in the other three frames, of the average level of the pilots seated, with as many rolled parts as the player owns. */
+/** The enemy of the next battle: as many frames as the player's, pilots of the average level of those seated, and as many rolled parts as the player owns. */
 export function nextEnemy(state) {
   const rng = new Mulberry32(state.seed * 31 + state.battles * 104729 + 5);
-  const frames = ROBOTS.map((_, i) => i).filter((i) => !state.frames.includes(i));
   const seated = state.loadout.filter(works).map((o) => state.pilots[o.pilot]);
-  return rollSide(rng, frames, average(seated.length ? seated : state.pilots), Math.max(START.parts, state.parts.length - START.pilots - START.frames));
+  return rollSide(rng, state.frames, average(seated.length ? seated : state.pilots), Math.max(START.parts, state.parts.length - START.pilots - START.frames * (1 + BODY_SLOTS.length)));
 }
 /** The seed of the next battle, and of its map. */
 export const battleSeed = (state) => 1 + ((state.seed * 131 + state.battles * 17) % 999983);
@@ -137,6 +137,8 @@ export function afterBattle(state, world) {
     const theirs = new Map([...rosterOf(world, 1)].map((r) => [r.spec.called, r.spec]));
     for (const e of world.resource('EventLog')) {
       const spec = e.type === 'Defeated' && e.side === 1 ? theirs.get(e.name) : null;
+      // One it put out twice, repaired in between, gives a part once.
+      theirs.delete(e.name);
       const parts = spec ? Object.values(spec.equipped ?? {}).filter(Boolean) : [];
       if (parts.length) loot.push(parts[rng.range(0, parts.length)]);
     }
@@ -185,11 +187,11 @@ function withNewParts(state) {
   const part = (slot, { bonus }, kind = null) => ({ slot, bonus, kind, make: BODY_SLOTS.includes(slot) ? MAKES[rng.range(0, MAKES.length)] : null });
   const now = {
     weapon: (p) => [part('attachment', p, p.kind)], off: (p) => [part('attachment', p, p.kind)],
-    core: (p) => [part('core', p, p.kind)], legs: (p) => [part('core', p, p.kind)],
+    core: (p) => [p], legs: (p) => [sizedCore(p)],
     sensor: (p) => [part('attachment', p, 'sensor')], feet: (p) => [part('legR', p), part('legL', p)],
     arm: (p) => [part('armR', p)], torso: (p) => [part('chest', p)], waist: (p) => [part('waist', p)], head: (p) => [part('head', p)],
   };
-  const next = { ...state, version: VERSION, parts: [...state.parts.flatMap((p) => now[p.slot](p)), ...state.frames.map(plainCore)] };
+  const next = { ...state, version: VERSION, parts: [...state.parts.flatMap((p) => now[p.slot](p)), ...Array.from({ length: state.frames }, plainCore)] };
   return { ...next, loadout: autoEquip(next) };
 }
 
@@ -215,10 +217,30 @@ function withSizesMatched(state) {
   return { ...state, version: VERSION, loadout };
 }
 
-/** A hangar with body parts of the frames' own designs, which are no more, or weapons of no set: each is of one of the sets now, by chance. The plain weapons pilots bring stay so. */
+/** A hangar with body parts of the frames' own designs, which are no more, or weapons of no set or of one that has another now: each is of one of the sets, by chance. The plain weapons pilots bring stay so. */
 function withSetsOnly(state) {
   const rng = new Mulberry32(state.seed + 8);
-  return { ...state, version: VERSION, parts: state.parts.map((p) => (!MAKES.includes(p.make) && (BODY_SLOTS.includes(p.slot) || p.bonus > 0) ? { ...p, make: rollMake(rng, p.slot, p.kind) } : p)) };
+  return { ...state, version: VERSION, parts: state.parts.map((p) => (!ofItsSet(p) && (BODY_SLOTS.includes(p.slot) || p.make || p.bonus > 0) ? { ...p, make: rollMake(rng, p.slot, p.kind) } : p)) };
+}
+
+const ofItsSet = (p) => MAKES.includes(p.make) && (p.slot !== 'attachment' || SETS[p.make].weapon.kind === p.kind);
+
+/** A core of when it helped a category of skills, by a bonus: a core helps none now, and has a size, the larger the better it was. */
+const sizedCore = ({ bonus }) => ({ slot: 'core', bonus: 0, kind: bonus >= 15 ? 'heavy' : bonus >= 10 ? 'medium' : 'light', make: null });
+/** A hangar of before version 10, when each frame was one of six robots, with an armor of its own: they are all the same now, so only how many there are counts. */
+const withPlainFrames = (state) => ({ ...state, frames: state.frames.length, parts: state.parts.map((p) => (p.slot === 'core' ? sizedCore(p) : p)) });
+/** The same, with the mount on the chest, which it had not. */
+const withChestMounts = (state) => ({ ...state, loadout: state.loadout.map((o) => ({ ...o, parts: { ...bare(1)[0].parts, ...o.parts } })) });
+
+/** `state`, kept by the version it says, made into one of now. */
+function brought(state) {
+  const { version } = state;
+  // Before version 2 nobody was hurt, hired or dead.
+  if (version === 1) return withNewParts(withRecruits({ ...state, turn: state.battles, fallen: [] }));
+  if (version === 2) return withNewParts(state);
+  if (version === 3) return withSetsOnly(withWeaponsMounted(state));
+  if ([4, 5, 6].includes(version)) return withSetsOnly(withSizesMatched(state));
+  return withSetsOnly(state);
 }
 
 const KEY = 'giant-robots-hangar';
@@ -226,12 +248,7 @@ const KEY = 'giant-robots-hangar';
 export function load(storage = globalThis.localStorage) {
   try {
     const state = JSON.parse(storage.getItem(KEY));
-    // Before version 2 nobody was hurt, hired or dead.
-    if (state?.version === 1) return withNewParts(withRecruits({ ...state, turn: state.battles, fallen: [] }));
-    if (state?.version === 2) return withNewParts(state);
-    if (state?.version === 3) return withSetsOnly(withWeaponsMounted(state));
-    if ([4, 5, 6].includes(state?.version)) return withSetsOnly(withSizesMatched(state));
-    if (state?.version === 7 || state?.version === 8) return withSetsOnly(state);
+    if (state?.version >= 1 && state.version < VERSION) return withChestMounts(brought(withPlainFrames(state)));
     return state?.version === VERSION ? state : null;
   } catch { return null; }
 }

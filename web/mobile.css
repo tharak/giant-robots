@@ -1,6 +1,6 @@
 /* The mobile UI (game/ui-mode.js sets body[data-ui]): portrait, for a phone held upright.
    A top bar (the menu, the round, your minerals), the map, a bottom bar of big buttons, and sheets
-   that slide up from it: the Key to buy (Buy), the unit you tapped (its panel), the log and help.
+   that slide up from it: your pool (Deploy), the unit you tapped (its panel), the log and help.
    Desktop keeps style.css alone: everything here is under body[data-ui="mobile"], but for hiding
    the mobile-only parts on desktop. */
 
@@ -62,7 +62,7 @@ body[data-ui="mobile"].m-sheet .m-toast { display: none !important; }
 
 /* The sheets: fixed over the bottom of the map, above the bar, one at a time. */
 body[data-ui="mobile"] #panel,
-body[data-ui="mobile"] #buy {
+body[data-ui="mobile"] #pool {
   position: absolute; left: 0; right: 0; bottom: var(--m-bar); top: auto; z-index: 5;
   width: auto; height: auto; max-height: 52vh; overflow-y: auto;
   padding: 12px 14px; background: rgba(32, 33, 60, .98); border-top: 2px solid var(--slate);
@@ -71,7 +71,7 @@ body[data-ui="mobile"] #buy {
 }
 body[data-ui="mobile"].m-panel #panel,
 body[data-ui="mobile"].m-log #panel,
-body[data-ui="mobile"].m-buy #buy { transform: none; visibility: visible; }
+body[data-ui="mobile"].m-pool #pool { transform: none; visibility: visible; }
 /* The panel is a sheet: the log shows in it alone, opened by its own button. */
 body[data-ui="mobile"] #panel { display: block; }
 body[data-ui="mobile"] #panel-top { padding: 0; overflow: visible; }
@@ -84,9 +84,9 @@ body[data-ui="mobile"].m-help #panel .legend { display: block; }
 body[data-ui="mobile"] #log { font-size: 12px; }
 
 /* The Key, as a sheet: big rows to tap. */
-body[data-ui="mobile"] #buy table { width: 100%; }
-body[data-ui="mobile"] #buy th, body[data-ui="mobile"] #buy td { padding: 10px 6px; font-size: 15px; }
-body[data-ui="mobile"] #buy td:first-child, body[data-ui="mobile"] #buy th:first-child { display: none; }
+body[data-ui="mobile"] #pool table { width: 100%; }
+body[data-ui="mobile"] #pool th, body[data-ui="mobile"] #pool td { padding: 10px 6px; font-size: 15px; }
+body[data-ui="mobile"] #pool td:first-child, body[data-ui="mobile"] #pool th:first-child { display: none; }
 
 /* The unit's panel: a sheet with its card, scrolled when it is longer than half the screen, so the
    map stays in sight. The hex's text is the desktop's. */

@@ -1,10 +1,12 @@
 // The combat lab's page (stat-lab.html): two wireframes, the orders of the robot whose turn it is, the
 // log, the critical tables, what the robots can do, the list of skills, and the measures of the rules, now and over time.
 
-import { ROBOTS, TEST_PILOTS, duel, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
+import { PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
+import { ROBOTS, TEST_PILOTS, duel } from '../combat/suits.js';
 import { CRITICALS, SEVERITIES, parseCell, describe } from '../combat/criticals.js';
-import { CATEGORIES, SKILLS } from '../combat/skills.js';
-import { percentile, reachOf, noticing } from '../combat/percentile.js';
+import { CATEGORIES, SKILLS, SPRINT } from '../combat/skills.js';
+import { percentile, reachOf, noticing, hiding } from '../combat/percentile.js';
+import { AWARE } from '../sim/vision.js';
 import { createBattle, current, act, actAi, measure } from './battle.js';
 import { MEASURES, showMeasure } from './measures.js';
 import { wireframe, paint } from '../combat/wireframe.js';
@@ -92,7 +94,7 @@ function refresh(events) {
     card.classList.toggle('target', Boolean(mine && order.target === r.id));
     card.classList.toggle('out', Boolean(r.out));
     card.dataset.out = { breach: 'REACTOR BREACH', pilot: 'PILOT KNOCKED OUT' }[r.out] ?? 'OUT';
-    card.querySelector('.kit').textContent = [weaponOf(r).name, r.spec.off === 'shield' ? 'shield' : '', `${r.spec.armor} armor`].filter(Boolean).join(', ');
+    card.querySelector('.kit').textContent = [weaponOf(r).name, r.spec.off === 'shield' ? 'shield' : '', `${r.spec.armor.chest} armor`].filter(Boolean).join(', ');
     const bar = card.querySelector('.bar i');
     const share = left / most;
     bar.style.width = percent(share);
@@ -172,22 +174,27 @@ function drawReference() {
 }
 const CONDITION_STEPS = ['', '1 wound', '2 wounds', '3 wounds', 'part destroyed'];
 
-const crossing = (cost) => (cost === null ? 'no' : `yes, ${cost} move${cost > 1 ? 's' : ''} a hex`);
+const crossing = (cost, chance) => `${percent(chance)}, ${cost} move${cost > 1 ? 's' : ''} a hex`;
 const yes = (x) => (x ? 'yes' : 'no');
+/** What a pilot is at home in (combat/skills.js explore `covers`), as the ground it can hide in. */
+const COVERS = { climb: 'asteroids and mountains', swim: 'water and nebulae', stalk: 'forest' };
 /** What a robot's skills come to: [what it is, its skills, how it shows]. */
 const DOES = [
   ['Moves a round', 'Distance Running', (m) => `${m.moves}`],
-  ['More, walking only on land', 'Sprinting', (m) => `${m.sprint}`],
-  ['Crosses above land', 'Climbing, Scaling', (m) => crossing(m.above)],
-  ['Crosses below land', 'Flying/Gliding, Jumping', (m) => crossing(m.below)],
+  [`Sprints ${SPRINT} hexes further`, 'Sprinting', (m) => percent(m.odds.sprint)],
+  ['Climbs asteroids and mountains', 'Climbing, Scaling', (m) => crossing(m.costs.above, m.odds.above)],
+  ['Leaps over open space', 'Flying/Gliding, Jumping', (m) => crossing(m.costs.below, m.odds.below)],
+  ['Swims', 'Swimming, Flying/Gliding', (m) => crossing(m.costs.water, m.odds.water)],
+  ['A hex of forest costs', 'Stalking', (m) => `${m.costs.forest} move${m.costs.forest > 1 ? 's' : ''}`],
   ['Goes through a nebula in heavy armor', 'Swimming', (m) => yes(m.swims)],
-  ['Sees an enemy hiding within 5 hexes, a round', 'Alertness, Observation', (m) => (m.idle === m.looking ? percent(m.idle) : `${percent(m.idle)}, ${percent(m.looking)} when it stands still`)],
-  ['Finds one hiding within', 'Locate Hidden', (m) => `${1 + m.finds} hex${m.finds ? 'es' : ''}`],
+  ['Hides, where it can, a round', 'Hiding', (m) => percent(m.hides)],
+  ['Can hide in', 'Climbing, Swimming, Stalking', (m) => Object.entries(COVERS).filter(([k]) => m.covers[k]).map(([, name]) => name).join(', ') || 'nothing'],
+  [`Finds an enemy hiding within ${AWARE} hexes, a round`, 'Observation, Locate Hidden', (m) => percent(m.notices)],
   ['Collects minerals from', 'Foraging', (m) => `${1 + m.collects} hex${m.collects ? 'es' : ''} away`],
-  ['Fights on while it needs supply', 'Survival', (m) => `${m.supplies} round${m.supplies > 1 ? 's' : ''}`],
-  ['Takes orders when cut off', 'Signaling', (m) => yes(m.relay)],
+  ['Energy it uses a round, and stores', 'Survival', (m) => `${m.uses} of ${m.store}`],
+  ['A relay sends energy further', 'Signaling', (m) => `${m.signals}`],
 ];
-const does = (r) => ({ ...reachOf(r), ...noticing(r) });
+const does = (r) => ({ ...reachOf(r), notices: noticing(r), hides: hiding(r) });
 /** What each robot's skills let it do, as it stands now: lost sensors and legs count. */
 function drawDoes() {
   const all = battle.robots.map((r) => (r.out ? null : does(r)));
@@ -204,7 +211,7 @@ let measured = null;
 function drawPairs() {
   if (!measured) return;
   const { wins, robots } = measured;
-  $('pairs').innerHTML = `<thead><tr><th>Wins</th>${ROBOTS.map((r) => `<th>against ${r.name}</th>`).join('')}<th>In all</th></tr></thead><tbody>${ROBOTS.map((r, i) => `<tr><th>${r.name}, ${r.main}, ${r.armor} armor</th>${wins[i].map((x, k) => (x === null ? '<td></td>' : `<td class="${fighters[0] === i && fighters[1] === k ? 'now' : ''}"><button data-do="fight" data-pair="${i}-${k}" aria-label="${r.name} against ${ROBOTS[k].name}: ${percent(x)}">${percent(x)}</button></td>`)).join('')}<th>${percent(robots[i])}</th></tr>`).join('')}</tbody>`;
+  $('pairs').innerHTML = `<thead><tr><th>Wins</th>${ROBOTS.map((r) => `<th>against ${r.name}</th>`).join('')}<th>In all</th></tr></thead><tbody>${ROBOTS.map((r, i) => `<tr><th>${r.name}, ${r.main}, ${r.armor.chest} armor</th>${wins[i].map((x, k) => (x === null ? '<td></td>' : `<td class="${fighters[0] === i && fighters[1] === k ? 'now' : ''}"><button data-do="fight" data-pair="${i}-${k}" aria-label="${r.name} against ${ROBOTS[k].name}: ${percent(x)}">${percent(x)}</button></td>`)).join('')}<th>${percent(robots[i])}</th></tr>`).join('')}</tbody>`;
 }
 
 const SHOWN = { used: 'In use', could: 'Could work', none: 'No use', all: 'All' };
@@ -213,9 +220,9 @@ let kind = 'used';
 function drawSkills() {
   const n = (k) => (k === 'all' ? SKILLS.length : SKILLS.filter((s) => s.kind === k).length);
   $('kinds').innerHTML = choice('kind', Object.entries(SHOWN).map(([k, text]) => [k, `${text} (${n(k)})`]), kind);
-  $('skills').innerHTML = `<thead><tr><th>Skill</th><th>Category</th><th>Stats</th><th>Cost of each rank</th><th>What it does here</th></tr></thead><tbody>${SKILLS.filter((s) => kind === 'all' || s.kind === kind).map((s) => {
+  $('skills').innerHTML = `<thead><tr><th>Skill</th><th>Category</th><th>Stats</th><th>What it does here</th></tr></thead><tbody>${SKILLS.filter((s) => kind === 'all' || s.kind === kind).map((s) => {
     const c = CATEGORIES[s.category];
-    return `<tr><th>${s.name}</th><td>${s.category}</td><td>${c.stats.map(cap).join(' ')}</td><td>${c.costs ? c.costs.join(', ') : 'not for a Fighter'}</td><td>${kind === 'all' && s.kind !== 'none' ? `<em>${SHOWN[s.kind]}:</em> ` : ''}${s.does || '–'}</td></tr>`;
+    return `<tr><th>${s.name}</th><td>${s.category}</td><td>${c.stats.map(cap).join(' ')}</td><td>${kind === 'all' && s.kind !== 'none' ? `<em>${SHOWN[s.kind]}:</em> ` : ''}${s.does || '–'}</td></tr>`;
   }).join('')}</tbody>`;
 }
 

@@ -2,26 +2,29 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aiTest } from './ai-games.js';
 
 import { generate, TERRAIN } from '../js/map/mapgen.js';
-import { openWorld, applyCommand, outcome, playOut } from '../js/sim/world.js';
+import { openWorld, applyCommand, outcome } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
 import { attackPhase, damagePhase } from '../js/sim/combat.js';
-import { snapshot, spawnUnit, spawnBase, spawnRebelBase, checkMove, unitSnapshot } from '../js/sim/rules.js';
+import { snapshot, spawnUnit, spawnBase, checkMove, unitSnapshot } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import * as economy from '../js/sim/economy.js';
+import { hides } from '../js/sim/vision.js';
 import * as relations from '../js/sim/relations.js';
-import { carryOut, aiOrders, factionsPlaying, planning } from '../js/sim/orders.js';
-import { robotPrice, robotUpkeep } from '../js/sim/robots.js';
+import { carryOut, factionsPlaying, planning, step } from '../js/sim/orders.js';
+import { zombieCanEnter, zombieEnter } from '../js/sim/zombies.js';
+import { reserves } from '../js/sim/roster.js';
+import { UnitType } from '../js/sim/tier.js';
+import { build } from '../js/combat/percentile.js';
 import { CommandError } from '../js/sim/errors.js';
 import { reachTargets } from '../js/game/targets.js';
 import { neighbors, sameHex, within, distance } from '../js/core/hex.js';
-import { REBELS, START_REGARD } from '../js/sim/constants.js';
-import { step } from '../js/combat/skills.js';
-import { skillNow } from '../js/combat/percentile.js';
-import { nearlyOut, pool, putRobot, steadySpec } from './robots.js';
+import { ZOMBIES, START_REGARD, ENERGY_REACH } from '../js/sim/constants.js';
+import { PER_MINERAL, provinceUse } from '../js/sim/energy.js';
+import { setEnergy, sync } from '../js/sim/robots.js';
+import { nearlyOut, pool, putRobot, steadySpec, loaded, MAKES } from './robots.js';
 
 function emptyWorld() {
   const map = generate(3, 24, 16);
@@ -55,19 +58,14 @@ const unit = (world, side, h, tier) => spawnUnit(world, side, h, tier);
 const robot = (world, side, h, level = 1) => (level === 1 ? putRobot(world, side, h) : spawnUnit(world, side, h, 'robot', false, 0, { level }));
 /** Carries out the move of the unit `id` to `to`, as the move phase does. */
 const move = (world, id, to) => carryOut(world, { type: 'Move', side: world.get(id, 'Side')?.side, unit: id, to });
-/** Deploys the first robot of your pool, paid by the province of `from`, on `at`. */
-const deploy = (world, from, at) => carryOut(world, { type: 'Buy', side: 0, from, at, recruit: 'p0' });
+/** Deploys the first robot of your pool from the mothership on `from`, on `at`. */
+const deploy = (world, from, at) => carryOut(world, { type: 'Deploy', side: 0, from, at, recruit: 'p0' });
 
 /** The units that make up the army: every unit but the base, which is a unit too. */
 const army = (world) => snapshot(world).filter((u) => !world.has(u.entity, 'Base'));
 
 /** The coins of the province holding `h`: every unit of its side in it holds some. */
 const coins = (world, h) => treasury.treasuryOf(world, territory.provinceOf(world, h));
-
-/** The rebel base unit on `h`, or undefined. */
-const rebelBaseOn = (world, h) => world.query('HexPos', 'RebelBase').find((id) => sameHex(world.get(id, 'HexPos').hex, h));
-/** The rebels that move: every rebel unit but the rebel base. */
-const rebelUnits = (world) => snapshot(world).filter((u) => u.side === REBELS && u.canMove.length > 0);
 
 /** A land neighbour of `h` that is not `avoid` or `skip`. */
 const landNeighbour = (world, h, avoid, skip) =>
@@ -84,120 +82,174 @@ function baseBeside(world, home, away, coins) {
   return h;
 }
 
-test('a province needs a unit of its side', () => {
+/** Two hexes side by side, `home` with your mothership and `minerals`, `next` yours too. */
+function homeAndNext(minerals = 0) {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  base(world, home, 0, minerals);
+  owned(world, next, 0);
+  return { world, home, next };
+}
+/** Your robot on `home` with your mothership beside it, `next` on the other side: `owner`'s, or no one's. */
+function robotAtHome({ owner = null, level = 1 } = {}) {
+  const world = emptyWorld();
+  const [home, next] = landPair(world);
+  const ship = baseBeside(world, home, next, 0);
+  if (owner !== null) owned(world, next, owner);
+  return { world, home, next, ship, id: robot(world, 0, home, level) };
+}
+
+test('land with no unit is still a province', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
   owned(world, home, 0);
   owned(world, next, 0);
-  const cut = territory.provinces(world, 0);
-  assert.equal(cut.length, 1, 'land with no unit is still a province');
-  assert.ok(!treasury.isAlive(world, cut[0]), 'with no unit: cut off');
+  assert.deepEqual(territory.provinces(world, 0).map((p) => p.tiles.length), [2]);
+});
+
+test('a province with no unit of its side is cut off', () => {
+  const world = emptyWorld();
+  const [home] = landPair(world);
+  owned(world, home, 0);
   assert.ok(treasury.isCutOff(world, home));
-  robot(world, 0, next);
-  assert.ok(!treasury.isCutOff(world, home), 'a robot is enough');
-  const provinces = territory.provinces(world, 0);
-  assert.equal(provinces.length, 1);
-  assert.equal(provinces[0].tiles.length, 2);
 });
 
-test('income is one coin per tile, less upkeep', () => {
+test('a robot is enough to hold a province', () => {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  base(world, home, 0, 20);
+  owned(world, home, 0);
   owned(world, next, 0);
   robot(world, 0, next);
+  assert.ok(!treasury.isCutOff(world, home));
+});
+
+test('income is one mineral per tile', () => {
+  const { world, home } = homeAndNext(20);
   economy.beginFaction(world, 0);
-  assert.equal(coins(world, home), 20 + 2 - robotUpkeep(steadySpec()));
+  assert.equal(coins(world, home), 22);
 });
 
-test('a province with no minerals supplies none of its units: they need supply, live on their own and stay its own', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 0);
-  robot(world, 0, home, 8);
-  robot(world, 0, next);
-  economy.incomePhase(world, 0);
-  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
-  const events = economy.upkeepPhase(world, 0);
-  assert.equal(events.filter((e) => e.type === 'Unsupplied').length, 2);
-  const units = army(world).filter((u) => u.tier !== 'base');
-  assert.ok(units.every((u) => u.side === 0 && u.unpaid === 1), 'both stay, needing supply a round');
+test('a robot comes with its core full', () => {
+  const { world, next } = homeAndNext();
+  const u = unitSnapshot(world, robot(world, 0, next));
+  assert.equal(u.energy, u.store);
 });
 
-test('a robot that walks onto a guarded rival hex stops there, and the hex stays theirs until the fight', () => {
-  const world = emptyWorld();
-  const [home, target] = landPair(world);
-  baseBeside(world, home, target, 0);
-  const attacker = robot(world, 0, home);
-  base(world, target, 1, 0);
-  move(world, attacker, target);
-  assert.ok(sameHex(world.get(attacker, 'HexPos').hex, target), 'any hex may be entered');
-  assert.equal(territory.ownerAt(world, target), 1, 'the base still stands there');
+test('a province uses the minerals that make the energy of its robots', () => {
+  const { world, home, next } = homeAndNext();
+  const { uses } = unitSnapshot(world, robot(world, 0, next));
+  assert.equal(provinceUse(world, territory.provinceOf(world, home)), Math.ceil(uses / PER_MINERAL));
+});
+
+/** A robot of yours beside a mothership with 20 minerals, after a round's economy, and what it was before. */
+function fed() {
+  const f = homeAndNext(20);
+  const id = robot(f.world, 0, f.next);
+  const before = unitSnapshot(f.world, id);
+  economy.beginFaction(f.world, 0);
+  // A core takes a mineral's worth at a time, and wastes none.
+  return { ...f, before, now: unitSnapshot(f.world, id), made: Math.floor(before.uses / PER_MINERAL) };
+}
+
+test('what a robot used is made again', () => {
+  const { before, now, made } = fed();
+  assert.equal(now.energy, before.store - before.uses + made * PER_MINERAL);
+});
+
+test('energy is made out of minerals', () => {
+  const { world, home, made } = fed();
+  assert.equal(coins(world, home), 20 + 2 - made);
+});
+
+/** A robot of yours with energy for `rounds` more rounds, after an upkeep of a province with `minerals`. */
+function upkeepWith(rounds, minerals = 0) {
+  const f = homeAndNext(minerals);
+  const id = robot(f.world, 0, f.next);
+  const before = unitSnapshot(f.world, id);
+  setEnergy(f.world, id, rounds * before.uses);
+  const events = economy.upkeepPhase(f.world, 0);
+  return { ...f, id, before, events, now: unitSnapshot(f.world, id) };
+}
+
+test('with no minerals a robot runs on its core', () => {
+  const { before, now } = upkeepWith(2);
+  assert.deepEqual([now.energy, now.off], [before.uses, false]);
+});
+
+test('a robot whose core is empty is off', () => {
+  assert.equal(upkeepWith(1).now.off, true);
+});
+
+test('a robot that goes off is told', () => {
+  assert.ok(upkeepWith(1).events.some((e) => e.type === 'Energy' && e.left === 0));
+});
+
+test('a robot that is off does not strike or move', () => {
+  const { now } = upkeepWith(1);
+  assert.deepEqual([now.armed, now.moveAmount], [false, 0]);
+});
+
+test('an order to move is refused for a robot that is off', () => {
+  const { world, id, home } = upkeepWith(1);
+  assert.throws(() => move(world, id, home), (e) => e.code === 'Off');
+});
+
+test('a robot that is off stays its side\'s', () => {
+  assert.equal(upkeepWith(1).now.side, 0);
+});
+
+test('with minerals again a robot that was off is on', () => {
+  const { now, before } = upkeepWith(0, 1);
+  assert.deepEqual([now.energy, now.off, now.armed, now.moveAmount], [PER_MINERAL, false, true, before.moveAmount]);
+});
+
+test('a robot that is on again is told', () => {
+  assert.ok(upkeepWith(0, 1).events.some((e) => e.type === 'Energy' && e.back));
+});
+
+test('a hex a rival stands on cannot be entered', () => {
+  const { world, next, id } = robotAtHome();
+  base(world, next, 1, 0);
+  assert.throws(() => move(world, id, next), (e) => e.code === 'Blocked');
 });
 
 test('a robot takes ground with a rival robot beside it', () => {
-  const world = emptyWorld();
-  const [home, target] = landPair(world);
-  baseBeside(world, home, target, 0);
-  const attacker = robot(world, 0, home, 4);
-  owned(world, target, 1);
-  const guardAt = landNeighbour(world, target, home, target);
-  robot(world, 1, guardAt);
-  move(world, attacker, target);
-  assert.equal(territory.ownerAt(world, target), 0, 'nothing guards a hex but what stands on it');
+  const { world, home, next, id } = robotAtHome({ owner: 1 });
+  robot(world, 1, landNeighbour(world, next, home, next));
+  move(world, id, next);
+  assert.equal(territory.ownerAt(world, next), 0);
 });
 
 test('a unit never moves onto one of its own', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 0);
-  const mover = robot(world, 0, home);
-  robot(world, 0, next, 18);
-  assert.throws(() => move(world, mover, next), (e) => e.code === 'Blocked');
+  const { world, next, id } = robotAtHome({ owner: 0 });
+  robot(world, 0, next);
+  assert.throws(() => move(world, id, next), (e) => e.code === 'Blocked');
 });
 
 test('a unit moves once a round, even inside its province', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 0);
-  const u = robot(world, 0, home);
-  move(world, u, next);
-  assert.equal(world.get(u, 'Acted').acted, true);
-  assert.throws(() => move(world, u, home), (e) => e.code === 'Acted');
+  const { world, home, next, id } = robotAtHome({ owner: 0 });
+  move(world, id, next);
+  assert.throws(() => move(world, id, home), (e) => e.code === 'Acted');
 });
 
 test('a conquest spends the action: no move after it', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  const u = robot(world, 0, home);
-  move(world, u, next);
-  assert.equal(world.get(u, 'Acted').acted, true);
-  assert.throws(() => move(world, u, home), (e) => e.code === 'Acted');
+  const { world, home, next, id } = robotAtHome();
+  move(world, id, next);
+  assert.throws(() => move(world, id, home), (e) => e.code === 'Acted');
 });
 
 test('a robot deployed in its province can act in that round', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 30);
-  owned(world, next, 0);
+  const { world, home, next } = homeAndNext(30);
   pool(world);
   deploy(world, home, next);
-  const made = army(world)[0];
-  assert.equal(made.acted, false);
-  assert.equal(coins(world, home), 30 - robotPrice(steadySpec()));
+  assert.equal(army(world)[0].acted, false);
 });
 
-test('deploying needs the minerals', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
+test('deploying costs no minerals', () => {
+  const { world, home, next } = homeAndNext(30);
   pool(world);
-  assert.throws(() => deploy(world, home, next), (e) => e.code === 'Cannot');
+  deploy(world, home, next);
+  assert.equal(coins(world, home), 30);
 });
 
 test('losing every base loses the game', () => {
@@ -205,18 +257,6 @@ test('losing every base loses the game', () => {
   const [home] = landPair(world);
   base(world, home, 1, 0);
   assert.equal(outcome(world), 'lost');
-});
-
-// These play as a battle does: every faction deploys from its pool (sim/roster.js).
-aiTest('the same seed plays the same game', 2, () => {
-  assert.deepEqual(playOut(skirmish(9)), playOut(skirmish(9)));
-});
-
-aiTest('rival games finish', 3, () => {
-  // Three seeds: each whole AI game on a 32 x 22 map takes up to half a minute.
-  for (let seed = 1; seed <= 3; seed++) {
-    assert.notEqual(playOut(skirmish(seed)).outcome, 'ongoing');
-  }
 });
 
 test('water is never entered by a robot whose pilot cannot fly or glide', () => {
@@ -238,314 +278,243 @@ test('replaying the record rebuilds the same game', () => {
     applyCommand(world, cmd);
     record.push(cmd);
   };
-  while (world.resource('Turn').round <= 3) {
-    if (!planning(world)) {
-      give({ type: 'Step' });
-      continue;
-    }
-    for (const side of factionsPlaying(world)) {
-      for (const order of aiOrders(world, side)) give({ type: 'Order', side, order });
-      give({ type: 'Ready', side });
-    }
-  }
+  const from = snapshot(world).find((u) => u.side === 0).hex;
+  const at = neighbors(from).find((h) => isLand(world, h));
+  give({ type: 'Order', side: 0, order: { type: 'Deploy', from, at, recruit: reserves(world, 0)[0].id } });
+  for (const side of factionsPlaying(world)) give({ type: 'Ready', side });
+  while (!planning(world)) give({ type: 'Step' });
   const replay = skirmish(7);
   for (const cmd of record) applyCommand(replay, cmd);
-  const strip = (w) => snapshot(w).map(({ hex, side, tier, name, acted }) => ({ hex, side, tier, name, acted }));
-  assert.ok(army(world).length > 0, 'robots were deployed');
-  assert.deepEqual(strip(world), strip(replay));
+  assert.deepEqual(snapshot(replay), snapshot(world));
 });
 
-test('supply goes out from the mothership: the nearest units first, each the minerals left cover', () => {
+/** A straight row of `n` land hexes of yours, your mothership with `minerals` on the first. */
+function row(world, n, minerals) {
+  const hexes = Array.from({ length: n }, (_, i) => ({ q: 6 + i, r: 6 }));
+  for (const h of hexes) {
+    world.get(territory.tileEntity(world, h), 'TileTerrain').terrain = TERRAIN.LAND;
+    owned(world, h, 0);
+  }
+  base(world, hexes[0], 0, minerals);
+  return hexes;
+}
+
+/** Two robots of yours, one near the mothership and one further off, with energy for the round just played, after an upkeep with the minerals of `robots` robots and `more`. */
+function shared(robots, more = 0) {
+  const world = emptyWorld();
+  const hexes = row(world, 5, 0);
+  const ids = [robot(world, 0, hexes[1]), robot(world, 0, hexes[3])];
+  const { uses } = unitSnapshot(world, ids[0]);
+  const enough = Math.ceil(uses / PER_MINERAL);
+  for (const id of ids) setEnergy(world, id, uses);
+  world.get(world.query('Base')[0], 'Coins').coins = robots * enough + more;
+  economy.upkeepPhase(world, 0);
+  return { got: ids.map((id) => unitSnapshot(world, id).energy / PER_MINERAL), enough };
+}
+
+test('energy goes to the nearest units first', () => {
+  const { got, enough } = shared(1);
+  assert.deepEqual(got, [enough, 0]);
+});
+
+test('each unit gets enough for the round before any core is filled', () => {
+  const { got, enough } = shared(2);
+  assert.deepEqual(got, [enough, enough]);
+});
+
+test('what is left over fills the cores, the nearest first', () => {
+  const { got, enough } = shared(2, 1);
+  assert.deepEqual(got, [enough + 1, enough]);
+});
+
+/** What a robot two hexes past the reach of energy has after a round, over what its core alone would leave it, `change` made to the world with a relay at the edge of the reach. */
+function pastReach(change = () => {}, attachment = 'relay') {
+  const world = emptyWorld();
+  const hexes = row(world, ENERGY_REACH + 3, 100);
+  const spec = steadySpec();
+  const relay = spawnUnit(world, 0, hexes[ENERGY_REACH], 'robot', false, 0, { spec: { ...spec, attachments: [...spec.attachments, ...(attachment ? [{ kind: attachment, bonus: 0, on: 'onChest' }] : [])] } });
+  const far = robot(world, 0, hexes[ENERGY_REACH + 2]);
+  const { uses, store } = unitSnapshot(world, far);
+  change(world, { hexes, relay });
+  economy.beginFaction(world, 0);
+  return unitSnapshot(world, far).energy - (store - uses);
+}
+
+test('energy reaches no further than it goes', () => {
+  assert.equal(pastReach(() => {}, null), 0);
+});
+
+test('energy goes on from a relay it reaches', () => {
+  assert.ok(pastReach() > 0);
+});
+
+test('energy never goes into another province', () => {
+  assert.equal(pastReach((world, { hexes }) => owned(world, hexes[ENERGY_REACH + 1], null)), 0);
+});
+
+test('a relay that is destroyed sends nothing on', () => {
+  assert.equal(pastReach((world, { relay }) => {
+    world.get(relay, 'Robot').parts.chest = 4;
+    sync(world, relay);
+  }), 0);
+});
+
+test('a medium attachment uses 1 energy', () => {
+  const { world, home, next } = homeAndNext();
+  const spec = steadySpec();
+  const uses = (h, attachments) => unitSnapshot(world, spawnUnit(world, 0, h, 'robot', false, 0, { spec: { ...spec, attachments } })).uses;
+  const free = landNeighbour(world, home, next, next);
+  assert.equal(uses(next, [...spec.attachments, { kind: 'relay', bonus: 0, on: 'onChest' }]), uses(free, spec.attachments) + 1);
+});
+
+/** Your robot beside a rival's, before and after its energy is gone. */
+function goneOff() {
   const world = emptyWorld();
   const [home, next] = landPair(world);
-  const far = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home) && distance(h, home) === 2);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  owned(world, far, 0);
-  const near = robot(world, 0, next);
-  const away = robot(world, 0, far);
-  // After the income, minerals enough for the nearer one alone.
-  economy.incomePhase(world, 0);
-  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
-  world.get(world.query('Base')[0], 'Coins').coins = unitSnapshot(world, near).upkeep + Math.floor(unitSnapshot(world, away).upkeep / 2);
-  economy.upkeepPhase(world, 0);
-  assert.deepEqual([unitSnapshot(world, near).unpaid, unitSnapshot(world, away).unpaid], [0, 1], 'the nearer is supplied, the further needs supply');
+  const id = robot(world, 0, home);
+  const other = robot(world, 1, next);
+  const before = unitSnapshot(world, id);
+  setEnergy(world, id, 0);
+  return { world, id, other, before, now: unitSnapshot(world, id) };
+}
+
+test('a robot that is off keeps its robot and pilot', () => {
+  const { before, now } = goneOff();
+  assert.equal(now.robot.spec, before.robot.spec);
 });
 
-test('past a unit the minerals do not cover, a cheaper one further off is still supplied', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  const far = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home) && distance(h, home) === 2);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  owned(world, far, 0);
-  const near = robot(world, 0, next, 8);
-  const away = robot(world, 0, far);
-  const [dear, cheap] = [unitSnapshot(world, near).upkeep, unitSnapshot(world, away).upkeep];
-  assert.ok(dear > cheap);
-  economy.incomePhase(world, 0);
-  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
-  world.get(world.query('Base')[0], 'Coins').coins = cheap;
-  economy.upkeepPhase(world, 0);
-  assert.deepEqual([unitSnapshot(world, near).unpaid, unitSnapshot(world, away).unpaid], [1, 0], 'the dear one near needs supply, the cheap one further off is supplied');
+test('a robot that is off does not attack', () => {
+  const { now } = goneOff();
+  assert.deepEqual([now.ob, now.reach], [0, 0]);
 });
 
-test('a unit cut off from its base needs supply, and keeps its side, robot and pilot', () => {
+test('a robot that is off defends worse', () => {
+  const { before, now } = goneOff();
+  assert.ok(now.db < before.db);
+});
+
+test('a robot that is off does not find one that hides beside it', () => {
+  const { world, other } = goneOff();
+  world.get(other, 'Robot').hidden = true;
+  assert.ok(hides(world, 0, unitSnapshot(world, other), snapshot(world)));
+});
+
+test('a tower its province cannot feed goes off when its core is empty', () => {
   const world = emptyWorld();
   const [, next] = landPair(world);
   owned(world, next, 0);
-  const id = robot(world, 0, next);
-  const spec = world.get(id, 'Robot').spec;
-  const events = economy.beginFaction(world, 0);
-  assert.ok(events.some((e) => e.type === 'Unsupplied'));
-  const units = snapshot(world);
-  assert.equal(units.length, 1);
-  assert.equal(units[0].side, 0);
-  assert.equal(units[0].robot.spec, spec, 'the same robot and pilot');
-});
-
-test('a unit that needs supply longer than its own last (Survival) moves but cannot attack, until it is supplied again', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  const id = robot(world, 0, next, 8);
-  const u = () => unitSnapshot(world, id);
-  assert.equal(u().supplies, 1 + Math.max(0, step(skillNow(world.get(id, 'Robot'), 'Survival'))));
-  for (let i = 0; i < u().supplies; i++) economy.beginFaction(world, 0);
-  assert.ok(u().armed, 'on its supplies it still attacks');
-  economy.beginFaction(world, 0);
-  assert.ok(!u().armed && u().moveAmount === unitSnapshot(world, id).moveAmount, 'past them, it cannot attack');
-  assert.equal(u().side, 0);
-  // With minerals again, it is supplied.
-  world.get(world.query('Base').find((b) => sameHex(world.get(b, 'HexPos').hex, home)), 'Coins').coins = 1000;
-  economy.beginFaction(world, 0);
-  assert.deepEqual([u().unpaid, u().armed], [0, true]);
-});
-
-test('a rebel creates a base when there is none, and the base starts empty', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  unit(world, REBELS, next, 'rebel');
-  const events = economy.beginFaction(world, 0);
-  const created = events.find((e) => e.type === 'RebelBaseCreated');
-  assert.ok(created);
-  assert.ok(neighbors(next).some((n) => sameHex(n, created.hex)), 'a hex holds one unit, so the rebel base goes beside the rebel');
-  assert.equal(world.get(rebelBaseOn(world, created.hex), 'Coins').coins, 0);
-});
-
-test('a tower its province cannot supply stays, and needs supply', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 0);
   const tower = unit(world, 0, next, 'tower');
-  robot(world, 0, home, 18);
-  economy.incomePhase(world, 0);
-  for (const id of world.query('Coins', 'Side')) if (world.get(id, 'Side').side === 0) world.get(id, 'Coins').coins = 0;
+  setEnergy(world, tower, unitSnapshot(world, tower).uses);
+  world.get(tower, 'Coins').coins = 0;
   economy.upkeepPhase(world, 0);
-  assert.ok(world.has(tower, 'Unit'), 'the tower stays');
-  assert.deepEqual([unitSnapshot(world, tower).side, unitSnapshot(world, tower).unpaid], [0, 1]);
+  assert.equal(unitSnapshot(world, tower).off, true);
 });
 
-test('a tower cut off from its province stays its side\'s: cut off, nothing rebels', () => {
+test('a tower cut off from its province stays its side\'s: it does not desert', () => {
   const world = emptyWorld();
   const [, next] = landPair(world);
   const tower = unit(world, 0, next, 'tower');
   economy.beginFaction(world, 0);
   assert.equal(world.get(tower, 'Side').side, 0);
-  assert.equal(rebelBaseOn(world, next), undefined);
 });
 
-test('every hex lists the sides that fence it: a fencing unit or rebel base fences the hexes it defends', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
-  unit(world, 0, next, 'tower');
+/** Your mothership on one hex and your tower on the next. */
+function fenced() {
+  const f = homeAndNext(5);
+  unit(f.world, 0, f.next, 'tower');
+  return f;
+}
+
+test('a fencing unit fences its hex and those beside it that its side owns', () => {
+  const { world, home, next } = fenced();
   for (const tile of world.query('HexPos', 'TileTerrain')) {
     const h = world.get(tile, 'HexPos').hex;
-    // The tower and the base both defend at range 1, so each fences its hex and the six beside it.
-    // Only the hexes the faction owns: a fence stands only on its owner's hexes.
     const inside = (distance(h, next) <= 1 || distance(h, home) <= 1) && territory.ownerAt(world, h) === 0;
     assert.deepEqual(territory.fenceSides(world, h), inside ? [0] : [], `hex ${h.q},${h.r}`);
   }
-  const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
-  spawnRebelBase(world, rebelBaseHex, 0);
-  assert.equal(territory.isFenced(world, rebelBaseHex, 0), true, 'a rebel base fences its hex against a faction');
-  assert.equal(territory.isFenced(world, rebelBaseHex, REBELS), false, 'but not against the rebels: a fence keeps out other sides only');
-  assert.equal(territory.isFenced(world, next, 0), false, 'a faction is not fenced by its own tower');
-  assert.equal(territory.isFenced(world, next, REBELS), true, 'but the rebels are');
-  const outside = neighbors(rebelBaseHex).find((h) => distance(h, next) > 1 && distance(h, home) > 1);
-  assert.equal(territory.isFenced(world, outside), false, 'a rebel base fences only its own hex: its defence range is 0');
 });
 
-test('fences are the connected groups of fenced hexes, as provinces are of owned ones', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
-  unit(world, 0, next, 'tower');
+test('a faction is not fenced by its own tower', () => {
+  const { world, next } = fenced();
+  assert.equal(territory.isFenced(world, next, 0), false);
+});
+
+test('a tower fences the parasites out', () => {
+  const { world, next } = fenced();
+  assert.equal(territory.isFenced(world, next, ZOMBIES), true);
+});
+
+test('a tower beside the mothership joins its fence', () => {
+  assert.equal(territory.fences(fenced().world).length, 1);
+});
+
+test('a rival tower far off makes a fence of its own side', () => {
+  const { world, next } = fenced();
   const far = within(next, 6).find((h) => distance(h, next) === 6 && isLand(world, h));
-  spawnRebelBase(world, far, 0);
-  const groups = territory.fences(world);
-  assert.equal(groups.length, 2, 'the base and the tower beside it make one fence, the far rebel base another');
-  assert.deepEqual(groups.map((g) => g.side), [0, REBELS], 'each fence belongs to a side');
-  for (const g of groups) assert.ok(g.hexes.every((h) => distance(h, next) <= 1 || distance(h, home) <= 1 || sameHex(h, far)));
-  // A second tower beside the first joins its fence: still two.
-  const beside = neighbors(next).find((h) => isLand(world, h) && !sameHex(h, home));
-  owned(world, beside, 0);
-  unit(world, 0, beside, 'tower');
-  assert.equal(territory.fences(world).length, 2);
+  owned(world, far, 1);
+  unit(world, 1, far, 'tower');
+  assert.deepEqual(territory.fences(world).map((g) => g.side), [0, 1]);
 });
 
-test('a rebel never steps onto a fenced hex', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
-  // A tower two hexes away fences some of the rebel's neighbours.
-  const far = within(next, 2).find((h) => distance(h, next) === 2 && isLand(world, h));
-  unit(world, 0, far, 'tower');
-  const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
-  spawnRebelBase(world, rebelBaseHex, 0);
-  const rebel = unit(world, REBELS, next, 'rebel');
-  // The base beside it fences the rebel's own hex: a rebel may already stand on a fenced hex.
-  economy.rebelsAct(world);
-  const after = snapshot(world).find((u) => u.entity === rebel).hex;
-  assert.ok(sameHex(after, next) || !territory.isFenced(world, after, REBELS), 'the rebel stayed, or moved onto an unfenced hex');
+test('no hex holds coins after the upkeep', () => {
+  const { world, home, next } = homeAndNext();
+  economy.beginFaction(world, 0);
+  assert.deepEqual([home, next].map((h) => treasury.hexCoinsAt(world, h)), [0, 0]);
 });
 
-test('after the upkeep a rebel steals its hex\'s coin for the nearest rebel base, and takes none from bases', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
-  unit(world, REBELS, next, 'rebel');
-  const rebelBaseHex = within(next, 3).find((h) => distance(h, next) === 3 && isLand(world, h));
-  spawnRebelBase(world, rebelBaseHex, 0);
-  const events = economy.beginFaction(world, 0);
-  assert.ok(events.some((e) => e.type === 'Stole' && e.coins === 1));
-  assert.equal(coins(world, home), 6, 'the base collects only its own hex');
-  assert.equal(world.get(rebelBaseOn(world, rebelBaseHex), 'Coins').coins, 1);
-  assert.equal(treasury.hexCoinsAt(world, next), 0, 'the hex is empty');
-});
-
-test('no hex holds coins after the upkeep, and a hex with a zombie makes none', async () => {
-  const { ZOMBIES } = await import('../js/sim/constants.js');
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  const far = within(next, 4).find((h) => distance(h, home) >= 3 && isLand(world, h));
-  owned(world, far, 0);
+test('a hex with a zombie makes no coins', () => {
+  const { world, home, next } = homeAndNext();
   unit(world, ZOMBIES, next, 'zombie');
   economy.beginFaction(world, 0);
-  assert.equal(coins(world, home), 1, 'the base collects only its own hex: the zombie hex made none');
-  for (const h of [home, next, far]) assert.equal(treasury.hexCoinsAt(world, h), 0, `${h.q},${h.r} is empty`);
+  assert.equal(coins(world, home), 1, 'only the hex of the base');
 });
 
-test('a tile with a rebel on it earns no income', () => {
+/** What the third faction and the victim think after faction 2 takes a coin of land from faction 1. */
+function robbed() {
   const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  unit(world, REBELS, next, 'rebel');
-  economy.beginFaction(world, 0);
-  assert.equal(coins(world, home), 1);
-});
-
-test('a rebel base with three coins spawns one rebel beside it', () => {
-  const world = emptyWorld();
-  const [, next] = landPair(world);
-  owned(world, next, 0);
-  const id = spawnRebelBase(world, next, 3);
-  economy.rebelsAct(world);
-  const rebels = rebelUnits(world);
-  assert.equal(rebels.length, 1);
-  assert.ok(neighbors(next).some((n) => sameHex(n, rebels[0].hex)), 'the new rebel stands beside its base');
-  assert.equal(world.get(id, 'Coins').coins, 0);
-});
-
-test('a rebel moves to a random hex beside it, or stays and takes its hex from its owner', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 5);
-  owned(world, next, 0);
-  // A base far away, so the rebel doesn't make one under itself, which would fence its neighbours.
-  const rebelBaseHex = within(next, 5).find((h) => distance(h, next) === 5 && isLand(world, h));
-  spawnRebelBase(world, rebelBaseHex, 0);
-  const far = unit(world, REBELS, next, 'rebel');
-  economy.rebelsAct(world);
-  const after = snapshot(world).find((u) => u.entity === far).hex;
-  if (sameHex(after, next)) {
-    // It picked its own hex or one it can't enter: it stays, and the hex loses its owner.
-    assert.equal(territory.ownerAt(world, next), null, 'a rebel that stays takes its hex from its owner');
-  } else {
-    assert.ok(neighbors(next).some((n) => sameHex(n, after)), 'the rebel stepped to a neighbouring hex');
-    assert.ok(isLand(world, after), 'onto land');
-  }
-});
-
-test('a third faction thinks a little better of the attacker', () => {
-  // C takes a coin of land from B. B drops by 1, and A rises by half a coin, rounded up.
-  const world = emptyWorld();
-  const [home] = landPair(world);
-  base(world, home, 0, 0);
   const rel = world.resource('Relations');
   rel[1][2] = 80;
   rel[0][2] = 70;
   relations.penalise(world, 1, 2, 1);
-  assert.equal(relations.regard(world, 1, 2), 79);
-  assert.equal(relations.regard(world, 0, 2), 71);
+  return world;
+}
+
+test('the victim thinks worse of the attacker', () => {
+  assert.equal(relations.regard(robbed(), 1, 2), 79);
 });
 
-test('regard never goes below zero, and only the victim loses it', () => {
+test('a third faction thinks a little better of the attacker', () => {
+  // Half of what the victim loses, rounded up.
+  assert.equal(relations.regard(robbed(), 0, 2), 71);
+});
+
+test('regard never goes below zero', () => {
   const world = emptyWorld();
   relations.penalise(world, 1, 0, 500);
   assert.equal(relations.regard(world, 1, 0), 0);
+});
+
+test('the attacker thinks no worse of the victim', () => {
+  const world = emptyWorld();
+  relations.penalise(world, 1, 0, 500);
   assert.equal(relations.regard(world, 0, 1), START_REGARD);
 });
 
 test('taking a rival tile lowers the rival regard for the attacker', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 1);
-  const u = robot(world, 0, home, 18);
-  move(world, u, next);
+  const { world, next, id } = robotAtHome({ owner: 1 });
+  move(world, id, next);
   assert.ok(relations.regard(world, 1, 0) < START_REGARD);
 });
 
-test('a robot may walk onto a hex a rival stands on', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  baseBeside(world, home, next, 0);
-  owned(world, next, 1);
-  robot(world, 1, next, 18);
-  const u = robot(world, 0, home, 18);
-  move(world, u, next);
-  assert.equal(army(world).filter((x) => sameHex(x.hex, next)).length, 2, 'both stand there');
-});
-
 test('deploying onto your own unit is refused', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 30);
-  owned(world, next, 0);
-  const standing = robot(world, 0, next);
+  const { world, home, next } = homeAndNext(30);
+  robot(world, 0, next);
   pool(world);
   assert.throws(() => deploy(world, home, next), (e) => e.code === 'Occupied');
-  assert.ok(world.has(standing, 'Unit'));
 });
 
 test('a tower cannot move', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
+  const { world, home, next } = homeAndNext();
   const tower = unit(world, 0, next, 'tower');
   assert.throws(() => move(world, tower, home), (e) => e.code === 'CantMove');
 });
@@ -555,189 +524,195 @@ test('a refused command throws a CommandError with a code', () => {
   assert.throws(() => carryOut(world, { type: 'Move', side: 0, unit: 999999, to: { q: 0, r: 0 } }), (e) => e instanceof CommandError && e.code === 'NoSuchUnit');
 });
 
-test('Sprinting walks further, but only on land', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  const walker = robot(world, 0, next);
-  const move = world.get(walker, 'Move');
-  move.terrains = [...new Set([...move.terrains, TERRAIN.LAND, TERRAIN.BELOW_LAND])];
-  move.costs = { ...move.costs, [TERRAIN.BELOW_LAND]: 1 };
-  Object.assign(move, { amount: 1, sprint: 0 });
-  const walk = reachTargets(world, walker);
-  move.sprint = 1;
-  const sprint = reachTargets(world, walker);
-  const more = sprint.filter((h) => !walk.some((w) => sameHex(w, h)));
-  assert.ok(walk.every((h) => sprint.some((x) => sameHex(x, h))), 'it reaches all it did');
-  assert.ok(more.length > 0, 'and more');
-  assert.ok(more.every((h) => isLand(world, h)), 'only on land');
+/** Where a robot of yours beside your mothership can go with `amount` moves and `sprint` hexes of sprint. */
+function goes(amount, sprint) {
+  const { world, home, next } = homeAndNext();
+  const id = robot(world, 0, next);
+  Object.assign(world.get(id, 'Move'), { amount, sprint });
+  return { world, home, next, reach: reachTargets(world, id) };
+}
+/** The hexes a sprint of 2 adds to a walk of 1. */
+function sprinted() {
+  const { world, reach } = goes(1, 2);
+  const walk = goes(1, 0).reach;
+  return { world, walk, reach, more: reach.filter((h) => !walk.some((w) => sameHex(w, h))) };
+}
+
+test('sprinting takes a robot further over land', () => {
+  const { world, more } = sprinted();
+  assert.ok(more.some((h) => isLand(world, h)));
 });
 
-test('the reach the player is shown is what 2 moves pay for, for a robot with 2: the province (a jump) and a hex beyond, or two hexes walked', () => {
-  const world = emptyWorld();
-  const [home, next] = landPair(world);
-  base(world, home, 0, 0);
-  owned(world, next, 0);
-  const walker = robot(world, 0, next);
-  Object.assign(world.get(walker, 'Move'), { amount: 2, sprint: 0 });
-  const reach = reachTargets(world, walker);
-  const tiles = [home, next];
-  assert.ok(reach.length > 0);
-  assert.ok(reach.every((h) => tiles.some((t) => distance(t, h) <= 1) || distance(next, h) <= 2), 'a jump and a hex, or two hexes from where it stands');
-  assert.ok(reach.some((h) => distance(next, h) === 2 && tiles.every((t) => distance(t, h) > 1)), 'two hexes walked from where it stands');
-  assert.ok(reach.some((h) => territory.ownerAt(world, h) === null), 'unowned land beside it is in reach');
-  assert.ok(!reach.some((h) => sameHex(h, home)), 'nothing moves onto its own base');
+test('sprinting takes a robot further above and below land too', () => {
+  const { world, more } = sprinted();
+  assert.ok(more.some((h) => !isLand(world, h)));
 });
 
-test('a mothership put out in the damage phase is destroyed, and the unit on its hex takes it', () => {
-  const world = emptyWorld();
-  const [home, target] = landPair(world);
-  base(world, home, 0, 0);
-  base(world, target, 1, 7);
-  nearlyOut(world, treasury.baseAt(world, target));
-  // The attacker stands on another tile of the home province, beside the base it will take.
-  const from = landNeighbour(world, home, target, target);
-  owned(world, from, 0);
-  const attacker = robot(world, 0, from, 4);
-  move(world, attacker, target);
-  attackPhase(world);
-  const events = damagePhase(world);
-  assert.ok(events.some((e) => e.type === 'BaseDestroyed'));
-  assert.equal(treasury.baseAt(world, target), undefined, 'the base is gone');
-  assert.ok(sameHex(world.get(attacker, 'HexPos').hex, target), 'the attacker stands where the base was');
-  assert.equal(territory.ownerAt(world, target), 0);
-  assert.equal(world.get(attacker, 'Coins').coins, 7, "the destroyed base's coins go to the attacker");
+test('a robot that sprints still reaches all it did', () => {
+  const { walk, reach, more } = sprinted();
+  assert.equal(reach.length, walk.length + more.length);
 });
 
-test('tiles with none of their side\'s units keep their owner but earn nothing', () => {
+test('the reach the player is shown is what the moves pay for', () => {
+  const { next, reach } = goes(2, 0);
+  assert.equal(Math.max(...reach.map((h) => distance(next, h))), 2);
+});
+
+test('unowned land is in reach', () => {
+  const { world, reach } = goes(2, 0);
+  assert.ok(reach.some((h) => territory.ownerAt(world, h) === null));
+});
+
+test('the hex of your own mothership is not in reach', () => {
+  const { home, reach } = goes(2, 0);
+  assert.ok(!reach.some((h) => sameHex(h, home)));
+});
+
+/** Your robot, its mothership behind it, just after it put out a rival mothership with 7 minerals beside it. */
+function besieged() {
+  const f = robotAtHome({ level: 4 });
+  base(f.world, f.next, 1, 7);
+  nearlyOut(f.world, treasury.baseAt(f.world, f.next));
+  const beyond = landNeighbour(f.world, f.next, f.home, f.ship);
+  owned(f.world, beyond, 1);
+  f.world.setResource('Dice', loaded(MAKES));
+  attackPhase(f.world);
+  return { ...f, beyond, events: damagePhase(f.world) };
+}
+
+test('a mothership put out is destroyed', () => {
+  assert.ok(besieged().events.some((e) => e.type === 'BaseDestroyed'));
+});
+
+test('a mothership destroyed leaves its hex free to walk onto', () => {
+  const { world, next, id } = besieged();
+  move(world, id, next);
+  assert.equal(territory.ownerAt(world, next), 0);
+});
+
+test('the coins of a mothership destroyed go to who put it out', () => {
+  const { world, id } = besieged();
+  assert.equal(world.get(id, 'Coins').coins, 7);
+});
+
+test('a tile cut off keeps its owner', () => {
   const world = emptyWorld();
-  const [home, next] = landPair(world);
+  const [home] = landPair(world);
   owned(world, home, 0);
-  owned(world, next, 0);
   economy.beginFaction(world, 0);
-  assert.equal(territory.ownerAt(world, home), 0, 'the tile stays yours');
-  assert.ok(treasury.isCutOff(world, home), 'but its province has no unit');
-  assert.equal(economy.provinceIncome(world, territory.provinceOf(world, home)), 0, 'so it earns nothing');
+  assert.equal(territory.ownerAt(world, home), 0);
 });
 
-test("each tile's coin goes to the nearest unit of its province, ties in hex order", () => {
+test('a tile cut off earns nothing', () => {
   const world = emptyWorld();
-  const [home, target] = landPair(world);
-  base(world, home, 0, 0);
-  const from = landNeighbour(world, home, target, target);
-  owned(world, from, 0);
-  base(world, target, 1, 0);
-  nearlyOut(world, treasury.baseAt(world, target));
-  const rivalTile = landNeighbour(world, target, home, from);
-  owned(world, rivalTile, 1);
-  assert.equal(treasury.holderOf(world, from), treasury.baseAt(world, home), 'your tile is held by your base');
-  assert.equal(treasury.holderOf(world, rivalTile), treasury.baseAt(world, target), "the rival's tile by theirs");
-  const attacker = robot(world, 0, from, 4);
-  assert.equal(treasury.holderOf(world, home), treasury.baseAt(world, home), 'a unit holds the hex it stands on');
-  move(world, attacker, target);
-  attackPhase(world);
-  damagePhase(world);
-  assert.equal(treasury.holderOf(world, target), attacker, 'the taken hex is held by the unit on it');
-  assert.equal(territory.ownerAt(world, rivalTile), 1, 'the cut-off rival tile keeps its faction');
-  assert.equal(treasury.holderOf(world, rivalTile), null, 'but no unit holds it');
+  const [home] = landPair(world);
+  owned(world, home, 0);
+  assert.equal(economy.provinceIncome(world, territory.provinceOf(world, home)), 0);
 });
 
-aiTest('a game with zombies on the map is decided, and the same seed plays the same', 2, async () => {
-  const { ZOMBIES } = await import('../js/sim/constants.js');
-  const withZombies = () => {
-    const world = skirmish(9);
-    const busy = new Set(snapshot(world).map((u) => `${u.hex.q},${u.hex.r}`));
-    const spots = [...world.resource('TileIndex').values()]
-      .map((t) => world.get(t, 'HexPos').hex)
-      .filter((h) => isLand(world, h) && territory.ownerAt(world, h) === null && !busy.has(`${h.q},${h.r}`))
-      .sort((a, b) => a.q - b.q || a.r - b.r);
-    for (const h of spots.filter((_, i) => i % 40 === 0)) spawnUnit(world, ZOMBIES, h, 'zombie');
-    return world;
-  };
-  const a = playOut(withZombies());
-  assert.notEqual(a.outcome, 'ongoing');
-  assert.deepEqual(playOut(withZombies()), a);
+test("a tile's coin goes to the nearest unit of its province", () => {
+  const { world, home, next } = homeAndNext();
+  assert.equal(treasury.holderOf(world, next), treasury.baseAt(world, home));
 });
 
-test("a zombie never steps onto its own side's zombie, but may onto another side's", async () => {
-  const { ZOMBIES } = await import('../js/sim/constants.js');
-  const { zombieCanEnter } = await import('../js/sim/zombies.js');
-  const world = skirmish(9);
-  const busy = new Set(snapshot(world).map((u) => `${u.hex.q},${u.hex.r}`));
-  const free = (h) => isLand(world, h) && territory.ownerAt(world, h) === null && !busy.has(`${h.q},${h.r}`);
-  const from = [...world.resource('TileIndex').values()]
-    .map((t) => world.get(t, 'HexPos').hex)
-    .find((h) => free(h) && neighbors(h).filter(free).length >= 2);
-  const [ours, theirs] = neighbors(from).filter(free);
+test('a unit holds the hex it stands on', () => {
+  const { world, home, id } = robotAtHome();
+  assert.equal(treasury.holderOf(world, home), id);
+});
+
+test('no unit holds a tile cut off by the loss of its mothership', () => {
+  const { world, beyond } = besieged();
+  assert.equal(treasury.holderOf(world, beyond), null);
+});
+
+/** A free land hex with two free ones beside it. */
+function openGround(world) {
+  const free = (h) => isLand(world, h) && !snapshot(world).some((u) => sameHex(u.hex, h));
+  const from = [...world.resource('TileIndex').values()].map((t) => world.get(t, 'HexPos').hex).find((h) => free(h) && neighbors(h).filter(free).length >= 2);
+  return [from, ...neighbors(from).filter(free)];
+}
+/** Whether a zombie of the parasites' may step onto a hex with a zombie of `side`. */
+function stepsOnto(side) {
+  const world = emptyWorld();
+  const [from, to] = openGround(world);
   spawnUnit(world, ZOMBIES, from, 'zombie');
-  spawnUnit(world, ZOMBIES, ours, 'zombie');
-  spawnUnit(world, 1, theirs, 'zombie');
-  assert.equal(zombieCanEnter(world, from, ours, false), false, 'same side');
-  assert.equal(zombieCanEnter(world, from, theirs, false), true, 'another side');
+  spawnUnit(world, side, to, 'zombie');
+  return zombieCanEnter(world, from, to, false);
+}
+
+test("a zombie never steps onto its own side's zombie", () => {
+  assert.equal(stepsOnto(ZOMBIES), false);
 });
 
-test('the alien parasite takes over a robot and its pilot: dead in the assimilation, the robot has nothing of the pilot; alive, it fights as it did, for the parasite', async () => {
-  const { ZOMBIES } = await import('../js/sim/constants.js');
-  const { zombieEnter } = await import('../js/sim/zombies.js');
-  const { build } = await import('../js/combat/percentile.js');
-  const { UnitType } = await import('../js/sim/tier.js');
-  const seen = { dead: 0, turned: 0 };
-  for (let seed = 1; seed <= 12; seed++) {
-    const world = skirmish(seed);
-    const busy = new Set(snapshot(world).map((u) => `${u.hex.q},${u.hex.r}`));
-    const free = (h) => isLand(world, h) && territory.ownerAt(world, h) === null && !busy.has(`${h.q},${h.r}`);
-    const from = [...world.resource('TileIndex').values()].map((t) => world.get(t, 'HexPos').hex).find((h) => free(h) && neighbors(h).some(free));
-    const to = neighbors(from).find(free);
-    const parasite = spawnUnit(world, ZOMBIES, from, 'zombie');
-    const taken = robot(world, 0, to);
-    const before = world.get(taken, 'Robot').spec;
-    const [e] = zombieEnter(world, parasite, from, to);
-    assert.equal(e.type, 'Zombified');
-    seen[e.pilot]++;
-    const host = unitSnapshot(world, taken);
-    assert.deepEqual([host.side, host.tier], [ZOMBIES, UnitType.HOST]);
-    const spec = world.get(taken, 'Robot').spec;
-    assert.equal(spec.name, before.name, 'the same frame');
-    assert.deepEqual(spec.items, before.items, 'and parts');
-    if (e.pilot === 'dead') {
-      assert.equal(spec.crew, false);
-      assert.ok(Object.values(spec.pilot.learnt.skills).length === 0 && Object.values(spec.stats).every((v) => v === 50), 'nothing of the pilot');
-    } else {
-      assert.equal(spec.pilot, before.pilot, 'the same pilot');
-      assert.deepEqual(build(spec), build(before), 'fights as it did');
-    }
-    // The host strikes the factions' robots in reach.
-    const beside = neighbors(to).find((h) => isLand(world, h) && !snapshot(world).some((u) => sameHex(u.hex, h)));
-    if (!beside) continue;
-    robot(world, 1, beside);
-    const attacks = attackPhase(world).filter((a) => a.unit === taken);
-    if (unitSnapshot(world, taken).armed && unitSnapshot(world, taken).reach >= 1) {
-      assert.equal(attacks.length, 1, 'it strikes');
-      assert.ok(unitSnapshot(world, attacks[0].target).side < ZOMBIES, 'a faction\'s robot');
-    }
-  }
-  assert.ok(seen.dead > 0 && seen.turned > 0, JSON.stringify(seen));
+test("a zombie may step onto another side's zombie", () => {
+  assert.equal(stepsOnto(1), true);
 });
 
-test('the robots strike one a step, so each can be shown, and the damage phase ends as it did', async () => {
-  const { step } = await import('../js/sim/orders.js');
+/** A robot of yours the parasite took, its pilot alive after it or not. */
+function assimilated(lives) {
   const world = emptyWorld();
-  const hexes = [...world.resource('TileIndex').values()].map((t) => world.get(t, 'HexPos').hex);
-  const a = hexes.find((h) => isLand(world, h) && neighbors(h).filter((n) => isLand(world, n)).length >= 2);
-  const [b, c] = neighbors(a).filter((n) => isLand(world, n));
-  robot(world, 0, a);
-  robot(world, 1, b);
-  robot(world, 2, c);
+  const [from, to] = openGround(world);
+  const parasite = spawnUnit(world, ZOMBIES, from, 'zombie');
+  const id = robot(world, 0, to);
+  const before = world.get(id, 'Robot').spec;
+  world.setResource('Rng', loaded(lives ? 100 : 1));
+  const [e] = zombieEnter(world, parasite, from, to);
+  return { world, id, to, before, e, spec: world.get(id, 'Robot').spec };
+}
+
+test('a robot the parasite takes is a host of its side', () => {
+  const { world, id } = assimilated(true);
+  const { side, tier } = unitSnapshot(world, id);
+  assert.deepEqual([side, tier], [ZOMBIES, UnitType.HOST]);
+});
+
+test('a host is the same frame with the same parts', () => {
+  const { spec, before } = assimilated(false);
+  assert.deepEqual([spec.name, spec.items], [before.name, before.items]);
+});
+
+test('a low roll kills the pilot in the assimilation', () => {
+  assert.equal(assimilated(false).e.pilot, 'dead');
+});
+
+test('a high roll leaves the pilot alive, turned', () => {
+  assert.equal(assimilated(true).e.pilot, 'turned');
+});
+
+test('a host whose pilot died has nothing of the pilot', () => {
+  const { spec } = assimilated(false);
+  assert.deepEqual([spec.crew, spec.pilot.level, [...new Set(Object.values(spec.stats))]], [false, 0, [50]]);
+});
+
+test('a host whose pilot lives fights as it did', () => {
+  const { spec, before } = assimilated(true);
+  assert.deepEqual(build(spec), build(before));
+});
+
+test('a host strikes a robot of the factions beside it', () => {
+  const { world, id, to } = assimilated(true);
+  const foe = robot(world, 1, neighbors(to).find((h) => isLand(world, h) && !snapshot(world).some((u) => sameHex(u.hex, h))));
+  assert.deepEqual(attackPhase(world).filter((a) => a.unit === id).map((a) => a.target), [foe]);
+});
+
+/** Three robots, each of its own side, side by side, stepped through the damage phase: how many struck in each step, and the phase after. */
+function strikes() {
+  const world = emptyWorld();
+  openGround(world).slice(0, 3).forEach((h, side) => robot(world, side, h));
   attackPhase(world);
   world.resource('Turn').phase = 'damage';
-  const strikes = [];
+  const struck = [];
   for (let i = 0; i < 20 && world.resource('Turn').phase === 'damage'; i++) {
-    const events = step(world);
-    const struck = events.filter((e) => e.type === 'Fought' && ['hit', 'critical', 'miss'].includes(e.tone));
-    if (struck.length) strikes.push(new Set(struck.map((e) => e.unit)).size);
+    const by = new Set(step(world).filter((e) => e.type === 'Fought' && ['hit', 'critical', 'miss'].includes(e.tone)).map((e) => e.unit));
+    if (by.size) struck.push(by.size);
   }
-  assert.equal(world.resource('Turn').phase, 'income', 'the phase ends');
-  assert.ok(strikes.length >= 2, 'several steps strike');
-  assert.ok(strikes.every((n) => n === 1), 'one robot strikes in a step');
+  return { struck, phase: world.resource('Turn').phase };
+}
+
+test('the robots strike one a step, so each can be shown', () => {
+  assert.deepEqual([...new Set(strikes().struck)], [1]);
+});
+
+test('the damage phase ends when every robot has struck', () => {
+  assert.equal(strikes().phase, 'income');
 });

@@ -1,48 +1,57 @@
 # Dominion Isles: rules
 
-What the game does, taken from its code in `web/js/sim/` and `web/js/combat/`. The numbers (prices, upkeep, the round
+What the game does, taken from its code in `web/js/sim/` and `web/js/combat/`. The numbers (minerals, energy, the round
 limit) are placeholders to tune. `web/rules.html` shows most of these rules played on small maps, and
 [docs/combat-mechanics.md](docs/combat-mechanics.md) has the whole of the fighting. Where a rule is missing here, the
 Rolemaster books are the place to look first: [docs/rolemaster-sources.md](docs/rolemaster-sources.md).
 
 ## Goal
 
-- **Win:** yours is the only faction with a unit left (a mothership is a unit).
+- **Win:** yours is the only faction with a unit left (a mothership is a unit, a wreck is not).
 - **Lose:** you have none.
 - **Draw:** the game passes round 100 with neither of the above.
 
-A map seats up to six factions; every map of the game today seats three: you and two rivals. Rebels and parasites are
+A map seats up to six factions; every map of the game today seats three: you and two rivals. The parasites and the scavengers are
 sides of their own, not factions: they have no motherships, give no orders and hold no regard.
 
 ## Map and setup
 
 - A map is one of the drawn islands, one drawn by a formula, or a random one of 32 by 22 hexes made from a seed. The same seed gives
   the same map.
-- Every hex has a **terrain**, a level against the land: **below land**, **land** or **above land** (asteroids). Only land
-  is owned, and robots are deployed only on land. A land hex may lie in a **nebula**: it makes no minerals, no fence
-  stands on it, and a robot in heavy armor goes into it only if it swims. The letter `n` draws one on an island; no map has any yet.
-- Each faction starts with its home land, a mothership on it that holds 44 minerals, and a **pool** of 12 robots, none of
+- **A map lies in space or on a planet.** The drawn islands are planets, the formula maps space, and of the random ones every odd seed is a planet.
+- Every hex has a **terrain**, a level against the land: **below land**, **land** or **above land**. Only land
+  is owned. What lies on it is its **ground**:
+
+| Ground | Where | Level | To enter it | Who can hide in it | |
+|---|---|---|---|---|---|
+| Open land | both | land | 1 move | no one | |
+| Forest | planet | land | 2 moves, 1 with a step of Stalking | Stalking | No one sees or shoots through it |
+| Nebula | space | land | 1 move; a robot in heavy armor only if it swims | Swimming | Makes no minerals, no fence stands on it. No map has any yet |
+| Open space | space | below | a roll of Flying/Gliding or Jumping | no one | |
+| Water | planet | below | a roll of Swimming or Flying/Gliding | Swimming | |
+| Asteroids, mountains | space, planet | above | a roll of Climbing or Scaling | Climbing or Scaling | They block the sight of what is behind them |
+
+- Each faction starts with its home land, a mothership on it that holds 24 minerals, and a **pool** of 12 robots, none of
   them on the map (see Deploying). On a random or a formula map every home is the mothership's hex and the six round it, so all
   starts are equal and only the terrain differs.
-- Everything else is neutral, and may hold rebels or parasites.
+- Everything else is neutral, and may hold parasites.
 
 ## Rounds
 
 Every faction plays at once. A round has six phases:
 
 1. **Income.** Every hex a faction holds makes a mineral, and its units collect them.
-2. **Upkeep.** Every province supplies its units (see Income, upkeep and supply). Every unit may act again, and what stands by a mothership is
-   repaired.
+2. **Upkeep.** Every core gives the energy its robot used, and the motherships fill them again (see Income and energy). Every unit may act again, and motherships and
+   repair arms mend what is damaged beside them (see Wrecks, repairs and salvage).
 3. **Plan.** Every faction gives its orders at the same time: moves, and robots to deploy. Each is checked against the
    faction's own plan: the map with its earlier orders carried out, as if no one else moved, and without the robots hidden
    from it. Your units stay drawn where they are, with a placeholder where an order sends them.
 4. **Move.** When every faction has ended its turn, the orders play out a step at a time: every faction's first order together,
-   then every one's second. Each is checked again as its step begins. A walk the rules now refuse goes as far as it can and
-   stops; any other order that can no longer be carried out is skipped. After each step, a faction alone on a hex its units
-   arrived on takes it.
-5. **Attack.** Every armed unit of a faction, and every host, picks an enemy it can reach.
-6. **Damage.** They strike one at a time, in the order of their initiative (see Combat). Then a faction alone on a hex takes it, the
-   rebels and then the parasites act, and the robots that did not strike hide, or are noticed (see Hiding).
+   then every one's second. A unit whose way is blocked goes as far as it can and stops; an order that can no longer be carried out is skipped. After each step,
+   the hexes the units walked through become their sides'.
+5. **Attack.** Every armed unit, hosts and the robots scavengers drive too, picks an enemy it can reach.
+6. **Damage.** They strike one at a time, in the order of their initiative (see Combat). Then the
+   parasites and the scavengers act, robots that lie still are taken, and the robots that did not strike hide, or are noticed (see Hiding).
 
 A game starts in the plan of round 1, its first income and upkeep already run. A faction with no units left is out, and no longer
 waited for.
@@ -52,47 +61,52 @@ waited for.
 - A **province** is a group of connected hexes held by one faction.
 - **Every unit holds minerals.** A province's **treasury** is the minerals of its faction's units standing in it, pooled.
 - A province lives as long as one of its faction's units stands in it, mothership or not. With none it is **cut off**: no
-  one collects its minerals, and nothing can be deployed in it. Taking a hex can cut off the land beyond it.
+  one collects its minerals. Taking a hex can cut off the land beyond it.
 
-## Income, upkeep and supply
+## Income and energy
 
-- **Income:** each hex makes 1 mineral a round, none in a nebula, on a contested hex or under a parasite. It goes to the nearest unit
+- **Income:** each hex makes 1 mineral a round, none in a nebula or under a parasite. It goes to the nearest unit
   of the province whose **zone** reaches the hex; ties go to the first in hex order. The zone is the unit's hex and the six beside it, further for a pilot
-  good at Foraging. No one collects under a rebel.
-- **Upkeep:** each province supplies its units with its treasury, **the nearest to the mothership first**, each if the minerals left cover its
-  upkeep. One they do not cover **needs supply**; a cheaper one further off may still be supplied.
-- **Supplies:** a unit that needs supply lives on its own: **1 round, and 1 more for each step of its pilot's Survival**. Past them it is
-  **out of supply** (📦): it still moves, but **cannot attack**. Supplied again, it attacks again and its supplies are whole. No
-  unit ever deserts.
-- Minerals no unit collected are gone after the upkeep, so no hex holds any while units move.
+  good at Foraging. Minerals no unit collected are gone after the upkeep, so no hex holds any while units move.
+- **A robot runs on energy**, which its core stores: 16 in a light one, 24 in a medium one, 32 in a heavy one. Each round it uses 4 for the frame, 1 for each medium
+  attachment and 2 for each heavy one, less a step of its pilot's Survival, and at least 1. A light attachment uses none.
+- **The mothership makes energy out of minerals:** 2 for each. In the upkeep every core first gives what its robot used. Then the mothership fills those of its province's units
+  **within 5 hexes**, those on water, mountains and other ground no side can hold too: first enough for the coming round, the nearest first, then until they are full.
+- The mothership sends energy out by its own relay: with that destroyed, none goes out until it is mended.
+- **A relay**, an attachment, sends the energy on: 5 hexes further, and one more a step of the pilot's Signaling, from any robot that carries one and is reached itself. Relays pass it on to one another.
+- **Further off, in another province, or with no minerals left, a robot lives on its core,** 3 rounds or so, more with a better pilot or a bigger core. With an empty one it is **off** (🔌): it neither moves,
+  strikes, parries, hides nor looks around, but stays its side's, and is on again once energy reaches it. Until then **anyone beside it may take it** (see Wrecks, repairs and salvage).
 
 ## Units
 
-What moves and fights is a **robot with a pilot**. There is one kind of robot: what sets two apart is the pilot, its level, the frame
+What moves and fights is a **robot with a pilot**. There is one kind of robot: what sets two apart is the pilot, its level, the core
 and the parts. All of them are rolled (`combat/hangar.js`); nothing is chosen but, in the hangar, which part goes where.
 
-- A **frame** gives the armor. With a **core** in it, it is a whole robot. Everything else only adds bonuses to skills: seven body parts,
-  each of one of the twelve zodiac sets, and attachments, weapons among them, on mounts of their size (light on the head, medium on arms, waist and
-  legs, heavy on the back).
-- A **pilot** has ten stats, skills, two stats and two skills it prefers, and a level.
-- **Price** to deploy: 8 minerals, 4 more for each level of its pilot past the first, and a fifth of what its parts are worth.
-  **Upkeep:** 1 and the pilot's level, each round.
+- A **frame** is only a skeleton: it gives no armor. With a **core** in it, light, medium or heavy, it is a whole robot; the bigger the core, the more
+  energy it stores. Everything else only adds: seven body parts, each of one of the twelve zodiac sets, with **an armor of its own** (light, medium or
+  heavy) and a bonus on a whole category of skills; and attachments, weapons among them, each with a bonus on single skills, on mounts of their size (light on
+  the head, medium on arms, chest, waist and legs, heavy on the back).
+- A **pilot** has ten stats, **every skill**, two stats and two skills it prefers, and a level.
+- **No robot has a price.** What keeps an army small is the energy it uses each round (see Income and energy). Its **worth**, 8, 4 more for each level of its pilot past the
+  first, and a fifth of what its parts are worth, only tells others how much a loss is.
 
 What a robot can do comes from its skills, each with what its parts add and what armor, damage and wounds take:
 
 | Skill | What it does |
 |---|---|
-| Distance Running | Moves: 2, and 1 more or less a step. A lost leg leaves none |
-| Sprinting | One more move a step, on a round it walks only on land |
-| Climbing or Scaling, the better | Crosses above land |
-| Flying/Gliding or Jumping, the better | Crosses below land |
-| Swimming | Goes through a nebula in heavy armor |
+| Distance Running | Moves: 3, and 1 more or less a step. A lost leg leaves about one |
+| Sprinting | Runs 2 hexes further, on a roll (see Acting) |
+| Climbing or Scaling, the better | Climbs asteroids and mountains, on a roll, and hides there |
+| Flying/Gliding or Jumping, the better | Leaps over open space, on a roll |
+| Swimming | Swims, on a roll, goes through a nebula in heavy armor, and hides in both |
+| Stalking | Goes through forests at no loss, and hides there |
 | Hiding | Hides (see Hiding) |
-| Alertness, Observation | Notice who hides |
-| Locate Hidden | Finds who hides from further than the next hex |
+| Observation | Notices who hides |
+| Locate Hidden | Finds who Observation only senses |
 | Foraging | Collects minerals from further off |
-| Signaling | Takes orders while cut off |
-| Survival | Fights on while it needs supply |
+| Signaling | A relay it carries sends energy further |
+| Metal-crafts | Its repair arm gives more of the hull back a round |
+| Survival | Uses less energy |
 | Chain, Plate | Lighten medium and heavy armor, down to half |
 | Weapon skills | Attack (OB) |
 | Weight-lifting | Ramming: the attack of a robot with no weapon left |
@@ -107,114 +121,128 @@ Some units have no pilot, and fight as a body:
 
 | Unit | Body | |
 |---|---|---|
-| Mothership | Heavy, hull 150, no weapon | Holds its hex; fences |
-| Tower | Heavy, hull 100, a cannon with OB 60 | Upkeep 2; fences. Only on the sample map: nothing builds one |
-| Rebel base | Heavy, hull 60, no weapon | Holds the rebels' minerals; fences its own hex |
+| Mothership | Heavy, hull 150, no weapon, a relay on its left arm and a repair arm on its right | Makes and sends out energy, repairs; fences |
+| Tower | Heavy, hull 100, a cannon on its back with OB 60 | Uses 8 energy a round, out of a heavy core; fences. Only on the sample map: nothing builds one |
 | Parasite, climbing parasite | Light, hull 15, no weapon | See Parasites |
 | Infested mothership | Heavy, hull 60, no weapon | See Parasites |
+| Scavenger | Light, hull 25, DB 20, no weapon | See Scavengers |
 
-A **fence** stands on every hex of its side within the zone of a unit that fences. It keeps out the rebels and parasites of other sides; the
+A **fence** stands on every hex of its side within the zone of a unit that fences. It keeps out the parasites; the
 factions' robots walk through it.
 
 ## Deploying
 
-- A faction gets robots only from its **pool**, which is rolled for the battle: 12 of them, at level 1, no two pilots of one name.
-- Deploying costs the robot's price, paid by a live province of yours. The robot goes on a free land hex of that province, and may act
-  that round; or on any hex it could walk to from the province, whoever holds it: there it arrives as if it had walked, having acted. It never goes on one
-  of your own units.
-- A robot put out is lost, but its pilot ejects and **comes back to the pool**, hurt or not, with what it has learnt. It can be
-  deployed again, in a new robot of the same build at the full price, once it is fit: a round in the pool heals a turn's worth. A pilot who dies
-  in a reactor's blast, or is taken by the parasites, is gone.
+- A faction gets robots only from its **pool**, which is rolled for the battle: 12 of them, at level 1, no two pilots of one name. Three
+  of them at least have a repair arm, and three others a relay.
+- All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. A robot comes out on a free land hex beside a mothership
+  of yours, and may act that round. Or it walks on from there in the same order, as far as its moves take it, and has then acted.
+- **The map caps a side's robots:** one for each 10 hexes of land that are its share, all the land divided by the factions that start, and 4 at least: 4 or 5 on most islands, 12 or 13 on a big
+  random map. Robots that are off count, wrecks do not. At the cap a side deploys none and takes none, and a wreck that is mended waits for room.
+- A robot put out does not come back to the mothership: it is a wreck, to be repaired where it lies. A pilot whose robot is gone for good waits in the pool, **afoot**, for one
+  its side takes, or for **a new one**: the mothership builds the same robot again for **80 energy**, 40 minerals of its province, once the pilot is fit, and it comes out as any other. A pilot who dies in a reactor's blast, or is taken by the parasites, is gone.
 
 ## Acting
 
-Each unit moves once a round, as far as its moves pay for:
+Each unit moves once a round, as far as its moves pay for. After Rolemaster, what is easy takes no dice and what is hard a **maneuver**: an open-ended d100 + the skill + 30, which
+comes off past 100. The card tells the chance of each.
 
-- A **jump** to any hex of its own province costs 1, whatever lies between.
-- A **walk** costs 1 a hex of land, more above or below it, from where it stands or where it jumped to.
-
-There is no protection: any hex may be entered, whoever holds it.
-
-- A unit stops on the first hex where another side's unit stands. They share it, **contested**: it keeps its owner and makes nothing, until one is out or leaves.
-- Every land hex a unit walks through becomes its side's, and so does the one it ends on, if it is alone there.
-- Your own units pass through one another, and never end on the same hex. Your orders play out so that each leaves its hex before another ends there.
-- A unit on land its side does not hold, and not contested, has **lost communication**: it fights, but takes no orders until its side takes the hex
-  or joins land to it. A pilot good at Signaling still takes them.
+- **Running** takes no dice: a hex of land costs 1 move.
+- **A sprint** takes a robot 2 moves further. It rolls once, on Sprinting, as it sets out. If it slips it goes only as far as it runs.
+- **Above and below land** any robot may try to go. Each such hex costs 2 moves, 1 with 2 steps of the skill, and takes a roll of the skill its ground asks for (see Map and setup), the better of two. If it slips it stops before the hex, its move spent.
+- **A hex holds one unit,** and any wrecks. Units walk round each other, their own side's too, and nothing enters a hex another stands on: it has to be put out, or leave.
+- **All walk at once,** a hex at a time. When two step onto one hex together, the one of higher **initiative** gets it, and the other stops a hex short. So does a unit that finds its way
+  blocked by one that is not leaving, and two that would change places.
+- There is no other protection: any land may be entered, whoever holds it. Every land hex a unit walks through becomes its side's.
 
 ## Hiding
 
 There is no fog: every hex is in sight. What hides is a robot. After Rolemaster's Awareness maneuvers (section 21.2, table T-4.8.7).
 
-- **To hide:** at the end of each round every robot that did not strike rolls an open-ended d100 + **Hiding**, and hides past 100. On or
-  beside the asteroids it adds 20. It stays hidden until it strikes or a later roll fails.
-- **To notice:** every robot with a pilot then rolls for each hidden enemy within 5 hexes and in line of sight: an open-ended d100 − 30 + its skill.
-  **111 or more sees it**, for its whole side, until the robot hides again; **76 to 110 only senses** that something hides near, which the log tells.
-- **Which skill:** the better of two. **Alertness** always counts. **Observation** is looking on purpose, which takes time: it counts whole for a robot that neither
-  moved nor struck in the round, −20 if it moved, −40 if it struck, and not at all if it did both.
-- **Without a roll:** an enemy in the next hex finds it, or as much further as its **Locate Hidden** has steps, with a line of sight.
+- **To hide** a robot needs **ground that gives cover** and a pilot at home in it, one with a step of the skill (see Map and setup). **Camouflage** on its back hides it
+  anywhere.
+- **The roll:** at the end of each round every such robot that did not strike makes a maneuver of **Hiding**: an open-ended d100 + the skill + 30, past 100. It stays hidden
+  until it strikes or a later roll fails, so it may leave its cover hidden and strike in the same round.
+- **To notice:** every robot with a pilot then rolls for each hidden enemy within 8 hexes and in line of sight, whatever it did in the round: an open-ended d100 + **Observation**.
+  **111 or more sees it**, for its whole side, until the robot hides again. **76 to 110 senses** that something hides near, and the pilot tries to find it: an open-ended d100 +
+  **Locate Hidden**, past 100, sees it too. If it does not, the log tells only that something is there.
+- **Without a roll,** an enemy in the next hex finds it.
 - A hidden robot is not drawn for those it hides from, nothing of theirs aims at it, and their log does not tell its moves. Yours is drawn faded, in a dashed ring.
 - **Striking from hiding** surprises: +20 to that attack, and it is seen.
 
-A **line of sight** is blocked by a hex between the two that is higher than the one looked from.
+A **line of sight** is blocked by a hex between the two that is higher than the one looked from, and by a forest unless one looks from above land.
 
 ## Combat
 
-- **Reach.** A blade reaches its own hex and the six beside it, a rifle 5 hexes and a cannon 4, with a line of sight. A gun loses
-  20 against a target beside it, and 10 for each hex past the second.
-- **A strike** is an open-ended d100 + the attacker's **OB** − the target's **DB** and parry, read off the table of the target's armor: hits off its hull and, from a
+- **Reach.** A blade reaches the six hexes beside its own, a small gun 4 hexes, a cannon and drones 6, a rifle 8, with a line of sight. A gun loses
+  20 against a target beside it, and 10 for each hex past what is near for it: 2 for a small gun, 3 for a cannon, 4 for a rifle and drones.
+- **A shot flies straight and goes for the first robot on its line, your own included.** So a gun takes aim only at an enemy no one stands before. **A miss flies on** and rolls against
+  the next on the line, as far as the gun reaches; a hit stops it, and so do a parry and higher ground. **Drones** fly over whatever stands between.
+- **A strike** is an open-ended d100 + the attacker's **OB** − the target's **DB** and parry, read off the table of the armor of the part it goes for: hits off its hull and, from a
   high enough total, a **critical**, A to E, which breaks parts, stuns, knocks down, starts a leak, wounds the pilot or breaches the reactor.
-- **Parry.** A robot keeps some of its OB back when it pays. Blades and shields parry blades; only a shield parries shots.
+- **Armor opens.** Every critical makes the armor of the part it goes for a step lighter, until the robot is repaired: heavy, medium, light.
+- **Parry.** A robot keeps some of its OB back when it pays. **A shield** is a weapon for it: all it keeps back is defence, against blades and shots, and what it stops meets heavy armor. It
+  bashes, a little better than a ram, when no other weapon is left. Any other blade parries blades alone, and only half of what it keeps back is defence.
 - **Out.** A robot is out when its hull is gone, its pilot is knocked out or its reactor blows. Whoever struck it takes its minerals.
-- **Damage stays** from round to round. In the upkeep, a robot beside one of its motherships that did not fight that round is **repaired**, whole
-  again, and its pilot heals a turn's worth. So are motherships and towers that did not fight.
-- Rebels and parasites never strike; hosts do. Everyone's robots strike them as any enemy.
+- **Damage stays** from round to round, until it is repaired.
+- Parasites never strike; hosts do. Everyone's robots strike them as any enemy.
+
+## Wrecks, repairs and salvage
+
+- **A wreck.** A robot put out by its hull or its pilot lies on its hex: it does nothing, holds nothing, and no one shoots at it. It takes up no room: units walk over it, and one may stand on it. Its pilot is back at the mothership,
+  and heals there. A reactor that blows leaves nothing.
+- **It lasts 5 rounds** if no one mends it, then falls apart. Each step of repair, or whoever takes it, gives it 5 more. When it falls apart its pilot is afoot.
+- **A step of repair** gives a share of the hull back, mends every damaged part a step (destroyed, critical, damaged, scratched, intact), and closes leaks and breaches. It takes **4 energy**, and whoever
+  repairs must have had a **quiet round**: neither striking nor struck at.
+  - A **mothership** mends itself and every unit beside it, a quarter of the hull each, out of minerals (2 a step). For the others it needs its repair arm. The pilot of one with nothing left to mend heals a turn.
+  - A robot with a **repair arm**, an attachment, mends the worst damaged unit beside it, out of its core: a fifth of the hull, and a twentieth more a step of Metal-crafts.
+- **It works again** in the upkeep when it has half of its hull, its pilot is fit, no one stands on it and the map has room for it (see Deploying).
+- **Taking one that lies still.** At the end of a round, a robot that is **off or a wreck** goes to whoever stands on it or beside it, if **no working unit of its own side** does: the side with
+  more units there, and by chance between equals. A wreck is safe the round it falls. The taker gets the robot as it is, the hex under it, and seats a pilot that is afoot, or a new one of
+  level 1. The one it had is afoot. A side with as many robots as the map allows takes none. Taking one costs regard, as putting it out does.
+
+### Scavengers
+
+They have no home and hold no land. While more robots of the factions lie still than there are scavengers on foot, one more comes every other round or so, on land no one holds, 4 hexes from its prey or more.
+
+- On foot one walks 3 hexes a round to the nearest robot that lies still, and never strikes. It drives away one that is off, and carries off a wreck, for good. With nothing to take it goes away.
+- A robot they drive needs no energy. It goes for the next that lies still, else for the nearest unit of a faction, and strikes. Put out, it is a wreck like any other, there for whoever takes it.
 
 ## Pilots
 
 - **Experience** is by the book (section 31.2.3), times five: for hits and criticals given and taken, and robots put out.
 - **Levels** come by themselves, with no highest: 10,000 experience each at first, up to 50,000. Each rolls the stats again, more often those the pilot prefers, and
-  buys ranks. Its robot's upkeep goes up by 1.
-- **Injuries** heal at a mothership or in the pool, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
-- On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 📦 out of supply, and a bar for the hull.
-
-## Rebels
-
-Rebels are on the map from the start, and nothing of a faction ever turns rebel. They never strike and keep to the land.
-
-1. **Steal.** After a faction's upkeep, a rebel on one of its hexes takes the mineral made there. It goes into the nearest rebel base. With no rebel base on the map, it
-   pays for one on the first free land hex beside the rebel.
-2. **Move.** Each round every rebel picks one hex at random from its own and the six beside it. If it can enter it (land, empty, not fenced), it goes. If not, it stays, and its hex loses
-   its owner.
-3. **Spawn.** Each rebel base with 3 minerals or more pays 3 for a rebel, at level 1, on a free land hex beside it.
-
-A rebel base put out is gone, and whoever put it out takes its minerals.
+  raises every skill a rank, those it prefers and its best weapon two.
+- **Injuries** heal beside a mothership, in the pool, or while its robot is a wreck, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
+- On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 🔌 out of energy, 🔧 a wreck, and a bar for the hull.
 
 ## Parasites
 
-The alien parasites (in the code, zombies) are a side of their own. Each round, after the rebels:
+The alien parasites (in the code, zombies) are a side of their own. Each round:
 
-1. **Climbing parasites, then parasites and hosts,** the nearest to a mothership first, step onto a hex beside them.
+1. **Climbing parasites, then parasites and hosts,** the nearest to a unit first, step onto a hex beside them.
    - **Where they may go:** land; never onto a tower, an infested mothership or one of their own, nor across a fence. A climbing parasite may cross one, onto an empty hex
      or a mothership.
-   - **Where they go:** a mothership first, then a faction's armed robot, else nearer to a mothership; fewer parasites round the hex is better, and ties are drawn.
+   - **Where they go:** to the nearest unit they can take, whoever's it is. Beside several, a mothership first, then a robot; fewer parasites round the hex is better, and ties are drawn.
    - **What happens:** a **robot** is taken over, pilot and all, and the parasite stays where it is. The pilot resists with d100 + 3 × the bonuses of Constitution and Self
      discipline − 3 a wound. At 50 or more it lives, turned, and the robot fights as it did; under 50 it dies, and the robot has only its parts. Either way the robot is a **host**: it steps as a parasite, and
      strikes as a robot. A **mothership** becomes an **infested mothership**, which keeps its minerals, and its hex loses its owner. Anything else there is destroyed.
    - A climbing parasite that steps is a parasite again. A parasite a fence holds back starts to climb.
-2. **Each infested mothership** does the same to one hex beside it; on an empty one it spawns a parasite.
+2. **A mothership they took** gives them the robots of the faction it was, **one a round**: first those still inside, which come out beside it as hosts, then those on the
+   map, the nearest first. With none left it does nothing more. One that was theirs from the start (Gravemoor has one) takes one hex beside it each round instead; on an empty one it spawns a parasite.
 
 Whoever puts out an infested mothership takes its minerals.
 
 ## Regard
 
-Every faction holds a regard for every other, from 100 down to 0. Taking a hex of a faction lowers its regard for you by 1, and putting out a unit of it by the unit's price; every other
+Every faction holds a regard for every other, from 100 down to 0. Taking a hex of a faction lowers its regard for you by 1, and putting out a unit of it by the unit's worth; every other
 faction's for you rises by half of that. **No rule reads it yet.**
 
 ## Rival AI
 
 A rival looks at everything it could order, scores each and gives the best, then looks again, until nothing is worth doing. A score adds up what the order takes (land, more
-from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, the minerals its units
-collect, and the price and upkeep of what it deploys. It never spends what its province needs for the next upkeep. It plans on what it knows: no robot hidden from it.
+from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, wrecks and robots that are off to take or to guard, the minerals its units
+collect, and the energy each robot uses: it deploys no more than its minerals can run, and turns back before a core is empty. Minerals count for less the more it has; with many to spare it builds new robots and dares more. It marches on the mothership of the rival it outnumbers most, for its
+nearness, its relays in front, over water and mountains if it must. It plans on what it knows: no robot hidden from it.
 
 ## Undo and replay
 
@@ -226,9 +254,9 @@ collect, and the price and upkeep of what it deploys. It never spends what its p
 
 Everything works with the mouse alone.
 
-- Click a unit or drag it, then a lit hex, to move. The lit hexes are all it can reach; its path is dashed where it jumps.
+- Click a unit or drag it, then a lit hex, to move. The lit hexes are all it can reach; only half of the ring is drawn where getting there takes a roll, and its path is dashed from there on.
 - Hover a hex, and your weakest robot that can go there is picked up: one click sends it.
-- Click a row of the Key, or press 1 to 9, to hold a robot of your pool, then a ringed hex to deploy it.
+- Click a row of the Key, or press 1 to 9, to hold a robot of your pool, then a ringed hex to deploy it: beside the mothership, or as far on as it walks.
 - End turn (E), Let go (Esc), Skip (S: the rest of the round within a second), zoom (wheel, + and −). V shows the sample map, with every kind of unit.
 - Several people can play at one screen, as many as the map has factions (P on the islands page): the map is covered between their plans.
 
@@ -237,23 +265,25 @@ Everything works with the mouse alone.
 Plain JavaScript modules. `web/js/sim/` knows nothing of the page; `web/js/app.js` and `web/js/game/` read it and send it commands. The tests are in `web/tests/`.
 `web/graph.html` draws which module, component and page element uses which.
 
-**The world** (`ecs/world.js`) is a small entity-component store. A hex has `HexPos`, `TileTerrain`, `Owner`, `Fenced`, `HexCoins` and perhaps `Nebula`. A unit has `Side`,
-`HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Finds`, `Upkeep` and a `Robot`; one from a pool a `Recruit`, one that has gone short a `Supply`; `Base`, `RebelBase` and `HauntedBase` mark
+**The world** (`ecs/world.js`) is a small entity-component store. A hex has `HexPos`, `TileTerrain`, `Owner`, `Fenced` and `HexCoins`. A unit has `Side`,
+`HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Energy` and a `Robot`; one from a pool a `Recruit`; `Base` and `HauntedBase` mark
 those. The kinds of unit are the table in `sim/tier.js`. Minerals are called coins in the code.
 
 **Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn`, `Orders`, `Roster` (the pools), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for
 `tools/fairness.mjs`, `Sandbox` for the sample map.
 
-**Commands** go through `applyCommand` (`sim/world.js`), and there are three: `Order` (a `Move` or a `Buy`, which deploys), `Ready`, and `Step`, which plays the next piece of the round (`sim/orders.js`). A refused one throws a
+**Commands** go through `applyCommand` (`sim/world.js`), and there are three: `Order` (a `Move` or a `Deploy`), `Ready`, and `Step`, which plays the next piece of the round (`sim/orders.js`). A refused one throws a
 `CommandError` and changes nothing. **The seed, the players and the commands are the whole game:** undo, replay and restart play them again (`game/session.js`), and so could a game over a network. Examples and tests carry out a single order
 with `carryOut`.
 
 | Rule | Where |
 |---|---|
-| Moving, deploying, taking hexes | `sim/rules.js`: `moveReach`, `checkMove`, `checkBuy`, `walk`, `settle`. Whatever lights hexes for the player asks the same functions |
-| Rounds, plans, the order moves play out in | `sim/orders.js`: `step`, `projection`, `playOrder` |
+| Moving, deploying, taking hexes | `sim/rules.js`: `moveReach`, `checkMove`, `checkDeploy`, `takeStep`, `settle`. Whatever lights hexes for the player asks the same functions |
+| Rounds, plans, how units walk at once | `sim/orders.js`: `step`, `projection`, `march` |
 | Provinces, fences, minerals | `sim/territory.js`, `sim/fence.js`, `sim/treasury.js` |
-| Income, upkeep, supply, rebels | `sim/economy.js` |
+| Income, upkeep, repairs | `sim/economy.js` |
+| Energy | `sim/energy.js` |
+| Wrecks, theft, scavengers | `sim/robots.js` (`wreck`, `mend`, `wake`), `sim/salvage.js`, `sim/scavengers.js` |
 | Parasites | `sim/zombies.js` |
 | Attack and damage phases | `sim/combat.js`, by the rules of `combat/percentile.js`, `criticals.js` and `aim.js` |
 | Hiding and noticing | `sim/vision.js`: `stealth`, `notice`, `hides` |
