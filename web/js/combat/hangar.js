@@ -362,9 +362,10 @@ export function put(loadout, i, slot, what) {
 
 /** The parts a robot of the game is rolled: about as many as each of the three of a hangar gets. */
 const ROBOT_PARTS = 7;
-/** A robot ready to fight, all by chance: a pilot grown to `level`, a frame, and the best of its parts on it. */
-export function rollRobot(rng, level = 1, name = undefined) {
+/** A robot ready to fight, all by chance: a pilot grown to `level`, a frame, and the best of its parts on it. `carries`: the plain attachments it has besides. */
+export function rollRobot(rng, level = 1, name = undefined, carries = []) {
   const stock = rollSide(rng, 1, level, ROBOT_PARTS, name ? [name] : [...NAMES]);
+  stock.parts.push(...carries.filter((kind) => !stock.parts.some((p) => p.kind === kind)).map((kind) => ({ slot: 'attachment', bonus: 0, kind, make: null })));
   return assemble(stock, autoEquip(stock), 0);
 }
 /** The robot `spec` with `pilot` as it is now in it. */

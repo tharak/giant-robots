@@ -88,6 +88,7 @@ that help the same skill the better counts.
 | Sensor | light | Observation, Locate Hidden |
 | Horn | light | Weight-lifting: ramming |
 | Antenna | light | Signaling |
+| Repair arm | medium | Metal-crafts, and repairs a robot beside it (RULES.md, Wrecks, repairs and salvage) |
 | Relay | medium | Signaling, and sends the mothership's energy on (RULES.md, Income and energy) |
 | Camouflage | heavy | Hiding |
 | Propulsor | medium | Distance Running, Sprinting |
@@ -194,7 +195,7 @@ The next level needs 10,000 up to level 4, 20,000 up to 9, 30,000 up to 14, 40,0
 
 All of this is ours (`web/js/lab/campaign.js`):
 
-- A win takes one part, by chance, off each enemy robot that is out. Scrap picked up on the map is kept, win or lose.
+- A win takes one part, by chance, off each enemy robot it put out. Scrap picked up on the map is kept, win or lose.
 - Robots are whole again for the next battle.
 - The next enemy has pilots of the squad's average level and as many random parts as the player owns. It always sends three robots; the player may go in with fewer.
 - Any part can be sold, for scrap: plain 1, +5 2, +10 4, +15 8, +20 16, +25 32.
@@ -475,6 +476,7 @@ prefers the skill + what the robot's part, attachment and sets add − what armo
 | Foraging: collects minerals from this many hexes | 1 | 1 | 2 | 3 |
 | Survival: energy it uses less a round | −1 (1 more) | 0 | 1 | 2 |
 | Signaling: how much further a relay it carries sends energy | 0 | 0 | 1 | 2 |
+| Metal-crafts: the share of a hull its repair arm gives back a round | 20% | 20% | 25% | 30% |
 
 There is no most: one more at 60, 100, 150, 210, 280 and so on, each further off, but for hard ground, hiding in it and Swimming, which have no more to give. Under 0 a total is
 one step down, and one more for each 50 further: a robot with a lost leg has a move or none left. The steps are ours: Rolemaster rolls these skills against a difficulty.
@@ -486,20 +488,20 @@ Hiding is a maneuver too. The rest are open-ended rolls that succeed past 100: A
 
 With the test pilot, at level 1:
 
-|  | Chain | Plate | Jumping | Weight-lifting | Distance Running | Scaling | Sprinting | Swimming | Acrobatics | Climbing | Diving | Flying/Gliding | Tumbling | Locate Hidden | Observation | Signaling | Foraging | Survival | Hiding | Stalking |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aries | +24 | +24 | +28 | +33 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +7 | +7 | +5 | +10 |
-| Taurus | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +7 | +7 | +1 | +10 |
-| Gemini | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +16 | +7 | +7 | +9 | +10 |
-| Cancer | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +7 | +7 | +1 | +10 |
-| Leo | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +7 | +7 | +5 | +10 |
-| Virgo | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +17 | +17 | +9 | +10 |
-| Libra | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +35 | +30 | +35 | +30 | +35 | +18 | +18 | +6 | +7 | +7 | +5 | +10 |
-| Scorpio | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +7 | +7 | +19 | +20 |
-| Sagittarius | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +7 | +7 | +9 | +10 |
-| Capricorn | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +7 | +7 | +1 | +10 |
-| Aquarius | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +7 | +7 | +1 | +10 |
-| Pisces | +24 | +24 | +18 | +23 | +28 | +28 | +28 | +28 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +7 | +7 | +5 | +10 |
+|  | Chain | Plate | Jumping | Weight-lifting | Distance Running | Scaling | Sprinting | Swimming | Acrobatics | Climbing | Diving | Flying/Gliding | Tumbling | Locate Hidden | Observation | Signaling | Metal-crafts | Foraging | Survival | Hiding | Stalking |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Aries | +24 | +24 | +28 | +33 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +5 | +10 |
+| Taurus | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +1 | +10 |
+| Gemini | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +16 | +9 | +7 | +7 | +9 | +10 |
+| Cancer | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +1 | +10 |
+| Leo | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +5 | +10 |
+| Virgo | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +9 | +17 | +17 | +9 | +10 |
+| Libra | +24 | +24 | +18 | +23 | +18 | +18 | +18 | +18 | +35 | +30 | +35 | +30 | +35 | +18 | +18 | +6 | +9 | +7 | +7 | +5 | +10 |
+| Scorpio | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +19 | +20 |
+| Sagittarius | +24 | +24 | +22 | +23 | +22 | +22 | +22 | +22 | +25 | +24 | +25 | +24 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +9 | +10 |
+| Capricorn | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +1 | +10 |
+| Aquarius | +24 | +24 | +14 | +23 | +14 | +14 | +14 | +14 | +25 | +16 | +25 | +16 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +1 | +10 |
+| Pisces | +24 | +24 | +18 | +23 | +28 | +28 | +28 | +28 | +25 | +20 | +25 | +20 | +25 | +18 | +18 | +6 | +9 | +7 | +7 | +5 | +10 |
 
 |  | Moves | Sprints | Climbs | Leaps over space | Swims | Forest | Can hide in | Hides | Finds one hiding | Collects from | Its relay sends further | Energy a round, of what it stores |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -518,7 +520,7 @@ With the test pilot, at level 1:
 
 # Every Rolemaster skill
 
-All 168, by category (tables T-2.5 and T-2.8): 28 in use, 47 that could work and 93 with no use. A skill that stands for several
+All 168, by category (tables T-2.5 and T-2.8): 29 in use, 46 that could work and 93 with no use. A skill that stands for several
 in the book (a weapon, a language, a lore) is one here. A plain
 description is only an idea: no code does it.
 
@@ -564,7 +566,7 @@ description is only an idea: no code does it.
 | Communications | Re/Me/Em | Lip Reading | Shows an enemy order nearby |
 |  |  | Signaling | **In use.** A relay it carries sends energy a hex further a step |
 |  |  | Language (spoken), Language (written) | No use |
-| Crafts | Ag/Me/Sd | Metal-crafts | Repairs a part between fights |
+| Crafts | Ag/Me/Sd | Metal-crafts | **In use.** Its repair arm gives more of the hull back a round |
 |  |  | Stone-crafts | Cheaper towers |
 |  |  | Cooking, Leather-crafts, Rope Mastery, Wood-crafts, Other craft | No use |
 | Directed Spells | Ag/Sd/Ag | Directed attack | No use |

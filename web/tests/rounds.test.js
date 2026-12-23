@@ -116,11 +116,12 @@ test('robots strike in the order of their initiative: one put out first does not
   const w = facing();
   const both = [putRobot(w, 0, H(3, 3)), putRobot(w, 1, H(4, 3))];
   for (const id of both) nearlyOut(w, id);
-  for (let i = 0; i < 20 && both.every((id) => w.has(id, 'Unit')); i++) {
+  const stands = (id) => w.has(id, 'Unit') && !w.get(id, 'Robot').wreck;
+  for (let i = 0; i < 20 && both.every(stands); i++) {
     attackPhase(w);
     damagePhase(w);
   }
-  assert.equal(both.filter((id) => w.has(id, 'Unit')).length, 1);
+  assert.equal(both.filter(stands).length, 1);
 });
 
 test('orders play out one step at a time: each faction\'s first order, then each one\'s second', () => {
@@ -514,7 +515,7 @@ test('a shot goes for the first robot on its line, its own side\'s included; a m
       shots[1]++;
       assert.ok(fired[0].tone === 'miss' && !fired[0].parried, 'only a miss flies on');
     }
-    if (!w.has(first, 'Unit') || !w.has(second, 'Unit') || !w.has(gun, 'Unit')) break;
+    if ([first, second, gun].some((id) => !w.has(id, 'Unit') || w.get(id, 'Robot').wreck)) break;
   }
   assert.ok(shots[1] > 0 && shots[1] < shots[0], `${shots}`);
 });

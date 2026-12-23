@@ -34,7 +34,7 @@ const LIST = {
   'Body Development': cat('co/sd/co', { 'Body Development': '!Its hull' }, 'special', 10),
   'Combat Maneuvers': cat('ag/qu/sd', { 'Mounted Combat': '', Quickdraw: '?Acts earlier in the first round', Swashbuckling: '!Dodging: half of it is defence (DB), the less the heavier the armor', 'Two-weapon Combat': '?Attacks with both hands' }, 'combined', 10),
   Communications: cat('re/me/em', { 'Language (spoken)': '', 'Language (written)': '', 'Lip Reading': '?Shows an enemy order nearby', Signaling: '!A relay it carries sends energy a hex further a step' }),
-  Crafts: cat('ag/me/sd', { ...none('Cooking|Leather-crafts|Rope Mastery|Wood-crafts|Other craft'), 'Metal-crafts': '?Repairs a part between fights', 'Stone-crafts': '?Cheaper towers' }, 'combined'),
+  Crafts: cat('ag/me/sd', { ...none('Cooking|Leather-crafts|Rope Mastery|Wood-crafts|Other craft'), 'Metal-crafts': '!Its repair arm gives more of the hull back a round', 'Stone-crafts': '?Cheaper towers' }, 'combined'),
   'Directed Spells': cat('ag/sd/ag', none('Directed attack')),
   Influence: cat('pr/em/in', { ...none('Interrogation|Public Speaking|Seduction'), Bribery: '?Turns a scavenger for minerals', Diplomacy: '?Its kills cost less regard', Duping: '?Shows enemies a false order', Leadership: '?Robots beside it fight better', Trading: '?Sells minerals or stats for more' }),
   'Lore • General': cat('me/re/me', { ...none('Flora Lore|Heraldry|History|Philosophy|Religion'), 'Fauna Lore': '', 'Race Lore': '?Shows a rival robot\'s stats and skills', 'Region Lore': '' }),
@@ -145,5 +145,7 @@ export function explore(total) {
     // The energy it saves each round (sim/energy.js): one that cannot look after itself uses more.
     saves: s('Survival'),
     signals: Math.max(0, s('Signaling')),
+    // The share of the hull a repair arm it carries gives a robot back in a round.
+    mends: Math.min(1, 0.2 + 0.05 * Math.max(0, s('Metal-crafts'))),
   };
 }

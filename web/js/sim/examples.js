@@ -9,7 +9,7 @@ const offsetOf = (h) => [toOffset(h).col, toOffset(h).row];
 import { openWorld, outcome, applyCommand } from './world.js';
 import { carryOut, planningTurn } from './orders.js';
 import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnHauntedBase, checkMove } from './rules.js';
-import { sync, named } from './robots.js';
+import { sync, named, wreck, setEnergy } from './robots.js';
 import { plainSuit } from '../combat/suits.js';
 import { attackPhase, damagePhase } from './combat.js';
 import { zombiesAct } from './zombies.js';
@@ -17,11 +17,14 @@ import { CommandError } from './errors.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import * as economy from './economy.js';
-import { ZOMBIES, FACTIONS } from './constants.js';
+import { ZOMBIES, FACTIONS, SCAVENGERS } from './constants.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { GROUNDS } from '../map/ground.js';
 import { stealth } from './vision.js';
-import { hiding } from '../combat/percentile.js';
+import { percentile, hiding } from '../combat/percentile.js';
+import { CONDITIONS } from '../combat/robots.js';
+import { salvage } from './salvage.js';
+import { scavengersAct } from './scavengers.js';
 
 /** Sample maps are small so each one fits on screen. */
 export const SAMPLE_COLS = 9;
@@ -223,9 +226,9 @@ export const EXAMPLES = [
   {
     id: 'zombie-ladder',
     rule: 'Parasites',
-    title: 'A parasite stopped by a fence on its way to a mothership starts to climb',
+    title: 'A parasite stopped by a fence on its way to a unit starts to climb',
     expect:
-      'Your tower on (3,3) fences the hexes around it, and resists parasites. Every hex the parasite on (2,3) could step to without crossing the fence leads away from your mothership, so it stays, and starts to climb.',
+      'Your tower on (3,3) fences the hexes around it, and resists parasites. Every hex the parasite on (2,3) could step to without crossing the fence leads no nearer to your mothership, the nearest unit it can take, so it stays, and starts to climb.',
     setup(w) {
       base(w, [5, 3], 0, 10);
       for (const p of [[3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [4, 4]]) own(w, p, 0);
@@ -266,7 +269,7 @@ export const EXAMPLES = [
   {
     id: 'haunted-base-spreads',
     rule: 'Parasites',
-    title: 'An infested mothership turns a hex beside it each round',
+    title: 'A nest of the parasites turns a hex beside it each round',
     expect: 'The infested mothership on (3,3) reaches for your robot on (4,3), its best hex, and takes it over.',
     setup(w) {
       spawnHauntedBase(w, H([3, 3]), 0);
@@ -280,6 +283,24 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [4, 3])[0]?.side === ZOMBIES, 'the parasites should have the robot');
+    },
+  },
+  {
+    id: 'infested-mothership',
+    rule: 'Parasites',
+    title: 'A mothership the parasites take gives them the robots of its side, one a round',
+    expect: 'The mothership on (3,3), just infested, was yours. Of your pool one robot is still inside, and one is out on (7,3). The first round the one inside comes out, a host. The next, the one on (7,3) turns, however far it is.',
+    setup(w) {
+      pool(w);
+      spawnHauntedBase(w, H([3, 3]), 0, 0);
+      own(w, [7, 3], 0);
+      robot(w, 0, [7, 3]);
+    },
+    act(w) {
+      return [1, 2].flatMap(() => zombiesAct(w).map((e) => `A robot turns on ${at(offsetOf(e.hex))}`));
+    },
+    check(w) {
+      must(units(w).filter((u) => u.tier === 'host').length === 2, 'both robots should be hosts');
     },
   },
   {
@@ -613,29 +634,32 @@ export const EXAMPLES = [
     },
     act: fight,
     check(w) {
-      must(unitsAt(w, [4, 3]).length === 0, 'the rival robot should be out');
+      must(!unitsAt(w, [4, 3])[0] || robotAt(w, [4, 3]).wreck, 'the rival robot should be out');
       must(unitsAt(w, [3, 3])[0].coins >= 5, 'its minerals should be yours');
     },
   },
   {
     id: 'repaired-at-base',
     rule: 'Combat',
-    title: 'A robot beside its mothership that did not fight is repaired at the start of the round',
-    expect: 'Your robot on (2,3), beside your mothership, has lost hull and has a broken arm. No one fights it, so at the start of your next round it is whole again.',
+    title: 'A mothership repairs the robots beside it a step a round, for energy',
+    expect: 'Your robot on (2,3), beside your mothership, has lost all but a few points of its hull and has a broken arm. Each round your mothership has a quiet one, it spends 2 minerals to give it a quarter of its hull back and to mend its arm a step.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
       robot(w, 0, [2, 3]);
-      damage(w, [2, 3], 10, { armL: 3 });
+      damage(w, [2, 3], robotAt(w, [2, 3]).build.hull - 5, { armL: 3 });
     },
     act(w) {
-      w.resource('Turn').round += 1;
-      economy.beginFaction(w, 0);
-      return ['A new round begins'];
+      const { most } = percentile.health(robotAt(w, [2, 3]));
+      return [1, 2].map(() => {
+        w.resource('Turn').round += 1;
+        economy.beginFaction(w, 0);
+        return `A new round begins: hull ${percentile.health(robotAt(w, [2, 3])).left} of ${most}, left arm ${CONDITIONS[robotAt(w, [2, 3]).parts.armL]}`;
+      });
     },
     check(w) {
       const r = robotAt(w, [2, 3]);
-      must(r.taken === 0 && r.parts.armL === 0, 'the robot should be whole');
+      must(r.parts.armL === 1 && percentile.health(r).left > r.build.hull / 2 && r.taken > 0, 'the robot should be half repaired');
     },
   },
   {
@@ -682,6 +706,74 @@ export const EXAMPLES = [
       must(!robotAt(w, [4, 3]) || robotAt(w, [4, 3]).taken > 0, 'the first should be');
     },
   },
+  // ---------------------------------------------------------------- Wrecks
+  {
+    id: 'repair-arm',
+    rule: 'Wrecks and salvage',
+    title: 'A robot with a repair arm brings a wreck back, for its own energy',
+    expect: 'Your robot on (3,3) is a wreck. The one on (2,3) beside it has a repair arm. Each quiet round it spends 4 energy to give the wreck a share of its hull back. With half of it, the pilot gets back in.',
+    setup(w) {
+      base(w, [1, 3], 0, 20);
+      for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
+      const spec = plainRobot();
+      spawnUnit(w, 0, H([2, 3]), 'robot', false, 0, { spec: { ...spec, attachments: [...spec.attachments, { kind: 'repair', bonus: 0, on: 'onChest' }] } });
+      robot(w, 0, [3, 3]);
+      damage(w, [3, 3], robotAt(w, [3, 3]).build.hull);
+      wreck(w, unitIdAt(w, [3, 3]));
+    },
+    act(w) {
+      const lines = [];
+      for (let i = 0; i < 4 && robotAt(w, [3, 3]).wreck; i++) {
+        w.resource('Turn').round += 1;
+        economy.beginFaction(w, 0);
+        lines.push(`A new round begins: hull ${percentile.health(robotAt(w, [3, 3])).left} of ${robotAt(w, [3, 3]).build.hull}${robotAt(w, [3, 3]).wreck ? '' : ', and it works again'}`);
+      }
+      return lines;
+    },
+    check(w) {
+      must(!robotAt(w, [3, 3]).wreck, 'the wreck should work again');
+    },
+  },
+  {
+    id: 'taken',
+    rule: 'Wrecks and salvage',
+    title: 'A robot that is off, with no working one of its side beside it, is taken',
+    expect: "Two rival robots are off. The one on (4,2) stands alone beside yours on (3,2): at the end of the round it is yours, with a new pilot. The one on (4,5) has one of its own on (5,5) to guard it, and stays the rival's.",
+    setup(w) {
+      base(w, [1, 3], 0, 10);
+      base(w, [7, 3], 1, 10);
+      for (const p of [[3, 2], [3, 5]]) { own(w, p, 0); robot(w, 0, p); }
+      for (const p of [[4, 2], [4, 5], [5, 5]]) { own(w, p, 1); robot(w, 1, p); }
+      for (const p of [[4, 2], [4, 5]]) setEnergy(w, unitIdAt(w, p), 0);
+    },
+    act(w) {
+      return salvage(w).map((e) => `${at(offsetOf(e.hex))} is taken`);
+    },
+    check(w) {
+      must(unitsAt(w, [4, 2])[0].side === 0, 'the robot on (4,2) should be yours');
+      must(unitsAt(w, [4, 5])[0].side === 1, 'the one on (4,5) should be the rival\'s');
+    },
+  },
+  {
+    id: 'scavengers',
+    rule: 'Wrecks and salvage',
+    title: 'A scavenger walks to a robot that lies still, and drives it away',
+    expect: 'Your robot on (6,3) is off, and no one guards it. The scavenger on (2,3) walks 3 hexes a round. Beside it, it gets in: the robot fights for the scavengers from then on.',
+    setup(w) {
+      base(w, [1, 6], 0, 10);
+      own(w, [6, 3], 0);
+      robot(w, 0, [6, 3]);
+      setEnergy(w, unitIdAt(w, [6, 3]), 0);
+      unit(w, SCAVENGERS, [2, 3], 'scavenger');
+    },
+    act(w) {
+      return [...scavengersAct(w).filter((e) => e.type === 'Moved').map((e) => `The scavenger walks to ${at(offsetOf(e.to))}`), ...salvage(w).map((e) => `It takes the robot on ${at(offsetOf(e.hex))}`)];
+    },
+    check(w) {
+      must(unitsAt(w, [6, 3])[0].side === SCAVENGERS, 'the scavengers should have the robot');
+    },
+  },
+
   // ---------------------------------------------------------------- Hiding
   {
     id: 'hides',

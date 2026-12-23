@@ -10,11 +10,11 @@
 //   attack for parrying where that pays, and one with nothing to strike parries with all it has. The d100,
 //   the hits and the criticals do the rest. A shot goes for the first robot on its line, its own side's too: one that
 //   misses flies on, as far as the gun reaches; one that hits or is parried stops (fire). Then and leaks and breaches run on at the end of the round.
-//   What befalls a robot stays until it is repaired at a mothership (economy.js upkeepPhase).
+//   What befalls a robot stays until it is repaired (economy.js mending).
 //
-// A robot that is out leaves the map. Its pilot ejects and goes back to the faction's pool, hurt or
-// not (roster.js comeHome); only a reactor's blast can kill it. Whoever struck it last takes its
-// minerals. Every pilot learns from what it gave and took, by the book, and goes up a level by itself.
+// A robot that is out stays on its hex, a wreck to repair or to take (robots.js wreck, salvage.js), and its pilot goes back to
+// the mothership, hurt or not. A reactor's blast leaves nothing of the robot, and may kill the pilot (roster.js lose). What has no
+// pilot, and a parasite's host, leaves the map. Whoever struck it last takes its minerals. Every pilot learns from what it gave and took, by the book, and goes up a level by itself.
 // Then every unit on land its side does not hold takes it (rules.js settle).
 
 import { distance, key, line, ray } from '../core/hex.js';
@@ -24,9 +24,9 @@ import { snapshot, removeUnit, settle, killWorth, isPacifist } from './rules.js'
 import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
 import { aim, parriesIt, bestParry, worth, left, learnt } from '../combat/aim.js';
-import { isArmed, learn, sync } from './robots.js';
+import { isArmed, learn, sync, wreck } from './robots.js';
 import { UnitType } from './tier.js';
-import { comeHome } from './roster.js';
+import { lose } from './roster.js';
 import * as relations from './relations.js';
 import * as territory from './territory.js';
 
@@ -34,16 +34,20 @@ import * as territory from './territory.js';
 function battleOf(world) {
   const robots = {};
   for (const id of world.query('Robot', 'HexPos', 'Side')) {
+    if (world.get(id, 'Robot').wreck) continue;
     robots[id] = world.get(id, 'Robot');
     robots[id].hex = world.get(id, 'HexPos').hex;
   }
   return { system: percentile, rng: world.resource('Dice'), aim, parries: parriesIt, robots };
 }
 
+/** The units on the map but for the wrecks: no one shoots at one, and a shot goes over it. */
+const standing = (world) => snapshot(world).filter((u) => !u.wreck);
+
 /** The enemies `u` could strike from `hex`, among `units` (a snapshot). A pacifist holds its fire at the other factions (rules.js isPacifist). */
 export function targetsOf(world, u, units, hex = u.hex) {
   const peace = isPacifist(world, u.side);
-  const seen = units.filter((t) => t.entity !== u.entity && !hides(world, u.side, t, units));
+  const seen = units.filter((t) => t.entity !== u.entity && !t.wreck && !hides(world, u.side, t, units));
   const taken = new Set(seen.map((t) => key(t.hex)));
   const { flies } = weaponOf(u.robot);
   return seen.filter((t) => {
@@ -76,15 +80,14 @@ function pick(battle, u, targets, units) {
   return best?.t ?? null;
 }
 
-/** Every armed unit of a faction picks its target (see the top of this file). Returns the events. */
+/** Every armed unit picks its target (see the top of this file): the factions', the parasites' hosts, and the robots the scavengers drive. Returns the events. */
 export function attackPhase(world) {
-  const units = snapshot(world);
+  const units = standing(world);
   const battle = battleOf(world);
   const attacks = [];
   const events = [];
   for (const u of units) {
-    // A host fights for the parasites (sim/zombies.js); no other side but the factions attacks.
-    if ((u.side >= FACTIONS && u.tier !== UnitType.HOST) || !u.armed) continue;
+    if (!u.armed) continue;
     const t = pick(battle, u, targetsOf(world, u, units), units);
     if (!t) continue;
     attacks.push({ attacker: u.entity, target: t.entity });
@@ -122,7 +125,7 @@ export function damageNext(world) {
     const id = strikes.order.shift();
     const r = battle.robots[id];
     if (!r || r.out) continue;
-    const units = snapshot(world);
+    const units = standing(world);
     const events = [];
     const log = teller(units, strikes.told, events);
     r.parrying = null;
@@ -144,12 +147,12 @@ function teller(units, told, events) {
 
 /** `r` (its unit `u`) strikes: the one it took aim at, or another in reach if that one is out. */
 function strike(world, battle, r, u, units, attacks, round, log) {
-  if ((u.side >= FACTIONS && u.tier !== UnitType.HOST) || !isArmed(r)) return;
+  if (!isArmed(r)) return;
   let target = attacks.get(r.id);
   if (target === undefined || !battle.robots[target] || battle.robots[target].out) {
     const now = { ...u, reach: weaponOf(r).ranged ? weaponOf(r).range : 1 };
-    const standing = units.filter((t) => !t.robot.out);
-    target = pick(battle, now, targetsOf(world, now, standing), standing)?.entity;
+    const left = units.filter((t) => !t.robot.out);
+    target = pick(battle, now, targetsOf(world, now, left), left)?.entity;
   }
   if (target === undefined) {
     r.parry = 50;
@@ -188,11 +191,11 @@ function onTheWay(world, battle, r, t, units) {
   return met;
 }
 
-/** The end of the damage phase: leaks and breaches run on, the pilots learn, the ones put out leave the map and hexes are settled. Returns the events. */
+/** The end of the damage phase: leaks and breaches run on, the pilots learn, the ones put out become wrecks or leave the map, and hexes are settled. Returns the events. */
 export function damageEnd(world) {
   const strikes = world.resource('Strikes') ?? { told: [] };
   world.setResource('Strikes', null);
-  const units = snapshot(world);
+  const units = standing(world);
   const viewOf = new Map(units.map((u) => [u.entity, u]));
   const battle = battleOf(world);
   const events = [];
@@ -209,11 +212,17 @@ export function damageEnd(world) {
     const side = viewOf.get(by)?.side;
     if (side !== undefined && t.side < FACTIONS && side < FACTIONS) relations.penalise(world, t.side, side, killWorth(world, r.id));
     if (winner !== null) world.get(winner, 'Coins').coins += t.coins;
-    events.push({ type: world.has(r.id, 'Base') ? 'BaseDestroyed' : 'Defeated', hex: t.hex, coins: t.coins, side: t.side, name: t.name, why: r.out, fate: r.fate });
-    comeHome(world, r.id);
+    const stays = t.tier === UnitType.ROBOT && r.out !== 'breach';
+    events.push({ type: world.has(r.id, 'Base') ? 'BaseDestroyed' : 'Defeated', hex: t.hex, coins: t.coins, side: t.side, name: t.name, why: r.out, fate: r.fate, wreck: stays });
+    if (stays) {
+      world.get(r.id, 'Coins').coins = 0;
+      wreck(world, r.id);
+      continue;
+    }
+    lose(world, r.id);
     removeUnit(world, r.id);
   }
-  for (const r of robots) if (!r.out) sync(world, r.id);
+  for (const r of robots) if (!r.out && !r.wreck) sync(world, r.id);
   world.setResource('Attacks', []);
   for (const h of unsettled(world)) events.push(...settle(world, h));
   return events;
@@ -242,9 +251,9 @@ function lessons(world, told, battle) {
   return events;
 }
 
-/** The hexes to settle: where a faction's unit stands on land it does not hold. */
+/** The hexes to settle: where a faction's unit, no wreck, stands on land it does not hold. */
 export function unsettled(world) {
-  return snapshot(world)
+  return standing(world)
     .filter((u) => u.side < FACTIONS && territory.isLand(world, u.hex) && territory.ownerAt(world, u.hex) !== u.side)
     .map((u) => u.hex)
     .sort((a, b) => a.r - b.r || a.q - b.q);

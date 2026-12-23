@@ -14,6 +14,9 @@ export const FACTIONS = 6;
  */
 export const ZOMBIES = FACTIONS;
 
+/** The scavengers (sim/scavengers.js), who take robots that lie still. No faction either. */
+export const SCAVENGERS = FACTIONS + 1;
+
 /** Rounds before a game is a draw: battles on the random maps' size run to 60 or 70 (tools/fairness.mjs). */
 export const MAX_ROUNDS = 100;
 

@@ -4,6 +4,8 @@
 // The interface's colours are always solid: a state is shown by picking another palette colour,
 // never by transparency. The board's hexes are open, with only a faint tint of their owner.
 
+import { SCAVENGERS } from '../sim/constants.js';
+
 /** A palette colour as a CSS colour, from its hex value. */
 export const css = (v) => `#${v.toString(16).padStart(6, '0')}`;
 
@@ -39,6 +41,10 @@ export const NEBULA = 0x9b5cff;
 export const MOUNTAIN_LINE = 0xa9b4e8;
 /** The ring of the alien parasites and of the robots they have taken over. */
 export const PARASITE = 0x8fd14f;
+/** The ring of the scavengers and of the robots they drive. */
+export const SCAVENGER = 0xc98a4b;
+/** The colour of `side`: a faction's, the parasites' green or the scavengers' rust. */
+export const sideColour = (side) => FACTION_COLOURS[side] ?? (side === SCAVENGERS ? SCAVENGER : PARASITE);
 
 /** The colour of each faction, neon: blue (you), red, green, purple, pink, yellow. */
 export const FACTION_COLOURS = [0x2f7bff, 0xff2e63, 0x1fe08a, 0xa64dff, 0xff4fd8, 0xffd93d];

@@ -11,7 +11,8 @@
 //             exposed hex counts its worth, a base far more; moving a unit away can expose hexes, and
 //             counts against the move;
 //   risk      what the rivals' fire there would do to the unit, against what it stands;
-//   repair    a badly damaged robot goes back to a mothership;
+//   repair    a badly damaged robot goes back to a mothership, and one with a repair arm to the damaged and the wrecks;
+//   still     it stands beside a robot that lies still, to take a rival's or to guard one of ours;
 //   income    the hexes a move or deployment brings into a unit's collecting range (or takes out);
 //   energy    how long the unit's core lasts where it goes: past the mothership's and the relays' reach it runs dry;
 //   cost      the energy a deployed robot uses.
@@ -28,7 +29,8 @@ import { lineOfSight, hides } from './vision.js';
 import { weaponOf } from '../combat/robots.js';
 import { canHide } from '../combat/percentile.js';
 import { fit } from '../combat/hangar.js';
-import { REPAIR_RANGE } from './economy.js';
+import { REPAIR_RANGE, REPAIR_ENERGY } from './economy.js';
+import { lies } from './salvage.js';
 import { sources, reaches, provinceUse, PER_MINERAL } from './energy.js';
 import { CommandError } from './errors.js';
 import { UnitType } from './tier.js';
@@ -125,8 +127,12 @@ function legal(world, side, cmd) {
 
 /** Everything the scores read, worked out once per call. */
 function context(world, side, personality) {
-  const units = snapshot(world).map((u) => ({ ...u, ...unitMight(world, u.entity), worth: killWorth(world, u.entity) }));
-  const unitAt = new Map(units.map((u) => [key(u.hex), u]));
+  const all = snapshot(world).map((u) => ({ ...u, ...unitMight(world, u.entity), worth: killWorth(world, u.entity) }));
+  // The wrecks stand in the way, but do nothing.
+  const units = all.filter((u) => !u.wreck);
+  const unitAt = new Map(all.map((u) => [key(u.hex), u]));
+  // The robots that lie still, there to be taken, repaired or guarded (salvage.js).
+  const still = all.filter(lies);
   const tiles = [...world.resource('TileIndex').values()].map((t) => world.get(t, 'HexPos').hex);
   const ownerOf = new Map(tiles.map((h) => [key(h), territory.ownerAt(world, h)]));
   const landOf = new Map(tiles.map((h) => [key(h), territory.isLand(world, h)]));
@@ -167,7 +173,7 @@ function context(world, side, personality) {
     purse.set(p, { coins: treasury.treasuryOf(world, p), uses: provinceUse(world, p, units), inside });
     powers.push(...sources(p, units));
   }
-  const ctx = { world, side, personality, units, unitAt, ownerOf, landOf, income, provinces, provinceOfKey, threat, fire, shield, foes, bases, sights: new Map(), covers: new Map(), tiles, hexes, borders: new Map(), rivalProvinceOf, purse, powers, cuts: new Map() };
+  const ctx = { world, side, personality, still, units, unitAt, ownerOf, landOf, income, provinces, provinceOfKey, threat, fire, shield, foes, bases, sights: new Map(), covers: new Map(), tiles, hexes, borders: new Map(), rivalProvinceOf, purse, powers, cuts: new Map() };
   // The hexes energy would go out from without the relay `u`.
   const without = new Map();
   ctx.powersBut = (u) => {
@@ -379,7 +385,7 @@ function strikeGain(ctx, u, h) {
 /** Whether nothing higher and no one but `u` stands between the hexes `a` and `b`. The sights are kept for the call. */
 function clear(ctx, u, a, b) {
   const k = `${key(a)}|${key(b)}`;
-  if (!ctx.sights.has(k)) ctx.sights.set(k, lineOfSight(ctx.world, a, b) ? line(a, b).slice(1, -1).map((h) => ctx.unitAt.get(key(h))).filter(Boolean) : null);
+  if (!ctx.sights.has(k)) ctx.sights.set(k, lineOfSight(ctx.world, a, b) ? line(a, b).slice(1, -1).map((h) => ctx.unitAt.get(key(h))).filter((o) => o && !o.wreck) : null);
   return ctx.sights.get(k)?.every((o) => o.entity === u.entity) ?? false;
 }
 
@@ -388,6 +394,27 @@ function repairGain(ctx, u, h) {
   if (!ctx.bases.some((b) => distance(b.hex, h) <= REPAIR_RANGE)) return 0;
   const hurt = 1 - u.hull / Math.max(1, u.maxHull) + (u.robot.penalty + 2 * u.robot.wounds) / 40;
   return hurt < 0.4 ? 0 : 5 * Math.min(1.5, hurt);
+}
+
+/** What it is worth for the unit `u` to stand on `h` for the damaged units of its side beside it, if it can repair them. */
+function mendGain(ctx, u, h) {
+  if (!u.mends || u.energy <= REPAIR_ENERGY) return 0;
+  const near = [...ctx.units, ...ctx.still.filter((t) => t.wreck)].filter((t) => t.side === ctx.side && t.entity !== u.entity && distance(t.hex, h) === 1);
+  return Math.max(0, ...near.map((t) => (t.wreck ? 2 + t.worth * 0.2 : 3 * Math.max(0, 0.8 - t.hull / Math.max(1, t.maxHull)))));
+}
+
+/** What it is worth for the unit `u` to stand on `h` for the robots that lie still beside it: to take another side's, or to keep one of ours from being taken. */
+function stillGain(ctx, u, h) {
+  if (u.tier !== UnitType.ROBOT || u.off) return 0;
+  let gain = 0;
+  for (const t of ctx.still) {
+    if (distance(t.hex, h) !== 1) continue;
+    const beside = (side) => ctx.units.some((o) => o.side === side && o.entity !== u.entity && !o.off && distance(o.hex, t.hex) === 1);
+    if (t.side !== ctx.side) {
+      if (!beside(t.side) && !(isPacifist(ctx.world, ctx.side) && t.side < FACTIONS)) gain += t.worth * (t.wreck ? 0.25 : 0.35);
+    } else if (!beside(ctx.side) && ctx.foes.some((o) => distance(o.hex, t.hex) <= 5)) gain += t.worth * 0.12;
+  }
+  return gain;
 }
 
 /** How far the unit `u` on `h` is from the nearest enemy worth going for, as a small pull towards it. */
@@ -452,7 +479,7 @@ function moveCandidates(ctx) {
   const out = [];
   const ready = ctx.units.filter((u) => u.side === ctx.side && !u.acted && u.canMove.length > 0).sort((a, b) => compareHex(a.hex, b.hex));
   for (const u of ready) {
-    const at = (h) => strikeGain(ctx, u, h) + repairGain(ctx, u, h) + pull(ctx, h) - danger(ctx, h, u.stand, u.worth) - running(ctx, u, h) + relayGain(ctx, u, h);
+    const at = (h) => strikeGain(ctx, u, h) + repairGain(ctx, u, h) + mendGain(ctx, u, h) + stillGain(ctx, u, h) + pull(ctx, h) - danger(ctx, h, u.stand, u.worth) - running(ctx, u, h) + relayGain(ctx, u, h);
     const here = at(u.hex);
     const p = ctx.provinceOfKey.get(key(u.hex));
     const own = new Set((p?.tiles ?? []).map(key));

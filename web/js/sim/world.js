@@ -58,9 +58,9 @@ export function applyCommand(world, cmd) {
   return events;
 }
 
-/** Units (the base among them) of each faction. Zombies don't count. */
+/** Units (the base among them) of each faction, but for its wrecks. */
 export function unitsPerFaction(world) {
-  return perFaction(world, world.query('Unit', 'Side'));
+  return perFaction(world, world.query('Unit', 'Side').filter((id) => !world.get(id, 'Robot')?.wreck));
 }
 
 /** Bases of each faction. */

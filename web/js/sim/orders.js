@@ -11,8 +11,8 @@
 //               walked through become their side's: the province grows as it does in the faction's plan.
 //   5. attack   every armed unit picks the enemy it will strike (combat.js).
 //   6. damage   the robots strike in the order of their initiative, one a step (Step commands), then the ones put
-//               out are removed, and a unit on land its side does not hold takes it. Then the
-//               zombies act, and the robots that did not strike hide, or are noticed (vision.js).
+//               out fall, and a unit on land its side does not hold takes it. Then the zombies and the scavengers
+//               act, robots that lie still are taken (salvage.js), and the robots that did not strike hide, or are noticed (vision.js).
 //
 // A game starts in the planning of round 1, its first income and upkeep already run. Every phase
 // but planning is carried out by Step commands, so the seed and the command list are the whole game.
@@ -27,6 +27,8 @@ import { incomePhase, upkeepPhase } from './economy.js';
 import { attackPhase, damageStart, damageNext, damageEnd, striking } from './combat.js';
 import { hides, stealth, notice } from './vision.js';
 import { zombiesAct } from './zombies.js';
+import { scavengersAct } from './scavengers.js';
+import { salvage } from './salvage.js';
 import { nextCommand } from './ai.js';
 import { inGame } from './world.js';
 
@@ -283,6 +285,8 @@ export function step(world) {
       const events = damageEnd(world);
       // The round's last moves: the zombies.
       events.push(...zombiesAct(world));
+      // The scavengers, and whoever stands beside a robot that lies still takes it.
+      events.push(...scavengersAct(world), ...salvage(world));
       // The robots that did not strike roll to hide, and those around them to notice them.
       stealth(world, turn.round);
       events.push(...notice(world));

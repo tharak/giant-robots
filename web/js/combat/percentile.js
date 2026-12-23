@@ -267,8 +267,8 @@ const manageable = new Map();
 /** The chance a moving maneuver made with `skill` comes off. */
 const managing = (skill) => manageable.get(skill) ?? manageable.set(skill, chanceOf((roll) => maneuver(roll, skill))).get(skill);
 
-/** Whether `r` is off: a robot whose core has run dry (sim/energy.js). Nothing on it works. In the lab none runs dry. */
-export const isOff = (r) => r.energy === 0;
+/** Whether `r` is off: a robot whose core has run dry (sim/energy.js), or a wreck (sim/robots.js). Nothing on it works. In the lab there is neither. */
+export const isOff = (r) => r.energy === 0 || Boolean(r.wreck);
 
 /** The chance, each round, that the pilot of `r` finds a robot hidden around it: sees it by Observation, or senses it and finds it by Locate Hidden (sim/vision.js notice). */
 export function noticing(r) {
@@ -369,7 +369,7 @@ export const percentile = {
 
   status(r) {
     return [
-      isOff(r) ? 'off: its core is dry' : '',
+      r.wreck ? 'a wreck' : isOff(r) ? 'off: its core is dry' : '',
       r.stun ? `stunned ${r.stun}` : '',
       r.defend ? `must defend ${r.defend}` : '',
       r.down ? 'down' : '',

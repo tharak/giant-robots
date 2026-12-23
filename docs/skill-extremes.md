@@ -41,25 +41,25 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 | Body Development | Body Development | used | 34 | 81 | 34 | 81 | 34% | 81% | 34% | 81% |
 | Swashbuckling | Combat Maneuvers | used | 15 | 73 | 15 | 73 | 15% | 73% | 15% | 72% |
 | Signaling | Communications | used | 5 | 63 | 40 | 98 | 5% | 64% | 40% | 95% |
-| Foraging | Outdoor • Environmental | used | 5 | 63 | 40 | 98 | 5% | 63% | 39% | 95% |
-| Survival | Outdoor • Environmental | used | 5 | 63 | 40 | 98 | 5% | 63% | 40% | 95% |
-| Stun Removal | Self Control | used | 5 | 63 | 15 | 73 | 5% | 63% | 14% | 73% |
-| Hiding | Subterfuge • Stealth | used | 5 | 63 | 40 | 98 | 5% | 64% | 39% | 95% |
-| Stalking | Subterfuge • Stealth | used | 5 | 63 | 15 | 73 | 5% | 64% | 15% | 73% |
-| Rigid Leather | Armor • Light | could | 15 | 73 | 15 | 73 | 14% | 73% | 15% | 73% |
-| Soft Leather | Armor • Light | could | 15 | 73 | 15 | 73 | 15% | 74% | 15% | 73% |
-| Alertness | Awareness • Perceptions | could | 1 | 55 | 1 | 55 | 5% | 56% | 6% | 55% |
+| Metal-crafts | Crafts | used | 5 | 63 | 30 | 88 | 5% | 63% | 30% | 87% |
+| Foraging | Outdoor • Environmental | used | 5 | 63 | 40 | 98 | 5% | 63% | 40% | 95% |
+| Survival | Outdoor • Environmental | used | 5 | 63 | 40 | 98 | 5% | 63% | 39% | 95% |
+| Stun Removal | Self Control | used | 5 | 63 | 15 | 73 | 5% | 64% | 15% | 73% |
+| Hiding | Subterfuge • Stealth | used | 5 | 63 | 40 | 98 | 5% | 64% | 41% | 95% |
+| Stalking | Subterfuge • Stealth | used | 5 | 63 | 15 | 73 | 5% | 63% | 15% | 73% |
+| Rigid Leather | Armor • Light | could | 15 | 73 | 15 | 73 | 15% | 74% | 15% | 73% |
+| Soft Leather | Armor • Light | could | 15 | 73 | 15 | 73 | 15% | 73% | 15% | 73% |
+| Alertness | Awareness • Perceptions | could | 1 | 55 | 1 | 55 | 5% | 56% | 5% | 55% |
 | Sense Ambush | Awareness • Perceptions | could | 1 | 55 | 1 | 55 | 5% | 56% | 5% | 55% |
-| Detect Traps | Awareness • Searching | could | 5 | 63 | 30 | 88 | 5% | 64% | 30% | 88% |
-| Reading Tracks | Awareness • Searching | could | 5 | 63 | 30 | 88 | 5% | 63% | 30% | 88% |
-| Surveillance | Awareness • Searching | could | 5 | 63 | 30 | 88 | 5% | 63% | 30% | 89% |
-| Tracking | Awareness • Searching | could | 5 | 63 | 30 | 88 | 4% | 63% | 31% | 88% |
+| Detect Traps | Awareness • Searching | could | 5 | 63 | 30 | 88 | 5% | 63% | 30% | 88% |
+| Reading Tracks | Awareness • Searching | could | 5 | 63 | 30 | 88 | 5% | 63% | 30% | 89% |
+| Surveillance | Awareness • Searching | could | 5 | 63 | 30 | 88 | 4% | 63% | 31% | 88% |
+| Tracking | Awareness • Searching | could | 5 | 63 | 30 | 88 | 5% | 62% | 30% | 87% |
 | Sense Awareness | Awareness • Senses | could | 5 | 63 | 5 | 63 | 5% | 62% | 5% | 64% |
-| Situational Awareness | Awareness • Senses | could | 5 | 63 | 5 | 63 | 5% | 62% | 5% | 64% |
-| Quickdraw | Combat Maneuvers | could | 15 | 73 | 15 | 73 | 14% | 72% | 14% | 72% |
-| Two-weapon Combat | Combat Maneuvers | could | 15 | 73 | 15 | 73 | 15% | 73% | 16% | 72% |
-| Lip Reading | Communications | could | 5 | 63 | 15 | 73 | 5% | 63% | 14% | 74% |
-| Metal-crafts | Crafts | could | 5 | 63 | 5 | 63 | 5% | 62% | 5% | 63% |
+| Situational Awareness | Awareness • Senses | could | 5 | 63 | 5 | 63 | 5% | 62% | 5% | 62% |
+| Quickdraw | Combat Maneuvers | could | 15 | 73 | 15 | 73 | 15% | 73% | 16% | 72% |
+| Two-weapon Combat | Combat Maneuvers | could | 15 | 73 | 15 | 73 | 15% | 73% | 14% | 74% |
+| Lip Reading | Communications | could | 5 | 63 | 15 | 73 | 5% | 62% | 16% | 73% |
 | Stone-crafts | Crafts | could | 5 | 63 | 5 | 63 | 5% | 63% | 5% | 63% |
 | Bribery | Influence | could | 5 | 63 | 5 | 63 | 4% | 63% | 5% | 63% |
 | Diplomacy | Influence | could | 5 | 63 | 5 | 63 | 5% | 63% | 5% | 64% |
@@ -187,7 +187,7 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 |---|---:|---:|---:|
 | No bonus | 7 | 57 | 7% |
 | Best pilot | 64 | 114 | 64% |
-| Best robot | 16 | 67 | 16% |
+| Best robot | 17 | 67 | 17% |
 | Both best | 74 | 124 | 71% |
 
 What the best pilot adds to a skill: 47 to 58. What the best robot adds: 0 to 60 (nothing to a skill no part serves).

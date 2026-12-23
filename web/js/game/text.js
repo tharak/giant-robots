@@ -5,7 +5,7 @@ import { sameHex } from '../core/hex.js';
 import { TERRAIN, TERRAIN_NAMES } from '../map/mapgen.js';
 import { GROUNDS } from '../map/ground.js';
 import { snapshot } from '../sim/rules.js';
-import { FACTIONS, ZOMBIES } from '../sim/constants.js';
+import { FACTIONS, ZOMBIES, SCAVENGERS } from '../sim/constants.js';
 import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
 import { regard } from '../sim/relations.js';
@@ -16,7 +16,7 @@ import { humans } from '../sim/players.js';
 import { weakestTaker } from './targets.js';
 import { provinceIncome } from '../sim/economy.js';
 import { provinceUse, sources, reaches, lasts } from '../sim/energy.js';
-import { FACTION_COLOURS, PARASITE, css } from './colours.js';
+import { sideColour as colourOf, css } from './colours.js';
 
 
 export function outcomeLabel(outcome) {
@@ -137,13 +137,15 @@ export function hexDetails(world, h, me = 0) {
   const units = snapshot(world).filter((u) => sameHex(u.hex, h));
   if (units.length === 0) lines.push('Units: none');
   for (const u of units) {
-    const side = u.side === ZOMBIES ? 'parasite' : u.side === me ? 'yours' : `faction ${u.side}`;
+    const side = u.side === ZOMBIES ? 'parasite' : u.side === SCAVENGERS ? 'scavengers' : u.side === me ? 'yours' : `faction ${u.side}`;
     lines.push(
       `Unit: ${u.name ?? u.unitName} (${side}${u.acted ? ', acted' : ''})${u.level ? `, level ${u.level}` : ''}`,
       ...fightLines(u).map((l) => `  ${l}`),
       `  ${energyLine(u)}${u.canMove.length > 0 ? `${u.moveAmount} moves` : "can't move"}, holds ${u.coins} minerals`,
     );
-    if (u.immune) lines.push('  no parasite takes it');
+    if (u.wreck) lines.push('  a wreck: a repair arm or a mothership beside it repairs it, and any robot of another side takes it unless one of its own guards it');
+    else if (u.off) lines.push('  off: any robot of another side beside it takes it, unless one of its own guards it');
+    else if (u.immune) lines.push('  no parasite takes it');
   }
 
   const p = territory.provinceOf(world, h);
@@ -257,6 +259,7 @@ export function panel(s) {
       if (u.uses > 0) lines.push(`Energy ${u.energy} of ${u.store}, uses ${u.uses} a round`);
       lines.push(`Holds ${u.coins} minerals`);
       if (u.canMove.length === 0) lines.push("It can't move");
+      else if (u.wreck) lines.push('A wreck: it needs repairs');
       else if (u.off) lines.push('Off: its core is dry');
       else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
       // A unit out on land no one holds stands in no province.
@@ -322,6 +325,9 @@ const FATES = { lost: 'the pilot died in it', safe: 'the pilot got out', hurt: '
 /** Why a unit stopped short (sim/orders.js march). */
 const STOPS = { blocked: 'its way is blocked', met: 'another got to the next hex first', sprint: 'its sprint does not come off', above: 'it fails to climb', below: 'its leap comes to nothing', water: 'it does not get into the water' };
 
+/** A side's name, the scavengers' too, to begin a line with. */
+const nameOfSide = (side, name) => { const n = side === SCAVENGERS ? 'the scavengers' : name(side); return n[0].toUpperCase() + n.slice(1); };
+
 function eventLine(e, name = defaultName) {
   switch (e.type) {
     case 'Moved':
@@ -343,7 +349,7 @@ function eventLine(e, name = defaultName) {
     case 'Ladder':
       return `A parasite at ${e.hex.q},${e.hex.r} starts to climb`;
     case 'Defeated':
-      return `${e.name ?? 'A unit'} is out at ${e.hex.q},${e.hex.r}${OUT[e.why] ? `: ${OUT[e.why]}` : ''}${FATES[e.fate] ? `; ${FATES[e.fate]}` : ''}`;
+      return `${e.name ?? 'A unit'} is out at ${e.hex.q},${e.hex.r}${OUT[e.why] ? `: ${OUT[e.why]}` : ''}${FATES[e.fate] ? `; ${FATES[e.fate]}` : ''}${e.wreck ? '. A wreck is left' : ''}`;
     case 'Deployed':
       return `${e.name} is deployed at ${e.hex.q},${e.hex.r}`;
     case 'Energy':
@@ -372,7 +378,17 @@ function eventLine(e, name = defaultName) {
     case 'LevelUp':
       return `${e.name}: the pilot reaches level ${e.level}`;
     case 'Repaired':
-      return `${e.name} is repaired at ${e.hex.q},${e.hex.r}`;
+      return `${e.name} is ${e.whole ? 'repaired' : 'being repaired'} at ${e.hex.q},${e.hex.r}`;
+    case 'Woke':
+      return `${e.name} works again at ${e.hex.q},${e.hex.r}: its pilot is back in it`;
+    case 'Stolen':
+      return `${nameOfSide(e.by, name)} ${e.by === 0 && name(0) === 'you' ? 'take' : 'take' + (e.by === SCAVENGERS ? '' : 's')} ${e.name}, ${e.wreck ? 'a wreck' : 'off'}, at ${e.hex.q},${e.hex.r}: it is ${e.called} now`;
+    case 'Stripped':
+      return `The scavengers carry off ${e.name} at ${e.hex.q},${e.hex.r}, in parts`;
+    case 'ScavengerCame':
+      return `A scavenger comes, at ${e.hex.q},${e.hex.r}`;
+    case 'ScavengerLeft':
+      return 'A scavenger goes away';
     case 'Noticed':
       return `${e.name} sees ${e.what}, which was hiding at ${e.hex.q},${e.hex.r}`;
     case 'Sensed':
@@ -391,11 +407,10 @@ const privateTo = (e) => (e.type === 'Income' ? e.faction : e.hidden || ['OrderS
 /** Who gave an order, who is ready and who takes aim is not news: the log leaves it out. */
 const QUIET = new Set(['Ordered', 'Ready', 'Attacked']);
 
-/** The colour of `side` in the log: a faction's, or the parasites' green. */
-const sideColour = (side) => css(FACTION_COLOURS[side] ?? PARASITE);
+const sideColour = (side) => css(colourOf(side));
 const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** What the log puts in bold: hits, criticals, misses and what befalls a robot or its pilot. */
-const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|parries|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|reaches level \d+)/g;
+const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|parries|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|works again|carry off|reaches level \d+)/g;
 
 /**
  * The log as HTML: the `last` most recent events, newest last, less what is another faction's private business when
@@ -422,7 +437,7 @@ export function logHtml(world, ours = null, last = 200) {
   }
   const names = [...sides.keys()].sort((a, b) => b.length - a.length).map((n) => escHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const nameRe = names.length ? new RegExp(names.join('|'), 'g') : null;
-  const kind = (e) => (e.type === 'Fought' ? `log-${e.tone}` : ['Phase', 'Step', 'Resolving', 'RoundEnded'].includes(e.type) ? 'log-phase' : ['Defeated', 'BaseDestroyed', 'Zombified', 'Haunted'].includes(e.type) ? 'log-out' : '');
+  const kind = (e) => (e.type === 'Fought' ? `log-${e.tone}` : ['Phase', 'Step', 'Resolving', 'RoundEnded'].includes(e.type) ? 'log-phase' : ['Defeated', 'BaseDestroyed', 'Zombified', 'Haunted', 'Stolen', 'Stripped'].includes(e.type) ? 'log-out' : '');
   return shown.map((e) => {
     let html = escHtml(eventLine(e, name)).replace(STRONG, '<b>$1</b>');
     if (nameRe) html = html.replace(nameRe, (n) => `<span class="log-name" style="color:${sideColour(sides.get(n.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')))}">${n}</span>`);

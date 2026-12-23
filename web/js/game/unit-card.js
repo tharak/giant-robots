@@ -12,6 +12,7 @@ import { setBonuses } from '../combat/sets.js';
 import { wireframe, baseWireframe } from '../combat/wireframe.js';
 import { GROUNDS } from '../map/ground.js';
 import { AWARE } from '../sim/vision.js';
+import { REPAIR_ENERGY } from '../sim/economy.js';
 import { armourOf } from './text.js';
 
 /** Escapes text for HTML. */
@@ -48,6 +49,7 @@ export function cardOfUnit(world, id) {
     energy: u.energy,
     store: u.store,
     sendsOn: u.sendsOn,
+    mends: u.mends,
     coins: u.coins,
     waits: false,
   };
@@ -72,6 +74,7 @@ export function cardOfRecruit(recruit) {
     energy: energy.store,
     store: energy.store,
     sendsOn: energy.sendsOn,
+    mends: energy.mends,
     coins: null,
     waits: !fit(spec.pilot),
   };
@@ -127,8 +130,9 @@ export function cardHtml(card) {
     const parts = PART_IDS.filter((k) => r.parts[k] > 0).map((k) => `${PARTS[k].name} ${CONDITIONS[r.parts[k]]}`);
     if (parts.length) out.push(line(esc(parts.join(', '))));
   }
-  if (card.uses > 0 && lasts(card.energy, card.uses) <= 1) {
-    out.push(line(card.energy > 0 ? 'Its core lasts this round. Unless energy reaches it, the robot is off after it' : 'Off: its core is dry. It does nothing until energy reaches it', 'warn'));
+  if (r?.wreck) out.push(line('A wreck. A repair arm or a mothership beside it repairs it, a step a round, and once half its hull is back its pilot gets in. Whoever stands beside it takes it, unless a working robot of its own side does too', 'warn'));
+  else if (card.uses > 0 && lasts(card.energy, card.uses) <= 1) {
+    out.push(line(card.energy > 0 ? 'Its core lasts this round. Unless energy reaches it, the robot is off after it' : 'Off: its core is dry. It does nothing until energy reaches it, and whoever stands beside it takes it, unless a working robot of its own side does too', 'warn'));
   }
   if (card.crewed) {
     const does = [
@@ -139,6 +143,7 @@ export function cardHtml(card) {
       hidesIn(r),
       card.hidden ? 'hidden: seen from beside it, or by an enemy who notices it' : '',
       card.sendsOn ? `sends the mothership's energy ${card.sendsOn} hexes on` : '',
+      card.mends ? `repairs a robot beside it, ${percent(card.mends)} of its hull a round, for ${REPAIR_ENERGY} energy` : '',
     ].filter(Boolean);
     if (does.length) out.push(line(`Skills: ${esc(does.join(', '))}`, 'does'));
     const fitted = Object.entries(r.spec.equipped).filter(([, p]) => p?.bonus).map(([, p]) => partName(p));

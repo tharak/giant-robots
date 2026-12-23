@@ -2,7 +2,7 @@
 // Most of it is the player's (faction 0): its mothership, a tower and robots with pilots of several levels. A rival
 // (faction 1) holds the east, with a mothership, a robot and a tower, so two sides' fences meet
 // at a border. Between them lies a strip of land no one holds, with the
-// aliens (a zombie and a ladder zombie). The outermost ring is a border of asteroids. The sample
+// aliens and a scavenger. The outermost ring is a border of asteroids. The sample
 // screen (app.js) lets you move any unit anywhere (moveSampleUnit).
 
 import { within, distance, sameHex, key } from '../core/hex.js';
@@ -11,7 +11,7 @@ import { spawnUnit, spawnBase, spawnHauntedBase, placeUnit, canMoveAtAll, unitSn
 import * as territory from './territory.js';
 import { UnitType } from './tier.js';
 import { TERRAIN } from '../map/mapgen.js';
-import { START_COINS, FACTIONS, ZOMBIES } from './constants.js';
+import { START_COINS, FACTIONS, ZOMBIES, SCAVENGERS } from './constants.js';
 
 /** The faction whose units the sample shows first: the player's. */
 export const SAMPLE_FACTION = 0;
@@ -33,6 +33,7 @@ const UNITS = [
   [0, 5, ZOMBIES, T.LADDER_ZOMBIE],
   [2, -1, ZOMBIES, T.HOST],
   [2, 3, ZOMBIES, T.HAUNTED_BASE],
+  [1, 1, SCAVENGERS, T.SCAVENGER],
   [4, -1, RIVAL, T.BASE],
   [4, 2, RIVAL, T.ROBOT, 8],
   [5, -4, RIVAL, T.TOWER],

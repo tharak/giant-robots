@@ -4,15 +4,17 @@
 // turns minerals into energy for the units its mothership and the relays reach (energy.js). A province
 // with none of its owner's units is cut off: no one collects its minerals, and they are gone after the upkeep.
 
-import { distance, sameHex } from '../core/hex.js';
+import { compareHex, distance, sameHex } from '../core/hex.js';
 import { ZOMBIES } from './constants.js';
 import { snapshot } from './rules.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
-import { repair, isHurt } from './robots.js';
+import { repair, isHurt, isDamaged, mend, wake, setEnergy } from './robots.js';
+import { hasWorking } from '../combat/robots.js';
+import { percentile } from '../combat/percentile.js';
 import { healReserves } from './roster.js';
-import { drain, feed, lasts } from './energy.js';
+import { drain, feed, lasts, PER_MINERAL } from './energy.js';
 
 /**
  * The coins a province earns each turn: what each of its tiles a unit collects makes (one, none in
@@ -57,7 +59,7 @@ export function incomePhase(world, faction) {
 /**
  * The upkeep phase of `faction`: its cores give the energy their robots used, and each province fills them again from its
  * minerals, as far as energy reaches (energy.js); minerals no unit collected are gone; and its units may act again, the
- * robots at its motherships repaired (serviced).
+ * damaged ones repaired a step (mending).
  */
 export function upkeepPhase(world, faction) {
   const wasOff = new Set(snapshot(world).filter((u) => u.off).map((u) => u.entity));
@@ -76,28 +78,58 @@ export function upkeepPhase(world, faction) {
   }
 
   for (const u of snapshot(world)) if (u.side === faction) world.get(u.entity, 'Acted').acted = false;
-  events.push(...serviced(world, faction));
+  events.push(...mending(world, faction));
   return events;
 }
 
 /**
- * The round at the base for `faction`: its robots standing beside one of its motherships, and the mothership and its
- * towers themselves, are whole again if no one fought them this round, and their pilots heal a turn; so do the pilots back
- * in its pool. Returns the events.
+ * The repairs of `faction`, each a step (robots.js mend: some of the hull, and every damaged part a step better), by whoever had a quiet round, neither
+ * striking nor struck at:
+ *
+ * - a mothership mends itself, and with its repair arm every unit beside it, for REPAIR_ENERGY each, made of its province's
+ *   minerals. Whoever stands there with nothing to mend has its pilot heal a turn.
+ * - a robot with a repair arm mends the worst damaged unit beside it, for REPAIR_ENERGY out of its core. It never spends its last.
+ *
+ * Then the pilots of the wrecks heal, and get back into those mended enough (robots.js wake); so do those in the pool. Returns the events.
  */
-function serviced(world, faction) {
+function mending(world, faction) {
   const events = [];
   const round = world.resource('Turn')?.round ?? 0;
-  const units = snapshot(world).filter((u) => u.side === faction);
-  const bases = units.filter((u) => u.tier === UnitType.BASE);
-  for (const u of units) {
-    if (u.robot.fought === round || !isHurt(u.robot)) continue;
-    if (u.canMove.length > 0 && !bases.some((b) => distance(b.hex, u.hex) <= REPAIR_RANGE)) continue;
-    repair(world, u.entity);
-    events.push({ type: 'Repaired', unit: u.entity, hex: u.hex, side: faction, name: u.name ?? u.unitName });
+  const quiet = (u) => u.robot.fought !== round && u.robot.struck !== round;
+  const step = (t, share) => {
+    mend(world, t.entity, share);
+    events.push({ type: 'Repaired', unit: t.entity, hex: t.hex, side: faction, name: t.name ?? t.unitName, whole: !isDamaged(t.robot), wreck: t.wreck });
+  };
+  const units = snapshot(world).filter((u) => u.side === faction).sort((a, b) => compareHex(a.hex, b.hex));
+  for (const b of units.filter((u) => u.tier === UnitType.BASE && quiet(u))) {
+    const works = hasWorking(b.robot, 'repair');
+    for (const t of units) {
+      if (t !== b && !(works && distance(t.hex, b.hex) <= REPAIR_RANGE)) continue;
+      const province = territory.provinceOf(world, b.hex);
+      if (isDamaged(t.robot)) {
+        if (!province || treasury.treasuryOf(world, province) < REPAIR_ENERGY / PER_MINERAL) continue;
+        treasury.spend(world, province, REPAIR_ENERGY / PER_MINERAL, b.hex);
+        step(t, BASE_MENDS);
+      }
+      if (!isDamaged(t.robot) && !t.robot.wreck && isHurt(t.robot)) repair(world, t.entity);
+    }
   }
+  for (const u of units) {
+    const { mends } = world.get(u.entity, 'Energy');
+    const r = world.get(u.entity, 'Robot');
+    if (!mends || u.off || !quiet(u) || r.energy <= REPAIR_ENERGY) continue;
+    const left = (t) => percentile.health(world.get(t.entity, 'Robot')).left / t.maxHull;
+    const [t] = units.filter((o) => distance(o.hex, u.hex) === 1 && isDamaged(world.get(o.entity, 'Robot'))).sort((a, b) => left(a) - left(b));
+    if (!t) continue;
+    setEnergy(world, u.entity, r.energy - REPAIR_ENERGY);
+    step({ ...t, robot: world.get(t.entity, 'Robot') }, mends);
+  }
+  for (const u of units) if (u.wreck && wake(world, u.entity)) events.push({ type: 'Woke', unit: u.entity, hex: u.hex, side: faction, name: u.name });
   healReserves(world, faction);
   return events;
 }
-/** How far from a mothership a robot is repaired and its pilot healed. */
+/** How far from a mothership it repairs, in hexes. */
 export const REPAIR_RANGE = 1;
+/** The share of a hull a mothership gives back a round, and the energy each step of repair takes. */
+export const BASE_MENDS = 0.25;
+export const REPAIR_ENERGY = 4;

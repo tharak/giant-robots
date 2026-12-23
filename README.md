@@ -44,6 +44,8 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
 - **Provinces:** connected hexes of one side. They collect a mineral a hex, and the mothership turns minerals into the energy robots run on. It
   goes 5 hexes, further with relays; a robot whose core is empty is off.
 - **Hiding:** there is no fog; a robot that does not strike may hide, and the others may notice it.
+- **Wrecks:** a robot put out stays on its hex until a mothership or a repair arm mends it, for energy, or someone takes it. So does one that is off.
+- **Scavengers** come for robots that no one guards.
 - **Parasites** are on some maps, and take over robots and motherships.
 - **Regard** between factions is kept, and nothing reads it yet.
 
@@ -78,7 +80,7 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
   is owned or no one can claim more, and the starts placed by the minerals their land earned.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   kinds of unit, `robots.js` the robot and pilot in each unit (from `web/js/combat/`), `roster.js` the pools, `rules.js` moving and deploying, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
-  income and upkeep, `energy.js` energy, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
+  income and upkeep, `energy.js` energy, `salvage.js` who takes a robot that lies still, `scavengers.js`, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold,
   `fence.js` the fences units mark, `players.js` which factions people play, `vision.js` who hides and who notices, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
 - `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,

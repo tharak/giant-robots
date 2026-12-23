@@ -7,12 +7,12 @@ Rolemaster books are the place to look first: [docs/rolemaster-sources.md](docs/
 
 ## Goal
 
-- **Win:** yours is the only faction with a unit left (a mothership is a unit).
+- **Win:** yours is the only faction with a unit left (a mothership is a unit, a wreck is not).
 - **Lose:** you have none.
 - **Draw:** the game passes round 100 with neither of the above.
 
-A map seats up to six factions; every map of the game today seats three: you and two rivals. The parasites are
-a side of their own, not a faction: they have no motherships, give no orders and hold no regard.
+A map seats up to six factions; every map of the game today seats three: you and two rivals. The parasites and the scavengers are
+sides of their own, not factions: they have no motherships, give no orders and hold no regard.
 
 ## Map and setup
 
@@ -41,17 +41,17 @@ a side of their own, not a faction: they have no motherships, give no orders and
 Every faction plays at once. A round has six phases:
 
 1. **Income.** Every hex a faction holds makes a mineral, and its units collect them.
-2. **Upkeep.** Every core gives the energy its robot used, and the motherships fill them again (see Income and energy). Every unit may act again, and what stands by a mothership is
-   repaired.
+2. **Upkeep.** Every core gives the energy its robot used, and the motherships fill them again (see Income and energy). Every unit may act again, and motherships and
+   repair arms mend what is damaged beside them (see Wrecks, repairs and salvage).
 3. **Plan.** Every faction gives its orders at the same time: moves, and robots to deploy. Each is checked against the
    faction's own plan: the map with its earlier orders carried out, as if no one else moved, and without the robots hidden
    from it. Your units stay drawn where they are, with a placeholder where an order sends them.
 4. **Move.** When every faction has ended its turn, the orders play out a step at a time: every faction's first order together,
    then every one's second. A unit whose way is blocked goes as far as it can and stops; an order that can no longer be carried out is skipped. After each step,
    the hexes the units walked through become their sides'.
-5. **Attack.** Every armed unit of a faction, and every host, picks an enemy it can reach.
+5. **Attack.** Every armed unit, hosts and the robots scavengers drive too, picks an enemy it can reach.
 6. **Damage.** They strike one at a time, in the order of their initiative (see Combat). Then the
-   parasites act, and the robots that did not strike hide, or are noticed (see Hiding).
+   parasites and the scavengers act, robots that lie still are taken, and the robots that did not strike hide, or are noticed (see Hiding).
 
 A game starts in the plan of round 1, its first income and upkeep already run. A faction with no units left is out, and no longer
 waited for.
@@ -72,9 +72,10 @@ waited for.
   attachment and 2 for each heavy one, less a step of its pilot's Survival, and at least 1. A light attachment uses none.
 - **The mothership makes energy out of minerals:** 2 for each. In the upkeep every core first gives what its robot used. Then the mothership fills those of its province's units
   **within 5 hexes**: first enough for the coming round, the nearest first, then until they are full.
+- The mothership sends energy out by its own relay: with that destroyed, none goes out until it is mended.
 - **A relay**, an attachment, sends the energy on: 5 hexes further, and one more a step of the pilot's Signaling, from any robot that carries one and is reached itself. Relays pass it on to one another.
 - **Further off, in another province, or with no minerals left, a robot lives on its core,** 3 rounds or so, more with a better pilot or a bigger core. With an empty one it is **off** (🔌): it neither moves,
-  strikes, parries, hides nor looks around, but stays its side's, and is on again once energy reaches it.
+  strikes, parries, hides nor looks around, but stays its side's, and is on again once energy reaches it. Until then **anyone beside it may take it** (see Wrecks, repairs and salvage).
 
 ## Units
 
@@ -104,6 +105,7 @@ What a robot can do comes from its skills, each with what its parts add and what
 | Locate Hidden | Finds who Observation only senses |
 | Foraging | Collects minerals from further off |
 | Signaling | A relay it carries sends energy further |
+| Metal-crafts | Its repair arm gives more of the hull back a round |
 | Survival | Uses less energy |
 | Chain, Plate | Lighten medium and heavy armor, down to half |
 | Weapon skills | Attack (OB) |
@@ -119,22 +121,23 @@ Some units have no pilot, and fight as a body:
 
 | Unit | Body | |
 |---|---|---|
-| Mothership | Heavy, hull 150, no weapon | Makes and sends out energy; fences |
-| Tower | Heavy, hull 100, a cannon with OB 60 | Uses 8 energy a round, out of a heavy core; fences. Only on the sample map: nothing builds one |
+| Mothership | Heavy, hull 150, no weapon, a relay on its left arm and a repair arm on its right | Makes and sends out energy, repairs; fences |
+| Tower | Heavy, hull 100, a cannon on its back with OB 60 | Uses 8 energy a round, out of a heavy core; fences. Only on the sample map: nothing builds one |
 | Parasite, climbing parasite | Light, hull 15, no weapon | See Parasites |
 | Infested mothership | Heavy, hull 60, no weapon | See Parasites |
+| Scavenger | Light, hull 25, DB 20, no weapon | See Scavengers |
 
 A **fence** stands on every hex of its side within the zone of a unit that fences. It keeps out the parasites; the
 factions' robots walk through it.
 
 ## Deploying
 
-- A faction gets robots only from its **pool**, which is rolled for the battle: 12 of them, at level 1, no two pilots of one name.
+- A faction gets robots only from its **pool**, which is rolled for the battle: 12 of them, at level 1, no two pilots of one name. Three
+  of them at least have a repair arm.
 - All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. A robot comes out on a free land hex beside a mothership
   of yours, and may act that round. Or it walks on from there in the same order, as far as its moves take it, and has then acted.
-- A robot put out is lost, but its pilot ejects and **comes back to the pool**, hurt or not, with what it has learnt. It can be
-  deployed again, in a new robot of the same build, once it is fit: a round in the pool heals a turn's worth. A pilot who dies
-  in a reactor's blast, or is taken by the parasites, is gone.
+- A robot put out does not come back to the mothership: it is a wreck, to be repaired where it lies. A pilot whose robot is gone for good waits in the pool, **afoot**, for one
+  its side takes. A pilot who dies in a reactor's blast, or is taken by the parasites, is gone.
 
 ## Acting
 
@@ -178,31 +181,51 @@ A **line of sight** is blocked by a hex between the two that is higher than the 
 - **Parry.** A robot keeps some of its OB back when it pays. **A shield** is a weapon for it: all it keeps back is defence, against blades and shots, and what it stops meets heavy armor. It
   bashes, a little better than a ram, when no other weapon is left. Any other blade parries blades alone, and only half of what it keeps back is defence.
 - **Out.** A robot is out when its hull is gone, its pilot is knocked out or its reactor blows. Whoever struck it takes its minerals.
-- **Damage stays** from round to round. In the upkeep, a robot beside one of its motherships that did not fight that round is **repaired**, whole
-  again, and its pilot heals a turn's worth. So are motherships and towers that did not fight.
+- **Damage stays** from round to round, until it is repaired.
 - Parasites never strike; hosts do. Everyone's robots strike them as any enemy.
+
+## Wrecks, repairs and salvage
+
+- **A wreck.** A robot put out by its hull or its pilot stays on its hex: it blocks the way, but does nothing, holds nothing, and no one shoots at it. Its pilot is back at the mothership,
+  and heals there. A reactor that blows leaves nothing.
+- **A step of repair** gives a share of the hull back, mends every damaged part a step (destroyed, critical, damaged, scratched, intact), and closes leaks and breaches. It takes **4 energy**, and whoever
+  repairs must have had a **quiet round**: neither striking nor struck at.
+  - A **mothership** mends itself and every unit beside it, a quarter of the hull each, out of minerals (2 a step). For the others it needs its repair arm. The pilot of one with nothing left to mend heals a turn.
+  - A robot with a **repair arm**, an attachment, mends the worst damaged unit beside it, out of its core: a fifth of the hull, and a twentieth more a step of Metal-crafts.
+- **It works again** in the upkeep when it has half of its hull and its pilot is fit.
+- **Taking one that lies still.** At the end of a round, a robot that is **off or a wreck** goes to whoever stands beside it, if **no working unit of its own side** does: the side with
+  more units there, and by chance between equals. A wreck is safe the round it falls. The taker gets the robot as it is, the hex under it, and seats a pilot that is afoot, or a new one of
+  level 1. The one it had is afoot. Taking one costs regard, as putting it out does.
+
+### Scavengers
+
+They have no home and hold no land. While more robots of the factions lie still than there are scavengers on foot, one more comes every other round or so, on land no one holds, 4 hexes from its prey or more.
+
+- On foot one walks 3 hexes a round to the nearest robot that lies still, and never strikes. It drives away one that is off, and carries off a wreck, for good. With nothing to take it goes away.
+- A robot they drive needs no energy. It goes for the next that lies still, else for the nearest unit of a faction, and strikes. Put out, it is a wreck like any other, there for whoever takes it.
 
 ## Pilots
 
 - **Experience** is by the book (section 31.2.3), times five: for hits and criticals given and taken, and robots put out.
 - **Levels** come by themselves, with no highest: 10,000 experience each at first, up to 50,000. Each rolls the stats again, more often those the pilot prefers, and
   raises every skill a rank, those it prefers and its best weapon two.
-- **Injuries** heal at a mothership or in the pool, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
-- On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 🔌 out of energy, and a bar for the hull.
+- **Injuries** heal beside a mothership, in the pool, or while its robot is a wreck, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
+- On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 🔌 out of energy, 🔧 a wreck, and a bar for the hull.
 
 ## Parasites
 
 The alien parasites (in the code, zombies) are a side of their own. Each round:
 
-1. **Climbing parasites, then parasites and hosts,** the nearest to a mothership first, step onto a hex beside them.
-   - **Where they may go:** land; never onto a tower, an infested mothership or one of their own, nor across a fence. A climbing parasite may cross one, onto an empty hex
+1. **Climbing parasites, then parasites and hosts,** the nearest to a unit first, step onto a hex beside them.
+   - **Where they may go:** land; never onto a tower, a wreck, an infested mothership or one of their own, nor across a fence. A climbing parasite may cross one, onto an empty hex
      or a mothership.
-   - **Where they go:** a mothership first, then a faction's armed robot, else nearer to a mothership; fewer parasites round the hex is better, and ties are drawn.
+   - **Where they go:** to the nearest unit they can take, whoever's it is. Beside several, a mothership first, then a robot; fewer parasites round the hex is better, and ties are drawn.
    - **What happens:** a **robot** is taken over, pilot and all, and the parasite stays where it is. The pilot resists with d100 + 3 × the bonuses of Constitution and Self
      discipline − 3 a wound. At 50 or more it lives, turned, and the robot fights as it did; under 50 it dies, and the robot has only its parts. Either way the robot is a **host**: it steps as a parasite, and
      strikes as a robot. A **mothership** becomes an **infested mothership**, which keeps its minerals, and its hex loses its owner. Anything else there is destroyed.
    - A climbing parasite that steps is a parasite again. A parasite a fence holds back starts to climb.
-2. **Each infested mothership** does the same to one hex beside it; on an empty one it spawns a parasite.
+2. **A mothership they took** gives them the robots of the faction it was, **one a round**: first those still inside, which come out beside it as hosts, then those on the
+   map, the nearest first. With none left it does nothing more. One that was theirs from the start (Gravemoor has one) takes one hex beside it each round instead; on an empty one it spawns a parasite.
 
 Whoever puts out an infested mothership takes its minerals.
 
@@ -214,7 +237,7 @@ faction's for you rises by half of that. **No rule reads it yet.**
 ## Rival AI
 
 A rival looks at everything it could order, scores each and gives the best, then looks again, until nothing is worth doing. A score adds up what the order takes (land, more
-from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, the minerals its units
+from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, wrecks and robots that are off to take or to guard, the minerals its units
 collect, and the energy each robot uses: it deploys no more than its minerals can run, and turns back before a core is empty. It plans on what it knows: no robot hidden from it.
 
 ## Undo and replay
@@ -256,6 +279,7 @@ with `carryOut`.
 | Provinces, fences, minerals | `sim/territory.js`, `sim/fence.js`, `sim/treasury.js` |
 | Income, upkeep, repairs | `sim/economy.js` |
 | Energy | `sim/energy.js` |
+| Wrecks, theft, scavengers | `sim/robots.js` (`wreck`, `mend`, `wake`), `sim/salvage.js`, `sim/scavengers.js` |
 | Parasites | `sim/zombies.js` |
 | Attack and damage phases | `sim/combat.js`, by the rules of `combat/percentile.js`, `criticals.js` and `aim.js` |
 | Hiding and noticing | `sim/vision.js`: `stealth`, `notice`, `hides` |

@@ -4,11 +4,12 @@
 // Energy is made at the mothership, out of minerals: PER_MINERAL for each. In the upkeep it goes out to the cores of its
 // side's units standing in its province within ENERGY_REACH hexes of it, and of every relay it reaches, which sends it on
 // as far, and further with a pilot good at Signaling:
-// first enough for the round to come, the nearest unit first, then until the cores are full. Whoever is further off, or in
-// a province with no mothership, lives on its core until it runs dry.
+// first enough for the round to come, the nearest unit first, then until the cores are full. A mothership whose own relay is
+// destroyed sends none. Whoever is further off, or in a province with no mothership, lives on its core until it runs dry.
 
 import { compareHex, distance, key, sameHex } from '../core/hex.js';
 import { ENERGY_REACH } from './constants.js';
+import { hasWorking } from '../combat/robots.js';
 import { snapshot } from './rules.js';
 import { setEnergy } from './robots.js';
 import { UnitType } from './tier.js';
@@ -17,11 +18,11 @@ import * as treasury from './treasury.js';
 /** The energy a mineral makes. */
 export const PER_MINERAL = 2;
 
-/** Where energy goes out from in `province`, as { hex, reach }: its motherships, and the relays among `units` it reaches, one after the other. */
+/** Where energy goes out from in `province`, as { hex, reach }: its motherships whose relay works, and the relays among `units` it reaches, one after the other. */
 export function sources(province, units) {
   const inside = new Set(province.tiles.map(key));
   const ours = units.filter((u) => u.side === province.owner && inside.has(key(u.hex)));
-  const from = ours.filter((u) => u.tier === UnitType.BASE).map((u) => ({ hex: u.hex, reach: ENERGY_REACH }));
+  const from = ours.filter((u) => u.tier === UnitType.BASE && hasWorking(u.robot, 'relay')).map((u) => ({ hex: u.hex, reach: ENERGY_REACH }));
   const relays = ours.filter((u) => u.sendsOn);
   for (let i = 0; i < from.length; i++) {
     for (const u of relays) if (!from.some((s) => sameHex(s.hex, u.hex)) && distance(from[i].hex, u.hex) <= from[i].reach) from.push({ hex: u.hex, reach: u.sendsOn });

@@ -41,12 +41,14 @@ function unitView(world, id) {
     acted: world.get(id, 'Acted').acted,
     unitName: unit.unitName,
     fenced: unit.fenced,
-    immune: unit.immune,
+    // No parasite takes a wreck: there is no one in it.
+    immune: unit.immune || robot.wreck,
     zone: world.get(id, 'Zone').range,
-    // Energy (sim/energy.js): what it uses each round, what its core holds and can store, whether it sends the mothership's on, and whether it is off, its core dry.
+    // Energy (sim/energy.js): what it uses each round, what its core holds and can store, how far it sends the mothership's on, the share of a hull it repairs a round (economy.js), whether it is a wreck (robots.js), and whether it is off: a wreck, or its core dry.
     ...world.get(id, 'Energy'),
     energy: robot.energy,
     off: isOff(robot),
+    wreck: robot.wreck,
     coins: treasury.coinsOf(world, id),
     canMove: move.terrains,
     moveAmount: move.amount,
@@ -274,10 +276,10 @@ export function isPacifist(world, side) {
   return world.resource('Pacifists')?.includes(side) ?? false;
 }
 
-/** Spawns a haunted base on `h` for the zombies, holding the `coins` of the base it was. */
-export function spawnHauntedBase(world, h, coins) {
+/** Spawns a haunted base on `h` for the zombies, holding the `coins` of the base it was, `of` a faction, or null for one that was always theirs. */
+export function spawnHauntedBase(world, h, coins, of = null) {
   const id = spawnUnit(world, ZOMBIES, h, UnitType.HAUNTED_BASE, false, coins);
-  world.insert(id, 'HauntedBase', {});
+  world.insert(id, 'HauntedBase', { of });
   return id;
 }
 

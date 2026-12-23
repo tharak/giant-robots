@@ -185,6 +185,7 @@ table(
     ['A sprint comes off', ...LEVELS.map((l) => pct(map(l, (m) => m.move.odds.sprint)))],
     ['Swims through a nebula, of the heavy ones', ...LEVELS.map((l) => pct(rolled[l].filter(isHeavy).map((spec) => mapFigures(spec).move.swims)))],
     ['A relay it carries sends energy, in hexes', ...LEVELS.map((l) => avg(each(l, (r) => ENERGY_REACH + reachOf(r).signals), 2))],
+    ['Its repair arm gives of a hull a round', ...LEVELS.map((l) => pct(each(l, (r) => reachOf(r).mends)))],
   ],
 );
 const dist = (l) => {

@@ -35,13 +35,13 @@ export function takeHexCoins(world, h) {
   return coins;
 }
 
-/** The units of the province's owner standing in it, in entity order: its coin holders. */
+/** The units of the province's owner standing in it, but for wrecks, in entity order: its coin holders. */
 export function holdersIn(world, province) {
   if (!province) return [];
   const inside = new Set(province.tiles.map(key));
   return world
     .query('HexPos', 'Side', 'Unit', 'Coins')
-    .filter((id) => world.get(id, 'Side').side === province.owner && inside.has(key(world.get(id, 'HexPos').hex)));
+    .filter((id) => !world.get(id, 'Robot')?.wreck && world.get(id, 'Side').side === province.owner && inside.has(key(world.get(id, 'HexPos').hex)));
 }
 
 /** Whether the province has a unit of its owner in it: a treasury to earn into and pay from. */

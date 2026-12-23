@@ -91,6 +91,8 @@ export const ATTACHMENTS = Object.freeze({
   antenna: { name: 'Antenna', size: 'light', helps: ['Signaling'] },
   // Sends the mothership's energy on (sim/energy.js).
   relay: { name: 'Relay', size: 'medium', helps: ['Signaling'] },
+  // Repairs the robots beside it (sim/economy.js mending).
+  repair: { name: 'Repair arm', size: 'medium', helps: ['Metal-crafts'] },
   camouflage: { name: 'Camouflage', size: 'heavy', helps: ['Hiding'] },
   propulsor: { name: 'Propulsor', size: 'medium', helps: ['Distance Running', 'Sprinting'] },
   grapple: { name: 'Grapple', size: 'medium', helps: ['Climbing', 'Scaling'] },

@@ -63,7 +63,9 @@ function poolRows(table, body, s) {
   });
   const td = document.createElement('td');
   td.colSpan = COLUMNS.length;
-  td.textContent = !all.length ? 'Your pool is empty: every pilot is lost' : list.length ? `${list.length} of ${all.length} in your pool` : 'Every robot of your pool is on the map';
+  const afoot = all.filter((r) => r.afoot).length;
+  td.textContent = !all.length ? 'Your pool is empty: every pilot is lost' : list.length ? `${list.length} of ${all.length} in your pool` : 'No robot of your pool is in the mothership';
+  if (afoot) td.textContent += `. ${afoot} pilot${afoot === 1 ? '' : 's'} with no robot: take one that lies still`;
   table.createTFoot().insertRow().append(td);
 }
 

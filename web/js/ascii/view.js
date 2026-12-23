@@ -8,7 +8,7 @@ import { snapshot, unitSnapshot } from '../sim/rules.js';
 import { ROBOTS } from '../combat/suits.js';
 import { toOffset, sameHex, distance, key } from '../core/hex.js';
 import { hides, lineOfSight } from '../sim/vision.js';
-import { FACTIONS } from '../sim/constants.js';
+import { FACTIONS, SCAVENGERS } from '../sim/constants.js';
 import { weaponOf } from '../combat/robots.js';
 import { chances } from '../game/targets.js';
 import { selectionMarks, held, heldPreview, floating, covered, watchers } from '../game/session.js';
@@ -34,6 +34,7 @@ const UNIT = {
   [UnitType.ZOMBIE]: '🧟',
   [UnitType.LADDER_ZOMBIE]: '🪜',
   [UnitType.HOST]: '🤖',
+  [UnitType.SCAVENGER]: '🛻',
 };
 
 /** How much larger a robot with a heavy chest is drawn. */
@@ -48,6 +49,7 @@ function pictureOf(tier, spec) {
   if (spec && (spec.crew !== false || spec.host)) return { wire: spec, sprite: null, size: spec.armor.chest === 'heavy' ? HEAVY_SIZE : 1 };
   if (tier === UnitType.BASE) return { wire: 'base', sprite: null, size: 1 };
   if (tier === UnitType.ZOMBIE || tier === UnitType.LADDER_ZOMBIE) return { wire: 'parasite', sprite: null, size: tier === UnitType.LADDER_ZOMBIE ? 0.9 : 0.8 };
+  if (tier === UnitType.SCAVENGER) return { wire: 'scavenger', sprite: null, size: 0.8 };
   return { wire: null, sprite: UNIT_SPRITE[tier] ?? null, size: 1 };
 }
 
@@ -82,12 +84,14 @@ export const EMOJI_LEGEND = [
   ...ROBOTS.map(({ name, makes }) => ({ emoji: UNIT[UnitType.ROBOT], wire: { name, makes, main: null, off: null }, label: `${name}: a robot in the parts of that set, its pilot inside. Each part looks as its own set has it` })),
   { emoji: '', label: 'A part of a wireframe: green intact, yellow scratched, orange damaged, red critical, dashed grey destroyed. The ring round it is its side\'s colour' },
   { emoji: UNIT[UnitType.TOWER], sprite: UNIT_SPRITE[UnitType.TOWER], label: 'Tower' },
-  { emoji: UNIT[UnitType.ZOMBIE], wire: 'parasite', label: 'Alien parasite, in a green ring: it walks to the motherships and takes over the robots it reaches, robot and pilot' },
+  { emoji: UNIT[UnitType.ZOMBIE], wire: 'parasite', label: 'Alien parasite, in a green ring: it walks to the nearest unit and takes over the robots it reaches, robot and pilot. A mothership it takes gives it the robots of its side, one a round' },
   { emoji: '', label: 'A robot in a green ring: a host, taken by the parasite. Its pilot fights for it, or died in the assimilation and gives it nothing' },
+  { emoji: UNIT[UnitType.SCAVENGER], wire: 'scavenger', label: 'Scavenger, in a rust ring: it comes for robots that lie still, off or wrecked, and takes those no one guards. A robot in such a ring is one it drives' },
+  { emoji: '🔧', label: 'A robot on its side: a wreck. Beside your mothership, or a robot with a repair arm, it is repaired, for energy. A robot of another side beside it takes it, unless a working one of yours stands by it too' },
   { emoji: 'L3', label: 'The level of its pilot, from the second on' },
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
   { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it from beside it, or once its pilot notices it (Observation, Locate Hidden); it strikes from hiding with +20' },
-  { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt, 🔌 off: its core is dry, and it does nothing until energy reaches it' },
+  { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt, 🔌 off: its core is dry, and it does nothing until energy reaches it; whoever stands beside it can take it' },
   { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no minerals, no heavy robot enters it unless its pilot is good at Swimming, and no fence covers it' },
   { swatch: c.BELOW_LAND, label: 'Open space, below land: robots leap or glide onto it on a roll' },
   { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Asteroids, above land, outlined in silver: robots climb onto them on a roll, and can hide there' },
@@ -134,9 +138,9 @@ export function emojiHexes(s, faction = null) {
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const r = u.robot;
     const crewed = r && r.spec.crew !== false;
-    const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}${u.off ? '🔌' : ''}`;
+    const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}${u.wreck ? '🔧' : u.off ? '🔌' : ''}`;
     const hurt = r ? percentile.status(r).join(', ') : '';
-    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden };
+    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden, still: u.off, wreck: u.wreck };
   };
   // While a player plans, their units are drawn where they really are (the game), and where a
   // plan sends one (a move, a deployment) a placeholder shows, as a dragged unit leaves one: the
@@ -261,7 +265,7 @@ function layout(cells) {
 
 /**
  * The armed units of the map's `cells` that would strike a unit of `side`: other factions' robots and towers, and the
- * parasites' hosts (sim/combat.js attackPhase), each as a snapshot. Only those drawn: one hidden is not known.
+ * parasites' hosts and the robots scavengers drive (sim/combat.js attackPhase), each as a snapshot. Only those drawn: one hidden is not known.
  */
 function threatsOf(world, cells, side) {
   const out = [];
@@ -269,7 +273,7 @@ function threatsOf(world, cells, side) {
     const id = c.entity;
     if (id === undefined || id === null || !world.has(id, 'Unit')) continue;
     const u = unitSnapshot(world, id);
-    const striker = (u.side < FACTIONS && u.side !== side) || u.tier === UnitType.HOST;
+    const striker = (u.side < FACTIONS && u.side !== side) || u.tier === UnitType.HOST || (u.side === SCAVENGERS && u.tier === UnitType.ROBOT);
     if (striker && u.armed && u.reach > 0) out.push(u);
   }
   return out;

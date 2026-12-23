@@ -5,7 +5,7 @@
 //   unitName   the name the player sees.
 //   robot      it is a robot with a pilot.
 //   body       what a unit with no pilot fights as: its armor, its hull, its defence (`db`), and for
-//              one that shoots its `weapon` and attack (`ob`).
+//              one that shoots its `weapon` and attack (`ob`). `carries`: its other attachments, by mount.
 //   zone       how far it collects minerals (treasury.js), and what it fences (fence.js). A robot whose
 //              pilot forages well reaches further.
 //   fenced     it fences its zone.
@@ -26,6 +26,7 @@ export const UnitType = Object.freeze({
   LADDER_ZOMBIE: 'ladderZombie',
   HOST: 'host',
   HAUNTED_BASE: 'hauntedBase',
+  SCAVENGER: 'scavenger',
 });
 
 const T = UnitType;
@@ -36,8 +37,9 @@ const STAYS = Object.freeze({ terrains: Object.freeze([]), amount: 0 });
 export const TIERS = Object.freeze({
   [T.ROBOT]: { unitName: 'Robot', robot: true, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
   [T.TOWER]: { unitName: 'Tower', body: { armor: 'heavy', hull: 100, db: 0, weapon: 'cannon', ob: 60 }, zone: 1, worth: 20, uses: 8, fenced: true, move: STAYS, immune: true },
-  // The mothership (marked with a Base component). Like every unit it holds minerals; it starts with the faction's.
-  [T.BASE]: { unitName: 'Mothership', body: { armor: 'heavy', hull: 150, db: 0 }, zone: 1, worth: 0, uses: 0, fenced: true, move: STAYS, immune: false },
+  // The mothership (marked with a Base component): a frame too, whose relay sends the energy it makes out (energy.js) and whose
+  // arm repairs (economy.js mending), as long as each holds. Like every unit it holds minerals; it starts with the faction's.
+  [T.BASE]: { unitName: 'Mothership', body: { armor: 'heavy', hull: 150, db: 0, carries: { onArmL: 'relay', onArmR: 'repair' } }, zone: 1, worth: 0, uses: 0, fenced: true, move: STAYS, immune: false },
   // The alien parasite: it acts each round (sim/zombies.js), taking over the robots it reaches, and never shoots.
   // The hex under it makes nothing.
   [T.ZOMBIE]: { unitName: 'Parasite', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
@@ -47,8 +49,10 @@ export const TIERS = Object.freeze({
   // fights in the attack phase as any robot does, with its pilot turned or dead.
   [T.HOST]: { unitName: 'Host', robot: true, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
   // A mothership the parasites took: it keeps its minerals (marked with a HauntedBase component) for whoever takes
-  // it, and turns a hex beside it each round.
+  // it, and turns a hex beside it each round: first a robot of the faction it was of (zombies.js).
   [T.HAUNTED_BASE]: { unitName: 'Infested mothership', body: { armor: 'heavy', hull: 60, db: 0 }, zone: 0, worth: 0, uses: 0, fenced: false, move: STAYS, immune: true },
+  // One of those who take robots that lie still (scavengers.js). It never strikes.
+  [T.SCAVENGER]: { unitName: 'Scavenger', body: { armor: 'light', hull: 25, db: 20 }, zone: 0, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
 });
 
 /** The components a unit of `tier` starts with. Its robot, if it has one, comes after (sim/robots.js) and changes some. */
@@ -59,8 +63,7 @@ export function unitComponents(tier) {
     // costs: the moves a hex of hard ground takes (map/ground.js), 1 where none is given. heavy: it cannot enter a nebula.
     Move: { terrains: [...t.move.terrains], amount: t.move.amount, costs: {}, heavy: false },
     Zone: { range: t.zone },
-    // How many hexes further than the one beside it a unit finds a hidden robot (vision.js hides).
-    // The energy it uses each round, what its core stores, and whether it sends energy on (energy.js).
-    Energy: { uses: t.uses, store: CORES.heavy.store, sendsOn: 0 },
+    // The energy it uses each round, what its core stores, how far it sends energy on (energy.js), and the share of a hull it repairs a round (economy.js mending).
+    Energy: { uses: t.uses, store: CORES.heavy.store, sendsOn: 0, mends: 0 },
   };
 }

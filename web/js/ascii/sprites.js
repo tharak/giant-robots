@@ -8,7 +8,7 @@ const SPRITES_URL = new URL('../../assets/sprites/', import.meta.url);
 const NATURAL_HEIGHT = new Map();
 
 /** The URL of the sprite `name`. */
-function spriteUrl(name) {
+export function spriteUrl(name) {
   return new URL(`${name}.png`, SPRITES_URL).href;
 }
 

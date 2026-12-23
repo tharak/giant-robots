@@ -1,19 +1,21 @@
 // Pools. In a battle every faction has a pool of POOL_SIZE robots, each rolled whole: a pilot, a core and
-// its parts (armyPool). They start in the mothership, and it deploys them when it will, at no price (rules.js checkDeploy). A
-// robot put out is lost to the battle, but its pilot ejects and comes back to the pool, unless it died in
-// a reactor's blast. There it heals a turn each round, by the hangar's rules, and once it is fit it can be
-// deployed again, in a robot like the one it had.
+// its parts (armyPool); MENDERS of them at least carry a repair arm. They start in the mothership, and it deploys them when it
+// will, at no price (rules.js checkDeploy). A robot put out is a wreck on the map (robots.js wreck): it comes back only if it is
+// repaired. One gone for good, blown up or taken (salvage.js), leaves its pilot `afoot`: in the pool with no robot, healing a turn each
+// round, until its side takes a robot it can get into.
 //
 // The game holds every faction's pool in the Roster resource (one list per side), so the seed, the Players and
-// the commands are the whole game. A recruit is { id, spec, out }: `spec` is its robot (sim/robots.js), `out` says it is on the
+// the commands are the whole game. A recruit is { id, spec, out, afoot }: `spec` is its robot (sim/robots.js) and pilot, `out` says it is on the
 // map, where its unit carries a Recruit component { id }.
 
-import { rollRobot, seat, heal, fit, NAMES } from '../combat/hangar.js';
+import { rollRobot, rollPilot, seat, heal, fit, NAMES } from '../combat/hangar.js';
 import { named, pilotOf } from './robots.js';
 import { Mulberry32 } from '../core/rng.js';
 
 /** How many recruits each faction's pool holds at the start of a battle. */
 export const POOL_SIZE = 12;
+/** How many of them carry a repair arm at least. */
+export const MENDERS = 3;
 
 /** The pool of `side` for a battle on the map of `seed`, no two pilots of one name. The same seed gives the same pools. */
 export function armyPool(seed, side, size = POOL_SIZE) {
@@ -21,7 +23,7 @@ export function armyPool(seed, side, size = POOL_SIZE) {
   const names = [...NAMES];
   return Array.from({ length: size }, (_, i) => {
     const [name] = names.splice(rng.range(0, names.length), 1);
-    return { id: `r${side}-${i}`, spec: named(rollRobot(rng, 1, name)), out: false };
+    return { id: `r${side}-${i}`, spec: named(rollRobot(rng, 1, name, i < MENDERS ? ['repair'] : [])), out: false };
   });
 }
 
@@ -30,28 +32,48 @@ export function rosterOf(world, side) {
   return world.resource('Roster')?.[side] ?? [];
 }
 
-/** `side`'s recruits not on the map, in order: the ones who can fight first. */
+/** `side`'s recruits in the mothership, robot and all, in order: the ones who can fight first. */
 export function reserves(world, side) {
-  const home = rosterOf(world, side).filter((r) => !r.out);
+  const home = rosterOf(world, side).filter((r) => !r.out && !r.afoot);
   return [...home.filter((r) => fit(r.spec.pilot)), ...home.filter((r) => !fit(r.spec.pilot))];
 }
 
 /** `side`'s recruit `id` when it is not on the map, else null. */
 export function reserveRecruit(world, side, id) {
-  return rosterOf(world, side).find((r) => !r.out && r.id === id) ?? null;
+  return rosterOf(world, side).find((r) => !r.out && !r.afoot && r.id === id) ?? null;
 }
 
-/** The robot of the unit `id` is out: its pilot goes back to the pool of its side, with its injuries. One who died leaves it. */
-export function comeHome(world, id) {
+/** The side of the unit `id` loses its robot for good: its pilot is back in the pool, afoot, with its injuries. One who died leaves it. */
+export function lose(world, id) {
   const recruit = world.get(id, 'Recruit');
-  const side = world.get(id, 'Side').side;
   if (!recruit) return;
-  const list = rosterOf(world, side);
+  world.remove(id, 'Recruit');
+  const list = rosterOf(world, world.get(id, 'Side').side);
   const at = list.findIndex((r) => r.id === recruit.id);
   if (at < 0) return;
   const r = world.get(id, 'Robot');
   if (r.fate === 'lost') list.splice(at, 1);
-  else list[at] = { ...list[at], out: false, spec: seat(r.spec, pilotOf(world.resource('Dice'), r)) };
+  else list[at] = { ...list[at], out: false, afoot: true, spec: seat(r.spec, pilotOf(world.resource('Dice'), r)) };
+}
+
+/** `side` takes the robot of the unit `id` into its pool. Returns its pilot: one afoot, the first who can fight before the others, or a new one. */
+export function enlist(world, id, side) {
+  const list = rosterOf(world, side);
+  const free = list.filter((r) => r.afoot);
+  const one = free.find((r) => fit(r.spec.pilot)) ?? free[0];
+  const pilot = one?.spec.pilot ?? newPilot(world, side);
+  const recruit = one ?? { id: `t${side}-${id}-${world.resource('Turn')?.round ?? 0}`, spec: null };
+  Object.assign(recruit, { out: true, afoot: false, spec: named(seat(world.get(id, 'Robot').spec, pilot)) });
+  if (!one && world.resource('Roster')) list.push(recruit);
+  world.insert(id, 'Recruit', { id: recruit.id });
+  return pilot;
+}
+
+/** A pilot of level 1, by chance, none in `side`'s pool having its name. */
+export function newPilot(world, side) {
+  const rng = new Mulberry32(world.resource('Rng').nextU32());
+  const names = NAMES.filter((n) => !rosterOf(world, side).some((r) => r.spec.pilot.name === n));
+  return rollPilot(rng, (names.length ? names : NAMES)[rng.range(0, names.length || NAMES.length)]);
 }
 
 /** The parasites took the unit `id`, robot and pilot (zombies.js): its recruit leaves the pool of `side`. */

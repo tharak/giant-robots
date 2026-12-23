@@ -8,11 +8,12 @@
 // Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
 
 import { EMOJI_LEGEND } from './view.js';
-import { wireframe, baseWireframe, parasiteWireframe } from '../combat/wireframe.js';
+import { wireframe, baseWireframe, parasiteWireframe, scavengerWireframe } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, PARASITE, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER, BELOW_LAND, WATER, css } from '../game/colours.js';
+import { FACTION_COLOURS, sideColour, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER, BELOW_LAND, WATER, css } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { sceneryMarkup } from './scenery.js';
+import { ZOMBIES, SCAVENGERS } from '../sim/constants.js';
 import { GROUNDS } from '../map/ground.js';
 import { distance as hexDistance } from '../core/hex.js';
 
@@ -527,8 +528,8 @@ function fenceFloor(cells, { W, Ht, rowStep, top }) {
 const FLOOR_CELLS = 12;
 const FLOOR_SHRINK = 0.82;
 
-/** The colour of a side's belts: its faction's colour, or the parasites' green. */
-const beltColour = (side) => FACTION_COLOURS[side] ?? PARASITE;
+/** The colour of a side's belts. */
+const beltColour = sideColour;
 
 /**
  * The top of one tile of the emoji view, `W` px across and `Ht` px tall: its colour, and
@@ -578,7 +579,8 @@ function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
 }
 
 /** A robot's wireframe (`wire` its spec), or a mothership's (`wire` 'base'), its parts in the conditions `parts`. */
-const wireMarkup = (wire, parts = {}) => (wire === 'base' ? baseWireframe(parts) : wire === 'parasite' ? parasiteWireframe(parts) : wireframe(wire, parts));
+const wireMarkup = (wire, parts = {}) => (WIRES[wire]?.(parts) ?? wireframe(wire, parts));
+const WIRES = { base: baseWireframe, parasite: parasiteWireframe, scavenger: scavengerWireframe };
 
 /**
  * What stands on a tile `W` px across: a robot's or a mothership's wireframe, else the unit's
@@ -598,7 +600,7 @@ function pieceElement(c, W) {
     if (c.wire === 'base') piece.classList.add('piece-base');
     piece.innerHTML = wireMarkup(c.wire, c.parts);
     piece.style.width = `${W * (c.wire === 'base' ? BASE_WIDTH : WIRE_WIDTH) * (c.size ?? 1)}px`;
-    piece.style.setProperty('--side', css(FACTION_COLOURS[c.side] ?? PARASITE));
+    piece.style.setProperty('--side', css(sideColour(c.side)));
   } else if (c.sprite?.startsWith('3d/')) {
     // A 3D render: FRAME_3D hex widths wide, its foot FOOT_3D of the way up from the bottom.
     // Its frame is wider than a hex and mostly clear, so only a box over the unit's body takes the
@@ -613,6 +615,8 @@ function pieceElement(c, W) {
     piece.append(c.sprite ? spriteElement(c.sprite, (W * 0.55) / 38, { maxHeight: W * 1.1, fallback: emoji }) : emoji());
   }
   if (c.acted) piece.classList.add('acted');
+  // A wreck (sim/robots.js wreck), or off: it lies still.
+  if (c.still) piece.classList.add('still', ...(c.wreck ? ['wreck'] : []));
   // Hidden (sim/vision.js stealth): only its own side sees it, faded.
   if (c.hiding) piece.classList.add('hiding');
   // The held unit, drawn under the pointer, and the hex it was picked up from.
@@ -689,9 +693,9 @@ export function renderEmojiLegend(root) {
       mark.classList.add('legend-scenery');
       mark.innerHTML = sceneryMarkup(scenery);
     } else if (wire) {
-      // A wireframe, every part whole, in a ring of the player's colour (a parasite's, green).
+      // A wireframe, every part whole, in a ring of the player's colour (or a parasite's, a scavenger's).
       mark.classList.add('legend-wire');
-      mark.style.setProperty('--side', css(wire === 'parasite' ? PARASITE : FACTION_COLOURS[0]));
+      mark.style.setProperty('--side', css(sideColour({ parasite: ZOMBIES, scavenger: SCAVENGERS }[wire] ?? 0)));
       mark.innerHTML = wireMarkup(wire);
     } else {
       const plain = () => document.createTextNode(emoji);

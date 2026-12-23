@@ -193,6 +193,17 @@ const PARASITE_PARTS = Object.freeze({
 });
 
 /** The parasite's wireframe, as SVG markup, its parts in the conditions `parts`. */
-export function parasiteWireframe(parts = {}) {
-  return `<svg class="wire" viewBox="-66 -56 132 114" role="img" aria-label="Alien parasite">${Object.entries(PARASITE_PARTS).map(([p, { name, shape }]) => `<g class="part" data-part="${p}" data-level="${parts[p] ?? 0}"><title>${parts[p] === undefined ? '' : `${name}: ${CONDITIONS[parts[p]]}`}</title>${shape}</g>`).join('')}</svg>`;
-}
+export const parasiteWireframe = (parts = {}) => seenFromAbove('Alien parasite', PARASITE_PARTS, parts);
+const seenFromAbove = (label, shapes, parts) => `<svg class="wire" viewBox="-66 -56 132 114" role="img" aria-label="${label}">${Object.entries(shapes).map(([p, { name, shape }]) => `<g class="part" data-part="${p}" data-level="${parts[p] ?? 0}"><title>${parts[p] === undefined ? '' : `${name}: ${CONDITIONS[parts[p]]}`}</title>${shape}</g>`).join('')}</svg>`;
+
+/** A scavenger, seen from above: a buggy with a crane, as SVG markup, its parts as a robot's (`parts`): the chest its hull, the head its cab, the arms its crane and the legs its wheels. */
+const SCAVENGER_PARTS = Object.freeze({
+  chest: { name: 'hull', shape: poly([[-20, -30], [20, -30], [26, -8], [22, 30], [-22, 30], [-26, -8]]) },
+  head: { name: 'cab', shape: poly([[-12, -22], [12, -22], [14, -6], [-14, -6]]) },
+  armR: { name: 'crane', shape: line([[0, 16], [30, -8], [48, -34]]) },
+  armL: { name: 'hook', shape: line([[48, -34], [56, -30], [54, -20], [46, -22]]) },
+  legR: { name: 'right wheels', shape: poly([[28, -26], [38, -26], [38, -10], [28, -10]]) + poly([[26, 12], [36, 12], [36, 30], [26, 30]]) },
+  legL: { name: 'left wheels', shape: poly([[-38, -26], [-28, -26], [-28, -10], [-38, -10]]) + poly([[-36, 12], [-26, 12], [-26, 30], [-36, 30]]) },
+});
+/** The scavenger's wireframe, as SVG markup, its parts in the conditions `parts`. */
+export const scavengerWireframe = (parts = {}) => seenFromAbove('Scavenger', SCAVENGER_PARTS, parts);

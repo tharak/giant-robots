@@ -137,6 +137,8 @@ export function afterBattle(state, world) {
     const theirs = new Map([...rosterOf(world, 1)].map((r) => [r.spec.called, r.spec]));
     for (const e of world.resource('EventLog')) {
       const spec = e.type === 'Defeated' && e.side === 1 ? theirs.get(e.name) : null;
+      // One it put out twice, repaired in between, gives a part once.
+      theirs.delete(e.name);
       const parts = spec ? Object.values(spec.equipped ?? {}).filter(Boolean) : [];
       if (parts.length) loot.push(parts[rng.range(0, parts.length)]);
     }
