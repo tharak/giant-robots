@@ -4,17 +4,21 @@
 
 /** How far, in px, the pointer moves before a press is a drag. */
 const SLOP = 5;
+/** The same for a finger, which slips more. */
+const FINGER_SLOP = 12;
 
 /**
  * Lets the user drag over `root` to move what it shows. `move(dx, dy)` is called with each step of
- * the pointer, in px. Returns a function telling whether the last press was a drag.
+ * the pointer, in px. Without `touch`, fingers are left to others (touch.js). Returns a function telling whether the
+ * last press was a drag.
  */
-export function dragToPan(root, move) {
+export function dragToPan(root, move, { touch = true } = {}) {
   let press = null;
   let dragged = false;
   // The fingers on the screen: with two, it is a pinch (pinchToZoom), not a drag.
   const fingers = new Set();
   root.addEventListener('pointerdown', (event) => {
+    if (!touch && event.pointerType !== 'mouse') return;
     if (event.pointerType === 'touch') fingers.add(event.pointerId);
     if (fingers.size > 1) {
       dragged = true;
@@ -37,7 +41,7 @@ export function dragToPan(root, move) {
     const dx = event.clientX - press.x;
     const dy = event.clientY - press.y;
     if (!dragged) {
-      if (Math.hypot(dx, dy) < SLOP) return;
+      if (Math.hypot(dx, dy) < (event.pointerType === 'mouse' ? SLOP : FINGER_SLOP)) return;
       dragged = true;
       // Held from here, so the drag goes on off the map and lands its mouseup here, not on a hex.
       root.setPointerCapture(event.pointerId);
@@ -74,11 +78,11 @@ export function dragToPan(root, move) {
 }
 
 /** Lets a scroll box be dragged: its content moves with the pointer. */
-export function dragToScroll(root) {
+export function dragToScroll(root, options) {
   return dragToPan(root, (dx, dy) => {
     root.scrollLeft -= dx;
     root.scrollTop -= dy;
-  });
+  }, options);
 }
 
 /**
