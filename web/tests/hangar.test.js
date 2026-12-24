@@ -9,7 +9,7 @@ import { ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, armored,
 import { STATS, build, bonus, statBonus, skillNow, percentile } from '../js/combat/percentile.js';
 import { ROBOTS } from '../js/combat/suits.js';
 import { SKILLS, LEARNT_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
-import { START, STAT_START, FAVOURITES, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, MAKES, partName, partDoes } from '../js/combat/hangar.js';
+import { START, STAT_START, FAVOURITES, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, refit, MAKES, partName, partDoes } from '../js/combat/hangar.js';
 
 test('two dice that differ are read as table T-2.3 does, by how far the stat may rise', () => {
   assert.deepEqual([10, 11, 20, 21].map((far) => statGain(3, 8, far)), [3, 8, 8, 11]);
@@ -229,6 +229,38 @@ test('a frame with nothing on it still has a hull', () => {
 
 test('a robot rolled has a core', () => {
   assert.ok(rollRobot(new Mulberry32(1)).equipped.core);
+});
+
+/** Robots of the game, one from each of 200 seeds. */
+const some = Array.from({ length: 200 }, (_, i) => rollRobot(new Mulberry32(i + 1)));
+
+test('a robot rolled mixes the parts of several sets', () => {
+  assert.ok(some.every((r) => new Set(Object.values(r.makes).filter(Boolean)).size > 1));
+});
+
+test('a robot rolled has a chest', () => {
+  assert.ok(some.every((r) => r.makes.chest));
+});
+
+test('most robots rolled have a body slot free', () => {
+  assert.ok(some.filter((r) => BODY_SLOTS.some((s) => !r.makes[s])).length > 150);
+});
+
+test('a robot rolled has a weapon', () => {
+  assert.ok(some.every((r) => r.main !== 'ram'));
+});
+
+test('a part put in a robot changes the armor of its slot', () => {
+  assert.equal(refit(some[0], { head: { slot: 'head', bonus: 0, kind: null, make: 'Taurus' } }).armor.head, 'heavy');
+});
+
+test('a part taken off a robot leaves its slot with the armor of a bare frame', () => {
+  assert.equal(refit(some[0], { chest: null }).armor.chest, 'light');
+});
+
+test('a robot given the third item of a set has its bonus', () => {
+  const of = (slot) => ({ slot, bonus: 0, kind: null, make: 'Leo' });
+  assert.equal(refit(some[0], { head: of('head'), chest: of('chest'), waist: of('waist') }).sets.Leo.length >= 3, true);
 });
 
 /** The mounts that take an attachment of `size`. */

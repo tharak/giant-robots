@@ -10,6 +10,8 @@ import { oddsOf } from '../sim/combat.js';
 import { FACTIONS, ZOMBIES, SCAVENGERS } from '../sim/constants.js';
 import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
+import { partName } from '../combat/hangar.js';
+import { finds } from '../sim/loot.js';
 import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
@@ -258,7 +260,8 @@ function clickLines(s, h) {
   if (!heldTargets(s).some((t) => sameHex(t, h))) return [];
   if (hold.unit === null) return ['Click to send it out here'];
   const near = heldPrey(s).map((t) => t.name ?? t.unitName);
-  return ['Click to go there', near.length ? `From there it can strike ${near.join(', ')}` : 'No enemy in reach from there'];
+  const parts = finds(knownTo(s), hold.unit, h).map(partName);
+  return ['Click to go there', ...(parts.length ? [`It puts on what it finds there: ${parts.join(', ')}`] : []), near.length ? `From there it can strike ${near.join(', ')}` : 'No enemy in reach from there'];
 }
 const percent = (x) => `${Math.round(100 * x)}%`;
 
@@ -397,6 +400,8 @@ function eventLine(e, name = defaultName) {
       return `${e.name} is ${e.whole ? 'repaired' : 'being repaired'} at ${e.hex.q},${e.hex.r}`;
     case 'Woke':
       return `${e.name} works again at ${e.hex.q},${e.hex.r}: its pilot is back in it`;
+    case 'PickedUp':
+      return `${e.name} puts on parts of ${e.from.join(' and ')}: ${e.parts.join(', ')}`;
     case 'Stolen':
       return `${nameOfSide(e.by, name)} ${e.by === 0 && name(0) === 'you' ? 'take' : 'take' + (e.by === SCAVENGERS ? '' : 's')} ${e.name}, ${e.wreck ? 'a wreck' : 'off'}, at ${e.hex.q},${e.hex.r}: it is ${e.called} now`;
     case 'FellApart':
@@ -426,7 +431,7 @@ const QUIET = new Set(['Turn', 'Phase']);
 const sideColour = (side) => css(colourOf(side));
 const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** What the log puts in bold: hits, criticals, misses and what befalls a robot or its pilot. */
-const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|parries|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|works again|carry off|reaches level \d+)/g;
+const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a round|an? [A-E] (?:slash|crush|puncture) critical|no critical|misses|parries|is stunned and loses its turn|stunned \d+ turns?|reactor breach(?: in \d+ rounds)?|reactor blows|hull gives out|pilot is knocked out|ejects, hurt|ejects|dies in the blast|is destroyed|destroyed|takes over the robot|dies in the assimilation|fights for the parasite now|works again|carry off|puts on parts|reaches level \d+)/g;
 
 /**
  * The log as HTML: the `last` most recent events, newest last, less what is another faction's private business when

@@ -55,9 +55,9 @@ export const SKIP_STEP_MS = 12;
 /**
  * A new game on `island` when it is given (see sim/scenario.js startWorld; or the world its `build` makes, for the
  * hangar's battle), else on the map of `seed`, for `players` people at this screen: they take the first factions of the map, in turn
- * order, and the AI plays the rest. A map with fewer factions seats fewer people.
+ * order, and the AI plays the rest. A map with fewer factions seats fewer people. `deal`: see startWorld.
  */
-export function newSession(seed, island = null, players = 1) {
+export function newSession(seed, island = null, players = 1, deal = null) {
   const seats = players <= 1 ? [0] : factionsPlaying(openMap(seed, island)).slice(0, players);
   const s = {
     seed,
@@ -89,7 +89,7 @@ export function newSession(seed, island = null, players = 1) {
     // A game with friends: { n, queue, send, apart } (onlineSession), else null.
     online: null,
   };
-  begin(s, startGame(seed, island, seats));
+  begin(s, startGame(seed, island, seats, deal));
   return s;
 }
 
@@ -112,11 +112,11 @@ export function seatPeople(s, sides, names) {
   s.dirty = true;
 }
 
-const openMap = (seed, island) => (island?.build ? island.build() : startWorld(seed, island));
+const openMap = (seed, island, deal = null) => (island?.build ? island.build() : startWorld(seed, island, deal));
 
-/** The world at the start of a game: the map of `seed` or `island`, people at the factions `seats`. */
-function startGame(seed, island, seats) {
-  const world = openMap(seed, island);
+/** The world at the start of a game: the map of `seed` or `island`, its robots from `deal`, people at the factions `seats`. */
+function startGame(seed, island, seats, deal) {
+  const world = openMap(seed, island, deal);
   // A world from the host's table says itself who plays.
   if (!world.resource('Players')) setHumans(world, seats);
   return world;
@@ -188,7 +188,7 @@ export function glideTime(s) {
   return Math.max(MIN_GLIDE_MS, Math.min(GLIDE_MS_PER_HEX, WALKS_MS / WALK / Math.max(1, s.world.query('Unit').length)));
 }
 
-/** How long the last step stays on screen before the next, in ms: a strike's text has to be read, a walk has to end, and a step the player sees nothing of takes no time. */
+/** How long the last step stays on screen before the next, in ms: a strike's text has to be read, and that of parts put on, a walk has to end, and a step the player sees nothing of takes no time. */
 export function stepTime(s) {
   if (s.fast) return SKIP_STEP_MS;
   if (playerTurn(s)) return AI_STEP_MS;
@@ -198,7 +198,8 @@ export function stepTime(s) {
   const walk = events.find((e) => ['Moved', 'Stopped', 'ZombieMoved'].includes(e.type));
   if (!walk) return AI_STEP_MS;
   if (walk.hidden && acting(s) === null) return 0;
-  return walk.path.length * glideTime(s) + WALK_PAUSE_MS;
+  // What it puts on where it stops is told once it is there (ascii/view.js).
+  return walk.path.length * glideTime(s) + (events.some((e) => e.type === 'PickedUp') ? STRIKE_MS : WALK_PAUSE_MS);
 }
 
 /** What a side is called: "You" with no other person in the game, a person's name or "Player 2" for the second one, "Faction 3" for one the AI plays; the aliens and the scavengers by what they are. */
@@ -554,10 +555,10 @@ export function clearSelection(s) {
   s.dirty = true;
 }
 
-/** Starts the same map again from its seed, with the same pools. */
-export function restart(s) {
+/** Starts the same map again from its seed, with the robots of `deal` (startWorld). */
+export function restart(s, deal = null) {
   s.me = s.local[0];
-  begin(s, startGame(s.seed, s.island, humans(s.game)));
+  begin(s, startGame(s.seed, s.island, humans(s.game), deal));
   s.message = 'New game.';
 }
 

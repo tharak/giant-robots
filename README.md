@@ -57,7 +57,7 @@ a round on the published game.
 [RULES.md](RULES.md) has them all, and `web/rules.html` shows them on small maps. In short:
 
 - **Rounds:** income, upkeep, then every robot rolls its initiative and the units take their turns one at a time, the highest first, whatever their side: walk, then strike, at once. The motherships go first, and send robots out.
-- **Robots and pilots:** each side has a pool of 12, rolled for the battle, and deploys them at will, as many as it can give energy. The mothership builds a new
+- **Robots and pilots:** each side has a pool of 12, dealt anew for every game, each a mix of parts of any set with some slots left empty, and deploys them at will, as many as it can give energy. The mothership builds a new
   robot, at a high price, for a pilot who lost theirs. There is one kind of
   robot; the pilot, the frame, the core, the body parts and the attachments make the difference
   ([docs/combat-mechanics.md](docs/combat-mechanics.md)).
@@ -66,7 +66,7 @@ a round on the published game.
 - **Provinces:** connected hexes of one side. They collect a mineral a hex, and the mothership turns minerals into the energy robots run on. It
   goes 5 hexes, further with relays; a robot whose core is empty is off.
 - **Hiding:** there is no fog; a robot that does not strike may hide, and the others may notice it.
-- **Wrecks:** a robot put out stays on its hex until a mothership or a repair arm mends it, for energy, or someone takes it. After 5 rounds with no repair it falls apart. So does one that is off.
+- **Wrecks:** a robot put out stays on its hex, a cog on the map, until a mothership or a repair arm mends it, for energy, or someone takes it. A robot that stops there puts on each of its parts that it has a free slot for. After 5 rounds with no repair it falls apart. So does one that is off.
 - **Scavengers** come for robots that no one guards.
 - **Parasites** are on some maps, and take over robots and motherships.
 - **Regard** between factions is kept, and nothing reads it yet.
@@ -103,7 +103,7 @@ a round on the published game.
   is owned or no one can claim more, and the starts placed by the minerals their land earned.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
   kinds of unit, `robots.js` the robot and pilot in each unit (from `web/js/combat/`), `roster.js` the pools, `rules.js` moving and deploying, `combat.js` who strikes whom and what comes of it, `round.js` the round and its turns, `initiative.js` who acts first, `economy.js`
-  income and upkeep, `energy.js` energy, `salvage.js` who takes a robot that lies still, `scavengers.js`, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
+  income and upkeep, `energy.js` energy, `salvage.js` who takes a robot that lies still, `loot.js` the parts a robot puts on where it stops, `scavengers.js`, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold,
   `fence.js` the fences units mark, `players.js` which factions people play, `vision.js` who hides and who notices, `ai.js` the rival, `scenario.js` the start, `world.js` commands, and who wins.
 - `web/js/ascii/view.js`: works out what each hex of the map shows (terrain, owner, units, where the held one can go and whom it can strike, who strikes whom), for whatever draws it.

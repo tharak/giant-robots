@@ -11,7 +11,7 @@ import { lineOfSight } from '../sim/vision.js';
 import { FACTIONS, SCAVENGERS } from '../sim/constants.js';
 import { weaponOf } from '../combat/robots.js';
 import { chances } from '../game/targets.js';
-import { held, heldTargets, heldPrey, heldPreview, floating, knownTo, unseenBy, roundOrder, acting } from '../game/session.js';
+import { held, heldTargets, heldPrey, heldPreview, floating, knownTo, unseenBy, roundOrder, acting, glideTime } from '../game/session.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { usualGround } from '../map/ground.js';
@@ -201,7 +201,12 @@ export function emojiHexes(s, faction = null) {
     if (e.type !== 'Fought' || !e.hex) continue;
     const float = floatOf(e);
     const cell = float && cells.get(`${e.hex.q},${e.hex.r}`);
-    if (cell) cell.floats = [...(cell.floats ?? []), float];
+    if (cell) cell.floats = [...(cell.floats ?? []), { ...float, event: e }];
+  }
+  // And what a robot puts on where it stopped (sim/loot.js), once it is there.
+  for (const e of s.lastEvents ?? []) {
+    const cell = e.type === 'PickedUp' && !unseen.has(e.unit) && cells.get(key(e.hex));
+    if (cell) cell.floats = [...(cell.floats ?? []), { text: `+${e.parts.length} part${e.parts.length === 1 ? '' : 's'}`, kind: 'found', event: e, late: (cell.glides?.find((g) => g.unit === e.unit)?.event.path.length ?? 0) * glideTime(s) }];
   }
   // And the blow itself, from the hex of the one who struck: with what, and what came of it.
   const strikes = [];

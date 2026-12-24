@@ -192,12 +192,13 @@
   position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
   font: 800 1em/1 system-ui, sans-serif; color: #fff; letter-spacing: .02em;
   text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 0 #000;
-  animation: float-up 1s ease-out forwards;
+  animation: float-up 1s ease-out both;
 }
 .float-miss { color: #e4e1f0; }
 .float-hit { color: #ffd166; }
 .float-critical { color: #ff3b3b; font-size: 1.15em; }
 .float-out { color: #ff3b3b; }
+.float-found { color: #7dffa0; }
 .float-effect { color: #7fd4ff; font-weight: 600; }
 @keyframes float-up {
   0% { opacity: 0; transform: translate(-50%, -20%) scale(.8); }

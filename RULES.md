@@ -32,7 +32,7 @@ sides of their own, not factions: they have no motherships of their own, no play
 | Asteroids, mountains | space, planet | above | a roll of Climbing or Scaling | Climbing or Scaling | They block the sight of what is behind them |
 
 - Each faction starts with its home land, a mothership on it that holds 24 minerals, and a **pool** of 12 robots, none of
-  them on the map (see Deploying). On a random or a formula map every home is the mothership's hex and the six round it, so all
+  them on the map (see Deploying). The map stays the same, the robots do not: every game deals new ones, a restart too. On a random or a formula map every home is the mothership's hex and the six round it, so all
   starts are equal and only the terrain differs.
 - Everything else is neutral, and may hold parasites.
 
@@ -84,6 +84,8 @@ and the parts. All of them are rolled (`combat/hangar.js`); nothing is chosen bu
   energy it stores. Everything else only adds: seven body parts, each of one of the twelve zodiac sets, with **an armor of its own** (light, medium or
   heavy) and a bonus on a whole category of skills; and attachments, weapons among them, each with a bonus on single skills, on mounts of their size (light on
   the head, medium on arms, chest, waist and legs, heavy on the back).
+- **A robot is a mix by chance:** a core, a chest, about two in three of the other six body parts, each of any set and with a bonus of its own, the weapon its pilot knows best and up to three attachments. The slots
+  left empty are bare frame, with light armor, and have room for the parts it finds (see Wrecks, repairs and salvage).
 - A **pilot** has ten stats, **every skill**, two stats and two skills it prefers, and a level.
 - **No robot has a price.** What keeps an army small is the energy it uses each round (see Income and energy). Its **worth**, 8, 4 more for each level of its pilot past the
   first, and a fifth of what its parts are worth, only tells others how much a loss is.
@@ -130,13 +132,13 @@ factions' robots walk through it.
 
 ## Deploying
 
-- A faction gets robots only from its **pool**, which is rolled for the battle: 12 of them, at level 1, no two pilots of one name. Three
+- A faction gets robots only from its **pool**, which is rolled anew for every game: 12 of them, at level 1, no two pilots of one name. Three
   of them at least have a repair arm, and three others a relay.
 - All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. They come out in the mothership's turn, at the start of
   each round, each on a free land hex beside it, and have their own turn later in that round.
 - **There is no limit to how many robots a side has on the map.** Each uses energy every round, though (see Income and energy): with more than its minerals can run, the furthest live on their cores, and are off when those are empty.
 - A robot put out does not come back to the mothership: it is a wreck, to be repaired where it lies. A pilot whose robot is gone for good waits in the pool, **afoot**, for one
-  its side takes, or for **a new one**: the mothership builds the same robot again for **80 energy**, 40 minerals of its province, once the pilot is fit, and it comes out as any other. A pilot who dies in a reactor's blast, or is taken by the parasites, is gone.
+  its side takes, or for **a new one**: the mothership builds the robot again, with the parts it had at the end, for **80 energy**, 40 minerals of its province, once the pilot is fit, and it comes out as any other. A pilot who dies in a reactor's blast, or is taken by the parasites, is gone.
 
 ## Acting
 
@@ -189,6 +191,12 @@ A robot strikes once a round, in its turn, at an enemy its side picks. What it p
 
 - **A wreck.** A robot put out by its hull or its pilot is only its parts, on its hex: it does nothing, holds nothing, and no one shoots at it. It takes up no room: units walk over it, and one may stand on it. Its pilot is back at the mothership,
   and heals there. A reactor that blows leaves nothing.
+- **Its parts are for whoever stops on it.** A faction's robot that ends its walk on a wreck, a rival's or its own side's, or comes out of the mothership there, puts on at once every part it has a **free slot** for,
+  and may use it in the same turn. One that only walks over it takes nothing.
+  - A **body part** goes in its own slot, free when it is empty or something in it is destroyed: so a lost arm is replaced. It keeps the wear it has.
+  - An **attachment** goes on an empty mount of its size, if the part under it is not destroyed. One no better than another of its kind the robot carries stays. It uses energy like any other.
+  - Of several for one slot the best is taken. What is destroyed is no use to anyone, and the **core** stays: what is left can still be repaired, or taken whole.
+  - The panel tells what a robot would put on at a hex you point at, its card which slots it has free, and the wreck's card what is on it.
 - **It lasts 5 rounds** if no one mends it, then falls apart. Each step of repair, or whoever takes it, gives it 5 more. When it falls apart its pilot is afoot.
 - **A step of repair** gives a share of the hull back, mends every damaged part a step (destroyed, critical, damaged, scratched, intact), and closes leaks and breaches. It takes **4 energy**, and whoever
   repairs must have had a **quiet round**: neither striking nor struck at.
@@ -239,7 +247,7 @@ faction's for you rises by half of that. **No rule reads it yet.**
 ## Rival AI
 
 In the turn of a unit of its, a rival looks at everything that one could do, scores each and does the best, then looks again: a mothership sends robots out until none is worth it, a robot walks and strikes the enemy it does the most to. A score adds up what the move takes (land, more
-from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, wrecks and robots that are off to take or to guard, the minerals its units
+from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, wrecks and robots that are off to take or to guard, the parts it would put on there, the minerals its units
 collect, and the energy each robot uses: it deploys no more than its minerals can run, and turns back before a core is empty. Minerals count for less the more it has; with many to spare it builds new robots and dares more. It marches on the mothership of the rival it outnumbers most, for its
 nearness, its relays in front, over water and mountains if it must. It goes by what it knows: no robot hidden from it.
 
@@ -286,6 +294,7 @@ with `carryOut`, whoever's turn it is.
 | Income, upkeep, repairs | `sim/economy.js` |
 | Energy | `sim/energy.js` |
 | Wrecks, theft, scavengers | `sim/robots.js` (`wreck`, `mend`, `wake`), `sim/salvage.js`, `sim/scavengers.js` |
+| The parts of a wreck | `sim/loot.js` |
 | Parasites | `sim/zombies.js` |
 | Fighting | `sim/combat.js`: `beginTurn`, `strike`, `endFighting`, by the rules of `combat/percentile.js`, `criticals.js` and `aim.js` |
 | Hiding and noticing | `sim/vision.js`: `stealth`, `notice`, `hides` |

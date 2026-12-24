@@ -13,6 +13,7 @@
 //   risk      what the rivals' fire there would do to the unit, against what it stands;
 //   repair    a badly damaged robot goes back to a mothership, and one with a repair arm to the damaged and the wrecks;
 //   still     it stands beside a robot that lies still, to take a rival's or to guard one of ours;
+//   parts     it stops on a rival's wreck with parts it has room for (loot.js);
 //   income    the hexes a move or deployment brings into a unit's collecting range (or takes out), less the more minerals it has;
 //   march     the way to the mothership of the rival it outnumbers most, for its nearness, relays in front;
 //   energy    how long the unit's core lasts where it goes: past the mothership's and the relays' reach it runs dry;
@@ -29,9 +30,10 @@ import { newRobot, mightOf, mapFigures, robotWorth } from './robots.js';
 import { lineOfSight, hides } from './vision.js';
 import { weaponOf } from '../combat/robots.js';
 import { canHide } from '../combat/percentile.js';
-import { fit } from '../combat/hangar.js';
+import { fit, WORTH } from '../combat/hangar.js';
 import { REPAIR_RANGE, REPAIR_ENERGY } from './economy.js';
 import { lies } from './salvage.js';
+import { finds } from './loot.js';
 import { sources, reaches, provinceUse, PER_MINERAL } from './energy.js';
 import { CommandError } from './errors.js';
 import { UnitType } from './tier.js';
@@ -437,6 +439,13 @@ function stillGain(ctx, u, h) {
   return gain;
 }
 
+/** What it is worth for the unit `u` to stop on `h` for the parts it finds there (loot.js), but for those of a wreck of its own side, which is to be repaired. */
+function findGain(ctx, u, h) {
+  const lying = ctx.still.filter((t) => t.wreck && sameHex(t.hex, h));
+  if (!lying.length || lying.some((t) => t.side === ctx.side) || sameHex(u.hex, h)) return 0;
+  return finds(ctx.world, u.entity, h).reduce((sum, p) => sum + 0.4 + WORTH[p.bonus] / 5, 0);
+}
+
 /**
  * The rival mothership to march on: { hex, press }, the nearest for how badly its side is outnumbered, or null. `press`: how many working robots
  * we have for each of its, at most MOST_PRESS.
@@ -524,7 +533,7 @@ function moveCandidates(ctx, only) {
   const out = [];
   const ready = ctx.units.filter((u) => u.side === ctx.side && !u.acted && u.canMove.length > 0 && (only === null || u.entity === only)).sort((a, b) => compareHex(a.hex, b.hex));
   for (const u of ready) {
-    const at = (h) => strikeGain(ctx, u, h) + repairGain(ctx, u, h) + mendGain(ctx, u, h) + stillGain(ctx, u, h) + pull(ctx, h) - danger(ctx, h, u.stand, u.worth) - running(ctx, u, h) + relayGain(ctx, u, h);
+    const at = (h) => strikeGain(ctx, u, h) + repairGain(ctx, u, h) + mendGain(ctx, u, h) + stillGain(ctx, u, h) + findGain(ctx, u, h) + pull(ctx, h) - danger(ctx, h, u.stand, u.worth) - running(ctx, u, h) + relayGain(ctx, u, h);
     const here = at(u.hex);
     const p = ctx.provinceOfKey.get(key(u.hex));
     const own = new Set((p?.tiles ?? []).map(key));

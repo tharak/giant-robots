@@ -2,6 +2,7 @@
 // flat map (render.js) and the one in 3D (view3d/board.js), over the board: it takes no room from whoever stands there.
 
 import { css, sideColour } from '../game/colours.js';
+import { delayOf } from './shown.js';
 
 /** The most icons a hex shows. */
 const MOST = 3;
@@ -16,17 +17,8 @@ export const scrapSpot = (c) => (taken(c) ? [-0.58, 0.08] : [0, 0]);
 /** How high they are, on the same scale. */
 export const scrapSize = (c) => (taken(c) ? 0.42 : c.wrecks.length > 1 ? 0.52 : 0.66);
 
-/** When each strike that put a robot out was first drawn (its event), so that a redraw does not show the icon coming anew. */
-const drawn = new WeakMap();
-/** Milliseconds from there until its icon shows: the blow has landed and the robot has fallen. */
+/** Milliseconds from when the strike that put a robot out is first drawn until its icon shows: the blow has landed and the robot has fallen. */
 const FALLEN = 650;
-/** Milliseconds left until the icon of the wreck `w` shows. */
-function wait(w) {
-  if (!w.struck) return 0;
-  const now = performance.now();
-  if (!drawn.has(w.struck)) drawn.set(w.struck, now);
-  return Math.max(0, FALLEN - (now - drawn.get(w.struck)));
-}
 
 /** The icons of the wrecks on the cell `c` (view.js), or null where none lies. */
 export function scrapElement(c) {
@@ -34,10 +26,7 @@ export function scrapElement(c) {
   const el = document.createElement('span');
   el.className = 'scrap';
   el.title = c.wrecks.map((w) => `The parts of ${w.name}`).join(', ');
-  el.innerHTML = c.wrecks.slice(0, MOST).map((w) => {
-    const ms = Math.round(wait(w));
-    return `<i style="--side:${css(sideColour(w.side))}${ms ? `;animation-delay:${ms}ms" class="fresh` : ''}">${ICON}</i>`;
-  }).join('');
+  el.innerHTML = c.wrecks.slice(0, MOST).map((w) => `<i style="--side:${css(sideColour(w.side))}${w.struck ? `;animation-delay:${delayOf(w.struck, FALLEN)}" class="fresh` : ''}">${ICON}</i>`).join('');
   return el;
 }
 

@@ -3,7 +3,7 @@
 //   1. income   every faction's hexes make minerals and its units collect them (economy.js).
 //   2. upkeep   every faction's minerals become energy for its units (energy.js), and those may act again. Then every robot rolls its
 //               initiative (initiative.js).
-//   3. turns    the units take their turns one at a time, by initiative, whatever their side. In its turn a robot may walk,
+//   3. turns    the units take their turns one at a time, by initiative, whatever their side. In its turn a robot may walk, putting on the parts it stops on (loot.js),
 //               then strike; that ends its turn, and so does having nothing left to do. A mothership sends robots of its
 //               pool out in its turn. What one does takes effect at once: the next one finds the map as it left it.
 //   4. end      the leaks run on (combat.js), a scavenger may come, robots that lie still are taken (salvage.js), and
@@ -28,6 +28,7 @@ import { hides, stealth, notice } from './vision.js';
 import { zombieActs } from './zombies.js';
 import { scavengerActs, scavengerComes } from './scavengers.js';
 import { salvage } from './salvage.js';
+import { pickUp } from './loot.js';
 import { rollInitiative, robotKey } from './initiative.js';
 import { reserves, afoot } from './roster.js';
 import { nextCommand } from './ai.js';
@@ -137,9 +138,10 @@ function endTurn(world, struck) {
 
 /** Carries out a Move or a Deploy ({ type, side, ... }) at once, whoever's turn it is. Throws a CommandError when the rules refuse it. Returns the events. */
 export function carryOut(world, cmd) {
-  const events = cmd.type === 'Deploy' ? [sendOut(world, cmd)] : [walk(world, cmd)];
-  const walked = events.flatMap((e) => (e.type === 'Deployed' ? [e.hex] : e.path));
-  return [...events, ...walked.flatMap((h) => takeStep(world, cmd.side, h))];
+  const event = cmd.type === 'Deploy' ? sendOut(world, cmd) : walk(world, cmd);
+  const walked = event.type === 'Deployed' ? [event.hex] : event.path;
+  // Where it stops it puts on what it has room for of the wrecks there.
+  return [event, ...(walked.length ? pickUp(world, event.unit) : []), ...walked.flatMap((h) => takeStep(world, cmd.side, h))];
 }
 
 /** A robot of the pool comes out of the mothership. Returns the event. */
