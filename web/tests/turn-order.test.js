@@ -73,6 +73,12 @@ test('the map numbers a robot by its place', () => {
   assert.equal(emojiHexes(s).cells.find((c) => c.entity === slow).turn, 3);
 });
 
+test('the map marks the hex of the unit whose turn it is, and no other', () => {
+  const { s, fast } = game();
+  applyCommand(s.game, { type: 'Step' });
+  assert.deepEqual(emojiHexes(s).cells.filter((c) => c.acting).map((c) => c.entity), [fast]);
+});
+
 test('a unit\'s card tells its initiative', () => {
   const { s, fast } = game();
   assert.equal(cardOfUnit(s.world, fast).initiative, 20);

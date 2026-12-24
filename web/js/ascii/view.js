@@ -79,6 +79,7 @@ const UNIT_MODEL = { [UnitType.TOWER]: 'tower', [UnitType.HAUNTED_BASE]: 'nest' 
 export const EMOJI_LEGEND = [
   { swatch: c.FACTION_COLOURS[0], label: 'Your tiles: your provinces, each one outline' },
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
+  { swatch: c.HIGHLIGHT, label: 'A hex all lit: the unit on it has its turn' },
   { swatch: c.HIGHLIGHT, label: 'Border: where your unit whose turn it is can go, or where a robot you deploy can come out. Dashed: getting there takes a roll' },
   { swatch: c.DANGER, label: 'The same, where an enemy you can see could strike it' },
   { swatch: c.PREY, label: 'Border: an enemy your unit can strike, from where it stands or from the hex you point at' },

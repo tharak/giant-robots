@@ -19,6 +19,7 @@ import { applyCommand, outcome, inGame, playNext } from '../sim/world.js';
 import { reserveRecruit } from '../sim/roster.js';
 import { fit, turnsToHeal } from '../combat/hangar.js';
 import { factionsPlaying, turnNow, known, strikable } from '../sim/round.js';
+import { FACTIONS, SCAVENGERS } from '../sim/constants.js';
 import { humans, setHumans, personAt } from '../sim/players.js';
 import { canMoveAtAll, snapshot, unitSnapshot, rebuildPrice } from '../sim/rules.js';
 import { treasuryOf } from '../sim/treasury.js';
@@ -200,8 +201,9 @@ export function stepTime(s) {
   return walk.path.length * glideTime(s) + WALK_PAUSE_MS;
 }
 
-/** What a side is called: "You" with no other person in the game, a person's name or "Player 2" for the second one, "Faction 3" for one the AI plays. */
+/** What a side is called: "You" with no other person in the game, a person's name or "Player 2" for the second one, "Faction 3" for one the AI plays; the aliens and the scavengers by what they are. */
 export function seatName(s, side) {
+  if (side >= FACTIONS) return side === SCAVENGERS ? 'Scavengers' : 'Parasites';
   const world = s.game ?? s.world;
   const seats = humans(world);
   if (seats.length === 1 && seats[0] === side) return 'You';

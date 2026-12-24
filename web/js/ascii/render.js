@@ -10,7 +10,7 @@
 import { EMOJI_LEGEND } from './view.js';
 import { wireframeOf } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, sideColour, GRID, BELOW_LAND, WATER, css } from '../game/colours.js';
+import { FACTION_COLOURS, sideColour, GRID, TURN, BELOW_LAND, WATER, css } from '../game/colours.js';
 import { EDGES, outlines, fencedBy, place as placeOf } from './borders.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { sceneryMarkup } from './scenery.js';
@@ -381,7 +381,7 @@ function wayLines(cells, way, { W, Ht, rowStep, top }) {
  * A region (a province, a mountain field) is one outline in its colour round all its hexes; a
  * neutral land hex is outlined on its own, in the grid's violet; water has none. Each line runs
  * a little inside its hex, so where two regions meet both their lines show, side by side. A hex a
- * unit can go to has its own border in the colour of that (markBorder) in place of these.
+ * unit can go to, and that of the unit whose turn it is, has its own border (markBorder) in place of these.
  */
 function neonLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -391,16 +391,16 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
   const edge = insetEdge(W, Ht);
   const inset = rimInset(W);
   for (const l of outlines(cells)) {
-    const name = `${l.colour} ${l.dashed} ${l.marked}`;
-    if (!paths.has(name)) paths.set(name, { colour: l.colour, dashed: l.dashed, d: '' });
+    const name = `${l.colour} ${l.dashed} ${l.bold} ${l.marked}`;
+    if (!paths.has(name)) paths.set(name, { colour: l.colour, dashed: l.dashed, bold: l.bold, d: '' });
     paths.get(name).d += edge(l.cell.col * W + (l.cell.odd ? W / 2 : 0), top + l.cell.row * rowStep, l.edge, inset);
   }
   // The marked borders last, over the others' glow.
-  for (const { colour, d, dashed } of paths.values()) {
+  for (const { colour, d, dashed, bold } of paths.values()) {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', d);
     path.setAttribute('stroke', css(colour));
-    path.setAttribute('stroke-width', colour === GRID ? '1.5' : '2.5');
+    path.setAttribute('stroke-width', bold ? '4' : colour === GRID ? '1.5' : '2.5');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('fill', 'none');
     if (dashed) path.setAttribute('stroke-dasharray', `${W * 0.1} ${W * 0.12}`);
@@ -543,8 +543,9 @@ function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   // The hex is open, its outline drawn by neonLines. A held hex is tinted the very colour of its
   // outline (lineColour), edge to edge, so a province is one patch of its colour inside a rim of
   // the same colour, with no seams between its hexes, not
-  // by the hex. A unit that has acted is dimmed.
-  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
+  // by the hex. The hex of the unit whose turn it is is lit, and a unit that has acted is dimmed.
+  if (c.acting) hex.style.backgroundColor = `${css(TURN)}99`;
+  else if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
   // Below land has a deep blue of its own.
   else if (c.terrain === TERRAIN.BELOW_LAND) hex.style.backgroundColor = `${css(c.ground === 'water' ? WATER : BELOW_LAND)}b0`;
   if (c.ground && c.h) hex.innerHTML = sceneryMarkup(c.ground, hexHash(c.h));

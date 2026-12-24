@@ -31,12 +31,14 @@ import {
   restart,
   stepTime,
   SKIP_STEP_MS,
+  seatName,
 } from '../js/game/session.js';
 import { logHtml, header, panel } from '../js/game/text.js';
 import { emojiHexes } from '../js/ascii/view.js';
 import { sampleSession } from '../js/game/sample.js';
 import { moveSampleUnit, freeLandHexes } from '../js/sim/sample.js';
 import { placementSpots, reachTargets } from '../js/game/targets.js';
+import { SCAVENGERS } from '../js/sim/constants.js';
 import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { newRound } from '../js/sim/round.js';
@@ -306,6 +308,14 @@ test('pointing at a hex shows whom the unit could strike from there', () => {
   const { s, foe } = game();
   s.hover = H(4, 3);
   assert.deepEqual(heldPrey(s).map((t) => t.entity), [foe]);
+});
+
+test('the panel leaves the unit whose turn it is to its card', () => {
+  assert.doesNotMatch(panel(game().s), /\(yours\)/);
+});
+
+test('the scavengers are called what they are', () => {
+  assert.equal(seatName(game().s, SCAVENGERS), 'Scavengers');
 });
 
 test('the panel tells the odds of a strike pointed at', () => {

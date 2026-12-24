@@ -15,7 +15,7 @@ import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
 import { basesPerFaction, inGame, winner } from '../sim/world.js';
 import { humans, personAt } from '../sim/players.js';
-import { playerTurn, deploying, waitsForFriend, acting, held, heldTargets, heldPrey, preyAt, knownTo } from './session.js';
+import { playerTurn, deploying, waitsForFriend, acting, held, heldTargets, heldPrey, preyAt, knownTo, seatName } from './session.js';
 import { provinceIncome } from '../sim/economy.js';
 import { provinceUse, sources, reaches, lasts } from '../sim/energy.js';
 import { sideColour as colourOf, css } from './colours.js';
@@ -212,22 +212,20 @@ export function finance(world, me = 0) {
 function doing(s) {
   const game = s.game ?? s.world;
   const turn = s.world.resource('Turn');
-  const seats = humans(game);
   if (s.outcome !== 'ongoing') return outcomeText(game, s.outcome);
   if (s.replay) return 'Replaying the last round';
   if (turn.phase !== 'turns') return { end: 'The round ends', income: 'Income', upkeep: 'Upkeep' }[turn.phase];
-  const whose = (side) => (seats.length > 1 ? personAt(game, side) : null);
   if (playerTurn(s)) {
     const { unit } = turnNow(game);
     const u = unitSnapshot(game, unit);
     const does = deploying(s) ? 'send robots out, then end its turn' : u.acted ? 'strike an enemy, or end its turn' : heldPrey(s).length ? 'move or strike' : 'move, or end its turn';
-    return `${s.local.length > 1 ? `${whose(s.me)}'s` : 'Your'} turn, ${u.name ?? u.unitName}: ${does}`;
+    return `${s.local.length > 1 ? `${seatName(s, s.me)}'s` : 'Your'} turn, ${u.name ?? u.unitName}: ${does}`;
   }
-  if (waitsForFriend(s)) return `Waiting for ${whose(turn.now.side)}`;
+  if (waitsForFriend(s)) return `Waiting for ${seatName(s, turn.now.side)}`;
   const id = acting(s);
   if (id === null) return 'The others take their turns';
   const u = unitSnapshot(s.world, id);
-  const side = u.side === ZOMBIES || u.side === SCAVENGERS || u.side === s.me ? '' : ` (${whose(u.side) ?? `Faction ${u.side}`})`;
+  const side = u.side >= FACTIONS || u.side === s.me ? '' : ` (${seatName(s, u.side)})`;
   return `${u.name ?? u.unitName}${side} acts`;
 }
 
@@ -277,7 +275,8 @@ export function panel(s) {
 
   if (s.selected !== null) {
     const u = snapshot(world).find((x) => x.entity === s.selected);
-    if (u) {
+    // The one whose turn it is has its card over these lines.
+    if (u && u.entity !== acting(s)) {
       lines.push(`${u.name ?? u.unitName} (yours)${u.level ? `, level ${u.level}` : ''}`, ...fightLines(u));
       if (u.uses > 0) lines.push(`Energy ${u.energy} of ${u.store}, uses ${u.uses} a round`);
       lines.push(`Holds ${u.coins} minerals`);
@@ -285,10 +284,12 @@ export function panel(s) {
       else if (u.wreck) lines.push('A wreck: it needs repairs');
       else if (u.off) lines.push('Off: its core is dry');
       else lines.push(turnDone(world, u.entity) ? 'It has had its turn this round' : u.acted ? 'It has moved' : 'It has yet to move');
+    }
+    if (u) {
       // A unit out on land no one holds stands in no province.
       const p = territory.provinceOf(world, u.hex);
       if (p) {
-        lines.push('');
+        if (lines.length && lines.at(-1) !== '') lines.push('');
         provinceLines(world, p, lines);
       }
     }

@@ -13,6 +13,8 @@ body[data-ui="mobile"] {
   /* The order of the round, a strip under the top bar. */
   --m-order: 32px;
   --m-bar: calc(64px + env(safe-area-inset-bottom));
+  /* The strip between the map and the bar: the unit whose turn it is, or the one you tapped. */
+  --m-unit: 74px;
   -webkit-tap-highlight-color: transparent;
   /* Two fingers, or two quick taps on a button, zoom the map and never the page. */
   touch-action: pan-x pan-y;
@@ -25,7 +27,7 @@ body[data-ui="mobile"] #battle { display: none; }
 body[data-ui="mobile"][data-screen="battle"] #battle,
 body[data-ui="mobile"][data-screen="over"] #battle { display: block; }
 body[data-ui="mobile"] #stage { position: absolute; inset: 0; height: auto; }
-body[data-ui="mobile"] #emoji-map { inset: calc(var(--m-top) + var(--m-order)) 0 var(--m-bar) 0; cursor: default; }
+body[data-ui="mobile"] #emoji-map { inset: calc(var(--m-top) + var(--m-order)) 0 calc(var(--m-bar) + var(--m-unit)) 0; cursor: default; }
 /* Zoomed in, there is room round the map: its edges can be brought clear of the buttons and the sheets. */
 body[data-ui="mobile"] #emoji-map.zoomed > .hexmap { flex: none; margin: 40vh 50vw; }
 body[data-ui="mobile"] #header,
@@ -70,14 +72,16 @@ body[data-ui="mobile"] .m-bar { display: flex !important; }
 body[data-ui="mobile"] .m-zoom { display: flex !important; }
 .m-zoom button { width: 44px; height: 44px; padding: 0; font: 600 20px ui-monospace, monospace; border-radius: 6px; background: rgba(30, 24, 48, .85); }
 
-/* The news (the session's message) just above the bottom bar: tap it away. */
+/* The news (the session's message) just above the unit's strip: tap it away. */
 .m-toast {
-  position: absolute; left: 8px; right: 8px; bottom: calc(var(--m-bar) + 8px); z-index: 5;
+  position: absolute; left: 8px; right: 8px; bottom: calc(var(--m-bar) + var(--m-unit) + 8px); z-index: 5;
   padding: 8px 10px; border: 1px solid var(--slate); border-radius: 6px;
   background: rgba(30, 24, 48, .94); color: var(--cream); font: 13px/1.35 system-ui, sans-serif;
 }
 body[data-ui="mobile"] .m-toast:empty,
-body[data-ui="mobile"].m-sheet .m-toast { display: none !important; }
+body[data-ui="mobile"].m-sheet:not(.m-panel) .m-toast,
+body[data-ui="mobile"].m-help .m-toast,
+body[data-ui="mobile"].m-tall .m-toast { display: none !important; }
 
 /* The sheets: fixed over the bottom of the map, above the bar, one at a time. */
 body[data-ui="mobile"] #panel,
@@ -112,10 +116,11 @@ body[data-ui="mobile"] .pool-robot > kbd { display: none; }
 /* The unit's panel: a sheet with its card, scrolled when it is longer than half the screen, so the
    map stays in sight. The hex's text is the desktop's. */
 body[data-ui="mobile"].m-panel:not(.m-help) #panel { max-height: 50vh; overflow-y: auto; padding: 10px 14px; }
-/* Low, at first: its name and figures, in a strip. A tap on it opens it (m-tall). */
+/* Low, at first: its name and figures, in a strip under the map. A tap on it opens it (m-tall). */
 body[data-ui="mobile"] .unit-card-name::after { content: ' ▴ more'; font-size: 12px; color: var(--mist); }
 body[data-ui="mobile"].m-tall .unit-card-name::after { content: ' ▾ less'; }
-body[data-ui="mobile"].m-panel:not(.m-help, .m-tall) #panel { padding: 6px 12px; overflow: hidden; }
+body[data-ui="mobile"].m-panel:not(.m-help, .m-tall) #panel { height: var(--m-unit); padding: 6px 12px; overflow: hidden; border-radius: 0; box-shadow: none; transition: none; }
+body[data-ui="mobile"] .unit-sheet { margin: 0; padding: 0; border: 0; }
 body[data-ui="mobile"]:not(.m-tall) .unit-card-wire .wire { width: 46px; height: 57px; }
 body[data-ui="mobile"]:not(.m-tall) .unit-card-line,
 body[data-ui="mobile"]:not(.m-tall) .unit-card-pilot { display: none; }
