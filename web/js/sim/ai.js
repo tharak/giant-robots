@@ -37,7 +37,7 @@ import { CommandError } from './errors.js';
 import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
-import { reserves, afoot, reserveRecruit, hasRoom } from './roster.js';
+import { reserves, afoot, reserveRecruit } from './roster.js';
 
 /** Personalities: how bold, how careful with coins and how eager to grow a rival is, each 0 to 1. */
 export const PERSONALITIES = {
@@ -102,7 +102,7 @@ export function scoredCandidates(world, side, personality = PERSONALITIES.compet
 }
 
 /** What `side` may deploy: the recruits of its pool who can fight (roster.js), each as {recruit, price, worth, uses, power, stand, zone}, `uses` and `price`, a new robot's, in minerals. */
-const deployOptions = (world, side) => (!hasRoom(world, side) ? [] : [...reserves(world, side), ...afoot(world, side)]).filter((r) => fit(r.spec.pilot))
+const deployOptions = (world, side) => [...reserves(world, side), ...afoot(world, side)].filter((r) => fit(r.spec.pilot))
   .map((r) => ({ recruit: r.id, price: rebuildPrice(r), worth: robotWorth(r.spec), uses: mapFigures(r.spec).energy.uses / PER_MINERAL, zone: mapFigures(r.spec).zone.range, ...soundMight(r.spec) }));
 
 /** What a sound robot of `spec` strikes and stands. */
@@ -176,7 +176,6 @@ function context(world, side, personality) {
   }
   const ctx = { world, side, personality, still, units, unitAt, ownerOf, landOf, income, provinces, provinceOfKey, threat, fire, shield, foes, bases, sights: new Map(), covers: new Map(), tiles, hexes, borders: new Map(), rivalProvinceOf, purse, powers, cuts: new Map() };
   ctx.goal = goalOf(ctx);
-  ctx.room = hasRoom(world, side);
   ctx.hunger = hungerOf(ctx);
   // How far it has minerals to spare, 0 to 0.9: a robot lost is then soon replaced, so it dares more.
   ctx.spare = 1 - ctx.hunger / HUNGER;
@@ -432,7 +431,6 @@ function stillGain(ctx, u, h) {
     if (distance(t.hex, h) > 1) continue;
     const beside = (side) => ctx.units.some((o) => o.side === side && o.entity !== u.entity && !o.off && distance(o.hex, t.hex) <= 1);
     if (t.side !== ctx.side) {
-      if (!ctx.room) continue;
       if (!beside(t.side) && !(isPacifist(ctx.world, ctx.side) && t.side < FACTIONS)) gain += t.worth * (t.wreck ? 0.25 : 0.35);
     } else if (!beside(ctx.side) && ctx.foes.some((o) => distance(o.hex, t.hex) <= 5)) gain += t.worth * 0.12;
   }

@@ -16,7 +16,7 @@
 // game, or the last round when that is replayed.
 
 import { applyCommand, outcome, inGame, playNext } from '../sim/world.js';
-import { reserveRecruit, hasRoom, robotCap } from '../sim/roster.js';
+import { reserveRecruit } from '../sim/roster.js';
 import { fit, turnsToHeal } from '../combat/hangar.js';
 import { factionsPlaying, turnNow, known, strikable } from '../sim/round.js';
 import { humans, setHumans, personAt } from '../sim/players.js';
@@ -493,8 +493,6 @@ export function callRecruit(s, id) {
   } else if (!fit(r.spec.pilot)) {
     const turns = turnsToHeal(r.spec.pilot);
     s.message = `${r.spec.pilot.name} is too badly hurt to fight: whole in ${turns} round${turns === 1 ? '' : 's'}.`;
-  } else if (!hasRoom(s.world, s.me)) {
-    s.message = `You have ${robotCap(s.world)} robots, as many as this map allows.`;
   } else if (price > treasuryOf(s.world, provinceOf(s.world, from))) {
     s.message = `A new robot for ${r.spec.pilot.name} takes ${price} minerals.`;
   } else if (placementSpots(knownTo(s), s.me, id).length === 0) {

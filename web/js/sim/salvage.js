@@ -8,8 +8,6 @@
 //   gets in, or a new one of level 1. The hex under it becomes its side's.
 // - A scavenger (scavengers.js) gets into one that is off, and drives it from then on. A wreck it carries off for parts.
 //
-// A side with as many robots as the map allows (roster.js hasRoom) takes none, wrecks neither.
-//
 // Of two sides beside it, the one with more units has it; as many of each, and chance decides. A robot put out this round is
 // left where it is for one round, so its side can come for it. Its pilot goes home, with no robot, and may get one its side takes.
 
@@ -17,7 +15,7 @@ import { compareHex, distance } from '../core/hex.js';
 import { FACTIONS, SCAVENGERS, ZOMBIES } from './constants.js';
 import { snapshot, setSide, removeUnit, isPacifist, killWorth, takeStep } from './rules.js';
 import { board, setEnergy, fallsApart } from './robots.js';
-import { lose, enlist, newPilot, hasRoom } from './roster.js';
+import { lose, enlist, newPilot } from './roster.js';
 import { UnitType } from './tier.js';
 import * as relations from './relations.js';
 
@@ -29,7 +27,7 @@ export const guarded = (t, units) => units.some((u) => u.side === t.side && !u.o
 
 /** The units beside `t` that could take it. */
 const takers = (world, t, units) => units.filter((u) => u.side !== t.side && u.side !== ZOMBIES && !u.off && distance(u.hex, t.hex) <= 1
-  && (u.tier === UnitType.ROBOT || u.tier === UnitType.SCAVENGER) && (u.side >= FACTIONS || hasRoom(world, u.side)) && !(isPacifist(world, u.side) && t.side < FACTIONS));
+  && (u.tier === UnitType.ROBOT || u.tier === UnitType.SCAVENGER) && !(isPacifist(world, u.side) && t.side < FACTIONS));
 
 /** The end of a round: the robots that lie still are taken (see the top of this file). Returns the events. */
 export function salvage(world) {

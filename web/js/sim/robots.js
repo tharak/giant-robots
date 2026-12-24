@@ -212,10 +212,10 @@ export function wreck(world, id) {
 export const HALF = 0.5;
 
 /** A round for the pilot of the wreck `id`, at the mothership: it heals a turn, and gets back in if the robot is mended enough and it is fit. Returns whether the robot works again. */
-export function wake(world, id, room = true) {
+export function wake(world, id, clear = true) {
   const r = world.get(id, 'Robot');
   board(world, id, heal(r.spec.pilot));
-  if (!mendedEnough(r) || !fit(r.spec.pilot) || !room) return false;
+  if (!mendedEnough(r) || !fit(r.spec.pilot) || !clear) return false;
   r.wreck = false;
   sync(world, id);
   return true;

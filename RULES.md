@@ -134,8 +134,7 @@ factions' robots walk through it.
   of them at least have a repair arm, and three others a relay.
 - All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. They come out in the mothership's turn, at the start of
   each round, each on a free land hex beside it, and have their own turn later in that round.
-- **The map caps a side's robots:** one for each 10 hexes of land that are its share, all the land divided by the factions that start, and 4 at least: 4 or 5 on most islands, 12 or 13 on a big
-  random map. Robots that are off count, wrecks do not. At the cap a side deploys none and takes none, and a wreck that is mended waits for room.
+- **There is no limit to how many robots a side has on the map.** Each uses energy every round, though (see Income and energy): with more than its minerals can run, the furthest live on their cores, and are off when those are empty.
 - A robot put out does not come back to the mothership: it is a wreck, to be repaired where it lies. A pilot whose robot is gone for good waits in the pool, **afoot**, for one
   its side takes, or for **a new one**: the mothership builds the same robot again for **80 energy**, 40 minerals of its province, once the pilot is fit, and it comes out as any other. A pilot who dies in a reactor's blast, or is taken by the parasites, is gone.
 
@@ -195,10 +194,10 @@ A robot strikes once a round, in its turn, at an enemy its side picks. What it p
   repairs must have had a **quiet round**: neither striking nor struck at.
   - A **mothership** mends itself and every unit beside it, a quarter of the hull each, out of minerals (2 a step). For the others it needs its repair arm. The pilot of one with nothing left to mend heals a turn.
   - A robot with a **repair arm**, an attachment, mends the worst damaged unit beside it, out of its core: a fifth of the hull, and a twentieth more a step of Metal-crafts.
-- **It works again** in the upkeep when it has half of its hull, its pilot is fit, no one stands on it and the map has room for it (see Deploying).
+- **It works again** in the upkeep when it has half of its hull, its pilot is fit and no one stands on it.
 - **Taking one that lies still.** At the end of a round, a robot that is **off or a wreck** goes to whoever stands on it or beside it, if **no working unit of its own side** does: the side with
   more units there, and by chance between equals. A wreck is safe the round it falls. The taker gets the robot as it is, the hex under it, and seats a pilot that is afoot, or a new one of
-  level 1. The one it had is afoot. A side with as many robots as the map allows takes none. Taking one costs regard, as putting it out does.
+  level 1. The one it had is afoot. Taking one costs regard, as putting it out does.
 
 ### Scavengers
 
