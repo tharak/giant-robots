@@ -8,15 +8,13 @@ import { onPlanet } from './map/ground.js';
 import { FORMULAS, formulaMap } from './map/formulas.js';
 import { skirmishMap } from './sim/scenario.js';
 import { COLS, ROWS } from './sim/constants.js';
-import { drawPreview } from './game/preview.js';
 import { continent, islandButton } from './game/world-map.js';
 import { worldView } from './game/world-view.js';
 import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, battleSeed } from './lab/campaign.js';
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
 import { renderPool, listed } from './game/pool.js';
 import { emojiHexes } from './ascii/view.js';
-import { renderEmojiLegend } from './ascii/render.js';
-import { drawMap, drawWay, hexAt, pointOn, setGlideMs, spotOf, centre, turn, fitScale, zoomable } from './view3d/map.js';
+import { drawMap, drawWay, hexAt, pointOn, setGlideMs, spotOf, centre, turn, fitScale, zoomable, in3d, renderLegend, drawPreview } from './view3d/map.js';
 import { sampleSession } from './game/sample.js';
 import { unitAt, moveSampleUnit } from './sim/sample.js';
 import { canMoveAtAll, unitSnapshot } from './sim/rules.js';
@@ -63,8 +61,8 @@ import { sameHex, key } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
 const stage = el('emoji-map');
-renderEmojiLegend(el('legend'));
-renderEmojiLegend(el('ascii-legend'));
+renderLegend(el('legend'));
+renderLegend(el('ascii-legend'));
 /** The world map of the islands: moved with a drag, zoomed with the wheel. */
 const world = worldView(el('world'), el('islands'));
 el('world-in').addEventListener('click', () => world.zoomBy(1.25));
@@ -524,7 +522,15 @@ el('unit-sheet').addEventListener('click', () => {
 });
 el('m-zoom-in').addEventListener('click', () => battleZoom.zoomBy(1.4));
 el('m-zoom-out').addEventListener('click', () => battleZoom.zoomBy(1 / 1.4));
-el('m-zoom-fit').addEventListener('click', () => battleZoom.zoomBy(1 / battleZoom.zoom()));
+el('m-zoom-fit').addEventListener('click', () => {
+  battleZoom.zoomBy(1 / battleZoom.zoom());
+  if (in3d) centre(stage);
+});
+// A flat map does not turn.
+for (const id of ['m-turn', 'act-turn']) {
+  el(id).hidden = !in3d;
+  el(id).addEventListener('click', () => turn(stage, 1));
+}
 el('m-drop').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) clearSelection(s);
   mobile.sheet = null;
@@ -588,7 +594,7 @@ function renderUnitCard() {
   const id = shown ? (held(s)?.unit ?? s.selected) : null;
   const recruit = shown && s.recruit ? reserveRecruit(s.world, s.me, s.recruit) : null;
   const over = shown ? hoveredUnit() : null;
-  const card = over ? cardOfUnit(over.world, over.id) : recruit ? cardOfRecruit(recruit, initiativeOf(s.world, recruitKey(s.me, recruit.id))) : id !== null && !s.autoSelected ? cardOfUnit(s.world, id) : null;
+  const card = over ? cardOfUnit(over.world, over.id) : recruit ? cardOfRecruit(recruit, initiativeOf(s.world, recruitKey(s.me, recruit.id)), s.me) : id !== null && !s.autoSelected ? cardOfUnit(s.world, id) : null;
   const html = card ? cardHtml(card) : '';
   for (const root of [el('unit-bar'), el('unit-sheet')]) {
     root.hidden = !card;
@@ -723,7 +729,7 @@ function samplePress(h) {
 }
 
 /** What the sample's mouse and keys do. */
-const SAMPLE_HELP = 'Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with the mouse wheel (or + and − in the map\'s corner) and drag the map to look round. B: the fences as 3D belts or flat.';
+const SAMPLE_HELP = 'Click a unit to pick it up (or drag it), then a free land hex to put it there; right click lets go. Zoom with the mouse wheel (or + and − in the map\'s corner), drag the map to look round, and turn it with ↻ or a drag of the right button.';
 
 /** The side panel of the sample: everything about the hovered hex, or the overview. Redrawn only when it changes. */
 let samplePanelText = '';
@@ -850,6 +856,7 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Equal') battleZoom.zoomBy(1 / 0.9);
   if (event.code === 'Minus') battleZoom.zoomBy(0.9);
   if (event.code === 'Equal' || event.code === 'Minus') s.dirty = true;
+  if (event.code === 'KeyR') turn(stage, event.shiftKey ? -1 : 1);
   if (s.handover !== null && event.code === 'Enter') {
     takeOver(s);
     return;

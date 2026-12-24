@@ -709,3 +709,32 @@ test('a robot deployed is out of the pool', () => {
   place(s, ownSpots(s, r.id)[0], r.id);
   assert.ok(!reserves(s.world, s.me).some((x) => x.id === r.id));
 });
+
+/** Your robot beside a rival's, and the hex map after the first has struck the second: `event` adds to what the log says of it. */
+function struck(event = {}, robot = () => {}) {
+  const s = newSession(1);
+  const mine = s.world.query('Unit', 'Side', 'HexPos').find((id) => s.world.get(id, 'Side').side === 0 && !s.world.has(id, 'Base'));
+  const from = s.world.get(mine, 'HexPos').hex;
+  const to = neighbors(from).find((h) => territory.isLand(s.world, h) && !s.world.query('Unit', 'HexPos').some((id) => distance(s.world.get(id, 'HexPos').hex, h) === 0));
+  const foe = putRobot(s.world, 1, to);
+  robot(s.world, mine);
+  s.lastEvents = [{ type: 'Fought', unit: mine, target: foe, hex: to, tone: 'hit', ...event }];
+  return { mine, foe, from, to, strikes: emojiHexes(s).strikes };
+}
+
+test('a blow is shown from the one who strikes to the one struck', () => {
+  const { mine, foe, from, to, strikes } = struck();
+  assert.deepEqual(strikes.map(({ unit, target, from: a, to: b }) => [unit, target, a, b]), [[mine, foe, from, to]]);
+});
+
+test('a blow is shown with the weapon of the one who strikes', () => {
+  assert.equal(struck({}, (w, id) => { w.get(id, 'Robot').spec = steadySpec('Aquarius'); }).strikes[0].weapon, 'cannon');
+});
+
+test('a blow that misses is shown as a miss', () => {
+  assert.equal(struck({ tone: 'miss' }).strikes[0].miss, true);
+});
+
+test('a map where no one has struck shows no blow', () => {
+  assert.deepEqual(emojiHexes(newSession(1)).strikes, []);
+});

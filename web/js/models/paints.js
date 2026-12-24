@@ -32,7 +32,7 @@ export const WEAR = Object.freeze([
   { tint: 0xf9e34c, mix: 0.28, light: 0.1 },
   { tint: 0xff8a1f, mix: 0.45, light: 0.25 },
   { tint: 0xff2f2f, mix: 0.62, light: 0.5 },
-  { tint: 0x17131f, mix: 0.88, light: 0 },
+  { tint: 0x2a2436, mix: 0.88, light: 0 },
 ]);
 
 const channels = (v) => [(v >> 16) & 255, (v >> 8) & 255, v & 255];

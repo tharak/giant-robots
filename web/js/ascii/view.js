@@ -74,20 +74,23 @@ export const UNIT_SPRITE = {
 /** The models of the same (models/things.js), for the board in 3D. */
 const UNIT_MODEL = { [UnitType.TOWER]: 'tower', [UnitType.HAUNTED_BASE]: 'nest' };
 
-/** What each emoji and colour of the emoji map stands for, for its legend: an emoji or a colour swatch, and a label. */
+/**
+ * What each emoji and colour of the emoji map stands for, for its legend: an emoji or a colour swatch, and a label. In 3D a unit shows as
+ * its model (`wire` or `model`), and ground as a tile of it (`tile`: its ground and its terrain).
+ */
 export const EMOJI_LEGEND = [
   { swatch: c.FACTION_COLOURS[0], label: 'Your tiles: your provinces, each one outline' },
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'Border: a hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Border: where the unit you hold (picked up or deploying) can go. Dashed: getting there takes a roll' },
   { swatch: c.DANGER, label: 'The same, where an enemy you can see could strike it' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons along the border of the hexes a mothership or a tower fences, in its side\'s colour. Parasites do not cross it' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a wall of light along the border of the hexes a mothership or a tower fences, in its side\'s colour. Parasites do not cross it' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
-  { emoji: UNIT[UnitType.BASE], wire: 'base', label: 'Mothership: its wireframe, each part coloured by its state' },
+  { emoji: UNIT[UnitType.BASE], wire: 'base', label: 'Mothership: each part shows its state' },
   ...ROBOTS.map(({ name, makes }) => ({ emoji: UNIT[UnitType.ROBOT], wire: { name, makes, main: null, off: null }, label: `${name}: a robot in the parts of that set, its pilot inside. Each part looks as its own set has it` })),
-  { emoji: '', label: 'A part of a wireframe: green intact, yellow scratched, orange damaged, red critical, dashed grey destroyed. The ring round it is its side\'s colour' },
-  { emoji: UNIT[UnitType.TOWER], sprite: UNIT_SPRITE[UnitType.TOWER], label: 'Tower' },
+  { emoji: '', label: 'A hurt part turns yellow when scratched, orange when damaged, red when critical and dark when destroyed. The ring round a unit is its side\'s colour' },
+  { emoji: UNIT[UnitType.TOWER], sprite: UNIT_SPRITE[UnitType.TOWER], model: 'tower', label: 'Tower' },
   { emoji: UNIT[UnitType.ZOMBIE], wire: 'parasite', label: 'Alien parasite, in a green ring: it walks to the nearest unit and takes over the robots it reaches, robot and pilot. A mothership it takes gives it the robots of its side, one a round' },
   { emoji: '', label: 'A robot in a green ring: a host, taken by the parasite. Its pilot fights for it, or died in the assimilation and gives it nothing' },
   { emoji: UNIT[UnitType.SCAVENGER], wire: 'scavenger', label: 'Scavenger, in a rust ring: it comes for robots that lie still, off or wrecked, and takes those no one guards. A robot in such a ring is one it drives' },
@@ -97,12 +100,12 @@ export const EMOJI_LEGEND = [
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
   { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it from beside it, or once its pilot notices it (Observation, Locate Hidden); it strikes from hiding with +20' },
   { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt, 🔌 off: its core is dry, and it does nothing until energy reaches it; whoever stands beside it can take it' },
-  { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no minerals, no heavy robot enters it unless its pilot is good at Swimming, and no fence covers it' },
-  { swatch: c.BELOW_LAND, label: 'Open space, below land: robots leap or glide onto it on a roll' },
-  { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Asteroids, above land, outlined in silver: robots climb onto them on a roll, and can hide there' },
-  { scenery: 'water', emoji: '', label: 'Water, below land, on a planet: robots swim or glide onto it on a roll, and can hide in it' },
-  { scenery: 'mountains', emoji: '', label: 'Mountains, above land, on a planet: as asteroids' },
-  { scenery: 'forest', emoji: '', label: 'Forest, on land: 2 moves a hex, 1 for a pilot good at Stalking, who can hide in it. No one sees or shoots through it' },
+  { swatch: c.NEBULA, nebula: true, tile: ['nebula', TERRAIN.LAND], label: 'Nebula: its hex makes no minerals, no heavy robot enters it unless its pilot is good at Swimming, and no fence covers it' },
+  { swatch: c.BELOW_LAND, tile: ['space', TERRAIN.BELOW_LAND], label: 'Open space, below land: robots leap or glide onto it on a roll' },
+  { emoji: '🪨', sprite: '3d/terrain/cluster-1', tile: ['asteroids', TERRAIN.ABOVE_LAND], label: 'Asteroids, above land, outlined in silver: robots climb onto them on a roll, and can hide there' },
+  { scenery: 'water', tile: ['water', TERRAIN.BELOW_LAND], emoji: '', label: 'Water, below land, on a planet: robots swim or glide onto it on a roll, and can hide in it' },
+  { scenery: 'mountains', tile: ['mountains', TERRAIN.ABOVE_LAND], emoji: '', label: 'Mountains, above land, on a planet: as asteroids' },
+  { scenery: 'forest', tile: ['forest', TERRAIN.LAND], emoji: '', label: 'Forest, on land: 2 moves a hex, 1 for a pilot good at Stalking, who can hide in it. No one sees or shoots through it' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
 ];
 
@@ -268,7 +271,7 @@ function heldSide(world, hold, playing) {
 }
 
 /** Places each cell on the odd-r grid: a row's hexes start at its column, odd rows shifted half a hex. */
-function layout(cells) {
+export function layout(cells) {
   if (cells.length === 0) return { cells: [], cols: 0, rows: 0, odd: false };
   const col = ({ h }) => toOffset(h).col;
   const minC = Math.min(...cells.map(col));

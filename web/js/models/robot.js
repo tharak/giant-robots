@@ -66,8 +66,8 @@ function onSide(limb, mesh, s, y, z) {
 const add = (a, b) => a.map((v, i) => v + b[i]);
 
 /**
- * The robot of `spec` (combat/robots.js) in 3D: { pieces, joints, height }. A piece is { part, limb, make, mesh, gear }: `part`,
- * the robot's part whose condition it shows, `make` the set it is from, and `gear` the kind of an attachment, null for a part
+ * The robot of `spec` (combat/robots.js) in 3D: { pieces, joints, height }. A piece is { part, slot, limb, make, mesh, gear }: `part`,
+ * the robot's part whose condition it shows, `slot` the body part it is on, `make` the set that is from, and `gear` the kind of an attachment, null for a part
  * of the body. Its mesh is placed from its limb's joint; `joints` says where on the robot each limb's is.
  */
 export function robotModel(spec) {
@@ -79,7 +79,7 @@ export function robotModel(spec) {
   const { hip } = m.waist;
   const joints = { body: [0, 0, 0], armR: add(trunk, [sx, sy, sz]), armL: add(trunk, [-sx, sy, sz]), legR: [-hip, HIP, 0], legL: [hip, HIP, 0] };
   const pieces = [];
-  const put = (part, slot, limb, mesh, gear = null) => pieces.push({ part, limb, make: make(slot), mesh, gear });
+  const put = (part, slot, limb, mesh, gear = null) => pieces.push({ part, slot, limb, make: make(slot), mesh, gear });
   put('waist', 'waist', 'body', move(m.waist.waist, 0, HIP, 0));
   put('chest', 'chest', 'body', move(m.chest.chest, ...trunk));
   put('head', 'head', 'body', move(m.head.head, ...neck));

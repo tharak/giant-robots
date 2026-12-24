@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dominion Isles: robot parts in 3D</title>
+<style>
+  :root { --text: #dfe6ff; --dim: #9aa3c7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px; }
+  header h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  header .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-left: auto; }
+  button, select { font: inherit; padding: 6px 11px; border-radius: 3px; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  :focus-visible { outline: 2px solid var(--neon-cyan); outline-offset: 1px; }
+  main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 14px; padding: 14px 16px 40px; max-width: 1400px; margin: 0 auto; align-items: start; }
+  .panel { background: var(--glass); border: 1px solid var(--glass-line); padding: 12px; min-width: 0; }
+  h2 { margin: 0 0 8px; font-size: 15px; }
+  .panel > h2:not(:first-child) { margin-top: 16px; }
+  .note { color: var(--dim); margin: 6px 0 0; }
+  .robot h2 { display: flex; justify-content: space-between; gap: 8px; }
+  .robot h2 span { color: var(--dim); font-weight: 400; }
+  #robot { display: block; width: 100%; height: min(68vh, 620px); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .choice { display: flex; flex-wrap: wrap; gap: 4px; }
+  [aria-pressed="true"] { background: #3b2d86; border-color: var(--neon-cyan); }
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 10px; }
+  .shelf button { display: grid; justify-items: center; gap: 2px; padding: 4px 4px 6px; font-size: 12px; }
+  .shelf img { width: 84px; height: 84px; }
+  .shelf small { color: var(--dim); font-size: 11px; line-height: 1.2; }
+  .mounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 12px; }
+  .mounts label { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 8px; color: var(--dim); }
+  .mounts select { min-width: 0; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: minmax(0, 1fr); padding: 10px 8px 30px; }
+    header .tools { margin-left: 0; }
+    #robot { height: 46vh; }
+    .robot { position: sticky; top: 0; z-index: 2; background: #0b0920; }
+    .robot .note { display: none; }
+    button, select { min-height: 40px; }
+  }
+</style>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="ascii.css">
+</head>
+<body>
+<header>
+  <h1>Robot parts in 3D</h1>
+  <a href="hangar.html">Hangar</a>
+  <a href="stat-lab.html">Combat lab</a>
+  <a href="index.html">All pages</a>
+  <div class="tools">
+    <button id="random">Mix at random</button>
+    <button id="save-robot">Save the robot (.glb)</button>
+  </div>
+</header>
+<main>
+  <section class="panel robot">
+    <h2><b id="name"></b><span id="armour"></span></h2>
+    <canvas id="robot" class="wire"></canvas>
+    <p class="note">Drag to turn it. Click a part to change it.</p>
+  </section>
+  <section class="panel">
+    <h2>A whole set</h2>
+    <div class="choice" id="sets"></div>
+    <h2>One part from any set</h2>
+    <div class="choice" id="slots" role="group" aria-label="Part of the body"></div>
+    <div class="shelf" id="shelf"></div>
+    <div class="row"><button id="save-part"></button></div>
+    <h2>What it carries</h2>
+    <div class="mounts" id="mounts"></div>
+    <h2>Condition and side</h2>
+    <div class="row"><span class="choice" id="levels" role="group" aria-label="Condition"></span></div>
+    <div class="row"><span class="choice" id="colours" role="group" aria-label="Side"></span></div>
+  </section>
+</main>
+<script type="module" src="js/lab/parts-3d-page.js"></script>
+</body>
+</html>

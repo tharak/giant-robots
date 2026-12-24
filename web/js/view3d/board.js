@@ -5,13 +5,13 @@
 // It is drawn when something changes or moves, and rests otherwise.
 
 import * as T from '../vendor/three.js';
-import { FACTION_COLOURS, sideColour, GRID, REACH } from '../game/colours.js';
+import { FACTION_COLOURS, sideColour } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
-import { EDGES, outlines, fencedBy, place, across } from '../ascii/borders.js';
+import { EDGES, fencedBy, place, across } from '../ascii/borders.js';
 import { renderer, printer, lights } from './gl.js';
 import { figure, stride } from './figures.js';
 import { ribbons, ringOf } from './ribbons.js';
-import { land, landName, middle, heightOf, fence } from './land.js';
+import { land, leave, landName, middle, heightOf, fence, rims, corner } from './land.js';
 import { strikeOf, drop, lunge, recoil, isShot } from './effects.js';
 import { HEX_WIDTH, TILT, TILTS, project, sight, ground, holding, whole, filled, stand, passes } from './camera.js';
 
@@ -21,8 +21,6 @@ const SCALES = { base: 0.122, tower: 0.155, parasite: 0.18, nest: 0.18, scavenge
 /** How wide the ring round a unit is. */
 const RING = 0.66;
 const BASE_RING = 0.82;
-/** How far in from its hex's edge a line runs, as a share of the hex. */
-const RIM = 0.955;
 /** How far, in px, the mouse moves before a press is a drag. */
 const SLOP = 5;
 /** Which way a unit looks when nothing says: to us, a little aside. */
@@ -33,8 +31,6 @@ const ASIDE = 1.15;
 const calm = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const same = (a, b) => Boolean(a && b && a.q === b.q && a.r === b.r);
 const name = (h) => `${h.q},${h.r}`;
-/** The corner `at` of an edge (borders.js EDGES), a share of the way in from the middle `m` of its hex: [x, z]. */
-const corner = (m, [fx, fy], share = RIM) => [m.x + (fx - 0.5) * HEX_WIDTH * share, m.z + (fy - 0.5) * 2 * share];
 
 /** How long a walking unit takes to cross one hex, in ms (game/session.js glideTime). */
 let glideMs = 160;
@@ -47,6 +43,8 @@ const since = (event, now) => {
   if (!began.has(event)) began.set(event, now);
   return now - began.get(event);
 };
+
+let shared = null;
 
 /**
  * A board in the element `box`. `live`: a map played on, with a renderer of its own; the maps of the pages that show many
@@ -82,8 +80,8 @@ export class Board {
 
     this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(30, 1, 0.5, 400);
-    this.lit = lights({ shadow: live ? 2048 : 1024, reach: 12 });
-    this.scene.add(this.lit.group);
+    // The maps that only show something share their lights too: each has a picture of its own for the shadows.
+    this.lit = live ? lights({ shadow: 2048, reach: 12 }) : (shared ??= lights({ shadow: 1024, reach: 12 }));
     this.ground = { name: '', land: null };
     this.lines = null;
     this.walls = [];
@@ -124,7 +122,10 @@ export class Board {
     this.cells = new Map(map.cells.filter((c) => c.h).map((c) => [name(c.h), c]));
     const ground = landName(map.cells);
     if (ground !== this.ground.name) {
-      if (this.ground.land) this.scene.remove(this.ground.land.group);
+      if (this.ground.land) {
+        this.scene.remove(this.ground.land.group);
+        leave(this.ground.land.group);
+      }
       this.ground = { name: ground, land: land(map.cells) };
       this.scene.add(this.ground.land.group);
       this.placed = false;
@@ -144,20 +145,11 @@ export class Board {
 
   /** The outlines, the borders of the hexes a unit can go to, and the fences. */
   drawLines() {
-    this.swap('lines', () => {
-      const all = ribbons();
-      for (const l of outlines(this.map.cells)) {
-        const m = middle(l.cell);
-        const quiet = l.colour === GRID || (l.colour === REACH && l.marked);
-        // A mark is a border too, but a bolder one, a little over the others.
-        all.line(corner(m, l.edge.from), corner(m, l.edge.to), l.colour, {
-          width: l.marked ? (quiet ? 0.055 : 0.085) : quiet ? 0.028 : 0.06, alpha: quiet && !l.marked ? 0.75 : 1, dashed: l.dashed, y: heightOf(l.cell) + (l.marked ? 0.035 : 0.02),
-        });
-      }
-      const mesh = all.mesh();
-      mesh.renderOrder = 1;
-      return mesh;
-    });
+    // As the held unit goes from hex to hex they stay as they were: only what they are drawn from is looked at.
+    const known = this.map.cells.map((c) => `${c.owner ?? ''}${c.mark ?? ''}${c.danger ? '!' : ''}${c.chance ?? ''} ${c.fence && !c.held ? `${c.side} ${c.range}` : ''}`).join() + this.ground.name;
+    if (known === this.lined) return;
+    this.lined = known;
+    this.swap('lines', () => rims(this.map.cells));
     for (const w of this.walls) this.remove(w);
     this.walls = [];
     const at = new Map(this.map.cells.map((c) => [place(c), c]));
@@ -490,6 +482,7 @@ export class Board {
     const now = performance.now();
     const moving = this.animate(now);
     this.aim(w, h);
+    if (this.lit.group.parent !== this.scene) this.scene.add(this.lit.group);
     if (this.live) this.gl.render(this.scene, this.camera);
     else {
       this.gl.render(this.scene, this.camera);
@@ -543,8 +536,8 @@ export class Board {
     const [x, z] = [-0.55, 0.62];
     sun.position.set(this.view.x + (x * a + z * b) * reach * 2, reach * 2.3, this.view.z + (z * a - x * b) * reach * 2);
     sun.target.position.set(this.view.x, 0, this.view.z);
-    if (this.reach !== reach) {
-      this.reach = reach;
+    if (sun.userData.reach !== reach) {
+      sun.userData.reach = reach;
       Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: reach * 6 });
       sun.shadow.camera.updateProjectionMatrix();
     }
@@ -690,7 +683,7 @@ export function mouse(board) {
     if (e.target.closest('input, textarea, select, a, button')) return;
     const h = board.hexAt(e.clientX, e.clientY);
     const unit = e.button === 0 && !e.shiftKey && Boolean(h && board.hooks.canDrag?.(h));
-    press = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY, h, does: unit ? 'unit' : e.button === 2 || e.shiftKey ? 'orbit' : 'pan', moved: false };
+    press = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY, h, at: board.under(e.clientX, e.clientY), does: unit ? 'unit' : e.button === 2 || e.shiftKey ? 'orbit' : 'pan', moved: false };
     if (e.button === 1) e.preventDefault();
   });
   box.addEventListener('pointermove', (e) => {
@@ -704,8 +697,10 @@ export function mouse(board) {
     }
     if (press?.moved && press.does !== 'unit') {
       [press.x, press.y] = [e.clientX, e.clientY];
-      if (press.does === 'pan') board.pan(dx, dy);
-      else board.orbit(-dx * 0.008, dy * 0.006);
+      // The ground stays under the pointer.
+      if (press.does === 'orbit') board.orbit(-dx * 0.008, dy * 0.006);
+      else if (press.at) board.hold(press.at, e.clientX, e.clientY);
+      else board.pan(dx, dy);
       return;
     }
     const h = board.hexAt(e.clientX, e.clientY);

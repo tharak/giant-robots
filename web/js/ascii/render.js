@@ -1,4 +1,4 @@
-// The emoji view as DOM, shared by every page that shows it: the battle, the sample screen and the
+// The flat map as DOM, for a browser with no 3D, or `?flat` (view3d/map.js picks): the battle, the sample screen and the
 // views page. The module works out nothing: it takes the hex map from view.js and draws it at the
 // hex width it is given. Hooks, if given, are called with the hex under the pointer.
 //
@@ -8,7 +8,7 @@
 // Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
 
 import { EMOJI_LEGEND } from './view.js';
-import { wireframe, baseWireframe, parasiteWireframe, scavengerWireframe } from '../combat/wireframe.js';
+import { wireframeOf } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
 import { FACTION_COLOURS, sideColour, REACH, GRID, BELOW_LAND, WATER, css } from '../game/colours.js';
 import { EDGES, outlines, fencedBy, place as placeOf } from './borders.js';
@@ -565,10 +565,6 @@ function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   return hex;
 }
 
-/** A robot's wireframe (`wire` its spec), or a mothership's (`wire` 'base'), its parts in the conditions `parts`. */
-const wireMarkup = (wire, parts = {}) => (WIRES[wire]?.(parts) ?? wireframe(wire, parts));
-const WIRES = { base: baseWireframe, parasite: parasiteWireframe, scavenger: scavengerWireframe };
-
 /**
  * What stands on a tile `W` px across: a robot's or a mothership's wireframe, else the unit's
  * sprite, else its emoji, or its emoji if the image is missing. Null for a tile with nothing
@@ -585,7 +581,7 @@ function pieceElement(c, W) {
     // Its parts coloured by their condition, inside a ring of its side's colour.
     piece.classList.add('piece-wire');
     if (c.wire === 'base') piece.classList.add('piece-base');
-    piece.innerHTML = wireMarkup(c.wire, c.parts);
+    piece.innerHTML = wireframeOf(c.wire, c.parts);
     piece.style.width = `${W * (c.wire === 'base' ? BASE_WIDTH : WIRE_WIDTH) * (c.size ?? 1)}px`;
     piece.style.setProperty('--side', css(sideColour(c.side)));
   } else if (c.sprite?.startsWith('3d/')) {
@@ -672,14 +668,21 @@ function hexMarks(c, { W, Ht }) {
 }
 
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
-export function renderEmojiLegend(root) {
+export function renderEmojiLegend(root, pictureOf = () => null) {
   root.replaceChildren();
-  for (const { emoji, sprite, wire, swatch, open, ground, belt, nebula, scenery, label } of EMOJI_LEGEND) {
+  for (const entry of EMOJI_LEGEND) {
+    const { emoji, sprite, wire, swatch, open, ground, belt, nebula, scenery, label } = entry;
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
     mark.className = 'legend-emoji';
-    if (swatch !== undefined) {
+    const url = pictureOf(entry);
+    if (url) {
+      mark.classList.add('legend-picture');
+      const img = document.createElement('img');
+      Object.assign(img, { src: url, alt: '' });
+      mark.append(img);
+    } else if (swatch !== undefined) {
       // A small hex as the board draws it: a neon outline round a faint tint.
       mark.classList.add('legend-swatch');
       mark.style.setProperty('--swatch', css(swatch));
@@ -695,7 +698,7 @@ export function renderEmojiLegend(root) {
       // A wireframe, every part whole, in a ring of the player's colour (or a parasite's, a scavenger's).
       mark.classList.add('legend-wire');
       mark.style.setProperty('--side', css(sideColour({ parasite: ZOMBIES, scavenger: SCAVENGERS }[wire] ?? 0)));
-      mark.innerHTML = wireMarkup(wire);
+      mark.innerHTML = wireframeOf(wire);
     } else {
       const plain = () => document.createTextNode(emoji);
       // A 3D render shows as its icon, cropped to the unit.

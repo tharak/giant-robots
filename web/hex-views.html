@@ -49,10 +49,9 @@
   import * as territory from './js/sim/territory.js';
   import { within } from './js/core/hex.js';
   import { TERRAIN } from './js/map/mapgen.js';
-  import { zoomable } from './js/ascii/zoom.js';
-  import { fitScale, hexPixels } from './js/game/session.js';
+  import { hexPixels } from './js/game/session.js';
   import { emojiHexes } from './js/ascii/view.js';
-  import { drawEmojiMap } from './js/ascii/render.js';
+  import { drawMap, fitScale, zoomable } from './js/view3d/map.js';
 
   const $ = (id) => document.getElementById(id);
 
@@ -146,7 +145,7 @@
     worlds.forEach(({ world, session }, i) => {
       const b = boxes[i];
       b.zoom ??= zoomable(b.box, (zoom) => {
-        drawEmojiMap(b.box, emojiHexes(session), hexPixels(fitScale(world, b.box.clientWidth * 0.9, b.box.clientHeight * 0.9)) * zoom);
+        drawMap(b.box, emojiHexes(session), hexPixels(fitScale(world, b.box.clientWidth * 0.9, b.box.clientHeight * 0.9)) * zoom);
       });
       b.zoom.redraw();
     });

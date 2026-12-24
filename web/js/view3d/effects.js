@@ -13,7 +13,14 @@ export const isShot = (weapon) => SHOOTS.has(weapon);
 export const LANDS = { rifle: 0.24, gun: 0.24, cannon: 0.42, drones: 0.5, melee: 0.34 };
 
 const glow = (colour, opacity = 1) => new T.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false });
-const ballShape = new T.SphereGeometry(1, 12, 8);
+/** A ball of light, brightest in its middle and gone at its rim. */
+const flare = (colour) => new T.ShaderMaterial({
+  uniforms: { colour: { value: new T.Color(colour) }, strength: { value: 1 } },
+  vertexShader: 'varying vec3 n; varying vec3 at; void main() { n = normalMatrix * normal; vec4 p = modelViewMatrix * vec4(position, 1.0); at = p.xyz; gl_Position = projectionMatrix * p; }',
+  fragmentShader: 'uniform vec3 colour; uniform float strength; varying vec3 n; varying vec3 at; void main() { float f = max(0.0, dot(normalize(n), normalize(-at))); gl_FragColor = vec4(mix(colour, vec3(1.0), pow(f, 6.0) * 0.8), min(1.0, pow(f, 2.2) * strength));\n#include <colorspace_fragment>\n}',
+  transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+});
+const ballShape = new T.SphereGeometry(1, 24, 16);
 const boltShape = new T.SphereGeometry(1, 6, 5);
 const droneMaterial = modelMaterial();
 const drones = new Map();
@@ -29,7 +36,7 @@ const chance = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5; return x
 /** Sparks that fly from `at`, and a flash; more of both the harder the hit. */
 function burst(at, colour, size) {
   const group = new T.Group();
-  const flash = new T.Mesh(ballShape, glow(colour, 0.9));
+  const flash = new T.Mesh(ballShape, flare(colour));
   flash.position.copy(at);
   const n = Math.round(10 + size * 16);
   const ways = Array.from({ length: n }, (_, i) => new T.Vector3(chance(i) - 0.5, chance(i + 40) * 0.9, chance(i + 80) - 0.5).normalize().multiplyScalar(0.5 + chance(i + 120)));
@@ -43,8 +50,8 @@ function burst(at, colour, size) {
     show(t) {
       group.visible = t > 0 && t < 1;
       if (!group.visible) return;
-      flash.scale.setScalar(size * (0.25 + ease(Math.min(1, t * 2.4)) * 0.55));
-      flash.material.opacity = Math.max(0, 0.9 * (1 - t * 1.8));
+      flash.scale.setScalar(size * (0.35 + ease(Math.min(1, t * 2.4)) * 0.65));
+      flash.material.uniforms.strength.value = Math.max(0, 1.3 * (1 - t * 1.6));
       const p = g.attributes.position;
       ways.forEach((w, i) => p.setXYZ(i, at.x + w.x * t * size * 1.7, Math.max(0.05, at.y + w.y * t * size * 1.5 - t * t * 0.9), at.z + w.z * t * size * 1.7));
       p.needsUpdate = true;
@@ -76,7 +83,8 @@ export function strikeOf(s, from, to, side) {
   const parts = [];
   const add = (...p) => p.forEach((x) => { parts.push(x); group.add(x.group); });
   const lands = LANDS[s.weapon] ?? LANDS.melee;
-  const muzzle = new T.Vector3(from.x, from.y + 1.0, from.z);
+  // A cannon stands on the shoulder.
+  const muzzle = new T.Vector3(from.x, from.y + (s.weapon === 'cannon' ? 1.6 : 1.05), from.z);
   const chest = new T.Vector3(to.x, to.y + 0.95, to.z);
   // A miss goes by, over its shoulder.
   const aim = s.miss ? chest.clone().add(new T.Vector3(chest.z - muzzle.z, 0.5, muzzle.x - chest.x).normalize().multiplyScalar(0.62)) : chest;
@@ -88,8 +96,8 @@ export function strikeOf(s, from, to, side) {
     const flash = burst(muzzle, 0xfff2c0, 0.4);
     add({ group: flash.group, show: (t) => flash.show((t - 0.06) / 0.2) });
   } else if (s.weapon === 'cannon') {
-    const shell = new T.Mesh(ballShape, glow(0xffb45a));
-    shell.scale.setScalar(0.15);
+    const shell = new T.Mesh(ballShape, flare(0xffa040));
+    shell.scale.setScalar(0.24);
     const high = 0.5 + muzzle.distanceTo(past) * 0.12;
     add({ group: shell, show(t) {
       const k = (t - 0.06) / (lands - 0.06);

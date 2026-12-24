@@ -1,4 +1,4 @@
-// The combat lab's page (stat-lab.html): two wireframes, the orders of the robot whose turn it is, the
+// The combat lab's page (stat-lab.html): two robots in 3D, the orders of the robot whose turn it is, the
 // log, the critical tables, what the robots can do, the list of skills, and the measures of the rules, now and over time.
 
 import { PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
@@ -10,6 +10,10 @@ import { AWARE } from '../sim/vision.js';
 import { createBattle, current, act, actAi, measure } from './battle.js';
 import { MEASURES, showMeasure } from './measures.js';
 import { wireframe, paint } from '../combat/wireframe.js';
+import { can3d } from '../view3d/gl.js';
+import { Turntable } from '../view3d/portrait.js';
+import { WEAR } from '../models/paints.js';
+import { css } from '../game/colours.js';
 
 const $ = (id) => document.getElementById(id);
 const percent = (x) => `${Math.round(100 * x)}%`;
@@ -61,17 +65,21 @@ function sheet(spec) {
     + g.rows.map(([name, value, does]) => `<dt title="${does}">${name}</dt><dd>${value}</dd>`).join('')).join('')}</dl>`;
 }
 
+/** The turntables of Blue's robot and of Red's, which half face each other; none where there is no 3D. */
+const tables = can3d() ? [0.5, -0.5].map((yaw) => new Turntable(Object.assign(document.createElement('canvas'), { className: 'wire' }), { yaw: -yaw })) : null;
+
 function drawFrames() {
   $('frames').innerHTML = battle.robots.map((r) => `
     <article class="robot" data-robot="${r.id}" data-side="${r.spec.side}">
       <h2><select class="field-robot" data-side="${r.spec.side}" aria-label="${SIDES[r.spec.side]}'s robot">${ROBOTS.map((o, i) => `<option value="${i}" ${fighters[r.spec.side] === i ? 'selected' : ''}>${o.name}</option>`).join('')}</select><span>${r.spec.role}</span></h2>
       <div class="kit"></div>
-      ${wireframe(r.spec)}
+      <div class="shown">${can3d() ? '' : wireframe(r.spec)}</div>
       <div class="bar"><i></i></div>
       <div class="line"><span class="health"></span><span class="figures"></span></div>
       <div class="state"></div>
       <details><summary>Stats and skills</summary>${sheet(r.spec)}</details>
     </article>`).join('');
+  if (tables) for (const r of battle.robots) document.querySelector(`[data-robot="${r.id}"] .shown`).append(tables[r.spec.side].canvas);
   // The cards open together, to compare the robots.
   const all = [...document.querySelectorAll('.robot details')];
   for (const d of all) d.addEventListener('toggle', () => all.forEach((o) => { if (o.open !== d.open) o.open = d.open; }));
@@ -88,7 +96,8 @@ function refresh(events) {
     const card = document.querySelector(`[data-robot="${r.id}"]`);
     const mine = actor && commanded(actor);
     const { left, most, label } = percentile.health(r);
-    paint(card.querySelector('.wire'), r);
+    if (tables) tables[r.spec.side].show(r.spec, r.parts, { side: r.spec.side });
+    else paint(card.querySelector('.wire'), r);
     card.classList.toggle('acting', actor === r);
     card.classList.toggle('foe', Boolean(mine && !r.out && r.spec.side !== actor.spec.side));
     card.classList.toggle('target', Boolean(mine && order.target === r.id));
@@ -107,7 +116,10 @@ function refresh(events) {
     }
   }
   document.body.getBoundingClientRect(); // so the flash starts over on a part struck twice running
-  for (const e of events) if (e.part) document.querySelector(`[data-robot="${e.target}"] [data-part="${e.part}"]`).classList.add('struck');
+  for (const e of events) if (e.part) {
+    if (tables) tables[battle.robots[e.target].spec.side].flash(e.part);
+    else document.querySelector(`[data-robot="${e.target}"] [data-part="${e.part}"]`).classList.add('struck');
+  }
   drawOrders(actor);
   drawLog();
   drawReference();
@@ -169,7 +181,7 @@ function drawReference() {
     return `<td class="${now ? 'now' : ''}">${words || 'nothing'}</td>`;
   }).join('')}</tr>`).join('');
   box.innerHTML = `<div class="head"><h2>Critical tables</h2>${choice('table', Object.keys(CRITICALS).map((t) => [t, cap(t)]), table)}</div>
-    <p class="note">The attack gives the column, a second d100 the row. The last critical is lit. Wounds are steps along the wireframe's colours.</p>
+    <p class="note">The attack gives the column, a second d100 the row. The last critical is lit. Wounds are steps along the colours of a part: yellow, orange, red, dark.</p>
     <div class="scroll"><table><thead><tr><th>d100</th><th>Part</th>${[...SEVERITIES].map((s) => `<th>${s}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 const CONDITION_STEPS = ['', '1 wound', '2 wounds', '3 wounds', 'part destroyed'];
@@ -300,7 +312,9 @@ $('seed').addEventListener('change', start);
 $('fresh').addEventListener('click', () => { $('seed').value = 1 + Math.floor(Math.random() * 999999); start(); });
 $('command').addEventListener('change', () => { clearTimeout(timer); refresh([]); });
 $('measure').addEventListener('click', compare);
-$('key').innerHTML = CONDITIONS.map((c, i) => `<span><i style="color: var(--l${i})${i === 4 ? '; border-style: dashed' : ''}"></i>${cap(c)}</span>`).join('');
+// In 3D a part that is intact has its set's own colours.
+if (tables) $('key').innerHTML = CONDITIONS.map((c, i) => (i === 0 ? '<span>Intact: the colours of its set</span>' : `<span><i style="color: ${css(WEAR[i].tint)}; background: ${css(WEAR[i].tint)}"></i>${cap(c)}</span>`)).join('');
+else $('key').innerHTML = CONDITIONS.map((c, i) => `<span><i style="color: var(--l${i})${i === 4 ? '; border-style: dashed' : ''}"></i>${cap(c)}</span>`).join('');
 if (asked.get('seed')) $('seed').value = asked.get('seed');
 drawSkills();
 start();

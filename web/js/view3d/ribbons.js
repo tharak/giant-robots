@@ -62,6 +62,13 @@ export const light = new T.MeshBasicMaterial({ vertexColors: true, transparent: 
 
 /** A flat ring of light round the origin, `r` wide, for what stands there. `dashes`: in how many pieces, 0 for a whole one. */
 export function ringOf(r, hex, { width = 0.05, dashes = 0, fill = 0.16 } = {}) {
+  const name = `${r} ${hex} ${width} ${dashes} ${fill}`;
+  if (!rings.has(name)) rings.set(name, makeRing(r, hex, width, dashes, fill));
+  return rings.get(name).clone();
+}
+/** The rings made: their shapes are shared by all that are alike. */
+const rings = new Map();
+function makeRing(r, hex, width, dashes, fill) {
   const lines = ribbons();
   const n = 36;
   const at = (i) => [r * Math.cos((2 * Math.PI * i) / n), r * Math.sin((2 * Math.PI * i) / n)];

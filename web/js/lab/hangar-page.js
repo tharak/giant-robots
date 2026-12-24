@@ -9,6 +9,8 @@ import { newCampaign, load, save, sell, canSell, buyBox, battleOf, nextEnemy, WO
 import { playOut } from '../sim/world.js';
 import { setBonuses } from '../combat/sets.js';
 import { wireframe } from '../combat/wireframe.js';
+import { can3d } from '../view3d/gl.js';
+import { Turntable } from '../view3d/portrait.js';
 import { armourOf } from '../game/text.js';
 
 const $ = (id) => document.getElementById(id);
@@ -77,19 +79,38 @@ const table = (pilots, title, cell, known) => `<thead><tr><th>Pilot</th><th>Leve
   return `<td title="${liked ? `Preferred: +${LIKED_STAT}, and grows faster` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${liked ? ' ★' : ''}${known ? ` <small>of ${p.potential[s]}</small>` : ''}</td>`;
 }).join('')}<td>${p.likes.skills.map((s) => `${s} +${LIKED_SKILL}`).join(', ')}</td><td>${p.trained[0]}</td></tr>`).join('')}</tbody>`;
 
+/** The robot that frame `i` makes, to be shown: its sets and what it carries. */
+function robotOf(i) {
+  const makes = makesOf(i);
+  const on = attachmentsOn(state, state.loadout[i].parts, state.pilots[state.loadout[i].pilot]);
+  return { name: nameFor(makes), makes, attachments: on, ...armsIn(on) };
+}
+
+/** The turntable of each frame, kept from one drawing to the next, so it stays turned as it was. */
+const tables = [];
+function show(i) {
+  tables[i] ??= new Turntable(Object.assign(document.createElement('canvas'), { className: 'wire' }), {
+    // A click on a part goes to its menu.
+    onPart: ({ slot }) => document.querySelector(`.frame[data-frame="${i}"] [data-slot="${slot}"]`)?.focus(),
+  });
+  tables[i].show(robotOf(i));
+  return tables[i].canvas;
+}
+
 function draw() {
   const { frames, pilots, parts, loadout } = state;
   const all = Array.from({ length: frames }, (_, i) => i);
   $('frames').innerHTML = all.map((i) => {
     const makes = makesOf(i);
     return `<article class="frame" data-frame="${i}"><h2>${nameFor(makes)}<span>${armourOf({ armor: armorsOf(makes) })} armor</span></h2>
-      ${wireframe({ name: nameFor(makes), makes, ...armsIn(attachmentsOn(state, loadout[i].parts, pilots[loadout[i].pilot])) })}
+      <div class="shown">${can3d() ? '' : wireframe(robotOf(i))}</div>
       ${['pilot', ...Object.keys(SLOTS)].map((slot) => menu(i, slot)).join('')}${figures(i)}</article>`;
   }).join('');
-  // Where the frame is naked, it is grey.
-  all.forEach((i) => BODY_SLOTS.forEach((slot) => {
-    if (loadout[i].parts[slot] === null) for (const p of ITEMS[slot].parts) document.querySelector(`.frame[data-frame="${i}"] [data-part="${p}"]`).classList.add('empty');
-  }));
+  all.forEach((i) => {
+    if (can3d()) $('frames').querySelector(`.frame[data-frame="${i}"] .shown`).append(show(i));
+    // Where the frame is naked, its wireframe is grey.
+    else for (const slot of BODY_SLOTS) if (loadout[i].parts[slot] === null) for (const p of ITEMS[slot].parts) document.querySelector(`.frame[data-frame="${i}"] [data-part="${p}"]`).classList.add('empty');
+  });
   const spare = parts.map((p, n) => ({ p, n })).filter(({ p, n }) => userOf(p.slot, n) < 0).sort((a, b) => b.p.bonus - a.p.bonus);
   $('spares').innerHTML = spare.map(({ p, n }) => `<li class="${n === opened ? 'new' : ''}" title="${partDoes(p)}">${partName(p)} <button data-sell="${n}" ${canSell(state, n) ? '' : 'disabled title="Every frame needs a core"'} aria-label="Sell ${partName(p)} for ${WORTH[p.bonus]} scrap">Sell for ${WORTH[p.bonus]}</button></li>`).join('') || '<li>None: take a part off a frame to sell it.</li>';
   $('scrap').textContent = `${state.scrap} scrap`;

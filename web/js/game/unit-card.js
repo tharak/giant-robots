@@ -1,4 +1,4 @@
-// A unit's card: its robot as a wireframe, each part coloured by its condition, with its pilot, what it
+// A unit's card: a picture of its robot in 3D, each part coloured by its condition, with its pilot, what it
 // fights with and what its skills let it do. `cardOfUnit` (a unit on the map) and `cardOfRecruit` (one
 // still in your pool) make the plain object that `cardHtml` draws.
 
@@ -9,7 +9,7 @@ import { percentile, noticing, canHide, hiding, STATS } from '../combat/percenti
 import { PART_IDS, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
 import { fit, turnsToHeal, xpFor, partName } from '../combat/hangar.js';
 import { setBonuses } from '../combat/sets.js';
-import { wireframe, baseWireframe } from '../combat/wireframe.js';
+import { portrait } from '../view3d/portrait.js';
 import { GROUNDS } from '../map/ground.js';
 import { initiativeOf, robotKey } from '../sim/initiative.js';
 import { AWARE } from '../sim/vision.js';
@@ -37,6 +37,7 @@ export function cardOfUnit(world, id) {
   const crewed = u.robot && u.robot.spec.crew !== false;
   return {
     title: u.name ?? u.unitName,
+    side: world.get(id, 'Side')?.side ?? 0,
     initiative: u.wreck ? null : initiativeOf(world, robotKey(world, id)),
     robot: u.robot,
     crewed,
@@ -58,12 +59,13 @@ export function cardOfUnit(world, id) {
   };
 }
 
-/** The card of a recruit of your pool (sim/roster.js), as it will be when deployed. `initiative` is what it rolled this round, if it did. */
-export function cardOfRecruit(recruit, initiative = null) {
+/** The card of a recruit of your pool (sim/roster.js), as it will be when deployed. `initiative` is what it rolled this round, if it did; `side`, yours. */
+export function cardOfRecruit(recruit, initiative = null, side = 0) {
   const { spec } = recruit;
   const { move, zone, energy } = mapFigures(spec);
   return {
     title: spec.called,
+    side,
     initiative,
     robot: newRobot(0, spec),
     crewed: true,
@@ -92,8 +94,8 @@ const line = (text, kind = '') => `<div class="unit-card-line${kind ? ` ${kind}`
 export function cardHtml(card) {
   const r = card.robot;
   const out = ['<div class="unit-card">'];
-  if (r && (card.crewed || r.spec.host)) out.push(`<div class="unit-card-wire">${wireframe(r.spec, r.parts)}</div>`);
-  else if (r && card.base) out.push(`<div class="unit-card-wire">${baseWireframe(r.parts)}</div>`);
+  if (r && (card.crewed || r.spec.host)) out.push(`<div class="unit-card-wire">${portrait(r.spec, r.parts, { side: card.side })}</div>`);
+  else if (r && card.base) out.push(`<div class="unit-card-wire">${portrait('base', r.parts, { side: card.side })}</div>`);
   out.push('<div class="unit-card-body">', `<div class="unit-card-name">${esc(card.title)}</div>`);
   if (r?.spec.host) out.push(line(r.spec.crew === false ? 'Taken by the alien parasite. Its pilot died in the assimilation: it fights with nothing of the pilot' : 'Taken by the alien parasite, robot and pilot: the pilot fights for it now', 'hurt'));
   if (r && card.crewed) {

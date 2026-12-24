@@ -8,6 +8,9 @@ import { mapSize, fitScale as flatFit } from '../game/session.js';
 import { HEX_SIZE, ZOOM } from '../game/geometry.js';
 import { whole, HEX_WIDTH } from './camera.js';
 import { can3d } from './gl.js';
+import { picture, tilePicture, drawIsland } from './portrait.js';
+import { drawPreview as flatPreview } from '../game/preview.js';
+import { ZOMBIES, SCAVENGERS } from '../sim/constants.js';
 
 const three = can3d() ? await import('./board.js') : null;
 /** Whether the maps are in 3D. */
@@ -108,6 +111,20 @@ export function fitScale(world, W, H) {
   return (HEX_WIDTH * HEX_SIZE * ZOOM) / whole({ left: 0, right: w, top: 0, bottom: h }, { w: W, h: H }).hex;
 }
 
+/** Draws the map `map`, before a game on it, on `canvas`: see game/preview.js drawPreview. */
+export const drawPreview = three ? drawIsland : flatPreview;
+
+/** Fills `root` with the legend of the map: see render.js renderEmojiLegend. */
+export function renderLegend(root) {
+  if (!three) return flat.renderEmojiLegend(root);
+  return flat.renderEmojiLegend(root, ({ wire, model, tile }) => {
+    if (tile) return tilePicture(...tile);
+    if (!wire && !model) return null;
+    const low = typeof wire === 'string';
+    return picture(wire ?? model, {}, { side: { parasite: ZOMBIES, scavenger: SCAVENGERS }[wire] ?? 0, w: low ? 56 : 44, h: low ? 36 : 54 });
+  });
+}
+
 /** How far two fingers go round each other, in radians, before the map turns with them: less is a pinch that is not straight. */
 const TWIST = 0.2;
 
@@ -124,7 +141,10 @@ export function zoomable(box, draw, options = {}) {
   let fit = null;
   const within = (f) => Math.min(limit(max), Math.max(limit(min), zoom * f));
   const marks = () => {
-    box.classList.toggle('zoomed', zoom > 1 + 1e-6);
+    const zoomed = zoom > 1 + 1e-6;
+    box.classList.toggle('zoomed', zoomed);
+    // Over a small map that shows whole, a finger scrolls the page.
+    root.style.touchAction = touch || zoomed ? 'none' : 'pan-x pan-y';
     if (fit) fit.disabled = Math.abs(zoom - 1) < 1e-6;
   };
   const middle = () => {

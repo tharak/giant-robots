@@ -207,3 +207,11 @@ const SCAVENGER_PARTS = Object.freeze({
 });
 /** The scavenger's wireframe, as SVG markup, its parts in the conditions `parts`. */
 export const scavengerWireframe = (parts = {}) => seenFromAbove('Scavenger', SCAVENGER_PARTS, parts);
+
+const OTHERS = { base: baseWireframe, parasite: parasiteWireframe, scavenger: scavengerWireframe };
+/** The wireframe of a unit as view.js gives it: `wire`, a robot's spec, or 'base', 'parasite' or 'scavenger'. */
+export const wireframeOf = (wire, parts = {}) => (OTHERS[wire]?.(parts) ?? wireframe(wire, parts));
+/** What the part `part` of such a unit is called. */
+export const nameOfPart = (wire, part) => (wire === 'base' ? BASE_PARTS : PARTS)[part]?.name ?? part;
+/** A condition in words. */
+export const conditionOf = (level) => CONDITIONS[level];

@@ -1,13 +1,15 @@
 // The ground of the 3D board: a tile for each hex, in the colour of who holds it, and what grows and stands on it.
 
 import * as T from '../vendor/three.js';
-import { FACTION_COLOURS, BELOW_LAND, NEBULA } from '../game/colours.js';
+import { FACTION_COLOURS, BELOW_LAND, NEBULA, GRID, REACH } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { SCENERY } from '../models/things.js';
 import { ring, loft } from '../models/mesh.js';
 import { mix } from '../models/paints.js';
 import { geometryOf, modelMaterial } from './gl.js';
 import { HEX_WIDTH } from './camera.js';
+import { ribbons } from './ribbons.js';
+import { outlines } from '../ascii/borders.js';
 
 /** The scale of the scenery on the board, whose models have a hex about 5.4 from its middle to an edge. */
 const SCENERY_SCALE = 0.15;
@@ -58,6 +60,26 @@ const haze = () => once('haze', () => {
 export const middle = (c) => ({ x: (c.col + (c.odd ? 0.5 : 0)) * HEX_WIDTH, z: c.row * 1.5 });
 /** How high the ground of a cell is: what stands in water stands low. */
 export const heightOf = (c) => (c.terrain !== TERRAIN.BELOW_LAND ? 0 : c.ground === 'water' ? WATER_Y : DEEP_Y);
+/** How far in from its hex's edge a line runs, as a share of the hex. */
+const RIM = 0.955;
+/** The corner of an edge (borders.js EDGES), `share` of the way from the middle `m` of its hex: [x, z]. */
+export const corner = (m, [fx, fy], share = RIM) => [m.x + (fx - 0.5) * HEX_WIDTH * share, m.z + (fy - 0.5) * 2 * share];
+
+/** The outlines of `cells`, and the borders of the hexes a unit can go to, as lines of light; `bold`, how much wider than on the board. */
+export function rims(cells, bold = 1) {
+  const all = ribbons();
+  for (const l of outlines(cells)) {
+    const m = middle(l.cell);
+    const quiet = l.colour === GRID || (l.colour === REACH && l.marked);
+    // A mark is a border too, but a bolder one, a little over the others.
+    const width = l.marked ? (quiet ? 0.055 : 0.085) : quiet ? 0.028 : 0.06;
+    all.line(corner(m, l.edge.from), corner(m, l.edge.to), l.colour, { width: width * bold, alpha: quiet && !l.marked ? 0.75 : 1, dashed: l.dashed, y: heightOf(l.cell) + (l.marked ? 0.035 : 0.02) });
+  }
+  const mesh = all.mesh();
+  mesh.renderOrder = 1;
+  return mesh;
+}
+
 /** A number from the hex `h` alone, the same at every draw, to pick the way its scenery is drawn. */
 function hash(h) {
   let x = Math.imul(h.q, 73856093) ^ Math.imul(h.r, 19349663);
@@ -66,11 +88,11 @@ function hash(h) {
 }
 const deep = (c) => c.ground === 'space' || c.ground === 'asteroids';
 
-/** The colour of the tile of the cell `c`. */
-export function tileColour(c) {
+/** The colour of the tile of the cell `c`, `tint` of it its owner's. */
+export function tileColour(c, tint = TINT) {
   const own = GROUND[c.ground] ?? (c.terrain === TERRAIN.BELOW_LAND ? BELOW_LAND : GROUND.open);
   const owner = c.owner === null || c.owner === undefined ? undefined : FACTION_COLOURS[c.owner];
-  return owner === undefined ? own : mix(own, owner, c.ground === 'water' ? TINT * 0.6 : TINT);
+  return owner === undefined ? own : mix(own, owner, c.ground === 'water' ? tint * 0.6 : tint);
 }
 
 const spot = new T.Matrix4();
@@ -78,9 +100,9 @@ const paint = new T.Color();
 
 /**
  * The land of `cells` (view.js): { group, colour }. `colour(cells)` colours the tiles anew, for the same hexes with other owners,
- * without making them again.
+ * without making them again. `tint`, how much of its owner's colour a tile takes.
  */
-export function land(cells) {
+export function land(cells, tint = TINT) {
   const group = new T.Group();
   const kinds = [
     { list: cells.filter((c) => !deep(c) && c.ground !== 'water'), shape: () => tileShape('tile', TILE), material: tileMaterial, y: 0 },
@@ -145,7 +167,7 @@ export function land(cells) {
   const colour = (now) => {
     for (const c of now) {
       const t = tiles.get(`${c.h.q},${c.h.r}`);
-      if (t) t.mesh.setColorAt(t.i, paint.set(tileColour(c)));
+      if (t) t.mesh.setColorAt(t.i, paint.set(tileColour(c, tint)));
     }
     for (const mesh of new Set([...tiles.values()].map((t) => t.mesh))) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   };
@@ -193,8 +215,16 @@ export function fence(edges, side, height = 0.36) {
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(new Float32Array(position), 3));
   g.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2));
-  const wall = new T.Mesh(g, new T.MeshBasicMaterial({ map: comb(), color: side, transparent: true, opacity: 0.8, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false }));
+  const wall = new T.Mesh(g, once(`wall ${side}`, () => new T.MeshBasicMaterial({ map: comb(), color: side, transparent: true, opacity: 0.8, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false })));
   wall.frustumCulled = false;
   wall.renderOrder = 2;
   return wall;
+}
+
+/** Takes what was made for the land `group` alone out of the graphics card: where its tiles and its scenery stand. */
+export function leave(group) {
+  for (const o of group.children) {
+    if (o.isInstancedMesh) o.dispose();
+    else if (o.isPoints) o.geometry.dispose();
+  }
 }
