@@ -254,9 +254,9 @@ nearness, its relays in front, over water and mountains if it must. It plans on 
 
 Everything works with the mouse alone.
 
-- Click a unit or drag it, then a lit hex, to move. The lit hexes are all it can reach; only half of the ring is drawn where getting there takes a roll, and its path is dashed from there on.
+- Click a unit or drag it, then a lit hex, to move. The border of each hex it can reach lights up: yellow, or orange where an enemy you can see could strike it. It is dashed where getting there takes a roll, and so is the path from there on.
 - Hover a hex, and your weakest robot that can go there is picked up: one click sends it.
-- Click a row of the Key, or press 1 to 9, to hold a robot of your pool, then a ringed hex to deploy it: beside the mothership, or as far on as it walks.
+- Click a row of the Key, or press 1 to 9, to hold a robot of your pool, then a lit hex to deploy it: beside the mothership, or as far on as it walks.
 - End turn (E), Let go (Esc), Skip (S: the rest of the round within a second), zoom (wheel, + and −). V shows the sample map, with every kind of unit.
 - Several people can play at one screen, as many as the map has factions (P on the islands page): the map is covered between their plans.
 

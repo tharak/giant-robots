@@ -19,8 +19,8 @@ export const MINERAL = 0x5fd3ff;
 export const CORAL = 0xf68181;
 /** The cursor's selection. */
 export const HIGHLIGHT = 0xfbff86;
-/** Inside a ring: an enemy can strike that hex. */
-export const DANGER = 0xff3b3b;
+/** Where the held unit can go, but an enemy can strike: orange, as a red border is a faction's. */
+export const DANGER = 0xff8a1f;
 /** The tiles a unit can reach. */
 export const REACH = 0x8ff8e2;
 

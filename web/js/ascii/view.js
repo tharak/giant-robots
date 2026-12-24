@@ -74,9 +74,9 @@ export const UNIT_SPRITE = {
 export const EMOJI_LEGEND = [
   { swatch: c.FACTION_COLOURS[0], label: 'Your tiles: your provinces, each one outline' },
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
-  { swatch: c.REACH, label: 'A hex one of your units can take this turn' },
-  { swatch: c.HIGHLIGHT, label: 'Ring: where the unit you hold (picked up or deploying) can go' },
-  { swatch: c.DANGER, label: 'A red hexagon inside a ring: an enemy you can see could strike that hex' },
+  { swatch: c.REACH, label: 'Border: a hex one of your units can take this turn' },
+  { swatch: c.HIGHLIGHT, label: 'Border: where the unit you hold (picked up or deploying) can go. Dashed: getting there takes a roll' },
+  { swatch: c.DANGER, label: 'The same, where an enemy you can see could strike it' },
   { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons along the border of the hexes a mothership or a tower fences, in its side\'s colour. Parasites do not cross it' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
@@ -192,7 +192,7 @@ export function emojiHexes(s, faction = null) {
     }
   }
   const marks = selectionMarks(s);
-  // The enemies the map shows that can strike: where the held unit could go within their reach gets a red mark.
+  // The enemies the map shows that can strike: where the held unit could go within their reach gets another border.
   const hold = held(s);
   const odds = hold && marks.rings.length ? chances(world, hold.unit, s.me ?? 0, hold.recruit) : new Map();
   const threats = marks.rings.length ? threatsOf(world, cells, s.me ?? 0) : [];
