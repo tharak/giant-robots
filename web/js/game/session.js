@@ -4,10 +4,9 @@
 //
 // Players. The world says which factions people play (its Players resource, sim/players.js); the
 // session says which of those sit at this screen (`local`) and through whose eyes it is shown
-// (`me`). Every other faction is the AI's, and aiStep plays it. Today every person is local (one
-// screen passed round); a network game would give `local` only this browser's seat, send each
-// command it records (record) to the others, and apply theirs through the same applyCommand: the
-// seed, the Players resource and the command list are the whole game.
+// (`me`). Every other faction is the AI's, and aiStep plays it. People at one screen are all local. In a game
+// with friends (onlineSession) only this browser's seat is: the host's table (net/table.js) takes everyone's orders,
+// plans for the AI, and sends each round's commands to all, who apply them through the same applyCommand.
 //
 // Rounds. Every faction plans at once (sim/orders.js). `game` is the game itself; `world` is what
 // the screen shows: while you plan, your own plan (the game with your orders so far played out),
@@ -20,7 +19,7 @@ import { applyCommand, outcome, inGame } from '../sim/world.js';
 import { reserveRecruit, hasRoom, robotCap } from '../sim/roster.js';
 import { fit, turnsToHeal } from '../combat/hangar.js';
 import { projection, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
-import { humans, setHumans } from '../sim/players.js';
+import { humans, setHumans, personAt } from '../sim/players.js';
 import { canMoveAtAll, snapshot, unitSnapshot, rebuildPrice, basesOf } from '../sim/rules.js';
 import { treasuryOf } from '../sim/treasury.js';
 import { provinceOf } from '../sim/territory.js';
@@ -32,6 +31,7 @@ import { describe, explain } from './text.js';
 import { placementSpots, placementFrom, unitOf, reachTargets, takeableHexes, wayTo, weakestTaker } from './targets.js';
 import { turnOrder, worldAt } from './turn-order.js';
 import { hides } from '../sim/vision.js';
+import { sumOf } from '../net/save.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 import { freeLandHexes } from '../sim/sample.js';
 
@@ -82,9 +82,34 @@ export function newSession(seed, island = null, players = 1) {
     aiClock: 0,
     fast: null,
     outcome: 'ongoing',
+    // A game with friends: { rounds, waiting, send } (onlineSession), else null.
+    online: null,
   };
+  keepOpening(s);
   refreshView(s);
   return s;
+}
+
+/**
+ * A game with friends, at the planning of a round: `world` as the host's table sent it, seen by `side`, one of the people it seats.
+ * `send(message)` reaches the table (net/table.js). Its rounds arrive in `online.rounds`; `online.waiting` names those still planning.
+ */
+export function onlineSession(world, side, send) {
+  const s = newSession(world.resource('Seed'), { build: () => world });
+  Object.assign(s, { local: [side], me: side, online: { rounds: [], waiting: [], send } });
+  refreshView(s);
+  return s;
+}
+
+/** Says who the people of the game with friends `s` are now: they come and go. `names` as in setHumans. */
+export function seatPeople(s, sides, names) {
+  for (const world of new Set([s.game, s.opening.world])) setHumans(world, sides, names);
+  s.dirty = true;
+}
+
+/** Keeps the game as it is when the planning of a round begins, and where its record goes on from there: undo and a round from the table start again there. */
+function keepOpening(s) {
+  s.opening = { world: s.game.clone(), at: s.history.length };
 }
 
 const openMap = (seed, island) => (island?.build ? island.build() : startWorld(seed, island));
@@ -92,7 +117,8 @@ const openMap = (seed, island) => (island?.build ? island.build() : startWorld(s
 /** The world at the start of a game: the map of `seed` or `island`, people at the factions `seats`. */
 function startGame(seed, island, seats) {
   const world = openMap(seed, island);
-  setHumans(world, seats);
+  // A world from the host's table says itself who plays.
+  if (!world.resource('Players')) setHumans(world, seats);
   return world;
 }
 
@@ -189,11 +215,12 @@ export function stepTime(s) {
 /** Whether the map is covered: the screen is being handed over, so it shows no more than the ground. */
 export const covered = (s) => s.outcome === 'ongoing' && (s.handover ?? null) !== null;
 
-/** What a side is called: "You" alone at the screen, "Player 2" for the second person, "Faction 3" for one the AI plays. */
+/** What a side is called: "You" with no other person in the game, a person's name or "Player 2" for the second one, "Faction 3" for one the AI plays. */
 export function seatName(s, side) {
-  const seats = humans(s.game ?? s.world);
+  const world = s.game ?? s.world;
+  const seats = humans(world);
   if (seats.length === 1 && seats[0] === side) return 'You';
-  return seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `Faction ${side}`;
+  return personAt(world, side) ?? `Faction ${side}`;
 }
 
 /**
@@ -351,16 +378,23 @@ export function act(s, cmd) {
   }
 }
 
-/**
- * Applies the command `cmd` to the game and adds it to the record: the one way the game changes.
- * A network game would send each command recorded here to the other players.
- */
+/** Applies the command `cmd` to the game and adds it to the record, and shows what it did. */
 function record(s, cmd) {
+  const events = play(s, cmd);
+  refreshView(s);
+  return events;
+}
+
+/** Applies the command `cmd` to the game and adds it to the record: the one way the game changes. */
+function play(s, cmd) {
+  const planned = planning(s.game);
   const events = applyCommand(s.game, cmd);
   // What the last command did, for the map to show.
   s.lastEvents = events;
   s.history.push({ side: cmd.side ?? null, cmd, text: describe(events, (f) => seatName(s, f)) });
-  refreshView(s);
+  // The orders begin to play out: a replay starts here. The next planning opens: undo goes back no further.
+  if (planned && !planning(s.game)) s.rolled = { world: s.game.clone(), at: s.history.length };
+  if (!planned && planning(s.game)) keepOpening(s);
   return events;
 }
 
@@ -378,9 +412,10 @@ export function undoLast(s) {
     return;
   }
   if (kind === 'Order') return withdraw(s, idx);
+  s.online?.send({ t: 'plan', round: s.game.resource('Turn').round });
   const undone = s.history[idx].text;
   s.history.splice(idx, 1);
-  s.game = rebuild(s, s.history);
+  s.game = reopened(s);
   s.selected = null;
   s.recruit = null;
   s.message = `Undone: ${undone}`;
@@ -430,15 +465,16 @@ function withdraw(s, idx) {
   const mine = myOrderEntries(s);
   const before = s.game.resource('Orders')[s.me] ?? [];
   const planOf = new Map(mine.map((i, k) => [i, before[k]]));
-  const world = startGame(s.seed, s.island, humans(s.game));
+  const world = s.opening.world.clone();
   const remap = new Map(); // a deployed unit's entity in the old plan -> its entity now, or null
-  const kept = [];
+  const kept = s.history.slice(0, s.opening.at);
   const dropped = [];
   const lose = (r, old) => {
     dropped.push(r);
     if (old?.type === 'Deploy' && old.makes !== undefined) remap.set(old.makes, null);
   };
   s.history.forEach((r, i) => {
+    if (i < s.opening.at) return;
     if (!planOf.has(i)) {
       try {
         applyCommand(world, r.cmd);
@@ -479,11 +515,11 @@ function lastIndex(list, pred) {
   return -1;
 }
 
-/** The game as it stands after `history`, rebuilt from the session's start. */
-function rebuild(s, history) {
-  const world = startGame(s.seed, s.island, humans(s.game));
-  // Every command in the record was legal when it ran, and the rebuild starts from the same world.
-  for (const r of history) {
+/** The game with the record of this round's planning played on it again, from where that began. */
+function reopened(s) {
+  const world = s.opening.world.clone();
+  // Every command in the record was legal when it ran, and this starts from the same world.
+  for (const r of s.history.slice(s.opening.at)) {
     try {
       applyCommand(world, r.cmd);
     } catch (e) {
@@ -495,17 +531,18 @@ function rebuild(s, history) {
 
 /** Replays how the last round's orders played out, step by step, from the state they started in. */
 export function startReplay(s) {
-  const end = lastIndex(s.history, (r) => r.cmd.type === 'Step');
-  if (end < 0) {
+  if (!s.rolled) {
     s.message = 'Nothing to replay yet.';
     s.dirty = true;
     return;
   }
-  let start = end;
-  while (start > 0 && s.history[start - 1].cmd.type === 'Step') start -= 1;
-  const queue = s.history.slice(start, end + 1).map((r) => r.cmd);
+  const queue = [];
+  for (const { cmd } of s.history.slice(s.rolled.at)) {
+    if (cmd.type !== 'Step') break;
+    queue.push(cmd);
+  }
   s.replay = { queue };
-  s.world = rebuild(s, s.history.slice(0, start));
+  s.world = s.rolled.world.clone();
   s.selected = null;
   s.message = 'Replaying the last round.';
   s.dirty = true;
@@ -535,12 +572,13 @@ export function aiStep(s) {
   }
   if (s.outcome !== 'ongoing') return;
   if (planning(s.game)) {
-    // A person's side waits for them: here, or (in a network game) their orders arriving.
+    if (s.online) return playRound(s);
+    // A person's side waits for them.
     const side = factionsPlaying(s.game).find((f) => !isReady(s.game, f) && !humans(s.game).includes(f));
     if (side === undefined) return;
     for (const order of aiOrders(s.game, side)) {
       try {
-        record(s, { type: 'Order', side, order });
+        play(s, { type: 'Order', side, order });
       } catch (e) {
         if (!(e instanceof CommandError)) throw e;
       }
@@ -555,6 +593,29 @@ export function aiStep(s) {
     if (planner !== null) handTo(s, planner);
   }
 }
+
+/** The next round of a game with friends, once the host's table has sent it: everyone's orders, in the order the table gave them, in place of those given here. */
+function playRound(s) {
+  const commands = s.online.rounds.shift();
+  if (!commands) return;
+  s.history.length = s.opening.at;
+  s.game = s.opening.world.clone();
+  for (const cmd of commands) play(s, cmd);
+  s.message = 'The orders play out.';
+  clearSelection(s);
+  refreshView(s);
+}
+
+/** In a game with friends, sends the orders the player here has given this round, as they gave them, to the host's table. */
+export function sendOrders(s) {
+  s.online?.send({ t: 'ready', round: s.game.resource('Turn').round, orders: myOrderEntries(s).map((i) => s.history[i].cmd.order), sum: sumOf(s.opening.world) });
+}
+
+/** Whether the player here waits for friends to give their orders (their own are given, or they are out). */
+export const waitsForFriends = (s) => Boolean(s.online) && s.outcome === 'ongoing' && !s.replay && planning(s.game) && !playerTurn(s);
+
+/** Whether the player has something to take back (undoLast): an order this round, or, while friends still plan, the end of their turn. */
+export const canUndo = (s) => (playerTurn(s) || waitsForFriends(s)) && s.history.slice(s.opening.at).some((r) => r.side === s.me);
 
 /** How long a Skip takes to play out everything until the player's turn, in ms. */
 export const SKIP_MS = 1000;
@@ -738,6 +799,8 @@ export function restart(s) {
   s.selected = null;
   s.outcome = 'ongoing';
   s.aiClock = 0;
+  s.rolled = null;
+  keepOpening(s);
   s.me = s.local[0];
   s.handover = s.local.length > 1 ? s.me : null;
   s.message = 'New game.';
@@ -752,6 +815,7 @@ export function endTurn(s) {
   clearSelection(s);
   if (!playerTurn(s)) return;
   act(s, { type: 'Ready', side: s.me });
+  sendOrders(s);
   const planner = nextPlanner(s);
   if (planner !== null) handTo(s, planner);
   else s.message = planning(s.game) ? 'Waiting for the others.' : 'The orders play out.';

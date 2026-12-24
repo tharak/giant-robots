@@ -255,11 +255,12 @@ nearness, its relays in front, over water and mountains if it must. It plans on 
 Everything works with the mouse alone.
 
 - Click a unit or drag it, then a lit hex, to move. An arrow shows the path it would take to the hex you are over. Click another unit of yours to pick that one up instead. The border of each hex it can reach lights up: yellow, or orange where an enemy you can see could strike it. It is dashed where getting there takes a roll, and so is the path from there on.
-- The strip over the map lists who acts when this round, and every robot has its number in its hex. A click on one of yours in the strip picks it up. The Key shows what your robots in the pool rolled.
+- The strip over the map lists who acts when this round, and every robot has its number in its hex. A click on one of yours in the strip picks it up. Your robots in the pool roll too: pick one to see what, on its card.
 - Hover a hex, and your weakest robot that can go there is picked up: one click sends it.
-- Click a row of the Key, or press 1 to 9, to hold a robot of your pool, then a lit hex to deploy it: beside the mothership, or as far on as it walks.
+- Click a robot of your pool, in the grid at the bottom of the map, or press 1 to 9, to hold it, then a lit hex to deploy it: beside the mothership, or as far on as it walks.
 - End turn (E), Let go (Esc), Skip (S: the rest of the round within a second), zoom (wheel, + and −). V shows the sample map, with every kind of unit.
 - Several people can play at one screen, as many as the map has factions (P on the islands page): the map is covered between their plans.
+- Or each in their own browser (**Play with friends** on the islands page): one hosts, the others join with a link. Everyone plans at once, and no one's orders are sent on before the round plays out. While the others still plan, Undo takes back the end of your turn.
 
 ## Implementation
 

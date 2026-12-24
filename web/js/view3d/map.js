@@ -78,6 +78,12 @@ export function spotOf(root, h) {
   return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
 }
 
+/** Moves the map in `root` up by `dy` px. */
+export function moveUp(root, dy) {
+  if (three) boards.get(root)?.pan(0, -dy);
+  else root.scrollTop += dy;
+}
+
 /** Brings the hex `h` to the middle of `root`, or the middle of its map. */
 export function centre(root, h = null) {
   if (three) {
