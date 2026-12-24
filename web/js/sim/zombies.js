@@ -1,6 +1,6 @@
 // The alien parasites' turn (the code calls them zombies). They are a side of their own (ZOMBIES), not a
-// faction: they hold no tiles. Once a round every zombie steps onto one hex
-// beside it, and then every haunted base acts.
+// faction: they hold no tiles. In its turn (round.js) a zombie steps onto one hex
+// beside it, and a haunted base takes a robot or a hex. All of them act by zombieActs.
 //
 // They go to the nearest unit of any other side, but for those immune to them: towers, and wrecks, with no one in them.
 //
@@ -18,7 +18,7 @@
 // What happens (zombieEnter): the parasite takes over a robot, and its pilot, and stays
 // where it is. The pilot may die in the assimilation (sim/robots.js assimilate): then the robot fights on with
 // nothing of its pilot; if it lives, it fights as it did, turned. Either way the robot is a host: it steps as a
-// parasite does, spreading it, and fights in the attack phase as any robot does; a base turns into a haunted base, keeping its coins, and its hex loses its owner; any
+// parasite does, spreading it, and then strikes as any robot does; a base turns into a haunted base, keeping its coins, and its hex loses its owner; any
 // other unit there (a scavenger) is destroyed and the zombie moves in. A zombie never takes a
 // tile for anyone. A ladder zombie that steps becomes a zombie again.
 //
@@ -140,7 +140,7 @@ export function zombieEnter(world, zombie, from, to) {
       events.push({ type: 'ZombieSpawned', hex: to, from });
     } else {
       placeUnit(world, zombie, to);
-      events.push({ type: 'ZombieMoved', hex: to, from });
+      events.push({ type: 'ZombieMoved', unit: zombie, side: ZOMBIES, hex: to, from, to, path: [to], hidden: world.get(zombie, 'Robot').hidden });
     }
   }
   if (ladder) setTier(world, zombie, UnitType.ZOMBIE);
@@ -190,30 +190,25 @@ function zombieStep(world, id) {
   return [];
 }
 
-/** The zombies' turn: ladder zombies, then zombies nearest a base first, then the haunted bases. */
+/** The turn of the unit `id` of theirs: a zombie, of any kind, or a haunted base. Returns the events. */
+export function zombieActs(world, id) {
+  const { tier } = world.get(id, 'Unit');
+  if (ZOMBIE_KINDS.includes(tier)) return zombieStep(world, id);
+  if (!world.has(id, 'HauntedBase')) return [];
+  const h = world.get(id, 'HexPos').hex;
+  const { of } = world.get(id, 'HauntedBase');
+  if (of !== null) return infect(world, h, of);
+  // A haunted base may turn a hex that leads away from the bases too.
+  const to = bestStep(world, h, false, true);
+  return to ? zombieEnter(world, null, h, to) : [];
+}
+
+/** All of them act once: ladder zombies, then zombies nearest a base first, then the haunted bases. For the examples (examples.js). */
 export function zombiesAct(world) {
-  const zombies = standing(world).filter((u) => u.side === ZOMBIES);
-  if (zombies.length === 0) return [];
-  const events = [];
   const dist = preyDistances(world);
-  const ladders = zombies.filter((u) => u.tier === UnitType.LADDER_ZOMBIE).map((u) => u.entity);
-  const walkers = zombies
-    .filter((u) => u.tier === UnitType.ZOMBIE || u.tier === UnitType.HOST)
-    .sort((a, b) => far(dist, a.hex) - far(dist, b.hex) || compareHex(a.hex, b.hex))
-    .map((u) => u.entity);
-  for (const id of [...ladders, ...walkers]) {
-    if (!world.has(id, 'Unit')) continue;
-    events.push(...zombieStep(world, id));
-  }
-  const haunted = world.query('HexPos', 'HauntedBase').map((id) => ({ h: world.get(id, 'HexPos').hex, of: world.get(id, 'HauntedBase').of })).sort((a, b) => compareHex(a.h, b.h));
-  for (const { h, of } of haunted) {
-    if (of !== null) {
-      events.push(...infect(world, h, of));
-      continue;
-    }
-    // A haunted base may turn a hex that leads away from the bases too.
-    const to = bestStep(world, h, false, true);
-    if (to) events.push(...zombieEnter(world, null, h, to));
-  }
-  return events;
+  const rank = (u) => (u.tier === UnitType.LADDER_ZOMBIE ? 0 : ZOMBIE_KINDS.includes(u.tier) ? 1 : 2);
+  return standing(world)
+    .filter((u) => u.side === ZOMBIES)
+    .sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 && far(dist, a.hex) - far(dist, b.hex)) || compareHex(a.hex, b.hex))
+    .flatMap((u) => (world.has(u.entity, 'Unit') ? zombieActs(world, u.entity) : []));
 }

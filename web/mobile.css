@@ -40,7 +40,7 @@ body[data-ui="mobile"] #build { display: none; }
 }
 body[data-ui="mobile"] .m-top { display: flex !important; }
 .m-top #m-menu { width: 40px; height: 36px; font-size: 20px; padding: 0; flex: none; }
-.m-status { flex: 1; min-width: 0; font: 600 13px/1.25 ui-monospace, monospace; color: var(--pale); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-status { flex: 1; min-width: 0; font: 600 13px/1.25 ui-monospace, monospace; color: var(--pale); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .m-money { flex: none; font: 600 14px ui-monospace, monospace; color: var(--mineral); text-align: right; line-height: 1.2; }
 .m-money small { display: block; font-size: 11px; color: var(--leaf); font-weight: 500; }
 .m-money small.short { color: var(--red); }
@@ -146,7 +146,7 @@ body[data-ui="mobile"] #buttons button[hidden] { display: none !important; }
 /* Cards: the width of the screen. */
 body[data-ui="mobile"] .card { width: calc(100vw - 16px); max-height: calc(100% - var(--m-top) - var(--m-bar) - 16px); overflow: auto; padding: 16px; }
 body[data-ui="mobile"] .card pre { font-size: 14px; }
-body[data-ui="mobile"] #over .over-buttons button, body[data-ui="mobile"] #handover .over-buttons button { height: 48px; flex: 1; }
+body[data-ui="mobile"] #over .over-buttons button { height: 48px; flex: 1; }
 
 body[data-ui="mobile"] #friends { max-height: calc(100% - 16px); }
 

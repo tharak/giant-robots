@@ -6,17 +6,18 @@ import assert from 'node:assert/strict';
 
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot, unitSnapshot, spawnHauntedBase } from '../js/sim/rules.js';
-import { attackPhase, damagePhase, targetsOf } from '../js/sim/combat.js';
+import { strike, aimOf, endFighting, targetsOf } from '../js/sim/combat.js';
 import { upkeepPhase, REPAIR_ENERGY, BASE_MENDS } from '../js/sim/economy.js';
 import { sources, PER_MINERAL } from '../js/sim/energy.js';
 import { setEnergy, wreck, mend, WRECK_LASTS } from '../js/sim/robots.js';
 import { salvage } from '../js/sim/salvage.js';
-import { scavengersAct, COMES_FROM } from '../js/sim/scavengers.js';
+import { scavengerActs, scavengerComes, COMES_FROM } from '../js/sim/scavengers.js';
 import { zombiesAct, bestStep } from '../js/sim/zombies.js';
 import { rosterOf, reserves, armyPool, robotsOf, robotCap, capFor, LEAST_CAP, HEXES_A_ROBOT, REBUILD_ENERGY, MENDERS, RELAYS } from '../js/sim/roster.js';
 import { unitsPerFaction } from '../js/sim/world.js';
 import { FACTIONS, SCAVENGERS, ZOMBIES } from '../js/sim/constants.js';
-import { projection, aiOrders, carryOut } from '../js/sim/orders.js';
+import { carryOut } from '../js/sim/round.js';
+import { nextCommand } from '../js/sim/ai.js';
 import { GROUNDS } from '../js/map/ground.js';
 import { startWorld } from '../js/sim/scenario.js';
 import { ISLANDS } from '../js/map/islands.js';
@@ -63,12 +64,11 @@ function besideWreck() {
 
 test('a robot put out by its hull leaves a wreck', () => {
   const { w } = field();
-  putRobot(w, 0, H(3, 3));
+  const mine = putRobot(w, 0, H(3, 3));
   const foe = putRobot(w, 1, H(4, 3));
   robotOf(w, foe).taken = robotOf(w, foe).build.hull - 1;
   w.setResource('Dice', loaded(MAKES));
-  attackPhase(w);
-  damagePhase(w);
+  strike(w, mine, foe);
   assert.ok(robotOf(w, foe).wreck);
 });
 
@@ -101,14 +101,14 @@ test('the player picks up the robot that stands on a wreck, not the wreck', () =
   assert.equal(unitOf(w, H(4, 4), 0).entity, mine);
 });
 
-/** A robot of your pool of two, its reactor breached, its pilot sure to get out, after the damage phase. */
+/** A robot of your pool of two, its reactor breached, its pilot sure to get out, after the round. */
 function blast() {
   const { w } = field();
   pool(w, 0, 2);
   const id = out(w, 0, 0, H(3, 3));
   robotOf(w, id).breach = 1;
   robotOf(w, id).build = { ...robotOf(w, id).build, diving: 500 };
-  return { w, id, events: damagePhase(w) };
+  return { w, id, events: endFighting(w) };
 }
 
 test('a reactor that blows leaves no wreck', () => {
@@ -320,20 +320,20 @@ test('no scavenger comes while nothing lies still', () => {
   const { w } = field();
   putRobot(w, 0, H(3, 4));
   w.setResource('Rng', loaded(0));
-  assert.deepEqual(scavengersAct(w), []);
+  assert.deepEqual(scavengerComes(w), []);
 });
 
 test('a scavenger comes for a robot that lies still, some way off, on land no one holds', () => {
   const { w } = offAlone();
   w.setResource('Rng', loaded(0));
-  const [came] = scavengersAct(w);
+  const [came] = scavengerComes(w);
   assert.ok(distance(came.hex, H(3, 4)) >= COMES_FROM && territory.ownerAt(w, came.hex) === null);
 });
 
 test('a scavenger walks up to a robot that lies still', () => {
   const { w } = offAlone();
   const one = spawnUnit(w, SCAVENGERS, H(6, 4), 'scavenger');
-  scavengersAct(w);
+  scavengerActs(w, one);
   assert.equal(distance(w.get(one, 'HexPos').hex, H(3, 4)), 1);
 });
 
@@ -359,7 +359,7 @@ test('the scavenger who gets into a robot is no longer on foot', () => {
 test('a robot scavengers drive strikes the factions', () => {
   const { w, id } = drivenOff();
   const foe = putRobot(w, 0, H(3, 3));
-  assert.ok(attackPhase(w).some((e) => e.unit === id && e.target === foe));
+  assert.equal(aimOf(w, id), foe);
 });
 
 test('a scavenger carries off a wreck', () => {
@@ -375,7 +375,7 @@ test('a scavenger carries off a wreck', () => {
 test('a scavenger leaves when nothing lies still', () => {
   const { w } = field();
   const one = spawnUnit(w, SCAVENGERS, H(6, 6), 'scavenger');
-  scavengersAct(w);
+  scavengerActs(w, one);
   assert.equal(w.has(one, 'Unit'), false);
 });
 
@@ -400,9 +400,9 @@ test('a rival crosses water to a mothership no one defends', () => {
   // Nothing left to take on this side, and pilots who swim well.
   for (const c of [0, 1, 2, 3]) for (let r = 0; r < 7; r++) territory.setOwner(w, H(c, r), 0);
   for (const id of ids) Object.assign(w.get(id, 'Move'), { odds: { sprint: 0.9, above: 0.9, below: 0.9, water: 0.9 } });
-  const before = ids.map((id) => distance(w.get(id, 'HexPos').hex, w.get(theirs, 'HexPos').hex));
-  const view = projection(w, 0, aiOrders(w, 0));
-  assert.ok(ids.some((id, i) => distance(view.get(id, 'HexPos').hex, w.get(theirs, 'HexPos').hex) < before[i]));
+  const off = (h) => distance(h, w.get(theirs, 'HexPos').hex);
+  const cmd = nextCommand(w, 0);
+  assert.ok(off(cmd.to) < off(w.get(cmd.unit, 'HexPos').hex));
 });
 
 /** Your mothership that parasites took, on (4,5), a pool of two with one inside, and two robots on the map: `near` and `far`. */

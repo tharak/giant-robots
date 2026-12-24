@@ -32,11 +32,14 @@ try {
   console.log('joined');
 
   await host.click('#friends-start');
-  for (const page of [host, friend]) {
-    await has(page, 'header', 'give your orders');
-    await page.click('#act-end');
+  // Each ends the turns of their units until the second round.
+  const inRound2 = (page) => page.evaluate(() => document.getElementById('header').textContent.includes('Round 2'));
+  const until = Date.now() + 120_000;
+  while (!(await inRound2(host)) || !(await inRound2(friend))) {
+    if (Date.now() > until) throw new Error('no second round within two minutes');
+    for (const page of [host, friend]) if (!(await inRound2(page)) && await page.isEnabled('#act-end')) await page.click('#act-end', { timeout: 2000 }).catch(() => {});
+    await host.waitForTimeout(100);
   }
-  for (const page of [host, friend]) await has(page, 'header', 'Round 2');
   console.log('played a round together');
 } finally {
   await browser.close();

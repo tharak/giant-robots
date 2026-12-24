@@ -1,126 +1,108 @@
-// Several people at one screen, every faction planning at once (sim/orders.js), and what a network
-// game will rely on: the same seed and the same commands make the same game on every machine.
+// Several people at one screen: the screen shows the side whose unit has its turn (js/game/session.js), and who is still in the game.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { newSession as startSession, act, click, endTurn, undoLast, aiStep, playerTurn, held, seatName, takeOver, covered } from '../js/game/session.js';
+import { newSession, act, endTurn, aiStep, playerTurn, held, seatName, watchers, draggable } from '../js/game/session.js';
 import { header } from '../js/game/text.js';
-import { reachTargets } from '../js/game/targets.js';
 import { humans, setHumans } from '../js/sim/players.js';
 import { applyCommand, outcome, winner } from '../js/sim/world.js';
+import { newRound } from '../js/sim/round.js';
+import { robotKey } from '../js/sim/initiative.js';
+import { blankWorld } from '../js/sim/examples.js';
 import { skirmish } from '../js/sim/scenario.js';
-import { snapshot, removeUnit } from '../js/sim/rules.js';
-import { isReady, planning } from '../js/sim/orders.js';
+import { snapshot, spawnBase, removeUnit } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
-import { neighbors } from '../js/core/hex.js';
+import { fromOffset } from '../js/core/hex.js';
 import { putRobot } from './robots.js';
 
-/** A game on the random map of `seed`, each faction with a robot out beside its mothership. */
-function build(seed) {
-  const w = skirmish(seed);
-  for (const u of snapshot(w).filter((x) => w.has(x.entity, 'Base'))) putRobot(w, u.side, neighbors(u.hex).find((h) => territory.isLand(w, h) && territory.ownerAt(w, h) === u.side));
-  return w;
-}
-const made = new Map();
-/** A copy of the game of `seed`, which is made once. */
-const gameOf = (seed) => (made.get(seed) ?? made.set(seed, build(seed)).get(seed)).clone();
-const newSession = (seed, players = 1) => startSession(seed, { build: () => gameOf(seed) }, players);
+const H = (c, r) => fromOffset(c, r);
 
-/** Runs the clock until the round is over and the next one is being planned (or the game ends). */
-function untilNextRound(s) {
-  const round = s.game.resource('Turn').round;
-  for (let i = 0; i < 2000 && s.game.resource('Turn').round === round && s.outcome === 'ongoing'; i++) aiStep(s);
+/** A game of `players` people on a map of two factions, each with a mothership and a robot: `one` on (3,3), whose turn it is, and `two` on (6,3), next. */
+function game(players = 2) {
+  let ids;
+  const build = () => {
+    const w = blankWorld();
+    spawnBase(w, 0, H(1, 3), 20);
+    spawnBase(w, 1, H(8, 3), 20);
+    territory.setOwner(w, H(1, 3), 0);
+    territory.setOwner(w, H(8, 3), 1);
+    ids = { one: putRobot(w, 0, H(3, 3)), two: putRobot(w, 1, H(6, 3)) };
+    const order = [ids.one, ids.two].map((id) => robotKey(w, id));
+    w.setResource('Initiative', { order, rolls: Object.fromEntries(order.map((k, i) => [k, 20 - i])) });
+    w.setResource('Turn', newRound(1));
+    applyCommand(w, { type: 'Step' });
+    return w;
+  };
+  return { s: newSession(1, { build }, players), ...ids };
 }
-
-/** Two people at one screen, up to: the first handed the screen (1), done (2), the second handed the screen (3). */
-function pair(stage = 0) {
-  const s = newSession(1, 2);
-  if (stage > 0) takeOver(s);
-  if (stage > 1) endTurn(s);
-  if (stage > 2) takeOver(s);
-  return s;
+/** The same, in the second player's turn. */
+function second() {
+  const f = game();
+  endTurn(f.s);
+  aiStep(f.s);
+  return f;
 }
 
 test('one player is faction 0, the rest are the AI', () => {
-  assert.deepEqual(humans(newSession(1).game), [0]);
-});
-
-test('one player has the screen at once', () => {
-  assert.equal(playerTurn(newSession(1)), true);
+  assert.deepEqual(humans(game(1).s.game), [0]);
 });
 
 test('two players are two factions people play', () => {
-  const s = pair();
-  assert.deepEqual([humans(s.game), s.local.length], [s.local, 2]);
+  const { s } = game();
+  assert.deepEqual([humans(s.game), s.local], [[0, 1], [0, 1]]);
 });
 
-test('with two players the screen waits to be handed to the first', () => {
-  const s = pair();
-  assert.deepEqual([s.handover, playerTurn(s)], [s.local[0], false]);
-});
-
-test('the map is hidden while the screen is handed over', () => {
-  assert.equal(covered(pair()), true);
-});
-
-test('a player who takes the screen plans', () => {
-  assert.equal(playerTurn(pair(1)), true);
-});
-
-test('the header says whose orders it waits for', () => {
-  assert.deepEqual([1, 3].map((n) => header(pair(n)).match(/Player \d: give your orders/)?.[0]), ['Player 1: give your orders', 'Player 2: give your orders']);
+test('a map seats no more people than it has factions', () => {
+  assert.equal(game(4).s.local.length, 2);
 });
 
 test('the seats have names', () => {
-  const s = pair();
+  const { s } = game();
   assert.deepEqual(s.local.map((f) => seatName(s, f)), ['Player 1', 'Player 2']);
 });
 
-test('when the first player is done the screen goes to the second', () => {
-  const s = pair(2);
-  assert.deepEqual([s.me, s.handover], [s.local[1], s.local[1]]);
+test('the header says whose turn it is', () => {
+  assert.match(header(game().s), /Player 1's turn/);
 });
 
-test('nothing plays out until the second player is ready', () => {
-  const s = pair(3);
-  for (let i = 0; i < 20; i++) aiStep(s);
-  assert.equal(planning(s.game), true);
+test('in the turn of the second player\'s unit the screen is theirs', () => {
+  assert.equal(second().s.me, 1);
 });
 
-test('the next round starts with the first player', () => {
-  const s = pair(3);
+test('the second player finds their unit picked up', () => {
+  const { s, two } = second();
+  assert.equal(held(s).unit, two);
+});
+
+test('the computer does not play for the second player', () => {
+  assert.equal(playerTurn(second().s), true);
+});
+
+test('with one player the computer plays for the second faction', () => {
+  const { s } = game(1);
   endTurn(s);
-  untilNextRound(s);
-  assert.deepEqual([s.game.resource('Turn').round, s.handover], [2, s.local[0]]);
+  aiStep(s);
+  assert.equal(playerTurn(s), false);
 });
 
-test('the second player picks up their own units', () => {
-  const s = pair(3);
-  const own = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0);
-  click(s, own.hex);
-  assert.equal(held(s).unit, own.entity);
+test('the second player cannot move the first player\'s unit', () => {
+  const { s, one } = second();
+  assert.equal(act(s, { type: 'Move', unit: one, to: H(3, 2) }), false);
 });
 
-test('the second player does not pick up the first player\'s units', () => {
-  const s = pair(3);
-  // From the game itself: hidden ones are not on this player's plan.
-  click(s, snapshot(s.game).find((u) => u.side === s.local[0]).hex);
-  assert.equal(held(s), null);
+test('the second player cannot drag the first player\'s unit', () => {
+  assert.equal(draggable(second().s, H(3, 3)), false);
 });
 
-test('a player takes back their own order', () => {
-  const s = pair(1);
-  const unit = snapshot(s.world).find((u) => u.side === s.me && u.canMove.length > 0);
-  act(s, { type: 'Move', unit: unit.entity, to: reachTargets(s.world, unit.entity)[0] });
-  undoLast(s);
-  assert.equal(s.history.length, 0);
+test('in a player\'s turn the screen shows what that one sees', () => {
+  assert.deepEqual(watchers(second().s), [1]);
 });
 
-test('a player cannot take back another\'s end of turn', () => {
-  const s = pair(3);
-  undoLast(s);
-  assert.equal(isReady(s.game, s.local[0]), true);
+test('while no player has the turn the screen shows what all of them see', () => {
+  const { s } = game();
+  endTurn(s);
+  assert.deepEqual(watchers(s), [0, 1]);
 });
 
 /** A game of two people, after the factions `out` lost everything. */
@@ -137,28 +119,4 @@ test('with two people the game goes on while both have units', () => {
 
 test('the last one standing wins', () => {
   assert.equal(winner(without(0, 2)), 1);
-});
-
-/** Whether a game without faction 1 still plans once `sides` are ready. */
-function waits(...sides) {
-  const world = without(1);
-  for (const side of sides) applyCommand(world, { type: 'Ready', side });
-  return planning(world);
-}
-
-test('the round waits for every faction still in the game', () => {
-  assert.equal(waits(0), true);
-});
-
-test('the round does not wait for a faction that is out', () => {
-  assert.equal(waits(0, 2), false);
-});
-
-test('a round replayed from its record ends where it was', () => {
-  const s = newSession(3);
-  endTurn(s);
-  untilNextRound(s);
-  const copy = newSession(3);
-  for (const r of s.history) applyCommand(copy.game, r.cmd);
-  assert.deepEqual(snapshot(copy.game), snapshot(s.game));
 });

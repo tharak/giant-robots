@@ -1,16 +1,17 @@
-// What the player sees of the round's order, and the map as each of their robots finds it on its turn (game/turn-order.js).
+// What the player sees of the round's order (game/turn-order.js), and how long each piece of it stays on screen.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { newSession, act, heldTargets, roundOrder, acting, stepTime, glideTime, GLIDE_MS_PER_HEX } from '../js/game/session.js';
+import { newSession, roundOrder, acting, stepTime, glideTime, GLIDE_MS_PER_HEX, STRIKE_MS } from '../js/game/session.js';
 import { emojiHexes } from '../js/ascii/view.js';
 import { cardOfUnit } from '../js/game/unit-card.js';
 import { robotKey } from '../js/sim/initiative.js';
+import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnBase } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
-import { fromOffset, sameHex } from '../js/core/hex.js';
+import { fromOffset } from '../js/core/hex.js';
 import { putRobot } from './robots.js';
 
 const H = (c, r) => fromOffset(c, r);
@@ -32,7 +33,6 @@ function game() {
   const s = newSession(1, { build });
   return { s, ...ids };
 }
-const lit = (s, h) => heldTargets(s).some((t) => sameHex(t, h));
 
 test('the order lists the robots of every side, the first to act first', () => {
   const { s, slow, fast, foe } = game();
@@ -49,10 +49,23 @@ test('a robot that hides from you leaves no gap in the order', () => {
   assert.deepEqual(roundOrder(s).map((o) => o.place), [1, 2]);
 });
 
-test('no order shows while the screen is handed over', () => {
+test('no order shows once the turns are over', () => {
   const { s } = game();
-  s.handover = 0;
+  s.game.resource('Turn').phase = 'end';
   assert.deepEqual(roundOrder(s), []);
+});
+
+test('the order says who has had their turn', () => {
+  const { s, fast } = game();
+  applyCommand(s.game, { type: 'Step' });
+  applyCommand(s.game, { type: 'Pass', side: 0, unit: fast });
+  assert.deepEqual(roundOrder(s).map((o) => o.done), [true, false, false]);
+});
+
+test('the one whose turn it is has not had it yet', () => {
+  const { s } = game();
+  applyCommand(s.game, { type: 'Step' });
+  assert.equal(roundOrder(s)[0].done, false);
 });
 
 test('the map numbers a robot by its place', () => {
@@ -65,27 +78,17 @@ test('a unit\'s card tells its initiative', () => {
   assert.equal(cardOfUnit(s.world, fast).initiative, 20);
 });
 
-test('the hex a slower robot of yours leaves does not light up for a faster one', () => {
-  const { s, slow, fast } = game();
-  act(s, { type: 'Move', unit: slow, to: H(4, 3) });
-  s.selected = fast;
-  assert.equal(lit(s, H(3, 3)), false);
+test('the one whose turn it is is the one acting', () => {
+  const { s, fast } = game();
+  applyCommand(s.game, { type: 'Step' });
+  assert.equal(acting(s), fast);
 });
 
-test('the hex a faster robot of yours leaves lights up for a slower one', () => {
-  const { s, slow, fast } = game();
-  act(s, { type: 'Move', unit: fast, to: H(2, 2) });
-  s.selected = slow;
-  assert.equal(lit(s, H(2, 3)), true);
-});
-
-/** `game`, in its move phase, your fast robot just walked `n` hexes. */
+/** `game`, your fast robot just walked `n` hexes. */
 function walked(n, more = {}) {
   const g = game();
-  g.s.game.resource('Turn').phase = 'move';
   const path = Array.from({ length: n }, (_, i) => H(2, 2 - i));
-  g.s.world = g.s.game;
-  g.s.lastEvents = [{ type: 'Step', step: 0 }, { type: 'Moved', unit: g.fast, path, from: H(2, 3), to: path.at(-1), ...more }];
+  g.s.lastEvents = [{ type: 'Moved', unit: g.fast, path, from: H(2, 3), to: path.at(-1), ...more }];
   return g;
 }
 
@@ -102,12 +105,30 @@ test('a walk is over before the next robot sets out', () => {
 test('a step you see nothing of takes no time', () => {
   const { s, foe } = walked(2);
   s.game.get(foe, 'Robot').hidden = true;
-  s.lastEvents[1].unit = foe;
+  Object.assign(s.lastEvents[0], { unit: foe, hidden: true });
   assert.equal(stepTime(s), 0);
 });
 
-test('with many walks to show each goes faster', () => {
-  const { s } = walked(2);
-  s.game.setResource('Moves', Array.from({ length: 40 }, () => ({ path: Array(3).fill(H(2, 2)) })));
+test('with many units on the map each walks faster', () => {
+  const { s } = game();
+  for (let c = 0; c < 9; c++) for (const r of [0, 1, 5, 6]) putRobot(s.game, 0, H(c, r));
   assert.ok(glideTime(s) < GLIDE_MS_PER_HEX);
+});
+
+test('that a turn begins takes no time to show', () => {
+  const { s, foe } = game();
+  s.lastEvents = [{ type: 'Turn', unit: foe }];
+  assert.equal(stepTime(s), 0);
+});
+
+test('a strike stays on screen long enough to read', () => {
+  const { s, fast, foe } = game();
+  s.lastEvents = [{ type: 'Fought', unit: fast, target: foe }];
+  assert.equal(stepTime(s), STRIKE_MS);
+});
+
+test('the step of a parasite stays on screen until it is there', () => {
+  const { s, foe } = game();
+  s.lastEvents = [{ type: 'ZombieMoved', unit: foe, path: [H(6, 2)], from: H(6, 3) }];
+  assert.ok(stepTime(s) > glideTime(s));
 });

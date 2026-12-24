@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { markBorder, outlines, fencedBy } from '../js/ascii/borders.js';
 import { TERRAIN } from '../js/map/mapgen.js';
-import { HIGHLIGHT, DANGER, REACH } from '../js/game/colours.js';
+import { HIGHLIGHT, DANGER, PREY } from '../js/game/colours.js';
 
 test('a hex no unit can go to keeps its own border', () => {
   assert.equal(markBorder({ owner: 1 }), null);
@@ -25,8 +25,8 @@ test('where getting there takes a roll the border is dashed', () => {
   assert.equal(markBorder({ mark: 'ring', chance: 0.4 }).dashed, true);
 });
 
-test('a hex some unit can go to has the border of the reach', () => {
-  assert.equal(markBorder({ mark: 'reach' }).colour, REACH);
+test('an enemy the held unit can strike has a border of its own', () => {
+  assert.equal(markBorder({ mark: 'prey' }).colour, PREY);
 });
 
 /** Two hexes side by side on a row, with what `a` and `b` say of them. */

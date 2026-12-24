@@ -454,8 +454,8 @@ How often the robot of the row beats the one of the column, over 300 fights of e
 
 # What the other skills come to
 
-Most skills outside a fight give fixed numbers, not rolls: a player has to know what a robot reaches while planning. What is hard is rolled: sprinting, going above and below land
-(the map shows the chance), and, each round after the fighting, hiding and noticing. `web/js/combat/skills.js` `explore` has the numbers.
+Most skills outside a fight give fixed numbers, not rolls: a player has to know what a robot reaches before it goes. What is hard is rolled: sprinting, going above and below land
+(the map shows the chance), and, at the end of each round, hiding and noticing. `web/js/combat/skills.js` `explore` has the numbers.
 
 **Total** = three stat bonuses + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + 5 if the pilot
 prefers the skill + what the robot's part, attachment and sets add − what armor takes − lost parts − 2 for each wound of the pilot.

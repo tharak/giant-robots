@@ -1,21 +1,39 @@
-// The host's table (js/net/table.js): who sits where, and when a round plays. The factions have no robots, so a round is short.
+// The host's table (js/net/table.js): who sits where, whose turn it waits for, and what it sends to whom.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Table, cleanName, cleanOrder } from '../js/net/table.js';
-import { skirmish } from '../js/sim/scenario.js';
-import { FACTIONS } from '../js/sim/constants.js';
-import { snapshot, removeUnit } from '../js/sim/rules.js';
+import { Table, cleanName, cleanCommand } from '../js/net/table.js';
+import { sumOf, restored } from '../js/net/save.js';
+import { blankWorld } from '../js/sim/examples.js';
+import { newRound, turnNow } from '../js/sim/round.js';
+import { robotKey } from '../js/sim/initiative.js';
+import { spawnBase, snapshot, removeUnit } from '../js/sim/rules.js';
+import * as territory from '../js/sim/territory.js';
+import { fromOffset } from '../js/core/hex.js';
+import { putRobot } from './robots.js';
 
-const empty = skirmish(1);
-for (const side of Array(FACTIONS).keys()) empty.resource('Roster')[side] = [];
+const H = (c, r) => fromOffset(c, r);
+/** A map of three factions, a mothership and a robot each: `units` are the robots, whose turns come in the order of the sides. */
+const units = [];
+const begun = (() => {
+  const w = blankWorld();
+  for (const [side, [c, r]] of [[1, 1], [7, 1], [4, 6]].entries()) {
+    territory.setOwner(w, H(c, r), side);
+    spawnBase(w, side, H(c, r), 20);
+    units.push(putRobot(w, side, H(c, r === 6 ? 5 : 2)));
+  }
+  const order = units.map((id) => robotKey(w, id));
+  w.setResource('Initiative', { order, rolls: Object.fromEntries(order.map((k, i) => [k, 20 - i])) });
+  w.setResource('Turn', newRound(1));
+  return w;
+})();
 /** The map without the faction `side`. */
 function without(side) {
-  const w = empty.clone();
+  const w = begun.clone();
   for (const u of snapshot(w)) if (u.side === side) removeUnit(w, u.entity);
   return w;
 }
-const MAP = { name: 'Three', make: () => empty.clone() };
+const MAP = { name: 'Three', make: () => begun.clone() };
 const TWO = { name: 'Two', make: () => without(2) };
 
 /** A table with `names` at it, on a map of three seats. `got[name]` lists what each was sent; `wait()` lets what waits happen. */
@@ -34,13 +52,16 @@ function table(...names) {
   };
   for (const name of names) come(name);
   const of = (name, type) => got[name].filter((m) => m.t === type);
-  const ready = (name, more = {}) => t.receive(ids[name], { t: 'ready', round: t.round, orders: [], sum: t.sum, ...more });
+  const acts = (name, cmd, n = t.n) => t.receive(ids[name], { t: 'act', n, cmd });
+  /** Once: what is put off by at most `most` ms. */
   const wait = (most = 0) => {
-    for (let i = 0; i < waiting.length; i++) if (waiting[i].ms <= most) waiting.splice(i--, 1)[0].fn();
+    for (const w of waiting.splice(0)) if (w.ms <= most) w.fn(); else waiting.push(w);
   };
-  return { t, got, ids, sends, come, of, ready, wait, sides: () => t.people.map((p) => p.side) };
+  /** Whose unit the table waits for, by name. */
+  const waitsFor = () => t.awaited()?.name ?? null;
+  return { t, got, ids, sends, come, of, acts, wait, waitsFor, sides: () => t.people.map((p) => p.side) };
 }
-/** A game of Ana and Bo that has begun, the AI's plan for the third faction made. */
+/** A game of Ana and Bo that has begun: it waits for Ana's unit. The AI plays the third faction. */
 function playing() {
   const x = table('Ana', 'Bo');
   x.t.start();
@@ -48,6 +69,15 @@ function playing() {
   return x;
 }
 const FOREVER = Infinity;
+const PASS = { type: 'Pass', unit: units[0] };
+const MOVE = { type: 'Move', unit: units[0], to: H(2, 2) };
+/** The same, after Ana's turn: it waits for Bo's unit. */
+function bosTurn() {
+  const x = playing();
+  x.acts('Ana', PASS);
+  x.wait();
+  return x;
+}
 
 test('people get the seats in the order they come', () => {
   assert.deepEqual(table('Ana', 'Bo').sides(), [0, 1]);
@@ -92,78 +122,106 @@ test('each gets the game with their own side', () => {
   assert.deepEqual(['Ana', 'Bo'].map((n) => x.of(n, 'game')[0].side), [0, 1]);
 });
 
-test('the round waits for everyone', () => {
+test('the game waits for the one whose unit has its turn', () => {
+  assert.equal(playing().waitsFor(), 'Ana');
+});
+
+test('after a turn it waits for the next person\'s unit', () => {
+  assert.equal(bosTurn().waitsFor(), 'Bo');
+});
+
+test('a command is done at the table', () => {
   const x = playing();
-  x.ready('Ana');
-  assert.equal(x.t.round, 1);
+  x.acts('Ana', MOVE);
+  assert.deepEqual(x.t.world.get(units[0], 'HexPos').hex, H(2, 2));
 });
 
-test('no one is sent the orders of another before the round plays', () => {
+test('a command is sent to everyone, with its number', () => {
   const x = playing();
-  x.ready('Ana', { orders: [{ type: 'Move', unit: 77, to: { q: 1, r: 1 } }] });
-  assert.ok(!JSON.stringify(x.got.Bo.slice(1)).includes('"unit":77'));
+  const { n } = x.t;
+  x.acts('Ana', PASS);
+  assert.deepEqual(['Ana', 'Bo'].map((name) => x.of(name, 'do').at(-1)), Array(2).fill({ t: 'do', n, commands: [{ ...PASS, side: 0 }] }));
 });
 
-test('the round plays when everyone is ready', () => {
+test('what the table plays by itself is sent too', () => {
+  assert.deepEqual(playing().of('Bo', 'do').flatMap((m) => m.commands), [{ type: 'Step' }]);
+});
+
+test('the table plays the turns of the AI by itself', () => {
+  const x = bosTurn();
+  x.acts('Bo', { type: 'Pass', unit: units[1] });
+  x.wait();
+  assert.ok(x.of('Ana', 'do').at(-1).commands.some((c) => c.side === 2));
+});
+
+test('as a round begins the number of the game is sent with it', () => {
   const x = playing();
-  x.ready('Ana');
-  x.ready('Bo');
-  assert.equal(x.t.round, 2);
+  x.t.world.setResource('Turn', { ...newRound(1), phase: 'upkeep' });
+  x.t.goOn();
+  x.wait();
+  assert.equal(x.of('Bo', 'do').at(-1).sum, sumOf(x.t.world));
 });
 
-test('a round that played is sent with everyone ready in it', () => {
+test('someone whose unit does not have its turn can do nothing', () => {
   const x = playing();
-  x.ready('Ana');
-  x.ready('Bo');
-  assert.deepEqual(x.of('Bo', 'round')[0].commands.map((c) => [c.type, c.side]), [['Ready', 0], ['Ready', 1], ['Ready', 2]]);
+  const { n } = x.t;
+  x.acts('Bo', { type: 'Pass', unit: units[1] });
+  assert.equal(x.t.n, n);
 });
 
-test('the round waits for the AI too', () => {
-  const x = table('Ana', 'Bo');
-  x.t.start();
-  x.ready('Ana');
-  x.ready('Bo');
-  assert.equal(x.t.round, 1);
-});
-
-test('orders can be taken back while others plan', () => {
+test('no one can give a command in the name of another', () => {
   const x = playing();
-  x.ready('Ana');
-  x.t.receive(x.ids.Ana, { t: 'plan', round: 1 });
-  x.ready('Bo');
-  assert.equal(x.t.round, 1);
+  x.acts('Bo', { ...PASS, side: 0 });
+  assert.equal(turnNow(x.t.world).unit, units[0]);
 });
 
-test('orders for another round are passed over', () => {
+test('a command that makes no sense is none', () => {
+  assert.equal(cleanCommand({ type: 'Move', unit: 1, to: { q: 'x', r: 0 } }, 0), null);
+});
+
+test('no one can send a step of the round', () => {
+  assert.equal(cleanCommand({ type: 'Step' }, 0), null);
+});
+
+test('a command is kept with nothing in it but what a command has', () => {
+  assert.deepEqual(cleanCommand({ type: 'Move', side: 1, unit: 1, to: { q: 1, r: 0, z: 9 }, path: [] }, 0), { type: 'Move', side: 0, unit: 1, to: { q: 1, r: 0 } });
+});
+
+test('someone whose command the rules refuse is sent the game anew', () => {
   const x = playing();
-  x.ready('Ana', { round: 2 });
-  assert.equal(x.t.people[0].orders, null);
+  x.acts('Ana', { type: 'Move', unit: units[0], to: { q: 900, r: 900 } });
+  assert.equal(x.of('Ana', 'game').at(-1).anew, true);
 });
 
-test('an order that makes no sense is passed over', () => {
-  assert.equal(cleanOrder({ type: 'Move', unit: 1, to: { q: 'x', r: 0 } }), null);
-});
-
-test('an order is kept with nothing in it but what an order has', () => {
-  assert.deepEqual(cleanOrder({ type: 'Move', unit: 1, to: { q: 1, r: 0, z: 9 }, path: [] }), { type: 'Move', unit: 1, to: { q: 1, r: 0 } });
-});
-
-test('an order the rules refuse does not stop the round', () => {
+test('a command the rules refuse is sent to no one', () => {
   const x = playing();
-  x.ready('Ana', { orders: [{ type: 'Move', unit: 999, to: { q: 900, r: 900 } }] });
-  x.ready('Bo');
-  assert.equal(x.t.round, 2);
+  const { length } = x.of('Bo', 'do');
+  x.acts('Ana', { type: 'Move', unit: units[0], to: { q: 900, r: 900 } });
+  assert.equal(x.of('Bo', 'do').length, length);
 });
 
-test('someone whose game differs is sent it again', () => {
+test('commands sent before the game came anew are passed over', () => {
   const x = playing();
-  x.ready('Bo', { sum: 1 });
-  assert.equal(x.of('Bo', 'game').length, 2);
+  x.acts('Ana', { type: 'Move', unit: units[0], to: { q: 900, r: 900 } });
+  x.acts('Ana', PASS, x.t.n + 1);
+  assert.equal(x.of('Ana', 'game').length, 2);
 });
 
-test('someone whose game keeps differing is refused', () => {
+test('someone whose game is not the table\'s any more is sent it anew', () => {
   const x = playing();
-  for (let i = 0; i < 3; i++) x.ready('Bo', { sum: 1 });
+  x.t.receive(x.ids.Bo, { t: 'apart' });
+  assert.equal(x.of('Bo', 'game').at(-1).anew, true);
+});
+
+test('the game sent anew is the table\'s, as it stands', () => {
+  const x = playing();
+  x.t.receive(x.ids.Bo, { t: 'apart' });
+  assert.equal(sumOf(restored(x.of('Bo', 'game').at(-1).world)), sumOf(x.t.world));
+});
+
+test('someone whose game keeps going apart is refused', () => {
+  const x = playing();
+  for (let i = 0; i < 5; i++) x.t.receive(x.ids.Bo, { t: 'apart' });
   assert.equal(x.of('Bo', 'refused').length, 1);
 });
 
@@ -174,12 +232,11 @@ test('someone who comes back has their seat again', () => {
   assert.deepEqual(x.sides(), [0, 1]);
 });
 
-test('someone who comes back is sent the orders they gave', () => {
-  const x = playing();
-  x.ready('Bo');
+test('someone who comes back is sent the game as it stands', () => {
+  const x = bosTurn();
   x.t.lost(x.ids.Bo, x.sends.Bo);
   x.come('Bo');
-  assert.deepEqual(x.of('Bo', 'game').at(-1).orders, []);
+  assert.equal(x.of('Bo', 'game').at(-1).n, x.t.n);
 });
 
 test('the end of a connection already replaced changes nothing', () => {
@@ -191,27 +248,24 @@ test('the end of a connection already replaced changes nothing', () => {
 });
 
 test('the others wait a while for someone whose connection broke', () => {
-  const x = playing();
+  const x = bosTurn();
   x.t.lost(x.ids.Bo, x.sends.Bo);
-  x.ready('Ana');
   x.wait();
-  assert.equal(x.t.round, 1);
+  assert.equal(x.waitsFor(), 'Bo');
 });
 
 test('the computer plays on for someone who does not come back', () => {
-  const x = playing();
+  const x = bosTurn();
   x.t.lost(x.ids.Bo, x.sends.Bo);
-  x.ready('Ana');
   x.wait(FOREVER);
-  assert.equal(x.t.round, 2);
+  assert.equal(x.waitsFor(), null);
 });
 
 test('the computer plays on at once for someone who leaves', () => {
-  const x = playing();
-  x.ready('Ana');
+  const x = bosTurn();
   x.t.receive(x.ids.Bo, { t: 'bye' });
   x.wait();
-  assert.equal(x.t.round, 2);
+  assert.ok(x.of('Ana', 'do').at(-1).commands.some((c) => c.side === 1));
 });
 
 test('someone who comes during a game takes a faction of the AI', () => {

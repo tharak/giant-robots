@@ -167,11 +167,11 @@ export class Board {
     }
   }
 
-  /** The planned paths, and the way of the unit held (`way`): a line from hex to hex with an arrow at its end, dashed where it takes a roll. */
+  /** The way of the unit held (`way`): a line from hex to hex with an arrow at its end, dashed where it takes a roll. */
   drawPaths() {
     this.swap('paths', () => {
       const all = ribbons();
-      for (const p of [...(this.map.paths ?? []), ...(this.way ? [this.way] : [])]) {
+      for (const p of this.way ? [this.way] : []) {
         const at = p.points.map((h) => this.cells.get(name(h))).filter(Boolean).map((c) => ({ ...middle(c), y: heightOf(c) }));
         if (at.length < 2) continue;
         const colour = FACTION_COLOURS[p.side] ?? FACTION_COLOURS[0];
@@ -210,7 +210,7 @@ export class Board {
     const now = new Map();
     for (const c of this.map.cells) {
       (c.under ?? []).forEach((u, i) => now.set(`${u.entity} under`, { u, c, aside: 0.16 * (i + 1) }));
-      if ((c.wire || c.model) && c.emoji) now.set(`${c.entity ?? 'held'}${c.planned || c.held ? ' planned' : ''}`, { u: c, c, aside: 0 });
+      if ((c.wire || c.model) && c.emoji) now.set(`${c.entity ?? 'held'}${c.held ? ' held' : ''}`, { u: c, c, aside: 0 });
     }
     for (const [id, unit] of this.units) if (!now.has(id)) {
       this.scene.remove(unit.root);
@@ -234,7 +234,7 @@ export class Board {
   /** The figure of the unit `u` of a cell, in place of `was`, if it looks another way now: { root, body, figure, look }. */
   dress(was, u) {
     const wire = u.wire ?? u.model;
-    const look = u.lifted || u.planned ? 'ghost' : u.hiding ? 'hiding' : u.acted || u.still ? 'dim' : 'solid';
+    const look = u.lifted ? 'ghost' : u.hiding ? 'hiding' : u.acted || u.still ? 'dim' : 'solid';
     const known = JSON.stringify([wire, u.parts, u.side, u.size, look]);
     if (was?.known === known) return was;
     const root = was?.root ?? new T.Group();
@@ -326,7 +326,6 @@ export class Board {
         el.append(fill);
         Object.assign(all.at(-1), { least: 3, bar: 0.78 });
       }
-      if (c.shot) put(c, 'shot-mark', `🎯${c.shot > 1 ? `×${c.shot}` : ''}`, 0.36, [0, 0, tall + 0.25]);
       (c.floats ?? []).forEach((f, i) => {
         put(c, `float-text float-${f.kind}`, f.text, 0.5, [0, 0, tall + 0.1 + i * 0.36]);
         all.at(-1).least = 14;

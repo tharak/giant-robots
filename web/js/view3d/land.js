@@ -1,7 +1,7 @@
 // The ground of the 3D board: a tile for each hex, in the colour of who holds it, and what grows and stands on it.
 
 import * as T from '../vendor/three.js';
-import { FACTION_COLOURS, BELOW_LAND, NEBULA, GRID, REACH } from '../game/colours.js';
+import { FACTION_COLOURS, BELOW_LAND, NEBULA, GRID } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { SCENERY } from '../models/things.js';
 import { ring, loft } from '../models/mesh.js';
@@ -70,7 +70,7 @@ export function rims(cells, bold = 1) {
   const all = ribbons();
   for (const l of outlines(cells)) {
     const m = middle(l.cell);
-    const quiet = l.colour === GRID || (l.colour === REACH && l.marked);
+    const quiet = l.colour === GRID;
     // A mark is a border too, but a bolder one, a little over the others.
     const width = l.marked ? (quiet ? 0.055 : 0.085) : quiet ? 0.028 : 0.06;
     all.line(corner(m, l.edge.from), corner(m, l.edge.to), l.colour, { width: width * bold, alpha: quiet && !l.marked ? 0.75 : 1, dashed: l.dashed, y: heightOf(l.cell) + (l.marked ? 0.035 : 0.02) });

@@ -1,5 +1,5 @@
 // The rival AI. Each call looks at the position afresh and returns the one command that scores
-// best, or null when nothing is worth doing.
+// best for the unit whose turn it is (round.js aiCommand): where a robot walks, or whom a mothership sends out and where to. Null when nothing is worth doing.
 //
 // Every candidate gets one score:
 //   gain      what it takes: a hex (more for a rival's), a base and its coins, the units destroyed,
@@ -24,7 +24,7 @@
 
 import { compareHex, distance, key, line, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
-import { snapshot, standing, checkMove, moveReach, checkDeploy, deployReach, isPacifist, unitMight, killWorth, rebuildPrice } from './rules.js';
+import { snapshot, standing, checkMove, moveReach, checkDeploy, deploySpots, isPacifist, unitMight, killWorth, rebuildPrice } from './rules.js';
 import { newRobot, mightOf, mapFigures, robotWorth } from './robots.js';
 import { lineOfSight, hides } from './vision.js';
 import { weaponOf } from '../combat/robots.js';
@@ -49,18 +49,18 @@ export const PERSONALITIES = {
 /** A candidate must score above this to be played. */
 const THRESHOLD = 0.05;
 
-/** The next command for `side` that the rules and `may(cmd)` allow, or null when it has nothing worth doing. */
-export function nextCommand(world, side, personality = PERSONALITIES.competitive, may = () => true) {
+/** The next command for `side` that the rules allow, or null when it has nothing worth doing: of its unit `only`, or, when that is null, of any. */
+export function nextCommand(world, side, { personality = PERSONALITIES.competitive, only = null } = {}) {
   const noise = noiseOf(world, side);
   const peace = isPacifist(world, side);
-  const candidates = scoredCandidates(world, side, personality)
+  const candidates = scoredCandidates(world, side, personality, only)
     .filter((c) => !peace || peaceful(world, side, c.cmd))
     .map((c) => (noise ? { ...c, score: c.score + noise(c.cmd) } : c))
     .filter((c) => c.score > THRESHOLD);
   // Best first; a stable sort keeps the fixed order of equal scores.
   candidates.sort((a, b) => b.score - a.score);
   for (const c of candidates) {
-    if (legal(world, side, c.cmd) && may(c.cmd)) return c.cmd;
+    if (legal(world, side, c.cmd)) return c.cmd;
   }
   return null;
 }
@@ -95,10 +95,10 @@ function peaceful(world, side, cmd) {
   return !standing(world).some((u) => sameHex(u.hex, h) && u.side !== side && u.side < FACTIONS);
 }
 
-/** Every candidate for `side`, scored, in a fixed order. For tools that show why the AI chose. */
-export function scoredCandidates(world, side, personality = PERSONALITIES.competitive) {
+/** Every candidate for `side` (its unit `only`, or any), scored, in a fixed order. For tools that show why the AI chose. */
+export function scoredCandidates(world, side, personality = PERSONALITIES.competitive, only = null) {
   const ctx = context(world, side, personality);
-  return [...moveCandidates(ctx), ...deployCandidates(ctx)];
+  return [...moveCandidates(ctx, only), ...deployCandidates(ctx, only)];
 }
 
 /** What `side` may deploy: the recruits of its pool who can fight (roster.js), each as {recruit, price, worth, uses, power, stand, zone}, `uses` and `price`, a new robot's, in minerals. */
@@ -519,12 +519,12 @@ const LIKELY = 0.3;
 /** What the hexes a unit walks through on `path` are worth, less the one it ends on: they become ours too. */
 const passed = (ctx, path) => 0.6 * path.slice(0, -1).filter((h) => ctx.landOf.get(key(h)) && canTake(ctx, h)).length;
 
-/** Every move of every ready unit, scored. */
-function moveCandidates(ctx) {
+/** Every move of the unit `only`, or of every ready one, scored. */
+function moveCandidates(ctx, only) {
   const { daring } = ctx.personality;
   const defenceWeight = 1.5 - daring;
   const out = [];
-  const ready = ctx.units.filter((u) => u.side === ctx.side && !u.acted && u.canMove.length > 0).sort((a, b) => compareHex(a.hex, b.hex));
+  const ready = ctx.units.filter((u) => u.side === ctx.side && !u.acted && u.canMove.length > 0 && (only === null || u.entity === only)).sort((a, b) => compareHex(a.hex, b.hex));
   for (const u of ready) {
     const at = (h) => strikeGain(ctx, u, h) + repairGain(ctx, u, h) + mendGain(ctx, u, h) + stillGain(ctx, u, h) + pull(ctx, h) - danger(ctx, h, u.stand, u.worth) - running(ctx, u, h) + relayGain(ctx, u, h);
     const here = at(u.hex);
@@ -551,28 +551,28 @@ function moveCandidates(ctx) {
   return out;
 }
 
-/** Every useful deployment from every mothership whose province can keep it going, scored: onto the hexes it can walk to. */
-function deployCandidates(ctx) {
+/** Every useful deployment from the mothership `only`, or from every one, whose province can keep the robot going, scored. */
+function deployCandidates(ctx, only) {
   const { daring, thrifty } = ctx.personality;
   const defenceWeight = 1.5 - daring;
   const out = [];
-  const options = deployOptions(ctx.world, ctx.side);
-  for (const { hex: from } of ctx.bases) {
+  const bases = ctx.bases.filter((b) => only === null || b.entity === only);
+  const options = bases.length ? deployOptions(ctx.world, ctx.side) : [];
+  for (const { hex: from } of bases) {
     const p = ctx.provinceOfKey.get(key(from));
     if (!p) continue;
     const edge = border(ctx, p);
     for (const { recruit, price, worth, uses, stand, zone } of options) {
       // With minerals to spare, one robot more is worth having wherever it stands.
       const cost = (uses * 0.3 + price * ctx.hunger * 0.3) * (0.5 + thrifty) - SPARE * ctx.spare;
-      for (const { hex: h, path, chance } of deployReach(ctx.world, ctx.side, from, reserveRecruit(ctx.world, ctx.side, recruit)).values()) {
-        if (chance < LIKELY || !ctx.landOf.get(key(h))) continue;
+      for (const h of deploySpots(ctx.world, ctx.side, from, reserveRecruit(ctx.world, ctx.side, recruit))) {
         const inside = !canTake(ctx, h);
         if (!affordable(ctx, p, uses, inside ? 0 : 1, price)) continue;
         const placed = new Map([['new', { hex: h, stand, range: zone, worth }]]);
         const fx = effect(ctx, placed, [h], inside ? null : h);
-        // Beside the mothership it can still act this round, and is worth the conquests it can then make.
-        const gain = inside ? (path.length === 1 ? Math.min(edge.length, 2) * 0.45 : frontline(ctx, h)) : takeGain(ctx, h, from);
-      const score = chance * (gain + passed(ctx, path) + defenceWeight * fx.defence + ctx.hunger * fx.income) - cost - danger(ctx, h, stand, worth);
+        // It has its own turn yet, and is worth the conquests it can then make.
+        const gain = (inside ? 0 : takeGain(ctx, h, from)) + Math.min(edge.length, 2) * 0.45;
+        const score = gain + defenceWeight * fx.defence + ctx.hunger * fx.income - cost - danger(ctx, h, stand, worth);
         out.push({ score, cmd: { type: 'Deploy', from, at: h, recruit } });
       }
     }

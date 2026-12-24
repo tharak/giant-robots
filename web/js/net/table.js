@@ -1,25 +1,27 @@
-// The host's table: the one copy of a game with friends that counts. It seats the people, takes the orders each gives for the
-// round, plans for the factions the AI plays, and, once everyone is ready, plays the round and sends its commands to all: each
-// browser plays them out by the same rules (game/session.js). No one's orders are sent to the others before that.
+// The host's table: the one copy of a game with friends that counts. It seats the people, takes the command each gives in the turn of a
+// unit of theirs, plays everything else, the factions of the AI too, and sends every command to all: each
+// browser plays them by the same rules (game/session.js).
 //
 // It knows nothing of how messages travel: a person joins with a function that sends to them. What comes from them is not trusted.
 //
 // To a person:    { t: 'seats', phase, map, you, host, people }   who is here, each time that changes
-//                 { t: 'game', side, world, orders }              the game, at the planning of a round, with the orders they gave
-//                 { t: 'round', round, commands }                 a round's orders, everyone's
+//                 { t: 'game', side, world, n, anew }             the game, after `n` commands; `anew` when theirs is not the table's any more
+//                 { t: 'do', n, commands, sum }                   what is done next, the first of them the `n`th command; as a round begins, `sum`, the number of the game after them (save.js sumOf)
 //                 { t: 'refused', why }                           they cannot join, or not stay
-// From a person:  { t: 'ready', round, orders, sum }              their orders, and the number of their game (save.js sumOf)
-//                 { t: 'plan', round }                            they take them back
+// From a person:  { t: 'act', n, cmd }                            their command in their unit's turn, the `n`th
+//                 { t: 'apart' }                                  their game is not the table's any more
 //                 { t: 'bye' }                                    they leave
 
-import { applyCommand, outcome, inGame } from '../sim/world.js';
-import { planning, factionsPlaying, aiOrders } from '../sim/orders.js';
+import { applyCommand, playNext, outcome, inGame } from '../sim/world.js';
+import { factionsPlaying, turnNow } from '../sim/round.js';
 import { setHumans } from '../sim/players.js';
 import { saved, sumOf } from './save.js';
 import { GRACE_MS } from './config.js';
 
-/** The most orders taken from one person in a round. */
-const MOST_ORDERS = 200;
+/** How long the table plays by itself at a time, in ms, so that the host's page does not stop. */
+const WORK_MS = 40;
+/** How often, in rounds on end, someone's game may turn out not to be the table's before they have to leave. */
+const MOST_APART = 5;
 
 /** A name as someone typed it, made fit to show. */
 export const cleanName = (text) =>
@@ -27,10 +29,13 @@ export const cleanName = (text) =>
 
 const hexOf = (h) => (Number.isInteger(h?.q) && Number.isInteger(h?.r) ? { q: h.q, r: h.r } : null);
 
-/** The order `o` with nothing in it but what an order has, or null when it is none. */
-export function cleanOrder(o) {
-  if (o?.type === 'Move' && Number.isInteger(o.unit) && hexOf(o.to)) return { type: 'Move', unit: o.unit, to: hexOf(o.to) };
-  if (o?.type === 'Deploy' && typeof o.recruit === 'string' && hexOf(o.from) && hexOf(o.at)) return { type: 'Deploy', from: hexOf(o.from), at: hexOf(o.at), recruit: o.recruit };
+/** The command `c` of `side` with nothing in it but what a command has, or null when it is none. */
+export function cleanCommand(c, side) {
+  const unit = Number.isInteger(c?.unit) ? c.unit : null;
+  if (c?.type === 'Move' && unit !== null && hexOf(c.to)) return { type: 'Move', side, unit, to: hexOf(c.to) };
+  if (c?.type === 'Strike' && unit !== null && Number.isInteger(c.target)) return { type: 'Strike', side, unit, target: c.target };
+  if (c?.type === 'Pass' && unit !== null) return { type: 'Pass', side, unit };
+  if (c?.type === 'Deploy' && typeof c.recruit === 'string' && hexOf(c.from) && hexOf(c.at)) return { type: 'Deploy', side, from: hexOf(c.from), at: hexOf(c.at), recruit: c.recruit };
   return null;
 }
 
@@ -40,11 +45,13 @@ export class Table {
     this.build = build;
     this.later = later;
     this.phase = 'lobby';
-    /** In the order they came: { id, token, name, side, send, here, gone, orders, strikes }. The first is the host. */
+    /** In the order they came: { id, token, name, side, send, here, gone, strikes, dealt }, `dealt` the number of commands played when they were last sent the game. The first is the host. */
     this.people = [];
     this.count = 0;
     this.map = null;
     this.world = null;
+    /** How many commands have been played. */
+    this.n = 0;
   }
 
   // --- the people
@@ -60,7 +67,7 @@ export class Table {
     if (back) return this.comeBack(back, send);
     const side = this.freeSide();
     if (side === null && this.phase !== 'over') return no(`This map seats ${this.map.sides.length}, and every seat is taken.`);
-    const p = { id: ++this.count, token, name: this.freeName(cleanName(name)), side, send, here: true, gone: false, orders: null, strikes: 0 };
+    const p = { id: ++this.count, token, name: this.freeName(cleanName(name)), side, send, here: true, gone: false, strikes: 0, dealt: 0 };
     this.people.push(p);
     this.seat();
     this.tell();
@@ -135,7 +142,7 @@ export class Table {
 
   /** Tells everyone who is here. */
   tell() {
-    const people = this.people.map(({ name, side, here, gone, orders }) => ({ name, side, here, gone, ready: orders !== null, out: this.phase !== 'lobby' && side !== null && !inGame(this.world, side) }));
+    const people = this.people.map(({ name, side, here, gone }) => ({ name, side, here, gone, out: this.phase !== 'lobby' && side !== null && !inGame(this.world, side) }));
     this.people.forEach((p, you) => this.say(p, { t: 'seats', phase: this.phase, map: { name: this.map.name, seats: this.map.sides.length }, you, people }));
   }
 
@@ -161,57 +168,32 @@ export class Table {
   start() {
     if (!this.canStart()) return;
     this.world = this.map.make();
+    this.n = 0;
     this.phase = 'playing';
     this.seat();
-    this.open();
     this.tell();
     for (const p of this.people) this.deal(p);
+    this.goOn();
   }
 
   /** Back to before the game, everyone still here, to play again. */
   again() {
     this.people = this.people.filter((p) => p.here);
     this.phase = 'lobby';
-    for (const p of this.people) p.orders = null;
     this.seat();
     this.tell();
   }
 
-  /** The planning of a round begins. The AI plans meanwhile. */
-  open() {
-    this.sum = sumOf(this.world);
-    this.plans = new Map();
-    for (const p of this.people) p.orders = null;
-    this.think();
+  /** The person whose unit has its turn, or null when the table plays on by itself: no one's, the AI's, or that of someone gone. */
+  awaited() {
+    const now = turnNow(this.world);
+    return (now && this.people.find((p) => p.side === now.side && !p.gone)) ?? null;
   }
 
-  get round() {
-    return this.world.resource('Turn').round;
-  }
-
-  /** Whether someone plays `side` themselves: not when they are gone. */
-  played(side) {
-    return this.people.some((p) => p.side === side && !p.gone);
-  }
-
-  /** Plans for the AI, a faction at a time so that the host's page does not stop. */
-  think() {
-    if (this.thinking) return;
-    this.thinking = true;
-    this.later(() => {
-      this.thinking = false;
-      if (this.phase !== 'playing') return;
-      const side = factionsPlaying(this.world).find((f) => !this.played(f) && !this.plans.has(f));
-      if (side === undefined) return;
-      this.plans.set(side, aiOrders(this.world, side));
-      this.goOn();
-      this.think();
-    }, 0);
-  }
-
-  /** The game as it stands goes to `p`. */
-  deal(p) {
-    this.say(p, { t: 'game', side: p.side, world: saved(this.world), orders: p.orders });
+  /** The game as it stands goes to `p`; `anew`, when what they have is wrong. */
+  deal(p, anew = false) {
+    p.dealt = this.n;
+    this.say(p, { t: 'game', side: p.side, world: saved(this.world), n: this.n, anew });
   }
 
   /** A message from the person `id`. */
@@ -219,47 +201,57 @@ export class Table {
     const p = this.person(id);
     if (!p || !message) return;
     if (message.t === 'bye') return this.leave(id);
-    if (this.phase !== 'playing' || message.round !== this.round) return;
-    if (message.t === 'plan') p.orders = null;
-    else if (message.t === 'ready' && Array.isArray(message.orders)) {
-      if (message.sum !== this.sum) return this.apart(p);
-      p.strikes = 0;
-      p.orders = message.orders.slice(0, MOST_ORDERS).map(cleanOrder).filter(Boolean);
-    } else return;
-    this.tell();
+    if (this.phase !== 'playing') return;
+    if (message.t === 'apart') return this.apart(p);
+    if (message.t !== 'act') return;
+    // Sent before they had the game as it was last dealt to them: they know better by now.
+    if (message.n < p.dealt || (p.dealt === this.n && message.n > this.n)) return;
+    const cmd = cleanCommand(message.cmd, p.side);
+    if (message.n !== this.n || !cmd || this.awaited() !== p) return this.apart(p);
+    try {
+      applyCommand(this.world, cmd);
+    } catch {
+      // The rules refuse it here, not there: nothing has changed (sim/round.js).
+      return this.apart(p);
+    }
+    this.sent([cmd]);
     this.goOn();
   }
 
-  /** The game of `p` is not the table's: it is sent anew, twice at most. */
+  /** The game of `p` is not the table's: it is sent anew, unless that happens round after round. */
   apart(p) {
-    p.strikes += 1;
-    if (p.strikes < 3) return this.deal(p);
+    const { round } = this.world.resource('Turn');
+    p.strikes = round - (p.apartIn ?? -Infinity) <= 1 ? p.strikes + 1 : 1;
+    p.apartIn = round;
+    if (p.strikes < MOST_APART) return this.deal(p, true);
     this.say(p, { t: 'refused', why: 'Your browser works this game out differently from the host\'s. Try another browser.' });
     this.leave(p.id);
   }
 
-  /** Plays the round when everyone's orders are here. */
-  goOn() {
-    if (this.phase !== 'playing') return;
-    const factions = factionsPlaying(this.world);
-    const orders = new Map(factions.map((f) => [f, this.people.find((p) => p.side === f)?.orders ?? (this.played(f) ? null : this.plans.get(f) ?? null)]));
-    if ([...orders.values()].includes(null)) return void this.think();
-    const { world, round } = this;
-    const commands = [];
-    for (const [side, list] of orders) {
-      for (const cmd of [...list.map((order) => ({ type: 'Order', side, order })), { type: 'Ready', side }]) {
-        try {
-          applyCommand(world, cmd);
-          commands.push(cmd);
-        } catch {
-          // An order the rules refuse, or that makes no sense: nothing has changed (giveOrder), and the round goes on without it.
-        }
-      }
-    }
-    while (!planning(world) && outcome(world) === 'ongoing') applyCommand(world, { type: 'Step' });
-    if (outcome(world) === 'ongoing') this.open();
-    else this.phase = 'over';
-    for (const p of this.people) this.say(p, { t: 'round', round, commands });
+  /** `commands` have been played: everyone hears of them. */
+  sent(commands, sum) {
+    for (const p of this.people) this.say(p, { t: 'do', n: this.n, commands, ...(sum === undefined ? {} : { sum }) });
+    this.n += commands.length;
+    if (outcome(this.world) === 'ongoing') return;
+    this.phase = 'over';
     this.tell();
+  }
+
+  /** Plays on by itself until someone's unit has its turn, a while at a time. */
+  goOn() {
+    if (this.phase !== 'playing' || this.working || this.awaited()) return;
+    this.working = true;
+    this.later(() => {
+      this.working = false;
+      if (this.phase !== 'playing') return;
+      const { round } = this.world.resource('Turn');
+      const same = () => this.world.resource('Turn').round === round;
+      const until = performance.now() + WORK_MS;
+      const commands = [];
+      while (!this.awaited() && outcome(this.world) === 'ongoing' && same() && (performance.now() < until || !commands.length)) commands.push(playNext(this.world).cmd);
+      if (commands.length) this.sent(commands, same() ? undefined : sumOf(this.world));
+      if (!same()) this.tell();
+      this.goOn();
+    }, 0);
   }
 }

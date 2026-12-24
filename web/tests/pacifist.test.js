@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { blankWorld } from '../js/sim/examples.js';
 import { snapshot, spawnBase, unitSnapshot } from '../js/sim/rules.js';
 import { targetsOf } from '../js/sim/combat.js';
-import { aiOrders } from '../js/sim/orders.js';
+import { scoredCandidates } from '../js/sim/ai.js';
 import { FACTIONS } from '../js/sim/constants.js';
 import * as territory from '../js/sim/territory.js';
 import { fromOffset } from '../js/core/hex.js';
@@ -32,8 +32,8 @@ test('a pacifist does not strike another faction', () => {
   assert.deepEqual(targetsOf(w, unitSnapshot(w, mine), snapshot(w)), []);
 });
 
-test('a pacifist AI orders nothing onto the land of another faction', () => {
+test('a pacifist AI weighs no walk onto the land of another faction', () => {
   const { w } = field();
   w.setResource('Pacifists', [0]);
-  for (const o of aiOrders(w, 0)) assert.notEqual(territory.ownerAt(w, o.to ?? o.at), 1);
+  for (const { cmd } of scoredCandidates(w, 0)) assert.notEqual(territory.ownerAt(w, cmd.to ?? cmd.at), 1);
 });

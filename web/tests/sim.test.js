@@ -4,18 +4,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { generate, TERRAIN } from '../js/map/mapgen.js';
-import { openWorld, applyCommand, outcome } from '../js/sim/world.js';
+import { openWorld, applyCommand, playNext, outcome } from '../js/sim/world.js';
 import { skirmish } from '../js/sim/scenario.js';
-import { attackPhase, damagePhase } from '../js/sim/combat.js';
+import { strike, aimOf } from '../js/sim/combat.js';
 import { snapshot, spawnUnit, spawnBase, checkMove, unitSnapshot } from '../js/sim/rules.js';
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import * as economy from '../js/sim/economy.js';
 import { hides } from '../js/sim/vision.js';
 import * as relations from '../js/sim/relations.js';
-import { carryOut, factionsPlaying, planning, step } from '../js/sim/orders.js';
+import { carryOut } from '../js/sim/round.js';
 import { zombieCanEnter, zombieEnter } from '../js/sim/zombies.js';
-import { reserves } from '../js/sim/roster.js';
 import { UnitType } from '../js/sim/tier.js';
 import { build } from '../js/combat/percentile.js';
 import { CommandError } from '../js/sim/errors.js';
@@ -56,7 +55,7 @@ function base(world, h, owner, coins) {
 const unit = (world, side, h, tier) => spawnUnit(world, side, h, tier);
 /** A robot of `side` on `h`: the tests' steady one, or one rolled with a pilot of `level`. */
 const robot = (world, side, h, level = 1) => (level === 1 ? putRobot(world, side, h) : spawnUnit(world, side, h, 'robot', false, 0, { level }));
-/** Carries out the move of the unit `id` to `to`, as the move phase does. */
+/** Carries out the move of the unit `id` to `to`, whoever's turn it is. */
 const move = (world, id, to) => carryOut(world, { type: 'Move', side: world.get(id, 'Side')?.side, unit: id, to });
 /** Deploys the first robot of your pool from the mothership on `from`, on `at`. */
 const deploy = (world, from, at) => carryOut(world, { type: 'Deploy', side: 0, from, at, recruit: 'p0' });
@@ -271,18 +270,9 @@ test('water is never entered by a robot whose pilot cannot fly or glide', () => 
 });
 
 test('replaying the record rebuilds the same game', () => {
-  // Undo works by replaying the record from the seed, so the replay must give the same units.
+  // A replay, and every friend's browser, goes by the seed and the commands alone.
   const world = skirmish(7);
-  const record = [];
-  const give = (cmd) => {
-    applyCommand(world, cmd);
-    record.push(cmd);
-  };
-  const from = snapshot(world).find((u) => u.side === 0).hex;
-  const at = neighbors(from).find((h) => isLand(world, h));
-  give({ type: 'Order', side: 0, order: { type: 'Deploy', from, at, recruit: reserves(world, 0)[0].id } });
-  for (const side of factionsPlaying(world)) give({ type: 'Ready', side });
-  while (!planning(world)) give({ type: 'Step' });
+  const record = Array.from({ length: 12 }, () => playNext(world).cmd);
   const replay = skirmish(7);
   for (const cmd of record) applyCommand(replay, cmd);
   assert.deepEqual(snapshot(replay), snapshot(world));
@@ -576,8 +566,7 @@ function besieged() {
   const beyond = landNeighbour(f.world, f.next, f.home, f.ship);
   owned(f.world, beyond, 1);
   f.world.setResource('Dice', loaded(MAKES));
-  attackPhase(f.world);
-  return { ...f, beyond, events: damagePhase(f.world) };
+  return { ...f, beyond, events: strike(f.world, f.id, treasury.baseAt(f.world, f.next)) };
 }
 
 test('a mothership put out is destroyed', () => {
@@ -692,27 +681,5 @@ test('a host whose pilot lives fights as it did', () => {
 test('a host strikes a robot of the factions beside it', () => {
   const { world, id, to } = assimilated(true);
   const foe = robot(world, 1, neighbors(to).find((h) => isLand(world, h) && !snapshot(world).some((u) => sameHex(u.hex, h))));
-  assert.deepEqual(attackPhase(world).filter((a) => a.unit === id).map((a) => a.target), [foe]);
-});
-
-/** Three robots, each of its own side, side by side, stepped through the damage phase: how many struck in each step, and the phase after. */
-function strikes() {
-  const world = emptyWorld();
-  openGround(world).slice(0, 3).forEach((h, side) => robot(world, side, h));
-  attackPhase(world);
-  world.resource('Turn').phase = 'damage';
-  const struck = [];
-  for (let i = 0; i < 20 && world.resource('Turn').phase === 'damage'; i++) {
-    const by = new Set(step(world).filter((e) => e.type === 'Fought' && ['hit', 'critical', 'miss'].includes(e.tone)).map((e) => e.unit));
-    if (by.size) struck.push(by.size);
-  }
-  return { struck, phase: world.resource('Turn').phase };
-}
-
-test('the robots strike one a step, so each can be shown', () => {
-  assert.deepEqual([...new Set(strikes().struck)], [1]);
-});
-
-test('the damage phase ends when every robot has struck', () => {
-  assert.equal(strikes().phase, 'income');
+  assert.equal(aimOf(world, id), foe);
 });

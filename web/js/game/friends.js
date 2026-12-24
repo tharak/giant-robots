@@ -3,14 +3,24 @@
 // nearer. The game itself is a session as any other (session.js onlineSession), shown by the page.
 
 import { Table, cleanName } from '../net/table.js';
-import { restored, sumOf } from '../net/save.js';
+import { restored } from '../net/save.js';
 import { host, join, canMeet, newCode } from '../net/link.js';
-import { onlineSession, seatPeople, act, sendOrders } from './session.js';
-import { planning, isReady } from '../sim/orders.js';
+import { onlineSession, seatPeople, hear, unheard } from './session.js';
 import { css, sideColour } from './colours.js';
 import { BUILD } from '../build.js';
 
 const el = (id) => document.getElementById(id);
+
+/** Calls `fn` in `ms`: at once for 0, which a page out of sight would put off (it has its timers wait for a second). */
+function soon(fn, ms) {
+  if (ms > 0) return void setTimeout(fn, ms);
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => {
+    port1.close();
+    fn();
+  };
+  port2.postMessage(null);
+}
 
 /** What this browser is known by at a table, so that a page loaded again gets its seat back. */
 function token() {
@@ -20,9 +30,6 @@ function token() {
   sessionStorage.setItem('friends-token', made);
   return made;
 }
-
-/** The people who still plan, but for `you`: the round waits for them. */
-export const waitedFor = ({ people, you }) => people.filter((p, i) => i !== you && !p.ready && !p.gone && !p.out && p.side !== null).map((p) => p.name);
 
 /** What changed among the people between two lists of them, in words, or ''. */
 export function news(before, now) {
@@ -64,7 +71,7 @@ export function withFriends({ choices, picked, show, play }) {
   function receive(message) {
     if (message.t === 'seats') onSeats(message);
     else if (message.t === 'game') onGame(message);
-    else if (message.t === 'round') session?.online.rounds.push(message.commands);
+    else if (message.t === 'do' && session) hear(session, message);
   }
 
   function onSeats(now) {
@@ -82,28 +89,24 @@ export function withFriends({ choices, picked, show, play }) {
     render();
   }
 
-  /** The session learns who plays, and who is still awaited. */
+  /** The session learns who plays. */
   function tellSession() {
     const playing = seats.people.filter((p) => p.side !== null);
     seatPeople(session, playing.map((p) => p.side).sort((a, b) => a - b), Object.fromEntries(playing.map((p) => [p.side, p.name])));
-    session.online.waiting = waitedFor(seats);
   }
 
-  function onGame({ side, world: text, orders }) {
-    const world = restored(text);
-    // The connection broke for a moment and the round is still the one planned here: the plan stays, and is sent if it was given.
-    if (session && session.me === side && planning(session.game) && !session.online.rounds.length && sumOf(session.opening.world) === sumOf(world)) {
-      if (isReady(session.game, side) && !orders) sendOrders(session);
+  function onGame({ side, world: text, n, anew }) {
+    // The connection broke for a moment, and no one but the player here has done anything since: they go on, and the table hears what they did.
+    if (!anew && session?.me === side && !session.online.apart && session.online.n + session.online.queue.length >= n && unheard(session, n).every((cmd) => cmd.side === side)) {
+      unheard(session, n).forEach((cmd, i) => link?.send({ t: 'act', n: n + i, cmd }));
       session.message = 'Connected again.';
       session.dirty = true;
       return;
     }
     const again = session !== null;
-    session = onlineSession(world, side, (message) => link?.send(message));
+    session = onlineSession(restored(text), side, (message) => link?.send(message), n);
     tellSession();
-    for (const order of orders ?? []) act(session, order);
-    if (orders) act(session, { type: 'Ready', side });
-    session.message = orders ? 'Your orders are given.' : again ? 'The game was sent again: give your orders.' : 'Give your orders, then end your turn. The round plays out when everyone has.';
+    session.message = again ? 'The game was sent again, as it stands.' : 'The units take their turns one at a time. Yours wait for you.';
     play(session);
   }
 
@@ -131,7 +134,7 @@ export function withFriends({ choices, picked, show, play }) {
 
   function hostGame() {
     const name = nameHere();
-    const mine = new Table({ build: BUILD });
+    const mine = new Table({ build: BUILD, later: soon });
     table = mine;
     code = newCode();
     mine.choose(choices()[picked()]);

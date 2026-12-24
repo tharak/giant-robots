@@ -12,7 +12,7 @@ Rolemaster books are the place to look first: [docs/rolemaster-sources.md](docs/
 - **Draw:** the game passes round 100 with neither of the above.
 
 A map seats up to six factions; every map of the game today seats three: you and two rivals. The parasites and the scavengers are
-sides of their own, not factions: they have no motherships, give no orders and hold no regard.
+sides of their own, not factions: they have no motherships of their own, no player and hold no regard.
 
 ## Map and setup
 
@@ -38,23 +38,21 @@ sides of their own, not factions: they have no motherships, give no orders and h
 
 ## Rounds
 
-Every faction plans at once; then the robots move and strike one at a time, by initiative. A round has six phases:
+Units take their turns one at a time, by initiative, whatever their side. What one does takes effect at once, so the next finds the map as it left it. A round has four phases:
 
 1. **Income.** Every hex a faction holds makes a mineral, and its units collect them.
 2. **Upkeep.** Every core gives the energy its robot used, and the motherships fill them again (see Income and energy). Every unit may act again, and motherships and
    repair arms mend what is damaged beside them (see Wrecks, repairs and salvage).
-3. **Plan.** First every robot rolls its **initiative** for the round: two d10 and its pilot's reaction. Everyone sees the order, but for the robots hidden from them. Then every
-   faction gives its orders at the same time: moves, and robots to deploy. Each is checked against the faction's own plan **as it stands when that robot's turn comes**: its faster robots
-   have moved, the slower ones stand where they are. A robot can't go where a slower one of its side is, nor where one is to go. Your units stay drawn where they are, dimmed once their
-   orders leave them nothing to do. Where an order sends a unit, and its path, show while you hold that unit.
-4. **Move.** When every faction has ended its turn, the robots carry out their orders **one at a time, the highest initiative first**, whatever their side. One deployed comes out on its own turn.
-   A unit whose way is blocked goes as far as it can and stops; an order that can no longer be carried out is skipped. The hexes a unit walked through become its side's before the next sets out.
-5. **Attack.** Every armed unit, hosts and the robots scavengers drive too, picks an enemy it can reach.
-6. **Damage.** They strike one at a time, in the same order (see Combat). Then the
-   parasites and the scavengers act, robots that lie still are taken, and the robots that did not strike hide, or are noticed (see Hiding).
+3. **Turns.** First every robot rolls its **initiative** for the round: two d10 and its pilot's reaction. Everyone sees the order, but for the robots hidden from them.
+   **The motherships go first**, by their own rolls, then everyone else, the highest first, parasites and scavengers too.
+   - **A mothership** sends out as many robots of its pool as its side wants (see Deploying). A robot that comes out has its own turn in the same round, by the initiative it rolled.
+   - **A robot walks, then strikes.** It may do either alone, but not walk after it struck. A strike ends its turn, and so does having nothing left to do: it has moved, and no enemy is in reach.
+     Its side may end the turn before: a robot that did not strike **parries with all it has** until its next turn.
+   - **A stunned robot loses its turn;** one that must defend itself may walk, but not strike. One with nothing it can do is passed over, and so is a wreck.
+   - What appears during the turns, a parasite spawned or a robot taken over, has rolled nothing: it waits for the next round.
+4. **End.** Leaks and breaches run on, a scavenger may come, robots that lie still are taken, and the robots that did not strike hide, or are noticed (see Hiding).
 
-A game starts in the plan of round 1, its first income and upkeep already run. A faction with no units left is out, and no longer
-waited for.
+A game starts with the turns of round 1, its first income and upkeep already run. A faction with no units left is out.
 
 ## Provinces
 
@@ -134,8 +132,8 @@ factions' robots walk through it.
 
 - A faction gets robots only from its **pool**, which is rolled for the battle: 12 of them, at level 1, no two pilots of one name. Three
   of them at least have a repair arm, and three others a relay.
-- All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. A robot comes out on a free land hex beside a mothership
-  of yours, and may act that round. Or it walks on from there in the same order, as far as its moves take it, and has then acted.
+- All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. They come out in the mothership's turn, at the start of
+  each round, each on a free land hex beside it, and have their own turn later in that round.
 - **The map caps a side's robots:** one for each 10 hexes of land that are its share, all the land divided by the factions that start, and 4 at least: 4 or 5 on most islands, 12 or 13 on a big
   random map. Robots that are off count, wrecks do not. At the cap a side deploys none and takes none, and a wreck that is mended waits for room.
 - A robot put out does not come back to the mothership: it is a wreck, to be repaired where it lies. A pilot whose robot is gone for good waits in the pool, **afoot**, for one
@@ -143,15 +141,15 @@ factions' robots walk through it.
 
 ## Acting
 
-Each unit moves once a round, as far as its moves pay for. After Rolemaster, what is easy takes no dice and what is hard a **maneuver**: an open-ended d100 + the skill + 30, which
+Each unit moves once a round, in its turn, as far as its moves pay for. After Rolemaster, what is easy takes no dice and what is hard a **maneuver**: an open-ended d100 + the skill + 30, which
 comes off past 100. The card tells the chance of each.
 
 - **Running** takes no dice: a hex of land costs 1 move.
 - **A sprint** takes a robot 2 moves further. It rolls once, on Sprinting, as it sets out. If it slips it goes only as far as it runs.
 - **Above and below land** any robot may try to go. Each such hex costs 2 moves, 1 with 2 steps of the skill, and takes a roll of the skill its ground asks for (see Map and setup), the better of two. If it slips it stops before the hex, its move spent.
 - **A hex holds one unit,** and any wrecks. Units walk round each other, their own side's too, and nothing enters a hex another stands on: it has to be put out, or leave.
-- **One walks at a time,** by **initiative** (see Rounds): the first to a hex has it. A unit that finds its way blocked stops a hex short, so a fast one can bar the way, or slip out of reach before
-  a slow one comes.
+- **One walks at a time,** by **initiative** (see Rounds): the first to a hex has it, so a fast one can bar the way, or slip out of reach before
+  a slow one comes. A unit stops a hex short of a robot in its way that it did not know of, one that hides.
 - There is no other protection: any land may be entered, whoever holds it. Every land hex a unit walks through becomes its side's.
 
 ## Hiding
@@ -161,7 +159,7 @@ There is no fog: every hex is in sight. What hides is a robot. After Rolemaster'
 - **To hide** a robot needs **ground that gives cover** and a pilot at home in it, one with a step of the skill (see Map and setup). **Camouflage** on its back hides it
   anywhere.
 - **The roll:** at the end of each round every such robot that did not strike makes a maneuver of **Hiding**: an open-ended d100 + the skill + 30, past 100. It stays hidden
-  until it strikes or a later roll fails, so it may leave its cover hidden and strike in the same round.
+  until it strikes or a later roll fails, so it may leave its cover hidden and strike in the same turn.
 - **To notice:** every robot with a pilot then rolls for each hidden enemy within 8 hexes and in line of sight, whatever it did in the round: an open-ended d100 + **Observation**.
   **111 or more sees it**, for its whole side, until the robot hides again. **76 to 110 senses** that something hides near, and the pilot tries to find it: an open-ended d100 +
   **Locate Hidden**, past 100, sees it too. If it does not, the log tells only that something is there.
@@ -172,6 +170,8 @@ There is no fog: every hex is in sight. What hides is a robot. After Rolemaster'
 A **line of sight** is blocked by a hex between the two that is higher than the one looked from, and by a forest unless one looks from above land.
 
 ## Combat
+
+A robot strikes once a round, in its turn, at an enemy its side picks. What it puts out falls at once.
 
 - **Reach.** A blade reaches the six hexes beside its own, a small gun 4 hexes, a cannon and drones 6, a rifle 8, with a line of sight. A gun loses
   20 against a target beside it, and 10 for each hex past what is near for it: 2 for a small gun, 3 for a cannon, 4 for a rifle and drones.
@@ -202,9 +202,9 @@ A **line of sight** is blocked by a hex between the two that is higher than the 
 
 ### Scavengers
 
-They have no home and hold no land. While more robots of the factions lie still than there are scavengers on foot, one more comes every other round or so, on land no one holds, 4 hexes from its prey or more.
+They have no home and hold no land. While more robots of the factions lie still than there are scavengers on foot, one more comes at the end of every other round or so, on land no one holds, 4 hexes from its prey or more.
 
-- On foot one walks 3 hexes a round to the nearest robot that lies still, and never strikes. It drives away one that is off, and carries off a wreck, for good. With nothing to take it goes away.
+- On foot one walks 3 hexes in its turn to the nearest robot that lies still, and never strikes. It drives away one that is off, and carries off a wreck, for good. With nothing to take it goes away.
 - A robot they drive needs no energy. It goes for the next that lies still, else for the nearest unit of a faction, and strikes. Put out, it is a wreck like any other, there for whoever takes it.
 
 ## Pilots
@@ -217,9 +217,9 @@ They have no home and hold no land. While more robots of the factions lie still 
 
 ## Parasites
 
-The alien parasites (in the code, zombies) are a side of their own. Each round:
+The alien parasites (in the code, zombies) are a side of their own. They act by initiative, as everyone does:
 
-1. **Climbing parasites, then parasites and hosts,** the nearest to a unit first, step onto a hex beside them.
+1. **A parasite, a climbing one or a host** steps onto a hex beside it in its turn; a host then strikes.
    - **Where they may go:** land; never onto a tower, an infested mothership or one of their own, nor across a fence. A climbing parasite may cross one, onto an empty hex
      or a mothership.
    - **Where they go:** to the nearest unit they can take, whoever's it is. Beside several, a mothership first, then a robot; fewer parasites round the hex is better, and ties are drawn.
@@ -227,7 +227,7 @@ The alien parasites (in the code, zombies) are a side of their own. Each round:
      discipline − 3 a wound. At 50 or more it lives, turned, and the robot fights as it did; under 50 it dies, and the robot has only its parts. Either way the robot is a **host**: it steps as a parasite, and
      strikes as a robot. A **mothership** becomes an **infested mothership**, which keeps its minerals, and its hex loses its owner. Anything else there is destroyed.
    - A climbing parasite that steps is a parasite again. A parasite a fence holds back starts to climb.
-2. **A mothership they took** gives them the robots of the faction it was, **one a round**: first those still inside, which come out beside it as hosts, then those on the
+2. **A mothership they took** gives them the robots of the faction it was, **one a round**, in its turn: first those still inside, which come out beside it as hosts, then those on the
    map, the nearest first. With none left it does nothing more. One that was theirs from the start (Gravemoor has one) takes one hex beside it each round instead; on an empty one it spawns a parasite.
 
 Whoever puts out an infested mothership takes its minerals.
@@ -239,28 +239,27 @@ faction's for you rises by half of that. **No rule reads it yet.**
 
 ## Rival AI
 
-A rival looks at everything it could order, scores each and gives the best, then looks again, until nothing is worth doing. A score adds up what the order takes (land, more
+In the turn of a unit of its, a rival looks at everything that one could do, scores each and does the best, then looks again: a mothership sends robots out until none is worth it, a robot walks and strikes the enemy it does the most to. A score adds up what the move takes (land, more
 from a rival; joining its own provinces; cutting a rival's units off), what the robot could strike from there, how it leaves its own hexes covered, the rivals' fire there, repairs, wrecks and robots that are off to take or to guard, the minerals its units
 collect, and the energy each robot uses: it deploys no more than its minerals can run, and turns back before a core is empty. Minerals count for less the more it has; with many to spare it builds new robots and dares more. It marches on the mothership of the rival it outnumbers most, for its
-nearness, its relays in front, over water and mountains if it must. It plans on what it knows: no robot hidden from it.
+nearness, its relays in front, over water and mountains if it must. It goes by what it knows: no robot hidden from it.
 
-## Undo and replay
+## Replay
 
-- **Right click** (or Undo) lets go of the unit you hold; else it takes back your order on that hex, or your last action, ending your turn included. An order
-  that is no longer possible without it goes too.
-- **Replay** plays the last round again. **Restart** starts the same map again.
+- **Replay** plays the last round again. **Restart** starts the same map again. What a unit does is done at once, with its dice rolled, so nothing is taken back.
 
 ## Controls
 
 Everything works with the mouse alone.
 
-- Click a unit or drag it, then a lit hex, to move. An arrow shows the path it would take to the hex you are over. Click another unit of yours to pick that one up instead. The border of each hex it can reach lights up: yellow, or orange where an enemy you can see could strike it. It is dashed where getting there takes a roll, and so is the path from there on.
-- The strip over the map lists who acts when this round, and every robot has its number in its hex. A click on one of yours in the strip picks it up. Your robots in the pool roll too: pick one to see what, on its card.
-- Hover a hex, and your weakest robot that can go there is picked up: one click sends it.
-- Click a robot of your pool, in the grid at the bottom of the map, or press 1 to 9, to hold it, then a lit hex to deploy it: beside the mothership, or as far on as it walks.
-- End turn (E), Let go (Esc), Skip (S: the rest of the round within a second), zoom (wheel, + and −). V shows the sample map, with every kind of unit.
-- Several people can play at one screen, as many as the map has factions (P on the islands page): the map is covered between their plans.
-- Or each in their own browser (**Play with friends** on the islands page): one hosts, the others join with a link. Everyone plans at once, and no one's orders are sent on before the round plays out. While the others still plan, Undo takes back the end of your turn.
+- **When a unit of yours has its turn it is picked up by itself**, and the map moves to it if it is out of sight. Click a lit hex, or drag the unit there, and it goes at once. An arrow shows the path it would take to the hex you are over. The border of each hex it can reach is lit: yellow, or orange where an enemy you can see could strike it. It is dashed where getting there takes a roll, and so is the path from there on.
+- **An enemy it can strike has a white border:** click it to strike. Over a lit hex, those it could strike from there have it. The panel tells the chance to hit.
+- Click another unit of yours to look at its card. Let go (Esc or right click) goes back to the one whose turn it is.
+- In your mothership's turn, click a robot of your pool, in the grid at the bottom of the map, or press 1 to 9, then a lit hex beside the mothership to send it out there. End turn when no more shall come.
+- The strip over the map lists who acts when this round, those who have had their turn dimmed, and every unit has its number in its hex. A click on one of yours in the strip shows its card. Your robots in the pool roll too: pick one to see what, on its card.
+- End turn (E), Let go (Esc), Skip (S: everything until the turn of your next unit, at once), zoom (wheel, + and −). V shows the sample map, with every kind of unit.
+- Several people can play at one screen, as many as the map has factions (P on the islands page): the screen shows the side whose unit has its turn.
+- Or each in their own browser (**Play with friends** on the islands page): one hosts, the others join with a link. The game waits for the one whose unit has its turn.
 
 ## Implementation
 
@@ -271,24 +270,24 @@ Plain JavaScript modules. `web/js/sim/` knows nothing of the page; `web/js/app.j
 `HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Energy` and a `Robot`; one from a pool a `Recruit`; `Base` and `HauntedBase` mark
 those. The kinds of unit are the table in `sim/tier.js`. Minerals are called coins in the code.
 
-**Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn`, `Initiative`, `Orders`, `Moves` (the orders by initiative, while they play out), `Roster` (the pools), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for
+**Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn` (the phase, and whose turn it is), `Initiative`, `Fight` (who hurt whom), `Roster` (the pools), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for
 `tools/fairness.mjs`, `Sandbox` for the sample map.
 
-**Commands** go through `applyCommand` (`sim/world.js`), and there are three: `Order` (a `Move` or a `Deploy`), `Ready`, and `Step`, which plays the next piece of the round (`sim/orders.js`). A refused one throws a
-`CommandError` and changes nothing. **The seed, the players and the commands are the whole game:** undo, replay and restart play them again (`game/session.js`), and so could a game over a network. Examples and tests carry out a single order
-with `carryOut`.
+**Commands** go through `applyCommand` (`sim/world.js`), and there are five. In the turn of a faction's unit: `Move`, `Strike`, `Deploy` and `Pass`, which ends it. At any other time: `Step`, which plays the next piece of the round (`sim/round.js`). A refused one throws a
+`CommandError` and changes nothing. **The seed, the players and the commands are the whole game:** a replay plays them again (`game/session.js`), and every friend's browser does (`net/table.js`). `playNext` gives the next one no person does: a `Step`, or the AI's. Examples and tests carry out a single move
+with `carryOut`, whoever's turn it is.
 
 | Rule | Where |
 |---|---|
 | Moving, deploying, taking hexes | `sim/rules.js`: `moveReach`, `checkMove`, `checkDeploy`, `takeStep`, `settle`. Whatever lights hexes for the player asks the same functions |
-| Rounds, plans, how units walk | `sim/orders.js`: `step`, `projection`, `planAs`, `walk` |
+| Rounds, turns, how units walk | `sim/round.js`: `step`, `command`, `known`, `strikable`, `walk` |
 | Who acts first | `sim/initiative.js`; what the player sees of it, `game/turn-order.js` |
 | Provinces, fences, minerals | `sim/territory.js`, `sim/fence.js`, `sim/treasury.js` |
 | Income, upkeep, repairs | `sim/economy.js` |
 | Energy | `sim/energy.js` |
 | Wrecks, theft, scavengers | `sim/robots.js` (`wreck`, `mend`, `wake`), `sim/salvage.js`, `sim/scavengers.js` |
 | Parasites | `sim/zombies.js` |
-| Attack and damage phases | `sim/combat.js`, by the rules of `combat/percentile.js`, `criticals.js` and `aim.js` |
+| Fighting | `sim/combat.js`: `beginTurn`, `strike`, `endFighting`, by the rules of `combat/percentile.js`, `criticals.js` and `aim.js` |
 | Hiding and noticing | `sim/vision.js`: `stealth`, `notice`, `hides` |
 | Robots, pilots, parts, sets, skills | `combat/robots.js`, `hangar.js`, `sets.js`, `skills.js`; `sim/robots.js` puts one in a unit |
 | Pools | `sim/roster.js` |

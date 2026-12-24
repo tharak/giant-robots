@@ -43,7 +43,6 @@
         </div>
         <nav id="m-bar" class="m-only m-bar" aria-label="Actions">
           <button id="m-pool" type="button">Deploy</button>
-          <button id="m-undo" type="button">Undo</button>
           <button id="m-drop" type="button">Let go</button>
           <button id="m-end" class="primary" type="button">End turn</button>
         </nav>
@@ -53,23 +52,17 @@
           <span id="next" class="leaf"></span>
           <span id="short" class="red"></span>
         </div>
-        <div id="pool" class="hud pool" aria-label="Your robots in the mothership: pick one, then where it goes"></div>
+        <div id="pool" class="hud pool" aria-label="Your robots in the mothership: pick one, then where it comes out"></div>
         <!-- Everything the keys do, for the mouse. -->
         <div id="actions" class="hud actions" role="toolbar" aria-label="Actions">
-          <button id="act-end" type="button" title="Your orders are given: end your turn (E). When every side has, the robots move one at a time, by initiative">End turn</button>
-          <button id="act-drop" type="button" title="Let go of the unit you hold (Esc or right click)">Let go</button>
-          <button id="act-undo" type="button" title="Undo your last action (right click with nothing held)">Undo</button>
-          <button id="act-skip" type="button" title="Play out everything until your turn within a second (S)">Skip</button>
+          <button id="act-end" type="button" title="End the turn of your unit (E): one that did not strike parries until its next">End turn</button>
+          <button id="act-drop" type="button" title="Let go of the robot you deploy, or back to the unit whose turn it is (Esc or right click)">Let go</button>
+          <button id="act-skip" type="button" title="Play everything until the turn of your next unit at once (S)">Skip</button>
           <button id="act-zoom-out" type="button" title="Zoom out (- or the wheel)">−</button>
           <button id="act-zoom-in" type="button" title="Zoom in (= or the wheel)">+</button>
           <button id="act-turn" type="button" title="Turn the map (R, or drag with the right button)">↻</button>
         </div>
-        <section id="handover" class="card handover" hidden aria-live="polite">
-          <h2 id="handover-title"></h2>
-          <pre id="handover-text"></pre>
-          <div class="over-buttons"><button id="handover-go" type="button">Show me the map (Enter)</button></div>
-        </section>
-        <!-- The unit you selected or hold, in full, along the bottom of the map (desktop). -->
+        <!-- The unit you point at or clicked, or the robot you deploy, in full, along the bottom of the map (desktop). -->
         <section id="unit-bar" class="unit-bar" hidden aria-label="The unit you selected"></section>
         <div id="build" class="hud build"></div>
       </div>
@@ -106,7 +99,7 @@
       </div>
       <div class="menu-bottom">
         <p id="island-info" class="island-info" aria-live="polite"></p>
-        <p class="menu-keys"><span class="d-only">Drag to move round the world, scroll or + and − to zoom, 0 to see it all. Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. </span><span class="m-only">Drag to look round, pinch to zoom, tap an island to play.<br></span><button id="players" class="link" type="button" title="How many people play, taking turns at this screen; the AI plays the other factions (P)">Players: 1</button> · <button id="to-friends" class="link" type="button" title="Host a game, or join one: each plays in their own browser">Play with friends</button> · <button id="ui-mode" class="link" type="button" title="The desktop or the mobile UI; Auto picks from the device">UI: Auto</button> · <button id="to-sample" class="link" type="button" title="The sample map, with every kind of hex and unit (V)">Sample map</button> · <a href="index.html">All pages</a></p>
+        <p class="menu-keys"><span class="d-only">Drag to move round the world, scroll or + and − to zoom, 0 to see it all. Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. </span><span class="m-only">Drag to look round, pinch to zoom, tap an island to play.<br></span><button id="players" class="link" type="button" title="How many people play at this screen; the AI plays the other factions (P)">Players: 1</button> · <button id="to-friends" class="link" type="button" title="Host a game, or join one: each plays in their own browser">Play with friends</button> · <button id="ui-mode" class="link" type="button" title="The desktop or the mobile UI; Auto picks from the device">UI: Auto</button> · <button id="to-sample" class="link" type="button" title="The sample map, with every kind of hex and unit (V)">Sample map</button> · <a href="index.html">All pages</a></p>
       </div>
     </section>
 

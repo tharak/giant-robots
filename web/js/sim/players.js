@@ -1,5 +1,5 @@
 // Who plays each faction: a person or the AI. The game's own data (the Players resource), so
-// the rules that depend on it (whose orders a round waits for, who has won) read it like any other
+// the rules that depend on it (whose turns the game waits for, who has won) read it like any other
 // resource, and a game sent over the network carries it with its seed. Which of the people sit
 // at this screen is not here: that is the session's (game/session.js `local`).
 

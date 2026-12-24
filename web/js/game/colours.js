@@ -21,8 +21,8 @@ export const CORAL = 0xf68181;
 export const HIGHLIGHT = 0xfbff86;
 /** Where the held unit can go, but an enemy can strike: orange, as a red border is a faction's. */
 export const DANGER = 0xff8a1f;
-/** The tiles a unit can reach. */
-export const REACH = 0x8ff8e2;
+/** An enemy the held unit can strike. */
+export const PREY = 0xffffff;
 
 export const LAND = 0x676633;
 /** The outline of a hex no one holds: a neon violet line. */

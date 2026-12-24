@@ -1,5 +1,5 @@
 // Hiding, and finding what hides. Every hex is in sight; what can be unseen is a robot, by its pilot's stealth. At
-// the end of each round (orders.js step):
+// the end of each round (round.js step):
 //
 // - Hiding (stealth): a robot that did not strike may hide where its ground gives cover and its pilot is at home in it
 //   (map/ground.js `cover`), or anywhere in camouflage. It is a maneuver of its Hiding (combat/percentile.js maneuver).
