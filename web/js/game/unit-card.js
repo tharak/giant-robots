@@ -11,6 +11,7 @@ import { fit, turnsToHeal, xpFor, partName } from '../combat/hangar.js';
 import { setBonuses } from '../combat/sets.js';
 import { wireframe, baseWireframe } from '../combat/wireframe.js';
 import { GROUNDS } from '../map/ground.js';
+import { initiativeOf, robotKey } from '../sim/initiative.js';
 import { AWARE } from '../sim/vision.js';
 import { WRECK_LASTS } from '../sim/robots.js';
 import { REPAIR_ENERGY } from '../sim/economy.js';
@@ -36,6 +37,7 @@ export function cardOfUnit(world, id) {
   const crewed = u.robot && u.robot.spec.crew !== false;
   return {
     title: u.name ?? u.unitName,
+    initiative: u.wreck ? null : initiativeOf(world, robotKey(world, id)),
     robot: u.robot,
     crewed,
     base: world.has(id, 'Base'),
@@ -56,12 +58,13 @@ export function cardOfUnit(world, id) {
   };
 }
 
-/** The card of a recruit of your pool (sim/roster.js), as it will be when deployed. */
-export function cardOfRecruit(recruit) {
+/** The card of a recruit of your pool (sim/roster.js), as it will be when deployed. `initiative` is what it rolled this round, if it did. */
+export function cardOfRecruit(recruit, initiative = null) {
   const { spec } = recruit;
   const { move, zone, energy } = mapFigures(spec);
   return {
     title: spec.called,
+    initiative,
     robot: newRobot(0, spec),
     crewed: true,
     armed: true,
@@ -110,6 +113,7 @@ export function cardHtml(card) {
     out.push(stat('DB', f.db, 'Defensive bonus: taken off the d100 of whoever strikes it'));
     out.push(stat('Armour', armourOf(r.spec), 'Of its chest, then of its other parts. The dice say which part a blow goes for, and its armour how it turns hits and how easily they become criticals'));
   }
+  if (card.initiative !== null) out.push(stat('Initiative', card.initiative, 'What it rolled for this round: the highest moves first, and strikes first'));
   if (card.move > 0) {
     out.push(stat('Moves', card.move, 'What it runs in a round: a hex of land costs 1. It walks round whoever stands in its way'));
     if (card.sprint > 0 && card.odds) out.push(stat('Sprint', `+${card.sprint}, ${percent(card.odds.sprint)}`, 'How much further it goes if a roll of its Sprinting comes off, and the chance of that. If not, it only runs'));

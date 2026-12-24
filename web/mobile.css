@@ -10,6 +10,8 @@ body[data-ui="mobile"] .d-only { display: none !important; }
 
 body[data-ui="mobile"] {
   --m-top: calc(48px + env(safe-area-inset-top));
+  /* The order of the round, a strip under the top bar. */
+  --m-order: 32px;
   --m-bar: calc(64px + env(safe-area-inset-bottom));
   -webkit-tap-highlight-color: transparent;
   /* Two fingers, or two quick taps on a button, zoom the map and never the page. */
@@ -23,7 +25,7 @@ body[data-ui="mobile"] #battle { display: none; }
 body[data-ui="mobile"][data-screen="battle"] #battle,
 body[data-ui="mobile"][data-screen="over"] #battle { display: block; }
 body[data-ui="mobile"] #stage { position: absolute; inset: 0; height: auto; }
-body[data-ui="mobile"] #emoji-map { inset: var(--m-top) 0 var(--m-bar) 0; cursor: default; }
+body[data-ui="mobile"] #emoji-map { inset: calc(var(--m-top) + var(--m-order)) 0 var(--m-bar) 0; cursor: default; }
 /* Zoomed in, there is room round the map: its edges can be brought clear of the buttons and the sheets. */
 body[data-ui="mobile"] #emoji-map.zoomed > .hexmap { flex: none; margin: 40vh 50vw; }
 body[data-ui="mobile"] #header,
@@ -43,6 +45,14 @@ body[data-ui="mobile"] .m-top { display: flex !important; }
 .m-money small { display: block; font-size: 11px; color: var(--leaf); font-weight: 500; }
 .m-money small.short { color: var(--red); }
 
+/* One line, dragged sideways. */
+body[data-ui="mobile"] .turn-order {
+  top: var(--m-top); left: 0; right: 0; height: var(--m-order); padding: 0 8px; z-index: 5; box-sizing: border-box;
+  flex-wrap: nowrap; align-items: center; overflow-x: auto; scrollbar-width: none; pointer-events: auto; touch-action: pan-x;
+  background: rgba(30, 24, 48, .94); border-bottom: 1px solid var(--slate);
+}
+body[data-ui="mobile"] .turn-order li { flex: none; padding: 3px 9px; }
+
 .m-bar {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: var(--m-bar);
   padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 6px;
@@ -56,7 +66,7 @@ body[data-ui="mobile"] .m-bar { display: flex !important; }
 .m-bar button.primary:disabled { background: var(--night); }
 
 /* The zoom, over the map's corner. */
-.m-zoom { position: absolute; top: calc(var(--m-top) + 8px); right: 8px; z-index: 4; flex-direction: column; gap: 6px; }
+.m-zoom { position: absolute; top: calc(var(--m-top) + var(--m-order) + 8px); right: 8px; z-index: 4; flex-direction: column; gap: 6px; }
 body[data-ui="mobile"] .m-zoom { display: flex !important; }
 .m-zoom button { width: 44px; height: 44px; padding: 0; font: 600 20px ui-monospace, monospace; border-radius: 6px; background: rgba(30, 24, 48, .85); }
 

@@ -15,7 +15,7 @@ import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, batt
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
 import { renderPool, listed } from './game/pool.js';
 import { emojiHexes } from './ascii/view.js';
-import { drawEmojiMap, drawWay, hexAt, pointOn, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
+import { drawEmojiMap, drawWay, hexAt, pointOn, renderEmojiLegend, setGlideMs } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
 import { zoomable } from './ascii/zoom.js';
 import { unitAt, moveSampleUnit } from './sim/sample.js';
@@ -43,8 +43,10 @@ import {
   takeOver,
   seatName,
   watchers,
-  AI_STEP_MS,
-  STRIKE_MS,
+  stepTime,
+  glideTime,
+  roundOrder,
+  acting,
   skip,
   skipDone,
   held,
@@ -54,7 +56,9 @@ import {
   shownUnit,
   wayOfHeld,
 } from './game/session.js';
-import { cardOfUnit, cardOfRecruit, cardHtml } from './game/unit-card.js';
+import { cardOfUnit, cardOfRecruit, cardHtml, esc } from './game/unit-card.js';
+import { css, sideColour } from './game/colours.js';
+import { initiativeOf, recruitKey } from './sim/initiative.js';
 import { reserveRecruit } from './sim/roster.js';
 import { watchUi, uiMode, setUiMode, currentUi, UI_MODES } from './game/ui-mode.js';
 import { sameHex, key } from './core/hex.js';
@@ -373,6 +377,7 @@ function render() {
   fitView();
   s.dirty = false;
   renderBattleEmoji();
+  renderOrder();
   if (!centred) centreMap();
   if (mobile.frame) frameHome();
   el('header').textContent = header(s);
@@ -401,6 +406,16 @@ function render() {
   }
   renderHandover();
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
+}
+
+/** The strip of who acts when this round, the first first: your robots' names in your colour, the one acting now lit. A click on one of yours picks it up. */
+function renderOrder() {
+  const now = acting(s);
+  const chips = roundOrder(s).map(({ entity, name, side, roll, place }) =>
+    `<li data-unit="${entity}"${side === s.me ? ' class="mine"' : ''}${entity === now ? ' data-now' : ''} style="--side:${css(sideColour(side))}" title="${esc(name)}: initiative ${roll}"><b>${place}</b> ${esc(name)}</li>`);
+  setHtml(el('turn-order'), chips.join(''));
+  // The one acting now stays in sight.
+  el('turn-order').querySelector('[data-now]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 
 /**
@@ -581,13 +596,21 @@ function renderUnitCard() {
   const id = shown ? (held(s)?.unit ?? s.selected) : null;
   const recruit = shown && s.recruit ? reserveRecruit(s.world, s.me, s.recruit) : null;
   const over = shown ? hoveredUnit() : null;
-  const card = over ? cardOfUnit(over.world, over.id) : recruit ? cardOfRecruit(recruit) : id !== null && !s.autoSelected ? cardOfUnit(s.world, id) : null;
+  const card = over ? cardOfUnit(over.world, over.id) : recruit ? cardOfRecruit(recruit, initiativeOf(s.world, recruitKey(s.me, recruit.id))) : id !== null && !s.autoSelected ? cardOfUnit(s.world, id) : null;
   const html = card ? cardHtml(card) : '';
   for (const root of [el('unit-bar'), el('unit-sheet')]) {
     root.hidden = !card;
     setHtml(root, html);
   }
 }
+
+el('turn-order').addEventListener('click', (e) => {
+  const id = Number(e.target.closest('li.mine')?.dataset.unit);
+  if (!id || !playerTurn(s)) return;
+  clearSelection(s);
+  s.selected = id;
+  render();
+});
 
 el('handover-go').addEventListener('click', () => {
   takeOver(s);
@@ -725,11 +748,10 @@ function frame(now) {
     s.aiClock += dt;
     // After a Skip the steps come faster, several in a frame if need be, to end within a second.
     if (skipDone(s)) s.fast = null;
-    // A strike stays on screen longer than a step of the moves, so its floating text can be read.
-    const struck = (s.lastEvents ?? []).some((e) => e.type === 'Fought' && e.target !== null);
-    const stepMs = s.fast?.stepMs ?? (struck ? STRIKE_MS : AI_STEP_MS);
-    setGlideMs(s.fast ? Math.min(GLIDE_MS_PER_HEX, stepMs * 0.45) : GLIDE_MS_PER_HEX);
-    for (let n = 0; s.aiClock >= stepMs && n < 60; n++) {
+    // Each step stays on screen as long as what it shows takes.
+    let stepMs = stepTime(s);
+    setGlideMs(s.fast ? Math.min(glideTime(s), stepMs * 0.45) : glideTime(s));
+    for (let n = 0; s.aiClock >= stepMs && n < 60; n++, stepMs = stepTime(s)) {
       s.aiClock -= stepMs;
       aiStep(s);
       if (skipDone(s)) {

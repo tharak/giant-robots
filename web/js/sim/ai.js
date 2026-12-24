@@ -49,8 +49,8 @@ export const PERSONALITIES = {
 /** A candidate must score above this to be played. */
 const THRESHOLD = 0.05;
 
-/** The next command for `side`, or null when it has nothing worth doing. */
-export function nextCommand(world, side, personality = PERSONALITIES.competitive) {
+/** The next command for `side` that the rules and `may(cmd)` allow, or null when it has nothing worth doing. */
+export function nextCommand(world, side, personality = PERSONALITIES.competitive, may = () => true) {
   const noise = noiseOf(world, side);
   const peace = isPacifist(world, side);
   const candidates = scoredCandidates(world, side, personality)
@@ -60,7 +60,7 @@ export function nextCommand(world, side, personality = PERSONALITIES.competitive
   // Best first; a stable sort keeps the fixed order of equal scores.
   candidates.sort((a, b) => b.score - a.score);
   for (const c of candidates) {
-    if (legal(world, side, c.cmd)) return c.cmd;
+    if (legal(world, side, c.cmd) && may(c.cmd)) return c.cmd;
   }
   return null;
 }

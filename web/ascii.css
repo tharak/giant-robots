@@ -111,6 +111,22 @@
   text-shadow: 0 0 2px #2e222f, 0 0 2px #2e222f;
   pointer-events: none;
 }
+/* Its place in the round's order; the one acting now is lit. */
+.hexmap-marks > .turn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 1.5em;
+  padding: 0.12em 0.2em;
+  box-sizing: border-box;
+  border-radius: 0.8em;
+  line-height: 1.15;
+  text-align: center;
+  font-weight: 700;
+  color: #fff4d6;
+  background: rgba(20, 16, 34, .82);
+  pointer-events: none;
+}
+.hexmap-marks > .turn[data-now] { color: #1e1830; background: #f9e34c; }
 .legend-emoji { flex: none; width: 2.2em; text-align: center; font-size: 14px; white-space: nowrap; }
 /* A legend swatch: a little hex, a neon outline round a faint tint of its colour, glowing. */
 .legend-emoji.legend-swatch {

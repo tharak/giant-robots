@@ -1,12 +1,13 @@
 // The table at the bottom of the map. In a battle, your pool (sim/roster.js): one row for each robot not
 // on the map, with the key that deploys it, its name, its weapon, its pilot's level, then its OB, DB,
-// moves and the energy it uses each round. Deploying costs nothing. Then your pilots with no robot, with what a new one costs (🔨). A row whose pilot is too badly hurt says how long it
+// initiative, moves and the energy it uses each round. Deploying costs nothing. Then your pilots with no robot, with what a new one costs (🔨). A row whose pilot is too badly hurt says how long it
 // heals, and is dimmed. The row being placed is highlighted.
 
 import { reserves, afoot, rosterOf, robotsOf, robotCap, hasRoom } from '../sim/roster.js';
 import { rebuildPrice, basesOf } from '../sim/rules.js';
 import { treasuryOf } from '../sim/treasury.js';
 import { provinceOf } from '../sim/territory.js';
+import { initiativeOf, recruitKey } from '../sim/initiative.js';
 import { newRobot, figuresOf, mapFigures } from '../sim/robots.js';
 import { weaponOf } from '../combat/robots.js';
 import { PER_MINERAL } from '../sim/energy.js';
@@ -22,6 +23,7 @@ const COLUMNS = [
   { title: 'Lv', hint: "Its pilot's level" },
   { icon: 'attack', colour: c.PALE, title: 'OB: added to the d100 when it strikes' },
   { icon: 'defense', colour: c.PALE, title: 'DB: taken off the d100 of whoever strikes it' },
+  { title: 'Init', hint: 'Initiative, rolled each round: the highest moves first, and strikes first' },
   { title: 'Moves', hint: 'How far it moves in a round' },
   { icon: 'energy', colour: c.CORAL, title: `Energy it uses each round; a mineral makes ${PER_MINERAL}` },
 ];
@@ -72,7 +74,7 @@ function poolRows(table, body, s) {
     cell(row, i < 9 ? String(i + 1) : '');
     cell(row, `${r.spec.called}${turns ? ` 🩸${turns}` : ''}${price ? ` 🔨${price}◆` : ''}`);
     cell(row, weaponOf(robot).name);
-    for (const n of [r.spec.pilot.level, ob, db, move.amount, energy.uses]) cell(row, String(n));
+    for (const n of [r.spec.pilot.level, ob, db, initiativeOf(s.world, recruitKey(me, r.id)) ?? '', move.amount, energy.uses]) cell(row, String(n));
   });
   const td = document.createElement('td');
   td.colSpan = COLUMNS.length;

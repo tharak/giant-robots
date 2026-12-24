@@ -38,19 +38,19 @@ sides of their own, not factions: they have no motherships, give no orders and h
 
 ## Rounds
 
-Every faction plays at once. A round has six phases:
+Every faction plans at once; then the robots move and strike one at a time, by initiative. A round has six phases:
 
 1. **Income.** Every hex a faction holds makes a mineral, and its units collect them.
 2. **Upkeep.** Every core gives the energy its robot used, and the motherships fill them again (see Income and energy). Every unit may act again, and motherships and
    repair arms mend what is damaged beside them (see Wrecks, repairs and salvage).
-3. **Plan.** Every faction gives its orders at the same time: moves, and robots to deploy. Each is checked against the
-   faction's own plan: the map with its earlier orders carried out, as if no one else moved, and without the robots hidden
-   from it. Your units stay drawn where they are, dimmed once their orders leave them nothing to do. Where an order sends a unit, and its path, show while you hold that unit.
-4. **Move.** When every faction has ended its turn, the orders play out a step at a time: every faction's first order together,
-   then every one's second. A unit whose way is blocked goes as far as it can and stops; an order that can no longer be carried out is skipped. After each step,
-   the hexes the units walked through become their sides'.
+3. **Plan.** First every robot rolls its **initiative** for the round: two d10 and its pilot's reaction. Everyone sees the order, but for the robots hidden from them. Then every
+   faction gives its orders at the same time: moves, and robots to deploy. Each is checked against the faction's own plan **as it stands when that robot's turn comes**: its faster robots
+   have moved, the slower ones stand where they are. A robot can't go where a slower one of its side is, nor where one is to go. Your units stay drawn where they are, dimmed once their
+   orders leave them nothing to do. Where an order sends a unit, and its path, show while you hold that unit.
+4. **Move.** When every faction has ended its turn, the robots carry out their orders **one at a time, the highest initiative first**, whatever their side. One deployed comes out on its own turn.
+   A unit whose way is blocked goes as far as it can and stops; an order that can no longer be carried out is skipped. The hexes a unit walked through become its side's before the next sets out.
 5. **Attack.** Every armed unit, hosts and the robots scavengers drive too, picks an enemy it can reach.
-6. **Damage.** They strike one at a time, in the order of their initiative (see Combat). Then the
+6. **Damage.** They strike one at a time, in the same order (see Combat). Then the
    parasites and the scavengers act, robots that lie still are taken, and the robots that did not strike hide, or are noticed (see Hiding).
 
 A game starts in the plan of round 1, its first income and upkeep already run. A faction with no units left is out, and no longer
@@ -150,8 +150,8 @@ comes off past 100. The card tells the chance of each.
 - **A sprint** takes a robot 2 moves further. It rolls once, on Sprinting, as it sets out. If it slips it goes only as far as it runs.
 - **Above and below land** any robot may try to go. Each such hex costs 2 moves, 1 with 2 steps of the skill, and takes a roll of the skill its ground asks for (see Map and setup), the better of two. If it slips it stops before the hex, its move spent.
 - **A hex holds one unit,** and any wrecks. Units walk round each other, their own side's too, and nothing enters a hex another stands on: it has to be put out, or leave.
-- **All walk at once,** a hex at a time. When two step onto one hex together, the one of higher **initiative** gets it, and the other stops a hex short. So does a unit that finds its way
-  blocked by one that is not leaving, and two that would change places.
+- **One walks at a time,** by **initiative** (see Rounds): the first to a hex has it. A unit that finds its way blocked stops a hex short, so a fast one can bar the way, or slip out of reach before
+  a slow one comes.
 - There is no other protection: any land may be entered, whoever holds it. Every land hex a unit walks through becomes its side's.
 
 ## Hiding
@@ -255,6 +255,7 @@ nearness, its relays in front, over water and mountains if it must. It plans on 
 Everything works with the mouse alone.
 
 - Click a unit or drag it, then a lit hex, to move. An arrow shows the path it would take to the hex you are over. Click another unit of yours to pick that one up instead. The border of each hex it can reach lights up: yellow, or orange where an enemy you can see could strike it. It is dashed where getting there takes a roll, and so is the path from there on.
+- The strip over the map lists who acts when this round, and every robot has its number in its hex. A click on one of yours in the strip picks it up. The Key shows what your robots in the pool rolled.
 - Hover a hex, and your weakest robot that can go there is picked up: one click sends it.
 - Click a row of the Key, or press 1 to 9, to hold a robot of your pool, then a lit hex to deploy it: beside the mothership, or as far on as it walks.
 - End turn (E), Let go (Esc), Skip (S: the rest of the round within a second), zoom (wheel, + and −). V shows the sample map, with every kind of unit.
@@ -269,7 +270,7 @@ Plain JavaScript modules. `web/js/sim/` knows nothing of the page; `web/js/app.j
 `HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Energy` and a `Robot`; one from a pool a `Recruit`; `Base` and `HauntedBase` mark
 those. The kinds of unit are the table in `sim/tier.js`. Minerals are called coins in the code.
 
-**Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn`, `Orders`, `Roster` (the pools), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for
+**Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn`, `Initiative`, `Orders`, `Moves` (the orders by initiative, while they play out), `Roster` (the pools), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for
 `tools/fairness.mjs`, `Sandbox` for the sample map.
 
 **Commands** go through `applyCommand` (`sim/world.js`), and there are three: `Order` (a `Move` or a `Deploy`), `Ready`, and `Step`, which plays the next piece of the round (`sim/orders.js`). A refused one throws a
@@ -279,7 +280,8 @@ with `carryOut`.
 | Rule | Where |
 |---|---|
 | Moving, deploying, taking hexes | `sim/rules.js`: `moveReach`, `checkMove`, `checkDeploy`, `takeStep`, `settle`. Whatever lights hexes for the player asks the same functions |
-| Rounds, plans, how units walk at once | `sim/orders.js`: `step`, `projection`, `march` |
+| Rounds, plans, how units walk | `sim/orders.js`: `step`, `projection`, `planAs`, `walk` |
+| Who acts first | `sim/initiative.js`; what the player sees of it, `game/turn-order.js` |
 | Provinces, fences, minerals | `sim/territory.js`, `sim/fence.js`, `sim/treasury.js` |
 | Income, upkeep, repairs | `sim/economy.js` |
 | Energy | `sim/energy.js` |

@@ -8,12 +8,14 @@ import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { spawnUnit, spawnBase, snapshot } from '../js/sim/rules.js';
 import { projection, planning, ordersOf, carryOut } from '../js/sim/orders.js';
+import { robotKey, recruitKey, rollInitiative, initiativeOf, placeOf } from '../js/sim/initiative.js';
+import { skirmish } from '../js/sim/scenario.js';
 import { lineOfSight, hides, stealth, notice, AWARE } from '../js/sim/vision.js';
 import { percentile, hiding, skillNow, SURPRISE } from '../js/combat/percentile.js';
 import { unitSnapshot, moveReach } from '../js/sim/rules.js';
-import { attackPhase, damagePhase } from '../js/sim/combat.js';
+import { attackPhase, damagePhase, damageStart } from '../js/sim/combat.js';
 import * as territory from '../js/sim/territory.js';
-import { fromOffset, key, line } from '../js/core/hex.js';
+import { fromOffset, key, line, neighbors } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
 import { GROUNDS } from '../js/map/ground.js';
 import { explore, SEES, SENSES } from '../js/combat/skills.js';
@@ -42,6 +44,12 @@ function playMoves(w, ordersBySide) {
     applyCommand(w, { type: 'Ready', side: Number(side) });
   }
   while (w.resource('Turn').phase === 'move') applyCommand(w, { type: 'Step' });
+}
+
+/** The robots `ids` act in this order this round. */
+function inOrder(w, ...ids) {
+  const order = ids.map((id) => robotKey(w, id));
+  w.setResource('Initiative', { order, rolls: Object.fromEntries(order.map((k, i) => [k, 30 - i])) });
 }
 
 /** `side` orders `order`. */
@@ -96,17 +104,19 @@ test('an order for a robot that hides tells nothing: there is no such unit', () 
   assert.throws(() => give(w, 0, { type: 'Move', unit: theirs, to: H(4, 3) }), (e) => e.code === 'NoSuchUnit');
 });
 
-/** You and the rival each send a robot onto (4,3) at once. */
+/** You and the rival each send a robot onto (4,3); the rival's has the higher initiative. */
 function meeting() {
   const w = facing();
   const ids = [putRobot(w, 0, H(3, 3)), putRobot(w, 1, H(5, 3))];
+  inOrder(w, ids[1], ids[0]);
   playMoves(w, { 0: [{ type: 'Move', unit: ids[0], to: H(4, 3) }], 1: [{ type: 'Move', unit: ids[1], to: H(4, 3) }] });
   const [first] = unitsAt(w, 4, 3);
   return { w, ids, first, other: ids.find((id) => id !== first.entity) };
 }
 
-test('of two units that step onto a hex together only one gets it', () => {
-  assert.equal(unitsAt(meeting().w, 4, 3).length, 1);
+test('of two units sent to one hex the one of higher initiative gets it', () => {
+  const { ids, first } = meeting();
+  assert.equal(first.entity, ids[1]);
 });
 
 test('the one that gets the hex takes it for its side', () => {
@@ -117,7 +127,7 @@ test('the one that gets the hex takes it for its side', () => {
 test('the one that does not get the hex stops where it was', () => {
   const { w, other } = meeting();
   const stop = w.resource('EventLog').find((e) => e.type === 'Stopped');
-  assert.deepEqual([stop.unit, stop.why, stop.path.length], [other, 'met', 0]);
+  assert.deepEqual([stop.unit, stop.why, stop.path.length], [other, 'blocked', 0]);
 });
 
 test('two units that would change places both stop', () => {
@@ -156,7 +166,7 @@ function twoOrders() {
   return w;
 }
 
-test('a step plays each faction\'s next order, and no more', () => {
+test('a step plays one order, and no more', () => {
   const w = twoOrders();
   applyCommand(w, { type: 'Step' });
   assert.deepEqual([unitsAt(w, 2, 2).length, unitsAt(w, 3, 2).length], [1, 0]);
@@ -673,4 +683,148 @@ test('drones fly over whatever stands between', () => {
   w.get(territory.tileEntity(w, H(4, 3)), 'TileTerrain').terrain = TERRAIN.ABOVE_LAND;
   putRobot(w, 1, H(5, 3));
   assert.ok(attackPhase(w).some((e) => e.type === 'Attacked' && e.unit === drones));
+});
+
+// ---------------------------------------------------------------- Initiative
+
+/** Two robots of yours in a line, `back` on (2,3) and `front` on (3,3), which acts first when `frontFirst`. */
+function column(frontFirst) {
+  const w = facing();
+  const [back, front] = [putRobot(w, 0, H(2, 3)), putRobot(w, 0, H(3, 3))];
+  inOrder(w, ...(frontFirst ? [front, back] : [back, front]));
+  return { w, back, front };
+}
+/** Everyone is ready: the orders given play out, up to the damage. */
+function moveAll(w) {
+  for (let f = 0; f < 2; f++) applyCommand(w, { type: 'Ready', side: f });
+  while (w.resource('Turn').phase === 'move') applyCommand(w, { type: 'Step' });
+}
+
+test('a game starts with every recruit\'s initiative rolled', () => {
+  const w = skirmish(3);
+  assert.ok(w.resource('Roster')[0].every((r) => initiativeOf(w, recruitKey(0, r.id)) !== null));
+});
+
+test('a new round rolls anew', () => {
+  const w = facing();
+  const id = putRobot(w, 0, H(3, 3));
+  inOrder(w, id);
+  w.resource('Initiative').rolls[robotKey(w, id)] = 99;
+  playRound(w, { 0: [], 1: [] });
+  while (!planning(w)) applyCommand(w, { type: 'Step' });
+  assert.notEqual(initiativeOf(w, robotKey(w, id)), 99);
+});
+
+test('the order goes from the highest roll to the lowest', () => {
+  const w = skirmish(3);
+  const { order, rolls } = w.resource('Initiative');
+  assert.deepEqual(order.map((k) => rolls[k]), Object.values(rolls).sort((a, b) => b - a));
+});
+
+test('rolling the same round again gives the same order', () => {
+  const w = skirmish(3);
+  const before = [...w.resource('Initiative').order];
+  rollInitiative(w);
+  assert.deepEqual(w.resource('Initiative').order, before);
+});
+
+test('rolling initiative takes nothing from the dice of the fighting', () => {
+  const w = skirmish(3);
+  const next = w.resource('Dice').clone().nextU32();
+  rollInitiative(w);
+  assert.equal(w.resource('Dice').clone().nextU32(), next);
+});
+
+test('a wreck rolls no initiative', () => {
+  const w = facing();
+  const id = putRobot(w, 0, H(3, 3));
+  w.get(id, 'Robot').wreck = true;
+  rollInitiative(w);
+  assert.equal(initiativeOf(w, robotKey(w, id)), null);
+});
+
+test('one that did not roll acts last', () => {
+  assert.equal(placeOf(skirmish(3), 'nobody'), Infinity);
+});
+
+test('the robots move by initiative, whatever the order they were told in', () => {
+  const w = facing();
+  const [a, b] = [putRobot(w, 0, H(2, 3)), putRobot(w, 0, H(3, 3))];
+  inOrder(w, b, a);
+  give(w, 0, { type: 'Move', unit: a, to: H(2, 2) });
+  give(w, 0, { type: 'Move', unit: b, to: H(3, 2) });
+  moveAll(w);
+  assert.deepEqual(w.resource('EventLog').filter((e) => e.type === 'Moved').map((e) => e.unit), [b, a]);
+});
+
+test('robots of different sides take turns by initiative', () => {
+  const w = facing();
+  const [a, b, c] = [putRobot(w, 0, H(2, 3)), putRobot(w, 1, H(6, 3)), putRobot(w, 0, H(3, 3))];
+  inOrder(w, a, b, c);
+  give(w, 0, { type: 'Move', unit: a, to: H(2, 2) });
+  give(w, 0, { type: 'Move', unit: c, to: H(3, 2) });
+  give(w, 1, { type: 'Move', unit: b, to: H(6, 2) });
+  moveAll(w);
+  assert.deepEqual(w.resource('EventLog').filter((e) => e.type === 'Moved').map((e) => e.unit), [a, b, c]);
+});
+
+test('a robot may be sent where a faster one of its side leaves', () => {
+  const { w, back, front } = column(true);
+  give(w, 0, { type: 'Move', unit: front, to: H(4, 3) });
+  give(w, 0, { type: 'Move', unit: back, to: H(3, 3) });
+  moveAll(w);
+  assert.deepEqual([unitsAt(w, 3, 3)[0].entity, unitsAt(w, 4, 3)[0].entity], [back, front]);
+});
+
+test('a robot can\'t be sent where a slower one of its side stands, though that one is to leave', () => {
+  const { w, back, front } = column(false);
+  give(w, 0, { type: 'Move', unit: front, to: H(4, 3) });
+  assert.throws(() => give(w, 0, { type: 'Move', unit: back, to: H(3, 3) }), (e) => e.code === 'Blocked');
+});
+
+test('a robot can\'t be sent where a slower one of its side is to go', () => {
+  const { w, back, front } = column(false);
+  give(w, 0, { type: 'Move', unit: front, to: H(3, 2) });
+  assert.throws(() => give(w, 0, { type: 'Move', unit: back, to: H(3, 2) }), (e) => e.code === 'TooFar');
+});
+
+test('an order that leaves a slower robot unable to do its own is refused', () => {
+  const w = facing();
+  const [slow, fast] = [putRobot(w, 0, H(3, 3)), putRobot(w, 0, H(2, 3))];
+  inOrder(w, fast, slow);
+  // Ringed by its own side's units but for (4,3), its only way out.
+  const out = H(4, 3);
+  for (const h of neighbors(H(3, 3))) if (key(h) !== key(out) && !snapshot(w).some((u) => key(u.hex) === key(h))) spawnUnit(w, 0, h, 'tower');
+  give(w, 0, { type: 'Move', unit: slow, to: H(5, 2) });
+  w.get(fast, 'Move').amount = 9;
+  assert.throws(() => give(w, 0, { type: 'Move', unit: fast, to: out }), (e) => e.code === 'InTheWay');
+});
+
+test('your plan shows two orders given in the wrong order as they will play out', () => {
+  const { w, back, front } = column(true);
+  give(w, 0, { type: 'Move', unit: front, to: H(4, 3) });
+  give(w, 0, { type: 'Move', unit: back, to: H(3, 3) });
+  const plan = projection(w, 0);
+  assert.deepEqual([unitsAt(plan, 3, 3)[0].entity, unitsAt(plan, 4, 3)[0].entity], [back, front]);
+});
+
+test('a recruit comes out on its own turn', () => {
+  const w = facing();
+  pool(w, 0, 1);
+  const unit = putRobot(w, 0, H(3, 3));
+  const [k, u] = [recruitKey(0, 'p0'), robotKey(w, unit)];
+  w.setResource('Initiative', { order: [k, u], rolls: { [k]: 20, [u]: 5 } });
+  give(w, 0, { type: 'Move', unit, to: H(4, 3) });
+  give(w, 0, { type: 'Deploy', from: H(1, 3), at: H(2, 3), recruit: 'p0' });
+  moveAll(w);
+  assert.deepEqual(w.resource('EventLog').filter((e) => ['Moved', 'Deployed'].includes(e.type)).map((e) => e.type), ['Deployed', 'Moved']);
+});
+
+test('the robots strike in the order they moved in', () => {
+  const w = facing();
+  const [a, b] = [putRobot(w, 0, H(3, 3)), putRobot(w, 1, H(4, 3))];
+  inOrder(w, b, a);
+  attackPhase(w);
+  damageStart(w);
+  assert.deepEqual(w.resource('Strikes').order.filter((id) => id === a || id === b), [b, a]);
 });
