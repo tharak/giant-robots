@@ -14,6 +14,7 @@ import * as treasury from '../sim/treasury.js';
 import { basesPerFaction, inGame, winner } from '../sim/world.js';
 import { humans } from '../sim/players.js';
 import { weakestTaker } from './targets.js';
+import { worldAt } from './turn-order.js';
 import { provinceIncome } from '../sim/economy.js';
 import { provinceUse, sources, reaches, lasts } from '../sim/energy.js';
 import { sideColour as colourOf, css } from './colours.js';
@@ -52,6 +53,8 @@ export function explain(e) {
       return 'that hex is out of its reach';
     case 'Blocked':
       return 'a unit stands there';
+    case 'InTheWay':
+      return 'it would get in the way of an order you gave a slower robot';
     case 'NoMothership':
       return 'robots come out of a mothership of yours';
     case 'Occupied':
@@ -213,15 +216,15 @@ export function header(s) {
   let whose;
   if (s.outcome !== 'ongoing') whose = outcomeText(game, s.outcome);
   else if (s.replay) whose = 'Replaying the last round';
-  else if (turn.phase === 'move') whose = `Move phase: step ${turn.step}`;
+  else if (turn.phase === 'move') whose = 'Move phase: by initiative';
   else if (turn.phase === 'attack') whose = 'Attack phase: every robot takes aim';
-  else if (turn.phase === 'damage') whose = 'Damage phase: the robots strike';
+  else if (turn.phase === 'damage') whose = 'Damage phase: by initiative';
   else if (turn.phase === 'income') whose = 'Income phase';
   else if (turn.phase === 'upkeep') whose = 'Upkeep phase';
   else if (s.handover !== null && s.handover !== undefined) whose = `${name(s.handover)} to plan`;
   else if (turn.ready.includes(s.me)) whose = 'Waiting for the others';
   else whose = seats.length > 1 ? `${name(s.me)}: give your orders` : 'Give your orders';
-  const controls = 'E end turn (everyone moves at once)  Esc clear  right click: let go, or undo an order  Replay  scroll/+/- zoom';
+  const controls = 'E end turn (the robots move by initiative)  Esc clear  right click: let go, or undo an order  Replay  scroll/+/- zoom';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 
@@ -238,8 +241,9 @@ export function outcomeText(world, outcome) {
 }
 
 /** The panel's line for the hovered hex: the weakest of `me`'s ready units that can go there this turn. */
-function takerLine(world, h, me) {
-  const id = weakestTaker(world, h, me);
+function takerLine(s, h, me) {
+  const { world } = s;
+  const id = weakestTaker(world, h, me, (unit) => worldAt(s, unit));
   if (id === null) return 'No unit of yours can go there this turn';
   const u = snapshot(world).find((x) => x.entity === id);
   return `Weakest unit that can go there: ${u.name ?? u.unitName}`;
@@ -252,7 +256,7 @@ export function panel(s) {
   const lines = [];
   if (s.hover) {
     lines.push(tileLine(world, s.hover, me));
-    lines.push(takerLine(world, s.hover, me));
+    lines.push(takerLine(s, s.hover, me));
     lines.push('');
   }
 
@@ -326,8 +330,8 @@ function defaultName(side) {
 const OUT = { hull: 'its hull is gone', pilot: 'its pilot is knocked out', breach: 'its reactor blew up' };
 const FATES = { lost: 'the pilot died in it', safe: 'the pilot got out', hurt: 'the pilot got out, hurt' };
 
-/** Why a unit stopped short (sim/orders.js march). */
-const STOPS = { blocked: 'its way is blocked', met: 'another got to the next hex first', sprint: 'its sprint does not come off', above: 'it fails to climb', below: 'its leap comes to nothing', water: 'it does not get into the water' };
+/** Why a unit stopped short (sim/orders.js walk). */
+const STOPS = { blocked: 'its way is blocked', sprint: 'its sprint does not come off', above: 'it fails to climb', below: 'its leap comes to nothing', water: 'it does not get into the water' };
 
 /** A side's name, the scavengers' too, to begin a line with. */
 const nameOfSide = (side, name) => { const n = side === SCAVENGERS ? 'the scavengers' : name(side); return n[0].toUpperCase() + n.slice(1); };
@@ -410,8 +414,8 @@ function eventLine(e, name = defaultName) {
 
 /** The faction an event is the private business of: whose income it is, whose order failed, who noticed one that hides, or whose hidden robot moves. */
 const privateTo = (e) => (e.type === 'Income' ? e.faction : e.hidden || ['OrderSkipped', 'Noticed', 'Sensed'].includes(e.type) ? e.side : null);
-/** Who gave an order, who is ready and who takes aim is not news: the log leaves it out. */
-const QUIET = new Set(['Ordered', 'Ready', 'Attacked']);
+/** Who gave an order, who is ready and who takes aim is not news, nor is a step of the round: the log leaves it out. */
+const QUIET = new Set(['Ordered', 'Ready', 'Attacked', 'Step']);
 
 const sideColour = (side) => css(colourOf(side));
 const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

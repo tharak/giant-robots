@@ -55,12 +55,12 @@ export function wayTo(world, unit, side, recruit, h) {
   return way ? { points: [way.from ?? world.get(unit, 'HexPos').hex, ...way.path], sure: way.sure } : null;
 }
 
-/** Every hex some ready unit of `side` can go to this turn, each once, in hex order. */
-export function takeableHexes(world, side) {
+/** Every hex some ready unit of `side` can go to this turn, each once, in hex order. `at(unit)` is the world as that unit's turn finds it (turn-order.js worldAt). */
+export function takeableHexes(world, side, at = () => world) {
   const found = new Map();
   for (const u of snapshot(world)) {
     if (u.side !== side || u.acted || u.canMove.length === 0) continue;
-    for (const h of reachTargets(world, u.entity)) found.set(key(h), h);
+    for (const h of reachTargets(at(u.entity), u.entity)) found.set(key(h), h);
   }
   return [...found.values()].sort(compareHex);
 }
@@ -68,12 +68,12 @@ export function takeableHexes(world, side) {
 /**
  * The ready unit of `side` that strikes the least hard (sim/robots.js mightOf) of those that can go to `h` this
  * turn. Ties go to the unit whose hex comes first.
- * Null when none can.
+ * Null when none can. `at` as in takeableHexes.
  */
-export function weakestTaker(world, h, side) {
+export function weakestTaker(world, h, side, at = () => world) {
   const takers = snapshot(world)
     .filter((u) => u.side === side && !u.acted && u.canMove.length > 0)
-    .filter((u) => reachTargets(world, u.entity).some((t) => sameHex(t, h)))
+    .filter((u) => reachTargets(at(u.entity), u.entity).some((t) => sameHex(t, h)))
     .map((u) => ({ ...u, ...unitMight(world, u.entity) }))
     .sort((a, b) => a.power - b.power || compareHex(a.hex, b.hex));
   return takers[0]?.entity ?? null;

@@ -16,6 +16,8 @@
       <div id="stage">
         <div id="emoji-map" class="ascii" role="application" aria-label="Dominion Isles battle map"></div>
         <pre id="header" class="hud header"></pre>
+        <!-- Who acts when this round, by initiative. -->
+        <ol id="turn-order" class="turn-order" aria-label="The order of the round"></ol>
         <div id="buttons" class="hud buttons">
           <button id="replay" type="button">Replay</button>
           <button id="restart" type="button">Restart</button>
@@ -52,7 +54,7 @@
         <div id="pool" class="hud pool" title="Click a row to deploy that robot, then click where it goes"></div>
         <!-- Everything the keys do, for the mouse. -->
         <div id="actions" class="hud actions" role="toolbar" aria-label="Actions">
-          <button id="act-end" type="button" title="Your orders are given: end your turn (E). When every side has, they all play out at once">End turn</button>
+          <button id="act-end" type="button" title="Your orders are given: end your turn (E). When every side has, the robots move one at a time, by initiative">End turn</button>
           <button id="act-drop" type="button" title="Let go of the unit you hold (Esc or right click)">Let go</button>
           <button id="act-undo" type="button" title="Undo your last action (right click with nothing held)">Undo</button>
           <button id="act-skip" type="button" title="Play out everything until your turn within a second (S)">Skip</button>

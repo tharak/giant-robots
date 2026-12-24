@@ -5,7 +5,7 @@
 //   A blade reaches the hexes beside it; a gun its range, with a line of sight to the target
 //   (vision.js) and no one it sees on the way, worse from beside it and from afar (combat/aim.js). Drones fly over all that. One that hides is not
 //   picked until someone notices or finds it. Nothing is hurt yet: the picks are kept in the Attacks resource.
-// - Damage phase: the robots act one at a time, in the order of their initiative, rolled each round. A
+// - Damage phase: the robots act one at a time, in the order of their initiative, rolled as the round began (initiative.js). A
 //   stunned one loses its turn. If its target is out by then it picks another. It keeps part of its
 //   attack for parrying where that pays, and one with nothing to strike parries with all it has. The d100,
 //   the hits and the criticals do the rest. A shot goes for the first robot on its line, its own side's too: one that
@@ -22,6 +22,7 @@ import { lineOfSight, hides, overlooks } from './vision.js';
 import { FACTIONS } from './constants.js';
 import { snapshot, standing, removeUnit, settle, killWorth, isPacifist } from './rules.js';
 import { percentile } from '../combat/percentile.js';
+import { initiativeOf, placeOf, byPlace, robotKey } from './initiative.js';
 import { weaponOf } from '../combat/robots.js';
 import { aim, parriesIt, bestParry, worth, left, learnt } from '../combat/aim.js';
 import { isArmed, learn, sync, wreck } from './robots.js';
@@ -98,12 +99,16 @@ export function attackPhase(world) {
 
 /**
  * The robots act, one at a time, each a step of its own (orders.js step), so the screen can show every strike:
- * `damageStart` rolls the initiative, `damageNext` lets the next robot act, and `damageEnd` removes the ones put
+ * `damageStart` puts them in the order of their initiative (initiative.js), `damageNext` lets the next robot act, and `damageEnd` removes the ones put
  * out and settles the hexes. The fight's state is kept in the Strikes resource between the steps.
  */
 export function damageStart(world) {
   const battle = battleOf(world);
-  const order = Object.values(battle.robots).map((r) => ({ r, roll: percentile.initiative(r, battle.rng) })).sort((a, b) => b.roll - a.roll || a.r.id - b.r.id);
+  // As they rolled when the round began; one that did not rolls now.
+  const order = Object.values(battle.robots).map((r) => {
+    const key = robotKey(world, r.id);
+    return { r, roll: initiativeOf(world, key) ?? percentile.initiative(r, battle.rng), place: placeOf(world, key) };
+  }).sort((a, b) => b.roll - a.roll || byPlace(a.place, b.place) || a.r.id - b.r.id);
   world.setResource('Strikes', { order: order.map(({ r }) => r.id), told: [] });
 }
 

@@ -16,6 +16,7 @@ import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
 import { factionsPlaying } from './orders.js';
+import { rollInitiative } from './initiative.js';
 import * as territory from './territory.js';
 
 /** A fresh game: on `island` when it is given (an entry of ISLANDS, or `{ formula, seed }`), else on the map of `seed` (skirmish). */
@@ -98,6 +99,7 @@ function setUp(map, homes, squads = null) {
     if (squads) return (squads[side] ?? []).map((spec, i) => ({ id: `c${side}-${i}`, spec: named(spec), out: false }));
     return playing.includes(side) ? armyPool(map.seed, side) : [];
   }));
+  rollInitiative(world);
   return world;
 }
 

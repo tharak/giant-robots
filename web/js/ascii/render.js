@@ -353,10 +353,9 @@ function lineColour(c) {
   return GRID;
 }
 
-/** How long a walking unit takes to cross one hex, in ms: a step of the move phase is 350 ms. */
-export const GLIDE_MS_PER_HEX = 160;
-let glideMs = GLIDE_MS_PER_HEX;
-/** Sets how long a walking unit takes to cross a hex: shorter while a Skip speeds the round up. */
+/** How long a walking unit takes to cross one hex, in ms (game/session.js glideTime). */
+let glideMs = 160;
+/** Sets how long a walking unit takes to cross a hex: shorter when many are to walk, or a Skip speeds the round up. */
 export function setGlideMs(ms) {
   glideMs = ms;
 }
@@ -716,6 +715,18 @@ function hexMarks(c, { W, Ht }) {
     badge.style.top = `${H * 0.2}px`;
     badge.style.fontSize = `${Math.max(9, W * 0.15)}px`;
     marks.push(badge);
+  }
+  if (c.turn) {
+    // Its place in the round's order, at the top right of the hex.
+    const turn = document.createElement('span');
+    turn.className = 'turn';
+    turn.textContent = c.turn;
+    turn.title = `${c.name}: number ${c.turn} to act this round`;
+    if (c.acting) turn.dataset.now = '';
+    turn.style.left = `${W * 0.74}px`;
+    turn.style.top = `${H * 0.21}px`;
+    turn.style.fontSize = `${Math.max(8, W * 0.15)}px`;
+    marks.push(turn);
   }
   if (c.maxHull > 0 && c.emoji && c.entity) {
     // The hull it has left: a bar under it.

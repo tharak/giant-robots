@@ -8,6 +8,7 @@ import { fromOffset, toOffset, sameHex } from '../core/hex.js';
 const offsetOf = (h) => [toOffset(h).col, toOffset(h).row];
 import { openWorld, outcome, applyCommand } from './world.js';
 import { carryOut, planningTurn } from './orders.js';
+import { robotKey } from './initiative.js';
 import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnHauntedBase, checkMove } from './rules.js';
 import { sync, named, wreck, setEnergy } from './robots.js';
 import { plainSuit } from '../combat/suits.js';
@@ -95,13 +96,15 @@ function move(w, from, to, note = '') {
   const label = (p) => (unitsAt(w, p)[0] ? `${statsOf(unitsAt(w, p)[0])} ${at(p)}` : at(p));
   return attempt(w, `${label(from)} -> ${label(to)}${note}`, { type: 'Move', side: unitsAt(w, from)[0].side, unit: unitIdAt(w, from), to: H(to) });
 }
-/** You and the rival each send a robot, [from, to], in the same step of the move phase. */
-function together(w, ...moves) {
+/** You and the rival each send a robot, [from, to], in the same round: the first of them has the higher initiative. */
+function inTurn(w, ...moves) {
+  const order = moves.map(([from]) => robotKey(w, unitIdAt(w, from)));
+  w.setResource('Initiative', { order, rolls: Object.fromEntries(order.map((k, i) => [k, 20 - i])) });
   moves.forEach(([from, to], side) => {
     applyCommand(w, { type: 'Order', side, order: { type: 'Move', unit: unitIdAt(w, from), to: H(to) } });
     applyCommand(w, { type: 'Ready', side });
   });
-  return applyCommand(w, { type: 'Step' }).filter((e) => e.type === 'Moved' || e.type === 'Stopped').map((e) => `${at(offsetOf(e.from))} ${e.type === 'Moved' ? 'walks to' : 'stops on'} ${at(offsetOf(e.to))}`);
+  return moves.flatMap(() => applyCommand(w, { type: 'Step' })).filter((e) => e.type === 'Moved' || e.type === 'Stopped').map((e) => `${at(offsetOf(e.from))} ${e.type === 'Moved' ? 'walks to' : 'stops on'} ${at(offsetOf(e.to))}`);
 }
 /** Deploys the robot of your pool from the mothership on `from`, on `to`. */
 function deploy(w, from, to) {
@@ -665,8 +668,8 @@ export const EXAMPLES = [
   {
     id: 'meet',
     rule: 'Acting',
-    title: 'Two robots that step onto one hex together: the one of higher initiative gets it',
-    expect: "Your robot and the rival's both walk to (4,3), and get there at once. Each rolls its initiative. The winner takes the hex, the other stops one hex short, beside it.",
+    title: 'Two robots that make for one hex: the one of higher initiative gets it',
+    expect: "Your robot and the rival's are both told to walk to (4,3). Yours rolled the higher initiative, so it moves first and takes the hex. The rival's finds its way blocked, and stays where it is.",
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -676,12 +679,12 @@ export const EXAMPLES = [
       robot(w, 1, [5, 3]);
     },
     act(w) {
-      return together(w, [[3, 3], [4, 3]], [[5, 3], [4, 3]]);
+      return inTurn(w, [[3, 3], [4, 3]], [[5, 3], [4, 3]]);
     },
     check(w) {
-      must(unitsAt(w, [4, 3]).length === 1, 'one robot stands on (4,3)');
-      must(unitsAt(w, [3, 3]).length + unitsAt(w, [5, 3]).length === 1, 'the other stands where it was');
-      must(ownerOf(w, [4, 3]) === unitsAt(w, [4, 3])[0].side, 'the hex is the winner\'s');
+      must(unitsAt(w, [4, 3])[0]?.side === 0, 'your robot stands on (4,3)');
+      must(unitsAt(w, [5, 3]).length === 1, 'the rival\'s stands where it was');
+      must(ownerOf(w, [4, 3]) === 0, 'the hex is yours');
     },
   },
   {

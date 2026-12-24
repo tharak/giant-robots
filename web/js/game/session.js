@@ -12,7 +12,7 @@
 // Rounds. Every faction plans at once (sim/orders.js). `game` is the game itself; `world` is what
 // the screen shows: while you plan, your own plan (the game with your orders so far played out),
 // else the game. Your clicks give orders; ending the turn says you are ready. When every faction
-// is, the orders play out a step at a time (aiStep), and the next round's planning begins. With
+// is, the orders play out a robot at a time, by initiative (aiStep), and the next round's planning begins. With
 // several people at one screen, the screen is handed over (`handover`) between their plans, so no
 // one sees another's orders, nor who hides from them (covered).
 
@@ -21,7 +21,7 @@ import { reserveRecruit, hasRoom, robotCap } from '../sim/roster.js';
 import { fit, turnsToHeal } from '../combat/hangar.js';
 import { projection, planning, isReady, factionsPlaying, aiOrders } from '../sim/orders.js';
 import { humans, setHumans } from '../sim/players.js';
-import { canMoveAtAll, unitSnapshot, rebuildPrice, basesOf } from '../sim/rules.js';
+import { canMoveAtAll, snapshot, unitSnapshot, rebuildPrice, basesOf } from '../sim/rules.js';
 import { treasuryOf } from '../sim/treasury.js';
 import { provinceOf } from '../sim/territory.js';
 import { startWorld } from '../sim/scenario.js';
@@ -30,11 +30,20 @@ import { UnitType } from '../sim/tier.js';
 import { sameHex, toPixel } from '../core/hex.js';
 import { describe, explain } from './text.js';
 import { placementSpots, placementFrom, unitOf, reachTargets, takeableHexes, wayTo, weakestTaker } from './targets.js';
+import { turnOrder, worldAt } from './turn-order.js';
+import { hides } from '../sim/vision.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 import { freeLandHexes } from '../sim/sample.js';
 
-/** Milliseconds between rival actions, so the player can follow them. */
+/** Milliseconds between the steps of a round, so the player can follow them. */
 export const AI_STEP_MS = 350;
+/** How long a walking unit takes to cross one hex, in ms, while few walk. */
+export const GLIDE_MS_PER_HEX = 160;
+/** About how long all the walks of a move phase may take, in ms: with more to show they go faster, down to MIN_GLIDE_MS a hex. */
+const WALKS_MS = 8000;
+const MIN_GLIDE_MS = 60;
+/** The pause after a walk, before the next robot sets out, in ms. */
+const WALK_PAUSE_MS = 90;
 /** How long a step that shows a strike stays on screen: its floating text has to be read. */
 export const STRIKE_MS = 1000;
 
@@ -137,6 +146,46 @@ export function watchers(s) {
   return watching.length ? watching : [s.me];
 }
 
+/** Says of a unit (a snapshot) whether it hides from everyone watching (sim/vision.js): the screen then tells nothing of it. A finished game, the sample map and the examples show all. */
+export function unseenBy(s) {
+  const ours = s.game && s.outcome === 'ongoing' ? watchers(s) : [];
+  if (!ours.length) return () => false;
+  const now = s.replay ? s.world : s.game;
+  const units = snapshot(now).filter((u) => ours.includes(u.side));
+  return (u) => !ours.includes(u.side) && ours.every((f) => hides(now, f, u, units));
+}
+
+/** The order of the round, of the robots the player sees (turn-order.js turnOrder): while it is planned and until its strikes are done. */
+export function roundOrder(s) {
+  if (covered(s) || !s.game || s.outcome !== 'ongoing' || ['income', 'upkeep'].includes(s.world.resource('Turn').phase)) return [];
+  return turnOrder(s.world, unseenBy(s));
+}
+
+/** The walk or the strike the last step showed: the entity of the robot that acted, or null. */
+export function acting(s) {
+  if (!s.replay && (!s.game || planning(s.game))) return null;
+  const e = (s.lastEvents ?? []).find((x) => ['Moved', 'Stopped', 'Fought', 'Deployed'].includes(x.type));
+  const id = e ? (e.unit ?? null) : null;
+  return id !== null && s.world.has(id, 'Unit') && !unseenBy(s)(unitSnapshot(s.world, id)) ? id : null;
+}
+
+/** How long a walking unit takes to cross a hex now, in ms: less when many are to walk this round. */
+export function glideTime(s) {
+  const hexes = (s.world.resource('Moves') ?? []).reduce((sum, o) => sum + (o.path?.length ?? 0), 0);
+  return Math.max(MIN_GLIDE_MS, Math.min(GLIDE_MS_PER_HEX, WALKS_MS / Math.max(1, hexes)));
+}
+
+/** How long the last step stays on screen before the next, in ms: a strike's text has to be read, a walk has to end, and a step the player sees nothing of takes no time. */
+export function stepTime(s) {
+  if (s.fast) return s.fast.stepMs;
+  const events = s.lastEvents ?? [];
+  if (events.some((e) => e.type === 'Fought' && e.target !== null)) return STRIKE_MS;
+  if (events[0]?.type !== 'Step' || s.world.resource('Turn').phase !== 'move') return AI_STEP_MS;
+  if (acting(s) === null) return 0;
+  const walk = events.find((e) => e.type === 'Moved' || e.type === 'Stopped');
+  return walk?.path.length ? walk.path.length * glideTime(s) + WALK_PAUSE_MS : AI_STEP_MS;
+}
+
 /** Whether the map is covered: the screen is being handed over, so it shows no more than the ground. */
 export const covered = (s) => s.outcome === 'ongoing' && (s.handover ?? null) !== null;
 
@@ -216,14 +265,15 @@ export function heldTargets(s) {
   const h = held(s);
   if (!h) return [];
   if (h.unit !== null && isSandbox(s.world)) return canMoveAtAll(unitSnapshot(s.world, h.unit)) ? freeLandHexes(s.world) : [];
-  return h.unit === null ? placementSpots(s.world, s.me, h.recruit) : reachTargets(s.world, h.unit);
+  const world = worldAt(s, h.unit, h.recruit);
+  return h.unit === null ? placementSpots(world, s.me, h.recruit) : reachTargets(world, h.unit);
 }
 
 /** The way the held unit would go to `h`, for the map to draw (render.js drawWay): { points, sure, side }, or null. */
 export function wayOfHeld(s, h) {
   const hold = h && held(s);
   if (!hold || isSandbox(s.world)) return null;
-  const way = wayTo(s.world, hold.unit, s.me, hold.recruit, h);
+  const way = wayTo(worldAt(s, hold.unit, hold.recruit), hold.unit, s.me, hold.recruit, h);
   return way && { ...way, side: s.me };
 }
 
@@ -244,7 +294,7 @@ export function shownUnit(s, h) {
 /** The command that puts the held unit on `h`: a move, or a deployment from a province that may place it there. */
 function dropCommand(s, hold, h) {
   if (hold.unit !== null) return { type: 'Move', unit: hold.unit, to: h };
-  return { type: 'Deploy', from: placementFrom(s.world, h, s.me, hold.recruit), at: h, recruit: hold.recruit };
+  return { type: 'Deploy', from: placementFrom(worldAt(s, null, hold.recruit), h, s.me, hold.recruit), at: h, recruit: hold.recruit };
 }
 
 /**
@@ -273,7 +323,7 @@ export function heldPreview(s) {
  * picked by hovering shows only where the pointer is).
  */
 export function selectionMarks(s) {
-  const reach = playerTurn(s) ? takeableHexes(s.world, s.me) : [];
+  const reach = playerTurn(s) ? takeableHexes(s.world, s.me, (unit) => worldAt(s, unit)) : [];
   const rings = held(s) && !s.autoSelected ? heldTargets(s) : [];
   return { reach, rings };
 }
@@ -581,7 +631,7 @@ export function callRecruit(s, id) {
     s.message = `You have ${robotCap(s.world)} robots, as many as this map allows.`;
   } else if (price > 0 && !basesOf(s.world, s.me).some((h) => treasuryOf(s.world, provinceOf(s.world, h)) >= price)) {
     s.message = `A new robot for ${r.spec.pilot.name} takes ${price} minerals.`;
-  } else if (placementSpots(s.world, s.me, id).length === 0) {
+  } else if (placementSpots(worldAt(s, null, id), s.me, id).length === 0) {
     s.message = `Nowhere to place ${r.spec.called}: no free tile or hex it can take in reach of a province of yours.`;
   } else {
     s.selected = null;
@@ -659,7 +709,7 @@ export function hoverAt(s, h) {
   if (s.selected !== null && !s.autoSelected) return;
   const side = s.me;
   const own = h && shownUnit(s, h) !== null;
-  const taker = h && !own ? weakestTaker(s.world, h, side) : null;
+  const taker = h && !own ? weakestTaker(s.world, h, side, (unit) => worldAt(s, unit)) : null;
   if (taker !== null) {
     if (s.selected !== taker) s.dirty = true;
     s.selected = taker;

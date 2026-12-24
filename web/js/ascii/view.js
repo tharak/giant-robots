@@ -7,11 +7,12 @@
 import { snapshot, unitSnapshot } from '../sim/rules.js';
 import { ROBOTS } from '../combat/suits.js';
 import { toOffset, sameHex, distance, key } from '../core/hex.js';
-import { hides, lineOfSight } from '../sim/vision.js';
+import { lineOfSight } from '../sim/vision.js';
 import { FACTIONS, SCAVENGERS } from '../sim/constants.js';
 import { weaponOf } from '../combat/robots.js';
 import { chances } from '../game/targets.js';
-import { selectionMarks, held, heldPreview, floating, covered, watchers } from '../game/session.js';
+import { selectionMarks, held, heldPreview, floating, covered, watchers, unseenBy, roundOrder, acting } from '../game/session.js';
+import { worldAt } from '../game/turn-order.js';
 import { planning } from '../sim/orders.js';
 import { baseLabel } from '../game/text.js';
 import { TERRAIN } from '../map/mapgen.js';
@@ -88,6 +89,7 @@ export const EMOJI_LEGEND = [
   { emoji: '', label: 'A robot in a green ring: a host, taken by the parasite. Its pilot fights for it, or died in the assimilation and gives it nothing' },
   { emoji: UNIT[UnitType.SCAVENGER], wire: 'scavenger', label: 'Scavenger, in a rust ring: it comes for robots that lie still, off or wrecked, and takes those no one guards. A robot in such a ring is one it drives' },
   { emoji: '🔧', label: 'A robot on its side: a wreck. Beside your mothership, or a robot with a repair arm, it is repaired, for energy. A robot of another side beside it takes it, unless a working one of yours stands by it too' },
+  { emoji: '4', label: 'At the top right of a hex: when its robot acts this round, by initiative. It moves and strikes in that order; yellow while it does' },
   { emoji: 'L3', label: 'The level of its pilot, from the second on' },
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
   { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it from beside it, or once its pilot notices it (Observation, Locate Hidden); it strikes from hiding with +20' },
@@ -140,7 +142,7 @@ export function emojiHexes(s, faction = null) {
     const crewed = r && r.spec.crew !== false;
     const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}${u.wreck ? '🔧' : u.off ? '🔌' : ''}`;
     const hurt = r ? percentile.status(r).join(', ') : '';
-    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden, still: u.off, wreck: u.wreck };
+    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden, still: u.off, wreck: u.wreck, turn: places.get(u.entity) ?? null, acting: u.entity === actor };
   };
   // While a player plans, their units are drawn where they really are (the game), dimmed once their order leaves them
   // nothing to do; the move phase then shows them going. Where an order sends one, and its path, show only while that
@@ -152,14 +154,15 @@ export function emojiHexes(s, faction = null) {
         ...snapshot(s.game).filter((u) => ours.includes(u.side)).map((u) => ({ w: s.game, u })),
       ]
     : snapshot(world).map((u) => ({ w: world, u }));
-  const now = s.replay ? world : s.game;
-  const ourUnits = ours.length ? snapshot(now).filter((m) => ours.includes(m.side)) : [];
+  const hiding = unseenBy(s);
+  const places = new Map(roundOrder(s).map((o) => [o.entity, o.place]));
+  const actor = acting(s);
   // The robots hiding from those watching: neither they nor their moves are drawn.
   const unseen = new Set();
   for (const { w, u } of drawn.sort((a, b) => a.u.wreck - b.u.wreck)) {
     if (faction !== null && u.side !== faction) continue;
     // An enemy that hides is not drawn (sim/vision.js hides), unless one of the factions watching sees it.
-    if (ours.length && !ours.includes(u.side) && ours.every((f) => hides(now, f, u, ourUnits))) {
+    if (hiding(u)) {
       unseen.add(u.entity);
       continue;
     }
@@ -195,7 +198,7 @@ export function emojiHexes(s, faction = null) {
   }
   const marks = selectionMarks(s);
   // The enemies the map shows that can strike: where the held unit could go within their reach gets another border.
-  const odds = hold && marks.rings.length ? chances(world, hold.unit, s.me ?? 0, hold.recruit) : new Map();
+  const odds = hold && marks.rings.length ? chances(worldAt(s, hold.unit, hold.recruit), hold.unit, s.me ?? 0, hold.recruit) : new Map();
   const threats = marks.rings.length ? threatsOf(world, cells, s.me ?? 0) : [];
   // The reach skips the playing side's own hexes: it marks only where the unit would take ground.
   const side = s.me ?? 0;

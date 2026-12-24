@@ -56,15 +56,15 @@ export class World {
   /**
    * A deep copy: the same entities, components and resources, none shared, so changing the copy
    * leaves this world as it was. A value with a clone() method (a random generator) copies itself;
-   * a function (a test's stand-in) is shared.
+   * a function (a test's stand-in) is shared, and so are the components and resources named in `shared`: those the copy only reads.
    */
-  clone() {
+  clone(shared = []) {
     const copy = new World();
     copy.nextId = this.nextId;
     for (const [name, store] of this.components) {
-      copy.components.set(name, new Map([...store].map(([id, value]) => [id, copyValue(value)])));
+      copy.components.set(name, shared.includes(name) ? new Map(store) : new Map([...store].map(([id, value]) => [id, copyValue(value)])));
     }
-    for (const [name, value] of this.resources) copy.resources.set(name, copyValue(value));
+    for (const [name, value] of this.resources) copy.resources.set(name, shared.includes(name) ? value : copyValue(value));
     return copy;
   }
 

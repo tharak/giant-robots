@@ -138,6 +138,8 @@ export function moveReach(world, u, starts = [{ hex: u.hex, path: [], cost: 0 }]
     }
   }
   found.delete(key(u.hex ?? { q: NaN, r: NaN }));
+  // In a plan, where slower robots of its side are to go (orders.js planAs).
+  for (const h of world.resource('Reserved') ?? []) found.delete(key(h));
   return found;
 }
 

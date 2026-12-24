@@ -24,7 +24,7 @@ module-loading restrictions.
 Controls: click a unit to pick it up, or press 1 to 9 to deploy a robot of your pool;
 either way the unit is held the same way: the borders of the hexes it can go to light up, it
 follows the pointer over them, and a click on one moves, conquers or
-places it. An arrow shows its path to the hex you are over. A click on another unit of yours picks that one up instead. The hexes your units can take have a mint border at all times. E ends the
+places it. An arrow shows its path to the hex you are over. A click on another unit of yours picks that one up instead. The hexes your units can take have a mint border at all times. The strip over the map, and the number on each robot, tell who acts when. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
 nothing is held), S (or Skip) plays the rest of the round out within a second, and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province and aliens. Click or drag a unit to move it to any free land hex
@@ -38,7 +38,7 @@ unit's figures opens its whole card.
 
 [RULES.md](RULES.md) has them all, and `web/rules.html` shows them on small maps. In short:
 
-- **Rounds:** every faction plans at once, then the orders play out together: income, upkeep, plan, move, attack, damage.
+- **Rounds:** every robot rolls its initiative, every faction plans at once, then the robots move one at a time by initiative, and strike in the same order: income, upkeep, plan, move, attack, damage.
 - **Robots and pilots:** each side has a pool of 12, rolled for the battle, and deploys them at will, up to a cap set by the map's size. The mothership builds a new
   robot, at a high price, for a pilot who lost theirs. There is one kind of
   robot; the pilot, the frame, the core, the body parts and the attachments make the difference
@@ -83,7 +83,7 @@ unit's figures opens its whole card.
   its units never shoot or step onto another faction's units or land), the race over once all land
   is owned or no one can claim more, and the starts placed by the minerals their land earned.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
-  kinds of unit, `robots.js` the robot and pilot in each unit (from `web/js/combat/`), `roster.js` the pools, `rules.js` moving and deploying, `combat.js` the attack and damage phases, `orders.js` the round's phases, `economy.js`
+  kinds of unit, `robots.js` the robot and pilot in each unit (from `web/js/combat/`), `roster.js` the pools, `rules.js` moving and deploying, `combat.js` the attack and damage phases, `orders.js` the round's phases, `initiative.js` who acts first, `economy.js`
   income and upkeep, `energy.js` energy, `salvage.js` who takes a robot that lies still, `scavengers.js`, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold,
   `fence.js` the fences units mark, `players.js` which factions people play, `vision.js` who hides and who notices, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
