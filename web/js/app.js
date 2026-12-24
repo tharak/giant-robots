@@ -42,6 +42,8 @@ import {
   glideTime,
   roundOrder,
   acting,
+  unseenBy,
+  seatName,
   canSkip,
   skip,
   skipDone,
@@ -476,7 +478,7 @@ function render() {
   heedTurn();
   el('panel-text').textContent = panel(s);
   renderMobile(f);
-  // The battle log fills half the side panel: its last 200 lines, scrolled to the newest when it changes. While the
+  // The battle log fills the lower part of the side panel: its last 200 lines, scrolled to the newest when it changes. While the
   // game is on it leaves out the rivals' own business.
   const logText = logHtml(s.world, s.outcome === 'ongoing' ? watchers(s) : null);
   if (el('log').dataset.html !== logText) {
@@ -516,12 +518,13 @@ function renderMobile(f) {
   el('m-end').textContent = canSkip(s) ? 'Skip' : 'End turn';
   el('m-end').disabled = !mine && !canSkip(s);
   if (!deploying(s)) mobile.sheet = mobile.sheet === 'pool' ? null : mobile.sheet;
-  const sheet = mobile.sheet ?? (s.looks !== null ? 'panel' : null);
+  const sheet = mobile.sheet ?? (el('unit-sheet').hidden ? null : 'panel');
   for (const name of ['panel', 'pool', 'log', 'help']) document.body.classList.toggle(`m-${name}`, sheet === name || (name === 'panel' && sheet === 'help'));
   document.body.classList.toggle('m-sheet', sheet !== null);
-  // A unit's panel comes up low, to leave the map in sight: a tap on it shows it all.
-  if (mobile.unit !== s.looks) {
-    mobile.unit = s.looks;
+  // A unit's card is a low strip under the map: a tap on it shows it all, until another unit has its place.
+  const unit = `${s.recruit} ${s.looks ?? current}`;
+  if (mobile.unit !== unit) {
+    mobile.unit = unit;
     mobile.tall = false;
   }
   document.body.classList.toggle('m-tall', mobile.tall);
@@ -650,19 +653,30 @@ function hoveredUnit() {
   return id !== null && id !== undefined && s.world.has(id, 'Unit') ? id : null;
 }
 
+/** The unit whose turn it is, or was last while no one the player sees has one, if they see it still: its entity, or null. */
+let current = null;
+function currentUnit() {
+  const there = (id) => id !== null && s.world.has(id, 'Unit') && !unseenBy(s)(unitSnapshot(s.world, id));
+  current = acting(s) ?? (there(current) ? current : null);
+  return current;
+}
+
 /**
- * The card along the bottom of the map (desktop) and in the sheet (mobile): the unit the pointer is over, yours or an
- * enemy's; else the robot you are deploying, or the unit you clicked. The side panel tells of the one whose turn it is, so the map stays free.
+ * The units' cards. The one whose turn it is, any side's, has its own on top of the side panel (desktop), or in the strip under the map (mobile).
+ * The unit the pointer is over, yours or an enemy's, the robot you are deploying, or the unit you clicked has one along the bottom of the map; on
+ * a phone it takes the place of the other.
  */
 function renderUnitCard() {
   const shown = screen === 'battle';
   const recruit = shown && s.recruit ? reserveRecruit(s.world, s.me, s.recruit) : null;
   const over = shown ? hoveredUnit() : null;
   const card = over !== null ? cardOfUnit(s.world, over) : recruit ? cardOfRecruit(recruit, initiativeOf(s.world, recruitKey(s.me, recruit.id)), s.me) : shown && s.looks !== null ? cardOfUnit(s.world, s.looks) : null;
-  const html = card ? cardHtml(card) : '';
-  for (const root of [el('unit-bar'), el('unit-sheet')]) {
-    root.hidden = !card;
-    setHtml(root, html);
+  const now = shown ? currentUnit() : null;
+  const turn = now === null ? null : cardOfUnit(s.world, now);
+  const whose = (c) => (c.side === s.me && s.local.length === 1 ? 'yours' : seatName(s, c.side));
+  for (const [root, c] of [[el('unit-bar'), card], [el('unit-sheet'), document.body.dataset.ui === 'mobile' ? card ?? turn : turn]]) {
+    root.hidden = !c;
+    setHtml(root, c ? cardHtml(c, whose(c)) : '');
   }
 }
 

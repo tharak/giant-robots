@@ -143,10 +143,10 @@ export class Board {
     this.wake();
   }
 
-  /** The outlines, the borders of the hexes a unit can go to, and the fences. */
+  /** The outlines, the borders of the hexes a unit can go to and of the one whose turn it is, and the fences. */
   drawLines() {
     // As the held unit goes from hex to hex they stay as they were: only what they are drawn from is looked at.
-    const known = this.map.cells.map((c) => `${c.owner ?? ''}${c.mark ?? ''}${c.danger ? '!' : ''}${c.chance ?? ''} ${c.fence && !c.held ? `${c.side} ${c.range}` : ''}`).join() + this.ground.name;
+    const known = this.map.cells.map((c) => `${c.owner ?? ''}${c.acting ? '*' : ''}${c.mark ?? ''}${c.danger ? '!' : ''}${c.chance ?? ''} ${c.fence && !c.held ? `${c.side} ${c.range}` : ''}`).join() + this.ground.name;
     if (known === this.lined) return;
     this.lined = known;
     this.swap('lines', () => rims(this.map.cells));

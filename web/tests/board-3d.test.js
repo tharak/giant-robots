@@ -84,6 +84,11 @@ test('a tile takes something of the colour of its owner', () => {
   assert.notEqual(tileColour({ terrain: TERRAIN.LAND, ground: 'open', owner: 1 }), tileColour({ terrain: TERRAIN.LAND, ground: 'open', owner: null }));
 });
 
+test('the tile under the unit whose turn it is is lit, whoever holds it', () => {
+  const lit = (owner) => tileColour({ terrain: TERRAIN.LAND, ground: 'open', owner, acting: true });
+  assert.equal(lit(0), lit(1));
+});
+
 test('a hex that changes hands is the same land', () => {
   const cell = { h: { q: 0, r: 0 }, col: 0, row: 0, terrain: 0, ground: 'open' };
   assert.equal(landName([{ ...cell, owner: 0 }]), landName([{ ...cell, owner: 1 }]));

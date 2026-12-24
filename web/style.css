@@ -86,7 +86,7 @@ body[data-screen="sample"] #sample { display: flex; }
   height: 100%;
   background: var(--night);
   flex: none;
-  /* The hex, the unit and the legend above, scrolled; the battle log below, half the screen. */
+  /* The hex, the unit and the legend above, scrolled; the battle log below, a little less than half the screen. */
   display: flex;
   flex-direction: column;
 }
@@ -189,7 +189,7 @@ body[data-screen="sample"] #sample { display: flex; }
 .log .log-phase { color: var(--mist); font-style: italic; }
 .log .log-lost, .log .log-leak, .log .log-guard { color: #9fd8ff; }
 .log {
-  flex: 0 0 50vh;
+  flex: 0 0 42vh;
   min-height: 0;
   overflow-y: auto;
   border-top: 1px solid var(--slate);
@@ -349,6 +349,8 @@ body[data-screen="friends"] #friends { display: block; }
 .unit-card-wire .wire[aria-label="Mothership"], .unit-card-wire .wire-base { width: 150px; height: 72px; }
 .unit-card-body { flex: 1; min-width: 0; }
 .unit-card-name { font: 600 16px ui-monospace, monospace; color: var(--highlight); }
+/* Whose it is. */
+.unit-card-name small { font-size: 12px; font-weight: 500; color: var(--mist); }
 .unit-card-pilot { color: var(--gold); margin-bottom: 4px; }
 .unit-card-pilot small { color: var(--mist); }
 .unit-card .xp { display: inline-block; width: 110px; height: 6px; margin: 0 6px; vertical-align: middle; background: var(--ink); border: 1px solid var(--slate); }
@@ -364,4 +366,14 @@ body[data-screen="friends"] #friends { display: block; }
 .unit-card-line.hurt { color: var(--coral, #ff7a6b); }
 /* The unit you selected or hold, along the bottom of the map. */
 .unit-bar { position: absolute; right: 12px; bottom: 84px; z-index: 12; width: clamp(320px, calc(100% - 450px), 680px); max-height: 40%; overflow: auto; padding: 8px 12px; background: rgba(11, 9, 26, 0.94); border: 2px solid var(--slate); box-shadow: 0 6px 24px rgba(0, 0, 0, .5); color: var(--pale); }
-.unit-bar[hidden], .unit-sheet { display: none; }
+.unit-bar[hidden], .unit-sheet[hidden] { display: none; }
+/* The one whose turn it is, on top of the side panel: in short, its picture beside its figures. */
+.unit-sheet { margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid var(--slate); }
+body[data-ui="desktop"] .unit-sheet .unit-card { display: block; }
+body[data-ui="desktop"] .unit-sheet .unit-card::after { content: ''; display: block; clear: both; }
+body[data-ui="desktop"] .unit-sheet .unit-card-wire { float: left; margin-right: 10px; }
+body[data-ui="desktop"] .unit-sheet .unit-card-wire .wire { width: 78px; height: 96px; }
+body[data-ui="desktop"] .unit-sheet .unit-card-wire .wire[aria-label="Mothership"] { width: 104px; height: 50px; }
+body[data-ui="desktop"] .unit-sheet .unit-card-stats { display: block; }
+body[data-ui="desktop"] .unit-sheet .unit-card-stats .stat { display: inline-flex; margin: 0 4px 4px 0; font-size: 12px; }
+body[data-ui="desktop"] .unit-sheet .unit-card-line.dim { display: none; }

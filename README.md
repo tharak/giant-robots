@@ -24,14 +24,14 @@ module-loading restrictions.
 Controls: the units take their turns one at a time. When one of yours has its turn it is picked up by itself: the borders of the hexes it can
 go to light up, an arrow shows its path to the hex you are over, and a click on one sends it there at once. An enemy it can strike has a white border: click it to strike.
 In your mothership's turn, at the start of each round, click a robot of your pool, or press 1 to 9, then a lit hex beside the mothership to send it out.
-A click on another unit of yours shows its card. The strip over the map, and the number on each unit, tell who acts when. E ends the
+The card of the unit whose turn it is is on top of the side panel; point at any other unit, or click one of yours, to see its card too. The hex of the unit whose turn it is is lit yellow, whatever its side; the strip over the map, and the number on each unit, tell who acts when. E ends the
 unit's turn, Esc or right click lets go, S (or Skip) plays everything until the turn of your next unit at once, scroll or +/- zooms, a drag moves the map, and R or a drag with the right button turns it. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province and aliens. Click or drag a unit to move it to any free land hex
 (its side takes the hex); zoom with the wheel and drag to look round.
 
 On a phone: tap a lit hex, or drag the unit whose turn it is there, and tap an enemy to strike it. A drag from anywhere else moves the
-map, two fingers zoom it, and so do the + − ⤢ buttons over it (⤢ shows the whole map). Two fingers going round each other turn it, and so does ↻. A tap on the strip with the
-unit's figures opens its whole card.
+map, two fingers zoom it, and so do the + − ⤢ buttons over it (⤢ shows the whole map). Two fingers going round each other turn it, and so does ↻. The strip under the map has the figures of the unit whose
+turn it is, or of the one you tapped: a tap on it opens its whole card.
 
 ## Play with friends
 

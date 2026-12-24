@@ -16,6 +16,7 @@ import { AWARE } from '../sim/vision.js';
 import { WRECK_LASTS } from '../sim/robots.js';
 import { REPAIR_ENERGY } from '../sim/economy.js';
 import { armourOf } from './text.js';
+import { css, sideColour } from './colours.js';
 
 /** Escapes text for HTML. */
 /** Where the robot `r` can hide, in words, and how likely it does each round it does not strike. */
@@ -90,13 +91,13 @@ export function cardOfRecruit(recruit, initiative = null, side = 0) {
 const stat = (label, value, title = '') => `<div class="stat"${title ? ` title="${esc(title)}"` : ''}><span>${label}</span><b>${value}</b></div>`;
 const line = (text, kind = '') => `<div class="unit-card-line${kind ? ` ${kind}` : ''}">${text}</div>`;
 
-/** The card's HTML. */
-export function cardHtml(card) {
+/** The card's HTML, with whose unit it is, in words, by its name. */
+export function cardHtml(card, whose = '') {
   const r = card.robot;
   const out = ['<div class="unit-card">'];
   if (r && (card.crewed || r.spec.host)) out.push(`<div class="unit-card-wire">${portrait(r.spec, r.parts, { side: card.side })}</div>`);
   else if (r && card.base) out.push(`<div class="unit-card-wire">${portrait('base', r.parts, { side: card.side })}</div>`);
-  out.push('<div class="unit-card-body">', `<div class="unit-card-name">${esc(card.title)}</div>`);
+  out.push('<div class="unit-card-body">', `<div class="unit-card-name">${esc(card.title)}${whose ? ` <small style="color:${css(sideColour(card.side))}">${esc(whose)}</small>` : ''}</div>`);
   if (r?.spec.host) out.push(line(r.spec.crew === false ? 'Taken by the alien parasite. Its pilot died in the assimilation: it fights with nothing of the pilot' : 'Taken by the alien parasite, robot and pilot: the pilot fights for it now', 'hurt'));
   if (r && card.crewed) {
     const p = r.spec.pilot;

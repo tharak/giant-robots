@@ -253,9 +253,10 @@ Everything works with the mouse alone.
 
 - **When a unit of yours has its turn it is picked up by itself**, and the map moves to it if it is out of sight. Click a lit hex, or drag the unit there, and it goes at once. An arrow shows the path it would take to the hex you are over. The border of each hex it can reach is lit: yellow, or orange where an enemy you can see could strike it. It is dashed where getting there takes a roll, and so is the path from there on.
 - **An enemy it can strike has a white border:** click it to strike. Over a lit hex, those it could strike from there have it. The panel tells the chance to hit.
+- **The card of the unit whose turn it is, any side's, stays in sight:** on top of the side panel, or on a phone in the strip under the map, which a tap opens. Point at any other unit to see its card too.
 - Click another unit of yours to look at its card. Let go (Esc or right click) goes back to the one whose turn it is.
 - In your mothership's turn, click a robot of your pool, in the grid at the bottom of the map, or press 1 to 9, then a lit hex beside the mothership to send it out there. End turn when no more shall come.
-- The strip over the map lists who acts when this round, those who have had their turn dimmed, and every unit has its number in its hex. A click on one of yours in the strip shows its card. Your robots in the pool roll too: pick one to see what, on its card.
+- **The hex of the unit whose turn it is is lit yellow**, whatever its side, but for a robot hidden from you. The strip over the map lists who acts when this round, those who have had their turn dimmed, and every unit has its number in its hex. A click on one of yours in the strip shows its card. Your robots in the pool roll too: pick one to see what, on its card.
 - End turn (E), Let go (Esc), Skip (S: everything until the turn of your next unit, at once), zoom (wheel, + and −). V shows the sample map, with every kind of unit.
 - Several people can play at one screen, as many as the map has factions (P on the islands page): the screen shows the side whose unit has its turn.
 - Or each in their own browser (**Play with friends** on the islands page): one hosts, the others join with a link. The game waits for the one whose unit has its turn.

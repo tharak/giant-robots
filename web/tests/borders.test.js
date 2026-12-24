@@ -29,6 +29,14 @@ test('an enemy the held unit can strike has a border of its own', () => {
   assert.equal(markBorder({ mark: 'prey' }).colour, PREY);
 });
 
+test('the hex of the unit whose turn it is has a bold border', () => {
+  assert.equal(markBorder({ acting: true }).bold, true);
+});
+
+test('no other border is bold', () => {
+  assert.equal(markBorder({ mark: 'ring', chance: 1 }).bold, false);
+});
+
 /** Two hexes side by side on a row, with what `a` and `b` say of them. */
 const two = (a, b) => [a, b].map((c, col) => ({ h: { q: col, r: 0 }, row: 0, col, odd: false, terrain: TERRAIN.LAND, ground: 'open', owner: null, ...c }));
 
@@ -46,6 +54,10 @@ test('a hex the held unit can go to has all its border, inside a province too', 
 
 test('the borders of the hexes to go to come last, over the others', () => {
   assert.ok(outlines(two({ owner: 0, mark: 'ring', chance: 1 }, { owner: 0 })).at(-1).marked);
+});
+
+test('the border of the unit whose turn it is comes last of all', () => {
+  assert.ok(outlines(two({ acting: true }, { mark: 'ring', chance: 1 })).at(-1).bold);
 });
 
 test('water has no outline', () => {

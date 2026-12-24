@@ -19,6 +19,8 @@ export const MINERAL = 0x5fd3ff;
 export const CORAL = 0xf68181;
 /** The cursor's selection. */
 export const HIGHLIGHT = 0xfbff86;
+/** The hex under the unit whose turn it is: a deeper yellow, which keeps its colour in the light. */
+export const TURN = 0xffc400;
 /** Where the held unit can go, but an enemy can strike: orange, as a red border is a faction's. */
 export const DANGER = 0xff8a1f;
 /** An enemy the held unit can strike. */

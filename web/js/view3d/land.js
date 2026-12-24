@@ -1,7 +1,7 @@
 // The ground of the 3D board: a tile for each hex, in the colour of who holds it, and what grows and stands on it.
 
 import * as T from '../vendor/three.js';
-import { FACTION_COLOURS, BELOW_LAND, NEBULA, GRID } from '../game/colours.js';
+import { FACTION_COLOURS, BELOW_LAND, NEBULA, GRID, TURN } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { SCENERY } from '../models/things.js';
 import { ring, loft } from '../models/mesh.js';
@@ -21,6 +21,8 @@ const DEEP_Y = -0.42;
 const GROUND = { open: 0x1c1a36, forest: 0x143226, nebula: 0x281850, water: 0x0f4a78, space: 0x0a1030, asteroids: 0x15142e, mountains: 0x2d2f4a };
 /** How much of its owner's colour a tile takes. */
 const TINT = 0.24;
+/** How much of its yellow (TURN) shows in the tile under the unit whose turn it is. */
+const LIT = 0.85;
 
 /** A pointy-top hex `r` to its corners at the height `y`: mesh.js's ring has its first corner between two of ours. */
 const hexRing = (r, y) => ring(r, 6, y);
@@ -65,15 +67,15 @@ const RIM = 0.955;
 /** The corner of an edge (borders.js EDGES), `share` of the way from the middle `m` of its hex: [x, z]. */
 export const corner = (m, [fx, fy], share = RIM) => [m.x + (fx - 0.5) * HEX_WIDTH * share, m.z + (fy - 0.5) * 2 * share];
 
-/** The outlines of `cells`, and the borders of the hexes a unit can go to, as lines of light; `bold`, how much wider than on the board. */
+/** The outlines of `cells`, and the borders of the hexes a unit can go to and of the one whose turn it is, as lines of light; `bold`, how much wider than on the board. */
 export function rims(cells, bold = 1) {
   const all = ribbons();
   for (const l of outlines(cells)) {
     const m = middle(l.cell);
     const quiet = l.colour === GRID;
     // A mark is a border too, but a bolder one, a little over the others.
-    const width = l.marked ? (quiet ? 0.055 : 0.085) : quiet ? 0.028 : 0.06;
-    all.line(corner(m, l.edge.from), corner(m, l.edge.to), l.colour, { width: width * bold, alpha: quiet && !l.marked ? 0.75 : 1, dashed: l.dashed, y: heightOf(l.cell) + (l.marked ? 0.035 : 0.02) });
+    const width = l.bold ? 0.14 : l.marked ? (quiet ? 0.055 : 0.085) : quiet ? 0.028 : 0.06;
+    all.line(corner(m, l.edge.from), corner(m, l.edge.to), l.colour, { width: width * bold, alpha: quiet && !l.marked ? 0.75 : 1, dashed: l.dashed, y: heightOf(l.cell) + (l.bold ? 0.04 : l.marked ? 0.035 : 0.02) });
   }
   const mesh = all.mesh();
   mesh.renderOrder = 1;
@@ -88,9 +90,10 @@ function hash(h) {
 }
 const deep = (c) => c.ground === 'space' || c.ground === 'asteroids';
 
-/** The colour of the tile of the cell `c`, `tint` of it its owner's. */
+/** The colour of the tile of the cell `c`, `tint` of it its owner's; lit under the unit whose turn it is. */
 export function tileColour(c, tint = TINT) {
   const own = GROUND[c.ground] ?? (c.terrain === TERRAIN.BELOW_LAND ? BELOW_LAND : GROUND.open);
+  if (c.acting) return mix(own, TURN, LIT);
   const owner = c.owner === null || c.owner === undefined ? undefined : FACTION_COLOURS[c.owner];
   return owner === undefined ? own : mix(own, owner, c.ground === 'water' ? tint * 0.6 : tint);
 }
@@ -167,7 +170,8 @@ export function land(cells, tint = TINT) {
   const colour = (now) => {
     for (const c of now) {
       const t = tiles.get(`${c.h.q},${c.h.r}`);
-      if (t) t.mesh.setColorAt(t.i, paint.set(tileColour(c, tint)));
+      // Brighter than the light makes it, under the unit whose turn it is.
+      if (t) t.mesh.setColorAt(t.i, paint.set(tileColour(c, tint)).multiplyScalar(c.acting ? 1.8 : 1));
     }
     for (const mesh of new Set([...tiles.values()].map((t) => t.mesh))) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   };
