@@ -46,7 +46,7 @@ export const TIERS = Object.freeze({
   // One that climbs: it crosses one fence, then is a parasite again.
   [T.LADDER_ZOMBIE]: { unitName: 'Climbing parasite', body: { armor: 'light', hull: 15, db: 0 }, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
   // A robot the parasite has taken over (sim/zombies.js zombieEnter): it steps as they do, spreading them, and
-  // fights in the attack phase as any robot does, with its pilot turned or dead.
+  // fights in its turn as any robot does, with its pilot turned or dead.
   [T.HOST]: { unitName: 'Host', robot: true, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
   // A mothership the parasites took: it keeps its minerals (marked with a HauntedBase component) for whoever takes
   // it, and turns a hex beside it each round: first a robot of the faction it was of (zombies.js).

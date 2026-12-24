@@ -43,9 +43,7 @@ import { skirmish, formulaGame } from '../js/sim/scenario.js';
 import { FORMULAS } from '../js/map/formulas.js';
 import { COLS, ROWS } from '../js/sim/constants.js';
 import { setHumans } from '../js/sim/players.js';
-import { applyCommand, outcome, unitsPerFaction } from '../js/sim/world.js';
-import { aiOrders, planning, factionsPlaying, isReady } from '../js/sim/orders.js';
-import { CommandError } from '../js/sim/errors.js';
+import { playNext, outcome, unitsPerFaction } from '../js/sim/world.js';
 import { snapshot } from '../js/sim/rules.js';
 
 const ARGS = process.argv.slice(2).filter((a) => !a.startsWith('--'));
@@ -199,21 +197,7 @@ function playMatch(spec, size, m) {
   for (;;) {
     watch();
     if (outcome(w) !== 'ongoing') break;
-    if (planning(w)) {
-      for (const side of factionsPlaying(w)) {
-        if (isReady(w, side)) continue;
-        for (const order of aiOrders(w, side)) {
-          try {
-            applyCommand(w, { type: 'Order', side, order });
-          } catch (e) {
-            if (!(e instanceof CommandError)) throw e;
-          }
-        }
-        applyCommand(w, { type: 'Ready', side });
-      }
-    } else {
-      applyCommand(w, { type: 'Step' });
-    }
+    playNext(w);
   }
   const units = unitsPerFaction(w);
   const end = landOf(w);
@@ -225,21 +209,6 @@ function playMatch(spec, size, m) {
   order.forEach((f, i) => (placement[f] = PLAYERS - 1 - i));
   const alive = [0, 1, 2].filter((f) => units[f] > 0);
   return { winner: alive.length === 1 ? alive[0] : null, rounds, placement, land10: landAt[10] ?? null, land20: landAt[20] ?? null };
-}
-
-/** The plans of every faction still to plan this round, given and readied. */
-function planAll(w) {
-  for (const side of factionsPlaying(w)) {
-    if (isReady(w, side)) continue;
-    for (const order of aiOrders(w, side)) {
-      try {
-        applyCommand(w, { type: 'Order', side, order });
-      } catch (e) {
-        if (!(e instanceof CommandError)) throw e;
-      }
-    }
-    applyCommand(w, { type: 'Ready', side });
-  }
 }
 
 /**
@@ -271,8 +240,7 @@ function playRace(spec, size, m) {
       if (full || still >= STALL || r > PEACE_ROUNDS) break;
     }
     if (outcome(w) !== 'ongoing') break;
-    if (planning(w)) planAll(w);
-    else applyCommand(w, { type: 'Step' });
+    playNext(w);
   }
   const earned = [0, 1, 2].map((f) => w.resource('EventLog').filter((e) => e.type === 'Income' && e.faction === f).reduce((n, e) => n + e.coins, 0));
   // Placed by earnings: equal earnings share the places between them (two first: 1.5 each).

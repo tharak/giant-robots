@@ -85,7 +85,7 @@
     { name: 'Energy', sample: () => sampleOf('Energy'), reads: 'energy in its core, what it uses each round, and whether it sends energy on' },
     { name: 'Side', sample: () => sampleOf('Side'), reads: 'faction or parasites' },
     { name: 'Acted', sample: () => sampleOf('Acted'), reads: 'has the unit moved this round' },
-    { name: 'Turn', resource: true, sample: () => JSON.stringify(world.resource('Turn')), reads: 'round, phase, who is ready and the step' },
+    { name: 'Turn', resource: true, sample: () => JSON.stringify(world.resource('Turn')), reads: 'round, phase and whose turn it is' },
     { name: 'EventLog', resource: true, sample: () => JSON.stringify(world.resource('EventLog').slice(-1)), reads: 'the latest event' },
   ];
 

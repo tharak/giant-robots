@@ -7,12 +7,12 @@ import { fromOffset, toOffset, sameHex } from '../core/hex.js';
 /** A hex as the examples name it, [col, row]. */
 const offsetOf = (h) => [toOffset(h).col, toOffset(h).row];
 import { openWorld, outcome, applyCommand } from './world.js';
-import { carryOut, planningTurn } from './orders.js';
+import { carryOut, newRound } from './round.js';
 import { robotKey } from './initiative.js';
-import { snapshot, unitSnapshot, spawnUnit, spawnBase, spawnHauntedBase, checkMove } from './rules.js';
+import { snapshot, spawnUnit, spawnBase, spawnHauntedBase, checkMove } from './rules.js';
 import { sync, named, wreck, setEnergy } from './robots.js';
 import { plainSuit } from '../combat/suits.js';
-import { attackPhase, damagePhase } from './combat.js';
+import { standoff } from './combat.js';
 import { zombiesAct } from './zombies.js';
 import { CommandError } from './errors.js';
 import * as territory from './territory.js';
@@ -25,7 +25,7 @@ import { stealth } from './vision.js';
 import { percentile, hiding } from '../combat/percentile.js';
 import { CONDITIONS } from '../combat/robots.js';
 import { salvage } from './salvage.js';
-import { scavengersAct } from './scavengers.js';
+import { scavengerActs } from './scavengers.js';
 
 /** Sample maps are small so each one fits on screen. */
 export const SAMPLE_COLS = 9;
@@ -96,15 +96,18 @@ function move(w, from, to, note = '') {
   const label = (p) => (unitsAt(w, p)[0] ? `${statsOf(unitsAt(w, p)[0])} ${at(p)}` : at(p));
   return attempt(w, `${label(from)} -> ${label(to)}${note}`, { type: 'Move', side: unitsAt(w, from)[0].side, unit: unitIdAt(w, from), to: H(to) });
 }
-/** You and the rival each send a robot, [from, to], in the same round: the first of them has the higher initiative. */
-function inTurn(w, ...moves) {
-  const order = moves.map(([from]) => robotKey(w, unitIdAt(w, from)));
+/** The robots on `from` take their turns in this order, the first with the higher initiative: each walks to its `to`, and its turn ends. Returns log lines. */
+function inTurn(w, ...walks) {
+  const order = walks.map(([from]) => robotKey(w, unitIdAt(w, from)));
   w.setResource('Initiative', { order, rolls: Object.fromEntries(order.map((k, i) => [k, 20 - i])) });
-  moves.forEach(([from, to], side) => {
-    applyCommand(w, { type: 'Order', side, order: { type: 'Move', unit: unitIdAt(w, from), to: H(to) } });
-    applyCommand(w, { type: 'Ready', side });
+  return walks.map(([from, to]) => {
+    const unit = unitIdAt(w, from);
+    const { side } = w.get(unit, 'Side');
+    applyCommand(w, { type: 'Step' });
+    const said = attempt(w, `${at(from)} -> ${at(to)}`, { type: 'Move', side, unit, to: H(to) }, applyCommand);
+    if (w.resource('Turn').now) applyCommand(w, { type: 'Pass', side, unit });
+    return said;
   });
-  return moves.flatMap(() => applyCommand(w, { type: 'Step' })).filter((e) => e.type === 'Moved' || e.type === 'Stopped').map((e) => `${at(offsetOf(e.from))} ${e.type === 'Moved' ? 'walks to' : 'stops on'} ${at(offsetOf(e.to))}`);
 }
 /** Deploys the robot of your pool from the mothership on `from`, on `to`. */
 function deploy(w, from, to) {
@@ -115,14 +118,11 @@ function must(ok, message) {
   if (!ok) throw new Error(message);
 }
 
-/** The attack and damage phases (combat.js): every armed robot takes aim, then they strike. Returns log lines. */
-function fight(w) {
-  const aims = attackPhase(w).map((e) => `${statsOf(unitSnapshot(w, e.unit))} ${at(offsetOf(e.from))} takes aim at ${at(offsetOf(e.hex))}`);
-  const blows = damagePhase(w)
+/** Every armed robot strikes, by initiative (combat.js standoff). Returns log lines. */
+const fight = (w) =>
+  standoff(w)
     .filter((e) => e.type === 'Fought' || e.type === 'Defeated')
     .map((e) => (e.type === 'Fought' ? e.text : `${at(offsetOf(e.hex))} is out`));
-  return [...aims, ...blows];
-}
 
 /** Takes `hits` off the hull of the robot on `p`, and breaks `parts`. */
 function damage(w, p, hits, parts = {}) {
@@ -138,10 +138,10 @@ function moves(w, p, n) {
   w.get(unitIdAt(w, p), 'Move').amount = n;
 }
 
-/** Carries out an order, as the move phase does, and reports ok or the refusal code, without throwing on refusal. */
-function attempt(w, label, order) {
+/** Carries out the command `cmd`, by default whoever's turn it is, and reports ok or the refusal code, without throwing on refusal. */
+function attempt(w, label, cmd, carry = carryOut) {
   try {
-    const short = carryOut(w, order).find((e) => e.type === 'Stopped');
+    const short = carry(w, cmd).find((e) => e.type === 'Stopped');
     return `${label}: ${short ? `stops on ${at(offsetOf(short.to))}` : 'ok'}`;
   } catch (e) {
     if (e instanceof CommandError) return `${label}: refused (${e.code})`;
@@ -604,8 +604,8 @@ export const EXAMPLES = [
   {
     id: 'strike-in-reach',
     rule: 'Combat',
-    title: 'Every armed robot strikes an enemy in its reach, and the damage stays',
-    expect: 'Your level 8 robot on (3,3) and the rival level 1 robot on (4,3) stand side by side: each strikes the other, in the order of their initiative. What they take off each other\'s hull, and the parts they break, stay until they are repaired.',
+    title: 'A robot strikes an enemy in its reach in its turn, and the damage stays',
+    expect: 'Your level 8 robot on (3,3) and the rival level 1 robot on (4,3) stand side by side: each strikes the other in its own turn, the one of higher initiative first. What they take off each other\'s hull, and the parts they break, stay until they are repaired.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -668,8 +668,8 @@ export const EXAMPLES = [
   {
     id: 'meet',
     rule: 'Acting',
-    title: 'Two robots that make for one hex: the one of higher initiative gets it',
-    expect: "Your robot and the rival's are both told to walk to (4,3). Yours rolled the higher initiative, so it moves first and takes the hex. The rival's finds its way blocked, and stays where it is.",
+    title: 'Units take their turns one at a time: the one of higher initiative goes first',
+    expect: "Your robot and the rival's both want (4,3). Yours rolled the higher initiative, so it has its turn first and takes the hex. When the rival's has its turn the hex is taken: its walk is refused as Blocked, and stays where it is.",
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -770,7 +770,7 @@ export const EXAMPLES = [
       unit(w, SCAVENGERS, [2, 3], 'scavenger');
     },
     act(w) {
-      return [...scavengersAct(w).filter((e) => e.type === 'Moved').map((e) => `The scavenger walks to ${at(offsetOf(e.to))}`), ...salvage(w).map((e) => `It takes the robot on ${at(offsetOf(e.hex))}`)];
+      return [...scavengerActs(w, unitIdAt(w, [2, 3])).filter((e) => e.type === 'Moved').map((e) => `The scavenger walks to ${at(offsetOf(e.to))}`), ...salvage(w).map((e) => `It takes the robot on ${at(offsetOf(e.hex))}`)];
     },
     check(w) {
       must(unitsAt(w, [6, 3])[0].side === SCAVENGERS, 'the scavengers should have the robot');
@@ -865,8 +865,8 @@ export const EXAMPLES = [
   {
     id: 'deploy-and-walk',
     rule: 'Deploying',
-    title: 'A deployed robot may walk on from the mothership',
-    expect: "Your robots come out beside the mothership on (1,3). This one walks on, 2 hexes further, to the rival's (4,3), and has used its move. (3,3), which it walked through, and (4,3) are yours now.",
+    title: 'A deployed robot has its own turn in the same round',
+    expect: "The mothership on (1,3) has its turn first, and sends a robot out on (2,3). When the robot has its turn it walks 2 hexes, to the rival's (4,3). (3,3), which it walked through, and (4,3) are yours now.",
     setup(w) {
       pool(w);
       base(w, [1, 3], 0, 10);
@@ -875,7 +875,7 @@ export const EXAMPLES = [
       own(w, [4, 3], 1);
     },
     act(w) {
-      return [deploy(w, [1, 3], [4, 3])];
+      return [deploy(w, [1, 3], [2, 3]), move(w, [2, 3], [4, 3])];
     },
     check(w) {
       const u = unitsAt(w, [4, 3])[0];
@@ -886,17 +886,17 @@ export const EXAMPLES = [
   {
     id: 'deploy-too-far',
     rule: 'Deploying',
-    title: 'A robot cannot be deployed further than it walks',
-    expect: "(8,3) is 6 hexes on from the mothership's door, and the robot has 3 moves and a sprint of 2, so the order is refused as TooFar.",
+    title: 'A robot comes out beside its mothership',
+    expect: '(3,3) is 2 hexes from the mothership on (1,3), so the robot is refused as TooFar.',
     setup(w) {
       pool(w);
       base(w, [1, 3], 0, 10);
     },
     act(w) {
-      return [deploy(w, [1, 3], [8, 3])];
+      return [deploy(w, [1, 3], [3, 3])];
     },
     check(w) {
-      must(unitsAt(w, [8, 3]).length === 0, 'nothing should be deployed');
+      must(unitsAt(w, [3, 3]).length === 0, 'nothing should be deployed');
     },
   },
   // ---------------------------------------------------------------- Winning
@@ -957,7 +957,7 @@ export const EXAMPLES = [
     setup(w) {
       base(w, [1, 3], 0, 10);
       base(w, [5, 3], 1, 10);
-      w.setResource('Turn', planningTurn(101));
+      w.setResource('Turn', newRound(101));
     },
     act(w) {
       return [`Outcome: ${outcome(w)}`];

@@ -8,7 +8,7 @@ import { FACTIONS, MAX_ROUNDS } from './constants.js';
 import { CommandError } from './errors.js';
 import { newRelations } from './relations.js';
 import { isHuman } from './players.js';
-import { planningTurn, noOrders, giveOrder, markReady, step, aiOrders, planning, factionsPlaying, isReady } from './orders.js';
+import { newRound, command, step, turnNow, aiCommand } from './round.js';
 
 /**
  * A world holding the map's tiles and the resources every system needs. Callers place
@@ -21,9 +21,8 @@ export function openWorld(tiles, seed) {
   // The dice of the fighting are their own, so they leave the game's other chances (the parasites'
   // steps) as they were.
   world.setResource('Dice', new Mulberry32(Math.imul(seed >>> 0, 1597334677) + 3));
-  // Every faction plans its orders at once, then they play out (sim/orders.js).
-  world.setResource('Turn', planningTurn(1));
-  world.setResource('Orders', noOrders());
+  // The units take their turns by initiative (sim/round.js).
+  world.setResource('Turn', newRound(1));
   world.setResource('EventLog', []);
   world.setResource('Relations', newRelations());
   const index = new Map();
@@ -40,20 +39,7 @@ export function openWorld(tiles, seed) {
  * changes, so a refused command (a thrown CommandError) leaves the world as it was.
  */
 export function applyCommand(world, cmd) {
-  let events;
-  switch (cmd.type) {
-    case 'Order':
-      events = giveOrder(world, cmd.side, cmd.order);
-      break;
-    case 'Ready':
-      events = markReady(world, cmd.side);
-      break;
-    case 'Step':
-      events = step(world);
-      break;
-    default:
-      throw new CommandError('NoSuchCommand');
-  }
+  const events = cmd.type === 'Step' ? step(world) : command(world, cmd);
   world.resource('EventLog').push(...events);
   return events;
 }
@@ -103,27 +89,24 @@ export function winner(world) {
   return alive.length === 1 ? alive[0] : null;
 }
 
-/** Plays a game to the end with the AI on every faction: each plans its orders, then they play out. */
-export function playOut(world) {
-  for (;;) {
-    const result = outcome(world);
-    if (result !== 'ongoing') return report(world, result);
-    if (planning(world)) {
-      for (const side of factionsPlaying(world)) {
-        if (isReady(world, side)) continue;
-        for (const order of aiOrders(world, side)) {
-          try {
-            applyCommand(world, { type: 'Order', side, order });
-          } catch (e) {
-            if (!(e instanceof CommandError)) throw e;
-          }
-        }
-        applyCommand(world, { type: 'Ready', side });
-      }
-    } else {
-      applyCommand(world, { type: 'Step' });
-    }
+/** Plays the next command no person gives: a piece of the round that plays by itself, or what the computer does with the turn of a faction's unit. Returns { cmd, events }. */
+export function playNext(world) {
+  const now = turnNow(world);
+  const cmd = now && now.side < FACTIONS ? aiCommand(world) : { type: 'Step' };
+  try {
+    return { cmd, events: applyCommand(world, cmd) };
+  } catch (e) {
+    if (!(e instanceof CommandError) || cmd.type === 'Step') throw e;
+    // Someone it does not know of stands in the way.
+    const pass = { type: 'Pass', side: now.side, unit: now.unit };
+    return { cmd: pass, events: applyCommand(world, pass) };
   }
+}
+
+/** Plays a game to the end with the AI on every faction. */
+export function playOut(world) {
+  while (outcome(world) === 'ongoing') playNext(world);
+  return report(world, outcome(world));
 }
 
 function report(world, result) {

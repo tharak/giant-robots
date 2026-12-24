@@ -14,7 +14,7 @@ export function viewSession(world, scale = SAMPLE_SCALE) {
     selected: null,
     recruit: null,
     hover: null,
-    heldAt: null,
+    looks: null,
     history: [],
     message: '',
     dirty: true,
@@ -27,5 +27,5 @@ export function viewSession(world, scale = SAMPLE_SCALE) {
  * battle.
  */
 export function sampleSession() {
-  return { ...viewSession(sampleWorld()), autoSelected: false };
+  return viewSession(sampleWorld());
 }

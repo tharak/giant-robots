@@ -6,7 +6,7 @@ import { sampleWorld, unitAt, moveSampleUnit, freeLandHexes, isFreeLand, SAMPLE_
 import { UnitType } from '../js/sim/tier.js';
 import { ownerAt } from '../js/sim/territory.js';
 import { sampleSession } from '../js/game/sample.js';
-import { held, floating, selectionMarks } from '../js/game/session.js';
+import { held, floating, heldTargets } from '../js/game/session.js';
 import { within } from '../js/core/hex.js';
 
 test('the sample map holds every kind of unit', () => {
@@ -63,7 +63,7 @@ test('a unit held on the sample floats', () => {
 
 test('the free hexes a unit held on the sample can go to are ringed', () => {
   const s = picked();
-  const { rings } = selectionMarks(s);
+  const rings = heldTargets(s);
   assert.ok(rings.length > 0 && rings.every((h) => unitAt(s.world, h) === undefined));
 });
 

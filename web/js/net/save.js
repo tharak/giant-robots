@@ -37,12 +37,12 @@ export function restored(text) {
   return Object.assign(new World(), unpack(JSON.parse(text)));
 }
 
-/** What each player's browser keeps for itself: who plays, the news, and the orders given so far. */
-const OWN = ['Players', 'EventLog', 'Orders', 'Turn'];
+/** What each player's browser keeps for itself: who plays, and the news. */
+const OWN = ['Players', 'EventLog'];
 
 /** A number for all that the rules go by in `world`: two browsers with the same one have the same game. */
 export function sumOf(world) {
-  const text = JSON.stringify(pack([world.nextId, world.resource('Turn').round, world.components, new Map([...world.resources].filter(([name]) => !OWN.includes(name)))]));
+  const text = JSON.stringify(pack([world.nextId, world.components, new Map([...world.resources].filter(([name]) => !OWN.includes(name)))]));
   let sum = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) sum = Math.imul(sum ^ text.charCodeAt(i), 0x01000193);
   return sum >>> 0;

@@ -21,30 +21,29 @@ GitHub runs the tests only when `VERSION` changes; every push to main updates th
 straight from disk also works in most browsers, but a local server avoids
 module-loading restrictions.
 
-Controls: click a unit to pick it up, or press 1 to 9 to deploy a robot of your pool;
-either way the unit is held the same way: the borders of the hexes it can go to light up, it
-follows the pointer over them, and a click on one moves, conquers or
-places it. An arrow shows its path to the hex you are over. A click on another unit of yours picks that one up instead. The hexes your units can take have a mint border at all times. The strip over the map, and the number on each robot, tell who acts when. E ends the
-turn, Esc or right click lets go of the held unit (right click undoes when
-nothing is held), S (or Skip) plays the rest of the round out within a second, scroll or +/- zooms, a drag moves the map, and R or a drag with the right button turns it. The islands screen links to the sample map (V there too): an island with every
+Controls: the units take their turns one at a time. When one of yours has its turn it is picked up by itself: the borders of the hexes it can
+go to light up, an arrow shows its path to the hex you are over, and a click on one sends it there at once. An enemy it can strike has a white border: click it to strike.
+In your mothership's turn, at the start of each round, click a robot of your pool, or press 1 to 9, then a lit hex beside the mothership to send it out.
+A click on another unit of yours shows its card. The strip over the map, and the number on each unit, tell who acts when. E ends the
+unit's turn, Esc or right click lets go, S (or Skip) plays everything until the turn of your next unit at once, scroll or +/- zooms, a drag moves the map, and R or a drag with the right button turns it. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province and aliens. Click or drag a unit to move it to any free land hex
 (its side takes the hex); zoom with the wheel and drag to look round.
 
-On a phone: tap a unit, then a lit hex, or drag the unit there. A drag from anywhere else moves the
+On a phone: tap a lit hex, or drag the unit whose turn it is there, and tap an enemy to strike it. A drag from anywhere else moves the
 map, two fingers zoom it, and so do the + − ⤢ buttons over it (⤢ shows the whole map). Two fingers going round each other turn it, and so does ↻. A tap on the strip with the
 unit's figures opens its whole card.
 
 ## Play with friends
 
 On the islands page, one player presses **Play with friends**, then **Host a game**, and sends the others the link (or its four
-letters). They need nothing but the link. The host picks the map and starts; the computer plays the empty seats. Everyone plans at
-once, and the round plays out when all have ended their turn. Friends can join and leave during the game: someone who comes takes over
+letters). They need nothing but the link. The host picks the map and starts; the computer plays the empty seats. The game waits
+for the one whose unit has its turn. Friends can join and leave during the game: someone who comes takes over
 a faction of the computer's, and the computer plays on for someone who leaves.
 
 The game runs in the host's browser and the others connect straight to it, so there is no server to install or pay for. So:
 
 - The host keeps the page open. When it closes, the game ends for everyone.
-- A friend whose connection breaks, or who loads the page again, gets their seat and orders back. The others wait 45 seconds for them, then
+- A friend whose connection breaks, or who loads the page again, gets their seat back. The others wait 45 seconds for them, then
   the computer plays on until they return.
 - Some mobile and office networks block direct connections. Then try another network, or let someone else host.
 - The players' browsers learn each other's IP addresses, and each holds the whole game, what is hidden too: play with people you know.
@@ -57,7 +56,7 @@ a round on the published game.
 
 [RULES.md](RULES.md) has them all, and `web/rules.html` shows them on small maps. In short:
 
-- **Rounds:** every robot rolls its initiative, every faction plans at once, then the robots move one at a time by initiative, and strike in the same order: income, upkeep, plan, move, attack, damage.
+- **Rounds:** income, upkeep, then every robot rolls its initiative and the units take their turns one at a time, the highest first, whatever their side: walk, then strike, at once. The motherships go first, and send robots out.
 - **Robots and pilots:** each side has a pool of 12, rolled for the battle, and deploys them at will, up to a cap set by the map's size. The mothership builds a new
   robot, at a high price, for a pilot who lost theirs. There is one kind of
   robot; the pilot, the frame, the core, the body parts and the attachments make the difference
@@ -103,11 +102,11 @@ a round on the published game.
   its units never shoot or step onto another faction's units or land), the race over once all land
   is owned or no one can claim more, and the starts placed by the minerals their land earned.
 - `web/js/sim/`: the headless simulation, with no drawing or DOM. `tier.js` the
-  kinds of unit, `robots.js` the robot and pilot in each unit (from `web/js/combat/`), `roster.js` the pools, `rules.js` moving and deploying, `combat.js` the attack and damage phases, `orders.js` the round's phases, `initiative.js` who acts first, `economy.js`
+  kinds of unit, `robots.js` the robot and pilot in each unit (from `web/js/combat/`), `roster.js` the pools, `rules.js` moving and deploying, `combat.js` who strikes whom and what comes of it, `round.js` the round and its turns, `initiative.js` who acts first, `economy.js`
   income and upkeep, `energy.js` energy, `salvage.js` who takes a robot that lies still, `scavengers.js`, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold,
-  `fence.js` the fences units mark, `players.js` which factions people play, `vision.js` who hides and who notices, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
-- `web/js/ascii/view.js`: works out what each hex of the map shows (terrain, owner, units, reach and rings, who strikes whom), for whatever draws it.
+  `fence.js` the fences units mark, `players.js` which factions people play, `vision.js` who hides and who notices, `ai.js` the rival, `scenario.js` the start, `world.js` commands, and who wins.
+- `web/js/ascii/view.js`: works out what each hex of the map shows (terrain, owner, units, where the held one can go and whom it can strike, who strikes whom), for whatever draws it.
 - `web/js/view3d/`: the map in 3D, on every page. `map.js` is what the pages use: it draws with `board.js` where the browser has WebGL 2, else with the
   flat map (`web/js/ascii/render.js` and `zoom.js`), which `?flat` asks for too. `camera.js` is the camera as plain arithmetic, `land.js` the
   ground, `ribbons.js` the lines of light (`ascii/borders.js` says which edge has which), `figures.js` the units, limb by limb, `effects.js` the
@@ -126,8 +125,8 @@ a round on the published game.
   A faction's base is shown to the player as its mothership; in the code it is still the `base`
   tier with a `Base` component.
 - `web/js/vendor/peerjs.js`: PeerJS 1.5.5 (MIT), put there by `tools/vendor_peerjs.sh` and loaded only to play with friends.
-- `web/js/net/`: playing with friends. `table.js` is the host's table, the one copy of the game that counts: it seats people, takes their orders, plans for the
-  AI and sends each round to all. `save.js` turns a world into text and back, and into the number by which two browsers check that they have the same game. `link.js` connects
+- `web/js/net/`: playing with friends. `table.js` is the host's table, the one copy of the game that counts: it seats people, takes the command each gives in their unit's turn, plays the
+  rest, the AI's turns too, and sends every command to all. `save.js` turns a world into text and back, and into the number by which two browsers check that they have the same game. `link.js` connects
   the browsers, `config.js` has the settings. `web/js/game/friends.js` is the card on the page.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units

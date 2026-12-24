@@ -1,7 +1,7 @@
 // What runs along the edges of the hexes, for both the flat map (render.js) and the one in 3D (view3d/board.js): the outline of
 // each region, the borders of the hexes a unit can go to, and which hexes each side fences.
 
-import { FACTION_COLOURS, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER } from '../game/colours.js';
+import { FACTION_COLOURS, PREY, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { GROUNDS } from '../map/ground.js';
 import { distance } from '../core/hex.js';
@@ -44,13 +44,13 @@ function lineColour(c) {
 }
 
 /**
- * The border of a hex a unit can go to, in place of its own: where the held unit can go (`ring`), in another colour
- * if an enemy could strike it there, and dashed if getting there takes a roll; or where any unit can (`reach`).
+ * The border of a hex the held unit can go to (`ring`), in place of its own: in another colour
+ * if an enemy could strike it there, and dashed if getting there takes a roll; or that of an enemy it can strike (`prey`).
  * { colour, dashed }, or null for any other hex.
  */
 export function markBorder(c) {
   if (c.mark === 'ring') return { colour: c.danger ? DANGER : HIGHLIGHT, dashed: c.chance < 1 };
-  if (c.mark === 'reach') return { colour: REACH, dashed: false };
+  if (c.mark === 'prey') return { colour: PREY, dashed: false };
   return null;
 }
 

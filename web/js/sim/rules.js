@@ -1,6 +1,5 @@
-// What a unit may do. A unit moves once a round: it runs as far as its robot and
-// pilot can (sim/robots.js), round whoever stands in its way: a hex holds one unit. Nothing else guards a hex: the
-// fighting comes after the moves (sim/combat.js).
+// What a unit may do. A unit moves once a round, in its turn (sim/round.js): it runs as far as its robot and
+// pilot can (sim/robots.js), round whoever stands in its way: a hex holds one unit. Nothing else guards a hex.
 
 import { compareHex, sameHex, key, neighbors } from '../core/hex.js';
 import { CommandError } from './errors.js';
@@ -83,10 +82,7 @@ function info(world, unit) {
   return u;
 }
 
-/**
- * The unit must exist and not have acted yet. Every faction plays at once, so any
- * faction's unit may act; an order names its side, and orders.js checks the unit is that side's.
- */
+/** The unit `unit`, which must exist and not have moved yet. Whose turn it is, round.js checks. */
 function ensureActive(world, unit) {
   const u = info(world, unit);
   if (u.acted) throw new CommandError('Acted');
@@ -94,7 +90,7 @@ function ensureActive(world, unit) {
 }
 
 /**
- * Where the unit `u` (a snapshot, or entity, side, canMove, costs, odds, heavy, swims, sprint and moveAmount) can go this
+ * Where the unit `u` (a snapshot) can go this
  * round, on foot, as a Map from hex key to { hex, path, cost, sure, chance }: `path` is every hex it enters, in order, the
  * last the hex it goes to; `sure` how many of them it gets to without a roll, and `chance` the odds that it gets there.
  *
@@ -102,10 +98,9 @@ function ensureActive(world, unit) {
  * explore), and those above and below a roll to step onto it (map/ground.js). It may sprint `sprint` moves further, with one roll for it as it sets out. A heavy
  * robot never goes into a nebula, unless it swims. A hex holds one unit: whoever stands on it, it is walked round.
  *
- * `starts` are the hexes it sets out from, by default where it stands: { hex, path, cost }. Among paths, the one likeliest to
- * come off is taken, then the shortest.
+ * Among paths, the one likeliest to come off is taken, then the shortest.
  */
-export function moveReach(world, u, starts = [{ hex: u.hex, path: [], cost: 0 }]) {
+export function moveReach(world, u) {
   if (!canMoveAtAll(u)) return new Map();
   const taken = new Set(standing(world).filter((o) => o.entity !== u.entity).map((o) => key(o.hex)));
   const most = u.moveAmount + (u.sprint ?? 0);
@@ -119,7 +114,7 @@ export function moveReach(world, u, starts = [{ hex: u.hex, path: [], cost: 0 }]
     for (let c = 0; c <= e.cost; c++) if (!better(e, at[c].get(k))) return;
     at[e.cost].set(k, e);
   };
-  for (const s of starts) reach({ ...s, sure: s.path.length, chance: 1 });
+  reach({ hex: u.hex, path: [], cost: 0, sure: 0, chance: 1 });
   for (let cost = 0; cost <= most; cost++) {
     for (const from of at[cost].values()) {
       if (from.path.length) {
@@ -137,9 +132,7 @@ export function moveReach(world, u, starts = [{ hex: u.hex, path: [], cost: 0 }]
       }
     }
   }
-  found.delete(key(u.hex ?? { q: NaN, r: NaN }));
-  // In a plan, where slower robots of its side are to go (orders.js planAs).
-  for (const h of world.resource('Reserved') ?? []) found.delete(key(h));
+  found.delete(key(u.hex));
   return found;
 }
 
@@ -168,7 +161,7 @@ export function canMoveAtAll(u) {
 /**
  * Throws unless `unit` may set out for `to` now, and changes nothing. A unit moves once a round, along
  * a path in its reach (moveReach), to a hex no one stands on. Returns what the move would be: `{ u, path, sure, chance }`,
- * `u` the unit. The orders and the player's reach both ask this, so the rules live in one place.
+ * `u` the unit. The move and the player's reach both ask this, so the rules live in one place.
  */
 export function checkMove(world, unit, to) {
   const u = canSetOut(world, unit);
@@ -290,18 +283,16 @@ export function spawnHauntedBase(world, h, coins, of = null) {
 }
 
 /**
- * Throws unless `side` may deploy the robot `recruit` of its pool (roster.js) from its mothership on `from` onto `at`; changes
- * nothing. It comes out onto a free hex beside the mothership, and may walk on from there as far as its moves go. It costs
+ * Throws unless `side` may deploy the robot `recruit` of its pool (roster.js) from its mothership on `from` onto `at`, a free hex
+ * beside it; changes nothing. It costs
  * nothing, but a side has no more robots than the map allows (roster.js robotCap), and the energy they use. The pilot of one that is `afoot` gets
- * a new robot first, for REBUILD_ENERGY, made of the minerals of the mothership's province. Returns { recruit, path, sure, chance }, the
- * first hex of the path the one it comes out on. `deploy` and the player's placement spots both ask this.
+ * a new robot first, for REBUILD_ENERGY, made of the minerals of the mothership's province. Returns the recruit.
  */
 export function checkDeploy(world, side, from, at, recruit) {
   const called = mayComeOut(world, side, from, recruit);
   if (standing(world).some((o) => sameHex(o.hex, at))) throw new CommandError('Occupied');
-  const way = deployReach(world, side, from, called).get(key(at));
-  if (!way) throw new CommandError('TooFar');
-  return { recruit: called, path: way.path, sure: way.sure, chance: way.chance };
+  if (!deploySpots(world, side, from, called).some((h) => sameHex(h, at))) throw new CommandError('TooFar');
+  return called;
 }
 
 /** The robot `recruit` of `side`'s pool, if it may come out of the mothership on `from`; else it throws why not. */
@@ -322,16 +313,15 @@ export const rebuildPrice = (called) => (called.afoot ? REBUILD_ENERGY / PER_MIN
 /** The hexes of `side`'s motherships. */
 export const basesOf = (world, side) => world.query('Base', 'HexPos', 'Side').filter((id) => world.get(id, 'Side').side === side).map((id) => world.get(id, 'HexPos').hex).sort(compareHex);
 
-/** Where `side`'s recruit `called` can get to this round from the mothership on `from`, as moveReach has it: the hexes beside it, and on from there. */
-export function deployReach(world, side, from, called) {
+/** The hexes `side`'s recruit `called` can come out on, of the mothership on `from`: the free land beside it. */
+export function deploySpots(world, side, from, called) {
   const { move } = mapFigures(called.spec);
-  const u = { side, canMove: move.terrains, costs: move.costs, odds: move.odds, heavy: move.heavy, swims: move.swims, sprint: move.sprint, moveAmount: move.amount };
+  const u = { side, canMove: move.terrains, heavy: move.heavy, swims: move.swims };
   const taken = new Set(standing(world).map((o) => key(o.hex)));
-  const starts = neighbors(from).filter((h) => territory.isLand(world, h) && canStep(world, u, h) && !taken.has(key(h))).map((h) => ({ hex: h, path: [h], cost: 0 }));
-  return moveReach(world, u, starts);
+  return neighbors(from).filter((h) => territory.isLand(world, h) && canStep(world, u, h) && !taken.has(key(h))).sort(compareHex);
 }
 
-/** The robot `called` of `side`'s pool, a new one if its pilot is afoot, comes out of the mothership on `from` onto `h`, its core full, to act this round. Returns its unit. */
+/** The robot `called` of `side`'s pool, a new one if its pilot is afoot, comes out of the mothership on `from` onto `h`, its core full. Returns its unit. */
 export function comeOut(world, side, called, from, h) {
   const price = rebuildPrice(called);
   if (price) treasury.spend(world, territory.provinceOf(world, from), price, from);

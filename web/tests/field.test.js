@@ -9,7 +9,7 @@ import { killXp, XP_TIMES, learnt } from '../js/combat/aim.js';
 import { outcome } from '../js/sim/world.js';
 import { rosterOf } from '../js/sim/roster.js';
 import { snapshot, removeUnit } from '../js/sim/rules.js';
-import { factionsPlaying } from '../js/sim/orders.js';
+import { factionsPlaying } from '../js/sim/round.js';
 import { Mulberry32 } from '../js/core/rng.js';
 import { RECRUITS, REST_PRICE, pilotPrice, hire, rest, WORTH, BOX_PRICE, newCampaign, sell, buyBox, nextEnemy, matchOf, afterBattle, battleOf, load, save } from '../js/lab/campaign.js';
 

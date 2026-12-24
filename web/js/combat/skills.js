@@ -123,7 +123,7 @@ export const SENSES = 76;
 
 /**
  * What a robot can do, in the game's units. `total(name)`: its skill's total, less what armor and damage take.
- * No dice here: a player has to know what a robot reaches while planning.
+ * No dice here: a player has to know what a robot reaches before it goes.
  */
 export function explore(total) {
   const s = (name) => step(total(name));

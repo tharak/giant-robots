@@ -1,8 +1,8 @@
-// Initiative: every robot rolls it once, as a round's planning begins, those in the pools too. It orders the
-// whole round: the robots move from the highest to the lowest (orders.js), then strike in the same order
-// (combat.js). The rolls are kept in the Initiative resource, `{ order, rolls }`: who comes first, and what each rolled.
+// Initiative: every robot rolls it once, as a round begins, those in the pools too, and the units take their turns by it, from the
+// highest to the lowest (round.js). The motherships go first, by their own rolls, so that a robot one sends out still has its turn in the round. The rolls
+// are kept in the Initiative resource, `{ order, rolls }`: who comes first, and what each rolled.
 //
-// A robot is known by a name (`robotKey`) that is the same in the pool, in a side's plan and on the map.
+// A robot is known by a name (`robotKey`) that is the same in the pool and on the map.
 
 import { Mulberry32 } from '../core/rng.js';
 import { percentile } from '../combat/percentile.js';
@@ -30,7 +30,8 @@ export function rollInitiative(world) {
   });
   // Chance decides a tie, so no side comes first by habit.
   const lots = Object.fromEntries(Object.keys(rolls).map((key) => [key, dice.nextU32()]));
-  const order = Object.keys(rolls).sort((a, b) => rolls[b] - rolls[a] || lots[b] - lots[a]);
+  const bases = new Set(world.query('Base', 'Robot').map((id) => robotKey(world, id)));
+  const order = Object.keys(rolls).sort((a, b) => bases.has(b) - bases.has(a) || rolls[b] - rolls[a] || lots[b] - lots[a]);
   world.setResource('Initiative', { order, rolls });
 }
 

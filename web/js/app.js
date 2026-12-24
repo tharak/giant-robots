@@ -16,7 +16,7 @@ import { poolHtml, listed } from './game/pool.js';
 import { withFriends } from './game/friends.js';
 import { startWorld } from './sim/scenario.js';
 import { emojiHexes } from './ascii/view.js';
-import { drawMap, drawWay, hexAt, pointOn, setGlideMs, spotOf, centre, moveUp, turn, fitScale, zoomable, in3d, renderLegend, drawPreview } from './view3d/map.js';
+import { drawMap, drawWay, hexAt, pointOn, setGlideMs, spotOf, centre, moveBy, turn, fitScale, zoomable, in3d, renderLegend, drawPreview } from './view3d/map.js';
 import { sampleSession } from './game/sample.js';
 import { unitAt, moveSampleUnit } from './sim/sample.js';
 import { canMoveAtAll, unitSnapshot } from './sim/rules.js';
@@ -25,33 +25,29 @@ import {
   newSession,
   hexPixels,
   playerTurn,
+  preyNow,
+  deploying,
   aiStep,
   checkOutcome,
   callRecruit,
   click,
   draggable,
   grab,
-  hoverAt,
   clearSelection,
-  undoLast,
-  canUndo,
-  waitsForFriends,
-  undoAt,
   startReplay,
   restart,
   endTurn,
-  takeOver,
-  seatName,
   watchers,
   stepTime,
   glideTime,
   roundOrder,
   acting,
+  canSkip,
   skip,
   skipDone,
   held,
   heldTargets,
-  floating,
+  preyAt,
   drop,
   shownUnit,
   wayOfHeld,
@@ -61,7 +57,7 @@ import { css, sideColour } from './game/colours.js';
 import { initiativeOf, recruitKey } from './sim/initiative.js';
 import { reserveRecruit } from './sim/roster.js';
 import { watchUi, uiMode, setUiMode, currentUi, UI_MODES } from './game/ui-mode.js';
-import { sameHex, key } from './core/hex.js';
+import { sameHex, key, distance } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
 const stage = el('emoji-map');
@@ -79,7 +75,7 @@ let seed = 1 + Math.floor(Math.random() * 1e6);
 let screen = 'menu';
 /** The island picked on the menu: an index into menuChoices(). */
 let picked = 0;
-/** How many people play the next game at this screen, taking turns (P on the menu). */
+/** How many people play the next game at this screen (P on the menu). */
 let players = 1;
 /** The most people a game seats: one for each faction a map can have. */
 const MAX_PLAYERS = 6;
@@ -298,7 +294,7 @@ const FINGER = 22;
  * What fingers do on the map in `root` (game/touch.js), for zoomable's `touch`: a tap is a click, on the hex it
  * most likely means, and a drag that starts on a unit of yours carries it. Dropped where it can't go, the unit
  * stays held, so a slip costs nothing. `game` says what can be done: `draggable(h)`, `pickable(h)`, `targets()` (where
- * the held unit can go), `from()` (its hex, or null), `press(h)`, `grab(h)`, `drop(h)`, `carrying(on)`, and `aim(h)`, the hex
+ * the held unit can go, and whom it can strike), `from()` (its hex, or null), `press(h)`, `grab(h)`, `drop(h)`, `carrying(on)`, and `aim(h)`, the hex
  * a carried unit would go to, or null.
  */
 function touchPlay(root, game) {
@@ -322,7 +318,7 @@ function touchPlay(root, game) {
   return {
     tap(x, y) {
       look();
-      // Another unit of yours within a finger's reach comes before a hex beside it: picking the wrong unit costs
+      // Another unit of yours within a finger's reach comes before a hex beside it: looking at the wrong unit costs
       // nothing, sending the held one off does.
       const from = game.from();
       const other = (o) => game.pickable(o) && !(from && sameHex(o, from));
@@ -370,16 +366,16 @@ const battleZoom = zoomable(stage, () => {
   touch: touchPlay(stage, {
     draggable: (h) => screen === 'battle' && draggable(s, h),
     pickable: (h) => playerTurn(s) && shownUnit(s, h) !== null,
-    targets: () => heldTargets(s),
+    targets: () => [...heldTargets(s), ...emojiHexes(s).cells.filter((c) => preyAt(s, c.h)).map((c) => c.h)],
     from: () => held(s)?.from ?? null,
     press: (h) => {
       if (screen !== 'battle' || !playerTurn(s)) return;
       s.hover = null;
       click(s, h);
     },
-    grab: (h) => {
+    grab: () => {
       s.hover = null;
-      grab(s, h);
+      grab(s);
     },
     drop: (h) => {
       if (screen === 'battle' && playerTurn(s)) drop(s, h);
@@ -388,7 +384,11 @@ const battleZoom = zoomable(stage, () => {
       aimed = h;
       showWay();
     },
-    carrying: (on) => document.body.classList.toggle('m-carry', on),
+    carrying: (on) => {
+      s.carried = on;
+      s.dirty = true;
+      document.body.classList.toggle('m-carry', on);
+    },
   }),
   // The whole map can always be seen, on a small screen too.
   min: () => Math.min(1, (s.fit ?? MAX_VIEW_SCALE) / MAX_VIEW_SCALE),
@@ -400,19 +400,54 @@ let centred = false;
 function centreMap() {
   centred = true;
   centre(stage);
-  clearPool();
 }
 
 /** On a desktop, moves the map up from under the pool, as far as there is room over it. */
 function clearPool() {
-  if (document.body.dataset.ui !== 'desktop' || !playerTurn(s)) return;
+  if (document.body.dataset.ui !== 'desktop' || !deploying(s)) return;
   const rows = s.world.query('HexPos', 'TileTerrain').map((id) => s.world.get(id, 'HexPos').hex);
   const at = (h) => spotOf(stage, h)?.y ?? 0;
   const [low, high] = [rows.reduce((a, b) => (b.r < a.r ? b : a)), rows.reduce((a, b) => (b.r > a.r ? b : a))];
   const hex = hexPixels(s.scale);
   const over = Math.min(at(low), at(high)) - hex * 0.6 - Math.max(el('header').getBoundingClientRect().bottom, el('turn-order').getBoundingClientRect().bottom) - 8;
   const under = Math.max(at(low), at(high)) + hex * 0.6 - el('pool').getBoundingClientRect().top;
-  if (over > 0 && under > 0) moveUp(stage, Math.min(over, under));
+  if (over > 0 && under > 0) moveBy(stage, 0, -Math.min(over, under));
+}
+
+/** Whether the player has something to let go of: a robot being deployed, or a unit they look at in the turn of another. */
+const letsGo = (game) => playerTurn(game) && (game.recruit !== null || game.looks !== null);
+
+/** What the screen last heeded (heedTurn): the unit whose turn it is, and how much has been done since. */
+let heeded = '';
+/** When a unit of the player's begins its turn, and after each thing it does, it is brought into sight, with those it can strike. On a phone the pool comes up for a mothership. */
+function heedTurn() {
+  const unit = playerTurn(s) ? s.game.resource('Turn').now.unit : null;
+  const now = `${unit} ${unit === null ? '' : s.history.length}`;
+  if (now === heeded) return;
+  heeded = now;
+  if (unit === null) return;
+  // It comes up again after each robot sent out, while more can come.
+  mobile.sheet = deploying(s) ? 'pool' : null;
+  if (deploying(s) && battleZoom.zoom() === 1) clearPool();
+  const h = s.world.get(unit, 'HexPos').hex;
+  if (!bringIn([h])) centre(stage, h);
+  const prey = preyNow(s).map((t) => t.hex).sort((a, b) => distance(a, h) - distance(b, h));
+  if (prey.length && !bringIn([h, ...prey], 26)) bringIn([h, prey[0]], 26);
+}
+/** Whether `hexes` are in sight, well off the edge of the map's window. With `margin` it moves the map to have them all that many px off it, if there is room. */
+function bringIn(hexes, margin = null) {
+  const at = hexes.map((h) => spotOf(stage, h)).filter(Boolean);
+  const r = stage.getBoundingClientRect();
+  const off = margin ?? Math.min(r.width, r.height) * 0.12;
+  const [xs, ys] = [at.map((p) => p.x), at.map((p) => p.y)];
+  /** How far what lies from `lo` to `hi` has to move to be between `from` and `to`, or null when it is longer. */
+  const by = (lo, hi, from, to) => (hi - lo > to - from ? null : lo < from ? from - lo : hi > to ? to - hi : 0);
+  const dx = by(Math.min(...xs), Math.max(...xs), r.left + off, r.right - off);
+  const dy = by(Math.min(...ys), Math.max(...ys), r.top + off, r.bottom - off);
+  if (dx === 0 && dy === 0) return true;
+  if (margin === null || dx === null || dy === null) return false;
+  moveBy(stage, dx, dy);
+  return true;
 }
 
 /** Paints the battle screen when anything has changed. */
@@ -430,15 +465,15 @@ function render() {
   setHtml(el('pool'), poolHtml(s));
   const mine = playerTurn(s);
   el('act-end').disabled = !mine;
-  el('act-drop').disabled = !mine || (s.recruit === null && (s.selected === null || s.autoSelected));
-  el('act-undo').disabled = !canUndo(s);
-  el('act-skip').disabled = mine || waitsForFriends(s) || Boolean(s.fast) || s.handover !== null || (s.outcome !== 'ongoing' && !s.replay);
+  el('act-drop').disabled = !letsGo(s);
+  el('act-skip').disabled = !canSkip(s);
   renderUnitCard();
-  // The pool makes way for the hexes and units under it while you hold a unit, and while it is of no use.
-  document.body.classList.toggle('holding', floating(s) !== null || !mine);
+  // The pool shows in your mothership's turn, and makes way for the hexes under it while you put a robot down.
+  document.body.classList.toggle('holding', !deploying(s) || s.recruit !== null || s.looks !== null);
   // Now that what lies over the map has its size.
   if (!centred) centreMap();
   if (mobile.frame) frameHome();
+  heedTurn();
   el('panel-text').textContent = panel(s);
   renderMobile(f);
   // The battle log fills half the side panel: its last 200 lines, scrolled to the newest when it changes. While the
@@ -448,31 +483,24 @@ function render() {
     setHtml(el('log'), logText);
     el('log').scrollTop = el('log').scrollHeight;
   }
-  renderHandover();
   el('build').textContent = `build ${BUILD} | zoom ${(BASE_VIEW_SCALE / s.scale).toFixed(2)}x`;
 }
 
-/** The strip of who acts when this round, the first first: your robots' names in your colour, the one acting now lit. A click on one of yours picks it up. */
+/** The strip of who acts when this round, the first first: your robots' names in your colour, the one acting now lit, those that have had their turn dimmed. A click on one of yours shows its card. */
 function renderOrder() {
   const now = acting(s);
-  const chips = roundOrder(s).map(({ entity, name, side, roll, place }) =>
-    `<li data-unit="${entity}"${side === s.me ? ' class="mine"' : ''}${entity === now ? ' data-now' : ''} style="--side:${css(sideColour(side))}" title="${esc(name)}: initiative ${roll}"><b>${place}</b> ${esc(name)}</li>`);
+  const chips = roundOrder(s).map(({ entity, name, side, roll, place, done }) =>
+    `<li data-unit="${entity}" class="${side === s.me ? 'mine' : ''}${done && entity !== now ? ' done' : ''}"${entity === now ? ' data-now' : ''} style="--side:${css(sideColour(side))}" title="${esc(name)}: initiative ${roll}"><b>${place}</b> ${esc(name)}</li>`);
   setHtml(el('turn-order'), chips.join(''));
-  // The one acting now stays in sight.
-  el('turn-order').querySelector('[data-now]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  // The one acting now stays in sight: on a phone the strip is one line, scrolled to it (scrollIntoView would move the page too).
+  const strip = el('turn-order');
+  const chip = strip.querySelector('[data-now]');
+  if (!chip) return;
+  const [box, at] = [strip.getBoundingClientRect(), chip.getBoundingClientRect()];
+  strip.scrollLeft += at.left + at.width / 2 - box.left - box.width / 2;
+  strip.scrollTop += at.top + at.height / 2 - box.top - box.height / 2;
 }
 
-/**
- * With several people at one screen, the card that hides the map between their plans: it names the
- * player whose turn it is to plan, and a click (or Enter) shows them the map.
- */
-function renderHandover() {
-  const card = el('handover');
-  card.hidden = screen !== 'battle' || s.handover === null;
-  if (card.hidden) return;
-  el('handover-title').textContent = `${seatName(s, s.handover)}'s orders`;
-  el('handover-text').textContent = `Pass the screen to ${seatName(s, s.handover)}. The others look away.`;
-}
 /**
  * The mobile UI's parts (mobile.css): the top bar's round and minerals, the news line, the bottom
  * bar's buttons, and which sheet is up. The unit's panel comes up by itself for a unit you tapped; the pool, the log and help come up from their buttons, one sheet at a time.
@@ -483,21 +511,17 @@ function renderMobile(f) {
   el('m-money').innerHTML = `◆ ${f.coins}<small class="${f.short > 0 ? 'short' : ''}">${f.short > 0 ? 'short of energy!' : `next ${f.next}`}</small>`;
   el('m-toast').textContent = touchWords(s.message ?? '');
   const mine = playerTurn(s);
-  const held = s.recruit !== null || (s.selected !== null && !s.autoSelected);
-  el('m-pool').disabled = !mine;
-  el('m-undo').disabled = !canUndo(s);
-  el('m-drop').disabled = !mine || !held;
-  const skipping = !mine && !waitsForFriends(s) && s.handover === null && !s.fast && (s.outcome === 'ongoing' || s.replay);
-  el('m-end').textContent = skipping ? 'Skip' : 'End turn';
-  el('m-end').disabled = !mine && !skipping;
-  if (!mine) mobile.sheet = mobile.sheet === 'pool' ? null : mobile.sheet;
-  const unitUp = s.selected !== null && !s.autoSelected && s.recruit === null;
-  const sheet = mobile.sheet ?? (unitUp ? 'panel' : null);
+  el('m-pool').disabled = !deploying(s);
+  el('m-drop').disabled = !letsGo(s);
+  el('m-end').textContent = canSkip(s) ? 'Skip' : 'End turn';
+  el('m-end').disabled = !mine && !canSkip(s);
+  if (!deploying(s)) mobile.sheet = mobile.sheet === 'pool' ? null : mobile.sheet;
+  const sheet = mobile.sheet ?? (s.looks !== null ? 'panel' : null);
   for (const name of ['panel', 'pool', 'log', 'help']) document.body.classList.toggle(`m-${name}`, sheet === name || (name === 'panel' && sheet === 'help'));
   document.body.classList.toggle('m-sheet', sheet !== null);
   // A unit's panel comes up low, to leave the map in sight: a tap on it shows it all.
-  if (mobile.unit !== s.selected) {
-    mobile.unit = s.selected;
+  if (mobile.unit !== s.looks) {
+    mobile.unit = s.looks;
     mobile.tall = false;
   }
   document.body.classList.toggle('m-tall', mobile.tall);
@@ -562,9 +586,6 @@ el('buttons').addEventListener('click', (event) => {
 el('m-log').addEventListener('click', () => toggleSheet('log'));
 el('m-help').addEventListener('click', () => toggleSheet('help'));
 el('m-pool').addEventListener('click', () => toggleSheet('pool'));
-el('m-undo').addEventListener('click', () => {
-  if (screen === 'battle' && canUndo(s)) undoLast(s);
-});
 el('unit-sheet').addEventListener('click', () => {
   mobile.tall = !mobile.tall;
   s.dirty = true;
@@ -622,28 +643,22 @@ function setHtml(root, html) {
 }
 
 /**
- * The unit the pointer is over, any side's, if the map shows it (one hidden is not):
- * its entity and the world it is drawn from, or null.
+ * The unit the pointer is over, any side's, if the map shows it (one hidden is not): its entity, or null.
  */
 function hoveredUnit() {
-  if (!s.hover) return null;
-  const cell = emojiHexes(s).cells.find((c) => sameHex(c.h, s.hover));
-  const id = cell?.entity;
-  if (id === undefined || id === null) return null;
-  const world = s.world.has(id, 'Unit') ? s.world : s.game?.has(id, 'Unit') ? s.game : null;
-  return world ? { id, world } : null;
+  const id = s.hover && emojiHexes(s).cells.find((c) => sameHex(c.h, s.hover))?.entity;
+  return id !== null && id !== undefined && s.world.has(id, 'Unit') ? id : null;
 }
 
 /**
  * The card along the bottom of the map (desktop) and in the sheet (mobile): the unit the pointer is over, yours or an
- * enemy's; else the unit you selected or hold, or the recruit you are deploying.
+ * enemy's; else the robot you are deploying, or the unit you clicked. The side panel tells of the one whose turn it is, so the map stays free.
  */
 function renderUnitCard() {
-  const shown = screen === 'battle' && s.handover === null;
-  const id = shown ? (held(s)?.unit ?? s.selected) : null;
+  const shown = screen === 'battle';
   const recruit = shown && s.recruit ? reserveRecruit(s.world, s.me, s.recruit) : null;
   const over = shown ? hoveredUnit() : null;
-  const card = over ? cardOfUnit(over.world, over.id) : recruit ? cardOfRecruit(recruit, initiativeOf(s.world, recruitKey(s.me, recruit.id)), s.me) : id !== null && !s.autoSelected ? cardOfUnit(s.world, id) : null;
+  const card = over !== null ? cardOfUnit(s.world, over) : recruit ? cardOfRecruit(recruit, initiativeOf(s.world, recruitKey(s.me, recruit.id)), s.me) : shown && s.looks !== null ? cardOfUnit(s.world, s.looks) : null;
   const html = card ? cardHtml(card) : '';
   for (const root of [el('unit-bar'), el('unit-sheet')]) {
     root.hidden = !card;
@@ -655,12 +670,7 @@ el('turn-order').addEventListener('click', (e) => {
   const id = Number(e.target.closest('li.mine')?.dataset.unit);
   if (!id || !playerTurn(s)) return;
   clearSelection(s);
-  s.selected = id;
-  render();
-});
-
-el('handover-go').addEventListener('click', () => {
-  takeOver(s);
+  s.selected = s.looks = id;
   render();
 });
 
@@ -689,10 +699,7 @@ function renderBattleEmoji() {
       drop(s, h);
     },
     canDrag: (h) => screen === 'battle' && draggable(s, h),
-    onGrab: (h) => {
-      s.hover = h;
-      grab(s, h);
-    },
+    onGrab: () => grab(s),
   });
   showWay();
 }
@@ -789,21 +796,24 @@ function renderSamplePanel() {
   el('sample-panel').textContent = text;
 }
 
+/** The most time the game's steps take of a frame, in ms. */
+const FRAME_MS = 12;
 function frame(now) {
   const dt = now - last;
   last = now;
   if (screen === 'battle' || screen === 'over') {
     s.aiClock += dt;
-    // After a Skip the steps come faster, several in a frame if need be, to end within a second.
-    if (skipDone(s)) s.fast = null;
+    // After a Skip the steps come faster, several in a frame if need be.
+    if (skipDone(s)) s.fast = false;
     // Each step stays on screen as long as what it shows takes.
     let stepMs = stepTime(s);
     setGlideMs(s.fast ? Math.min(glideTime(s), stepMs * 0.45) : glideTime(s));
-    for (let n = 0; s.aiClock >= stepMs && n < 60; n++, stepMs = stepTime(s)) {
+    const until = performance.now() + FRAME_MS;
+    for (let n = 0; s.aiClock >= stepMs && n < 60 && performance.now() < until; n++, stepMs = stepTime(s)) {
       s.aiClock -= stepMs;
       aiStep(s);
       if (skipDone(s)) {
-        s.fast = null;
+        s.fast = false;
         s.aiClock = 0;
         break;
       }
@@ -822,40 +832,21 @@ function frame(now) {
 
 /** The pointer is over `h` (or off the map, when null). */
 function hoverHex(h) {
-  if (screen !== 'battle') return;
-  if (h === null) {
-    if (s.hover) {
-      s.hover = null;
-      s.dirty = true;
-    }
-    hoverAt(s, null);
-    return;
-  }
-  if (!s.hover || !sameHex(s.hover, h)) {
-    s.hover = h;
-    s.heldAt = h;
-    s.dirty = true;
-    hoverAt(s, h);
-  }
+  if (screen !== 'battle' || (h && s.hover ? sameHex(s.hover, h) : h === s.hover)) return;
+  s.hover = h;
+  s.dirty = true;
 }
 
-/** A mouse button on `h`: left picks up a unit or puts the held one down; right lets go or undoes. */
+/** A mouse button on `h`: left does what a click does there (session.js click); right lets go. */
 function pressHex(h, button) {
   if (screen !== 'battle' || !playerTurn(s)) return;
   if (button === 2) {
-    // The right button lets go of a unit you hold (picked up or deployed); otherwise it undoes the last action.
-    if (s.recruit !== null || (s.selected !== null && !s.autoSelected)) {
-      clearSelection(s);
-      s.message = '';
-    } else {
-      // On a hex with one of your planned orders, that order is taken back; elsewhere the last.
-      undoAt(s, h);
-    }
+    clearSelection(s);
+    s.message = '';
     return;
   }
   if (button !== 0) return;
   s.hover = h;
-  s.heldAt = h;
   click(s, h);
 }
 
@@ -908,10 +899,6 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'Minus') battleZoom.zoomBy(0.9);
   if (event.code === 'Equal' || event.code === 'Minus') s.dirty = true;
   if (event.code === 'KeyR') turn(stage, event.shiftKey ? -1 : 1);
-  if (s.handover !== null && event.code === 'Enter') {
-    takeOver(s);
-    return;
-  }
   if (event.code === 'KeyS' && !playerTurn(s)) {
     skip(s);
     return;
@@ -935,9 +922,6 @@ el('act-drop').addEventListener('click', () => {
 });
 el('act-skip').addEventListener('click', () => {
   if (screen === 'battle') skip(s);
-});
-el('act-undo').addEventListener('click', () => {
-  if (screen === 'battle' && canUndo(s)) undoLast(s);
 });
 el('act-zoom-in').addEventListener('click', () => battleZoom.zoomBy(1 / 0.9));
 el('act-zoom-out').addEventListener('click', () => battleZoom.zoomBy(0.9));
@@ -967,7 +951,7 @@ el('over-again').addEventListener('click', () => {
 });
 
 el('replay').addEventListener('click', () => {
-  if (screen === 'battle' && s.handover === null && s.replay === null) startReplay(s);
+  if (screen === 'battle' && s.replay === null) startReplay(s);
 });
 
 el('restart').addEventListener('click', () => {
@@ -995,7 +979,7 @@ const kept = new URLSearchParams(location.search).has('campaign') ? loadCampaign
 if (kept?.loadout.some((o) => o.pilot !== null)) {
   campaign = { state: kept, result: null };
   s = newSession(battleSeed(kept), { name: 'Hangar battle', build: () => battleOf(kept) });
-  s.message = 'Your squad waits at the mothership: deploy it, then end the turn.';
+  s.message = 'Your squad waits at the mothership: send it out in the mothership\'s turn.';
   setScreen('battle');
 } else setScreen(friends.invited ? 'friends' : 'menu');
 requestAnimationFrame(frame);

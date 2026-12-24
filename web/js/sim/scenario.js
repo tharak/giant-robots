@@ -15,7 +15,7 @@ import { spawnUnit, spawnBase, spawnHauntedBase } from './rules.js';
 import { UnitType } from './tier.js';
 import { beginFaction } from './economy.js';
 import { openWorld } from './world.js';
-import { factionsPlaying } from './orders.js';
+import { factionsPlaying } from './round.js';
 import { rollInitiative } from './initiative.js';
 import * as territory from './territory.js';
 
@@ -76,7 +76,7 @@ export const starter = () => setUp(starterMap(), HOMES);
  * and its faction with it. Then come the map's `extras`: zombies and their bases.
  *
  * Each faction's pool is its list in `squads` (robot specs), or without them one rolled for the battle (roster.js armyPool).
- * Every faction plays at once, so every faction's first income and upkeep run before the first planning.
+ * Every faction's first income and upkeep run before the first turn.
  */
 function setUp(map, homes, squads = null) {
   const world = openWorld(map.tiles, map.seed);

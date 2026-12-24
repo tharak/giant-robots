@@ -4,7 +4,9 @@
 import { sameHex } from '../core/hex.js';
 import { TERRAIN, TERRAIN_NAMES } from '../map/mapgen.js';
 import { GROUNDS } from '../map/ground.js';
-import { snapshot } from '../sim/rules.js';
+import { snapshot, unitSnapshot } from '../sim/rules.js';
+import { turnNow, turnDone } from '../sim/round.js';
+import { oddsOf } from '../sim/combat.js';
 import { FACTIONS, ZOMBIES, SCAVENGERS } from '../sim/constants.js';
 import { percentile } from '../combat/percentile.js';
 import { weaponOf } from '../combat/robots.js';
@@ -13,12 +15,10 @@ import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
 import { basesPerFaction, inGame, winner } from '../sim/world.js';
 import { humans, personAt } from '../sim/players.js';
-import { weakestTaker } from './targets.js';
-import { worldAt } from './turn-order.js';
+import { playerTurn, deploying, waitsForFriend, acting, held, heldTargets, heldPrey, preyAt, knownTo } from './session.js';
 import { provinceIncome } from '../sim/economy.js';
 import { provinceUse, sources, reaches, lasts } from '../sim/energy.js';
 import { sideColour as colourOf, css } from './colours.js';
-
 
 export function outcomeLabel(outcome) {
   switch (outcome) {
@@ -39,12 +39,16 @@ export function explain(e) {
       return 'that unit is gone';
     case 'NotYours':
       return 'that unit is not yours';
-    case 'NotPlanning':
-      return 'the orders are playing out';
-    case 'Ready':
-      return 'you have ended your turn';
+    case 'NotYourTurn':
+      return 'it is not the turn of a unit of yours';
+    case 'NotItsTurn':
+      return "it is another unit's turn";
+    case 'NoTarget':
+      return 'it cannot reach that';
+    case 'MustDefend':
+      return 'it must defend itself this turn';
     case 'Acted':
-      return 'that unit has already acted this turn';
+      return 'that unit has already moved this turn';
     case 'NoMove':
       return "it's already there";
     case 'Terrain':
@@ -53,8 +57,6 @@ export function explain(e) {
       return 'that hex is out of its reach';
     case 'Blocked':
       return 'a unit stands there';
-    case 'InTheWay':
-      return 'it would get in the way of an order you gave a slower robot';
     case 'NoMothership':
       return 'robots come out of a mothership of yours';
     case 'Occupied':
@@ -208,24 +210,32 @@ export function finance(world, me = 0) {
   return f;
 }
 
-export function header(s) {
+/** What the round is doing now, in words. */
+function doing(s) {
   const game = s.game ?? s.world;
-  const turn = game.resource('Turn');
+  const turn = s.world.resource('Turn');
   const seats = humans(game);
-  const name = (side) => (seats.length > 1 ? personAt(game, side) : null) ?? `Faction ${side}`;
-  let whose;
-  if (s.outcome !== 'ongoing') whose = outcomeText(game, s.outcome);
-  else if (s.replay) whose = 'Replaying the last round';
-  else if (turn.phase === 'move') whose = 'Move phase: by initiative';
-  else if (turn.phase === 'attack') whose = 'Attack phase: every robot takes aim';
-  else if (turn.phase === 'damage') whose = 'Damage phase: by initiative';
-  else if (turn.phase === 'income') whose = 'Income phase';
-  else if (turn.phase === 'upkeep') whose = 'Upkeep phase';
-  else if (s.handover !== null && s.handover !== undefined) whose = `${name(s.handover)} to plan`;
-  else if (turn.ready.includes(s.me)) whose = s.online?.waiting.length ? `Waiting for ${s.online.waiting.join(', ')}` : 'Waiting for the others';
-  else whose = seats.length > 1 ? `${name(s.me)}: give your orders` : 'Give your orders';
-  const controls = 'E end turn  Esc let go  right click undo  scroll zoom  R turn the map';
-  return `Round ${turn.round} | ${whose}\n${controls}`;
+  if (s.outcome !== 'ongoing') return outcomeText(game, s.outcome);
+  if (s.replay) return 'Replaying the last round';
+  if (turn.phase !== 'turns') return { end: 'The round ends', income: 'Income', upkeep: 'Upkeep' }[turn.phase];
+  const whose = (side) => (seats.length > 1 ? personAt(game, side) : null);
+  if (playerTurn(s)) {
+    const { unit } = turnNow(game);
+    const u = unitSnapshot(game, unit);
+    const does = deploying(s) ? 'send robots out, then end its turn' : u.acted ? 'strike an enemy, or end its turn' : heldPrey(s).length ? 'move or strike' : 'move, or end its turn';
+    return `${s.local.length > 1 ? `${whose(s.me)}'s` : 'Your'} turn, ${u.name ?? u.unitName}: ${does}`;
+  }
+  if (waitsForFriend(s)) return `Waiting for ${whose(turn.now.side)}`;
+  const id = acting(s);
+  if (id === null) return 'The others take their turns';
+  const u = unitSnapshot(s.world, id);
+  const side = u.side === ZOMBIES || u.side === SCAVENGERS || u.side === s.me ? '' : ` (${whose(u.side) ?? `Faction ${u.side}`})`;
+  return `${u.name ?? u.unitName}${side} acts`;
+}
+
+export function header(s) {
+  const controls = 'E end turn  Esc let go  S skip  scroll zoom  R turn the map';
+  return `Round ${s.world.resource('Turn').round} | ${doing(s)}\n${controls}`;
 }
 
 /**
@@ -240,14 +250,21 @@ export function outcomeText(world, outcome) {
   return 'Every player is out';
 }
 
-/** The panel's line for the hovered hex: the weakest of `me`'s ready units that can go there this turn. */
-function takerLine(s, h, me) {
-  const { world } = s;
-  const id = weakestTaker(world, h, me, (unit) => worldAt(s, unit));
-  if (id === null) return 'No unit of yours can go there this turn';
-  const u = snapshot(world).find((x) => x.entity === id);
-  return `Weakest unit that can go there: ${u.name ?? u.unitName}`;
+/** The panel's lines for the hovered hex in the player's turn: what a click there does. */
+function clickLines(s, h) {
+  const hold = held(s);
+  if (!hold) return [];
+  const prey = preyAt(s, h);
+  if (prey) {
+    const { hit, critical } = oddsOf(knownTo(s), hold.unit, prey.entity);
+    return [`Click to strike ${prey.name ?? prey.unitName}: ${percent(hit)} to hit, ${percent(critical)} for a critical`];
+  }
+  if (!heldTargets(s).some((t) => sameHex(t, h))) return [];
+  if (hold.unit === null) return ['Click to send it out here'];
+  const near = heldPrey(s).map((t) => t.name ?? t.unitName);
+  return ['Click to go there', near.length ? `From there it can strike ${near.join(', ')}` : 'No enemy in reach from there'];
 }
+const percent = (x) => `${Math.round(100 * x)}%`;
 
 /** Side panel: the hovered tile, then the selected unit, the base, or the overview. */
 export function panel(s) {
@@ -256,7 +273,7 @@ export function panel(s) {
   const lines = [];
   if (s.hover) {
     lines.push(tileLine(world, s.hover, me));
-    lines.push(takerLine(s, s.hover, me));
+    lines.push(...clickLines(s, s.hover));
     lines.push('');
   }
 
@@ -269,7 +286,7 @@ export function panel(s) {
       if (u.canMove.length === 0) lines.push("It can't move");
       else if (u.wreck) lines.push('A wreck: it needs repairs');
       else if (u.off) lines.push('Off: its core is dry');
-      else lines.push(u.acted ? 'Done for this turn' : 'Ready to act');
+      else lines.push(turnDone(world, u.entity) ? 'It has had its turn this round' : u.acted ? 'It has moved' : 'It has yet to move');
       // A unit out on land no one holds stands in no province.
       const p = territory.provinceOf(world, u.hex);
       if (p) {
@@ -286,11 +303,11 @@ export function panel(s) {
     // Only the factions still in the game.
     for (let f = 0; f < FACTIONS; f++) if (f !== me && inGame(world, f)) lines.push(`  ${personAt(world, f) ?? `Faction ${f}`}: ${regard(world, f, me)}`);
     lines.push('');
-    lines.push('Click one of your units or motherships.');
+    lines.push('Click a unit of yours to see its card.');
   }
 
   const record = s.history
-    .filter((r) => r.side === me)
+    .filter((r) => r.side === me && r.text)
     .slice(-8)
     .reverse()
     .map((r) => r.text);
@@ -330,7 +347,7 @@ function defaultName(side) {
 const OUT = { hull: 'its hull is gone', pilot: 'its pilot is knocked out', breach: 'its reactor blew up' };
 const FATES = { lost: 'the pilot died in it', safe: 'the pilot got out', hurt: 'the pilot got out, hurt' };
 
-/** Why a unit stopped short (sim/orders.js walk). */
+/** Why a unit stopped short (sim/round.js walk). */
 const STOPS = { blocked: 'its way is blocked', sprint: 'its sprint does not come off', above: 'it fails to climb', below: 'its leap comes to nothing', water: 'it does not get into the water' };
 
 /** A side's name, the scavengers' too, to begin a line with. */
@@ -367,20 +384,12 @@ function eventLine(e, name = defaultName) {
         : `${e.name} is off at ${e.hex.q},${e.hex.r}: its core is dry`;
     case 'Income':
       return `Faction ${e.faction} collects ${e.coins} minerals`;
-    case 'Ordered':
-      return `${name(e.side)} gives an order`;
-    case 'Ready':
-      return `${name(e.side)} is ready`;
-    case 'Resolving':
-      return `-- round ${e.round}: the orders play out --`;
-    case 'Step':
-      return `step ${e.step + 1}`;
+    case 'Turn':
+      return `The turn of ${e.name}`;
     case 'Phase':
-      return `-- ${e.phase} phase --`;
+      return `-- the ${e.phase} of the round --`;
     case 'Stopped':
       return `${e.name ?? 'A unit'} stops at ${e.to.q},${e.to.r}: ${STOPS[e.why]}`;
-    case 'Attacked':
-      return `A robot takes aim at ${e.hex.q},${e.hex.r}`;
     case 'Fought':
       return e.text;
     case 'LevelUp':
@@ -403,8 +412,6 @@ function eventLine(e, name = defaultName) {
       return `${e.name} sees ${e.what}, which was hiding at ${e.hex.q},${e.hex.r}`;
     case 'Sensed':
       return `${e.name} senses something hiding near ${e.hex.q},${e.hex.r}`;
-    case 'OrderSkipped':
-      return `${name(e.side)}: an order can no longer be carried out`;
     case 'RoundEnded':
       return `-- round ${e.round} ends --`;
     default:
@@ -412,10 +419,10 @@ function eventLine(e, name = defaultName) {
   }
 }
 
-/** The faction an event is the private business of: whose income it is, whose order failed, who noticed one that hides, or whose hidden robot moves. */
-const privateTo = (e) => (e.type === 'Income' ? e.faction : e.hidden || ['OrderSkipped', 'Noticed', 'Sensed'].includes(e.type) ? e.side : null);
-/** Who gave an order, who is ready and who takes aim is not news, nor is a step of the round: the log leaves it out. */
-const QUIET = new Set(['Ordered', 'Ready', 'Attacked', 'Step']);
+/** The faction an event is the private business of: whose income it is, who noticed one that hides, or whose hidden robot moves. */
+const privateTo = (e) => (e.type === 'Income' ? e.faction : e.hidden || ['Noticed', 'Sensed'].includes(e.type) ? e.side : null);
+/** That a turn begins is not news, nor that the turns are over: the log leaves it out. */
+const QUIET = new Set(['Turn', 'Phase']);
 
 const sideColour = (side) => css(colourOf(side));
 const escHtml = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -425,7 +432,7 @@ const STRONG = /(out of supply|needs supply|\d+ hits?(?: a round)?|leaks \d+ a r
 /**
  * The log as HTML: the `last` most recent events, newest last, less what is another faction's private business when
  * `ours`, the factions watching, is given. Each robot's name is in its side's colour, hits and what befalls a robot in
- * bold, and each line coloured by its kind (a miss dim, a critical red, a phase grey).
+ * bold, and each line coloured by its kind (a miss dim, a critical red, the end of a round grey).
  */
 export function logHtml(world, ours = null, last = 200) {
   const mine = (e) => ours === null || privateTo(e) === null || ours.includes(privateTo(e));
@@ -447,7 +454,7 @@ export function logHtml(world, ours = null, last = 200) {
   }
   const names = [...sides.keys()].sort((a, b) => b.length - a.length).map((n) => escHtml(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const nameRe = names.length ? new RegExp(names.join('|'), 'g') : null;
-  const kind = (e) => (e.type === 'Fought' ? `log-${e.tone}` : ['Phase', 'Step', 'Resolving', 'RoundEnded'].includes(e.type) ? 'log-phase' : ['Defeated', 'BaseDestroyed', 'Zombified', 'Haunted', 'Stolen', 'Stripped'].includes(e.type) ? 'log-out' : '');
+  const kind = (e) => (e.type === 'Fought' ? `log-${e.tone}` : e.type === 'RoundEnded' ? 'log-phase' : ['Defeated', 'BaseDestroyed', 'Zombified', 'Haunted', 'Stolen', 'Stripped'].includes(e.type) ? 'log-out' : '');
   return shown.map((e) => {
     let html = escHtml(eventLine(e, name)).replace(STRONG, '<b>$1</b>');
     if (nameRe) html = html.replace(nameRe, (n) => `<span class="log-name" style="color:${sideColour(sides.get(n.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')))}">${n}</span>`);

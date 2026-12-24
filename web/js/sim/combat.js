@@ -1,28 +1,25 @@
-// The fighting of a round, after every unit has moved (sim/orders.js), by combat/percentile.js:
+// The fighting, by combat/percentile.js. A robot strikes in its own turn (sim/round.js), and what comes of it takes effect at once.
 //
-// - Attack phase: every faction's unit that is armed picks an enemy: any unit of another faction, a
-//   or a zombie that it can reach (targetsOf), the one it does the most to for what that has left.
+// - Whom: any unit of another side in reach (targetsOf): another faction's, a parasite, a scavenger's.
 //   A blade reaches the hexes beside it; a gun its range, with a line of sight to the target
 //   (vision.js) and no one it sees on the way, worse from beside it and from afar (combat/aim.js). Drones fly over all that. One that hides is not
-//   picked until someone notices or finds it. Nothing is hurt yet: the picks are kept in the Attacks resource.
-// - Damage phase: the robots act one at a time, in the order of their initiative, rolled as the round began (initiative.js). A
-//   stunned one loses its turn. If its target is out by then it picks another. It keeps part of its
-//   attack for parrying where that pays, and one with nothing to strike parries with all it has. The d100,
-//   the hits and the criticals do the rest. A shot goes for the first robot on its line, its own side's too: one that
-//   misses flies on, as far as the gun reaches; one that hits or is parried stops (fire). Then and leaks and breaches run on at the end of the round.
-//   What befalls a robot stays until it is repaired (economy.js mending).
+//   struck at until someone notices or finds it. The computer takes the one it does the most to for what that has left (aimOf).
+// - The turn begins (beginTurn): a stunned robot loses it, one that must defend parries and may only walk.
+// - The strike (strike): the robot keeps part of its attack for parrying where that pays, and one that does not strike parries with
+//   all it has (guard), until its next turn. The d100, the hits and the criticals do the rest. A shot goes for the first robot on its line, its own
+//   side's too: one that misses flies on, as far as the gun reaches; one that hits or is parried stops.
+// - What befalls a robot stays until it is repaired (economy.js mending). Leaks and breaches run on at the end of the round (endFighting).
 //
 // A robot that is out stays on its hex, a wreck to repair or to take (robots.js wreck, salvage.js), and its pilot goes back to
 // the mothership, hurt or not. A reactor's blast leaves nothing of the robot, and may kill the pilot (roster.js lose). What has no
 // pilot, and a parasite's host, leaves the map. Whoever struck it last takes its minerals. Every pilot learns from what it gave and took, by the book, and goes up a level by itself.
-// Then every unit on land its side does not hold takes it (rules.js settle).
 
 import { distance, key, line, ray } from '../core/hex.js';
 import { lineOfSight, hides, overlooks } from './vision.js';
 import { FACTIONS } from './constants.js';
 import { snapshot, standing, removeUnit, settle, killWorth, isPacifist } from './rules.js';
 import { percentile } from '../combat/percentile.js';
-import { initiativeOf, placeOf, byPlace, robotKey } from './initiative.js';
+import { placeOf, byPlace, robotKey } from './initiative.js';
 import { weaponOf } from '../combat/robots.js';
 import { aim, parriesIt, bestParry, worth, left, learnt } from '../combat/aim.js';
 import { isArmed, learn, sync, wreck } from './robots.js';
@@ -41,8 +38,6 @@ function battleOf(world) {
   }
   return { system: percentile, rng: world.resource('Dice'), aim, parries: parriesIt, robots };
 }
-
-/** The units on the map but for the wrecks: no one shoots at one, and a shot goes over it. */
 
 /** The enemies `u` could strike from `hex`, among `units` (a snapshot). A pacifist holds its fire at the other factions (rules.js isPacifist). */
 export function targetsOf(world, u, units, hex = u.hex) {
@@ -80,63 +75,34 @@ function pick(battle, u, targets, units) {
   return best?.t ?? null;
 }
 
-/** Every armed unit picks its target (see the top of this file): the factions', the parasites' hosts, and the robots the scavengers drive. Returns the events. */
-export function attackPhase(world) {
+/** The enemy the unit `id` would strike from where it stands: the one it does the most to. Its entity, or null with none in reach. */
+export function aimOf(world, id) {
   const units = standing(world);
+  const u = units.find((o) => o.entity === id);
+  return u?.armed ? pick(battleOf(world), u, targetsOf(world, u, units), units)?.entity ?? null : null;
+}
+
+/** What a strike of the unit `id` at `target` would do, on average (percentile.js odds): { hit, damage, critical }. */
+export const oddsOf = (world, id, target) => {
   const battle = battleOf(world);
-  const attacks = [];
+  return percentile.odds(battle, battle.robots[id], { target });
+};
+
+/**
+ * The robot of the unit `id` begins its turn: it shakes off what stuns it (percentile.js beforeTurn). Returns the events, and
+ * `why` it cannot act as it would, or null: 'off' and 'stunned' lose the turn, 'defending' only the strike.
+ */
+export function beginTurn(world, id) {
+  const battle = battleOf(world);
   const events = [];
-  for (const u of units) {
-    if (!u.armed) continue;
-    const t = pick(battle, u, targetsOf(world, u, units), units);
-    if (!t) continue;
-    attacks.push({ attacker: u.entity, target: t.entity });
-    events.push({ type: 'Attacked', unit: u.entity, target: t.entity, from: u.hex, hex: t.hex, melee: !weaponOf(u.robot).ranged });
-  }
-  world.setResource('Attacks', attacks);
-  return events;
+  battle.robots[id].parrying = null;
+  const why = percentile.beforeTurn(battle, battle.robots[id], teller(standing(world), [], events));
+  return { events, why };
 }
 
-/**
- * The robots act, one at a time, each a step of its own (orders.js step), so the screen can show every strike:
- * `damageStart` puts them in the order of their initiative (initiative.js), `damageNext` lets the next robot act, and `damageEnd` removes the ones put
- * out and settles the hexes. The fight's state is kept in the Strikes resource between the steps.
- */
-export function damageStart(world) {
-  const battle = battleOf(world);
-  // As they rolled when the round began; one that did not rolls now.
-  const order = Object.values(battle.robots).map((r) => {
-    const key = robotKey(world, r.id);
-    return { r, roll: initiativeOf(world, key) ?? percentile.initiative(r, battle.rng), place: placeOf(world, key) };
-  }).sort((a, b) => b.roll - a.roll || byPlace(a.place, b.place) || a.r.id - b.r.id);
-  world.setResource('Strikes', { order: order.map(({ r }) => r.id), told: [] });
-}
-
-/** Whether the damage phase has begun its strikes. */
-export const striking = (world) => Boolean(world.resource('Strikes'));
-
-/**
- * The next robot in the initiative order acts, if any: it shakes off what stuns it, then strikes the enemy it
- * picked (or another, if that one is out). Robots with nothing to show are passed over. Returns the events, or
- * null when every robot has acted.
- */
-export function damageNext(world) {
-  const strikes = world.resource('Strikes');
-  const attacks = new Map((world.resource('Attacks') ?? []).map((a) => [a.attacker, a.target]));
-  const battle = battleOf(world);
-  const round = world.resource('Turn')?.round ?? 0;
-  while (strikes.order.length) {
-    const id = strikes.order.shift();
-    const r = battle.robots[id];
-    if (!r || r.out) continue;
-    const units = standing(world);
-    const events = [];
-    const log = teller(units, strikes.told, events);
-    r.parrying = null;
-    if (percentile.beforeTurn(battle, r, log) === null) strike(world, battle, r, units.find((u) => u.entity === id), units, attacks, round, log);
-    if (events.length) return events;
-  }
-  return null;
+/** The robot of the unit `id` ends its turn without a strike: it parries with all it has until its next. */
+export function guard(world, id) {
+  world.get(id, 'Robot').parry = 50;
 }
 
 /** What takes down what the fight says of a robot: kept in `told`, and as an event on its hex in `events`. */
@@ -149,35 +115,30 @@ function teller(units, told, events) {
   };
 }
 
-/** `r` (its unit `u`) strikes: the one it took aim at, or another in reach if that one is out. */
-function strike(world, battle, r, u, units, attacks, round, log) {
-  if (!isArmed(r)) return;
-  let target = attacks.get(r.id);
-  if (target === undefined || !battle.robots[target] || battle.robots[target].out) {
-    const now = { ...u, reach: weaponOf(r).ranged ? weaponOf(r).range : 1 };
-    const left = units.filter((t) => !t.robot.out);
-    target = pick(battle, now, targetsOf(world, now, left), left)?.entity;
-  }
-  if (target === undefined) {
-    r.parry = 50;
-    return;
-  }
-  const t = battle.robots[target];
-  // A hand lost since it took aim may leave it out of reach.
-  if (distance(r.hex, t.hex) > (weaponOf(r).ranged ? weaponOf(r).range : 1)) return;
+/** The unit `id` strikes the unit `target`, one of its targetsOf. Returns the events, with what comes of it. */
+export function strike(world, id, target) {
+  const round = world.resource('Turn')?.round ?? 0;
+  const battle = battleOf(world);
+  const units = standing(world);
+  const [r, t] = [battle.robots[id], battle.robots[target]];
+  const { side } = units.find((u) => u.entity === id);
+  const told = [];
+  const events = [];
+  const log = teller(units, told, events);
   r.parrying = target;
   const parry = bestParry(battle, r, t);
-  for (const { entity, side } of onTheWay(world, battle, r, t, units)) {
+  for (const met of onTheWay(world, battle, r, t, units)) {
     // A pacifist's shot spares the other factions (rules.js isPacifist).
-    if (entity !== target && side !== u.side && side < FACTIONS && isPacifist(world, u.side)) continue;
+    if (met.entity !== target && met.side !== side && met.side < FACTIONS && isPacifist(world, side)) continue;
     r.fought = round;
-    battle.robots[entity].fought = round;
-    const came = percentile.attack(battle, r, { target: entity, parry }, side === u.side ? (e) => log({ ...e, stray: true }) : log);
+    battle.robots[met.entity].fought = round;
+    const came = percentile.attack(battle, r, { target: met.entity, parry }, met.side === side ? (e) => log({ ...e, stray: true }) : log);
     if (came !== 'missed') break;
   }
   // Striking from hiding gave it away; it may hide again only after a round without a strike (vision.js stealth).
   r.hidden = false;
   r.struck = round;
+  return [...events, ...aftermath(world, battle, told)];
 }
 
 /** Those the strike of `r` at `t` meets, one after the other as long as it misses: `t` alone for a blade or drones; for a shot, everyone on its line as far as it reaches. */
@@ -195,19 +156,23 @@ function onTheWay(world, battle, r, t, units) {
   return met;
 }
 
-/** The end of the damage phase: leaks and breaches run on, the pilots learn, the ones put out become wrecks or leave the map, and hexes are settled. Returns the events. */
-export function damageEnd(world) {
-  const strikes = world.resource('Strikes') ?? { told: [] };
-  world.setResource('Strikes', null);
-  const units = standing(world);
-  const viewOf = new Map(units.map((u) => [u.entity, u]));
+/** The end of a round's fighting: leaks and breaches run on, and a unit on land its side does not hold takes it. Returns the events. */
+export function endFighting(world) {
   const battle = battleOf(world);
+  const told = [];
   const events = [];
-  const log = teller(units, strikes.told, events);
-  const robots = Object.values(battle.robots);
-  for (const r of robots) if (!r.out) percentile.endRound(battle, r, log);
-  events.push(...lessons(world, strikes.told, battle));
+  const log = teller(standing(world), told, events);
+  for (const r of Object.values(battle.robots)) if (!r.out) percentile.endRound(battle, r, log);
+  events.push(...aftermath(world, battle, told));
+  for (const h of unsettled(world)) events.push(...settle(world, h));
+  return events;
+}
 
+/** What comes of what the fight `told`: the pilots learn, and the robots put out become wrecks or leave the map. Returns the events. */
+function aftermath(world, battle, told) {
+  const viewOf = new Map(standing(world).map((u) => [u.entity, u]));
+  const events = lessons(world, told, battle);
+  const robots = Object.values(battle.robots);
   const memory = world.resource('Fight');
   for (const r of robots.filter((o) => o.out)) {
     const t = viewOf.get(r.id);
@@ -226,18 +191,28 @@ export function damageEnd(world) {
     lose(world, r.id);
     removeUnit(world, r.id);
   }
-  for (const r of robots) if (!r.out && !r.wreck) sync(world, r.id);
-  world.setResource('Attacks', []);
-  for (const h of unsettled(world)) events.push(...settle(world, h));
+  // What the others lost may slow them.
+  const hurt = new Set(told.flatMap((e) => [e.actor, e.target]));
+  for (const r of robots) if (hurt.has(r.id) && !r.out && !r.wreck) sync(world, r.id);
   return events;
 }
 
-/** The whole damage phase at once: every robot acts, then the end. */
-export function damagePhase(world) {
-  damageStart(world);
+/**
+ * A round of fighting with no one walking: every armed unit, by initiative, strikes whom it would (aimOf), then the
+ * fighting ends. For the examples (examples.js). Returns the events.
+ */
+export function standoff(world) {
   const events = [];
-  for (let e = damageNext(world); e; e = damageNext(world)) events.push(...e);
-  return [...events, ...damageEnd(world)];
+  const place = (id) => placeOf(world, robotKey(world, id));
+  for (const id of standing(world).map((u) => u.entity).sort((a, b) => byPlace(place(a), place(b)))) {
+    if (!world.has(id, 'Robot') || world.get(id, 'Robot').wreck) continue;
+    const { events: said, why } = beginTurn(world, id);
+    events.push(...said);
+    const target = why === null ? aimOf(world, id) : null;
+    if (target !== null) events.push(...strike(world, id, target));
+    else if (why === null && isArmed(world.get(id, 'Robot'))) guard(world, id);
+  }
+  return [...events, ...endFighting(world)];
 }
 
 /** The pilots learn from what the fight `told` (combat/aim.js learnt). The Fight resource keeps who hurt whom from round to round. */

@@ -78,10 +78,10 @@ export function spotOf(root, h) {
   return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
 }
 
-/** Moves the map in `root` up by `dy` px. */
-export function moveUp(root, dy) {
-  if (three) boards.get(root)?.pan(0, -dy);
-  else root.scrollTop += dy;
+/** Moves the map in `root` by (dx, dy) px. */
+export function moveBy(root, dx, dy) {
+  if (three) boards.get(root)?.pan(dx, dy);
+  else root.scrollBy({ left: -dx, top: -dy, behavior: 'instant' });
 }
 
 /** Brings the hex `h` to the middle of `root`, or the middle of its map. */

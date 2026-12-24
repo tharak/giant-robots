@@ -3,13 +3,13 @@
 /**
  * The most factions a game can have: the player is faction 0, the rivals 1 to 5. A map gives each
  * home region (1 to 6) a faction; a faction with no home is out of the game from the start, and
- * no one waits for it (sim/orders.js). Our own islands and the random island use three.
+ * it has no turns (sim/round.js). Our own islands and the random island use three.
  */
 export const FACTIONS = 6;
 
 /**
  * The alien parasites, under this side number (the code calls them zombies): the parasite, the climbing one, the
- * robots they took and the infested mothership. They are not a faction: they hold no tiles, give no orders and act once a round
+ * robots they took and the infested mothership. They are not a faction: they hold no tiles, and act by themselves once a round
  * (sim/zombies.js).
  */
 export const ZOMBIES = FACTIONS;

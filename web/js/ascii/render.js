@@ -10,7 +10,7 @@
 import { EMOJI_LEGEND } from './view.js';
 import { wireframeOf } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, sideColour, REACH, GRID, BELOW_LAND, WATER, css } from '../game/colours.js';
+import { FACTION_COLOURS, sideColour, GRID, BELOW_LAND, WATER, css } from '../game/colours.js';
 import { EDGES, outlines, fencedBy, place as placeOf } from './borders.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { sceneryMarkup } from './scenery.js';
@@ -141,16 +141,6 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       listen(piece);
       pieces.append(piece);
     }
-    // A unit shot at in the attack phase: a red target mark, one ring for each shot.
-    if (c.shot) {
-      const target = document.createElement('span');
-      target.className = 'shot-mark';
-      target.textContent = `🎯${c.shot > 1 ? `×${c.shot}` : ''}`;
-      target.style.left = `${x + W / 2}px`;
-      target.style.top = `${y + Ht * 0.15}px`;
-      target.style.fontSize = `${Math.max(10, W * 0.22)}px`;
-      marks.append(target);
-    }
     // The strike just played: its hits, or a miss, rising and fading over the hex.
     (c.floats ?? []).forEach((f, i) => {
       const text = document.createElement('span');
@@ -168,7 +158,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
     }
   }
   // The fences lie on the board, under the pieces.
-  inner.append(ground, neonLines(cells, geo), fenceFloor(cells, geo), beacon, pieces, pathLines(cells, map.paths ?? [], geo), marks);
+  inner.append(ground, neonLines(cells, geo), fenceFloor(cells, geo), beacon, pieces, wayLines(cells, null, geo), marks);
   // The unit you hold floats under the pointer, over everything, with its shadow on the board.
   const floater = map.floating ? floaterElement(map.floating, W) : null;
   if (floater) inner.append(floater);
@@ -201,7 +191,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   });
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
-  drawn.set(root, { spots, onMap, place, beacon, Ht, cells, geo, paths: map.paths ?? [], inner });
+  drawn.set(root, { spots, onMap, place, beacon, Ht, cells, geo, inner });
 }
 
 /** Each map drawn, by what it is drawn in: its hexes' middles, and what shows the pointer on it. */
@@ -228,7 +218,7 @@ export function drawWay(root, way) {
   const name = way ? way.points.map((h) => `${h.q},${h.r}`).join(' ') : '';
   if ((map.way ?? '') === name) return;
   map.way = name;
-  map.inner.querySelector('.hexmap-paths').replaceWith(pathLines(map.cells, way ? [...map.paths, way] : map.paths, map.geo));
+  map.inner.querySelector('.hexmap-paths').replaceWith(wayLines(map.cells, way, map.geo));
 }
 
 /**
@@ -347,44 +337,42 @@ function glideAlong(piece, glide, cellAt, { W, Ht, rowStep, top }) {
 }
 
 /**
- * The planned paths (view.js `paths`): a line through the centres of the hexes each move enters,
- * from where its unit stands, an arrow at its end. What takes a roll is dashed (`sure`: how many
+ * The way of the unit held (session.js wayOfHeld), if any: a line through the centres of the hexes it would enter,
+ * from where it stands, an arrow at its end. What takes a roll is dashed (`sure`: how many
  * of its hexes do not).
  */
-function pathLines(cells, paths, { W, Ht, rowStep, top }) {
+function wayLines(cells, way, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'hexmap-paths');
   const centre = new Map(cells.map((c) => [`${c.h.q},${c.h.r}`, { x: c.col * W + (c.odd ? W / 2 : 0) + W / 2, y: top + c.row * rowStep + Ht / 2 }]));
   const width = Math.max(2, W * 0.05);
-  for (const p of paths) {
-    const pts = p.points.map((h) => centre.get(`${h.q},${h.r}`)).filter(Boolean);
-    if (pts.length < 2) continue;
-    const colour = css(FACTION_COLOURS[p.side] ?? FACTION_COLOURS[0]);
-    const line = (a, b, dashed) => {
-      const l = document.createElementNS(ns, 'line');
-      l.setAttribute('x1', a.x);
-      l.setAttribute('y1', a.y);
-      l.setAttribute('x2', b.x);
-      l.setAttribute('y2', b.y);
-      l.setAttribute('stroke', colour);
-      l.setAttribute('stroke-width', width);
-      l.setAttribute('stroke-linecap', 'round');
-      if (dashed) l.setAttribute('stroke-dasharray', `${width * 1.5} ${width * 2.5}`);
-      svg.append(l);
-    };
-    for (let i = 1; i < pts.length; i++) line(pts[i - 1], pts[i], i > (p.sure ?? Infinity));
-    // An arrowhead at the end, pointing the way the path goes.
-    const [a, b] = [pts[pts.length - 2], pts[pts.length - 1]];
-    const angle = Math.atan2(b.y - a.y, b.x - a.x);
-    const size = W * 0.16;
-    const tip = { x: b.x - Math.cos(angle) * W * 0.12, y: b.y - Math.sin(angle) * W * 0.12 };
-    const head = document.createElementNS(ns, 'polygon');
-    const corner = (turn) => `${tip.x - Math.cos(angle + turn) * size},${tip.y - Math.sin(angle + turn) * size}`;
-    head.setAttribute('points', `${tip.x},${tip.y} ${corner(0.5)} ${corner(-0.5)}`);
-    head.setAttribute('fill', colour);
-    svg.append(head);
-  }
+  const pts = (way?.points ?? []).map((h) => centre.get(`${h.q},${h.r}`)).filter(Boolean);
+  if (pts.length < 2) return svg;
+  const colour = css(FACTION_COLOURS[way.side] ?? FACTION_COLOURS[0]);
+  const line = (a, b, dashed) => {
+    const l = document.createElementNS(ns, 'line');
+    l.setAttribute('x1', a.x);
+    l.setAttribute('y1', a.y);
+    l.setAttribute('x2', b.x);
+    l.setAttribute('y2', b.y);
+    l.setAttribute('stroke', colour);
+    l.setAttribute('stroke-width', width);
+    l.setAttribute('stroke-linecap', 'round');
+    if (dashed) l.setAttribute('stroke-dasharray', `${width * 1.5} ${width * 2.5}`);
+    svg.append(l);
+  };
+  for (let i = 1; i < pts.length; i++) line(pts[i - 1], pts[i], i > (way.sure ?? Infinity));
+  // An arrowhead at the end, pointing the way the path goes.
+  const [a, b] = [pts[pts.length - 2], pts[pts.length - 1]];
+  const angle = Math.atan2(b.y - a.y, b.x - a.x);
+  const size = W * 0.16;
+  const tip = { x: b.x - Math.cos(angle) * W * 0.12, y: b.y - Math.sin(angle) * W * 0.12 };
+  const head = document.createElementNS(ns, 'polygon');
+  const corner = (turn) => `${tip.x - Math.cos(angle + turn) * size},${tip.y - Math.sin(angle + turn) * size}`;
+  head.setAttribute('points', `${tip.x},${tip.y} ${corner(0.5)} ${corner(-0.5)}`);
+  head.setAttribute('fill', colour);
+  svg.append(head);
   return svg;
 }
 
@@ -412,12 +400,12 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', d);
     path.setAttribute('stroke', css(colour));
-    path.setAttribute('stroke-width', colour === GRID || colour === REACH ? '1.5' : '2.5');
+    path.setAttribute('stroke-width', colour === GRID ? '1.5' : '2.5');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('fill', 'none');
     if (dashed) path.setAttribute('stroke-dasharray', `${W * 0.1} ${W * 0.12}`);
     // The glow of a neon tube.
-    path.style.filter = `drop-shadow(0 0 ${colour === GRID || colour === REACH ? 2 : 4}px ${css(colour)})`;
+    path.style.filter = `drop-shadow(0 0 ${colour === GRID ? 2 : 4}px ${css(colour)})`;
     svg.append(path);
   }
   return svg;
