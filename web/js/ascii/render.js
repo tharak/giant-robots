@@ -73,12 +73,14 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   const marks = document.createElement('div');
   marks.className = 'hexmap-marks';
   const beacon = beaconElement(W, map.viewer ?? 0);
+  const spots = [];
   const cells = [...map.cells].sort((p, q) => p.row - q.row || p.col - q.col);
   // Each hex's cell by its coordinates: where a walking unit glides through (glideAlong).
   const cellAt = new Map(cells.filter((c) => c.h).map((c) => [`${c.h.q},${c.h.r}`, c]));
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = top + c.row * rowStep;
+    if (c.h) spots.push({ c, x: x + W / 2, y: y + Ht / 2, show: () => showBeacon(beacon, c, x, y, geo) });
     const listen = (node) => {
       node.addEventListener('mouseenter', () => showBeacon(beacon, c, x, y, geo));
       if (hooks.onEnter) node.addEventListener('mouseenter', () => hooks.onEnter(c.h));
@@ -91,8 +93,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       // it started from, the unit stays held.
       node.addEventListener('pointerdown', (e) => {
         if (e.button !== 0 || !hooks.canDrag?.(c.h)) return;
-        // A finger (or the mobile UI) drags the map even from a unit of yours: a tap picks it up.
-        if (e.pointerType === 'touch' || document.body.dataset.ui === 'mobile') return;
+        if (e.pointerType !== 'mouse') return; // a finger has its own ways (game/touch.js)
         e.stopPropagation(); // not a drag of the map
         unitDrag = { from: c.h, moved: false, grab: hooks.onGrab };
       });
@@ -185,17 +186,23 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   if (floater) inner.append(floater);
   const place = () => {
     if (!floater) return;
-    floater.hidden = !pointerAt;
-    if (!pointerAt) return;
-    floater.style.left = `${pointerAt.x}px`;
-    floater.style.top = `${pointerAt.y}px`;
+    // A unit picked with a tap floats over its hex, wherever a new zoom puts that.
+    const at = pointerAt?.hex ? spots.find((o) => sameCell(o.c.h, pointerAt.hex)) : pointerAt;
+    floater.hidden = !at;
+    if (!at) return;
+    floater.style.left = `${at.x}px`;
+    floater.style.top = `${at.y}px`;
   };
   place();
-  inner.addEventListener('pointermove', (e) => {
-    // The pointer in the map's own px: the map may be zoomed by a transform (game/pan.js).
+  /** A point of the screen in the map's own px: the map may be zoomed by a transform (zoom.js). */
+  const onMap = (x, y) => {
     const rect = inner.getBoundingClientRect();
     const scale = inner.offsetWidth ? rect.width / inner.offsetWidth : 1;
-    pointerAt = { x: (e.clientX - rect.left) / scale, y: (e.clientY - rect.top) / scale };
+    return { x: (x - rect.left) / scale, y: (y - rect.top) / scale, scale };
+  };
+  inner.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    pointerAt = onMap(e.clientX, e.clientY);
     place();
   });
   inner.addEventListener('mouseleave', () => {
@@ -206,6 +213,41 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   });
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
+  drawn.set(root, { spots, onMap, place, beacon, Ht });
+}
+
+/** Each map drawn, by what it is drawn in: its hexes' middles, and what shows the pointer on it. */
+const drawn = new WeakMap();
+
+/**
+ * The hex of the map in `root` at the point (x, y) of the screen, or null off the map. With `wanted`, a hex it holds
+ * for that lies within `reach` px of the point will do, the nearest: a finger is wider than a small hex.
+ */
+export function hexAt(root, x, y, wanted = null, reach = 0) {
+  const map = drawn.get(root);
+  if (!map) return null;
+  const p = map.onMap(x, y);
+  const near = map.spots.map((o) => ({ h: o.c.h, d: Math.hypot(o.x - p.x, o.y - p.y) })).sort((a, b) => a.d - b.d);
+  const under = near[0] && near[0].d <= map.Ht / 2 ? near[0].h : null;
+  if (!wanted || (under && wanted(under))) return under;
+  return near.filter((o) => o.d * p.scale <= reach).find((o) => wanted(o.h))?.h ?? under;
+}
+
+/**
+ * Puts the pointer of the map in `root` where a finger is, for the unit held to float there: `at` is a point of the
+ * screen, { x, y }, or a hex, { hex }, or null for nowhere. The beacon lights the hex `h`, if given.
+ */
+export function pointOn(root, at, h = null) {
+  const map = drawn.get(root);
+  if (!map) return;
+  pointerAt = at && !at.hex ? map.onMap(at.x, at.y) : at;
+  map.place();
+  const spot = h && map.spots.find((o) => sameCell(o.c.h, h));
+  if (spot) spot.show();
+  else {
+    beaconHex = null;
+    map.beacon.setAttribute('hidden', '');
+  }
 }
 
 /** Where the pointer is over the map, in the map's px, kept across redraws: null when off it. */

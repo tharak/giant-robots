@@ -15,7 +15,7 @@ import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, batt
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
 import { renderPool, listed } from './game/pool.js';
 import { emojiHexes } from './ascii/view.js';
-import { drawEmojiMap, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
+import { drawEmojiMap, hexAt, pointOn, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
 import { zoomable } from './ascii/zoom.js';
 import { unitAt, moveSampleUnit } from './sim/sample.js';
@@ -48,11 +48,13 @@ import {
   skip,
   skipDone,
   held,
+  heldTargets,
 } from './game/session.js';
+import { unitOf } from './game/targets.js';
 import { cardOfUnit, cardOfRecruit, cardHtml } from './game/unit-card.js';
 import { reserveRecruit } from './sim/roster.js';
 import { watchUi, uiMode, setUiMode, currentUi, UI_MODES } from './game/ui-mode.js';
-import { sameHex } from './core/hex.js';
+import { sameHex, key } from './core/hex.js';
 
 const el = (id) => document.getElementById(id);
 const stage = el('emoji-map');
@@ -248,6 +250,63 @@ function fitView() {
   s.scale = s.fit / battleZoom.zoom();
 }
 
+/** How far, in px, a finger may be from the middle of the hex it means: a hex can be smaller than a finger. */
+const FINGER = 22;
+
+/**
+ * What fingers do on the map in `root` (game/touch.js), for zoomable's `touch`: a tap is a click, on the hex it
+ * most likely means, and a drag that starts on a unit of yours carries it. Dropped where it can't go, the unit
+ * stays held, so a slip costs nothing. `game` says what can be done: `draggable(h)`, `pickable(h)`, `targets()` (where
+ * the held unit can go), `from()` (its hex, or null), `press(h)`, `grab(h)`, and `carrying(on)`.
+ */
+function touchPlay(root, game) {
+  let goes = new Set();
+  const look = () => {
+    goes = new Set(game.targets().map(key));
+  };
+  const target = (h) => goes.has(key(h));
+  const near = (x, y, wanted) => hexAt(root, x, y, wanted, FINGER);
+  // The held unit floats over its own hex when no finger has it.
+  const rest = () => {
+    const from = game.from();
+    pointOn(root, from && { hex: from });
+  };
+  const over = () => {
+    game.carrying(false);
+    rest();
+  };
+  const onto = (x, y) => near(x, y, (h) => target(h) || sameHex(h, game.from() ?? h));
+  return {
+    tap(x, y) {
+      look();
+      const h = near(x, y, (o) => target(o) || game.pickable(o));
+      if (h) game.press(h);
+      rest();
+    },
+    carries: (x, y) => {
+      const h = near(x, y, game.draggable);
+      return Boolean(h && game.draggable(h));
+    },
+    grab(x, y) {
+      game.grab(near(x, y, game.draggable));
+      look();
+      game.carrying(true);
+    },
+    carry(x, y) {
+      const h = onto(x, y);
+      pointOn(root, { x, y }, h && target(h) ? h : null);
+    },
+    drop(x, y) {
+      const r = root.getBoundingClientRect();
+      const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      const h = inside ? onto(x, y) : null;
+      if (h && target(h)) game.press(h);
+      over();
+    },
+    letGo: over,
+  };
+}
+
 /**
  * The battle map's zoom and drag, the same code as every hex map's: the wheel zooms about the
  * pointer, a drag moves round the map. It goes from the furthest out (0.75x) to the closest view
@@ -258,7 +317,24 @@ const battleZoom = zoomable(stage, () => {
   render();
 }, {
   buttons: false,
-  min: () => (s.fit ?? MAX_VIEW_SCALE) / MAX_VIEW_SCALE,
+  touch: touchPlay(stage, {
+    draggable: (h) => screen === 'battle' && draggable(s, h),
+    pickable: (h) => playerTurn(s) && unitOf(s.world, h, s.me) !== null,
+    targets: () => heldTargets(s),
+    from: () => held(s)?.from ?? null,
+    press: (h) => {
+      if (screen !== 'battle' || !playerTurn(s)) return;
+      s.hover = null;
+      click(s, h);
+    },
+    grab: (h) => {
+      s.hover = null;
+      grab(s, h);
+    },
+    carrying: (on) => document.body.classList.toggle('m-carry', on),
+  }),
+  // The whole map can always be seen, on a small screen too.
+  min: () => Math.min(1, (s.fit ?? MAX_VIEW_SCALE) / MAX_VIEW_SCALE),
   max: () => (s.fit ?? MIN_VIEW_SCALE) / Math.min(MIN_VIEW_SCALE, s.fit ?? MIN_VIEW_SCALE),
 });
 
@@ -327,6 +403,12 @@ function renderMobile(f) {
   const sheet = mobile.sheet ?? (unitUp ? 'panel' : null);
   for (const name of ['panel', 'pool', 'log', 'help']) document.body.classList.toggle(`m-${name}`, sheet === name || (name === 'panel' && sheet === 'help'));
   document.body.classList.toggle('m-sheet', sheet !== null);
+  // A unit's panel comes up low, to leave the map in sight: a tap on it shows it all.
+  if (mobile.unit !== s.selected) {
+    mobile.unit = s.selected;
+    mobile.tall = false;
+  }
+  document.body.classList.toggle('m-tall', mobile.tall);
   el('m-pool').classList.toggle('on', sheet === 'pool');
 }
 
@@ -341,9 +423,9 @@ function touchWords(text) {
 
 /**
  * The mobile UI's state: the sheet opened by a button ('pool', 'log' or 'help'), or null; and
- * whether a new battle is still to be framed (frameHome).
+ * whether a new battle is still to be framed (frameHome); and the unit whose panel is up, and whether it shows in full.
  */
-const mobile = { sheet: null, frame: false };
+const mobile = { sheet: null, frame: false, unit: null, tall: false };
 
 /**
  * On a phone held upright the whole map is a thin strip: a new battle starts zoomed in so the map
@@ -396,6 +478,13 @@ el('m-pool').addEventListener('click', () => toggleSheet('pool'));
 el('m-undo').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) undoLast(s);
 });
+el('unit-sheet').addEventListener('click', () => {
+  mobile.tall = !mobile.tall;
+  s.dirty = true;
+});
+el('m-zoom-in').addEventListener('click', () => battleZoom.zoomBy(1.4));
+el('m-zoom-out').addEventListener('click', () => battleZoom.zoomBy(1 / 1.4));
+el('m-zoom-fit').addEventListener('click', () => battleZoom.zoomBy(1 / battleZoom.zoom()));
 el('m-drop').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) clearSelection(s);
   mobile.sheet = null;
@@ -517,7 +606,27 @@ zoomable(el('sample-side'), (zoom) => {
   sampleZoom = zoom;
   asciiShape = '';
   renderAscii();
+}, {
+  touch: touchPlay(el('ascii'), {
+    draggable: sampleCanDrag,
+    pickable: (h) => unitAt(sample.world, h) !== undefined,
+    targets: () => heldTargets(sample),
+    from: () => held(sample)?.from ?? null,
+    press: (h) => {
+      samplePress(h);
+      sample.hover = h;
+      samplePanelText = null;
+    },
+    grab: (h) => {
+      sample.selected = unitAt(sample.world, h) ?? null;
+    },
+    carrying: () => {},
+  }),
 });
+/** Whether the sample's unit on `h` can be dragged. */
+function sampleCanDrag(h) {
+  return unitAt(sample.world, h) !== undefined && canMoveAtAll(unitSnapshot(sample.world, unitAt(sample.world, h)));
+}
 function renderAscii() {
   // The picked unit is held as in a battle (session.js): it floats under the pointer, and the
   // hexes it can go to are ringed.
@@ -538,7 +647,7 @@ function renderAscii() {
       else samplePress(h);
       samplePanelText = null;
     },
-    canDrag: (h) => unitAt(sample.world, h) !== undefined && canMoveAtAll(unitSnapshot(sample.world, unitAt(sample.world, h))),
+    canDrag: sampleCanDrag,
     onGrab: (h) => {
       sample.selected = unitAt(sample.world, h) ?? null;
     },
@@ -718,6 +827,7 @@ el('pool').addEventListener('click', (event) => {
   const row = event.target.closest('tr[data-recruit]');
   if (screen !== 'battle' || !row || !playerTurn(s)) return;
   callRecruit(s, row.dataset.recruit);
+  pointOn(stage, null);
   // On mobile the Key's sheet goes down, to show where the unit can go.
   if (mobile.sheet === 'pool') mobile.sheet = null;
 });

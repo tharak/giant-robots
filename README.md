@@ -30,6 +30,10 @@ nothing is held), S (or Skip) plays the rest of the round out within a second, a
 unit, a rival's province and aliens. Click or drag a unit to move it to any free land hex
 (its side takes the hex); zoom with the wheel and drag to look round.
 
+On a phone: tap a unit, then a ringed hex, or drag the unit there. A drag from anywhere else moves the
+map, two fingers zoom it, and so do the + − ⤢ buttons over it (⤢ shows the whole map). A tap on the strip with the
+unit's figures opens its whole card.
+
 ## Rules
 
 [RULES.md](RULES.md) has them all, and `web/rules.html` shows them on small maps. In short:
@@ -101,7 +105,8 @@ unit, a rival's province and aliens. Click or drag a unit to move it to any free
   the border of the hexes a tower or a mothership fences, in its side's colour. Every hex map (the battle,
   the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
   code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
-  the small maps have + − ⟲ buttons in their corner. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
+  the small maps have + − ⟲ buttons in their corner. Fingers on a map you play on are told apart (a tap, a
+  unit carried, a drag of the map, a pinch) by `game/touch.js`. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
   unit you pick up, drag or deploy floats under the pointer (`floaterElement`).
   The money of the game is minerals, blue crystals (`colours.js` `MINERAL`). In the code they are still coins (the
   `Coins` component, `coins` fields).

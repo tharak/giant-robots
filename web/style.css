@@ -46,8 +46,8 @@ body[data-screen="over"] #over { display: block; }
 /* The battle map: the emoji hex map, filling the stage under the HUD. */
 #emoji-map { position: absolute; inset: 0; display: flex; align-items: safe center; justify-content: safe center; overflow: auto; user-select: none; cursor: grab; }
 #emoji-map.dragging, #emoji-map.dragging * { cursor: grabbing; }
-/* Clear, so the space behind the board (#stage) shows. */
-#emoji-map.ascii { background: transparent; }
+/* Clear, so the space behind the board (#stage) shows. No padding: the map is fitted to the whole of it. */
+#emoji-map.ascii { background: transparent; padding: 0; }
 
 
 /* The sample screen: the map, with the hovered hex's details and the legend beside it. */
