@@ -2,7 +2,7 @@
 // pilot with no robot. A click deploys one, and so does its number key; what it can do is on its card then (unit-card.js). One that
 // cannot be deployed now is dimmed, and says why.
 
-import { reserves, afoot, rosterOf, robotCap, hasRoom } from '../sim/roster.js';
+import { reserves, afoot, rosterOf } from '../sim/roster.js';
 import { rebuildPrice, basesOf } from '../sim/rules.js';
 import { treasuryOf } from '../sim/treasury.js';
 import { provinceOf } from '../sim/territory.js';
@@ -17,7 +17,6 @@ export const listed = (world, side) => [...reserves(world, side), ...afoot(world
 export function heldBack(world, side, r) {
   const turns = turnsToHeal(r.spec.pilot);
   if (!fit(r.spec.pilot)) return `Its pilot is too badly hurt to fight: whole in ${turns} round${turns === 1 ? '' : 's'}`;
-  if (!hasRoom(world, side)) return `You have ${robotCap(world)} robots, as many as this map allows`;
   const price = rebuildPrice(r);
   const coins = Math.max(0, ...basesOf(world, side).map((h) => treasuryOf(world, provinceOf(world, h))));
   return price > coins ? `A new robot takes ${price} minerals: you have ${coins}` : null;

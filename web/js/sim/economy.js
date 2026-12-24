@@ -13,7 +13,7 @@ import * as treasury from './treasury.js';
 import { repair, isHurt, isDamaged, mend, wake, setEnergy } from './robots.js';
 import { hasWorking } from '../combat/robots.js';
 import { percentile } from '../combat/percentile.js';
-import { healReserves, hasRoom } from './roster.js';
+import { healReserves } from './roster.js';
 import { drain, feed, lasts, PER_MINERAL } from './energy.js';
 
 /**
@@ -90,7 +90,7 @@ export function upkeepPhase(world, faction) {
  *   minerals. Whoever stands there with nothing to mend has its pilot heal a turn.
  * - a robot with a repair arm mends the worst damaged unit beside it, for REPAIR_ENERGY out of its core. It never spends its last.
  *
- * Then the pilots of the wrecks heal, and get back into those mended enough (robots.js wake), if the map has room for another robot of theirs and no one stands on them; so do those in the pool. Returns the events.
+ * Then the pilots of the wrecks heal, and get back into those mended enough (robots.js wake), if no one stands on them; so do those in the pool. Returns the events.
  */
 function mending(world, faction) {
   const events = [];
@@ -124,7 +124,7 @@ function mending(world, faction) {
     setEnergy(world, u.entity, r.energy - REPAIR_ENERGY);
     step({ ...t, robot: world.get(t.entity, 'Robot') }, mends);
   }
-  for (const u of units) if (u.wreck && wake(world, u.entity, hasRoom(world, faction) && !standing(world).some((o) => sameHex(o.hex, u.hex)))) events.push({ type: 'Woke', unit: u.entity, hex: u.hex, side: faction, name: u.name });
+  for (const u of units) if (u.wreck && wake(world, u.entity, !standing(world).some((o) => sameHex(o.hex, u.hex)))) events.push({ type: 'Woke', unit: u.entity, hex: u.hex, side: faction, name: u.name });
   healReserves(world, faction);
   return events;
 }

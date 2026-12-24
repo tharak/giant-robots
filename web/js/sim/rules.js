@@ -10,7 +10,7 @@ import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
 import * as relations from './relations.js';
-import { reserveRecruit, hasRoom, REBUILD_ENERGY } from './roster.js';
+import { reserveRecruit, REBUILD_ENERGY } from './roster.js';
 import { PER_MINERAL } from './energy.js';
 import { fit } from '../combat/hangar.js';
 import { isOff } from '../combat/percentile.js';
@@ -285,7 +285,7 @@ export function spawnHauntedBase(world, h, coins, of = null) {
 /**
  * Throws unless `side` may deploy the robot `recruit` of its pool (roster.js) from its mothership on `from` onto `at`, a free hex
  * beside it; changes nothing. It costs
- * nothing, but a side has no more robots than the map allows (roster.js robotCap), and the energy they use. The pilot of one that is `afoot` gets
+ * nothing but the energy it will use. The pilot of one that is `afoot` gets
  * a new robot first, for REBUILD_ENERGY, made of the minerals of the mothership's province. Returns the recruit.
  */
 export function checkDeploy(world, side, from, at, recruit) {
@@ -302,7 +302,6 @@ export function mayComeOut(world, side, from, recruit) {
   // A pilot too badly hurt stays at the base until it is well enough.
   if (!fit(called.spec.pilot)) throw new CommandError('Unfit');
   if (!basesOf(world, side).some((h) => sameHex(h, from))) throw new CommandError('NoMothership');
-  if (!hasRoom(world, side)) throw new CommandError('Full');
   if (treasury.treasuryOf(world, territory.provinceOf(world, from)) < rebuildPrice(called)) throw new CommandError('Minerals');
   return called;
 }

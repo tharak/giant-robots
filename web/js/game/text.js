@@ -67,8 +67,6 @@ export function explain(e) {
       return "that unit can't move";
     case 'NoRecruit':
       return 'that robot is not in your pool';
-    case 'Full':
-      return 'you have as many robots as this map allows';
     case 'Minerals':
       return 'you have too few minerals for a new robot';
     case 'Unfit':

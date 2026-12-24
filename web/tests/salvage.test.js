@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { blankWorld } from '../js/sim/examples.js';
-import { spawnUnit, spawnBase, snapshot, unitSnapshot, spawnHauntedBase } from '../js/sim/rules.js';
+import { spawnUnit, spawnBase, snapshot, unitSnapshot, deploySpots, spawnHauntedBase } from '../js/sim/rules.js';
 import { strike, aimOf, endFighting, targetsOf } from '../js/sim/combat.js';
 import { upkeepPhase, REPAIR_ENERGY, BASE_MENDS } from '../js/sim/economy.js';
 import { sources, PER_MINERAL } from '../js/sim/energy.js';
@@ -13,7 +13,7 @@ import { setEnergy, wreck, mend, WRECK_LASTS } from '../js/sim/robots.js';
 import { salvage } from '../js/sim/salvage.js';
 import { scavengerActs, scavengerComes, COMES_FROM } from '../js/sim/scavengers.js';
 import { zombiesAct, bestStep } from '../js/sim/zombies.js';
-import { rosterOf, reserves, armyPool, robotsOf, robotCap, capFor, LEAST_CAP, HEXES_A_ROBOT, REBUILD_ENERGY, MENDERS, RELAYS } from '../js/sim/roster.js';
+import { rosterOf, reserves, armyPool, REBUILD_ENERGY, MENDERS, RELAYS } from '../js/sim/roster.js';
 import { unitsPerFaction } from '../js/sim/world.js';
 import { FACTIONS, SCAVENGERS, ZOMBIES } from '../js/sim/constants.js';
 import { carryOut } from '../js/sim/round.js';
@@ -460,37 +460,6 @@ test('a pilot with a new robot is no longer afoot', () => {
   assert.deepEqual([one.out, one.afoot], [true, false]);
 });
 
-test('at the cap no robot is deployed', () => {
-  const { w } = field();
-  pool(w, 0, 1);
-  w.setResource('RobotCap', 1);
-  putRobot(w, 0, H(3, 3));
-  assert.throws(() => carryOut(w, { type: 'Deploy', side: 0, from: H(1, 3), at: H(2, 3), recruit: 'p0' }), (e) => e.code === 'Full');
-});
-
-test('at the cap no robot is taken', () => {
-  const { w } = besideOff();
-  w.setResource('RobotCap', 1);
-  assert.deepEqual(salvage(w), []);
-});
-
-test('a wreck does not count for the cap', () => {
-  const { w } = field();
-  down(w, putRobot(w, 0, H(3, 3)));
-  assert.equal(robotsOf(w, 0), 0);
-});
-
-test('at the cap a mended wreck waits', () => {
-  const { w } = field();
-  w.setResource('RobotCap', 1);
-  putRobot(w, 0, H(3, 3));
-  const id = putRobot(w, 0, H(3, 4));
-  down(w, id);
-  mend(w, id, 1);
-  round(w);
-  assert.ok(robotOf(w, id).wreck);
-});
-
 test('a mended wreck waits while a unit stands on it', () => {
   const { w } = field();
   const id = putRobot(w, 0, H(3, 3));
@@ -543,16 +512,12 @@ test('energy reaches a robot on water, which no side holds', () => {
   assert.ok(robotOf(w, id).energy > 0);
 });
 
-test('the cap is a robot for each ten hexes of land that are a side\'s share', () => {
-  assert.equal(capFor(3 * 12 * HEXES_A_ROBOT, 3), 12);
-});
-
-test('the cap is never under the least', () => {
-  assert.equal(capFor(30, 3), LEAST_CAP);
-});
-
-test('a game starts with the cap of its map', () => {
-  assert.ok(robotCap(startWorld(1)) > robotCap(startWorld(1, ISLANDS[1])));
+test('on a small map as many robots come out as there are free hexes', () => {
+  const w = startWorld(1, ISLANDS[1]);
+  const from = snapshot(w).find((u) => u.side === 0 && u.tier === 'base').hex;
+  const beside = deploySpots(w, 0, from, reserves(w, 0)[0]);
+  beside.forEach((at, i) => carryOut(w, { type: 'Deploy', side: 0, from, at, recruit: reserves(w, 0)[0].id }));
+  assert.equal(snapshot(w).filter((u) => u.side === 0 && u.tier === 'robot').length, beside.length);
 });
 
 /** How many robots of the first pool carry an attachment `kind`. */

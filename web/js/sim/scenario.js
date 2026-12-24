@@ -9,7 +9,7 @@ import { formulaMap } from '../map/formulas.js';
 import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES } from '../map/starter.js';
 import { islandMap } from '../map/islands.js';
 import { COLS, ROWS, START_COINS, ZOMBIES, FACTIONS } from './constants.js';
-import { armyPool, capFor } from './roster.js';
+import { armyPool } from './roster.js';
 import { named } from './robots.js';
 import { spawnUnit, spawnBase, spawnHauntedBase } from './rules.js';
 import { UnitType } from './tier.js';
@@ -92,7 +92,6 @@ function setUp(map, homes, squads = null) {
     else spawnUnit(world, ZOMBIES, hex, kind);
   }
   const playing = factionsPlaying(world);
-  world.setResource('RobotCap', capFor(map.tiles.filter((t) => t.terrain === TERRAIN.LAND).length, playing.length));
   // Before the pools: no round has passed for their pilots to heal in.
   for (const f of playing) beginFaction(world, f);
   world.setResource('Roster', Array.from({ length: FACTIONS }, (_, side) => {
