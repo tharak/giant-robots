@@ -13,8 +13,10 @@ import { worldView } from './game/world-view.js';
 import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, battleSeed } from './lab/campaign.js';
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
 import { poolHtml, listed } from './game/pool.js';
+import { withFriends } from './game/friends.js';
+import { startWorld } from './sim/scenario.js';
 import { emojiHexes } from './ascii/view.js';
-import { drawMap, drawWay, hexAt, pointOn, setGlideMs, spotOf, centre, turn, fitScale, zoomable, in3d, renderLegend, drawPreview } from './view3d/map.js';
+import { drawMap, drawWay, hexAt, pointOn, setGlideMs, spotOf, centre, moveUp, turn, fitScale, zoomable, in3d, renderLegend, drawPreview } from './view3d/map.js';
 import { sampleSession } from './game/sample.js';
 import { unitAt, moveSampleUnit } from './sim/sample.js';
 import { canMoveAtAll, unitSnapshot } from './sim/rules.js';
@@ -32,6 +34,8 @@ import {
   hoverAt,
   clearSelection,
   undoLast,
+  canUndo,
+  waitsForFriends,
   undoAt,
   startReplay,
   restart,
@@ -71,7 +75,7 @@ el('world-fit').addEventListener('click', () => world.fit());
 
 /** The seed of the random island. */
 let seed = 1 + Math.floor(Math.random() * 1e6);
-/** 'menu', 'battle', 'over' or 'sample'. */
+/** 'menu', 'friends', 'battle', 'over' or 'sample'. */
 let screen = 'menu';
 /** The island picked on the menu: an index into menuChoices(). */
 let picked = 0;
@@ -97,6 +101,23 @@ const SECTIONS = [
   { id: 'random', title: 'Random', from: 'Grown from a seed by the map generator (map/mapgen.js), with equal starts.' },
   { id: 'formula', title: 'Formulas', from: 'Drawn by famous formulas, the same from each of the three starts (map/formulas.js).' },
 ];
+
+/** Playing with friends, each in their own browser (game/friends.js). */
+const friends = withFriends({
+  choices: () => menuChoices().map((c) => ({ name: c.name, blurb: c.blurb, make: () => (c.island ? startWorld(STARTER_SEED, c.island) : startWorld(c.seed)) })),
+  picked: () => picked,
+  show: (next) => setScreen(next),
+  play: (session) => {
+    s = session;
+    showRollInBattle();
+    setScreen('battle');
+  },
+});
+el('to-friends').addEventListener('click', () => {
+  friends.render();
+  setScreen('friends');
+});
+el('invite').addEventListener('click', () => friends.copy());
 
 /** What the menu offers, in the order of SECTIONS: each { name, blurb, section, island } or { name, blurb, section, seed }. */
 function menuChoices() {
@@ -209,6 +230,7 @@ function campaignOver() {
 
 function overText() {
   if (campaign) return campaignOver();
+  if (s.online) return `${outcomeText(s.world, s.outcome)}.\n\n${friends.hosting() ? 'Play again takes everyone back to the start.' : 'Stay here: the host can start another game.'}`;
   if (s.local.length > 1) return `${outcomeText(s.world, s.outcome)}.\n\nPress Enter to pick an island.`;
   const headline = {
     won: 'Victory: every rival mothership is yours.',
@@ -221,6 +243,8 @@ function overText() {
 function showOver() {
   el('over-text').textContent = overText();
   el('over-title').textContent = outcomeText(s.world, s.outcome);
+  el('over-again').hidden = campaign !== null || (Boolean(s.online) && !friends.hosting());
+  el('over-menu').textContent = campaign ? 'Hangar' : s.online ? 'Leave the game' : 'Islands';
 }
 
 function startBattle() {
@@ -232,9 +256,20 @@ function startBattle() {
   setScreen('battle');
 }
 
-/** The battle's "New seed" button shows only on a random island. */
+/** The battle's buttons that not every game has: "New seed" is for a random island, and no one starts a game with friends over by themselves. */
 function showRollInBattle() {
   el('new-seed').hidden = !s || s.island !== null;
+  el('restart').hidden = Boolean(s?.online);
+  el('invite').hidden = !s?.online;
+  el('to-menu').textContent = s?.online ? 'Leave' : 'Islands';
+}
+
+/** Leaves the game with friends, if one is on and the player means it. Returns whether they are out of it. */
+function leaveFriends() {
+  if (!friends.on()) return true;
+  if (s.outcome === 'ongoing' && !window.confirm(friends.hosting() ? 'You host this game: it ends for everyone. Leave?' : 'Leave the game? The computer plays on for you.')) return false;
+  friends.leave();
+  return true;
 }
 
 /**
@@ -365,6 +400,19 @@ let centred = false;
 function centreMap() {
   centred = true;
   centre(stage);
+  clearPool();
+}
+
+/** On a desktop, moves the map up from under the pool, as far as there is room over it. */
+function clearPool() {
+  if (document.body.dataset.ui !== 'desktop' || !playerTurn(s)) return;
+  const rows = s.world.query('HexPos', 'TileTerrain').map((id) => s.world.get(id, 'HexPos').hex);
+  const at = (h) => spotOf(stage, h)?.y ?? 0;
+  const [low, high] = [rows.reduce((a, b) => (b.r < a.r ? b : a)), rows.reduce((a, b) => (b.r > a.r ? b : a))];
+  const hex = hexPixels(s.scale);
+  const over = Math.min(at(low), at(high)) - hex * 0.6 - Math.max(el('header').getBoundingClientRect().bottom, el('turn-order').getBoundingClientRect().bottom) - 8;
+  const under = Math.max(at(low), at(high)) + hex * 0.6 - el('pool').getBoundingClientRect().top;
+  if (over > 0 && under > 0) moveUp(stage, Math.min(over, under));
 }
 
 /** Paints the battle screen when anything has changed. */
@@ -373,8 +421,6 @@ function render() {
   s.dirty = false;
   renderBattleEmoji();
   renderOrder();
-  if (!centred) centreMap();
-  if (mobile.frame) frameHome();
   el('header').textContent = header(s);
   const f = finance(s.world, s.me);
   el('coins').textContent = `Minerals ${f.coins}`;
@@ -385,11 +431,14 @@ function render() {
   const mine = playerTurn(s);
   el('act-end').disabled = !mine;
   el('act-drop').disabled = !mine || (s.recruit === null && (s.selected === null || s.autoSelected));
-  el('act-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
-  el('act-skip').disabled = mine || Boolean(s.fast) || s.handover !== null || (s.outcome !== 'ongoing' && !s.replay);
+  el('act-undo').disabled = !canUndo(s);
+  el('act-skip').disabled = mine || waitsForFriends(s) || Boolean(s.fast) || s.handover !== null || (s.outcome !== 'ongoing' && !s.replay);
   renderUnitCard();
-  // The pool makes way for the hexes and units under it while you hold a unit.
-  document.body.classList.toggle('holding', floating(s) !== null);
+  // The pool makes way for the hexes and units under it while you hold a unit, and while it is of no use.
+  document.body.classList.toggle('holding', floating(s) !== null || !mine);
+  // Now that what lies over the map has its size.
+  if (!centred) centreMap();
+  if (mobile.frame) frameHome();
   el('panel-text').textContent = panel(s);
   renderMobile(f);
   // The battle log fills half the side panel: its last 200 lines, scrolled to the newest when it changes. While the
@@ -436,9 +485,9 @@ function renderMobile(f) {
   const mine = playerTurn(s);
   const held = s.recruit !== null || (s.selected !== null && !s.autoSelected);
   el('m-pool').disabled = !mine;
-  el('m-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
+  el('m-undo').disabled = !canUndo(s);
   el('m-drop').disabled = !mine || !held;
-  const skipping = !mine && s.handover === null && !s.fast && (s.outcome === 'ongoing' || s.replay);
+  const skipping = !mine && !waitsForFriends(s) && s.handover === null && !s.fast && (s.outcome === 'ongoing' || s.replay);
   el('m-end').textContent = skipping ? 'Skip' : 'End turn';
   el('m-end').disabled = !mine && !skipping;
   if (!mine) mobile.sheet = mobile.sheet === 'pool' ? null : mobile.sheet;
@@ -514,7 +563,7 @@ el('m-log').addEventListener('click', () => toggleSheet('log'));
 el('m-help').addEventListener('click', () => toggleSheet('help'));
 el('m-pool').addEventListener('click', () => toggleSheet('pool'));
 el('m-undo').addEventListener('click', () => {
-  if (screen === 'battle' && playerTurn(s)) undoLast(s);
+  if (screen === 'battle' && canUndo(s)) undoLast(s);
 });
 el('unit-sheet').addEventListener('click', () => {
   mobile.tall = !mobile.tall;
@@ -848,8 +897,10 @@ window.addEventListener('keydown', (event) => {
     }
     return;
   }
+  // Its keys are for its fields.
+  if (screen === 'friends') return;
   if (screen === 'over') {
-    if (event.code === 'Enter') leaveOver();
+    if (event.code === 'Enter' && !s.online) leaveOver();
     return;
   }
   // Zoom works at any time.
@@ -886,7 +937,7 @@ el('act-skip').addEventListener('click', () => {
   if (screen === 'battle') skip(s);
 });
 el('act-undo').addEventListener('click', () => {
-  if (screen === 'battle' && playerTurn(s)) undoLast(s);
+  if (screen === 'battle' && canUndo(s)) undoLast(s);
 });
 el('act-zoom-in').addEventListener('click', () => battleZoom.zoomBy(1 / 0.9));
 el('act-zoom-out').addEventListener('click', () => battleZoom.zoomBy(0.9));
@@ -902,6 +953,7 @@ el('to-sample').addEventListener('click', () => setScreen('sample'));
 el('sample-back').addEventListener('click', () => setScreen('menu'));
 /** From the end of a game: to the islands, or, after the hangar's battle, back to the hangar. */
 function leaveOver() {
+  if (friends.on()) friends.leave();
   if (campaign) location.href = 'hangar.html';
   else setScreen('menu');
 }
@@ -909,6 +961,7 @@ el('over-menu').addEventListener('click', leaveOver);
 el('over-again').addEventListener('click', () => {
   // The hangar's battle is played once: its result is already kept.
   if (campaign) return leaveOver();
+  if (s.online) return friends.again();
   restart(s);
   setScreen('battle');
 });
@@ -918,12 +971,12 @@ el('replay').addEventListener('click', () => {
 });
 
 el('restart').addEventListener('click', () => {
-  if (screen !== 'battle') return;
+  if (screen !== 'battle' || s.online) return;
   restart(s);
 });
 
 el('to-menu').addEventListener('click', () => {
-  setScreen('menu');
+  if (leaveFriends()) setScreen('menu');
 });
 // On a random island: a new island from a new seed, without going back to the menu.
 el('new-seed').addEventListener('click', () => {
@@ -943,10 +996,8 @@ if (kept?.loadout.some((o) => o.pilot !== null)) {
   campaign = { state: kept, result: null };
   s = newSession(battleSeed(kept), { name: 'Hangar battle', build: () => battleOf(kept) });
   s.message = 'Your squad waits at the mothership: deploy it, then end the turn.';
-  el('over-menu').textContent = 'Hangar';
-  el('over-again').hidden = true;
   setScreen('battle');
-} else setScreen('menu');
+} else setScreen(friends.invited ? 'friends' : 'menu');
 requestAnimationFrame(frame);
 
 /** Sets the UI now and when the window changes: a new UI lays the maps out again (game/ui-mode.js). */

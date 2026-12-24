@@ -12,7 +12,7 @@ import { regard } from '../sim/relations.js';
 import * as territory from '../sim/territory.js';
 import * as treasury from '../sim/treasury.js';
 import { basesPerFaction, inGame, winner } from '../sim/world.js';
-import { humans } from '../sim/players.js';
+import { humans, personAt } from '../sim/players.js';
 import { weakestTaker } from './targets.js';
 import { worldAt } from './turn-order.js';
 import { provinceIncome } from '../sim/economy.js';
@@ -212,7 +212,7 @@ export function header(s) {
   const game = s.game ?? s.world;
   const turn = game.resource('Turn');
   const seats = humans(game);
-  const name = (side) => (seats.length > 1 && seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `Faction ${side}`);
+  const name = (side) => (seats.length > 1 ? personAt(game, side) : null) ?? `Faction ${side}`;
   let whose;
   if (s.outcome !== 'ongoing') whose = outcomeText(game, s.outcome);
   else if (s.replay) whose = 'Replaying the last round';
@@ -222,9 +222,9 @@ export function header(s) {
   else if (turn.phase === 'income') whose = 'Income phase';
   else if (turn.phase === 'upkeep') whose = 'Upkeep phase';
   else if (s.handover !== null && s.handover !== undefined) whose = `${name(s.handover)} to plan`;
-  else if (turn.ready.includes(s.me)) whose = 'Waiting for the others';
+  else if (turn.ready.includes(s.me)) whose = s.online?.waiting.length ? `Waiting for ${s.online.waiting.join(', ')}` : 'Waiting for the others';
   else whose = seats.length > 1 ? `${name(s.me)}: give your orders` : 'Give your orders';
-  const controls = 'E end turn (the robots move by initiative)  Esc clear  right click: let go, or undo an order  Replay  scroll/+/- zoom  R or right drag: turn';
+  const controls = 'E end turn  Esc let go  right click undo  scroll zoom  R turn the map';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 
@@ -236,7 +236,7 @@ export function outcomeText(world, outcome) {
   const seats = humans(world);
   if (seats.length === 1 || outcome === 'draw' || outcome === 'ongoing') return outcomeLabel(outcome);
   const w = winner(world);
-  if (outcome === 'won' && seats.includes(w)) return `Player ${seats.indexOf(w) + 1} wins`;
+  if (outcome === 'won' && seats.includes(w)) return `${personAt(world, w)} wins`;
   return 'Every player is out';
 }
 
@@ -284,7 +284,7 @@ export function panel(s) {
     lines.push(`${mine} units, ${bases} motherships`);
     lines.push('Regard for you (starts at 100):');
     // Only the factions still in the game.
-    for (let f = 0; f < FACTIONS; f++) if (f !== me && inGame(world, f)) lines.push(`  Faction ${f}: ${regard(world, f, me)}`);
+    for (let f = 0; f < FACTIONS; f++) if (f !== me && inGame(world, f)) lines.push(`  ${personAt(world, f) ?? `Faction ${f}`}: ${regard(world, f, me)}`);
     lines.push('');
     lines.push('Click one of your units or motherships.');
   }
@@ -431,7 +431,7 @@ export function logHtml(world, ours = null, last = 200) {
   const mine = (e) => ours === null || privateTo(e) === null || ours.includes(privateTo(e));
   const events = world.resource('EventLog').filter((e) => !QUIET.has(e.type) && mine(e));
   const seats = humans(world);
-  const name = seats.length > 1 ? (side) => (seats.includes(side) ? `Player ${seats.indexOf(side) + 1}` : `side ${side}`) : defaultName;
+  const name = seats.length > 1 ? (side) => personAt(world, side) ?? `side ${side}` : defaultName;
   const shown = events.slice(-last);
   if (!shown.length) return 'The game begins.';
   // The robots' names, and their sides: those on the map, and those the log saw put out.

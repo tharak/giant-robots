@@ -1,0 +1,21 @@
+name: Check playing with friends
+
+# Two browsers host, join and play a round on the published game. By hand, from the Actions page.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Host and join
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright-core@1.56.1
+      - run: node tools/check-live.mjs

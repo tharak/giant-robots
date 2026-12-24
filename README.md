@@ -34,6 +34,25 @@ On a phone: tap a unit, then a lit hex, or drag the unit there. A drag from anyw
 map, two fingers zoom it, and so do the + − ⤢ buttons over it (⤢ shows the whole map). Two fingers going round each other turn it, and so does ↻. A tap on the strip with the
 unit's figures opens its whole card.
 
+## Play with friends
+
+On the islands page, one player presses **Play with friends**, then **Host a game**, and sends the others the link (or its four
+letters). They need nothing but the link. The host picks the map and starts; the computer plays the empty seats. Everyone plans at
+once, and the round plays out when all have ended their turn. Friends can join and leave during the game: someone who comes takes over
+a faction of the computer's, and the computer plays on for someone who leaves.
+
+The game runs in the host's browser and the others connect straight to it, so there is no server to install or pay for. So:
+
+- The host keeps the page open. When it closes, the game ends for everyone.
+- A friend whose connection breaks, or who loads the page again, gets their seat and orders back. The others wait 45 seconds for them, then
+  the computer plays on until they return.
+- Some mobile and office networks block direct connections. Then try another network, or let someone else host.
+- The players' browsers learn each other's IP addresses, and each holds the whole game, what is hidden too: play with people you know.
+
+[PeerJS](https://peerjs.com)'s free public server introduces the browsers to each other. No game data goes through it. To use one of your own,
+set `MEETING_POINT` in `web/js/net/config.js`. **Check playing with friends** on the Actions page (`tools/check-live.mjs`) has two browsers host, join and play
+a round on the published game.
+
 ## Rules
 
 [RULES.md](RULES.md) has them all, and `web/rules.html` shows them on small maps. In short:
@@ -106,6 +125,10 @@ unit's figures opens its whole card.
   `Coins` component, `coins` fields).
   A faction's base is shown to the player as its mothership; in the code it is still the `base`
   tier with a `Base` component.
+- `web/js/vendor/peerjs.js`: PeerJS 1.5.5 (MIT), put there by `tools/vendor_peerjs.sh` and loaded only to play with friends.
+- `web/js/net/`: playing with friends. `table.js` is the host's table, the one copy of the game that counts: it seats people, takes their orders, plans for the
+  AI and sends each round to all. `save.js` turns a world into text and back, and into the number by which two browsers check that they have the same game. `link.js` connects
+  the browsers, `config.js` has the settings. `web/js/game/friends.js` is the card on the page.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
   can go, `unit-card.js` the card of a robot and its pilot, `pool.js` the grid of the robots you can deploy, `geometry.js` the zoom

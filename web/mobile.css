@@ -105,6 +105,7 @@ body[data-ui="mobile"] #log { font-size: 12px; }
 /* The pool, as a sheet: big pictures to tap, no number keys. */
 body[data-ui="mobile"] #pool { max-height: 62vh; }
 body[data-ui="mobile"] .pool-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+body[data-ui="mobile"] .pool-robot > .wire { height: 88px; }
 body[data-ui="mobile"] .pool-robot { font-size: 12px; border-radius: 6px; }
 body[data-ui="mobile"] .pool-robot > kbd { display: none; }
 
@@ -146,6 +147,8 @@ body[data-ui="mobile"] #buttons button[hidden] { display: none !important; }
 body[data-ui="mobile"] .card { width: calc(100vw - 16px); max-height: calc(100% - var(--m-top) - var(--m-bar) - 16px); overflow: auto; padding: 16px; }
 body[data-ui="mobile"] .card pre { font-size: 14px; }
 body[data-ui="mobile"] #over .over-buttons button, body[data-ui="mobile"] #handover .over-buttons button { height: 48px; flex: 1; }
+
+body[data-ui="mobile"] #friends { max-height: calc(100% - 16px); }
 
 /* The islands page. */
 body[data-ui="mobile"] #menu { --menu-bar: calc(96px + env(safe-area-inset-bottom)); }

@@ -23,6 +23,7 @@
           <button id="restart" type="button">Restart</button>
           <button id="new-seed" type="button" hidden>New seed</button>
           <button id="to-menu" type="button">Islands</button>
+          <button id="invite" type="button" hidden title="Copy the link your friends join this game with">Invite</button>
           <!-- The mobile UI's menu only (mobile.css): what desktop does with keys and the side panel. -->
           <button id="m-log" class="m-only" type="button">Log</button>
           <button id="m-help" class="m-only" type="button">Help and legend</button>
@@ -105,8 +106,41 @@
       </div>
       <div class="menu-bottom">
         <p id="island-info" class="island-info" aria-live="polite"></p>
-        <p class="menu-keys"><span class="d-only">Drag to move round the world, scroll or + and − to zoom, 0 to see it all. Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. </span><span class="m-only">Drag to look round, pinch to zoom, tap an island to play.<br></span><button id="players" class="link" type="button" title="How many people play, taking turns at this screen; the AI plays the other factions (P)">Players: 1</button> · <button id="ui-mode" class="link" type="button" title="The desktop or the mobile UI; Auto picks from the device">UI: Auto</button> · <button id="to-sample" class="link" type="button" title="The sample map, with every kind of hex and unit (V)">Sample map</button> · <a href="index.html">All pages</a></p>
+        <p class="menu-keys"><span class="d-only">Drag to move round the world, scroll or + and − to zoom, 0 to see it all. Click an island, or pick one with the arrow keys and press Enter. R rolls a new random island. </span><span class="m-only">Drag to look round, pinch to zoom, tap an island to play.<br></span><button id="players" class="link" type="button" title="How many people play, taking turns at this screen; the AI plays the other factions (P)">Players: 1</button> · <button id="to-friends" class="link" type="button" title="Host a game, or join one: each plays in their own browser">Play with friends</button> · <button id="ui-mode" class="link" type="button" title="The desktop or the mobile UI; Auto picks from the device">UI: Auto</button> · <button id="to-sample" class="link" type="button" title="The sample map, with every kind of hex and unit (V)">Sample map</button> · <a href="index.html">All pages</a></p>
       </div>
+    </section>
+
+    <!-- Playing with friends (game/friends.js): host a game or join one, then who is here. -->
+    <section id="friends" class="card friends" aria-label="Play with friends">
+      <h2 id="friends-title">Play with friends</h2>
+      <form id="friends-begin">
+        <label>Your name <input id="friends-name" maxlength="16" autocomplete="nickname" placeholder="Player"></label>
+        <div class="friends-ways">
+          <div class="friends-way">
+            <button id="friends-host" type="button">Host a game</button>
+            <p>It runs in your browser: keep this page open while you play.</p>
+          </div>
+          <div class="friends-way friends-way-join">
+            <label>Code <input id="friends-code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label>
+            <button id="friends-join" type="submit">Join the game</button>
+          </div>
+        </div>
+        <button id="friends-back" class="link" type="button">Back to the islands</button>
+      </form>
+      <div id="friends-lobby" hidden>
+        <div id="friends-invite">
+          <label>Send your friends this link <input id="friends-link" readonly></label>
+          <p><button id="friends-copy" type="button">Copy the link</button> or they join with the code <b id="friends-code-shown"></b></p>
+        </div>
+        <label id="friends-map-row">Map <select id="friends-map"></select></label>
+        <ol id="friends-people" aria-label="Who is here"></ol>
+        <p id="friends-seats" class="friends-small"></p>
+        <div class="over-buttons">
+          <button id="friends-start" type="button">Start the game</button>
+          <button id="friends-leave" type="button">Leave</button>
+        </div>
+      </div>
+      <p id="friends-note" class="friends-note" role="status"></p>
     </section>
 
     <section id="over" class="card">
