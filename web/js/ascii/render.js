@@ -417,8 +417,8 @@ function pathLines(cells, paths, { W, Ht, rowStep, top }) {
  * The board's neon lines, as one SVG layer. The hexes are open: what shows of them is these lines.
  * A region (a province, a mountain field) is one outline in its colour round all its hexes; a
  * neutral land hex is outlined on its own, in the grid's violet; water has none. Each line runs
- * a little inside its hex, so where two regions meet both their lines show, side by side. A
- * selected hex gets a yellow ring inside its outline.
+ * a little inside its hex, so where two regions meet both their lines show, side by side. A hex a
+ * unit can go to has its own border in the colour of that (markBorder) in place of these.
  */
 function neonLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
@@ -426,12 +426,20 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
   svg.setAttribute('class', 'hexmap-fences hexmap-neon');
   const regionAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, regionOf(c)]));
   const paths = new Map(); // colour -> path data
+  const marked = new Map(); // the same for the hexes a unit can go to, by colour and dashes
   const add = (colour, d) => paths.set(colour, (paths.get(colour) ?? '') + d);
   const edge = insetEdge(W, Ht);
   const inset = rimInset(W);
   for (const c of cells) {
     const x = c.col * W + (c.odd ? W / 2 : 0);
     const y = top + c.row * rowStep;
+    const mark = markBorder(c);
+    if (mark) {
+      const name = `${mark.colour} ${mark.dashed}`;
+      if (!marked.has(name)) marked.set(name, { ...mark, d: '' });
+      for (const e of EDGES) marked.get(name).d += edge(x, y, e, inset);
+      continue;
+    }
     const colour = lineColour(c);
     const region = regionOf(c);
     if (colour !== null) {
@@ -441,23 +449,32 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
         add(colour, edge(x, y, e, inset));
       }
     }
-    // Every other side only where getting there takes a roll.
-    if (c.mark === 'ring') for (const [i, e] of EDGES.entries()) if (!(c.chance < 1) || i % 2) add(HIGHLIGHT, edge(x, y, e, inset * 4.5));
-    // Inside it, a red hexagon where an enemy could strike.
-    if (c.mark === 'ring' && c.danger) for (const e of EDGES) add(DANGER, edge(x, y, e, inset * 8));
   }
-  for (const [colour, d] of paths) {
+  // The marked borders last, over the others' glow.
+  for (const { colour, d, dashed } of [...[...paths].map(([colour, d]) => ({ colour, d })), ...marked.values()]) {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', d);
     path.setAttribute('stroke', css(colour));
-    path.setAttribute('stroke-width', colour === GRID ? '1.5' : '2.5');
+    path.setAttribute('stroke-width', colour === GRID || colour === REACH ? '1.5' : '2.5');
     path.setAttribute('stroke-linecap', 'round');
     path.setAttribute('fill', 'none');
+    if (dashed) path.setAttribute('stroke-dasharray', `${W * 0.1} ${W * 0.12}`);
     // The glow of a neon tube.
-    path.style.filter = `drop-shadow(0 0 ${colour === GRID ? 2 : 4}px ${css(colour)})`;
+    path.style.filter = `drop-shadow(0 0 ${colour === GRID || colour === REACH ? 2 : 4}px ${css(colour)})`;
     svg.append(path);
   }
   return svg;
+}
+
+/**
+ * The border of a hex a unit can go to, in place of its own: where the held unit can go (`ring`), in another colour
+ * if an enemy could strike it there, and dashed if getting there takes a roll; or where any unit can (`reach`).
+ * { colour, dashed }, or null for any other hex.
+ */
+export function markBorder(c) {
+  if (c.mark === 'ring') return { colour: c.danger ? DANGER : HIGHLIGHT, dashed: c.chance < 1 };
+  if (c.mark === 'reach') return { colour: REACH, dashed: false };
+  return null;
 }
 
 /** How far in from its hex's edge a region's neon rim runs, in px, for hexes `W` px across. */
@@ -605,24 +622,11 @@ function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   // The hex is open, its outline drawn by neonLines. A held hex is tinted the very colour of its
   // outline (lineColour), edge to edge, so a province is one patch of its colour inside a rim of
   // the same colour, with no seams between its hexes, not
-  // by the hex. A unit that has acted is dimmed. The reach mark is a hex outline at 80% of each
-  // hex the player's units can take.
+  // by the hex. A unit that has acted is dimmed.
   if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) hex.style.backgroundColor = `${css(FACTION_COLOURS[c.owner])}38`;
   // Below land has a deep blue of its own.
   else if (c.terrain === TERRAIN.BELOW_LAND) hex.style.backgroundColor = `${css(c.ground === 'water' ? WATER : BELOW_LAND)}b0`;
   if (c.ground && c.h) hex.innerHTML = sceneryMarkup(c.ground, hexHash(c.h));
-  if (c.mark === 'reach') {
-    const NS = 'http://www.w3.org/2000/svg';
-    const mark = document.createElementNS(NS, 'svg');
-    mark.setAttribute('class', 'reach-mark');
-    mark.setAttribute('viewBox', '0 0 100 100');
-    mark.setAttribute('preserveAspectRatio', 'none');
-    const outline = document.createElementNS(NS, 'polygon');
-    outline.setAttribute('points', '50,0 100,25 100,75 50,100 0,75 0,25');
-    outline.setAttribute('stroke', css(REACH));
-    mark.append(outline);
-    face.append(mark);
-  }
   if (c.acted) face.classList.add('acted');
   hex.append(face);
   return hex;

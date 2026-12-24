@@ -545,7 +545,7 @@ export function checkOutcome(s) {
 
 /**
  * Deploys the recruit `id` of your pool (sim/roster.js): it is held like a picked-up unit, until a
- * click places it on a ringed hex. Only a new robot, for a pilot with none, costs minerals.
+ * click places it on a lit hex. Only a new robot, for a pilot with none, costs minerals.
  */
 export function callRecruit(s, id) {
   const r = reserveRecruit(s.world, s.me, id);
@@ -565,13 +565,13 @@ export function callRecruit(s, id) {
     s.selected = null;
     s.autoSelected = false;
     s.recruit = id;
-    s.message = `Click a ringed hex to deploy ${r.spec.called}: in your province, or a hex in reach it takes.${price ? ` It is built for ${price} minerals.` : ''} Esc cancels.`;
+    s.message = `Click a lit hex to deploy ${r.spec.called}: in your province, or a hex in reach it takes.${price ? ` It is built for ${price} minerals.` : ''} Esc cancels.`;
   }
   s.dirty = true;
 }
 
 /**
- * A click on the map. With a unit held (picked up or being deployed), a ringed hex puts it there:
+ * A click on the map. With a unit held (picked up or being deployed), a lit hex puts it there:
  * a move, or a deployment from the base that may place it there. Otherwise the click picks up the unit of
  * yours on `h`, if any, and lets go of whatever was held.
  */

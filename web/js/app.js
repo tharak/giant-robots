@@ -629,7 +629,7 @@ function sampleCanDrag(h) {
 }
 function renderAscii() {
   // The picked unit is held as in a battle (session.js): it floats under the pointer, and the
-  // hexes it can go to are ringed.
+  // hexes it can go to are lit.
   const map = emojiHexes(sample, null);
   const W = hexPixels(sample.scale) * sampleZoom;
   const shape = JSON.stringify([map, W]);

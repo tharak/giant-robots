@@ -22,15 +22,15 @@ straight from disk also works in most browsers, but a local server avoids
 module-loading restrictions.
 
 Controls: click a unit to pick it up, or press 1 to 9 to deploy a robot of your pool;
-either way the unit is held the same way: the hexes it can go to are ringed, it
+either way the unit is held the same way: the borders of the hexes it can go to light up, it
 follows the pointer over them, and a click on one moves, conquers or
-places it. The hexes your units can take are outlined at all times. E ends the
+places it. The hexes your units can take have a mint border at all times. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
 nothing is held), S (or Skip) plays the rest of the round out within a second, and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province and aliens. Click or drag a unit to move it to any free land hex
 (its side takes the hex); zoom with the wheel and drag to look round.
 
-On a phone: tap a unit, then a ringed hex, or drag the unit there. A drag from anywhere else moves the
+On a phone: tap a unit, then a lit hex, or drag the unit there. A drag from anywhere else moves the
 map, two fingers zoom it, and so do the + − ⤢ buttons over it (⤢ shows the whole map). A tap on the strip with the
 unit's figures opens its whole card.
 
