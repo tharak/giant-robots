@@ -241,11 +241,13 @@ const strength = (ob, kind) => (60 + ob) * (0.6 + 0.4 * WEAPONS[kind].hits);
 /** What the mounts in `parts` of a loadout carry: { kind, bonus, on }. The weapons come in the order `pilot`, if there is one, fights with them: the best first. */
 export function attachmentsOn(stock, parts, pilot = null) {
   const all = Object.keys(MOUNTS).filter((s) => parts[s] !== null).map((on) => ({ kind: stock.parts[parts[on]].kind, bonus: stock.parts[parts[on]].bonus, on }));
-  if (!pilot) return all;
-  const body = bodyOn(stock, parts);
-  const { weapons } = build({ stats: pilot.stats, pilot, main: 'ram', ...body, attachments: all });
+  return pilot ? bestFirst({ stats: pilot.stats, pilot, ...bodyOn(stock, parts) }, all) : all;
+}
+/** `attachments`, the weapons in the order the pilot of the robot `spec` fights with them: the best first. */
+function bestFirst(spec, attachments) {
+  const { weapons } = build({ ...spec, main: 'ram', attachments });
   const worth = (a) => (a.kind in weapons ? strength(weapons[a.kind] + a.bonus, a.kind) : -Infinity);
-  return all.sort((a, b) => (worth(b) === worth(a) ? 0 : worth(b) - worth(a)));
+  return [...attachments].sort((a, b) => (worth(b) === worth(a) ? 0 : worth(b) - worth(a)));
 }
 /** What `parts` of a loadout put on a frame but its attachments: the core, the bonus, the set and the armor of the part in each slot, the sets, and all that is `equipped`. */
 function bodyOn(stock, parts) {
@@ -279,6 +281,17 @@ export function assemble(stock, loadout, i, side = 0) {
     wounds: woundsOf(stock.pilots[pilot]),
     frame: i,
   };
+}
+/** The robot `spec` with the parts of `changes` in it ({ slot: part, or null for nothing }) in place of what was in those slots. It keeps its name. Not for its core. */
+export function refit(spec, changes) {
+  const equipped = { ...spec.equipped, ...changes };
+  const slots = Object.keys(changes);
+  const body = (of) => Object.fromEntries(slots.filter((s) => BODY_SLOTS.includes(s)).map((s) => [s, of(changes[s])]));
+  const makes = { ...spec.makes, ...body((p) => p?.make ?? null) };
+  const next = { ...spec, equipped, makes, armor: armorsOf(makes), sets: setsIn(equipped), items: { ...spec.items, ...body((p) => p?.bonus ?? 0) } };
+  const put = slots.filter((s) => MOUNTS[s] && changes[s]).map((on) => ({ kind: changes[on].kind, bonus: changes[on].bonus, on }));
+  const attachments = bestFirst(next, [...spec.attachments.filter((a) => !slots.includes(a.on)), ...put]);
+  return { ...next, attachments, ...armsIn(attachments) };
 }
 /** Whether a frame, as `o` of a loadout has it, can fight: with a core and a pilot. */
 export const works = (o) => o.pilot !== null && o.parts.core !== null;
@@ -360,11 +373,19 @@ export function put(loadout, i, slot, what) {
   return loadout.map((o, k) => ({ ...o, parts: Object.fromEntries(Object.entries(o.parts).map(([s, n]) => [s, k === i && s === slot ? what : what !== null && n === what ? (s === slot ? here : null) : n])) }));
 }
 
-/** The parts a robot of the game is rolled: about as many as each of the three of a hangar gets. */
-const ROBOT_PARTS = 7;
-/** A robot ready to fight, all by chance: a pilot grown to `level`, a frame, and the best of its parts on it. `carries`: the plain attachments it has besides. */
-export function rollRobot(rng, level = 1, name = undefined, carries = []) {
-  const stock = rollSide(rng, 1, level, ROBOT_PARTS, name ? [name] : [...NAMES]);
+/** In how many of 100 a body slot of a robot of the game is left empty, for a part it finds (sim/salvage.js). Its chest never is. */
+const BARE_ODDS = 33;
+/** How many attachments it is rolled, besides the weapon its pilot brings. */
+const ROBOT_ATTACHMENTS = 3;
+/**
+ * A robot ready to fight, all by chance: a pilot grown to `level`, a core, a part in most of the body slots, each of a set and with a bonus of its own, and attachments.
+ * `carries`: the plain attachments it has besides.
+ */
+export function rollRobot(rng, level = 1, name = pick(rng, NAMES), carries = []) {
+  const pilot = atLevel(rollPilot(rng, name), level);
+  const body = BODY_SLOTS.filter((slot) => die(rng, 100) > BARE_ODDS || slot === 'chest');
+  const attachments = Array.from({ length: ROBOT_ATTACHMENTS }, () => 'attachment');
+  const stock = { frames: 1, pilots: [pilot], parts: [...['core', ...body, ...attachments].map((slot) => rollPart(rng, slot)), ownWeapon(pilot)] };
   stock.parts.push(...carries.filter((kind) => !stock.parts.some((p) => p.kind === kind)).map((kind) => ({ slot: 'attachment', bonus: 0, kind, make: null })));
   return assemble(stock, autoEquip(stock), 0);
 }

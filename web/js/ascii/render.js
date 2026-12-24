@@ -12,6 +12,7 @@ import { wireframeOf } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
 import { FACTION_COLOURS, sideColour, GRID, TURN, BELOW_LAND, WATER, css } from '../game/colours.js';
 import { EDGES, outlines, fencedBy, place as placeOf } from './borders.js';
+import { delayOf } from './shown.js';
 import { scrapElement, scrapSpot, scrapSize, scrapMarkup } from './scrap.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { sceneryMarkup } from './scenery.js';
@@ -142,6 +143,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       const text = document.createElement('span');
       text.className = `float-text float-${f.kind}`;
       text.textContent = f.text;
+      text.style.animationDelay = delayOf(f.event, f.late);
       text.style.left = `${x + W / 2}px`;
       text.style.top = `${y + Ht * 0.1 - i * W * 0.2}px`;
       text.style.fontSize = `${Math.max(14, W * 0.32)}px`;

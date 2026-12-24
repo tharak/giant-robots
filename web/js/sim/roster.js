@@ -1,12 +1,12 @@
-// Pools. In a battle every faction has a pool of POOL_SIZE robots, each rolled whole: a pilot, a core and
-// its parts (armyPool); MENDERS of them at least carry a repair arm, and RELAYS a relay. They start in the mothership, and it deploys them when it
+// Pools. In a battle every faction has a pool of POOL_SIZE robots, each rolled whole and dealt anew for every game (scenario.js startWorld): a pilot, a core and
+// its parts, with some slots left empty (armyPool); MENDERS of them at least carry a repair arm, and RELAYS a relay. They start in the mothership, and it deploys them when it
 // will, at no price (rules.js checkDeploy). A robot put out is a wreck on the map (robots.js wreck): it comes back only if it is
 // repaired. One gone for good, blown up or taken (salvage.js), leaves its pilot `afoot`: in the pool with no robot, healing a turn each
 // round, until its side takes a robot it can get into, or the mothership builds it a new one of the same build, for REBUILD_ENERGY (rules.js checkDeploy).
 //
 // Nothing caps how many robots a side has on the map but its pool and the energy they use.
 //
-// The game holds every faction's pool in the Roster resource (one list per side), so the seed, the Players and
+// The game holds every faction's pool in the Roster resource (one list per side), so the seed, the deal, the Players and
 // the commands are the whole game. A recruit is { id, spec, out, afoot }: `spec` is its robot (sim/robots.js) and pilot, `out` says it is on the
 // map, where its unit carries a Recruit component { id }.
 
@@ -24,7 +24,7 @@ export const RELAYS = 3;
 /** The energy a new robot for a pilot afoot takes. */
 export const REBUILD_ENERGY = 80;
 
-/** The pool of `side` for a battle on the map of `seed`, no two pilots of one name. The same seed gives the same pools. */
+/** The pool of `side` for a battle, no two pilots of one name. The same `seed`, the deal of the game, gives the same pools. */
 export function armyPool(seed, side, size = POOL_SIZE) {
   const rng = new Mulberry32(Math.imul((seed >>> 0) ^ 0x51ed270b, 2246822519) + side * 2654435761 + 11);
   const names = [...NAMES];

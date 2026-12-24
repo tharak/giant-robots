@@ -12,16 +12,16 @@ counts in skills. The potential is as high as the stat can grow.
 
 | Stat | What it does | Level 1 | Level 5 | Level 10 | Bonus, level 1 | Potential | Favoured |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Agility (ag) | Part of every weapon skill, and of running, climbing, gliding and hiding | 62 | 81 | 83 | 1.5 | 83 | 20% |
-| Constitution (co) | Most of Body Development, the hull, and part of running | 61 | 81 | 83 | 1.5 | 82 | 20% |
-| Memory (me) | Part of Signaling and Foraging | 62 | 82 | 83 | 1.5 | 83 | 21% |
-| Reasoning (re) | Part of a cannon, of Observation, of Locate Hidden and of Signaling | 62 | 82 | 82 | 1.4 | 83 | 20% |
-| Self discipline (sd) | Stun Removal, the wounds the pilot stands, and part of the hull, of Observation, of hiding and of foraging | 63 | 82 | 82 | 1.6 | 83 | 20% |
-| Empathy (em) | The bond with the robot: its bonus counts on every skill | 62 | 81 | 83 | 1.5 | 83 | 22% |
-| Intuition (in) | Part of a cannon, of noticing, finding and hiding, and of foraging | 62 | 82 | 83 | 1.4 | 83 | 19% |
-| Presence (pr) | Part of Stun Removal | 62 | 81 | 83 | 1.5 | 83 | 19% |
+| Agility (ag) | Part of every weapon skill, and of running, climbing, gliding and hiding | 62 | 81 | 83 | 1.5 | 83 | 18% |
+| Constitution (co) | Most of Body Development, the hull, and part of running | 62 | 81 | 83 | 1.5 | 83 | 21% |
+| Memory (me) | Part of Signaling and Foraging | 62 | 82 | 83 | 1.5 | 83 | 20% |
+| Reasoning (re) | Part of a cannon, of Observation, of Locate Hidden and of Signaling | 62 | 82 | 82 | 1.5 | 84 | 21% |
+| Self discipline (sd) | Stun Removal, the wounds the pilot stands, and part of the hull, of Observation, of hiding and of foraging | 62 | 82 | 82 | 1.5 | 83 | 20% |
+| Empathy (em) | The bond with the robot: its bonus counts on every skill | 62 | 81 | 83 | 1.5 | 83 | 21% |
+| Intuition (in) | Part of a cannon, of noticing, finding and hiding, and of foraging | 62 | 82 | 83 | 1.5 | 83 | 20% |
+| Presence (pr) | Part of Stun Removal | 63 | 81 | 83 | 1.5 | 83 | 19% |
 | Quickness (qu) | Reaction: defence, 3 for each point of bonus, turn order, and part of climbing and gliding. A slow robot takes the defence away | 62 | 82 | 83 | 1.5 | 83 | 19% |
-| Strength (st) | Most of a melee weapon, and part of running | 63 | 82 | 82 | 1.5 | 84 | 20% |
+| Strength (st) | Most of a melee weapon, and part of running | 62 | 82 | 82 | 1.4 | 83 | 21% |
 
 ## Skills in use
 
@@ -32,39 +32,39 @@ burden (up to 10 all in medium, 20 all in heavy, less the Chain or Plate total, 
 
 | Skill | Category | What it does | Pilot, level 1 | Pilot, level 5 | Pilot, level 10 | With the robot, level 1 |
 |---|---|---|---:|---:|---:|---:|
-| Its own weapon | Weapon | The one it brings and knows best: the one it fights with | 36 | 83 | 114 | 40 |
-| Saber | Weapon • 1-H Edged | Attack with a saber: most of its OB | 33 | 65 | 92 |  |
-| Axe | Weapon • 1-H Edged | Attack with an axe: most of its OB | 33 | 66 | 92 |  |
+| Its own weapon | Weapon | The one it brings and knows best: the one it fights with | 36 | 82 | 112 | 40 |
+| Saber | Weapon • 1-H Edged | Attack with a saber: most of its OB | 32 | 65 | 92 |  |
+| Axe | Weapon • 1-H Edged | Attack with an axe: most of its OB | 32 | 65 | 91 |  |
 | Lance | Weapon • Pole Arms | Attack with a lance: most of its OB | 32 | 65 | 92 |  |
-| Hammer | Weapon • 2-Handed | Attack with a hammer: most of its OB | 33 | 65 | 93 |  |
-| Rifle | Weapon • Missile | Attack with a rifle: most of its OB | 33 | 65 | 92 |  |
-| Cannon | Weapon • Missile Artillery | Attack with a cannon: most of its OB | 33 | 65 | 93 |  |
-| Drones | Weapon • Missile Artillery | Attack with a drones: most of its OB | 32 | 62 | 90 |  |
-| Gun | Weapon • Missile | Attack with a gun: most of its OB | 32 | 63 | 89 |  |
-| Knife | Weapon • 1-H Edged | Attack with a knife: most of its OB | 32 | 62 | 89 |  |
+| Hammer | Weapon • 2-Handed | Attack with a hammer: most of its OB | 32 | 65 | 93 |  |
+| Rifle | Weapon • Missile | Attack with a rifle: most of its OB | 32 | 65 | 91 |  |
+| Cannon | Weapon • Missile Artillery | Attack with a cannon: most of its OB | 32 | 65 | 93 |  |
+| Drones | Weapon • Missile Artillery | Attack with a drones: most of its OB | 32 | 62 | 89 |  |
+| Gun | Weapon • Missile | Attack with a gun: most of its OB | 32 | 62 | 88 |  |
+| Knife | Weapon • 1-H Edged | Attack with a knife: most of its OB | 32 | 62 | 88 |  |
 | Body Development | Body Development | Its hull | 39 | 72 | 100 |  |
-| Stun Removal | Self Control | Shakes off turns of stun | 12 | 42 | 69 |  |
+| Stun Removal | Self Control | Shakes off turns of stun | 12 | 42 | 68 |  |
 | Swashbuckling | Combat Maneuvers | Dodging: half of it is defence (DB), the less the heavier the armor | 22 | 52 | 79 |  |
 | Chain | Armor • Medium | Takes the burden of medium armor off its maneuvers, down to half | 22 | 52 | 78 | 22 |
-| Plate | Armor • Heavy | Takes the burden of heavy armor off its maneuvers, down to half | 22 | 52 | 78 | 22 |
-| Jumping | Athletic • Brawn | Leaps over open space, on a roll: the better of it and Flying/Gliding counts | 12 | 42 | 68 | 11 |
-| Weight-lifting | Athletic • Brawn | Ramming: what a robot with no weapon attacks with | 12 | 42 | 68 | 17 |
-| Distance Running | Athletic • Endurance | Moves: hexes it walks in a round | 12 | 42 | 68 | 10 |
-| Scaling | Athletic • Endurance | Scales asteroids and mountains, on a roll, and hides there: the better of it and Climbing counts | 12 | 42 | 68 | 10 |
-| Sprinting | Athletic • Endurance | Runs 2 hexes further, on a roll | 12 | 42 | 68 | 10 |
-| Swimming | Athletic • Endurance | Swims through water, on a roll, and through a nebula, even in heavy armor; hides in both | 12 | 42 | 68 | 9 |
-| Acrobatics | Athletic • Gymnastics | Springs back up when a critical knocks it down: a roll past 100 | 12 | 42 | 69 | 17 |
-| Climbing | Athletic • Gymnastics | Climbs onto asteroids and mountains, on a roll, and hides there | 12 | 42 | 69 | 12 |
-| Diving | Athletic • Gymnastics | Dives clear: adds to the pilot's roll to eject when the robot is out | 12 | 42 | 68 | 16 |
-| Flying/Gliding | Athletic • Gymnastics | Glides over open space and water, on a roll | 12 | 42 | 68 | 11 |
-| Tumbling | Athletic • Gymnastics | Rolls with a blow: a roll past 100 takes a round off a critical's stun | 12 | 42 | 69 | 17 |
-| Locate Hidden | Awareness • Searching | Finds the hidden robot its Observation only senses, on a roll past 100 | 12 | 42 | 69 | 17 |
-| Observation | Awareness • Searching | Looks for hidden robots around it, every round, whatever it does: sees them, or only senses that one is there | 12 | 43 | 68 | 17 |
-| Signaling | Communications | A relay it carries sends energy a hex further a step | 12 | 42 | 68 | 14 |
-| Metal-crafts | Crafts | Its repair arm gives more of the hull back a round | 12 | 42 | 68 | 13 |
+| Plate | Armor • Heavy | Takes the burden of heavy armor off its maneuvers, down to half | 21 | 52 | 78 | 21 |
+| Jumping | Athletic • Brawn | Leaps over open space, on a roll: the better of it and Flying/Gliding counts | 11 | 42 | 68 | 14 |
+| Weight-lifting | Athletic • Brawn | Ramming: what a robot with no weapon attacks with | 11 | 42 | 68 | 19 |
+| Distance Running | Athletic • Endurance | Moves: hexes it walks in a round | 11 | 42 | 68 | 15 |
+| Scaling | Athletic • Endurance | Scales asteroids and mountains, on a roll, and hides there: the better of it and Climbing counts | 11 | 42 | 68 | 15 |
+| Sprinting | Athletic • Endurance | Runs 2 hexes further, on a roll | 12 | 42 | 68 | 15 |
+| Swimming | Athletic • Endurance | Swims through water, on a roll, and through a nebula, even in heavy armor; hides in both | 11 | 42 | 68 | 14 |
+| Acrobatics | Athletic • Gymnastics | Springs back up when a critical knocks it down: a roll past 100 | 12 | 42 | 69 | 19 |
+| Climbing | Athletic • Gymnastics | Climbs onto asteroids and mountains, on a roll, and hides there | 12 | 42 | 69 | 15 |
+| Diving | Athletic • Gymnastics | Dives clear: adds to the pilot's roll to eject when the robot is out | 12 | 42 | 68 | 18 |
+| Flying/Gliding | Athletic • Gymnastics | Glides over open space and water, on a roll | 12 | 42 | 68 | 14 |
+| Tumbling | Athletic • Gymnastics | Rolls with a blow: a roll past 100 takes a round off a critical's stun | 12 | 42 | 69 | 19 |
+| Locate Hidden | Awareness • Searching | Finds the hidden robot its Observation only senses, on a roll past 100 | 12 | 42 | 69 | 19 |
+| Observation | Awareness • Searching | Looks for hidden robots around it, every round, whatever it does: sees them, or only senses that one is there | 12 | 43 | 68 | 19 |
+| Signaling | Communications | A relay it carries sends energy a hex further a step | 11 | 42 | 68 | 14 |
+| Metal-crafts | Crafts | Its repair arm gives more of the hull back a round | 11 | 42 | 68 | 13 |
 | Foraging | Outdoor • Environmental | Collects minerals from hexes further off | 12 | 42 | 68 | 12 |
 | Survival | Outdoor • Environmental | Uses 1 energy a round less a step | 12 | 43 | 68 | 12 |
-| Hiding | Subterfuge • Stealth | Hides, on a roll, at the end of each round it does not strike, in ground its pilot is at home in or anywhere with camouflage | 12 | 42 | 69 | 7 |
+| Hiding | Subterfuge • Stealth | Hides, on a roll, at the end of each round it does not strike, in ground its pilot is at home in or anywhere with camouflage | 12 | 42 | 69 | 8 |
 | Stalking | Subterfuge • Stealth | Goes through a forest as over open land, and hides in it | 12 | 42 | 69 | 12 |
 
 ## Every skill
@@ -74,21 +74,21 @@ in the game; **none** has no use yet. The average is a level 1 pilot's total, as
 
 | Skill | Category | Use | What it does | Pilot, level 1 |
 |---|---|---|---|---:|
-| Plate | Armor • Heavy | used | Takes the burden of heavy armor off its maneuvers, down to half | 22 |
+| Plate | Armor • Heavy | used | Takes the burden of heavy armor off its maneuvers, down to half | 21 |
 | Chain | Armor • Medium | used | Takes the burden of medium armor off its maneuvers, down to half | 22 |
-| Jumping | Athletic • Brawn | used | Leaps over open space, on a roll: the better of it and Flying/Gliding counts | 16 |
-| Weight-lifting | Athletic • Brawn | used | Ramming: what a robot with no weapon attacks with | 17 |
-| Distance Running | Athletic • Endurance | used | Moves: hexes it walks in a round | 15 |
-| Scaling | Athletic • Endurance | used | Scales asteroids and mountains, on a roll, and hides there: the better of it and Climbing counts | 15 |
-| Sprinting | Athletic • Endurance | used | Runs 2 hexes further, on a roll | 15 |
-| Swimming | Athletic • Endurance | used | Swims through water, on a roll, and through a nebula, even in heavy armor; hides in both | 14 |
-| Acrobatics | Athletic • Gymnastics | used | Springs back up when a critical knocks it down: a roll past 100 | 17 |
-| Climbing | Athletic • Gymnastics | used | Climbs onto asteroids and mountains, on a roll, and hides there | 17 |
-| Diving | Athletic • Gymnastics | used | Dives clear: adds to the pilot's roll to eject when the robot is out | 16 |
-| Flying/Gliding | Athletic • Gymnastics | used | Glides over open space and water, on a roll | 16 |
-| Tumbling | Athletic • Gymnastics | used | Rolls with a blow: a roll past 100 takes a round off a critical's stun | 17 |
-| Locate Hidden | Awareness • Searching | used | Finds the hidden robot its Observation only senses, on a roll past 100 | 17 |
-| Observation | Awareness • Searching | used | Looks for hidden robots around it, every round, whatever it does: sees them, or only senses that one is there | 17 |
+| Jumping | Athletic • Brawn | used | Leaps over open space, on a roll: the better of it and Flying/Gliding counts | 18 |
+| Weight-lifting | Athletic • Brawn | used | Ramming: what a robot with no weapon attacks with | 19 |
+| Distance Running | Athletic • Endurance | used | Moves: hexes it walks in a round | 19 |
+| Scaling | Athletic • Endurance | used | Scales asteroids and mountains, on a roll, and hides there: the better of it and Climbing counts | 19 |
+| Sprinting | Athletic • Endurance | used | Runs 2 hexes further, on a roll | 19 |
+| Swimming | Athletic • Endurance | used | Swims through water, on a roll, and through a nebula, even in heavy armor; hides in both | 18 |
+| Acrobatics | Athletic • Gymnastics | used | Springs back up when a critical knocks it down: a roll past 100 | 19 |
+| Climbing | Athletic • Gymnastics | used | Climbs onto asteroids and mountains, on a roll, and hides there | 19 |
+| Diving | Athletic • Gymnastics | used | Dives clear: adds to the pilot's roll to eject when the robot is out | 18 |
+| Flying/Gliding | Athletic • Gymnastics | used | Glides over open space and water, on a roll | 18 |
+| Tumbling | Athletic • Gymnastics | used | Rolls with a blow: a roll past 100 takes a round off a critical's stun | 19 |
+| Locate Hidden | Awareness • Searching | used | Finds the hidden robot its Observation only senses, on a roll past 100 | 19 |
+| Observation | Awareness • Searching | used | Looks for hidden robots around it, every round, whatever it does: sees them, or only senses that one is there | 19 |
 | Body Development | Body Development | used | Its hull | 39 |
 | Swashbuckling | Combat Maneuvers | used | Dodging: half of it is defence (DB), the less the heavier the armor | 22 |
 | Signaling | Communications | used | A relay it carries sends energy a hex further a step | 14 |
@@ -107,10 +107,10 @@ in the game; **none** has no use yet. The average is a level 1 pilot's total, as
 | Soft Leather | Armor • Light | could | Light armor slows no one here, so nothing | 21 |
 | Alertness | Awareness • Perceptions | could | Notices one that moves while it hides | 7 |
 | Sense Ambush | Awareness • Perceptions | could | A robot that strikes it from hiding gets no bonus for surprise | 7 |
-| Detect Traps | Awareness • Searching | could | Sees traps, if the game gets them | 15 |
-| Reading Tracks | Awareness • Searching | could | Shows which units crossed a hex last round | 15 |
-| Surveillance | Awareness • Searching | could | Notices better the longer it stands still | 15 |
-| Tracking | Awareness • Searching | could | Keeps a hidden robot it noticed in sight for a round more | 15 |
+| Detect Traps | Awareness • Searching | could | Sees traps, if the game gets them | 17 |
+| Reading Tracks | Awareness • Searching | could | Shows which units crossed a hex last round | 17 |
+| Surveillance | Awareness • Searching | could | Notices better the longer it stands still | 17 |
+| Tracking | Awareness • Searching | could | Keeps a hidden robot it noticed in sight for a round more | 17 |
 | Sense Awareness | Awareness • Senses | could | Notices over higher ground | 11 |
 | Situational Awareness | Awareness • Senses | could | Two attackers get no advantage on it | 11 |
 | Quickdraw | Combat Maneuvers | could | Acts earlier in the first round | 21 |
@@ -127,7 +127,7 @@ in the game; **none** has no use yet. The average is a level 1 pilot's total, as
 | Tackling | Martial Arts • Striking | could | Knocks down in place of a wound | 11 |
 | Star-gazing | Outdoor • Environmental | could | Notices from further on above-land hexes | 11 |
 | Research | Science/Analytic • Basic | could | Learns ranks faster | 11 |
-| Frenzy | Self Control | could | Attacks better and cannot parry | 12 |
+| Frenzy | Self Control | could | Attacks better and cannot parry | 11 |
 | Ambush | Subterfuge • Attack | could | Strikes harder from hiding, or picks the part it hits | 11 |
 | Silent Attack | Subterfuge • Attack | could | Its shots land first | 11 |
 | Camouflage | Subterfuge • Mechanics | could | Hides better while it stands still | 11 |
@@ -162,14 +162,14 @@ in the game; **none** has no use yet. The average is a level 1 pilot's total, as
 | Painting | Artistic • Passive | none |  | 11 |
 | Poetry | Artistic • Passive | none |  | 11 |
 | Sculpting | Artistic • Passive | none |  | 11 |
-| Athletic Games (Brawn) | Athletic • Brawn | none |  | 15 |
-| Athletic Games (Endurance) | Athletic • Endurance | none |  | 13 |
-| Rowing | Athletic • Endurance | none |  | 13 |
-| Athletic Games (Gymnastics) | Athletic • Gymnastics | none |  | 15 |
-| Contortions | Athletic • Gymnastics | none |  | 15 |
-| Juggling | Athletic • Gymnastics | none |  | 15 |
-| Lie Perception | Awareness • Searching | none |  | 15 |
-| Poison Perception | Awareness • Searching | none |  | 15 |
+| Athletic Games (Brawn) | Athletic • Brawn | none |  | 17 |
+| Athletic Games (Endurance) | Athletic • Endurance | none |  | 17 |
+| Rowing | Athletic • Endurance | none |  | 17 |
+| Athletic Games (Gymnastics) | Athletic • Gymnastics | none |  | 17 |
+| Contortions | Athletic • Gymnastics | none |  | 17 |
+| Juggling | Athletic • Gymnastics | none |  | 17 |
+| Lie Perception | Awareness • Searching | none |  | 17 |
+| Poison Perception | Awareness • Searching | none |  | 17 |
 | Direction Sense | Awareness • Senses | none |  | 11 |
 | Time Sense | Awareness • Senses | none |  | 11 |
 | Mounted Combat | Combat Maneuvers | none |  | 21 |
@@ -219,8 +219,8 @@ in the game; **none** has no use yet. The average is a level 1 pilot's total, as
 | Alchemy | Science/Analytic • Specialized | none |  | 11 |
 | Anthropology | Science/Analytic • Specialized | none |  | 11 |
 | Other specialized science | Science/Analytic • Specialized | none |  | 11 |
-| Meditation | Self Control | none |  | 12 |
-| Mnemonics | Self Control | none |  | 12 |
+| Meditation | Self Control | none |  | 11 |
+| Mnemonics | Self Control | none |  | 11 |
 | Spell list | Spells • Own Realm Closed Lists | none |  | NaN |
 | Spell list | Spells • Own Realm Open Lists | none |  | NaN |
 | Spell list | Spells • Own Realm Own Base Lists | none |  | NaN |
@@ -245,11 +245,11 @@ in the game; **none** has no use yet. The average is a level 1 pilot's total, as
 
 ## Robots
 
-- **Set of the chest, which names the robot, level 1:** Leo 9%, Virgo 9%, Scorpio 9%, Capricorn 9%, Aquarius 9%, Libra 9%, Gemini 9%, Sagittarius 8%, Aries 8%, Cancer 8%, Taurus 7%, Pisces 7%.
-- **Armour of the chest:** light 35%, medium 33%, heavy 32%.
-- **Main weapon:** cannon 27%, hammer 18%, lance 18%, rifle 15%, axe 10%, saber 6%, drones 5%, gun 1%.
-- **Shield, or second weapon:** nothing 55%, saber 12%, shield 11%, hammer 7%, gun 5%, knife 5%, axe 2%, rifle 1%, lance 1%, drones 1%, cannon 0%.
-- **Core:** light 56%, heavy 24%, medium 20%.
+- **Set of the chest, which names the robot, level 1:** Cancer 11%, Pisces 10%, Capricorn 9%, Taurus 9%, Sagittarius 8%, Leo 8%, Gemini 8%, Virgo 8%, Aries 8%, Aquarius 8%, Scorpio 7%, Libra 7%.
+- **Armour of the chest:** heavy 36%, medium 33%, light 32%.
+- **Main weapon:** cannon 31%, hammer 18%, rifle 17%, lance 17%, axe 7%, saber 6%, drones 4%, gun 1%, knife 0%.
+- **Shield, or second weapon:** nothing 44%, saber 17%, shield 13%, hammer 10%, gun 5%, knife 5%, lance 2%, axe 1%, drones 1%, rifle 1%.
+- **Core:** light 36%, heavy 33%, medium 32%.
 
 ### Parts
 
@@ -257,15 +257,15 @@ A robot's body parts are items: each gives a bonus to every skill of what it hel
 
 | Part | Helps | Bonus, level 1 | Bonus, level 5 | Bonus, level 10 | Has one, level 1 |
 |---|---|---:|---:|---:|---:|
-| Head | Awareness • Searching | +4.1 | +4.3 | +4.1 | 100% |
-| Chest | Body Development | +4.9 | +4.5 | +4.7 | 100% |
-| Waist | Athletic • Gymnastics | +3.9 | +3.9 | +4.3 | 100% |
-| Right arm | Athletic • Brawn, half of it | +3.9 | +3.8 | +3.9 | 100% |
-| Left arm | Athletic • Brawn, half of it | +3.7 | +3.5 | +3.3 | 100% |
-| Right leg | Athletic • Endurance, half of it | +2.2 | +2.3 | +2.4 | 100% |
-| Left leg | Athletic • Endurance, half of it | +1.9 | +1.6 | +1.6 | 100% |
+| Head | Awareness • Searching | +6.5 | +5.7 | +6.0 | 70% |
+| Chest | Body Development | +9.0 | +9.2 | +9.2 | 100% |
+| Waist | Athletic • Gymnastics | +6.3 | +6.2 | +5.9 | 69% |
+| Right arm | Athletic • Brawn, half of it | +6.0 | +6.1 | +6.4 | 67% |
+| Left arm | Athletic • Brawn, half of it | +6.3 | +6.1 | +5.9 | 68% |
+| Right leg | Athletic • Endurance, half of it | +5.8 | +6.1 | +6.1 | 65% |
+| Left leg | Athletic • Endurance, half of it | +6.1 | +6.0 | +6.0 | 66% |
 
-Robots with a bonus from a set (three items of it, or all eight): 98% at level 1, 98% at level 5, 98% at level 10.
+Robots with a bonus from a set (three items of it, or all eight): 14% at level 1, 12% at level 5, 10% at level 10.
 
 ### Attachments
 
@@ -273,58 +273,58 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 
 | Attachment | Size | Helps | Has one, level 1 |
 |---|---|---|---:|
-| Saber | medium | Saber | 22% |
-| Axe | heavy | Axe | 12% |
+| Saber | medium | Saber | 28% |
+| Axe | heavy | Axe | 9% |
 | Lance | heavy | Lance | 19% |
-| Hammer | medium | Hammer | 27% |
-| Rifle | heavy | Rifle | 17% |
-| Cannon | heavy | Cannon | 27% |
-| Gun | light | Gun | 8% |
-| Drones | heavy | Drones | 6% |
-| Knife | light | Knife | 8% |
-| Shield | medium | Swashbuckling | 11% |
-| Sensor | light | Observation, Locate Hidden | 10% |
-| Horn | light | Weight-lifting | 9% |
-| Antenna | light | Signaling | 9% |
-| Relay | medium | Signaling | 12% |
-| Repair arm | medium | Metal-crafts | 33% |
-| Camouflage | heavy | Hiding | 2% |
-| Propulsor | medium | Distance Running, Sprinting | 11% |
+| Hammer | medium | Hammer | 29% |
+| Rifle | heavy | Rifle | 19% |
+| Cannon | heavy | Cannon | 31% |
+| Gun | light | Gun | 9% |
+| Drones | heavy | Drones | 5% |
+| Knife | light | Knife | 10% |
+| Shield | medium | Swashbuckling | 13% |
+| Sensor | light | Observation, Locate Hidden | 11% |
+| Horn | light | Weight-lifting | 11% |
+| Antenna | light | Signaling | 12% |
+| Relay | medium | Signaling | 34% |
+| Repair arm | medium | Metal-crafts | 36% |
+| Camouflage | heavy | Hiding | 3% |
+| Propulsor | medium | Distance Running, Sprinting | 13% |
 | Grapple | medium | Climbing, Scaling | 11% |
-| Gyro | medium | Acrobatics, Tumbling | 11% |
-| Jetpack | heavy | Flying/Gliding, Jumping | 2% |
+| Gyro | medium | Acrobatics, Tumbling | 12% |
+| Jetpack | heavy | Flying/Gliding, Jumping | 4% |
 | Plating | heavy | Body Development | 3% |
-| Cargo pack | heavy | Foraging, Survival | 2% |
+| Cargo pack | heavy | Foraging, Survival | 3% |
 
 ### What they come to
 
 | Figure | Level 1 | Level 5 | Level 10 |
 |---|---:|---:|---:|
-| OB (attack) | 40 | 86 | 116 |
-| DB (defence) | 13 | 32 | 45 |
-| Hull | 45 | 77 | 105 |
-| What it wears takes off Quickness | 9.7 | 9.5 | 9.6 |
-| What it wears takes off maneuvers | 4.9 | 4.7 | 4.8 |
-| Energy it uses a round | 6.9 | 4.9 | 4.0 |
-| Energy its core stores | 21.5 | 21.5 | 21.5 |
-| Moves | 3.23 | 4.99 | 5.79 |
-| Finds one that hides, a round | 14% | 54% | 84% |
-| Hides, where it can, a round | 37% | 67% | 91% |
+| OB (attack) | 40 | 85 | 115 |
+| DB (defence) | 14 | 34 | 47 |
+| Hull | 49 | 81 | 109 |
+| What it wears takes off Quickness | 7.8 | 7.5 | 7.6 |
+| What it wears takes off maneuvers | 3.9 | 3.8 | 3.8 |
+| Energy it uses a round | 7.4 | 5.1 | 4.3 |
+| Energy its core stores | 23.8 | 23.9 | 24.1 |
+| Moves | 3.51 | 5.09 | 5.99 |
+| Finds one that hides, a round | 17% | 56% | 86% |
+| Hides, where it can, a round | 38% | 68% | 92% |
 | Can hide in forest | 26% | 100% | 100% |
-| Can hide in nebula | 23% | 100% | 100% |
-| Can hide in water | 23% | 100% | 100% |
-| Can hide in asteroids | 49% | 100% | 100% |
-| Can hide in mountains | 49% | 100% | 100% |
-| Can hide anywhere | 2% | 2% | 2% |
-| Rounds a full core lasts | 3.24 | 4.63 | 5.88 |
-| Zone (collects), in hexes | 1.28 | 3.06 | 3.97 |
-| A climb or a scaling above land comes off | 44% | 75% | 94% |
-| A swim comes off | 44% | 74% | 94% |
-| A leap over open space comes off | 45% | 75% | 94% |
-| A sprint comes off | 40% | 70% | 92% |
-| Swims through a nebula, of the heavy ones | 12% | 100% | 100% |
-| A relay it carries sends energy, in hexes | 5.43 | 7.06 | 7.95 |
-| Its repair arm gives of a hull a round | 21% | 30% | 35% |
+| Can hide in nebula | 43% | 100% | 100% |
+| Can hide in water | 43% | 100% | 100% |
+| Can hide in asteroids | 68% | 100% | 100% |
+| Can hide in mountains | 68% | 100% | 100% |
+| Can hide anywhere | 3% | 3% | 3% |
+| Rounds a full core lasts | 3.28 | 4.87 | 5.95 |
+| Zone (collects), in hexes | 1.24 | 3.06 | 3.96 |
+| A climb or a scaling above land comes off | 48% | 79% | 95% |
+| A swim comes off | 47% | 78% | 95% |
+| A leap over open space comes off | 48% | 79% | 95% |
+| A sprint comes off | 45% | 74% | 94% |
+| Swims through a nebula, of the heavy ones | 38% | 100% | 100% |
+| A relay it carries sends energy, in hexes | 5.40 | 7.07 | 7.94 |
+| Its repair arm gives of a hull a round | 22% | 30% | 35% |
 
-Moves, robot by robot: level 1, 2: 5%, 3: 68%, 4: 25%, 5: 1%; level 5, 4: 9%, 5: 83%, 6: 8%; level 10, 5: 24%, 6: 73%, 7: 3%. A robot that loses a leg (the leg or its foot destroyed) takes −100 on running, climbing and gliding, and is left with a move or none.
+Moves, robot by robot: level 1, 3: 52%, 4: 45%, 5: 3%; level 5, 4: 1%, 5: 90%, 6: 9%, 7: 0%; level 10, 5: 5%, 6: 90%, 7: 5%. A robot that loses a leg (the leg or its foot destroyed) takes −100 on running, climbing and gliding, and is left with a move or none.
 

@@ -156,7 +156,7 @@ export const nameFor = (makes) => makes.chest ?? 'Frame';
 const gone = (r, part) => r.parts[part] >= DESTROYED;
 
 /** Whether what is on `mount` of `r` still works: the part is not destroyed, nor the hand of an arm. */
-const holds = (r, mount) => { const { part } = MOUNTS[mount]; return !gone(r, part) && !(HANDS[part] && gone(r, HANDS[part])); };
+export const holds = (r, mount) => { const { part } = MOUNTS[mount]; return !gone(r, part) && !(HANDS[part] && gone(r, HANDS[part])); };
 const HANDS = Object.freeze({ armR: 'handR', armL: 'handL' });
 const isWeapon = (a) => a.kind !== 'shield' && a.kind in WEAPONS;
 

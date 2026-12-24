@@ -43,7 +43,9 @@ import { applyCommand } from '../js/sim/world.js';
 import { blankWorld } from '../js/sim/examples.js';
 import { newRound } from '../js/sim/round.js';
 import { robotKey } from '../js/sim/initiative.js';
-import { snapshot, spawnBase } from '../js/sim/rules.js';
+import { snapshot, spawnBase, spawnUnit } from '../js/sim/rules.js';
+import { named, wreck } from '../js/sim/robots.js';
+import { refit } from '../js/combat/hangar.js';
 import { reserves, POOL_SIZE } from '../js/sim/roster.js';
 import * as territory from '../js/sim/territory.js';
 import { treasuryOf } from '../js/sim/treasury.js';
@@ -438,6 +440,13 @@ test('during a skip each step is short', () => {
   assert.equal(stepTime(s), SKIP_STEP_MS);
 });
 
+test('a step in which a robot puts parts on stays longer than one in which it only walks', () => {
+  const { s, foe } = game({ order: ['foe', 'a'] });
+  const walk = { type: 'Moved', unit: foe, path: [H(4, 3)] };
+  const time = (events) => stepTime({ ...s, lastEvents: events });
+  assert.ok(time([walk, { type: 'PickedUp', unit: foe }]) > time([walk]));
+});
+
 test('a skip is not done while a rival acts', () => {
   const { s } = game({ order: ['foe', 'a'] });
   skip(s);
@@ -497,6 +506,31 @@ test('a restart begins the game anew', () => {
   click(s, H(3, 2));
   restart(s);
   assert.deepEqual([s.history.length, hexOf(s, a)], [0, H(3, 3)]);
+});
+
+/** The names of your robots in a new game on the starter map, dealt from `deal`. */
+const dealt = (deal) => startSession(1, null, 1, deal).game.resource('Roster')[0].map((r) => r.spec.called);
+
+test('a game has the robots of its deal', () => {
+  assert.notDeepEqual(dealt(5), dealt(6));
+});
+
+test('the same deal gives the same robots', () => {
+  assert.deepEqual(dealt(5), dealt(5));
+});
+
+test('a restart deals other robots', () => {
+  const s = startSession(1, null, 1, 5);
+  restart(s, 6);
+  assert.deepEqual(s.game.resource('Roster')[0].map((r) => r.spec.called), dealt(6));
+});
+
+test('pointing at a wreck tells what the robot would put on there', () => {
+  const { s } = game();
+  const id = spawnUnit(s.game, 1, H(4, 3), 'robot', false, 0, { spec: named(refit(steadySpec(), { onHead: { slot: 'attachment', bonus: 10, kind: 'sensor', make: null } })) });
+  wreck(s.game, id);
+  s.hover = H(4, 3);
+  assert.match(panel(s), /It puts on what it finds there: Sensor \+10/);
 });
 
 // ---------------------------------------------------------------- The log

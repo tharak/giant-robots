@@ -6,7 +6,7 @@ import { unitSnapshot } from '../sim/rules.js';
 import { newRobot, mapFigures, figuresOf } from '../sim/robots.js';
 import { PER_MINERAL, lasts } from '../sim/energy.js';
 import { percentile, noticing, canHide, hiding, STATS } from '../combat/percentile.js';
-import { PART_IDS, PARTS, CONDITIONS, weaponOf } from '../combat/robots.js';
+import { PART_IDS, PARTS, CONDITIONS, ITEMS, MOUNTS, SIZES, weaponOf } from '../combat/robots.js';
 import { fit, turnsToHeal, xpFor, partName } from '../combat/hangar.js';
 import { setBonuses } from '../combat/sets.js';
 import { portrait } from '../view3d/portrait.js';
@@ -15,10 +15,16 @@ import { initiativeOf, robotKey } from '../sim/initiative.js';
 import { AWARE } from '../sim/vision.js';
 import { WRECK_LASTS } from '../sim/robots.js';
 import { REPAIR_ENERGY } from '../sim/economy.js';
+import { freeSlots, partsOn } from '../sim/loot.js';
 import { armourOf } from './text.js';
 import { css, sideColour } from './colours.js';
 
-/** Escapes text for HTML. */
+/** Slots of a robot in words: those of its body by name, and how many mounts of each size. */
+function slotsText(slots) {
+  const mounts = SIZES.map((size) => [size, slots.filter((s) => MOUNTS[s]?.size === size).length]).filter(([, n]) => n);
+  return [...slots.filter((s) => ITEMS[s]).map((s) => ITEMS[s].name.toLowerCase()), ...mounts.map(([size, n]) => `${n} ${size} mount${n === 1 ? '' : 's'}`)].join(', ');
+}
+
 /** Where the robot `r` can hide, in words, and how likely it does each round it does not strike. */
 function hidesIn(r) {
   const where = Object.values(GROUNDS).filter((g) => canHide(r, g)).map((g) => g.name);
@@ -29,6 +35,7 @@ function hidesIn(r) {
 
 const percent = (x) => `${Math.round(100 * x)}%`;
 
+/** Escapes text for HTML. */
 export const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 
 /** The card of unit `id` in `world`, as it is now, or null. */
@@ -138,9 +145,16 @@ export function cardHtml(card, whose = '') {
     const parts = PART_IDS.filter((k) => r.parts[k] > 0).map((k) => `${PARTS[k].name} ${CONDITIONS[r.parts[k]]}`);
     if (parts.length) out.push(line(esc(parts.join(', '))));
   }
-  if (r?.wreck) out.push(line(`A wreck. A repair arm or a mothership beside it repairs it, a step a round, and once half its hull is back its pilot gets in. Units walk over it. Whoever stands on it or beside it takes it, unless a working robot of its own side does too. With no repair it falls apart in ${WRECK_LASTS} rounds`, 'warn'));
-  else if (card.uses > 0 && lasts(card.energy, card.uses) <= 1) {
+  if (r?.wreck) {
+    const left = partsOn(r).map(([, p]) => partName(p));
+    out.push(line(left.length ? `Parts to take, for whoever stops on it with a free slot: ${esc(left.join(', '))}` : 'No part to take is left on it', 'does'));
+    out.push(line(`A repair arm or a mothership beside it repairs it. Whoever is beside it when the round ends has it, unless a working robot of its side is too. With no repair it falls apart in ${WRECK_LASTS} rounds`, 'warn'));
+  } else if (card.uses > 0 && lasts(card.energy, card.uses) <= 1) {
     out.push(line(card.energy > 0 ? 'Its core lasts this round. Unless energy reaches it, the robot is off after it' : 'Off: its core is dry. It does nothing until energy reaches it, and whoever stands beside it takes it, unless a working robot of its own side does too', 'warn'));
+  }
+  if (r && card.crewed && !r.wreck && !r.spec.host) {
+    const free = freeSlots(r);
+    if (free.length) out.push(line(`Free slots: ${esc(slotsText(free))}`, 'does'));
   }
   if (card.crewed) {
     const does = [
@@ -155,7 +169,7 @@ export function cardHtml(card, whose = '') {
     ].filter(Boolean);
     if (does.length) out.push(line(`Skills: ${esc(does.join(', '))}`, 'does'));
     const fitted = Object.entries(r.spec.equipped).filter(([, p]) => p?.bonus).map(([, p]) => partName(p));
-    if (fitted.length) out.push(line(`Parts: ${esc(fitted.join(', '))}`, 'dim'));
+    if (fitted.length && !r.wreck) out.push(line(`Parts: ${esc(fitted.join(', '))}`, 'dim'));
     for (const x of setBonuses(r.spec, r.parts)) out.push(line(`${esc(x.make)} set, ${x.count} items: +${x.bonus} to ${esc(x.category)}`, 'dim'));
     const { likes, injuries } = r.spec.pilot;
     if (likes) out.push(line(`${esc(r.spec.pilot.name)} favours ${esc([...likes.stats.map((k) => STATS[k].name), ...likes.skills].join(', '))}`, 'dim'));

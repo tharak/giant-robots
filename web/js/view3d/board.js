@@ -8,6 +8,7 @@ import * as T from '../vendor/three.js';
 import { FACTION_COLOURS, sideColour } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { EDGES, fencedBy, place, across } from '../ascii/borders.js';
+import { delayOf } from '../ascii/shown.js';
 import { scrapElement, scrapSpot, scrapSize } from '../ascii/scrap.js';
 import { renderer, printer, lights } from './gl.js';
 import { figure, stride } from './figures.js';
@@ -332,7 +333,7 @@ export class Board {
         Object.assign(all.at(-1), { least: 3, bar: 0.78 });
       }
       (c.floats ?? []).forEach((f, i) => {
-        put(c, `float-text float-${f.kind}`, f.text, 0.5, [0, 0, tall + 0.1 + i * 0.36]);
+        put(c, `float-text float-${f.kind}`, f.text, 0.5, [0, 0, tall + 0.1 + i * 0.36]).style.animationDelay = delayOf(f.event, f.late);
         all.at(-1).least = 14;
       });
     }

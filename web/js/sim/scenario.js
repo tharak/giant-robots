@@ -19,10 +19,23 @@ import { factionsPlaying } from './round.js';
 import { rollInitiative } from './initiative.js';
 import * as territory from './territory.js';
 
-/** A fresh game: on `island` when it is given (an entry of ISLANDS, or `{ formula, seed }`), else on the map of `seed` (skirmish). */
-export function startWorld(seed, island = null) {
-  if (island?.formula) return formulaGame(island.formula, island.seed ?? 1);
-  return island ? islandGame(island) : skirmish(seed);
+/**
+ * A fresh game: on `island` when it is given (an entry of ISLANDS, or `{ formula, seed }`), else on the map of `seed` (skirmish). `deal`, a number, is what
+ * the robots are rolled from (anyDeal), so that a map does not always have the same ones; without it, the map's own seed.
+ */
+export function startWorld(seed, island = null, deal = null) {
+  const world = island?.formula ? formulaGame(island.formula, island.seed ?? 1) : island ? islandGame(island) : skirmish(seed);
+  if (deal !== null) dealPools(world, deal);
+  return world;
+}
+/** A deal by chance, for a new game. The one thing about a game that no seed tells: the world that is made with it holds its robots, and that is what friends are sent (net/table.js). */
+export const anyDeal = () => Math.floor(Math.random() * 2 ** 32);
+
+/** Rolls the pool of every faction in the game from the number `deal` (roster.js armyPool), and then who acts first. */
+function dealPools(world, deal) {
+  const playing = factionsPlaying(world);
+  world.setResource('Roster', Array.from({ length: FACTIONS }, (_, side) => (playing.includes(side) ? armyPool(deal, side) : [])));
+  rollInitiative(world);
 }
 
 /**
@@ -94,11 +107,11 @@ function setUp(map, homes, squads = null) {
   const playing = factionsPlaying(world);
   // Before the pools: no round has passed for their pilots to heal in.
   for (const f of playing) beginFaction(world, f);
-  world.setResource('Roster', Array.from({ length: FACTIONS }, (_, side) => {
-    if (squads) return (squads[side] ?? []).map((spec, i) => ({ id: `c${side}-${i}`, spec: named(spec), out: false }));
-    return playing.includes(side) ? armyPool(map.seed, side) : [];
-  }));
-  rollInitiative(world);
+  if (!squads) dealPools(world, map.seed);
+  else {
+    world.setResource('Roster', Array.from({ length: FACTIONS }, (_, side) => (squads[side] ?? []).map((spec, i) => ({ id: `c${side}-${i}`, spec: named(spec), out: false }))));
+    rollInitiative(world);
+  }
   return world;
 }
 

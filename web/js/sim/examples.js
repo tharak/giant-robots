@@ -12,6 +12,7 @@ import { robotKey } from './initiative.js';
 import { snapshot, spawnUnit, spawnBase, spawnHauntedBase, checkMove } from './rules.js';
 import { sync, named, wreck, setEnergy } from './robots.js';
 import { plainSuit } from '../combat/suits.js';
+import { refit } from '../combat/hangar.js';
 import { standoff } from './combat.js';
 import { zombiesAct } from './zombies.js';
 import { CommandError } from './errors.js';
@@ -735,6 +736,30 @@ export const EXAMPLES = [
     },
     check(w) {
       must(!robotAt(w, [3, 3]).wreck, 'the wreck should work again');
+    },
+  },
+  {
+    id: 'parts-found',
+    rule: 'Wrecks and salvage',
+    title: 'A robot that stops on a wreck puts on the parts it has free slots for',
+    expect: "The rival's robot on (4,3) is a wreck. Yours has no head, and nothing on its back. It stops there and puts on the head and the cargo pack. The chest stays on the wreck: yours has one.",
+    setup(w) {
+      base(w, [1, 3], 0, 20);
+      own(w, [3, 3], 0);
+      const part = (slot, make) => ({ slot, bonus: 10, kind: null, make });
+      spawnUnit(w, 0, H([3, 3]), 'robot', false, 0, { spec: named(refit(plainRobot(), { head: null })) });
+      spawnUnit(w, 1, H([4, 3]), 'robot', false, 0, { spec: named(refit(plainSuit('Leo'), { head: part('head', 'Leo'), chest: part('chest', 'Leo'), onBack: { slot: 'attachment', bonus: 0, kind: 'cargo', make: null } })) });
+      wreck(w, unitIdAt(w, [4, 3]));
+    },
+    act(w) {
+      const events = carryOut(w, { type: 'Move', side: 0, unit: unitIdAt(w, [3, 3]), to: H([4, 3]) });
+      return events.filter((e) => e.type === 'PickedUp').map((e) => `Your robot puts on ${e.parts.join(', ')}`);
+    },
+    check(w) {
+      const { makes, attachments } = unitsAt(w, [4, 3]).find((u) => u.side === 0).robot.spec;
+      must(makes.head === 'Leo', 'your robot should have the head');
+      must(attachments.some((a) => a.kind === 'cargo'), 'your robot should have the cargo pack');
+      must(makes.chest === 'Taurus', 'your robot should keep its own chest');
     },
   },
   {

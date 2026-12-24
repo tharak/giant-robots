@@ -14,7 +14,7 @@ import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, batt
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
 import { poolHtml, listed } from './game/pool.js';
 import { withFriends } from './game/friends.js';
-import { startWorld } from './sim/scenario.js';
+import { startWorld, anyDeal } from './sim/scenario.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawMap, drawWay, hexAt, pointOn, setGlideMs, spotOf, centre, moveBy, turn, fitScale, zoomable, in3d, renderLegend, drawPreview } from './view3d/map.js';
 import { sampleSession } from './game/sample.js';
@@ -102,7 +102,7 @@ const SECTIONS = [
 
 /** Playing with friends, each in their own browser (game/friends.js). */
 const friends = withFriends({
-  choices: () => menuChoices().map((c) => ({ name: c.name, blurb: c.blurb, make: () => (c.island ? startWorld(STARTER_SEED, c.island) : startWorld(c.seed)) })),
+  choices: () => menuChoices().map((c) => ({ name: c.name, blurb: c.blurb, make: () => (c.island ? startWorld(STARTER_SEED, c.island, anyDeal()) : startWorld(c.seed, null, anyDeal())) })),
   picked: () => picked,
   show: (next) => setScreen(next),
   play: (session) => {
@@ -247,7 +247,7 @@ function showOver() {
 
 function startBattle() {
   const choice = menuChoices()[picked];
-  s = choice.island ? newSession(STARTER_SEED, choice.island, players) : newSession(choice.seed, null, players);
+  s = choice.island ? newSession(STARTER_SEED, choice.island, players, anyDeal()) : newSession(choice.seed, null, players, anyDeal());
   // A map with fewer factions seats fewer people.
   if (s.local.length < players) s.message = `This map has ${s.local.length} faction(s): ${s.local.length} player(s) play it.`;
   showRollInBattle();
@@ -961,7 +961,7 @@ el('over-again').addEventListener('click', () => {
   // The hangar's battle is played once: its result is already kept.
   if (campaign) return leaveOver();
   if (s.online) return friends.again();
-  restart(s);
+  restart(s, anyDeal());
   setScreen('battle');
 });
 
@@ -971,7 +971,7 @@ el('replay').addEventListener('click', () => {
 
 el('restart').addEventListener('click', () => {
   if (screen !== 'battle' || s.online) return;
-  restart(s);
+  restart(s, anyDeal());
 });
 
 el('to-menu').addEventListener('click', () => {
@@ -982,7 +982,7 @@ el('new-seed').addEventListener('click', () => {
   if (screen !== 'battle' || s.island !== null) return;
   rollSeed();
   picked = menuChoices().findIndex((c) => c.seed !== undefined);
-  s = newSession(seed, null, players);
+  s = newSession(seed, null, players, anyDeal());
   setScreen('battle');
 });
 window.addEventListener('resize', () => {
