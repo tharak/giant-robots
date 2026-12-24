@@ -649,7 +649,8 @@ function setHtml(root, html) {
  * The unit the pointer is over, any side's, if the map shows it (one hidden is not): its entity, or null.
  */
 function hoveredUnit() {
-  const id = s.hover && emojiHexes(s).cells.find((c) => sameHex(c.h, s.hover))?.entity;
+  const cell = s.hover && emojiHexes(s).cells.find((c) => sameHex(c.h, s.hover));
+  const id = cell?.entity ?? cell?.wrecks?.[0].entity;
   return id !== null && id !== undefined && s.world.has(id, 'Unit') ? id : null;
 }
 

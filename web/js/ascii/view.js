@@ -93,7 +93,7 @@ export const EMOJI_LEGEND = [
   { emoji: UNIT[UnitType.ZOMBIE], wire: 'parasite', label: 'Alien parasite, in a green ring: it walks to the nearest unit and takes over the robots it reaches, robot and pilot. A mothership it takes gives it the robots of its side, one a round' },
   { emoji: '', label: 'A robot in a green ring: a host, taken by the parasite. Its pilot fights for it, or died in the assimilation and gives it nothing' },
   { emoji: UNIT[UnitType.SCAVENGER], wire: 'scavenger', label: 'Scavenger, in a rust ring: it comes for robots that lie still, off or wrecked, and takes those no one guards. A robot in such a ring is one it drives' },
-  { emoji: '🔧', label: 'A robot on its side: a wreck. Beside your mothership, or a robot with a repair arm, it is repaired, for energy. A robot of another side beside it takes it, unless a working one of yours stands by it too' },
+  { emoji: '', scrap: true, label: 'Parts: what is left of a robot put out, its wreck, in its side\'s colour. Units walk over it. Beside your mothership, or a robot with a repair arm, it is repaired, for energy. A robot of another side beside it takes it, unless a working one of yours stands by it too' },
   { emoji: '4', label: 'At the top right of a hex: when its unit has its turn this round, by initiative; yellow while it does' },
   { emoji: 'L3', label: 'The level of its pilot, from the second on' },
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
@@ -119,7 +119,8 @@ const UNKNOWN = '❓';
  * on it, and `mark` is 'ring' where the held unit can go, or 'prey' on an enemy it can strike. `held` marks the hex the
  * held unit is drawn on, under the pointer, and `lifted` the hex it was picked up from.
  * `sprite` names the unit's sprite, drawn in place of the emoji when its file is there, `size` times its size.
- * `under` lists the wrecks that lie under the unit, each with its own picture. `fence` is 1 for a unit that fences (a mothership, a tower), and `range` how far.
+ * `wrecks` lists the robots put out that lie there, under whoever stands on the hex: { entity, side, name, struck }, `struck` the
+ * event of the strike being shown, if that put it out. `fence` is 1 for a unit that fences (a mothership, a tower), and `range` how far.
  * The legend of the emoji view is in EMOJI_LEGEND.
  */
 export function emojiHexes(s, faction = null) {
@@ -141,29 +142,27 @@ export function emojiHexes(s, faction = null) {
     const emoji = UNIT[u.tier] ?? UNKNOWN;
     const r = u.robot;
     const crewed = r && r.spec.crew !== false;
-    const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}${u.wreck ? '🔧' : u.off ? '🔌' : ''}`;
+    const state = !r ? '' : `${r.breach !== null ? '🔥' : ''}${r.stun || r.down ? '💫' : ''}${r.leak ? '💧' : ''}${crewed && r.wounds ? '🩸' : ''}${u.off ? '🔌' : ''}`;
     const hurt = r ? percentile.status(r).join(', ') : '';
     const { place = null, done = false } = places.get(u.entity) ?? {};
-    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, acted: done, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden, still: u.off, wreck: u.wreck, turn: place, acting: u.entity === actor };
+    return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, acted: done, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden, still: u.off, turn: place, acting: u.entity === actor };
   };
   const hiding = unseenBy(s);
   const places = new Map(roundOrder(s).map((o) => [o.entity, o]));
   const actor = acting(s);
+  /** Those the strike being shown has put out, and its event. */
+  const struckOut = new Map((s.lastEvents ?? []).filter((e) => e.type === 'Fought' && e.tone === 'out').map((e) => [e.target, e]));
   // The robots hiding from those watching: neither they nor their moves are drawn.
   const unseen = new Set();
-  for (const u of snapshot(world).sort((a, b) => a.wreck - b.wreck)) {
+  for (const u of snapshot(world)) {
     if (faction !== null && u.side !== faction) continue;
     // An enemy that hides is not drawn (sim/vision.js hides), unless one of the factions watching sees it.
     if (hiding(u)) {
       unseen.add(u.entity);
       continue;
     }
-    const fields = unitFields(u);
-    const there = cells.get(`${u.hex.q},${u.hex.r}`);
-    // A wreck lies under whoever stands on it (`under`), else its hex shows it (`lies`).
-    if (!u.wreck) put(u.hex, fields);
-    else if (there?.entity !== undefined) put(u.hex, { under: [...(there.under ?? []), fields] });
-    else put(u.hex, { ...fields, lies: fields });
+    if (u.wreck) put(u.hex, { wrecks: [...(cells.get(key(u.hex))?.wrecks ?? []), { entity: u.entity, side: u.side, name: u.name ?? u.unitName, struck: struckOut.get(u.entity) ?? null }] });
+    else put(u.hex, unitFields(u));
   }
   // Where the held unit can go; the enemies the map shows that could strike it there give a hex another border.
   const hold = held(s);
