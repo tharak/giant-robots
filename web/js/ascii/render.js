@@ -12,6 +12,7 @@ import { wireframeOf } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
 import { FACTION_COLOURS, sideColour, GRID, TURN, BELOW_LAND, WATER, css } from '../game/colours.js';
 import { EDGES, outlines, fencedBy, place as placeOf } from './borders.js';
+import { scrapElement, scrapSpot, scrapSize, scrapMarkup } from './scrap.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { sceneryMarkup } from './scenery.js';
 import { ZOMBIES, SCAVENGERS } from '../sim/constants.js';
@@ -26,6 +27,9 @@ const HEADROOM = 0.3;
 /** How wide a robot's wireframe is drawn, and a mothership's, as a share of the hex width. */
 const WIRE_WIDTH = 0.56;
 const BASE_WIDTH = 0.96;
+
+/** How wide a hex is, its middle 1 from a corner. */
+const HEX_WIDTH = Math.sqrt(3);
 
 /** Whether a unit (or a base, or the held unit) stands on the cell. */
 const hasUnit = (c) => Boolean(c.wire) || Boolean(c.sprite) || Boolean(c.emoji && c.entity);
@@ -122,14 +126,6 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
       rocks.style.left = `${x + W / 2}px`;
       rocks.style.top = `${y + Ht * 0.62}px`;
       pieces.append(rocks);
-    }
-    for (const under of c.under ?? []) {
-      const lying = pieceElement(under, W);
-      if (!lying) continue;
-      lying.style.left = `${x + W / 2}px`;
-      lying.style.top = `${y + Ht * 0.62}px`;
-      listen(lying);
-      pieces.append(lying);
     }
     const piece = pieceElement(c, W);
     if (piece) {
@@ -587,8 +583,8 @@ function pieceElement(c, W) {
     piece.append(c.sprite ? spriteElement(c.sprite, (W * 0.55) / 38, { maxHeight: W * 1.1, fallback: emoji }) : emoji());
   }
   if (c.acted) piece.classList.add('acted');
-  // A wreck (sim/robots.js wreck), or off: it lies still.
-  if (c.still) piece.classList.add('still', ...(c.wreck ? ['wreck'] : []));
+  // Off: it does nothing.
+  if (c.still) piece.classList.add('still');
   // Hidden (sim/vision.js stealth): only its own side sees it, faded.
   if (c.hiding) piece.classList.add('hiding');
   // The held unit, drawn under the pointer, and the hex it was picked up from.
@@ -604,6 +600,14 @@ function pieceElement(c, W) {
 function hexMarks(c, { W, Ht }) {
   const H = Ht;
   const marks = [];
+  const scrap = scrapElement(c);
+  if (scrap) {
+    const [right, near] = scrapSpot(c);
+    scrap.style.left = `${W * (0.5 + right / HEX_WIDTH)}px`;
+    scrap.style.top = `${H * (0.5 + near / 2)}px`;
+    scrap.style.fontSize = `${Math.max(10, (W * scrapSize(c)) / HEX_WIDTH)}px`;
+    marks.push(scrap);
+  }
   if (c.label) {
     // A base's coins and the turn's change, at the bottom of the hex.
     const label = document.createElement('span');
@@ -660,7 +664,7 @@ function hexMarks(c, { W, Ht }) {
 export function renderEmojiLegend(root, pictureOf = () => null) {
   root.replaceChildren();
   for (const entry of EMOJI_LEGEND) {
-    const { emoji, sprite, wire, swatch, open, ground, belt, nebula, scenery, label } = entry;
+    const { emoji, sprite, wire, swatch, open, ground, belt, nebula, scenery, scrap, label } = entry;
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
@@ -680,6 +684,8 @@ export function renderEmojiLegend(root, pictureOf = () => null) {
       if (ground) mark.classList.add(ground);
       if (belt) mark.classList.add('belt');
       if (nebula) mark.classList.add('nebula');
+    } else if (scrap) {
+      mark.innerHTML = scrapMarkup(0);
     } else if (scenery) {
       mark.classList.add('legend-scenery');
       mark.innerHTML = sceneryMarkup(scenery);

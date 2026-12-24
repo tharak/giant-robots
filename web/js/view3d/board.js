@@ -8,6 +8,7 @@ import * as T from '../vendor/three.js';
 import { FACTION_COLOURS, sideColour } from '../game/colours.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { EDGES, fencedBy, place, across } from '../ascii/borders.js';
+import { scrapElement, scrapSpot, scrapSize } from '../ascii/scrap.js';
 import { renderer, printer, lights } from './gl.js';
 import { figure, stride } from './figures.js';
 import { ribbons, ringOf } from './ribbons.js';
@@ -209,23 +210,25 @@ export class Board {
   drawUnits() {
     const now = new Map();
     for (const c of this.map.cells) {
-      (c.under ?? []).forEach((u, i) => now.set(`${u.entity} under`, { u, c, aside: 0.16 * (i + 1) }));
-      if ((c.wire || c.model) && c.emoji) now.set(`${c.entity ?? 'held'}${c.held ? ' held' : ''}`, { u: c, c, aside: 0 });
+      if ((c.wire || c.model) && c.emoji) now.set(`${c.entity ?? 'held'}${c.held ? ' held' : ''}`, c);
     }
     for (const [id, unit] of this.units) if (!now.has(id)) {
+      // One the strike being shown puts out stands until the blow lands, and falls.
+      unit.falls = (this.map.strikes ?? []).find((s) => s.out && s.target === unit.entity)?.event ?? null;
+      unit.walk = null;
+      if (unit.falls) continue;
       this.scene.remove(unit.root);
       this.units.delete(id);
     }
-    for (const [id, { u, c, aside }] of now) {
+    for (const [id, c] of now) {
       const was = this.units.get(id);
-      const unit = this.dress(was, u);
-      const { x, z } = middle(c);
-      unit.at = { x: x + aside, y: heightOf(c), z };
+      const unit = this.dress(was, c);
+      unit.at = { ...middle(c), y: heightOf(c) };
       unit.cell = c;
-      unit.entity = u.entity;
-      unit.lies = Boolean(u.wreck);
-      unit.slumps = Boolean(u.still && !u.wreck);
-      const glide = (c.glides ?? []).find((g) => g.unit === u.entity);
+      unit.entity = c.entity;
+      unit.falls = null;
+      unit.slumps = Boolean(c.still);
+      const glide = (c.glides ?? []).find((g) => g.unit === c.entity);
       unit.walk = glide ? { event: glide.event, points: glide.points.map((h) => this.cells.get(name(h))).filter(Boolean).map((o) => ({ ...middle(o), y: heightOf(o) })) } : null;
       this.units.set(id, unit);
     }
@@ -311,6 +314,8 @@ export class Board {
     };
     for (const c of this.map.cells) {
       const tall = this.unitOf(c.entity)?.height ?? 1.5;
+      const scrap = scrapElement(c);
+      if (scrap) all.push({ el: scrap, size: scrapSize(c), least: 11, spot: { x: middle(c).x, y: heightOf(c), z: middle(c).z, right: scrapSpot(c)[0], near: scrapSpot(c)[1] } });
       if (c.label) put(c, 'label', c.label, 0.27, [0, 0.98, 0]);
       if (c.level > 1 || c.state) put(c, 'level', `${c.level > 1 ? `L${c.level}` : ''}${c.state ?? ''}`, 0.27, [-0.5, 0.5, 0], [c.name, c.level > 1 ? `level ${c.level}` : '', c.hurt].filter(Boolean).join(', '));
       if (c.turn) {
@@ -391,7 +396,7 @@ export class Board {
     const look = sight(this.view, this.size, p.x, p.y);
     let best = null;
     for (const u of this.units.values()) {
-      if (u.lies || !u.cell.h || u.walking) continue;
+      if (u.falls || !u.cell.h || u.walking) continue;
       const { gap, far } = passes(look, u.at.x, u.at.z, u.height * 0.92);
       if (gap < 0.36 && (!best || far < best.far)) best = { far, h: u.cell.h };
     }
@@ -583,10 +588,9 @@ export class Board {
       }
     }
     root.position.set(x, y, z);
-    const free = u.walking || u.lies;
     // At rest it does not turn its back on us.
     const aside = Math.atan2(Math.sin(u.yaw - this.view.yaw), Math.cos(u.yaw - this.view.yaw));
-    body.rotation.set(0, free ? u.yaw : this.view.yaw + Math.max(-ASIDE, Math.min(ASIDE, aside)), 0);
+    body.rotation.set(0, u.walking ? u.yaw : this.view.yaw + Math.max(-ASIDE, Math.min(ASIDE, aside)), 0);
     body.position.set(0, 0, 0);
     f.object.rotation.set(0, 0, 0);
     f.object.position.set(0, 0, 0);
@@ -594,11 +598,13 @@ export class Board {
       stride(f, step * 0.9, u.walking ? 1 : 0);
       if (u.walking && !calm()) body.position.y = Math.abs(Math.sin(step * 0.9 * 2 * Math.PI)) * 0.05;
     } else if (typeof u.cell.wire === 'string' && u.cell.wire === 'base') f.object.position.y = 0.06;
-    if (u.lies) {
-      // A wreck lies on its back.
-      f.object.rotation.set(-1.42, 0, 0.12);
-      f.object.position.set(0, 0.24, u.height * 0.45);
-      body.rotation.y = 0.9;
+    const blow = u.falls && this.effects.find((e) => e.strike.event === u.falls);
+    const down = blow ? Math.min(1, Math.max(0, (since(u.falls, now) / blow.time - blow.lands) / 0.4)) : u.falls ? 1 : 0;
+    root.visible = down < 1;
+    root.scale.setScalar(1 - down * down);
+    if (down > 0) {
+      // Put out: over on its back, and there is only its parts left (ascii/scrap.js).
+      f.object.rotation.x = -1.42 * down;
     } else if (u.slumps && f.robot) {
       // Off: it hangs its head and arms.
       f.limbs.body.rotation.x = 0.16;
@@ -619,7 +625,7 @@ export class Board {
     const [dx, dz] = [e.b.x - e.a.x, e.b.z - e.a.z];
     const n = Math.hypot(dx, dz) || 1;
     const way = Math.atan2(dx, dz);
-    if (by && !by.lies) {
+    if (by) {
       by.yaw = way;
       by.body.rotation.y = way;
       const { limbs, robot } = by.figure;

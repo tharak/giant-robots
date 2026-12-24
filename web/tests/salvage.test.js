@@ -22,6 +22,8 @@ import { GROUNDS } from '../js/map/ground.js';
 import { startWorld } from '../js/sim/scenario.js';
 import { ISLANDS } from '../js/map/islands.js';
 import { unitOf } from '../js/game/targets.js';
+import { emojiHexes } from '../js/ascii/view.js';
+import { viewSession } from '../js/game/sample.js';
 import * as territory from '../js/sim/territory.js';
 import * as treasury from '../js/sim/treasury.js';
 import { fromOffset, distance, sameHex } from '../js/core/hex.js';
@@ -99,6 +101,31 @@ test('the player picks up the robot that stands on a wreck, not the wreck', () =
   down(w, putRobot(w, 0, H(4, 4)));
   w.get(mine, 'HexPos').hex = H(4, 4);
   assert.equal(unitOf(w, H(4, 4), 0).entity, mine);
+});
+
+/** The cell of the map on (4,3), where the rival's wreck is, after `change(field)`. */
+function wreckCell(change = () => {}) {
+  const f = besideWreck();
+  change(f);
+  return { ...f, cell: emojiHexes(viewSession(f.w)).cells.find((c) => sameHex(c.h, H(4, 3))) };
+}
+
+test('the map shows a wreck as its parts', () => {
+  const { cell, theirs } = wreckCell();
+  assert.deepEqual(cell.wrecks.map((x) => x.entity), [theirs]);
+});
+
+test('the map draws no unit for a wreck', () => {
+  assert.equal(wreckCell().cell.entity, undefined);
+});
+
+test('the map shows the unit that stands on a wreck', () => {
+  const { cell, mine } = wreckCell(({ w, mine: id }) => { w.get(id, 'HexPos').hex = H(4, 3); });
+  assert.equal(cell.entity, mine);
+});
+
+test('two wrecks on a hex are two on the map', () => {
+  assert.equal(wreckCell(({ w }) => down(w, putRobot(w, 2, H(4, 3)))).cell.wrecks.length, 2);
 });
 
 /** A robot of your pool of two, its reactor breached, its pilot sure to get out, after the round. */

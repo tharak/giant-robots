@@ -187,7 +187,7 @@ A robot strikes once a round, in its turn, at an enemy its side picks. What it p
 
 ## Wrecks, repairs and salvage
 
-- **A wreck.** A robot put out by its hull or its pilot lies on its hex: it does nothing, holds nothing, and no one shoots at it. It takes up no room: units walk over it, and one may stand on it. Its pilot is back at the mothership,
+- **A wreck.** A robot put out by its hull or its pilot is only its parts, on its hex: it does nothing, holds nothing, and no one shoots at it. It takes up no room: units walk over it, and one may stand on it. Its pilot is back at the mothership,
   and heals there. A reactor that blows leaves nothing.
 - **It lasts 5 rounds** if no one mends it, then falls apart. Each step of repair, or whoever takes it, gives it 5 more. When it falls apart its pilot is afoot.
 - **A step of repair** gives a share of the hull back, mends every damaged part a step (destroyed, critical, damaged, scratched, intact), and closes leaks and breaches. It takes **4 energy**, and whoever
@@ -212,7 +212,7 @@ They have no home and hold no land. While more robots of the factions lie still 
 - **Levels** come by themselves, with no highest: 10,000 experience each at first, up to 50,000. Each rolls the stats again, more often those the pilot prefers, and
   raises every skill a rank, those it prefers and its best weapon two.
 - **Injuries** heal beside a mothership, in the pool, or while its robot is a wreck, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
-- On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 🔌 out of energy, 🔧 a wreck, and a bar for the hull.
+- On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 🔌 out of energy, and a bar for the hull. A wreck is a small cog in its side's colour, one for each on the hex, beside whoever stands there; point at the hex, or tap it, to see its card.
 
 ## Parasites
 
