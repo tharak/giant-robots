@@ -1,7 +1,7 @@
-// The border of a hex a unit can go to (ascii/render.js markBorder).
+// The border of a hex a unit can go to (ascii/borders.js markBorder).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markBorder } from '../js/ascii/render.js';
+import { markBorder } from '../js/ascii/borders.js';
 import { HIGHLIGHT, DANGER, REACH } from '../js/game/colours.js';
 
 test('a hex no unit can go to keeps its own border', () => {

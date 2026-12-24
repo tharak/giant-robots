@@ -51,7 +51,7 @@ function pictureOf(tier, spec) {
   if (tier === UnitType.BASE) return { wire: 'base', sprite: null, size: 1 };
   if (tier === UnitType.ZOMBIE || tier === UnitType.LADDER_ZOMBIE) return { wire: 'parasite', sprite: null, size: tier === UnitType.LADDER_ZOMBIE ? 0.9 : 0.8 };
   if (tier === UnitType.SCAVENGER) return { wire: 'scavenger', sprite: null, size: 0.8 };
-  return { wire: null, sprite: UNIT_SPRITE[tier] ?? null, size: 1 };
+  return { wire: null, sprite: UNIT_SPRITE[tier] ?? null, size: 1, model: UNIT_MODEL[tier] };
 }
 
 /** The state of the parts of the unit `hold` (session.held) picked up, or none for a recruit (all whole). */
@@ -70,6 +70,9 @@ export const UNIT_SPRITE = {
   [UnitType.TOWER]: '3d/castle',
   [UnitType.HAUNTED_BASE]: '3d/haunted-town',
 };
+
+/** The models of the same (models/things.js), for the board in 3D. */
+const UNIT_MODEL = { [UnitType.TOWER]: 'tower', [UnitType.HAUNTED_BASE]: 'nest' };
 
 /** What each emoji and colour of the emoji map stands for, for its legend: an emoji or a colour swatch, and a label. */
 export const EMOJI_LEGEND = [
@@ -238,6 +241,16 @@ export function emojiHexes(s, faction = null) {
     const cell = float && cells.get(`${e.hex.q},${e.hex.r}`);
     if (cell) cell.floats = [...(cell.floats ?? []), float];
   }
+  // And the blow itself, from the hex of the one who struck: with what, and what came of it.
+  const strikes = [];
+  for (const e of s.lastEvents ?? []) {
+    if (e.type !== 'Fought' || e.target === null || e.target === undefined || strikes.some((x) => x.unit === e.unit)) continue;
+    const from = world.get(e.unit, 'HexPos')?.hex;
+    // One no one watching sees strikes from nowhere: its hex is not given away.
+    if (!from || hidden || unseen.has(e.unit) || !cells.has(`${from.q},${from.r}`) || !cells.has(`${e.hex.q},${e.hex.r}`)) continue;
+    const r = world.get(e.unit, 'Robot');
+    strikes.push({ unit: e.unit, target: e.target, from, to: e.hex, weapon: r ? weaponOf(r).name : 'gun', miss: e.tone === 'miss', out: e.tone === 'out', event: e });
+  }
   // Between the attack and the damage phase, every unit shot at is marked with how many shots it took.
   for (const a of world.resource('Attacks') ?? []) {
     const at = world.get(a.target, 'HexPos')?.hex;
@@ -246,7 +259,7 @@ export function emojiHexes(s, faction = null) {
     if (cell) cell.shot = (cell.shot ?? 0) + 1;
   }
   // `viewer`: the side the screen is shown for (session.js `me`), whose colour the beacon takes.
-  return { ...layout([...cells.values()]), floating: floater, viewer: s.me ?? 0, paths };
+  return { ...layout([...cells.values()]), floating: floater, viewer: s.me ?? 0, paths, strikes };
 }
 
 /** The side of the unit held (`hold`): its own, or, for one being deployed, the side playing. */

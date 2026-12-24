@@ -15,16 +15,14 @@ import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, batt
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
 import { renderPool, listed } from './game/pool.js';
 import { emojiHexes } from './ascii/view.js';
-import { drawEmojiMap, drawWay, hexAt, pointOn, renderEmojiLegend, setGlideMs } from './ascii/render.js';
+import { renderEmojiLegend } from './ascii/render.js';
+import { drawMap, drawWay, hexAt, pointOn, setGlideMs, spotOf, centre, turn, fitScale, zoomable } from './view3d/map.js';
 import { sampleSession } from './game/sample.js';
-import { zoomable } from './ascii/zoom.js';
 import { unitAt, moveSampleUnit } from './sim/sample.js';
 import { canMoveAtAll, unitSnapshot } from './sim/rules.js';
 import { BASE_VIEW_SCALE, MIN_VIEW_SCALE, MAX_VIEW_SCALE } from './game/geometry.js';
 import {
   newSession,
-  fitScale,
-  mapSize,
   hexPixels,
   playerTurn,
   aiStep,
@@ -368,8 +366,7 @@ const battleZoom = zoomable(stage, () => {
 let centred = false;
 function centreMap() {
   centred = true;
-  stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
-  stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+  centre(stage);
 }
 
 /** Paints the battle screen when anything has changed. */
@@ -481,22 +478,17 @@ const mobile = { sheet: null, frame: false, unit: null, tall: false };
  */
 function frameHome() {
   mobile.frame = false;
-  const size = mapSize(s.world);
   const W = stage.clientWidth;
   const H = stage.clientHeight;
-  const f = Math.min(s.fit / (size.h / H), s.fit / (size.w / W) * 3) * 0.9;
+  // Up to three times as wide as the screen.
+  const f = (s.fit / fitScale(s.world, 3 * W, H)) * 0.95;
   const base = s.world.query('Base', 'Side', 'HexPos').find((id) => s.world.get(id, 'Side').side === s.me);
   const h = base !== undefined ? s.world.get(base, 'HexPos').hex : null;
-  const spot = h && stage.querySelector(`[data-hex="${h.q},${h.r}"]`)?.getBoundingClientRect();
   const r = stage.getBoundingClientRect();
-  const at = spot ? { x: spot.left + spot.width / 2, y: spot.top + spot.height / 2 } : { x: r.left + W / 2, y: r.top + H / 2 };
+  const at = (h && spotOf(stage, h)) ?? { x: r.left + W / 2, y: r.top + H / 2 };
   if (f > 1.05) battleZoom.zoomBy(f, at);
   // The mothership to the middle of the screen.
-  const now = h && stage.querySelector(`[data-hex="${h.q},${h.r}"]`)?.getBoundingClientRect();
-  if (now) {
-    stage.scrollLeft += now.left + now.width / 2 - (r.left + W / 2);
-    stage.scrollTop += now.top + now.height / 2 - (r.top + H / 2);
-  }
+  if (h) centre(stage, h);
 }
 /** Sets body[data-ui] again (watchUi, at the end of this file). */
 let applyUi = null;
@@ -632,7 +624,7 @@ function renderBattleEmoji() {
   const shape = JSON.stringify([map, W]);
   if (shape === battleEmojiShape) return showWay();
   battleEmojiShape = shape;
-  drawEmojiMap(stage, map, W, {
+  drawMap(stage, map, W, {
     onEnter: (h) => hoverHex(h),
     onLeave: () => hoverHex(null),
     onPress: (h, button) => pressHex(h, button),
@@ -673,6 +665,7 @@ zoomable(el('sample-side'), (zoom) => {
   asciiShape = '';
   renderAscii();
 }, {
+  root: el('ascii'),
   touch: touchPlay(el('ascii'), {
     draggable: sampleCanDrag,
     pickable: (h) => unitAt(sample.world, h) !== undefined,
@@ -703,7 +696,7 @@ function renderAscii() {
   const shape = JSON.stringify([map, W]);
   if (shape === asciiShape) return;
   asciiShape = shape;
-  drawEmojiMap(el('ascii'), map, W, {
+  drawMap(el('ascii'), map, W, {
     onEnter: (h) => {
       if (screen === 'sample') sample.hover = h;
     },

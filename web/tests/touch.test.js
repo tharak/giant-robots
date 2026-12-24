@@ -87,7 +87,15 @@ test('a pinch follows the point between the fingers', () => {
   h.down(1, 200, 50);
   h.down(2, 300, 50);
   h.move(2, 400, 50);
-  assert.deepEqual(h.did[0].slice(2), [{ x: 250, y: 50 }, { x: 300, y: 50 }]);
+  assert.deepEqual(h.did[0].slice(2, 4), [{ x: 250, y: 50 }, { x: 300, y: 50 }]);
+});
+
+test('a pinch tells how far the fingers have gone round each other', () => {
+  const h = hand();
+  h.down(1, 200, 50);
+  h.down(2, 300, 50);
+  h.move(2, 200, 150);
+  assert.ok(Math.abs(h.did[0][4] - Math.PI / 2) < 1e-9);
 });
 
 test('a pinch is over when one finger lifts', () => {
