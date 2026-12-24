@@ -113,7 +113,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
         unitDrag = null;
         if (e.button !== 0 || !c.h) return;
         if (drag?.moved) {
-          if (!sameCell(drag.from, c.h)) hooks.onPress(c.h, 0);
+          if (!sameCell(drag.from, c.h)) (hooks.onDrop ?? hooks.onPress)(c.h, 0);
           return;
         }
         if (down && sameCell(down, c.h)) hooks.onPress(c.h, 0);
@@ -213,7 +213,7 @@ export function drawEmojiMap(root, map, hexWidth, hooks = {}) {
   });
   if (hooks.onLeave) inner.addEventListener('mouseleave', () => hooks.onLeave());
   root.append(inner);
-  drawn.set(root, { spots, onMap, place, beacon, Ht });
+  drawn.set(root, { spots, onMap, place, beacon, Ht, cells, geo, paths: map.paths ?? [], inner });
 }
 
 /** Each map drawn, by what it is drawn in: its hexes' middles, and what shows the pointer on it. */
@@ -231,6 +231,16 @@ export function hexAt(root, x, y, wanted = null, reach = 0) {
   const under = near[0] && near[0].d <= map.Ht / 2 ? near[0].h : null;
   if (!wanted || (under && wanted(under))) return under;
   return near.filter((o) => o.d * p.scale <= reach).find((o) => wanted(o.h))?.h ?? under;
+}
+
+/** Draws the way the held unit would go (session.js wayOfHeld) on the map in `root`, in place of the last; none for null. */
+export function drawWay(root, way) {
+  const map = drawn.get(root);
+  if (!map) return;
+  const name = way ? way.points.map((h) => `${h.q},${h.r}`).join(' ') : '';
+  if ((map.way ?? '') === name) return;
+  map.way = name;
+  map.inner.querySelector('.hexmap-paths').replaceWith(pathLines(map.cells, way ? [...map.paths, way] : map.paths, map.geo));
 }
 
 /**

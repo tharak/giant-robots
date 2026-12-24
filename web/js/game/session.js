@@ -29,7 +29,7 @@ import { CommandError } from '../sim/errors.js';
 import { UnitType } from '../sim/tier.js';
 import { sameHex, toPixel } from '../core/hex.js';
 import { describe, explain } from './text.js';
-import { placementSpots, placementFrom, unitOf, reachTargets, takeableHexes, weakestTaker } from './targets.js';
+import { placementSpots, placementFrom, unitOf, reachTargets, takeableHexes, wayTo, weakestTaker } from './targets.js';
 import { DEFAULT_VIEW_SCALE, HEX_SIZE, ZOOM } from './geometry.js';
 import { freeLandHexes } from '../sim/sample.js';
 
@@ -217,6 +217,28 @@ export function heldTargets(s) {
   if (!h) return [];
   if (h.unit !== null && isSandbox(s.world)) return canMoveAtAll(unitSnapshot(s.world, h.unit)) ? freeLandHexes(s.world) : [];
   return h.unit === null ? placementSpots(s.world, s.me, h.recruit) : reachTargets(s.world, h.unit);
+}
+
+/** The way the held unit would go to `h`, for the map to draw (render.js drawWay): { points, sure, side }, or null. */
+export function wayOfHeld(s, h) {
+  const hold = h && held(s);
+  if (!hold || isSandbox(s.world)) return null;
+  const way = wayTo(s.world, hold.unit, s.me, hold.recruit, h);
+  return way && { ...way, side: s.me };
+}
+
+/**
+ * The unit of the player's the map shows on `h`, as it is in their plan, or null. While they plan, a unit with an order is
+ * drawn where it stands, not where it is going; one they deploy, and the one they hold, where the plan has it.
+ */
+export function shownUnit(s, h) {
+  const planned = unitOf(s.world, h, s.me);
+  if (!s.game || s.world === s.game) return planned;
+  const real = unitOf(s.game, h, s.me);
+  const here = real && s.world.has(real.entity, 'Unit') ? unitSnapshot(s.world, real.entity) : null;
+  if (here && !here.wreck) return here;
+  if (planned && (planned.entity === s.selected || !s.game.has(planned.entity, 'Unit'))) return planned;
+  return here;
 }
 
 /** The command that puts the held unit on `h`: a move, or a deployment from a province that may place it there. */
@@ -571,18 +593,30 @@ export function callRecruit(s, id) {
 }
 
 /**
- * A click on the map. With a unit held (picked up or being deployed), a lit hex puts it there:
- * a move, or a deployment from the base that may place it there. Otherwise the click picks up the unit of
- * yours on `h`, if any, and lets go of whatever was held.
+ * A click on the map. On another unit of yours it picks that one up, whatever was held. Else, with a unit held (picked
+ * up or being deployed), a lit hex puts it there: a move, or a deployment from the base that may place it there.
+ * Anywhere else it lets go of whatever was held.
  */
 export function click(s, h) {
+  const here = shownUnit(s, h);
+  if (here && !here.wreck && here.entity !== held(s)?.unit) {
+    clearSelection(s);
+    s.selected = here.entity;
+  } else drop(s, h);
+}
+
+/**
+ * The held unit is let go over `h`, at the end of a drag: as a click there, but it goes to a lit hex even where a unit of
+ * yours still stands, one that has its order to leave.
+ */
+export function drop(s, h) {
   const hold = held(s);
   if (hold && heldTargets(s).some((t) => sameHex(t, h))) {
     // A refused command keeps the unit held.
     const cmd = dropCommand(s, hold, h);
     if (act(s, cmd)) clearSelection(s);
   } else {
-    const here = unitOf(s.world, h, s.me);
+    const here = shownUnit(s, h);
     const pick = here && here.entity !== hold?.unit ? here.entity : null;
     clearSelection(s);
     // Any unit of yours, the base included: a fixed one is picked up but has nowhere to go.
@@ -595,16 +629,16 @@ export function click(s, h) {
 /** Whether the unit on `h` can be dragged: one of yours, on your turn, that can still move. */
 export function draggable(s, h) {
   if (!playerTurn(s) || !h) return false;
-  const u = unitOf(s.world, h, s.me);
+  const u = shownUnit(s, h);
   return Boolean(u && !u.acted && canMoveAtAll(u));
 }
 
 /**
  * A drag of the unit on `h` has begun: it is picked up as a click would pick it up, and kept if
- * it is already held. Dropping it on a hex is then a click there (click).
+ * it is already held. Letting go of it over a hex puts it there (drop).
  */
 export function grab(s, h) {
-  const here = unitOf(s.world, h, s.me);
+  const here = shownUnit(s, h);
   if (!here) return;
   if (s.selected === here.entity && !s.autoSelected && s.recruit === null) return;
   clearSelection(s);
@@ -624,7 +658,7 @@ export function hoverAt(s, h) {
   if (!playerTurn(s) || s.recruit !== null) return;
   if (s.selected !== null && !s.autoSelected) return;
   const side = s.me;
-  const own = h && unitOf(s.world, h, side) !== null;
+  const own = h && shownUnit(s, h) !== null;
   const taker = h && !own ? weakestTaker(s.world, h, side) : null;
   if (taker !== null) {
     if (s.selected !== taker) s.dirty = true;

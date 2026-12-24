@@ -36,7 +36,7 @@ function reachOfRecruit(world, side, recruit) {
     } catch {
       continue;
     }
-    for (const [k, way] of deployReach(world, side, b, called)) if (!(found.get(k)?.chance >= way.chance)) found.set(k, way);
+    for (const [k, way] of deployReach(world, side, b, called)) if (!(found.get(k)?.chance >= way.chance)) found.set(k, { ...way, from: b });
   }
   return found;
 }
@@ -48,6 +48,12 @@ export const placementSpots = (world, side, recruit) => hexesOf(reachOfRecruit(w
 export const reachTargets = (world, unit) => hexesOf(reachOfUnit(world, unit));
 /** The chance (0 to 1) that what is held gets to each hex it can be sent to, by hex key: the unit `unit`, or, when it is null, `side`'s recruit `recruit`. */
 export const chances = (world, unit, side, recruit) => new Map([...(unit !== null ? reachOfUnit(world, unit) : reachOfRecruit(world, side, recruit))].map(([k, way]) => [k, way.chance]));
+
+/** The way what is held (as in `chances`) goes to `h`: the hexes it goes through from where it sets out (`points`), and how many of its steps take no roll (`sure`). Null when it can't go there. */
+export function wayTo(world, unit, side, recruit, h) {
+  const way = (unit !== null ? reachOfUnit(world, unit) : reachOfRecruit(world, side, recruit)).get(key(h));
+  return way ? { points: [way.from ?? world.get(unit, 'HexPos').hex, ...way.path], sure: way.sure } : null;
+}
 
 /** Every hex some ready unit of `side` can go to this turn, each once, in hex order. */
 export function takeableHexes(world, side) {

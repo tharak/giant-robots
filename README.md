@@ -24,7 +24,7 @@ module-loading restrictions.
 Controls: click a unit to pick it up, or press 1 to 9 to deploy a robot of your pool;
 either way the unit is held the same way: the borders of the hexes it can go to light up, it
 follows the pointer over them, and a click on one moves, conquers or
-places it. The hexes your units can take have a mint border at all times. E ends the
+places it. An arrow shows its path to the hex you are over. A click on another unit of yours picks that one up instead. The hexes your units can take have a mint border at all times. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
 nothing is held), S (or Skip) plays the rest of the round out within a second, and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province and aliens. Click or drag a unit to move it to any free land hex

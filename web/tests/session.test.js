@@ -21,6 +21,8 @@ import {
   heldTargets,
   heldPreview,
   floating,
+  drop,
+  wayOfHeld,
   selectionMarks,
   draggable,
   skip,
@@ -499,7 +501,7 @@ function planned() {
   const [unit] = robots(s);
   const to = reachTargets(s.world, unit.entity).find((h) => !on(s, h));
   act(s, { type: 'Move', unit: unit.entity, to });
-  return { unit, to, cellAt: (h) => emojiHexes(s).cells.find((c) => same(c.h, h)) };
+  return { s, unit, to, cellAt: (h) => emojiHexes(s).cells.find((c) => same(c.h, h)) };
 }
 
 test('while planning, a unit with an order is drawn where it stands', () => {
@@ -508,10 +510,103 @@ test('while planning, a unit with an order is drawn where it stands', () => {
   assert.deepEqual([entity, Boolean(lifted)], [unit.entity, false]);
 });
 
-test('while planning, a placeholder is drawn where an order sends a unit', () => {
+test('while planning, nothing is drawn where an order sends a unit you do not hold', () => {
   const { to, cellAt } = planned();
+  assert.equal(cellAt(to).entity, undefined);
+});
+
+test('while planning, a placeholder is drawn where an order sends the unit you hold', () => {
+  const { s, unit, to, cellAt } = planned();
+  click(s, unit.hex);
   const { lifted, planned: plan } = cellAt(to);
   assert.deepEqual([lifted, plan], [true, true]);
+});
+
+test('while planning, the paths of units you do not hold are not drawn', () => {
+  assert.deepEqual(emojiHexes(planned().s).paths, []);
+});
+
+test('while planning, the path of the unit you hold is drawn to where it goes', () => {
+  const { s, unit, to } = planned();
+  click(s, unit.hex);
+  assert.deepEqual(emojiHexes(s).paths.map((p) => p.points.at(-1)), [to]);
+});
+
+test('while planning, a unit whose order leaves it nothing to do is dimmed', () => {
+  const { unit, cellAt } = planned();
+  assert.equal(cellAt(unit.hex).acted, true);
+});
+
+test('a robot deployed in the plan is drawn there though you do not hold it', () => {
+  const s = newSession(1);
+  const [spot] = ownSpots(s);
+  place(s, spot);
+  assert.equal(emojiHexes(s).cells.find((c) => same(c.h, spot)).planned, true);
+});
+
+test('a click on a unit with an order, where it stands, picks it up', () => {
+  const { s, unit } = planned();
+  click(s, unit.hex);
+  assert.equal(s.selected, unit.entity);
+});
+
+test('a click on where an order sends a unit does not pick it up', () => {
+  const { s, to } = planned();
+  click(s, to);
+  assert.equal(s.selected, null);
+});
+
+test('with a unit held, a click on another picks that one up', () => {
+  const s = newSession(1);
+  const [a, b] = robots(s);
+  click(s, a.hex);
+  click(s, b.hex);
+  assert.equal(s.selected, b.entity);
+});
+
+/** A game with a robot ordered away, and another held that can go to the hex it leaves. */
+function vacated() {
+  const s = newSession(1);
+  const [a, b] = robots(s);
+  const to = reachTargets(s.world, a.entity).find((h) => !on(s, h) && !same(h, b.hex));
+  act(s, { type: 'Move', unit: a.entity, to });
+  click(s, b.hex);
+  assert.ok(reachTargets(s.world, b.entity).some((h) => same(h, a.hex)));
+  return { s, a, b };
+}
+
+test('with a unit held, a click on one that has its order picks that one up', () => {
+  const { s, a } = vacated();
+  click(s, a.hex);
+  assert.equal(s.selected, a.entity);
+});
+
+test('a unit dropped on one that has its order to leave goes there', () => {
+  const { s, a, b } = vacated();
+  drop(s, a.hex);
+  assert.equal(ordersIn(s).at(-1).unit, b.entity);
+});
+
+test('the way of the held unit goes from its hex to the one asked for', () => {
+  const s = newSession(1);
+  const [a] = robots(s);
+  const to = reachTargets(s.world, a.entity)[0];
+  click(s, a.hex);
+  const { points } = wayOfHeld(s, to);
+  assert.deepEqual([points[0], points.at(-1)], [a.hex, to]);
+});
+
+test('the way of a robot being deployed goes from the mothership', () => {
+  const s = holding();
+  const [spot] = ownSpots(s);
+  assert.deepEqual(wayOfHeld(s, spot).points[0], homeOf(s));
+});
+
+test('there is no way where the held unit cannot go', () => {
+  const s = newSession(1);
+  const [a, b] = robots(s);
+  click(s, a.hex);
+  assert.equal(wayOfHeld(s, b.hex), null);
 });
 
 test('right-clicking a planned move takes that order back, not the last one', () => {

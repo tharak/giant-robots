@@ -45,7 +45,7 @@ Every faction plays at once. A round has six phases:
    repair arms mend what is damaged beside them (see Wrecks, repairs and salvage).
 3. **Plan.** Every faction gives its orders at the same time: moves, and robots to deploy. Each is checked against the
    faction's own plan: the map with its earlier orders carried out, as if no one else moved, and without the robots hidden
-   from it. Your units stay drawn where they are, with a placeholder where an order sends them.
+   from it. Your units stay drawn where they are, dimmed once their orders leave them nothing to do. Where an order sends a unit, and its path, show while you hold that unit.
 4. **Move.** When every faction has ended its turn, the orders play out a step at a time: every faction's first order together,
    then every one's second. A unit whose way is blocked goes as far as it can and stops; an order that can no longer be carried out is skipped. After each step,
    the hexes the units walked through become their sides'.
@@ -254,7 +254,7 @@ nearness, its relays in front, over water and mountains if it must. It plans on 
 
 Everything works with the mouse alone.
 
-- Click a unit or drag it, then a lit hex, to move. The border of each hex it can reach lights up: yellow, or orange where an enemy you can see could strike it. It is dashed where getting there takes a roll, and so is the path from there on.
+- Click a unit or drag it, then a lit hex, to move. An arrow shows the path it would take to the hex you are over. Click another unit of yours to pick that one up instead. The border of each hex it can reach lights up: yellow, or orange where an enemy you can see could strike it. It is dashed where getting there takes a roll, and so is the path from there on.
 - Hover a hex, and your weakest robot that can go there is picked up: one click sends it.
 - Click a row of the Key, or press 1 to 9, to hold a robot of your pool, then a lit hex to deploy it: beside the mothership, or as far on as it walks.
 - End turn (E), Let go (Esc), Skip (S: the rest of the round within a second), zoom (wheel, + and −). V shows the sample map, with every kind of unit.

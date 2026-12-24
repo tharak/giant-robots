@@ -142,9 +142,9 @@ export function emojiHexes(s, faction = null) {
     const hurt = r ? percentile.status(r).join(', ') : '';
     return { entity: u.entity, emoji, ...pictureOf(u.tier, r?.spec), parts: r?.parts, side: u.side, fence: u.fenced && u.side < FACTIONS ? 1 : 0, range: u.zone, label, acted: u.acted, level: u.level, state, hurt, hull: u.hull, maxHull: u.maxHull, name: u.name ?? u.unitName, hiding: u.hidden, still: u.off, wreck: u.wreck };
   };
-  // While a player plans, their units are drawn where they really are (the game), and where a
-  // plan sends one (a move, a deployment) a placeholder shows, as a dragged unit leaves one: the
-  // move phase then shows the unit going there.
+  // While a player plans, their units are drawn where they really are (the game), dimmed once their order leaves them
+  // nothing to do; the move phase then shows them going. Where an order sends one, and its path, show only while that
+  // unit is held. One deployed stands nowhere yet: a placeholder shows it where the plan has it.
   const planView = Boolean(s.game) && world !== s.game && planning(s.game);
   const drawn = hidden ? [] : planView
     ? [
@@ -164,18 +164,20 @@ export function emojiHexes(s, faction = null) {
       continue;
     }
     const fields = unitFields(w, u);
+    if (planView && w === s.game && world.has(u.entity, 'Unit')) fields.acted = unitSnapshot(world, u.entity).acted;
     const there = cells.get(`${u.hex.q},${u.hex.r}`);
     // A wreck lies under whoever stands on it (`under`), else its hex shows it (`lies`).
     if (!u.wreck) put(u.hex, fields);
     else if (there?.entity !== undefined) put(u.hex, { under: [...(there.under ?? []), fields] });
     else put(u.hex, { ...fields, lies: fields });
   }
-  // The path of each order given this round, and how many of its lines take no roll.
+  // The path of each order given this round to the unit held, and how many of its lines take no roll.
+  const hold = held(s);
   const paths = [];
   if (s.game && planning(s.game) && !hidden) {
     for (const side of ours) {
       for (const o of s.game.resource('Orders')?.[side] ?? []) {
-        if (o.path?.length) paths.push({ points: [o.from, ...o.path], sure: o.sure, side });
+        if (o.path?.length && hold && hold.unit !== null && (o.unit === hold.unit || o.makes === hold.unit)) paths.push({ points: [o.from, ...o.path], sure: o.sure, side });
       }
     }
   }
@@ -184,7 +186,7 @@ export function emojiHexes(s, faction = null) {
     for (const u of snapshot(world)) {
       if (!ours.includes(u.side) || (faction !== null && u.side !== faction)) continue;
       const was = real.get(u.entity);
-      if (was && sameHex(was.hex, u.hex) && was.tier === u.tier) continue;
+      if (was && ((sameHex(was.hex, u.hex) && was.tier === u.tier) || u.entity !== hold?.unit)) continue;
       // A hex where one of your units really stands keeps it: the placeholder goes on free hexes.
       const there = cells.get(`${u.hex.q},${u.hex.r}`);
       if (u.wreck || (there?.side !== undefined && !there.wreck)) continue;
@@ -193,7 +195,6 @@ export function emojiHexes(s, faction = null) {
   }
   const marks = selectionMarks(s);
   // The enemies the map shows that can strike: where the held unit could go within their reach gets another border.
-  const hold = held(s);
   const odds = hold && marks.rings.length ? chances(world, hold.unit, s.me ?? 0, hold.recruit) : new Map();
   const threats = marks.rings.length ? threatsOf(world, cells, s.me ?? 0) : [];
   // The reach skips the playing side's own hexes: it marks only where the unit would take ground.
