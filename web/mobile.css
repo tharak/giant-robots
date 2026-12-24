@@ -102,10 +102,11 @@ body[data-ui="mobile"] #panel .legend { display: none; }
 body[data-ui="mobile"].m-help #panel .legend { display: block; }
 body[data-ui="mobile"] #log { font-size: 12px; }
 
-/* The Key, as a sheet: big rows to tap. */
-body[data-ui="mobile"] #pool table { width: 100%; }
-body[data-ui="mobile"] #pool th, body[data-ui="mobile"] #pool td { padding: 10px 6px; font-size: 15px; }
-body[data-ui="mobile"] #pool td:first-child, body[data-ui="mobile"] #pool th:first-child { display: none; }
+/* The pool, as a sheet: big pictures to tap, no number keys. */
+body[data-ui="mobile"] #pool { max-height: 62vh; }
+body[data-ui="mobile"] .pool-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+body[data-ui="mobile"] .pool-robot { font-size: 12px; border-radius: 6px; }
+body[data-ui="mobile"] .pool-robot > kbd { display: none; }
 
 /* The unit's panel: a sheet with its card, scrolled when it is longer than half the screen, so the
    map stays in sight. The hex's text is the desktop's. */

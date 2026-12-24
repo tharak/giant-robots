@@ -108,7 +108,7 @@ unit's figures opens its whole card.
   tier with a `Base` component.
 - `web/js/game/`: the player's session. `session.js` holds the live game and
   sizes the map, `text.js` writes the panels, `targets.js` works out where units
-  can go, `unit-card.js` the card of a robot and its pilot, `pool.js` the Key, `geometry.js` the zoom
+  can go, `unit-card.js` the card of a robot and its pilot, `pool.js` the grid of the robots you can deploy, `geometry.js` the zoom
   range, `colours.js` the palette.
 - `web/js/map/islands.js`: the islands we drew, each as rows of text
   (`~` below land, `.` land, `^` above land, `f` a forest, `n` a nebula, `1` to `3` the homes, 1 yours, `z` `l` `h` a parasite, a climbing one and an infested mothership;

@@ -58,7 +58,7 @@
   import { STARTER_SEED } from './js/map/starter.js';
   import { newSession, hexPixels } from './js/game/session.js';
   import { header, finance, panel, logHtml } from './js/game/text.js';
-  import { renderPool } from './js/game/pool.js';
+  import { poolHtml } from './js/game/pool.js';
   import { openWorld } from './js/sim/world.js';
   import { spawnUnit, spawnBase } from './js/sim/rules.js';
   import * as territory from './js/sim/territory.js';
@@ -178,7 +178,7 @@
       const f = finance(world);
       pre(el, `Minerals ${f.coins}   For energy −${f.uses}   Next round ${f.next}`);
     } },
-    { id: 'ui:pool', title: 'pool table (#pool)', reads: ['Base'], render: (el) => { const t = document.createElement('div'); el.append(t); renderPool(t, s); } },
+    { id: 'ui:pool', title: 'pool (#pool)', reads: ['Base'], render: (el) => { const t = document.createElement('div'); t.innerHTML = poolHtml(s); el.append(t); } },
     { id: 'ui:panel', title: 'side panel (#panel)', reads: ['Unit', 'Base', 'Owner'], render: (el) => pre(el, panel(s)) },
     { id: 'ui:log', title: 'event log (#log)', reads: ['EventLog'], render: (el) => { const d = document.createElement('pre'); d.innerHTML = logHtml(world); el.append(d); } },
     { id: 'ui:legend', title: 'legend (#legend)', reads: [], render: (el) => { const d = document.createElement('div'); el.append(d); renderLegend(d); } },

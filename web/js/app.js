@@ -12,7 +12,7 @@ import { continent, islandButton } from './game/world-map.js';
 import { worldView } from './game/world-view.js';
 import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, battleSeed } from './lab/campaign.js';
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
-import { renderPool, listed } from './game/pool.js';
+import { poolHtml, listed } from './game/pool.js';
 import { emojiHexes } from './ascii/view.js';
 import { drawMap, drawWay, hexAt, pointOn, setGlideMs, spotOf, centre, turn, fitScale, zoomable, in3d, renderLegend, drawPreview } from './view3d/map.js';
 import { sampleSession } from './game/sample.js';
@@ -381,14 +381,14 @@ function render() {
   el('upkeep').textContent = `For energy −${f.uses}`;
   el('next').textContent = `Next round ${f.next}`;
   el('short').textContent = f.short > 0 ? `SHORT OF ENERGY: ${f.short} province(s) with too few minerals, their furthest units run on their cores` : '';
-  renderPool(el('pool'), s);
+  setHtml(el('pool'), poolHtml(s));
   const mine = playerTurn(s);
   el('act-end').disabled = !mine;
   el('act-drop').disabled = !mine || (s.recruit === null && (s.selected === null || s.autoSelected));
   el('act-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   el('act-skip').disabled = mine || Boolean(s.fast) || s.handover !== null || (s.outcome !== 'ongoing' && !s.replay);
   renderUnitCard();
-  // The Key makes way for the hexes and units under it while you hold a unit.
+  // The pool makes way for the hexes and units under it while you hold a unit.
   document.body.classList.toggle('holding', floating(s) !== null);
   el('panel-text').textContent = panel(s);
   renderMobile(f);
@@ -869,13 +869,13 @@ window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyE') endTurn(s);
   else if (event.code === 'Escape') clearSelection(s);
   else if (/^Digit[1-9]$/.test(event.code)) {
-    // The number keys deploy the recruits of your pool, as the Key lists them.
+    // The number keys deploy the recruits of your pool, as its grid shows them.
     const r = listed(s.world, s.me)[Number(event.code.slice(5)) - 1];
     if (r) callRecruit(s, r.id);
   }
 });
 
-// The mouse can do all the keys do: the action bar, a click on a row of the Key to deploy that robot.
+// The mouse can do all the keys do: the action bar, a click on a robot of the pool to deploy it.
 el('act-end').addEventListener('click', () => {
   if (screen === 'battle' && playerTurn(s)) endTurn(s);
 });
@@ -891,11 +891,11 @@ el('act-undo').addEventListener('click', () => {
 el('act-zoom-in').addEventListener('click', () => battleZoom.zoomBy(1 / 0.9));
 el('act-zoom-out').addEventListener('click', () => battleZoom.zoomBy(0.9));
 el('pool').addEventListener('click', (event) => {
-  const row = event.target.closest('tr[data-recruit]');
-  if (screen !== 'battle' || !row || !playerTurn(s)) return;
-  callRecruit(s, row.dataset.recruit);
+  const robot = event.target.closest('[data-recruit]');
+  if (screen !== 'battle' || !robot || !playerTurn(s)) return;
+  callRecruit(s, robot.dataset.recruit);
   pointOn(stage, null);
-  // On mobile the Key's sheet goes down, to show where the unit can go.
+  // On mobile the pool's sheet goes down, to show where the unit can go.
   if (mobile.sheet === 'pool') mobile.sheet = null;
 });
 el('to-sample').addEventListener('click', () => setScreen('sample'));
