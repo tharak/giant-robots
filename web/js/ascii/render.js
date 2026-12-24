@@ -1,4 +1,4 @@
-// The emoji view as DOM, shared by every page that shows it: the battle, the sample screen and the
+// The flat map as DOM, for a browser with no 3D, or `?flat` (view3d/map.js picks): the battle, the sample screen and the
 // views page. The module works out nothing: it takes the hex map from view.js and draws it at the
 // hex width it is given. Hooks, if given, are called with the hex under the pointer.
 //
@@ -8,14 +8,13 @@
 // Ground no unit can enter, below or above land, holds nothing: it is shaded as closed.
 
 import { EMOJI_LEGEND } from './view.js';
-import { wireframe, baseWireframe, parasiteWireframe, scavengerWireframe } from '../combat/wireframe.js';
+import { wireframeOf } from '../combat/wireframe.js';
 import { spriteElement } from './sprites.js';
-import { FACTION_COLOURS, sideColour, REACH, MOUNTAIN_LINE, GRID, HIGHLIGHT, DANGER, BELOW_LAND, WATER, css } from '../game/colours.js';
+import { FACTION_COLOURS, sideColour, REACH, GRID, BELOW_LAND, WATER, css } from '../game/colours.js';
+import { EDGES, outlines, fencedBy, place as placeOf } from './borders.js';
 import { TERRAIN } from '../map/mapgen.js';
 import { sceneryMarkup } from './scenery.js';
 import { ZOMBIES, SCAVENGERS } from '../sim/constants.js';
-import { GROUNDS } from '../map/ground.js';
-import { distance as hexDistance } from '../core/hex.js';
 
 /**
  * The frame of the units' 3D renders (tools/render_units_3d.py): FRAME_3D hex widths wide, with
@@ -36,17 +35,6 @@ function hexHash(h) {
   let x = Math.imul(h.q, 73856093) ^ Math.imul(h.r, 19349663);
   x = Math.imul(x ^ (x >>> 13), 1274126177);
   return (x ^ (x >>> 16)) >>> 0;
-}
-
-/**
- * The region a hex is drawn as part of, or null for a hex drawn alone (neutral land): its owner's
- * province, or its terrain for water and mountains. Hexes of one region run together, outlined
- * only where the region changes.
- */
-function regionOf(c) {
-  if (c.owner !== null && c.owner !== undefined) return `owner ${c.owner}`;
-  if (c.terrain === TERRAIN.BELOW_LAND || c.terrain === TERRAIN.ABOVE_LAND) return `terrain ${c.terrain}`;
-  return null;
 }
 
 /**
@@ -331,28 +319,6 @@ function showBeacon(beacon, c, x, y, { W, Ht }) {
   beacon.style.top = `${y + Ht / 2}px`;
 }
 
-// The six edges of a hex, each as its two corners (fractions of the hex's width and height) and
-// the neighbour across it, as a step in rows and in half-hex columns.
-const EDGES = [
-  { from: [0.5, 0], to: [1, 0.25], row: -1, half: 1 },
-  { from: [1, 0.25], to: [1, 0.75], row: 0, half: 2 },
-  { from: [1, 0.75], to: [0.5, 1], row: 1, half: 1 },
-  { from: [0.5, 1], to: [0, 0.75], row: 1, half: -1 },
-  { from: [0, 0.75], to: [0, 0.25], row: 0, half: -2 },
-  { from: [0, 0.25], to: [0.5, 0], row: -1, half: -1 },
-];
-
-/** The key of a cell's place, in rows and half-hex columns, as EDGES steps through them. */
-const half = (c) => c.col * 2 + (c.odd ? 1 : 0);
-
-/** The neon line of a cell's region (regionOf): its owner's colour, or its ground's. */
-function lineColour(c) {
-  if (c.owner !== null && c.owner !== undefined && FACTION_COLOURS[c.owner] !== undefined) return FACTION_COLOURS[c.owner];
-  if (c.terrain === TERRAIN.ABOVE_LAND) return MOUNTAIN_LINE;
-  if (c.terrain === TERRAIN.BELOW_LAND) return null;
-  return GRID;
-}
-
 /** How long a walking unit takes to cross one hex, in ms (game/session.js glideTime). */
 let glideMs = 160;
 /** Sets how long a walking unit takes to cross a hex: shorter when many are to walk, or a Skip speeds the round up. */
@@ -433,34 +399,16 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'hexmap-fences hexmap-neon');
-  const regionAt = new Map(cells.map((c) => [`${c.row},${half(c)}`, regionOf(c)]));
-  const paths = new Map(); // colour -> path data
-  const marked = new Map(); // the same for the hexes a unit can go to, by colour and dashes
-  const add = (colour, d) => paths.set(colour, (paths.get(colour) ?? '') + d);
+  const paths = new Map(); // by colour and dashes: { colour, dashed, d }
   const edge = insetEdge(W, Ht);
   const inset = rimInset(W);
-  for (const c of cells) {
-    const x = c.col * W + (c.odd ? W / 2 : 0);
-    const y = top + c.row * rowStep;
-    const mark = markBorder(c);
-    if (mark) {
-      const name = `${mark.colour} ${mark.dashed}`;
-      if (!marked.has(name)) marked.set(name, { ...mark, d: '' });
-      for (const e of EDGES) marked.get(name).d += edge(x, y, e, inset);
-      continue;
-    }
-    const colour = lineColour(c);
-    const region = regionOf(c);
-    if (colour !== null) {
-      for (const e of EDGES) {
-        // Inside a region, the edges between its own hexes are left out.
-        if (region !== null && regionAt.get(`${c.row + e.row},${half(c) + e.half}`) === region) continue;
-        add(colour, edge(x, y, e, inset));
-      }
-    }
+  for (const l of outlines(cells)) {
+    const name = `${l.colour} ${l.dashed} ${l.marked}`;
+    if (!paths.has(name)) paths.set(name, { colour: l.colour, dashed: l.dashed, d: '' });
+    paths.get(name).d += edge(l.cell.col * W + (l.cell.odd ? W / 2 : 0), top + l.cell.row * rowStep, l.edge, inset);
   }
   // The marked borders last, over the others' glow.
-  for (const { colour, d, dashed } of [...[...paths].map(([colour, d]) => ({ colour, d })), ...marked.values()]) {
+  for (const { colour, d, dashed } of paths.values()) {
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', d);
     path.setAttribute('stroke', css(colour));
@@ -473,17 +421,6 @@ function neonLines(cells, { W, Ht, rowStep, top }) {
     svg.append(path);
   }
   return svg;
-}
-
-/**
- * The border of a hex a unit can go to, in place of its own: where the held unit can go (`ring`), in another colour
- * if an enemy could strike it there, and dashed if getting there takes a roll; or where any unit can (`reach`).
- * { colour, dashed }, or null for any other hex.
- */
-export function markBorder(c) {
-  if (c.mark === 'ring') return { colour: c.danger ? DANGER : HIGHLIGHT, dashed: c.chance < 1 };
-  if (c.mark === 'reach') return { colour: REACH, dashed: false };
-  return null;
 }
 
 /** How far in from its hex's edge a region's neon rim runs, in px, for hexes `W` px across. */
@@ -534,20 +471,7 @@ function fenceFloor(cells, { W, Ht, rowStep, top }) {
     // A corner is as far from its hexes as can be: a hair over, for rounding, still counts.
     return bestD <= (Ht / 2) * 1.001 ? best : null;
   };
-  // The hexes each side fences: its own in the zone of each unit that fences but one being held, none in a nebula but
-  // the unit's own,
-  // so their belts mix over it.
-  const key = (c) => `${c.row},${half(c)}`;
-  const fenced = new Map(); // side -> the keys of its fenced hexes
-  for (const c of cells) {
-    if (c.held || !c.fence || c.side === undefined || !c.h) continue;
-    if (!fenced.has(c.side)) fenced.set(c.side, new Set());
-    for (const o of cells) {
-      if (o.owner !== c.side) continue;
-      if (hexDistance(c.h, o.h) > (c.range ?? 0) || (GROUNDS[o.ground]?.barren && o !== c)) continue;
-      fenced.get(c.side).add(key(o));
-    }
-  }
+  const fenced = fencedBy(cells);
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'hexmap-fences hexmap-fence-floor');
@@ -562,13 +486,13 @@ function fenceFloor(cells, { W, Ht, rowStep, top }) {
     // The small hexes on the fenced hexes: those whose middle is on one.
     const inside = new Map();
     for (const o of cells) {
-      if (!keys.has(key(o))) continue;
+      if (!keys.has(placeOf(o))) continue;
       const R0 = o.row * n;
       const C0 = o.col * n + (o.odd ? n / 2 : 0);
       for (let R = R0 - n / 2 - 1; R <= R0 + n / 2 + 1; R++) {
         for (let C = C0 - n / 2 - 1; C <= C0 + n / 2 + 1; C++) {
           const at = cellAt(centre(R, C));
-          if (at && keys.has(key(at))) inside.set(`${R},${C}`, [R, C]);
+          if (at && keys.has(placeOf(at))) inside.set(`${R},${C}`, [R, C]);
         }
       }
     }
@@ -641,10 +565,6 @@ function hexElement(c, W, Ht = (W * 2) / Math.sqrt(3)) {
   return hex;
 }
 
-/** A robot's wireframe (`wire` its spec), or a mothership's (`wire` 'base'), its parts in the conditions `parts`. */
-const wireMarkup = (wire, parts = {}) => (WIRES[wire]?.(parts) ?? wireframe(wire, parts));
-const WIRES = { base: baseWireframe, parasite: parasiteWireframe, scavenger: scavengerWireframe };
-
 /**
  * What stands on a tile `W` px across: a robot's or a mothership's wireframe, else the unit's
  * sprite, else its emoji, or its emoji if the image is missing. Null for a tile with nothing
@@ -661,7 +581,7 @@ function pieceElement(c, W) {
     // Its parts coloured by their condition, inside a ring of its side's colour.
     piece.classList.add('piece-wire');
     if (c.wire === 'base') piece.classList.add('piece-base');
-    piece.innerHTML = wireMarkup(c.wire, c.parts);
+    piece.innerHTML = wireframeOf(c.wire, c.parts);
     piece.style.width = `${W * (c.wire === 'base' ? BASE_WIDTH : WIRE_WIDTH) * (c.size ?? 1)}px`;
     piece.style.setProperty('--side', css(sideColour(c.side)));
   } else if (c.sprite?.startsWith('3d/')) {
@@ -748,14 +668,21 @@ function hexMarks(c, { W, Ht }) {
 }
 
 /** Fills `root` with the legend of the emoji view: each emoji and what it stands for. */
-export function renderEmojiLegend(root) {
+export function renderEmojiLegend(root, pictureOf = () => null) {
   root.replaceChildren();
-  for (const { emoji, sprite, wire, swatch, open, ground, belt, nebula, scenery, label } of EMOJI_LEGEND) {
+  for (const entry of EMOJI_LEGEND) {
+    const { emoji, sprite, wire, swatch, open, ground, belt, nebula, scenery, label } = entry;
     const line = document.createElement('div');
     line.className = 'legend-row';
     const mark = document.createElement('span');
     mark.className = 'legend-emoji';
-    if (swatch !== undefined) {
+    const url = pictureOf(entry);
+    if (url) {
+      mark.classList.add('legend-picture');
+      const img = document.createElement('img');
+      Object.assign(img, { src: url, alt: '' });
+      mark.append(img);
+    } else if (swatch !== undefined) {
       // A small hex as the board draws it: a neon outline round a faint tint.
       mark.classList.add('legend-swatch');
       mark.style.setProperty('--swatch', css(swatch));
@@ -771,7 +698,7 @@ export function renderEmojiLegend(root) {
       // A wireframe, every part whole, in a ring of the player's colour (or a parasite's, a scavenger's).
       mark.classList.add('legend-wire');
       mark.style.setProperty('--side', css(sideColour({ parasite: ZOMBIES, scavenger: SCAVENGERS }[wire] ?? 0)));
-      mark.innerHTML = wireMarkup(wire);
+      mark.innerHTML = wireframeOf(wire);
     } else {
       const plain = () => document.createTextNode(emoji);
       // A 3D render shows as its icon, cropped to the unit.

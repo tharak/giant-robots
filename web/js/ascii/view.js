@@ -51,7 +51,7 @@ function pictureOf(tier, spec) {
   if (tier === UnitType.BASE) return { wire: 'base', sprite: null, size: 1 };
   if (tier === UnitType.ZOMBIE || tier === UnitType.LADDER_ZOMBIE) return { wire: 'parasite', sprite: null, size: tier === UnitType.LADDER_ZOMBIE ? 0.9 : 0.8 };
   if (tier === UnitType.SCAVENGER) return { wire: 'scavenger', sprite: null, size: 0.8 };
-  return { wire: null, sprite: UNIT_SPRITE[tier] ?? null, size: 1 };
+  return { wire: null, sprite: UNIT_SPRITE[tier] ?? null, size: 1, model: UNIT_MODEL[tier] };
 }
 
 /** The state of the parts of the unit `hold` (session.held) picked up, or none for a recruit (all whole). */
@@ -71,20 +71,26 @@ export const UNIT_SPRITE = {
   [UnitType.HAUNTED_BASE]: '3d/haunted-town',
 };
 
-/** What each emoji and colour of the emoji map stands for, for its legend: an emoji or a colour swatch, and a label. */
+/** The models of the same (models/things.js), for the board in 3D. */
+const UNIT_MODEL = { [UnitType.TOWER]: 'tower', [UnitType.HAUNTED_BASE]: 'nest' };
+
+/**
+ * What each emoji and colour of the emoji map stands for, for its legend: an emoji or a colour swatch, and a label. In 3D a unit shows as
+ * its model (`wire` or `model`), and ground as a tile of it (`tile`: its ground and its terrain).
+ */
 export const EMOJI_LEGEND = [
   { swatch: c.FACTION_COLOURS[0], label: 'Your tiles: your provinces, each one outline' },
   ...c.FACTION_COLOURS.slice(1).map((swatch, i) => ({ swatch, label: `Faction ${i + 1} tiles` })),
   { swatch: c.REACH, label: 'Border: a hex one of your units can take this turn' },
   { swatch: c.HIGHLIGHT, label: 'Border: where the unit you hold (picked up or deploying) can go. Dashed: getting there takes a roll' },
   { swatch: c.DANGER, label: 'The same, where an enemy you can see could strike it' },
-  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a belt of small hexagons along the border of the hexes a mothership or a tower fences, in its side\'s colour. Parasites do not cross it' },
+  { swatch: c.FACTION_COLOURS[0], belt: true, label: 'Fence: a wall of light along the border of the hexes a mothership or a tower fences, in its side\'s colour. Parasites do not cross it' },
   { emoji: '', label: 'A dimmed hex: its unit has acted' },
   { emoji: '10+3', label: "Under a mothership: its minerals, and the turn's change" },
-  { emoji: UNIT[UnitType.BASE], wire: 'base', label: 'Mothership: its wireframe, each part coloured by its state' },
+  { emoji: UNIT[UnitType.BASE], wire: 'base', label: 'Mothership: each part shows its state' },
   ...ROBOTS.map(({ name, makes }) => ({ emoji: UNIT[UnitType.ROBOT], wire: { name, makes, main: null, off: null }, label: `${name}: a robot in the parts of that set, its pilot inside. Each part looks as its own set has it` })),
-  { emoji: '', label: 'A part of a wireframe: green intact, yellow scratched, orange damaged, red critical, dashed grey destroyed. The ring round it is its side\'s colour' },
-  { emoji: UNIT[UnitType.TOWER], sprite: UNIT_SPRITE[UnitType.TOWER], label: 'Tower' },
+  { emoji: '', label: 'A hurt part turns yellow when scratched, orange when damaged, red when critical and dark when destroyed. The ring round a unit is its side\'s colour' },
+  { emoji: UNIT[UnitType.TOWER], sprite: UNIT_SPRITE[UnitType.TOWER], model: 'tower', label: 'Tower' },
   { emoji: UNIT[UnitType.ZOMBIE], wire: 'parasite', label: 'Alien parasite, in a green ring: it walks to the nearest unit and takes over the robots it reaches, robot and pilot. A mothership it takes gives it the robots of its side, one a round' },
   { emoji: '', label: 'A robot in a green ring: a host, taken by the parasite. Its pilot fights for it, or died in the assimilation and gives it nothing' },
   { emoji: UNIT[UnitType.SCAVENGER], wire: 'scavenger', label: 'Scavenger, in a rust ring: it comes for robots that lie still, off or wrecked, and takes those no one guards. A robot in such a ring is one it drives' },
@@ -94,12 +100,12 @@ export const EMOJI_LEGEND = [
   { emoji: '', label: 'The bar under a unit: the hull it has left, from green to red' },
   { emoji: '', label: 'A faded robot of yours: hidden. An enemy sees it from beside it, or once its pilot notices it (Observation, Locate Hidden); it strikes from hiding with +20' },
   { emoji: '💫', label: 'Stunned or down: it loses its turn. 💧 leaking hull each round, 🔥 its reactor is about to blow, 🩸 its pilot is hurt, 🔌 off: its core is dry, and it does nothing until energy reaches it; whoever stands beside it can take it' },
-  { swatch: c.NEBULA, nebula: true, label: 'Nebula: its hex makes no minerals, no heavy robot enters it unless its pilot is good at Swimming, and no fence covers it' },
-  { swatch: c.BELOW_LAND, label: 'Open space, below land: robots leap or glide onto it on a roll' },
-  { emoji: '🪨', sprite: '3d/terrain/cluster-1', label: 'Asteroids, above land, outlined in silver: robots climb onto them on a roll, and can hide there' },
-  { scenery: 'water', emoji: '', label: 'Water, below land, on a planet: robots swim or glide onto it on a roll, and can hide in it' },
-  { scenery: 'mountains', emoji: '', label: 'Mountains, above land, on a planet: as asteroids' },
-  { scenery: 'forest', emoji: '', label: 'Forest, on land: 2 moves a hex, 1 for a pilot good at Stalking, who can hide in it. No one sees or shoots through it' },
+  { swatch: c.NEBULA, nebula: true, tile: ['nebula', TERRAIN.LAND], label: 'Nebula: its hex makes no minerals, no heavy robot enters it unless its pilot is good at Swimming, and no fence covers it' },
+  { swatch: c.BELOW_LAND, tile: ['space', TERRAIN.BELOW_LAND], label: 'Open space, below land: robots leap or glide onto it on a roll' },
+  { emoji: '🪨', sprite: '3d/terrain/cluster-1', tile: ['asteroids', TERRAIN.ABOVE_LAND], label: 'Asteroids, above land, outlined in silver: robots climb onto them on a roll, and can hide there' },
+  { scenery: 'water', tile: ['water', TERRAIN.BELOW_LAND], emoji: '', label: 'Water, below land, on a planet: robots swim or glide onto it on a roll, and can hide in it' },
+  { scenery: 'mountains', tile: ['mountains', TERRAIN.ABOVE_LAND], emoji: '', label: 'Mountains, above land, on a planet: as asteroids' },
+  { scenery: 'forest', tile: ['forest', TERRAIN.LAND], emoji: '', label: 'Forest, on land: 2 moves a hex, 1 for a pilot good at Stalking, who can hide in it. No one sees or shoots through it' },
   { swatch: c.GRID, label: 'Land no one holds: each hex outlined in violet' },
 ];
 
@@ -238,6 +244,16 @@ export function emojiHexes(s, faction = null) {
     const cell = float && cells.get(`${e.hex.q},${e.hex.r}`);
     if (cell) cell.floats = [...(cell.floats ?? []), float];
   }
+  // And the blow itself, from the hex of the one who struck: with what, and what came of it.
+  const strikes = [];
+  for (const e of s.lastEvents ?? []) {
+    if (e.type !== 'Fought' || e.target === null || e.target === undefined || strikes.some((x) => x.unit === e.unit)) continue;
+    const from = world.get(e.unit, 'HexPos')?.hex;
+    // One no one watching sees strikes from nowhere: its hex is not given away.
+    if (!from || hidden || unseen.has(e.unit) || !cells.has(`${from.q},${from.r}`) || !cells.has(`${e.hex.q},${e.hex.r}`)) continue;
+    const r = world.get(e.unit, 'Robot');
+    strikes.push({ unit: e.unit, target: e.target, from, to: e.hex, weapon: r ? weaponOf(r).name : 'gun', miss: e.tone === 'miss', out: e.tone === 'out', event: e });
+  }
   // Between the attack and the damage phase, every unit shot at is marked with how many shots it took.
   for (const a of world.resource('Attacks') ?? []) {
     const at = world.get(a.target, 'HexPos')?.hex;
@@ -246,7 +262,7 @@ export function emojiHexes(s, faction = null) {
     if (cell) cell.shot = (cell.shot ?? 0) + 1;
   }
   // `viewer`: the side the screen is shown for (session.js `me`), whose colour the beacon takes.
-  return { ...layout([...cells.values()]), floating: floater, viewer: s.me ?? 0, paths };
+  return { ...layout([...cells.values()]), floating: floater, viewer: s.me ?? 0, paths, strikes };
 }
 
 /** The side of the unit held (`hold`): its own, or, for one being deployed, the side playing. */
@@ -255,7 +271,7 @@ function heldSide(world, hold, playing) {
 }
 
 /** Places each cell on the odd-r grid: a row's hexes start at its column, odd rows shifted half a hex. */
-function layout(cells) {
+export function layout(cells) {
   if (cells.length === 0) return { cells: [], cols: 0, rows: 0, odd: false };
   const col = ({ h }) => toOffset(h).col;
   const minC = Math.min(...cells.map(col));

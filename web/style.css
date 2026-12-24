@@ -59,6 +59,7 @@ body[data-screen="sample"] #sample { display: flex; }
 #sample-maps { display: flex; flex: 1 1 auto; min-height: 0; }
 #sample-maps > .zoom-frame { flex: 1; min-width: 0; display: flex; }
 #sample-side > #ascii { flex-shrink: 0; min-width: max-content; }
+#sample-side > #ascii.has-board3d { flex: 1; min-width: 0; }
 #sample-side { flex: 1; min-width: 0; overflow: auto; background: var(--night); display: flex; flex-direction: column; justify-content: center; }
 .sample-panel {
   flex: 0 0 22em;
@@ -321,7 +322,7 @@ button:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px;
 .unit-card { display: flex; gap: 14px; align-items: flex-start; font: 13px/1.4 system-ui, sans-serif; color: var(--pale); }
 .unit-card-wire { flex: none; }
 .unit-card-wire .wire { display: block; width: 104px; height: 128px; }
-.unit-card-wire .wire[aria-label="Mothership"] { width: 150px; height: 60px; }
+.unit-card-wire .wire[aria-label="Mothership"], .unit-card-wire .wire-base { width: 150px; height: 72px; }
 .unit-card-body { flex: 1; min-width: 0; }
 .unit-card-name { font: 600 16px ui-monospace, monospace; color: var(--highlight); }
 .unit-card-pilot { color: var(--gold); margin-bottom: 4px; }

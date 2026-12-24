@@ -224,7 +224,7 @@ export function header(s) {
   else if (s.handover !== null && s.handover !== undefined) whose = `${name(s.handover)} to plan`;
   else if (turn.ready.includes(s.me)) whose = 'Waiting for the others';
   else whose = seats.length > 1 ? `${name(s.me)}: give your orders` : 'Give your orders';
-  const controls = 'E end turn (the robots move by initiative)  Esc clear  right click: let go, or undo an order  Replay  scroll/+/- zoom';
+  const controls = 'E end turn (the robots move by initiative)  Esc clear  right click: let go, or undo an order  Replay  scroll/+/- zoom  R or right drag: turn';
   return `Round ${turn.round} | ${whose}\n${controls}`;
 }
 

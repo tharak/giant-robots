@@ -38,18 +38,17 @@
 <body>
 <header>
   <h1>The rules on the map</h1>
-  <p>One small map for each rule in RULES.md, before and after the rule runs, drawn as the game's emoji map. Hexes are (col,row), with row 0 at the bottom as in the game. Each example is numbered (#1, #2, ...), and #n links to it as rules.html#example-n. Robots are named by their pilot's level (an L1 robot), the rest by what they are (a tower). A fight rolls dice, from the game's seed, so each map always plays out the same. Hover a hex for its details; zoom a map with the mouse wheel or its + and − buttons, and drag it to look round. <a href="index.html">All pages</a></p>
+  <p>One small map for each rule in RULES.md, before and after the rule runs, drawn as the game's map. Hexes are (col,row), with row 0 at the bottom as in the game. Each example is numbered (#1, #2, ...), and #n links to it as rules.html#example-n. Robots are named by their pilot's level (an L1 robot), the rest by what they are (a tower). A fight rolls dice, from the game's seed, so each map always plays out the same. Hover a hex for its details; zoom a map with the mouse wheel or its + and − buttons, drag it to look round, and turn it with its ↻ or the right button. <a href="index.html">All pages</a></p>
 </header>
 <main id="main"></main>
 <aside id="legend" class="page-legend" aria-label="Legend for the maps"></aside>
 <script type="module">
   import { EXAMPLES, runExample } from './js/sim/examples.js';
   import { viewSession } from './js/game/sample.js';
-  import { fitScale, hexPixels } from './js/game/session.js';
+  import { hexPixels } from './js/game/session.js';
   import { toOffset } from './js/core/hex.js';
   import { emojiHexes } from './js/ascii/view.js';
-  import { drawEmojiMap, renderEmojiLegend } from './js/ascii/render.js';
-  import { zoomable } from './js/ascii/zoom.js';
+  import { drawMap, fitScale, zoomable, renderLegend } from './js/view3d/map.js';
   import { hexDetails } from './js/game/text.js';
 
   const main = document.getElementById('main');
@@ -65,7 +64,7 @@
     box.innerHTML = `<span class="label">${label}</span><div class="emoji-box"></div>`;
     const { redraw: draw } = zoomable(box.querySelector('.emoji-box'), (zoom) => {
       const s = viewSession(world);
-      drawEmojiMap(box.querySelector('.emoji-box'), emojiHexes(s), hexPixels(fitScale(world, MAP_W, MAP_H)) * zoom, {
+      drawMap(box.querySelector('.emoji-box'), emojiHexes(s), hexPixels(fitScale(world, MAP_W, MAP_H)) * zoom, {
         onEnter: (h) => {
           // The examples name hexes as (col,row), so the details start with that.
           const o = toOffset(h);
@@ -117,7 +116,7 @@
     draws.push(a.draw, b.draw);
   });
   draws.forEach((d) => d());
-  renderEmojiLegend(document.getElementById('legend'));
+  renderLegend(document.getElementById('legend'));
 </script>
 </body>
 </html>

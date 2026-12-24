@@ -154,3 +154,13 @@ body[data-ui="mobile"] .menu-keys { font-size: 14px; line-height: 2; }
 body[data-ui="mobile"] .world-zoom { top: calc(10px + env(safe-area-inset-top)); right: 10px; }
 body[data-ui="mobile"] .world-zoom button { width: 44px; height: 44px; }
 
+
+/* The sample map: the map over its panel, which scrolls. */
+@media (max-width: 760px) {
+  #sample-maps { flex-direction: column; }
+  #sample-maps > .zoom-frame { flex: 0 0 62%; }
+  #sample-bottom { flex: 1 1 0; width: 100%; min-height: 0; max-width: none; overflow-y: auto; border-left: 0; border-top: 1px solid var(--neon-violet, #4b2fa8); display: block; }
+  #sample-bottom .sample-panel { max-height: none; min-height: 0; height: auto; overflow: visible; }
+  #sample-bottom .sample-legend { max-height: none; overflow: visible; }
+  #sample-bottom .sample-back { position: sticky; bottom: 0; width: 100%; min-height: 44px; }
+}

@@ -214,3 +214,15 @@
 /* A robot that lies still: a wreck, or off. A wreck lies on its side. */
 .piece.still { opacity: .55; }
 .piece.still.wreck > svg { transform: rotate(78deg) scale(.86); }
+
+/* The board in 3D (view3d/board.js): its picture, and what is written on it, over the box that takes the pointer. */
+.has-board3d { position: relative; overflow: hidden !important; cursor: grab; touch-action: none; }
+.board3d { position: absolute; inset: 0; pointer-events: none; }
+.board3d > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.board3d > .hexmap-marks { overflow: hidden; }
+.board3d > .hexmap-marks > .hull-bar { transform: translate(-50%, -50%); box-shadow: 0 0 0 1px rgb(10 8 20 / .75); }
+/* A unit's model, in a card, a legend or on a turntable (view3d/portrait.js). */
+.wire.turntable { cursor: grab; }
+.wire.turntable:active { cursor: grabbing; }
+.legend-emoji.legend-picture { width: 34px; height: 34px; display: grid; place-items: center; }
+.legend-picture > img { max-width: 100%; max-height: 100%; object-fit: contain; }

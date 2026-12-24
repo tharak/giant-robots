@@ -26,12 +26,12 @@ either way the unit is held the same way: the borders of the hexes it can go to 
 follows the pointer over them, and a click on one moves, conquers or
 places it. An arrow shows its path to the hex you are over. A click on another unit of yours picks that one up instead. The hexes your units can take have a mint border at all times. The strip over the map, and the number on each robot, tell who acts when. E ends the
 turn, Esc or right click lets go of the held unit (right click undoes when
-nothing is held), S (or Skip) plays the rest of the round out within a second, and scroll or +/- zooms. The islands screen links to the sample map (V there too): an island with every
+nothing is held), S (or Skip) plays the rest of the round out within a second, scroll or +/- zooms, a drag moves the map, and R or a drag with the right button turns it. The islands screen links to the sample map (V there too): an island with every
 unit, a rival's province and aliens. Click or drag a unit to move it to any free land hex
 (its side takes the hex); zoom with the wheel and drag to look round.
 
 On a phone: tap a unit, then a lit hex, or drag the unit there. A drag from anywhere else moves the
-map, two fingers zoom it, and so do the + − ⤢ buttons over it (⤢ shows the whole map). A tap on the strip with the
+map, two fingers zoom it, and so do the + − ⤢ buttons over it (⤢ shows the whole map). Two fingers going round each other turn it, and so does ↻. A tap on the strip with the
 unit's figures opens its whole card.
 
 ## Rules
@@ -57,9 +57,10 @@ unit's figures opens its whole card.
 
 - `web/index.html`: the list of pages, and the main page.
 - `web/hangar.html`: a rolled start of three pilots with a plain weapon each, three frames and twenty parts, to equip and take to battle; with the shop, and pilots who gain levels. Kept in the browser.
+- `web/parts-3d.html`: every part of every set as a 3D model, to put on one robot with any other, turn round, see damaged and save as `.glb`.
 - `game.html?campaign`: the hangar's battle. A game like any other (`sim/scenario.js` `fieldGame`), on a small random map with two
   factions, a mothership each, each squad its side's pool. At its end the hangar takes what came of it (`lab/campaign.js` `afterBattle`).
-- `web/stat-lab.html`, `web/js/lab/`, `web/js/combat/`: the combat lab: wireframe robots one against one by the game's own rules, to try
+- `web/stat-lab.html`, `web/js/lab/`, `web/js/combat/`: the combat lab: robots in 3D one against one by the game's own rules, to try
   its stats, skills and critical tables (`docs/stat-systems.md`). After changing any of them, `node web/tools/lab-history.mjs "what changed"`
   adds their results to the page's history.
 - `web/game.html`, `web/style.css`, `web/js/app.js`: the game page. Screens, input
@@ -87,27 +88,20 @@ unit's figures opens its whole card.
   income and upkeep, `energy.js` energy, `salvage.js` who takes a robot that lies still, `scavengers.js`, `zombies.js` the parasites, `territory.js` provinces (tiles only), `treasury.js` the
   minerals units hold,
   `fence.js` the fences units mark, `players.js` which factions people play, `vision.js` who hides and who notices, `ai.js` the rival, `scenario.js` the start, `world.js` commands, undo and replay.
-- `web/js/ascii/`: the map. `view.js` works out what each hex shows (terrain,
-  owner, units, reach and rings), `render.js` draws it as
-  HTML hexes, with its legend. The map is flat, seen from straight above. **Robots and
-  motherships** are drawn as wireframes (`combat/wireframe.js`, as on the unit's card and in the
-  combat lab): every part outlined, coloured by its condition (green intact, yellow, orange, red,
-  dashed grey destroyed), inside a ring of its side's colour. Each part is drawn by its set; the mothership's (`baseWireframe`) is a carrier seen side-on whose twelve parts
-  (hull, flight deck, bridge, radar, hangars, engines, thrusters, launchers) stand for a robot's
-  twelve, since a base is a robot too. Everything else (towers, asteroids) is a 3D render in `web/assets/sprites/3d/`, made by
-  `tools/render_units_3d.py`, its foot a little below the hex's middle; `3d/icons/` holds the
-  legend's crops. The board is open neon outlines over a
-  starfield (`neonLines` in `render.js`, `colours.js`, `#stage` in `style.css`), and the hovered hex shows a beacon in the player's colour, a pulsing ring on the hex
-  (`beaconElement` in `render.js`). Nothing is drawn below land, so
-  the space behind shows; above land, outlined in silver, holds a small cluster of asteroids on
-  each hex (`3d/terrain/cluster-1` to `4`). Every page shares the look through `web/theme.css`. A province's hexes are tinted the colour of their own neon rim
-  (`lineColour`). Fences lie flat on the board (`fenceFloor`): a belt of small hexes (12 across a hex) along
-  the border of the hexes a tower or a mothership fences, in its side's colour. Every hex map (the battle,
-  the sample and the small maps of `rules.html` and `hex-views.html`) zooms and drags with one
-  code (`ascii/zoom.js`): the mouse wheel zooms about the pointer, a drag moves round the map, and
-  the small maps have + − ⟲ buttons in their corner. Fingers on a map you play on are told apart (a tap, a
-  unit carried, a drag of the map, a pinch) by `game/touch.js`. Below land is filled deep blue (`colours.js` `BELOW_LAND`). A
-  unit you pick up, drag or deploy floats under the pointer (`floaterElement`).
+- `web/js/ascii/view.js`: works out what each hex of the map shows (terrain, owner, units, reach and rings, who strikes whom), for whatever draws it.
+- `web/js/view3d/`: the map in 3D, on every page. `map.js` is what the pages use: it draws with `board.js` where the browser has WebGL 2, else with the
+  flat map (`web/js/ascii/render.js` and `zoom.js`), which `?flat` asks for too. `camera.js` is the camera as plain arithmetic, `land.js` the
+  ground, `ribbons.js` the lines of light (`ascii/borders.js` says which edge has which), `figures.js` the units, limb by limb, `effects.js` the
+  blows (a blade, a beam, a shell, drones that fly to the enemy and back), `portrait.js` the pictures on cards and in the legend and the robots on a
+  turntable, `export.js` the models as `.glb` files. What is written on the map is HTML over the picture. It is drawn only when something changes
+  or moves, and with fewer pixels on a slow device. Fences are walls of light round the hexes a tower or a mothership fences. The wheel or two
+  fingers zoom, a drag moves the map, and the right button or two fingers turn it (`game/touch.js` tells fingers apart). Every page shares the look through `web/theme.css`.
+- `web/js/models/`: the 3D models, made in code of triangles, each with a named paint. **`body.js` has every body part of the twelve sets and of the bare frame**,
+  `gear.js` the weapons and attachments, `robot.js` puts them together, `things.js` the mothership, tower, aliens, forests, mountains
+  and asteroids, `paints.js` the colours of each set, side and condition, `mesh.js` the shapes they are built from. Every part has the same
+  joints (a chest says where its neck and shoulders are, a waist its hips, an arm its grip), so any part goes on any robot: a new
+  part needs only a function in `BODY` with its slot's joints. Robots are about 10 high, stand on y = 0 and face +z.
+- `web/js/vendor/three.js`: three.js 0.188 (MIT), only what is used, made by `tools/vendor_three.sh` from `tools/three-entry.js`. To use more of it, add it there and run the script.
   The money of the game is minerals, blue crystals (`colours.js` `MINERAL`). In the code they are still coins (the
   `Coins` component, `coins` fields).
   A faction's base is shown to the player as its mothership; in the code it is still the `base`

@@ -9,6 +9,29 @@ import { dragToScroll, pinchToZoom } from '../game/pan.js';
 import { touchMap } from '../game/touch.js';
 
 /**
+ * Puts buttons in the corner of `box`, a map, each [text, title, what it does]: in a frame round the box, so they don't
+ * scroll with the map. Returns the buttons.
+ */
+export function cornerButtons(box, list) {
+  const frame = document.createElement('div');
+  frame.className = 'zoom-frame';
+  box.replaceWith(frame);
+  const controls = document.createElement('div');
+  controls.className = 'zoom-controls';
+  const made = list.map(([text, title, does]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = text;
+    b.title = title;
+    b.addEventListener('click', does);
+    return b;
+  });
+  controls.append(...made);
+  frame.append(box, controls);
+  return made;
+}
+
+/**
  * Makes the map in `box` zoomable and draggable. `draw(zoom)` draws it at `zoom` times its size
  * fitted to the box, there and then. Options: `min` and `max`, the zoom's limits (numbers, or
  * functions read at each zoom, for limits that change with the map), `buttons`, whether to put
@@ -24,28 +47,12 @@ export function zoomable(box, draw, { min = 1, max = 6, buttons = true, touch = 
   const limit = (v) => (typeof v === 'function' ? v() : v);
   box.classList.add('zoomable');
   let reset = null;
-  let frame = null;
   if (buttons) {
-    // The buttons sit in a frame round the box, so they don't scroll with the map.
-    frame = document.createElement('div');
-    frame.className = 'zoom-frame';
-    box.replaceWith(frame);
-    frame.append(box);
-    const controls = document.createElement('div');
-    controls.className = 'zoom-controls';
-    const button = (text, title, f) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = text;
-      b.title = title;
-      b.addEventListener('click', f);
-      controls.append(b);
-      return b;
-    };
-    button('+', 'Zoom in (or the wheel)', () => zoomBy(1.4));
-    button('−', 'Zoom out (or the wheel)', () => zoomBy(1 / 1.4));
-    reset = button('⟲', 'The whole map', () => zoomBy(1 / zoom));
-    frame.append(controls);
+    [, , reset] = cornerButtons(box, [
+      ['+', 'Zoom in (or the wheel)', () => zoomBy(1.4)],
+      ['−', 'Zoom out (or the wheel)', () => zoomBy(1 / 1.4)],
+      ['⟲', 'The whole map', () => zoomBy(1 / zoom)],
+    ]);
   }
 
   const middle = () => {

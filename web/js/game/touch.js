@@ -14,8 +14,9 @@ const EDGE_SPEED = 9;
  * - `carries(x, y)`: whether one that comes down there drags a unit, and not the map. Then `grab(x, y)` as the
  *   drag begins, `carry(x, y)` at each step, and `drop(x, y)`, or `letGo()` when it comes to nothing.
  * - `pan(dx, dy)`: a drag of the map, a step at a time.
- * - `pinch(factor, from, to)`: two fingers have spread (or closed) by `factor` since they came down, and the point
- *   between them has moved from `from` to `to`. `pinched()` when it is over.
+ * - `pinch(factor, from, to, turn)`: two fingers have spread (or closed) by `factor` since they came down, the point
+ *   between them has moved from `from` to `to`, and they have gone round each other by `turn`, in radians, clockwise.
+ *   `pinched()` when it is over.
  * Returns { down, move, up, cancel }, each called with the finger's id and place.
  */
 export function fingers(on) {
@@ -27,7 +28,7 @@ export function fingers(on) {
 
   const between = () => {
     const [a, b] = [...at.values()];
-    return { gap: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    return { gap: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, turn: Math.atan2(b.y - a.y, b.x - a.x) };
   };
 
   /** Ends a pinch; a finger still down goes on as a drag of the map. */
@@ -61,7 +62,7 @@ export function fingers(on) {
       at.set(id, { x, y });
       if (doing === 'pinch') {
         const now = between();
-        if (start.gap > 0 && now.gap > 0) on.pinch(now.gap / start.gap, { x: start.x, y: start.y }, { x: now.x, y: now.y });
+        if (start.gap > 0 && now.gap > 0) on.pinch(now.gap / start.gap, { x: start.x, y: start.y }, { x: now.x, y: now.y }, around(now.turn - start.turn));
         return;
       }
       if (doing === 'press') {
@@ -90,6 +91,9 @@ export function fingers(on) {
   };
 }
 
+/** The angle `a`, in radians, as the shorter way round: between half a turn back and half a turn on. */
+const around = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
 /** How far to scroll, a frame, for a finger at `at` between the edges `from` and `to`: none, but near an edge. */
 export function edgeScroll(at, from, to) {
   if (at < from + EDGE) return -EDGE_SPEED * Math.min(1, (from + EDGE - at) / EDGE);
@@ -97,27 +101,31 @@ export function edgeScroll(at, from, to) {
   return 0;
 }
 
+/** Scrolls `box` so that what is in it moves by (dx, dy). Returns whether it moved. */
+function scroll(box, dx, dy) {
+  const [left, top] = [box.scrollLeft, box.scrollTop];
+  box.scrollLeft -= dx;
+  box.scrollTop -= dy;
+  return box.scrollLeft !== left || box.scrollTop !== top;
+}
+
 /**
- * Lets fingers play on the scroll box `box`. `on` is as for `fingers`, less `pan`: the box scrolls. A unit carried
- * to the box's edge scrolls it too. The mouse is left alone, and no finger is taken for one.
+ * Lets fingers play on the map in `box`. `on` is as for `fingers`, less `pan`: `move(dx, dy)` moves the map with the finger and
+ * says whether it could, by scrolling the box when it is not given. A unit carried to the box's edge moves it too. The mouse is
+ * left alone, and no finger is taken for one.
  */
-export function touchMap(box, on) {
+export function touchMap(box, on, move = (dx, dy) => scroll(box, dx, dy)) {
   let carried = null;
   const roll = () => {
     if (!carried) return;
     const r = box.getBoundingClientRect();
-    const [left, top] = [box.scrollLeft, box.scrollTop];
-    box.scrollLeft += edgeScroll(carried.x, r.left, r.right);
-    box.scrollTop += edgeScroll(carried.y, r.top, r.bottom);
-    if (box.scrollLeft !== left || box.scrollTop !== top) on.carry(carried.x, carried.y);
+    const [dx, dy] = [edgeScroll(carried.x, r.left, r.right), edgeScroll(carried.y, r.top, r.bottom)];
+    if ((dx || dy) && move(-dx, -dy)) on.carry(carried.x, carried.y);
     requestAnimationFrame(roll);
   };
   const hand = fingers({
     ...on,
-    pan(dx, dy) {
-      box.scrollLeft -= dx;
-      box.scrollTop -= dy;
-    },
+    pan: move,
     grab(x, y) {
       carried = { x, y };
       on.grab(x, y);
