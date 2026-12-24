@@ -47,7 +47,10 @@ body[data-screen="over"] #over { display: block; }
 #emoji-map { position: absolute; inset: 0; display: flex; align-items: safe center; justify-content: safe center; overflow: auto; user-select: none; cursor: grab; }
 #emoji-map.dragging, #emoji-map.dragging * { cursor: grabbing; }
 /* Clear, so the space behind the board (#stage) shows. No padding: the map is fitted to the whole of it. */
-#emoji-map.ascii { background: transparent; padding: 0; }
+#emoji-map.ascii { background: transparent; padding: 0; scrollbar-width: none; }
+/* Room round the map, to drag any of it out from under the Key and the cards. */
+body[data-ui="desktop"] #emoji-map > .hexmap { flex: none; margin: 45vh 45vw; }
+body[data-ui="desktop"].holding #pool { display: none; }
 
 
 /* The sample screen: the map, with the hovered hex's details and the legend beside it. */

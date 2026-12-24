@@ -15,7 +15,7 @@ import { load as loadCampaign, save as saveCampaign, battleOf, afterBattle, batt
 import { finance, header, panel, hexDetails, logHtml, outcomeText } from './game/text.js';
 import { renderPool, listed } from './game/pool.js';
 import { emojiHexes } from './ascii/view.js';
-import { drawEmojiMap, hexAt, pointOn, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
+import { drawEmojiMap, drawWay, hexAt, pointOn, renderEmojiLegend, setGlideMs, GLIDE_MS_PER_HEX } from './ascii/render.js';
 import { sampleSession } from './game/sample.js';
 import { zoomable } from './ascii/zoom.js';
 import { unitAt, moveSampleUnit } from './sim/sample.js';
@@ -49,8 +49,11 @@ import {
   skipDone,
   held,
   heldTargets,
+  floating,
+  drop,
+  shownUnit,
+  wayOfHeld,
 } from './game/session.js';
-import { unitOf } from './game/targets.js';
 import { cardOfUnit, cardOfRecruit, cardHtml } from './game/unit-card.js';
 import { reserveRecruit } from './sim/roster.js';
 import { watchUi, uiMode, setUiMode, currentUi, UI_MODES } from './game/ui-mode.js';
@@ -246,7 +249,10 @@ function fitView() {
     battleZoom.reset();
     mobile.frame = document.body.dataset.ui === 'mobile';
   }
-  s.fit = fitScale(s.world, W, H);
+  const fit = fitScale(s.world, W, H);
+  // The whole map, new or of a new size, goes to the middle of the room there is round it.
+  if (fit !== s.fit && battleZoom.zoom() === 1) centred = false;
+  s.fit = fit;
   s.scale = s.fit / battleZoom.zoom();
 }
 
@@ -257,7 +263,8 @@ const FINGER = 22;
  * What fingers do on the map in `root` (game/touch.js), for zoomable's `touch`: a tap is a click, on the hex it
  * most likely means, and a drag that starts on a unit of yours carries it. Dropped where it can't go, the unit
  * stays held, so a slip costs nothing. `game` says what can be done: `draggable(h)`, `pickable(h)`, `targets()` (where
- * the held unit can go), `from()` (its hex, or null), `press(h)`, `grab(h)`, and `carrying(on)`.
+ * the held unit can go), `from()` (its hex, or null), `press(h)`, `grab(h)`, `drop(h)`, `carrying(on)`, and `aim(h)`, the hex
+ * a carried unit would go to, or null.
  */
 function touchPlay(root, game) {
   let goes = new Set();
@@ -273,13 +280,19 @@ function touchPlay(root, game) {
   };
   const over = () => {
     game.carrying(false);
+    game.aim(null);
     rest();
   };
   const onto = (x, y) => near(x, y, (h) => target(h) || sameHex(h, game.from() ?? h));
   return {
     tap(x, y) {
       look();
-      const h = near(x, y, (o) => target(o) || game.pickable(o));
+      // Another unit of yours within a finger's reach comes before a hex beside it: picking the wrong unit costs
+      // nothing, sending the held one off does.
+      const from = game.from();
+      const other = (o) => game.pickable(o) && !(from && sameHex(o, from));
+      const unit = near(x, y, other);
+      const h = unit && other(unit) ? unit : near(x, y, (o) => target(o) || game.pickable(o));
       if (h) game.press(h);
       rest();
     },
@@ -293,14 +306,16 @@ function touchPlay(root, game) {
       game.carrying(true);
     },
     carry(x, y) {
-      const h = onto(x, y);
-      pointOn(root, { x, y }, h && target(h) ? h : null);
+      const near = onto(x, y);
+      const h = near && target(near) ? near : null;
+      pointOn(root, { x, y }, h);
+      game.aim(h);
     },
     drop(x, y) {
       const r = root.getBoundingClientRect();
       const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
       const h = inside ? onto(x, y) : null;
-      if (h && target(h)) game.press(h);
+      if (h && target(h)) game.drop(h);
       over();
     },
     letGo: over,
@@ -319,7 +334,7 @@ const battleZoom = zoomable(stage, () => {
   buttons: false,
   touch: touchPlay(stage, {
     draggable: (h) => screen === 'battle' && draggable(s, h),
-    pickable: (h) => playerTurn(s) && unitOf(s.world, h, s.me) !== null,
+    pickable: (h) => playerTurn(s) && shownUnit(s, h) !== null,
     targets: () => heldTargets(s),
     from: () => held(s)?.from ?? null,
     press: (h) => {
@@ -331,6 +346,13 @@ const battleZoom = zoomable(stage, () => {
       s.hover = null;
       grab(s, h);
     },
+    drop: (h) => {
+      if (screen === 'battle' && playerTurn(s)) drop(s, h);
+    },
+    aim: (h) => {
+      aimed = h;
+      showWay();
+    },
     carrying: (on) => document.body.classList.toggle('m-carry', on),
   }),
   // The whole map can always be seen, on a small screen too.
@@ -338,11 +360,20 @@ const battleZoom = zoomable(stage, () => {
   max: () => (s.fit ?? MIN_VIEW_SCALE) / Math.min(MIN_VIEW_SCALE, s.fit ?? MIN_VIEW_SCALE),
 });
 
+/** Whether the map has been brought to the middle of the screen since it was last fitted. */
+let centred = false;
+function centreMap() {
+  centred = true;
+  stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+  stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+}
+
 /** Paints the battle screen when anything has changed. */
 function render() {
   fitView();
   s.dirty = false;
   renderBattleEmoji();
+  if (!centred) centreMap();
   if (mobile.frame) frameHome();
   el('header').textContent = header(s);
   const f = finance(s.world, s.me);
@@ -357,6 +388,8 @@ function render() {
   el('act-undo').disabled = !mine || !s.history.some((r) => r.side === s.me);
   el('act-skip').disabled = mine || Boolean(s.fast) || s.handover !== null || (s.outcome !== 'ongoing' && !s.replay);
   renderUnitCard();
+  // The Key makes way for the hexes and units under it while you hold a unit.
+  document.body.classList.toggle('holding', floating(s) !== null);
   el('panel-text').textContent = panel(s);
   renderMobile(f);
   // The battle log fills half the side panel: its last 200 lines, scrolled to the newest when it changes. While the
@@ -566,22 +599,32 @@ el('handover-go').addEventListener('click', () => {
  * at the session's zoom. Redrawn only when what it shows changes.
  */
 let battleEmojiShape = '';
+/** The hex a finger carries the held unit over, or null: with the mouse it is the hovered one. */
+let aimed = null;
+/** The path the held unit would take to the hex it is over. */
+const showWay = () => drawWay(stage, wayOfHeld(s, aimed ?? s.hover));
 function renderBattleEmoji() {
   const map = emojiHexes(s);
   const W = hexPixels(s.scale);
   const shape = JSON.stringify([map, W]);
-  if (shape === battleEmojiShape) return;
+  if (shape === battleEmojiShape) return showWay();
   battleEmojiShape = shape;
   drawEmojiMap(stage, map, W, {
     onEnter: (h) => hoverHex(h),
     onLeave: () => hoverHex(null),
     onPress: (h, button) => pressHex(h, button),
+    onDrop: (h) => {
+      if (screen !== 'battle' || !playerTurn(s)) return;
+      s.hover = h;
+      drop(s, h);
+    },
     canDrag: (h) => screen === 'battle' && draggable(s, h),
     onGrab: (h) => {
       s.hover = h;
       grab(s, h);
     },
   });
+  showWay();
 }
 
 /** The emoji view of the sample world: a hex map with an emoji in each hex. Redrawn only when it changes. */
@@ -620,7 +663,9 @@ zoomable(el('sample-side'), (zoom) => {
     grab: (h) => {
       sample.selected = unitAt(sample.world, h) ?? null;
     },
+    drop: samplePress,
     carrying: () => {},
+    aim: () => {},
   }),
 });
 /** Whether the sample's unit on `h` can be dragged. */
