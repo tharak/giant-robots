@@ -73,7 +73,7 @@ function health(p) {
 }
 
 /** A table of pilots, with one column of its own after the level. Only of the player's is the potential known. */
-const table = (pilots, title, cell, known) => `<thead><tr><th>Pilot</th><th>Level</th><th>${title}</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Prefers</th><th>Weapon it knows best</th></tr></thead><tbody>${pilots.map((p, n) => `<tr><th>${p.name}</th><td>${p.level}${known ? `<br><small>${p.xp.toLocaleString('en')} of ${xpFor(p.level).toLocaleString('en')}</small>` : ''}</td><td>${cell(p, n)}</td>${Object.keys(STATS).map((s) => {
+const table = (pilots, title, cell, known) => `<thead><tr><th>Pilot</th><th>Level</th><th>${title}</th>${Object.values(STATS).map((s) => `<th title="${s.does}">${s.name}</th>`).join('')}<th>Prefers</th><th>Weapon it brought</th></tr></thead><tbody>${pilots.map((p, n) => `<tr><th>${p.name}</th><td>${p.level}${known ? `<br><small>${p.xp.toLocaleString('en')} of ${xpFor(p.level).toLocaleString('en')}</small>` : ''}</td><td>${cell(p, n)}</td>${Object.keys(STATS).map((s) => {
   const b = statBonus({ stats: p.stats, pilot: p }, s);
   const liked = p.likes.stats.includes(s);
   return `<td title="${liked ? `Preferred: +${LIKED_STAT}, and grows faster` : ''}" class="${b > 0 ? 'high' : b < 0 ? 'low' : ''}">${p.stats[s]}${b ? ` (${signed(b)})` : ''}${liked ? ' ★' : ''}${known ? ` <small>of ${p.potential[s]}</small>` : ''}</td>`;

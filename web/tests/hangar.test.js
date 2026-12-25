@@ -8,7 +8,7 @@ import { loaded } from './robots.js';
 import { ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, armored, mounts, weaponOf, nameFor, DESTROYED } from '../js/combat/robots.js';
 import { STATS, build, bonus, statBonus, skillNow, percentile } from '../js/combat/percentile.js';
 import { ROBOTS } from '../js/combat/suits.js';
-import { SKILLS, LEARNT_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
+import { SKILLS, LEARNT_SKILLS, USED_CATEGORIES, WEAPONS_CATEGORY, skillRanks, categoryRanks } from '../js/combat/skills.js';
 import { START, STAT_START, FAVOURITES, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, rollSquad, rollStock, refit, MAKES, partName, partDoes } from '../js/combat/hangar.js';
 
 test('two dice that differ are read as table T-2.3 does, by how far the stat may rise', () => {
@@ -51,9 +51,17 @@ const liking = (...skills) => seated({ ...ROLLED, trained: ['knife'], likes: { .
 /** What preferring a skill of `category` gives at level 1: 5, and a rank more of it and of its category. */
 const preferred = (category) => 5 + skillRanks(category, 2) - skillRanks(category, 1) + categoryRanks(category, 2) - categoryRanks(category, 1);
 
-test('a pilot prefers two stats and two skills of those in use', () => {
-  const { stats, skills } = ROLLED.likes;
-  assert.deepEqual([new Set(stats).size, new Set(skills).size, skills.every((s) => FAVOURITES.includes(s))], [2, 2, true]);
+test('a pilot prefers two stats', () => {
+  assert.equal(new Set(ROLLED.likes.stats).size, 2);
+});
+
+test('every pilot prefers its weapons', () => {
+  assert.deepEqual([...new Set(Array.from({ length: 20 }, (_, seed) => rollPilot(new Mulberry32(seed)).likes.skills[0]))], [WEAPONS_CATEGORY]);
+});
+
+test('a pilot prefers two skills more of those in use', () => {
+  const [, ...others] = ROLLED.likes.skills;
+  assert.deepEqual([new Set(others).size, others.every((s) => FAVOURITES.includes(s))], [2, true]);
 });
 
 test('a stat a pilot prefers has 2 more bonus', () => {
@@ -73,8 +81,13 @@ test('a skill of the robot that is preferred has 5 more and twice the ranks', ()
   for (const [figure, s] of Object.entries(figures)) assert.equal(build(liking(s))[figure] - build(liking())[figure], preferred(SKILLS.find((x) => x.name === s).category), s);
 });
 
-test('a kind of weapon that is preferred has 5 more and twice the ranks', () => {
-  assert.equal(build(liking('1-H Edged')).main - build(liking()).main, preferred('Weapon • 1-H Edged'));
+test('weapons that are preferred have 5 more and twice the ranks', () => {
+  assert.equal(build(liking(WEAPONS_CATEGORY)).main - build(liking()).main, preferred(WEAPONS_CATEGORY));
+});
+
+test('a pilot is as good with every weapon', () => {
+  const armed = { ...seated(ROLLED), attachments: Object.keys(WEAPONS).filter((kind) => kind in ATTACHMENTS && kind !== 'shield').map((kind) => ({ kind, bonus: 0, on: 'onBack' })) };
+  assert.equal(new Set(Object.values(build(armed).weapons)).size, 1);
 });
 
 test('a skill that is preferred adds to no other', () => {
@@ -83,11 +96,11 @@ test('a skill that is preferred adds to no other', () => {
 });
 
 test('ranks of a skill count for less past 10, 20 and 30, as in table T-2.2', () => {
-  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 32].map((n) => skillRanks('Weapon • Missile', n)), [-15, 3, 30, 32, 50, 51, 60, 61]);
+  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 32].map((n) => skillRanks(WEAPONS_CATEGORY, n)), [-15, 3, 30, 32, 50, 51, 60, 61]);
 });
 
 test('ranks of a category count for less past 10, 20 and 30, as in table T-2.2', () => {
-  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 40].map((n) => categoryRanks('Weapon • Missile', n)), [-15, 2, 20, 21, 30, 31, 35, 35]);
+  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 40].map((n) => categoryRanks(WEAPONS_CATEGORY, n)), [-15, 2, 20, 21, 30, 31, 35, 35]);
 });
 
 test('a pilot grows a level at a time', () => {
@@ -362,16 +375,16 @@ test('a rolled attachment that is no weapon is of no set', () => {
   assert.ok(every('attachment').filter((p) => !(p.kind in WEAPONS)).every((p) => p.make === null));
 });
 
-/** A robot with a plain saber on its right arm and a cannon +25 on its back, its pilot best with the cannon, `lost` parts destroyed. */
+/** A robot with a plain saber on its right arm and a cannon +25 on its back, `lost` parts destroyed. */
 function twoWeapons(...lost) {
   const { player } = rollStart(5);
-  const pilot = { ...player.pilots[0], trained: ['cannon'], likes: { ...player.pilots[0].likes, skills: [] } };
+  const pilot = { ...player.pilots[0], likes: { ...player.pilots[0].likes, skills: [] } };
   const stock = { ...player, pilots: [pilot], parts: [{ slot: 'core', bonus: 0, kind: 'light' }, { slot: 'attachment', bonus: 0, kind: 'saber' }, { slot: 'attachment', bonus: 25, kind: 'cannon' }] };
   const l = put(put(put(put(bare(), 0, 'pilot', 0), 0, 'core', 0), 0, 'onArmR', 1), 0, 'onBack', 2);
   return { spec: assemble(stock, l, 0), parts: Object.fromEntries(lost.map((p) => [p, DESTROYED])) };
 }
 
-test('the best weapon in the pilot\'s hands fights', () => {
+test('the weapon that does the most fights', () => {
   assert.equal(weaponOf(twoWeapons()).name, 'cannon');
 });
 
@@ -416,8 +429,9 @@ test('a third of the sets are of each armor', () => {
   assert.deepEqual(SIZES.map((a) => Object.values(SETS).filter((s) => s.armor === a).length), [4, 4, 4]);
 });
 
-test('each set helps a category of its own', () => {
-  assert.equal(new Set(Object.values(SETS).map((s) => s.core)).size, 12);
+test('four sets help the weapons, and each other set a category of its own', () => {
+  const cores = Object.values(SETS).map((s) => s.core);
+  assert.deepEqual([cores.filter((c) => c === WEAPONS_CATEGORY).length, new Set(cores).size], [4, 9]);
 });
 
 test('the sets help categories in use', () => {

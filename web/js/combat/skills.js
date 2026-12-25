@@ -18,6 +18,9 @@ const KINDS = Object.freeze({ '!': 'used', '?': 'could' });
 const cat = (stats, skills, progression = 'standard', profession = 0) => ({ stats: stats.split('/'), skills, progression, profession });
 const none = (names) => Object.fromEntries(names.split('|').map((n) => [n, '']));
 
+/** The category of every weapon a robot carries. Every pilot prefers it (hangar.js rollLikes). */
+export const WEAPONS_CATEGORY = 'Weapons';
+
 /** Every category: its three stats, and its skills with their uses. */
 const LIST = {
   'Armor • Light': cat('ag/st/ag', { 'Soft Leather': '?Light armor slows no one here, so nothing', 'Rigid Leather': '?Light armor slows no one here, so nothing' }, 'standard', 10),
@@ -59,8 +62,8 @@ const LIST = {
   'Technical/Trade • Professional': cat('re/me/in', { Diagnostics: '?Shows the state of an enemy\'s parts', Engineering: '?Builds a tower where it stands', Mechanition: '', Mining: '?Its hex makes one more mineral', 'Second Aid': '?Repairs a destroyed part' }, 'combined'),
   'Technical/Trade • Vocational': cat('me/in/re', { ...none('Appraisal|Evaluate Metal|Evaluate Stone'), Administration: '?Its province makes more energy of a mineral', 'Boat Pilot': '', 'Evaluate Armor': '?Shows an enemy\'s weakest armor', 'Evaluate Weapon': '?Shows an enemy\'s attack', Navigation: '?Runs further inside its own province', Tactics: '?Its side acts earlier in the round' }, 'combined'),
   Urban: cat('in/pr/re', { ...none('Contacting|Mingling|Streetwise'), Scrounging: '?Gets the minerals of what it helped kill' }),
-  ...Object.fromEntries([['1-H Concussion', 'st/ag/st', ''], ['1-H Edged', 'st/ag/st', '!Sabers, axes and knives'], ['2-Handed', 'st/ag/st', '!Hammers'], ['Missile', 'ag/st/ag', '!Rifles and small guns'], ['Missile Artillery', 'in/ag/re', '!Cannons and drones'], ['Pole Arms', 'st/ag/st', '!Lances'], ['Thrown', 'ag/st/ag', '']]
-    .map(([id, stats, use]) => [`Weapon • ${id}`, cat(stats, { 'One skill for each weapon': use }, 'standard', 20)])),
+  // One for all of them, melee and guns alike, in place of the book's seven.
+  [WEAPONS_CATEGORY]: cat('st/ag/in', { 'One skill for each weapon': '!Attack (OB) with it' }, 'standard', 30),
 };
 export const CATEGORIES = Object.freeze(LIST);
 
@@ -69,7 +72,7 @@ export const SKILLS = Object.freeze(Object.entries(CATEGORIES).flatMap(([categor
   .map(([name, use]) => ({ category, name, kind: KINDS[use[0]] ?? 'none', does: use.slice(1) }))));
 const categoryOf = Object.fromEntries(SKILLS.map((s) => [s.name, s.category]));
 /** The categories the fight reads by itself (percentile.js build), not as single skills. */
-const BUILT = (category) => category.startsWith('Weapon') || ['Self Control', 'Combat Maneuvers', 'Body Development'].includes(category);
+const BUILT = (category) => [WEAPONS_CATEGORY, 'Self Control', 'Combat Maneuvers', 'Body Development'].includes(category);
 /** The other skills in use, by name. */
 export const LEARNT_SKILLS = Object.freeze(SKILLS.filter((s) => s.kind === 'used' && !BUILT(s.category)).map((s) => s.name));
 /** The categories with a skill in use. */
@@ -77,7 +80,7 @@ export const USED_CATEGORIES = Object.freeze([...new Set(SKILLS.filter((s) => s.
 
 /**
  * The ranks a pilot of `level` has. Nobody buys them: every pilot has every skill, and each rises a rank a level with what
- * it goes through in battle. What it prefers rises twice as fast, and so does its first weapon (`liked`). At level 0, none.
+ * it goes through in battle. What it prefers rises twice as fast (`liked`), its weapons among them. At level 0, none.
  */
 export const ranksAt = (level, liked = false) => (liked ? 2 : 1) * level;
 

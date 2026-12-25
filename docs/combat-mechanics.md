@@ -19,7 +19,7 @@ parts on it that are items.** Every total is the pilot's skill plus the robot's 
 | When the robot is lost | Ejects: d100 + 3 × Agility's bonus − 3 a wound − 40 in a breach. 50 is safe, under it hurt; **only in a breach, under 20 is death** | |
 
 Empathy's bonus is the bond with the robot: it counts on every skill but the hull. In the combat lab the same test pilot sits in every
-robot, trained the same with whatever weapon it holds, so that only the robots differ.
+robot, as good with whatever weapon it holds, so that only the robots differ.
 
 ## What each part helps
 
@@ -52,16 +52,16 @@ counts, nor what is on it. Two sets of three count both. The plain weapon a pilo
 | Set | Theme | Armor | Set bonus |
 | --- | --- | --- | --- |
 | Aries, the ram | Charges, and rams what it reaches | medium | Athletic • Brawn |
-| Taurus, the bull | Slow, thick and hard-hitting | heavy | Weapon • 2-Handed |
+| Taurus, the bull | Slow, thick and hard-hitting | heavy | Weapons |
 | Gemini, the twins | Never fights alone: its drones are always in touch | light | Communications |
 | Cancer, the crab | A shell that outlasts the fight | heavy | Body Development |
-| Leo, the lion | Leads from the front, blade in hand | medium | Weapon • 1-H Edged |
+| Leo, the lion | Leads from the front, blade in hand | medium | Weapons |
 | Virgo, the maiden | Reaps the land and lives off it | light | Outdoor • Environmental |
 | Libra, the scales | Never off balance, on the ground or over it | medium | Athletic • Gymnastics |
 | Scorpio, the scorpion | Hides, grips and stings | light | Subterfuge • Stealth |
-| Sagittarius, the archer | Runs, sees far and shoots | light | Weapon • Missile |
+| Sagittarius, the archer | Runs, sees far and shoots | light | Weapons |
 | Capricorn, the sea-goat | Climbs anything and does not flinch | heavy | Self Control |
-| Aquarius, the water-bearer | Pours fire from afar behind a shield | heavy | Weapon • Missile Artillery |
+| Aquarius, the water-bearer | Pours fire from afar behind a shield | heavy | Weapons |
 | Pisces, the fishes | Swims the nebulae unseen | medium | Athletic • Endurance |
 
 | Set | Head | Chest | Waist | Right arm | Left arm | Right leg | Left leg | Weapon |
@@ -131,7 +131,7 @@ The book prices an item by its bonus (T-5.3): +5 costs 10 times the plain item, 
 
 ## What a player starts with
 
-`web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**. Each pilot brings a weapon of the kind it knows best, and each frame a light core and a whole body of one set, by chance, all with no bonus. The player seats a pilot in each frame and equips it, then
+`web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**. Each pilot brings a weapon, by chance, and each frame a light core and a whole body of one set, by chance, all with no bonus. The player seats a pilot in each frame and equips it, then
 fights three against three [on a map](#battles-on-a-map). The enemy is rolled the same way. The code is `web/js/combat/hangar.js`.
 
 **A game's factions start the same way** (`web/js/sim/roster.js`), but for the plain bodies: a slot no part came for stays empty, for a part found on a wreck. The best use of the parts is
@@ -143,9 +143,9 @@ found for them (`autoEquip`). Each robot that comes later, one for each deployed
 |---|---|---|
 | Start | Every stat at 20 | Ours |
 | Stat gain rolls | Two for each of the ten stats; then two stats, by chance, drop out and the other eight roll once more; then six, four and two | T-2.3; making a pilot with it is ours |
-| Prefers | Two stats and two of the 28 skills in use (a weapon's goes by its category), by chance: +2 on the bonus of the stats, +5 to the skills, and all four rise twice as fast | In place of the book's race and professions; ours |
+| Prefers | Weapons, as every pilot does; and by chance two stats and two of the 24 other skills in use: +2 on the bonus of the stats, +5 to the skills, and all of them rise twice as fast | In place of the book's race and professions; ours |
 | Potential, the most a stat can ever be | From where it ended: at 20–24, 20 + 8d10; at 25–34, 30 + 7d10; and so on up | T-1.3 |
-| Its weapon | The one it knows best, by chance: that skill rises twice as fast too. One who prefers a kind of weapon knows it best | Ours |
+| Its weapon | A plain one, by chance. It is as good with any other | Ours |
 
 So a pilot has 40 rolls: two stats get 6, two get 5, two 4, two 3 and two 2.
 
@@ -167,19 +167,19 @@ Nobody spends anything: a pilot grows by itself, and **there is no highest level
 level needs (section 7.3):
 
 1. Every stat has a stat gain roll towards its potential; the two it prefers have two. Doubles of 1 to 5 still lose.
-2. Every skill has one rank more, and its category too. The two skills it prefers and the weapon it knows best have two.
+2. Every skill has one rank more, and its category too. The skills it prefers, weapons among them, have two.
 
 The same pilot always grows the same way. Ranks count for less past 10, 20 and 30 (T-2.2), which is what slows high levels
-down. On average, before any part, for who prefers it / who does not:
+down. On average, before any part, for who prefers it / who does not (weapons, which every pilot prefers, have one figure):
 
-| Level | Own weapon | Hull | Swashbuckling | Any other skill, in medium armor |
+| Level | Weapons | Hull | Swashbuckling | Any other skill, in medium armor |
 | --- | --- | --- | --- | --- |
-| 1 | 42 / 36 | 49 / 38 | 31 / 21 | 19 / 10 |
-| 3 | 68 / 62 | 77 / 55 | 57 / 37 | 45 / 25 |
-| 5 | 91 / 85 | 101 / 69 | 80 / 50 | 67 / 38 |
-| 10 | 122 / 116 | 149 / 97 | 111 / 76 | 97 / 63 |
-| 20 | 142 / 136 | 216 / 144 | 131 / 106 | 116 / 92 |
-| 30 | 152 / 146 | 276 / 181 | 141 / 121 | 126 / 107 |
+| 1 | 51 | 49 / 38 | 31 / 21 | 19 / 10 |
+| 3 | 77 | 77 / 55 | 57 / 37 | 45 / 25 |
+| 5 | 100 | 101 / 69 | 80 / 50 | 67 / 38 |
+| 10 | 131 | 149 / 97 | 111 / 76 | 97 / 63 |
+| 20 | 151 | 216 / 144 | 131 / 106 | 116 / 92 |
+| 30 | 161 | 276 / 181 | 141 / 121 | 126 / 107 |
 
 ### Experience
 
@@ -259,19 +259,21 @@ destroyed goes to the chest. Each step takes a quarter of its item's bonus (the 
 | Waist | 2 steps, 4 at most in all | −16 DB | −16 on every athletic skill |
 | Chest | The robot | out of the fight | out |
 
-| Weapon | Critical | Skill category | Hits × | Reaches, in hexes | −10 for each past |
-| --- | --- | --- | --- | --- | --- |
-| Saber | slash | 1-H Edged | 1 | 1 |  |
-| Axe | slash | 1-H Edged | 1.3 | 1 |  |
-| Lance | puncture | Pole Arms | 1.9 | 1 |  |
-| Hammer | crush | 2-Handed | 1.9 | 1 |  |
-| Rifle (gun) | puncture | Missile | 1.8 | 8 | 4 |
-| Cannon (gun) | crush | Missile Artillery | 2.4 | 6 | 3 |
-| Gun (gun) | puncture | Missile | 1 | 4 | 2 |
-| Drones (they fly) | puncture | Missile Artillery | 1.7 | 6 | 4 |
-| Knife | slash | 1-H Edged | 0.7 | 1 |  |
-| Shield | crush | none: ramming + 10 | 0.8 | 1 |  |
-| Ramming | crush | none: Weight-lifting | 0.6 | 1 |  |
+| Weapon | Critical | Hits × | Reaches, in hexes | −10 for each past |
+| --- | --- | --- | --- | --- |
+| Saber | slash | 1 | 1 |  |
+| Axe | slash | 1.3 | 1 |  |
+| Lance | puncture | 1.9 | 1 |  |
+| Hammer | crush | 1.9 | 1 |  |
+| Rifle (gun) | puncture | 1.8 | 8 | 4 |
+| Cannon (gun) | crush | 2.4 | 6 | 3 |
+| Gun (gun) | puncture | 1 | 4 | 2 |
+| Drones (they fly) | puncture | 1.7 | 6 | 4 |
+| Knife | slash | 0.7 | 1 |  |
+| Shield | crush | 0.8 | 1 |  |
+| Ramming | crush | 0.6 | 1 |  |
+
+One skill category serves them all; a shield bashes with it too. Only ramming, with no weapon, is Weight-lifting.
 
 ## Stats
 
@@ -279,13 +281,13 @@ All the pilot's.
 
 | Stat | Part of |
 |---|---|
-| Strength | Melee weapons (twice), the rifle, ramming (twice), Distance Running |
-| Agility | The rifle (twice), melee weapons, the cannon, climbing and gliding (twice), running, Hiding |
+| Strength | Every weapon, ramming (twice), Distance Running |
+| Agility | Every weapon, climbing and gliding (twice), running, Hiding |
 | Quickness | Defence, 3 × its bonus; turn order; climbing and gliding |
 | Constitution | The hull (twice), running, healing |
 | Self discipline | Stun Removal (twice), the hull, the wounds the pilot stands, Observation, Locate Hidden, Hiding, Foraging |
-| Reasoning | The cannon, Observation, Locate Hidden, Signaling |
-| Intuition | The cannon, Observation, Locate Hidden, Hiding, Foraging |
+| Reasoning | Observation, Locate Hidden, Signaling |
+| Intuition | Every weapon, Observation, Locate Hidden, Hiding, Foraging |
 | Memory | Signaling, Foraging |
 | Empathy | Every skill, and once more in Signaling |
 | Presence | Stun Removal |
@@ -298,12 +300,12 @@ Under 31 the bonus is negative: −1 at 26–30, −2 at 21–25, −3 at 20, th
 
 ## Skills
 
-**Every pilot has every skill.** At level n a skill and its category have n ranks each, or 2n for the two skills the pilot prefers and the weapon
-it knows best. Category ranks give 2 each and skill ranks 3 each, up to 10 ranks. Nobody buys any.
+**Every pilot has every skill.** At level n a skill and its category have n ranks each, or 2n for the skills the pilot prefers, weapons
+among them. Category ranks give 2 each and skill ranks 3 each, up to 10 ranks. Nobody buys any.
 
 | Skill | Total | Used for |
 |---|---|---|
-| Weapon | three stat bonuses + 20 (a Fighter's) + 5 a rank | OB |
+| Weapons, any of them | Strength + Agility + Intuition + 30 (ours; a book Fighter's is 20) + 5 a rank | OB |
 | Ramming | Weight-lifting: Strength + Constitution + Agility + 5 a rank | OB with no weapon |
 | Stun Removal | Self discipline twice + Presence + 5 a rank | Shaking off stun |
 | Swashbuckling | Agility + Quickness + Self discipline + 10 + 5 a rank | Half of it is DB |
@@ -319,7 +321,7 @@ as far as a rifle shoots.
 ## An attack, step by step
 
 1. **Roll** an open-ended d100: on 96–100 roll again and add, on 1–5 roll again and take away; either goes on while the new roll is 96 or more.
-2. **Total** = three stat bonuses + the Fighter's + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + the robot's item − armor
+2. **Total** = three stat bonuses + the 30 of weapons + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + the robot's item − armor
 (a whole suit of medium 10, of heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot.
 
 | Armor of the part it goes for | First hit at | One more hit every | Slash critical from | Puncture from | Crush from | A whole suit takes off its Quickness (3 × bonus) |
@@ -372,35 +374,35 @@ With the test pilot (Agility 80, Constitution 75, Memory 45, Reasoning 70, Self 
 
 | Robot | Weapons, armor | OB: pilot + robot | DB | Hull: pilot + robot | Wins |
 | --- | --- | --- | --- | --- | --- |
-| Aries | lance, medium | 39 + 10 = 49 | 11 | 39 + 10 = 49 | 29% |
-| Taurus | hammer, heavy | 49 + 10 = 59 | 7 | 39 + 10 = 49 | 59% |
-| Gemini | drones, light | 35 + 10 = 45 | 22 | 39 + 10 = 49 | 40% |
-| Cancer | hammer, heavy | 39 + 10 = 49 | 7 | 39 + 20 = 59 | 46% |
-| Leo | saber and shield, medium | 49 + 10 = 59 | 31 | 39 + 10 = 49 | 63% |
-| Virgo | axe, light | 39 + 10 = 49 | 22 | 39 + 10 = 49 | 38% |
-| Libra | saber and shield, medium | 39 + 10 = 49 | 31 | 39 + 10 = 49 | 49% |
-| Scorpio | knife and shield, light | 39 + 10 = 49 | 42 | 39 + 10 = 49 | 63% |
-| Sagittarius | rifle, light | 49 + 10 = 59 | 22 | 39 + 10 = 49 | 62% |
-| Capricorn | lance, heavy | 39 + 10 = 49 | 7 | 39 + 10 = 49 | 42% |
-| Aquarius | cannon, heavy | 45 + 10 = 55 | 7 | 39 + 10 = 49 | 58% |
-| Pisces | gun and shield, medium | 39 + 10 = 49 | 31 | 39 + 10 = 49 | 50% |
+| Aries | lance, medium | 52 + 10 = 62 | 11 | 39 + 10 = 49 | 28% |
+| Taurus | hammer, heavy | 62 + 10 = 72 | 7 | 39 + 10 = 49 | 60% |
+| Gemini | drones, light | 52 + 10 = 62 | 22 | 39 + 10 = 49 | 44% |
+| Cancer | hammer, heavy | 52 + 10 = 62 | 7 | 39 + 20 = 59 | 49% |
+| Leo | saber and shield, medium | 62 + 10 = 72 | 31 | 39 + 10 = 49 | 60% |
+| Virgo | axe, light | 52 + 10 = 62 | 22 | 39 + 10 = 49 | 36% |
+| Libra | saber and shield, medium | 52 + 10 = 62 | 31 | 39 + 10 = 49 | 46% |
+| Scorpio | knife and shield, light | 52 + 10 = 62 | 42 | 39 + 10 = 49 | 61% |
+| Sagittarius | rifle, light | 62 + 10 = 72 | 22 | 39 + 10 = 49 | 60% |
+| Capricorn | lance, heavy | 52 + 10 = 62 | 7 | 39 + 10 = 49 | 43% |
+| Aquarius | cannon, heavy | 62 + 10 = 72 | 7 | 39 + 10 = 49 | 66% |
+| Pisces | gun and shield, medium | 52 + 10 = 62 | 31 | 39 + 10 = 49 | 46% |
 
 How often the robot of the row beats the one of the column, over 300 fights of each pair:
 
 |  | Aries | Taurus | Gemini | Cancer | Leo | Virgo | Libra | Scorpio | Sagittarius | Capricorn | Aquarius | Pisces |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aries |  | 23% | 35% | 32% | 25% | 38% | 34% | 18% | 21% | 37% | 22% | 33% |
-| Taurus | 77% |  | 66% | 59% | 50% | 72% | 65% | 46% | 43% | 69% | 46% | 60% |
-| Gemini | 65% | 34% |  | 56% | 24% | 41% | 34% | 19% | 28% | 52% | 44% | 41% |
-| Cancer | 68% | 41% | 44% |  | 37% | 54% | 49% | 35% | 29% | 65% | 38% | 47% |
-| Leo | 75% | 50% | 76% | 63% |  | 81% | 67% | 58% | 60% | 62% | 48% | 58% |
-| Virgo | 62% | 28% | 59% | 46% | 19% |  | 33% | 24% | 33% | 45% | 37% | 37% |
-| Libra | 66% | 35% | 66% | 51% | 33% | 67% |  | 44% | 43% | 49% | 39% | 46% |
-| Scorpio | 82% | 54% | 82% | 65% | 42% | 77% | 56% |  | 63% | 63% | 56% | 55% |
-| Sagittarius | 80% | 57% | 72% | 71% | 40% | 67% | 57% | 37% |  | 72% | 64% | 66% |
-| Capricorn | 63% | 31% | 48% | 35% | 38% | 55% | 51% | 37% | 28% |  | 25% | 47% |
-| Aquarius | 78% | 54% | 56% | 62% | 52% | 63% | 61% | 44% | 36% | 75% |  | 61% |
-| Pisces | 67% | 40% | 59% | 53% | 42% | 63% | 54% | 45% | 34% | 53% | 39% |  |
+| Aries |  | 22% | 31% | 28% | 27% | 40% | 35% | 20% | 19% | 35% | 17% | 34% |
+| Taurus | 78% |  | 59% | 58% | 54% | 71% | 66% | 51% | 44% | 72% | 42% | 64% |
+| Gemini | 69% | 41% |  | 57% | 32% | 52% | 43% | 26% | 34% | 52% | 38% | 47% |
+| Cancer | 72% | 42% | 43% |  | 41% | 65% | 54% | 35% | 34% | 64% | 38% | 52% |
+| Leo | 73% | 46% | 68% | 59% |  | 78% | 66% | 62% | 56% | 60% | 38% | 61% |
+| Virgo | 60% | 29% | 48% | 35% | 22% |  | 35% | 24% | 34% | 41% | 27% | 37% |
+| Libra | 65% | 34% | 57% | 46% | 34% | 65% |  | 42% | 42% | 45% | 24% | 46% |
+| Scorpio | 80% | 49% | 75% | 65% | 38% | 76% | 58% |  | 65% | 60% | 45% | 62% |
+| Sagittarius | 81% | 56% | 66% | 66% | 44% | 66% | 58% | 35% |  | 70% | 55% | 68% |
+| Capricorn | 65% | 28% | 48% | 36% | 41% | 59% | 55% | 40% | 30% |  | 24% | 49% |
+| Aquarius | 83% | 58% | 62% | 62% | 62% | 73% | 76% | 55% | 45% | 76% |  | 71% |
+| Pisces | 66% | 36% | 53% | 48% | 39% | 63% | 54% | 38% | 32% | 51% | 29% |  |
 
 ## Critical tables
 
@@ -523,7 +525,7 @@ With the test pilot, at level 1:
 
 # Every Rolemaster skill
 
-All 168, by category (tables T-2.5 and T-2.8): 29 in use, 46 that could work and 93 with no use. A skill that stands for several
+All 162, by category (tables T-2.5 and T-2.8), those of weapons made one: 25 in use, 46 that could work and 91 with no use. A skill that stands for several
 in the book (a weapon, a language, a lore) is one here. A plain
 description is only an idea: no code does it.
 
@@ -632,10 +634,4 @@ description is only an idea: no code does it.
 |  |  | Appraisal, Evaluate Metal, Evaluate Stone, Boat Pilot | No use |
 | Urban | In/Pr/Re | Scrounging | Gets the minerals of what it helped kill |
 |  |  | Contacting, Mingling, Streetwise | No use |
-| Weapon • 1-H Concussion | St/Ag/St | One skill for each weapon | No use |
-| Weapon • 1-H Edged | St/Ag/St | One skill for each weapon | **In use.** Sabers, axes and knives |
-| Weapon • 2-Handed | St/Ag/St | One skill for each weapon | **In use.** Hammers |
-| Weapon • Missile | Ag/St/Ag | One skill for each weapon | **In use.** Rifles |
-| Weapon • Missile Artillery | In/Ag/Re | One skill for each weapon | **In use.** Cannons |
-| Weapon • Pole Arms | St/Ag/St | One skill for each weapon | **In use.** Lances |
-| Weapon • Thrown | Ag/St/Ag | One skill for each weapon | No use |
+| Weapons | St/Ag/In | One skill for each weapon | **In use.** Attack (OB). One category in place of the book's seven |

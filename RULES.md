@@ -86,7 +86,7 @@ and the parts. All of them are rolled (`combat/hangar.js`); nothing is chosen bu
   the head, medium on arms, chest, waist and legs, heavy on the back).
 - **A robot is a mix by chance** of the parts its side got (see Deploying), of any set and each with a bonus of its own: about half of its body slots are filled. The slots
   left empty are bare frame, with light armor, and have room for the parts it finds (see Wrecks, repairs and salvage).
-- A **pilot** has ten stats, **every skill**, two stats and two skills it prefers, and a level.
+- A **pilot** has ten stats, **every skill**, two stats and two skills it prefers, weapons that it prefers too, as they all do, and a level.
 - **No robot has a price.** What keeps an army small is the energy it uses each round (see Income and energy). Its **worth**, 8, 4 more for each level of its pilot past the
   first, and a fifth of what its parts are worth, only tells others how much a loss is.
 
@@ -108,7 +108,7 @@ What a robot can do comes from its skills, each with what its parts add and what
 | Metal-crafts | Its repair arm gives more of the hull back a round |
 | Survival | Uses less energy |
 | Chain, Plate | Lighten medium and heavy armor, down to half |
-| Weapon skills | Attack (OB) |
+| Weapons | Attack (OB): **one skill category for every weapon**, melee or gun, and every pilot prefers it |
 | Weight-lifting | Ramming: the attack of a robot with no weapon left |
 | Swashbuckling | Dodging: half of it is defence (DB) |
 | Body Development | Its hull |
@@ -133,7 +133,7 @@ factions' robots walk through it.
 ## Deploying
 
 - **Every faction starts with 3 pilots, 3 frames and 20 parts, all by chance,** dealt anew for every game: the pilots' stats, what they prefer, and each part's kind, set and bonus (see
-  [What a player starts with](docs/combat-mechanics.md#what-a-player-starts-with)). The parts are shared out among the three to best use, and each has a light core at least and the weapon its pilot knows best. A part no slot is left for stays out.
+  [What a player starts with](docs/combat-mechanics.md#what-a-player-starts-with)). The parts are shared out among the three to best use, and each has a light core at least and the weapon its pilot brought. A part no slot is left for stays out.
 - **For every robot deployed a new one by chance takes its place**, with a pilot of level 1 and 7 parts rolled for it. So three always wait, and no two pilots of a side have one name.
 - They wait in the mothership, a faction's **pool**, and come out at will: **deploying costs nothing**, and the core is full. But the mothership sends one out only while its province holds **the minerals to power it for a round with all the side's other robots** that are on, near or far. With too few it is passed over, and the log says how many it takes. They come out in the mothership's turn, at the start of
   each round, each on a free land hex beside it, and have their own turn later in that round.
@@ -183,7 +183,7 @@ A robot strikes once a round, in its turn, at an enemy its side picks. What it p
   high enough total, a **critical**, A to E, which breaks parts, stuns, knocks down, starts a leak, wounds the pilot or breaches the reactor.
 - **Armor opens.** Every critical makes the armor of the part it goes for a step lighter, until the robot is repaired: heavy, medium, light.
 - **Parry.** A robot keeps some of its OB back when it pays. **A shield** is a weapon for it: all it keeps back is defence, against blades and shots, and what it stops meets heavy armor. It
-  bashes, a little better than a ram, when no other weapon is left. Any other blade parries blades alone, and only half of what it keeps back is defence.
+  bashes when no other weapon is left, better than a ram. Any other blade parries blades alone, and only half of what it keeps back is defence.
 - **Out.** A robot is out when its hull is gone, its pilot is knocked out or its reactor blows. Whoever struck it takes its minerals.
 - **Damage stays** from round to round, until it is repaired.
 - Parasites never strike; hosts do. Everyone's robots strike them as any enemy.
@@ -219,7 +219,7 @@ They have no home and hold no land. While more robots of the factions lie still 
 
 - **Experience** is by the book (section 31.2.3), times five: for hits and criticals given and taken, and robots put out.
 - **Levels** come by themselves, with no highest: 10,000 experience each at first, up to 50,000. Each rolls the stats again, more often those the pilot prefers, and
-  raises every skill a rank, those it prefers and its best weapon two.
+  raises every skill a rank, those it prefers, weapons among them, two.
 - **Injuries** heal beside a mothership, in the pool, or while its robot is a wreck, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
 - On the map: the level (L2 and up), 💫 stunned or down, 💧 leaking, 🔥 reactor breached, 🩸 pilot hurt, 🔌 out of energy, and a bar for the hull. A wreck is a small cog in its side's colour, one for each on the hex, beside whoever stands there; point at the hex, or tap it, to see its card.
 

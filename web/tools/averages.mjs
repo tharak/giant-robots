@@ -8,10 +8,10 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Mulberry32 } from '../js/core/rng.js';
 import { rollRobot } from '../js/combat/hangar.js';
-import { STATS, statBonus, build, ownSkill, skillNow, reachOf, noticing, hiding, canHide, skillOf, burden, weight, isHeavy } from '../js/combat/percentile.js';
+import { STATS, statBonus, ownSkill, skillNow, reachOf, noticing, hiding, canHide, skillOf, burden, weight, isHeavy } from '../js/combat/percentile.js';
 import { GROUNDS } from '../js/map/ground.js';
-import { SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
-import { WEAPONS, ITEMS, ATTACHMENTS, MOUNTS, BODY_SLOTS } from '../js/combat/robots.js';
+import { SKILLS, LEARNT_SKILLS, WEAPONS_CATEGORY } from '../js/combat/skills.js';
+import { ITEMS, ATTACHMENTS, MOUNTS, BODY_SLOTS } from '../js/combat/robots.js';
 import { setBonuses } from '../js/combat/sets.js';
 import { armyPool, POOL_SIZE } from '../js/sim/roster.js';
 import { ENERGY_REACH } from '../js/sim/constants.js';
@@ -80,21 +80,18 @@ const FIGHT = {
   'Stun Removal': (r) => r.build.stun,
   Swashbuckling: (r) => r.build.dodge,
 };
-const weaponTotal = (spec, w) => build({ ...spec, main: w, off: null }).main;
-const MAIN = ['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon', 'drones', 'gun', 'knife'];
 
 out('## Skills in use');
 out();
 out('The skills the game reads. Every pilot has them all. The pilot\'s total is its three stats\' bonuses, its ranks (as many');
-out('as its level, twice as many in what it favours and the weapon it knows best), its bond with the robot (Empathy\'s bonus)');
+out('as its level, twice as many in what it favours), its bond with the robot (Empathy\'s bonus)');
 out('and +5 if it favours the skill. The robot adds what its parts, attachments and sets give, and what it wears takes off its');
 out('burden (up to 10 all in medium, 20 all in heavy, less the Chain or Plate total, down to half) from athletics and hiding.');
 out();
 table(
   ['Skill', 'Category', 'What it does', ...LEVELS.map((l) => `Pilot, level ${l}`), 'With the robot, level 1'],
   [
-    ['Its own weapon', 'Weapon', 'The one it brings and knows best: the one it fights with', ...LEVELS.map((l) => signed(avg(each(l, (r) => r.build.main)))), signed(avg(each(1, (r) => figuresOf(r).ob)))],
-    ...MAIN.map((w) => [`${w[0].toUpperCase()}${w.slice(1)}`, `Weapon • ${WEAPONS[w].category}`, `Attack with ${w === 'axe' ? 'an' : 'a'} ${w}: most of its OB`, ...LEVELS.map((l) => signed(avg(at(l, (spec) => weaponTotal(spec, w))))), '']),
+    ['Any weapon', WEAPONS_CATEGORY, 'Attack (OB) with it: every pilot favours weapons, and is as good with each', ...LEVELS.map((l) => signed(avg(each(l, (r) => r.build.main)))), signed(avg(each(1, (r) => figuresOf(r).ob)))],
     ...Object.entries(FIGHT).map(([name, f]) => {
       const row = SKILLS.find((s) => s.name === name);
       return [name, row.category, row.does, ...LEVELS.map((l) => signed(avg(each(l, f)))), ''];
@@ -118,7 +115,7 @@ const KIND_ORDER = ['used', 'could', 'none'];
 table(
   ['Skill', 'Category', 'Use', 'What it does', 'Pilot, level 1'],
   [...SKILLS].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name)).map((s) => {
-    const value = s.category.startsWith('Weapon') ? null : FIGHT[s.name] ? avg(each(1, FIGHT[s.name])) : avg(at(1, (spec) => skillOf(spec, s.name)));
+    const value = s.category === WEAPONS_CATEGORY ? null : FIGHT[s.name] ? avg(each(1, FIGHT[s.name])) : avg(at(1, (spec) => skillOf(spec, s.name)));
     return [s.name, s.category, s.kind, s.does || '', value === null ? 'see above' : signed(value)];
   }),
   4,

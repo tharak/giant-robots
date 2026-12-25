@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Mulberry32 } from '../js/core/rng.js';
 import { STATS, build, skillNow, skillOf, openEnded } from '../js/combat/percentile.js';
-import { SKILLS } from '../js/combat/skills.js';
+import { SKILLS, WEAPONS_CATEGORY } from '../js/combat/skills.js';
 import { ITEMS, WEAPONS, ATTACHMENTS, armored, attached, BODY_SLOTS } from '../js/combat/robots.js';
 import { SETS } from '../js/combat/sets.js';
 import { armyPool } from '../js/sim/roster.js';
@@ -24,16 +24,16 @@ const BEST_PART = 25;
 const ids = Object.keys(STATS);
 const allStats = (v) => Object.fromEntries(ids.map((id) => [id, v]));
 
-/** A pilot: `best` with every stat at 100 and every stat and skill favoured, or plain, every stat at 50 and none favoured. */
+/** A pilot: `best` with every stat at 100 and every stat and skill favoured, or plain, every stat at 50 and nothing favoured but weapons, as every pilot does. */
 function pilotSpec(base, best) {
   const stats = allStats(best ? 100 : 50);
-  const likes = best ? { stats: ids, skills: SKILLS.map((s) => s.name) } : { stats: [], skills: [] };
+  const likes = best ? { stats: ids, skills: [WEAPONS_CATEGORY, ...SKILLS.map((s) => s.name)] } : { stats: [], skills: [WEAPONS_CATEGORY] };
   return { ...base, stats, pilot: { ...base.pilot, stats, potential: stats, likes, trained: [], level: 1 } };
 }
 /** The pilot in `spec` in a robot: `best` with every part at +25, a whole set of the skill's `category` and every attachment, or with plain parts. */
 function robotSpec(spec, best, category) {
   const items = Object.fromEntries(Object.keys(ITEMS).map((k) => [k, best && k !== 'core' ? BEST_PART : 0]));
-  return { ...spec, armor: armored('light'), core: 'light', items, makes: {}, sets: best ? Object.fromEntries(Object.entries(SETS).filter(([, x]) => x.core === category).map(([make]) => [make, [...BODY_SLOTS, 'onBack']])) : {}, attachments: best ? Object.keys(ATTACHMENTS).map((kind) => ({ kind, bonus: BEST_PART, on: 'onBack' })) : [] };
+  return { ...spec, armor: armored('light'), core: 'light', items, makes: {}, sets: best ? Object.fromEntries(Object.entries(SETS).filter(([, x]) => x.core === category).slice(0, 1).map(([make]) => [make, [...BODY_SLOTS, 'onBack']])) : {}, attachments: best ? Object.keys(ATTACHMENTS).map((kind) => ({ kind, bonus: BEST_PART, on: 'onBack' })) : [] };
 }
 
 const base = armyPool(1, 0)[0].spec;
@@ -72,8 +72,8 @@ function roll(total) {
 const signed = (n) => (n < 0 ? `−${-n}` : `${n}`);
 const KIND_ORDER = ['used', 'could', 'none'];
 const skills = [
-  ...MAIN.map((w) => ({ name: `${w[0].toUpperCase()}${w.slice(1)}`, category: `Weapon • ${WEAPONS[w].category}`, kind: 'used', weapon: w })),
-  ...[...SKILLS].filter((s) => !s.category.startsWith('Weapon')).sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name)),
+  ...MAIN.map((w) => ({ name: `${w[0].toUpperCase()}${w.slice(1)}`, category: WEAPONS_CATEGORY, kind: 'used', weapon: w })),
+  ...[...SKILLS].filter((s) => s.category !== WEAPONS_CATEGORY).sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.category.localeCompare(b.category) || a.name.localeCompare(b.name)),
 ];
 // The magic skills (power points, spell lists) add up no stats: they have no total to roll.
 const unrolled = skills.filter((s) => Number.isNaN(totalOf(s, false, false)));
@@ -89,7 +89,7 @@ out();
 out(`Written by \`web/tools/skill-extremes.mjs\`. Every skill is rolled ${ROLLS} times (an open-ended d100 + its total) by four`);
 out('pairings of pilot and robot, and passes past 100, as a hide (Hiding) does:');
 out();
-out('- **No bonus**: every stat at 50 (bonus 0), nothing favoured; every part plain.');
+out('- **No bonus**: every stat at 50 (bonus 0), nothing favoured but weapons, as every pilot does; every part plain.');
 out('- **Best pilot**: every stat at 100 (bonus +10) and favoured (+2), every skill favoured (+5); the plain robot.');
 out(`- **Best robot**: the plain pilot; every part at +${BEST_PART} (the best a part rolls), and an attachment and a whole set that help it, if there are any.`);
 out('- **Both best**: the best pilot in the best robot.');

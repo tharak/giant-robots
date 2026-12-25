@@ -5,6 +5,7 @@
 import { Mulberry32 } from '../core/rng.js';
 import { BODY_SLOTS } from '../combat/robots.js';
 import { SETS } from '../combat/sets.js';
+import { WEAPONS_CATEGORY } from '../combat/skills.js';
 import { START, NAMES, rollStart, rollSide, rollPart, rollPilot, atLevel, ownWeapon, plainCore, MAKES, rollMake, bare, works, fits, autoEquip, squad, heal, fit, xpFor, seat, WORTH } from '../combat/hangar.js';
 import { fieldGame } from '../sim/scenario.js';
 import { outcome } from '../sim/world.js';
@@ -22,7 +23,7 @@ export function newCampaign(seed, level = 1) {
   const { player } = rollStart(seed, level);
   return withRecruits({ version: VERSION, seed, ...player, loadout: bare(), scrap: 0, boxes: 0, battles: 0, wins: 0, turn: 0, fallen: [] });
 }
-const VERSION = 10;
+const VERSION = 11;
 
 /** How many pilots look for work each turn. */
 export const RECRUITS = 3;
@@ -232,7 +233,15 @@ const withPlainFrames = (state) => ({ ...state, frames: state.frames.length, par
 /** The same, with the mount on the chest, which it had not. */
 const withChestMounts = (state) => ({ ...state, loadout: state.loadout.map((o) => ({ ...o, parts: { ...bare(1)[0].parts, ...o.parts } })) });
 
-/** `state`, kept by the version it says, made into one of now. */
+/** The categories of weapons there were before version 11, which a pilot might prefer one by one. */
+const OLD_WEAPONS = Object.freeze(['1-H Edged', '2-Handed', 'Missile', 'Missile Artillery', 'Pole Arms']);
+/** A hangar of before version 11, when only some pilots preferred a kind of weapon: weapons are of one category now, and they all prefer it. */
+function withWeaponsLiked(state) {
+  const now = (p) => ({ ...p, likes: { ...p.likes, skills: [WEAPONS_CATEGORY, ...p.likes.skills.filter((s) => !OLD_WEAPONS.includes(s) && s !== WEAPONS_CATEGORY)] } });
+  return { ...state, version: VERSION, pilots: state.pilots.map(now), recruits: state.recruits.map(now) };
+}
+
+/** `state`, kept by the version it says, made into one of before version 11. */
 function brought(state) {
   const { version } = state;
   // Before version 2 nobody was hurt, hired or dead.
@@ -248,8 +257,8 @@ const KEY = 'giant-robots-hangar';
 export function load(storage = globalThis.localStorage) {
   try {
     const state = JSON.parse(storage.getItem(KEY));
-    if (state?.version >= 1 && state.version < VERSION) return withChestMounts(brought(withPlainFrames(state)));
-    return state?.version === VERSION ? state : null;
+    if (!(state?.version >= 1 && state.version <= VERSION)) return null;
+    return state.version === VERSION ? state : withWeaponsLiked(state.version < 10 ? withChestMounts(brought(withPlainFrames(state))) : state);
   } catch { return null; }
 }
 export const save = (state, storage = globalThis.localStorage) => storage.setItem(KEY, JSON.stringify(state));

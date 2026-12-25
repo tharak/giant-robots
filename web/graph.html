@@ -28,7 +28,7 @@
 <header>
   <h1>Dominion Isles: how the modules, views, components and page elements connect</h1>
   <div class="key"><span class="import">module imports</span><span class="component">reads or writes a component</span><span class="element">looks up a page element</span></div>
-  <div>Generated from the source by web/tools/graph.mjs: 229 nodes, 840 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
+  <div>Generated from the source by web/tools/graph.mjs: 229 nodes, 842 connections. Click a box to see only its connections; click the background to show all. Hover a box for its counts.</div>
 </header>
 <div class="wrap">
 <svg width="1560" height="2706" xmlns="http://www.w3.org/2000/svg">
@@ -224,6 +224,7 @@
 <path class="edge" data-from="m:combat/sets.js" data-to="m:combat/robots.js" d="M970,220 C1070,220 670,192 770,192" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:combat/sets.js → m:combat/robots.js</title></path>
 <path class="edge" data-from="m:combat/suits.js" data-to="m:combat/sets.js" d="M970,276 C1070,276 670,220 770,220" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:combat/suits.js → m:combat/sets.js</title></path>
 <path class="edge" data-from="m:combat/suits.js" data-to="m:combat/robots.js" d="M970,276 C1070,276 670,192 770,192" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:combat/suits.js → m:combat/robots.js</title></path>
+<path class="edge" data-from="m:combat/suits.js" data-to="m:combat/skills.js" d="M970,276 C1070,276 670,248 770,248" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:combat/suits.js → m:combat/skills.js</title></path>
 <path class="edge" data-from="m:combat/wireframe.js" data-to="m:combat/robots.js" d="M970,304 C1070,304 670,192 770,192" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:combat/wireframe.js → m:combat/robots.js</title></path>
 <path class="edge" data-from="m:game/colours.js" data-to="m:sim/constants.js" d="M470,80 C620,80 620,948 770,948" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/colours.js → m:sim/constants.js</title></path>
 <path class="edge" data-from="m:game/friends.js" data-to="m:net/table.js" d="M470,108 C570,108 170,640 270,640" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:game/friends.js → m:net/table.js</title></path>
@@ -374,6 +375,7 @@
 <path class="edge" data-from="m:lab/campaign.js" data-to="m:core/rng.js" d="M970,472 C1070,472 670,360 770,360" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:lab/campaign.js → m:core/rng.js</title></path>
 <path class="edge" data-from="m:lab/campaign.js" data-to="m:combat/robots.js" d="M970,472 C1070,472 670,192 770,192" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:lab/campaign.js → m:combat/robots.js</title></path>
 <path class="edge" data-from="m:lab/campaign.js" data-to="m:combat/sets.js" d="M970,472 C1070,472 670,220 770,220" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:lab/campaign.js → m:combat/sets.js</title></path>
+<path class="edge" data-from="m:lab/campaign.js" data-to="m:combat/skills.js" d="M970,472 C1070,472 670,248 770,248" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:lab/campaign.js → m:combat/skills.js</title></path>
 <path class="edge" data-from="m:lab/campaign.js" data-to="m:combat/hangar.js" d="M970,472 C1070,472 670,136 770,136" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:lab/campaign.js → m:combat/hangar.js</title></path>
 <path class="edge" data-from="m:lab/campaign.js" data-to="m:sim/scenario.js" d="M970,472 C1070,472 670,1424 770,1424" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:lab/campaign.js → m:sim/scenario.js</title></path>
 <path class="edge" data-from="m:lab/campaign.js" data-to="m:sim/world.js" d="M970,472 C1070,472 670,1564 770,1564" stroke="#7d8aa0" fill="none" marker-end="url(#import)"><title>m:lab/campaign.js → m:sim/world.js</title></path>
@@ -938,15 +940,15 @@
 <g class="node module" data-id="m:combat/percentile.js"><rect x="770" y="154" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="168" fill="#c7dcd0">combat/percentile.js</text><title>combat/percentile.js: 18 in, 5 out</title></g>
 <g class="node module" data-id="m:combat/robots.js"><rect x="770" y="182" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="196" fill="#c7dcd0">combat/robots.js</text><title>combat/robots.js: 26 in, 1 out</title></g>
 <g class="node module" data-id="m:combat/sets.js"><rect x="770" y="210" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="224" fill="#c7dcd0">combat/sets.js</text><title>combat/sets.js: 11 in, 1 out</title></g>
-<g class="node module" data-id="m:combat/skills.js"><rect x="770" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="252" fill="#c7dcd0">combat/skills.js</text><title>combat/skills.js: 7 in, 0 out</title></g>
-<g class="node module" data-id="m:combat/suits.js"><rect x="770" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="280" fill="#c7dcd0">combat/suits.js</text><title>combat/suits.js: 5 in, 2 out</title></g>
+<g class="node module" data-id="m:combat/skills.js"><rect x="770" y="238" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="252" fill="#c7dcd0">combat/skills.js</text><title>combat/skills.js: 9 in, 0 out</title></g>
+<g class="node module" data-id="m:combat/suits.js"><rect x="770" y="266" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="280" fill="#c7dcd0">combat/suits.js</text><title>combat/suits.js: 5 in, 3 out</title></g>
 <g class="node module" data-id="m:combat/wireframe.js"><rect x="770" y="294" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="308" fill="#c7dcd0">combat/wireframe.js</text><title>combat/wireframe.js: 4 in, 1 out</title></g>
 <g class="node module" data-id="m:core/hex.js"><rect x="770" y="322" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="336" fill="#c7dcd0">core/hex.js</text><title>core/hex.js: 32 in, 0 out</title></g>
 <g class="node module" data-id="m:core/rng.js"><rect x="770" y="350" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="364" fill="#c7dcd0">core/rng.js</text><title>core/rng.js: 10 in, 0 out</title></g>
 <g class="node module" data-id="m:ecs/world.js"><rect x="770" y="378" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="392" fill="#c7dcd0">ecs/world.js</text><title>ecs/world.js: 2 in, 0 out</title></g>
 <g class="node module" data-id="m:lab/app.js"><rect x="770" y="406" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="420" fill="#c7dcd0">lab/app.js</text><title>lab/app.js: 0 in, 13 out</title></g>
 <g class="node module" data-id="m:lab/battle.js"><rect x="770" y="434" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="448" fill="#c7dcd0">lab/battle.js</text><title>lab/battle.js: 2 in, 4 out</title></g>
-<g class="node module" data-id="m:lab/campaign.js"><rect x="770" y="462" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="476" fill="#c7dcd0">lab/campaign.js</text><title>lab/campaign.js: 2 in, 21 out</title></g>
+<g class="node module" data-id="m:lab/campaign.js"><rect x="770" y="462" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="476" fill="#c7dcd0">lab/campaign.js</text><title>lab/campaign.js: 2 in, 22 out</title></g>
 <g class="node module" data-id="m:lab/hangar-page.js"><rect x="770" y="490" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="504" fill="#c7dcd0">lab/hangar-page.js</text><title>lab/hangar-page.js: 0 in, 11 out</title></g>
 <g class="node module" data-id="m:lab/measures.js"><rect x="770" y="518" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="532" fill="#c7dcd0">lab/measures.js</text><title>lab/measures.js: 1 in, 0 out</title></g>
 <g class="node module" data-id="m:lab/parts-3d-page.js"><rect x="770" y="546" width="200" height="20" rx="3" fill="#323353" stroke="#9babb2"/><text x="778" y="560" fill="#c7dcd0">lab/parts-3d-page.js</text><title>lab/parts-3d-page.js: 0 in, 8 out</title></g>
