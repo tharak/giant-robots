@@ -91,9 +91,9 @@ test('towers, motherships and bases stay where they are, and everything else wal
   assert.deepEqual(stays.sort(), ['base', 'hauntedBase', 'tower']);
 });
 
-test('a tower has a thick hull and a cannon, and uses 8 energy a round', () => {
+test('a tower has a thick hull and a cannon, and uses 4 energy a round', () => {
   const { body, worth, uses } = TIERS.tower;
-  assert.deepEqual([body.weapon, body.hull, worth, uses], ['cannon', 100, 20, 8]);
+  assert.deepEqual([body.weapon, body.hull, worth, uses], ['cannon', 100, 20, 4]);
 });
 
 test('only the tower and the mothership fence', () => {

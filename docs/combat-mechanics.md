@@ -30,7 +30,7 @@ in it is a working robot, naked: all the rest only adds.
 
 | Slot | Helps |
 | --- | --- |
-| Core | No skill. It stores the energy the robot runs on: 16 in a light one, 24 in a medium one, 32 in a heavy one. Each weighs as armor of its size |
+| Core | No skill. It stores the energy the robot runs on: 20 in a light one, 30 in a medium one, 40 in a heavy one. Each weighs as armor of its size |
 | Head | Every skill of Awareness • Searching |
 | Chest | Every skill of Body Development |
 | Waist | Every skill of Athletic • Gymnastics |

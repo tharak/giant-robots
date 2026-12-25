@@ -305,8 +305,8 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 | Hull | 45 | 77 | 105 |
 | What it wears takes off Quickness | 5.3 | 4.7 | 4.7 |
 | What it wears takes off maneuvers | 2.7 | 2.4 | 2.4 |
-| Energy it uses a round | 6.8 | 4.9 | 4.0 |
-| Energy its core stores | 22.3 | 21.5 | 21.5 |
+| Energy it uses a round | 7.8 | 5.9 | 5.0 |
+| Energy its core stores | 27.9 | 26.8 | 26.9 |
 | Moves | 3.42 | 5.08 | 5.95 |
 | Finds one that hides, a round | 15% | 54% | 84% |
 | Hides, where it can, a round | 39% | 69% | 93% |
@@ -316,7 +316,7 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 | Can hide in asteroids | 65% | 100% | 100% |
 | Can hide in mountains | 65% | 100% | 100% |
 | Can hide anywhere | 5% | 2% | 2% |
-| Rounds a full core lasts | 3.31 | 4.62 | 5.91 |
+| Rounds a full core lasts | 3.60 | 4.72 | 5.72 |
 | Zone (collects), in hexes | 1.23 | 3.05 | 3.97 |
 | A climb or a scaling above land comes off | 48% | 78% | 95% |
 | A swim comes off | 47% | 77% | 95% |

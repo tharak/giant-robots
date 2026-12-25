@@ -19,7 +19,7 @@
 import { sameHex } from '../core/hex.js';
 import { FACTIONS, SCAVENGERS, ZOMBIES } from './constants.js';
 import { CommandError } from './errors.js';
-import { checkMove, checkDeploy, mayComeOut, deploySpots, canStep, comeOut, arrive, takeStep, canMoveAtAll, moveReach, snapshot, standing, unitSnapshot, removeUnit } from './rules.js';
+import { checkMove, checkDeploy, mayComeOut, canPower, powerNeeded, deploySpots, canStep, comeOut, arrive, takeStep, canMoveAtAll, moveReach, snapshot, standing, unitSnapshot, removeUnit } from './rules.js';
 import { openEnded, maneuver } from '../combat/percentile.js';
 import * as territory from './territory.js';
 import { incomePhase, upkeepPhase } from './economy.js';
@@ -32,6 +32,7 @@ import { pickUp } from './loot.js';
 import { rollInitiative, robotKey } from './initiative.js';
 import { reserves, afoot } from './roster.js';
 import { nextCommand } from './ai.js';
+import { fit } from '../combat/hangar.js';
 import { inGame } from './world.js';
 
 /** A fresh round: no one has had their turn. */
@@ -85,6 +86,13 @@ function canSendOut(world, id) {
       return false;
     }
   });
+}
+
+/** The news that the mothership `u`, passed over, has too few minerals to power one robot more, if that is why. */
+function unpowered(world, { entity: unit, side, hex }) {
+  const fits = reserves(world, side).filter((r) => fit(r.spec.pilot));
+  if (!fits.length || fits.some((r) => canPower(world, side, hex, r))) return [];
+  return [{ type: 'Unpowered', unit, side, needs: Math.min(...fits.map((r) => powerNeeded(world, side, r))) }];
 }
 
 /** The enemies the unit whose turn it is could strike, as snapshots; from the hex `from`, by default where it stands. */
@@ -247,6 +255,7 @@ function begin(world, unit) {
   turn.now = { unit, side: u.side, strikes: why === null && u.armed };
   if (u.side < FACTIONS) {
     if (hasMore(world)) return [...events, { type: 'Turn', unit, side: u.side, name: u.name ?? u.unitName, hidden: u.hidden }];
+    if (world.has(unit, 'Base')) events.push(...unpowered(world, u));
     endTurn(world, false);
     return events;
   }

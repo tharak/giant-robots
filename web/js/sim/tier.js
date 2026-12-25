@@ -36,7 +36,7 @@ const STAYS = Object.freeze({ terrains: Object.freeze([]), amount: 0 });
 
 export const TIERS = Object.freeze({
   [T.ROBOT]: { unitName: 'Robot', robot: true, zone: 1, worth: 0, uses: 0, fenced: false, move: WALKS, immune: false },
-  [T.TOWER]: { unitName: 'Tower', body: { armor: 'heavy', hull: 100, db: 0, weapon: 'cannon', ob: 60 }, zone: 1, worth: 20, uses: 8, fenced: true, move: STAYS, immune: true },
+  [T.TOWER]: { unitName: 'Tower', body: { armor: 'heavy', hull: 100, db: 0, weapon: 'cannon', ob: 60 }, zone: 1, worth: 20, uses: 4, fenced: true, move: STAYS, immune: true },
   // The mothership (marked with a Base component): a frame too, whose relay sends the energy it makes out (energy.js) and whose
   // arm repairs (economy.js mending), as long as each holds. Like every unit it holds minerals; it starts with the faction's.
   [T.BASE]: { unitName: 'Mothership', body: { armor: 'heavy', hull: 150, db: 0, carries: { onArmL: 'relay', onArmR: 'repair' } }, zone: 1, worth: 0, uses: 0, fenced: true, move: STAYS, immune: false },

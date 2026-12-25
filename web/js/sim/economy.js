@@ -132,4 +132,4 @@ function mending(world, faction) {
 export const REPAIR_RANGE = 1;
 /** The share of a hull a mothership gives back a round, and the energy each step of repair takes. */
 export const BASE_MENDS = 0.25;
-export const REPAIR_ENERGY = 4;
+export const REPAIR_ENERGY = 2;

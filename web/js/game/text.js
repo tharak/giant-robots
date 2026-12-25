@@ -71,6 +71,8 @@ export function explain(e) {
       return 'that robot is not in your pool';
     case 'Minerals':
       return 'you have too few minerals for a new robot';
+    case 'Power':
+      return 'you have too few minerals to power one robot more';
     case 'Unfit':
       return 'its pilot is too badly hurt to fight';
     default:
@@ -193,14 +195,14 @@ function tileLine(world, h, me) {
   return `Hex ${h.q},${h.r}: ${terrainName(world, h)}${baseText}, ${ownerText}`;
 }
 
-/** The money of the side `me` across all its provinces. */
+/** The money of the side `me` across all its provinces. `next`: what it has next round, its units collecting from where they stand now. */
 export function finance(world, me = 0) {
   const f = { coins: 0, uses: 0, next: 0, short: 0 };
   let income = 0;
   for (const p of territory.provinces(world, me).filter((p) => treasury.isAlive(world, p))) {
     const held = treasury.treasuryOf(world, p);
     const units = provinceUse(world, p);
-    const earn = p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0);
+    const earn = provinceIncome(world, p);
     f.coins += held;
     income += earn;
     f.uses += units;
@@ -331,7 +333,7 @@ function provinceLines(world, p, lines) {
   const units = snapshot(world).filter((u) => u.side === p.owner && !world.has(u.entity, 'Base') && p.tiles.some((t) => sameHex(t, u.hex)));
   const bases = p.tiles.filter((t) => treasury.isBase(world, t)).length;
   lines.push(`Province: ${p.tiles.length} tiles, ${bases} motherships, ${units.length} units`);
-  lines.push(`Income ${p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0)} a turn, ${provinceUse(world, p)} for energy`);
+  lines.push(`Collects ${provinceIncome(world, p)} of the ${p.tiles.reduce((sum, t) => sum + territory.tileIncome(world, t), 0)} minerals its hexes make a round`, `Uses ${provinceUse(world, p)} a round for energy`);
   lines.push(`Treasury ${coins} minerals`);
 }
 
@@ -384,6 +386,8 @@ function eventLine(e, name = defaultName) {
       return e.left > 0
         ? `${e.name} is low on energy at ${e.hex.q},${e.hex.r}: its core lasts this round`
         : `${e.name} is off at ${e.hex.q},${e.hex.r}: its core is dry`;
+    case 'Unpowered':
+      return `No robot can be deployed: it takes ${e.needs} minerals to power one more with those on the map`;
     case 'Income':
       return `Faction ${e.faction} collects ${e.coins} minerals`;
     case 'Turn':
@@ -424,7 +428,7 @@ function eventLine(e, name = defaultName) {
 }
 
 /** The faction an event is the private business of: whose income it is, who noticed one that hides, or whose hidden robot moves. */
-const privateTo = (e) => (e.type === 'Income' ? e.faction : e.hidden || ['Noticed', 'Sensed'].includes(e.type) ? e.side : null);
+const privateTo = (e) => (e.type === 'Income' ? e.faction : e.hidden || ['Noticed', 'Sensed', 'Unpowered'].includes(e.type) ? e.side : null);
 /** That a turn begins is not news, nor that the turns are over: the log leaves it out. */
 const QUIET = new Set(['Turn', 'Phase']);
 

@@ -3,24 +3,13 @@
 // cannot be deployed now is dimmed, and says why.
 
 import { reserves, afoot, rosterOf } from '../sim/roster.js';
-import { rebuildPrice, basesOf } from '../sim/rules.js';
-import { treasuryOf } from '../sim/treasury.js';
-import { provinceOf } from '../sim/territory.js';
-import { fit, turnsToHeal } from '../combat/hangar.js';
+import { rebuildPrice } from '../sim/rules.js';
+import { heldBack } from './targets.js';
 import { portrait } from '../view3d/portrait.js';
 import { esc } from './unit-card.js';
 
 /** The recruits of `side` the pool lists, in order: the robots in the mothership, then the pilots with none. */
 export const listed = (world, side) => [...reserves(world, side), ...afoot(world, side)];
-
-/** Why the recruit `r` of `side` cannot be deployed now, in words, or null. */
-export function heldBack(world, side, r) {
-  const turns = turnsToHeal(r.spec.pilot);
-  if (!fit(r.spec.pilot)) return `Its pilot is too badly hurt to fight: whole in ${turns} round${turns === 1 ? '' : 's'}`;
-  const price = rebuildPrice(r);
-  const coins = Math.max(0, ...basesOf(world, side).map((h) => treasuryOf(world, provinceOf(world, h))));
-  return price > coins ? `A new robot takes ${price} minerals: you have ${coins}` : null;
-}
 
 /** The pool of the session `s` as HTML. */
 export function poolHtml(s) {

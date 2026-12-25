@@ -62,7 +62,7 @@ function base(w, p, owner, coins) {
 function unit(w, side, p, tier) {
   return spawnUnit(w, side, H(p), tier);
 }
-/** A plain level 1 robot with no parts: 3 moves, 5 energy a round out of a core of 24. */
+/** A plain level 1 robot with no parts: 3 moves, 6 energy a round out of a core of 30. */
 const plainRobot = () => named(plainSuit('Taurus'));
 /** `spec` with a relay on its chest. */
 const withRelay = (spec) => ({ ...spec, attachments: [...spec.attachments, { kind: 'relay', bonus: 0, on: 'onChest' }] });
@@ -349,7 +349,7 @@ export const EXAMPLES = [
     id: 'energy-made',
     rule: 'Income and energy',
     title: 'The mothership turns minerals into energy for the robots it reaches',
-    expect: 'Your province goes from 10 minerals to 14. The robot on (2,2) uses 5 energy a round out of a core of 24, which leaves it 19: a mineral makes 2 energy, so the mothership spends 2 to fill it to 23, and keeps 12.',
+    expect: 'Your province goes from 10 minerals to 14. The robot on (2,2) uses 6 energy a round out of a core of 30, which leaves it 24: a mineral makes 1 energy, so the mothership spends 6 to fill it again, and keeps 8.',
     setup(w) {
       base(w, [2, 3], 0, 10);
       for (const p of [[3, 3], [2, 2], [3, 2]]) own(w, p, 0);
@@ -360,8 +360,8 @@ export const EXAMPLES = [
       return [`Mothership minerals now ${coinsOf(w, [2, 3])}; the robot holds ${unitsAt(w, [2, 2])[0].energy} of ${unitsAt(w, [2, 2])[0].store} energy`];
     },
     check(w) {
-      must(coinsOf(w, [2, 3]) === 12, `expected 12 minerals, got ${coinsOf(w, [2, 3])}`);
-      must(unitsAt(w, [2, 2])[0].energy === 23, `expected 23 energy, got ${unitsAt(w, [2, 2])[0].energy}`);
+      must(coinsOf(w, [2, 3]) === 8, `expected 8 minerals, got ${coinsOf(w, [2, 3])}`);
+      must(unitsAt(w, [2, 2])[0].energy === 30, `expected 30 energy, got ${unitsAt(w, [2, 2])[0].energy}`);
     },
   },
   {
@@ -369,7 +369,7 @@ export const EXAMPLES = [
     rule: 'Income and energy',
     title: 'Too far from the mothership a robot runs on its core, and is off when it is empty',
     expect:
-      'Energy goes 5 hexes. Your province is (1,3)-(8,3): the robot on (6,3) is 5 from the mothership and gets some, the one on (7,3) is 6 away and gets none. Its core lasts 5 rounds of 5 energy. Empty, it is off: it neither moves nor attacks, but it stays yours.',
+      'Energy goes 5 hexes. Your province is (1,3)-(8,3): the robot on (6,3) is 5 from the mothership and gets some, the one on (7,3) is 6 away and gets none. Its core lasts 5 rounds of 6 energy. Empty, it is off: it neither moves nor attacks, but it stays yours.',
     setup(w) {
       base(w, [1, 3], 0, 20);
       for (let c = 2; c <= 8; c++) own(w, [c, 3], 0);
@@ -418,7 +418,7 @@ export const EXAMPLES = [
     rule: 'Income and energy',
     title: "Each hex makes a mineral, collected by the nearest unit that reaches it; a mineral no unit collects is gone",
     expect:
-      'Your province is (1,3)-(5,3), with the mothership (reach 1) on (1,3) and a tower (reach 1) on (3,3). Each hex makes a mineral. The mothership collects (1,3). (2,3) is 1 from both, and goes to the one first in hex order, the mothership; the tower collects (3,3) and (4,3). It used 8 energy, which takes 4 minerals to make again, taken from what the units nearest it hold: its own 2, then 2 of those on the mothership. (5,3) is out of every unit\'s reach, so its mineral is gone after the upkeep: no hex holds a mineral while units move. The mothership goes from 10 to 12 and back to 10, the tower stays at 0.',
+      'Your province is (1,3)-(5,3), with the mothership (reach 1) on (1,3) and a tower (reach 1) on (3,3). Each hex makes a mineral. The mothership collects (1,3). (2,3) is 1 from both, and goes to the one first in hex order, the mothership; the tower collects (3,3) and (4,3). It used 4 energy, which takes 4 minerals to make again, taken from what the units nearest it hold: its own 2, then 2 of those on the mothership. (5,3) is out of every unit\'s reach, so its mineral is gone after the upkeep: no hex holds a mineral while units move. The mothership goes from 10 to 12 and back to 10, the tower stays at 0.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       for (const p of [[2, 3], [3, 3], [4, 3], [5, 3]]) own(w, p, 0);
@@ -439,7 +439,7 @@ export const EXAMPLES = [
     id: 'no-mothership-no-energy',
     rule: 'Income and energy',
     title: 'A province with no mothership makes no energy',
-    expect: 'The robot on (5,3) is in a province of 3 tiles with no mothership. It collects their 3 minerals and holds them, but nothing there turns them into energy: its core goes from 24 to 19.',
+    expect: 'The robot on (5,3) is in a province of 3 tiles with no mothership. It collects their 3 minerals and holds them, but nothing there turns them into energy: its core goes from 30 to 24.',
     setup(w) {
       base(w, [1, 3], 0, 10);
       own(w, [2, 3], 0);
@@ -453,7 +453,7 @@ export const EXAMPLES = [
     check(w) {
       const [u] = unitsAt(w, [5, 3]);
       must(u.side === 0 && u.coins === 3, `it should hold 3 minerals, got ${u.coins}`);
-      must(u.energy === 19, `it should hold 19 energy, got ${u.energy}`);
+      must(u.energy === 24, `it should hold 24 energy, got ${u.energy}`);
       must(!treasury.isCutOff(w, H([5, 3])), 'its province is not cut off');
     },
   },
@@ -716,7 +716,7 @@ export const EXAMPLES = [
     id: 'repair-arm',
     rule: 'Wrecks and salvage',
     title: 'A robot with a repair arm brings a wreck back, for its own energy',
-    expect: 'Your robot on (3,3) is a wreck. The one on (2,3) beside it has a repair arm. Each quiet round it spends 4 energy to give the wreck a share of its hull back. With half of it, the pilot gets back in.',
+    expect: 'Your robot on (3,3) is a wreck. The one on (2,3) beside it has a repair arm. Each quiet round it spends 2 energy to give the wreck a share of its hull back. With half of it, the pilot gets back in.',
     setup(w) {
       base(w, [1, 3], 0, 20);
       for (const p of [[2, 3], [3, 3]]) own(w, p, 0);
@@ -869,12 +869,31 @@ export const EXAMPLES = [
     },
   },
   {
+    id: 'deploy-power',
+    rule: 'Deploying',
+    title: 'No robot comes out that the mothership has too few minerals to power',
+    expect: 'The robot on (3,3) uses 6 energy a round, and so does the one in the mothership: 12 minerals a round for both. The mothership on (1,3) holds 11, so the second is refused (Power).',
+    setup(w) {
+      pool(w);
+      base(w, [1, 3], 0, 11);
+      own(w, [2, 3], 0);
+      own(w, [3, 3], 0);
+      robot(w, 0, [3, 3]);
+    },
+    act(w) {
+      return [deploy(w, [1, 3], [2, 3])];
+    },
+    check(w) {
+      must(unitsAt(w, [2, 3]).length === 0, 'no robot should come out');
+    },
+  },
+  {
     id: 'rebuild',
     rule: 'Deploying',
-    title: 'The mothership builds a new robot for a pilot with none, for 80 energy',
-    expect: 'Your pilot lost its robot for good, and your mothership holds 45 minerals. A new one comes out on (2,3) for 40 of them.',
+    title: 'The mothership builds a new robot for a pilot with none, for 40 minerals',
+    expect: 'Your pilot lost its robot for good, and your mothership holds 50 minerals. A new one comes out on (2,3) for 40 of them, and the 10 left are enough to power it for a round.',
     setup(w) {
-      base(w, [1, 3], 0, 45);
+      base(w, [1, 3], 0, 50);
       own(w, [2, 3], 0);
       pool(w);
       w.resource('Roster')[0][0].afoot = true;
@@ -884,7 +903,7 @@ export const EXAMPLES = [
     },
     check(w) {
       must(unitsAt(w, [2, 3])[0]?.tier === 'robot', 'a new robot should stand on (2,3)');
-      must(unitsAt(w, [1, 3])[0].coins === 5, 'it should have taken 40 minerals');
+      must(unitsAt(w, [1, 3])[0].coins === 10, 'it should have taken 40 minerals');
     },
   },
   {

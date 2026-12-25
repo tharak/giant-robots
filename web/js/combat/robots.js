@@ -51,9 +51,9 @@ export const SIZES = Object.freeze(['light', 'medium', 'heavy']);
 const skillName = (weapon) => `${weapon[0].toUpperCase()}${weapon.slice(1)}`;
 
 /** The energy a core stores, by its size. A heavier one weighs more, as armor does (percentile.js burden). */
-export const CORES = Object.freeze({ light: { store: 16 }, medium: { store: 24 }, heavy: { store: 32 } });
+export const CORES = Object.freeze({ light: { store: 20 }, medium: { store: 30 }, heavy: { store: 40 } });
 /** The energy a robot uses each round (sim/energy.js): for its frame, and for each attachment by its size. */
-export const FRAME_USES = 4;
+export const FRAME_USES = 5;
 export const ATTACHMENT_USES = Object.freeze({ light: 0, medium: 1, heavy: 2 });
 
 /**

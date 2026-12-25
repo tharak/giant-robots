@@ -25,7 +25,7 @@
 
 import { compareHex, distance, key, line, neighbors, sameHex, within } from '../core/hex.js';
 import { FACTIONS } from './constants.js';
-import { snapshot, standing, checkMove, moveReach, checkDeploy, deploySpots, isPacifist, unitMight, killWorth, rebuildPrice } from './rules.js';
+import { snapshot, standing, checkMove, moveReach, checkDeploy, canPower, deploySpots, isPacifist, unitMight, killWorth, rebuildPrice } from './rules.js';
 import { newRobot, mightOf, mapFigures, robotWorth } from './robots.js';
 import { lineOfSight, hides } from './vision.js';
 import { weaponOf } from '../combat/robots.js';
@@ -570,6 +570,7 @@ function deployCandidates(ctx, only) {
     if (!p) continue;
     const edge = border(ctx, p);
     for (const { recruit, price, worth, uses, stand, zone } of options) {
+      if (!canPower(ctx.world, ctx.side, from, reserveRecruit(ctx.world, ctx.side, recruit))) continue;
       // With minerals to spare, one robot more is worth having wherever it stands.
       const cost = (uses * 0.3 + price * ctx.hunger * 0.3) * (0.5 + thrifty) - SPARE * ctx.spare;
       for (const h of deploySpots(ctx.world, ctx.side, from, reserveRecruit(ctx.world, ctx.side, recruit))) {

@@ -285,7 +285,7 @@ export function spawnHauntedBase(world, h, coins, of = null) {
 /**
  * Throws unless `side` may deploy the robot `recruit` of its pool (roster.js) from its mothership on `from` onto `at`, a free hex
  * beside it; changes nothing. It costs
- * nothing but the energy it will use. The pilot of one that is `afoot` gets
+ * nothing but the energy it will use, which the mothership must have the minerals for (canPower). The pilot of one that is `afoot` gets
  * a new robot first, for REBUILD_ENERGY, made of the minerals of the mothership's province. Returns the recruit.
  */
 export function checkDeploy(world, side, from, at, recruit) {
@@ -303,8 +303,15 @@ export function mayComeOut(world, side, from, recruit) {
   if (!fit(called.spec.pilot)) throw new CommandError('Unfit');
   if (!basesOf(world, side).some((h) => sameHex(h, from))) throw new CommandError('NoMothership');
   if (treasury.treasuryOf(world, territory.provinceOf(world, from)) < rebuildPrice(called)) throw new CommandError('Minerals');
+  if (!canPower(world, side, from, called)) throw new CommandError('Power');
   return called;
 }
+
+/** The minerals a round's energy takes for every robot of `side` that is on, near its mothership or not, and for its recruit `called` besides. */
+export const powerNeeded = (world, side, called) => Math.ceil(snapshot(world).reduce((sum, u) => sum + (u.side === side && !u.off ? u.uses : 0), mapFigures(called.spec).energy.uses) / PER_MINERAL);
+
+/** Whether the province of `side`'s mothership on `from` holds the minerals to keep the recruit `called` going for a round, with all the robots its side has. Else none more come out: a full core would carry any number for a few rounds. */
+export const canPower = (world, side, from, called) => treasury.treasuryOf(world, territory.provinceOf(world, from)) >= rebuildPrice(called) + powerNeeded(world, side, called);
 
 /** The minerals the recruit `called` takes to deploy: none, or a new robot's for one that is afoot. */
 export const rebuildPrice = (called) => (called.afoot ? REBUILD_ENERGY / PER_MINERAL : 0);

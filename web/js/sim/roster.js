@@ -1,6 +1,6 @@
 // Pools. Every faction starts a game with POOL_SIZE robots in its mothership, made as the hangar makes a start (combat/hangar.js rollSquad): as many pilots by chance, and
 // 20 parts by chance shared out among their frames (armyPool), dealt anew for every game (scenario.js startWorld). The mothership deploys them when it
-// will, at no price (rules.js checkDeploy), and for each that comes out a new one by chance takes its place (resupply). A robot put out is a wreck on the map (robots.js wreck): it comes back only if it is
+// will, at no price, while it has the minerals to keep them all going a round (rules.js canPower), and for each that comes out a new one by chance takes its place (resupply). A robot put out is a wreck on the map (robots.js wreck): it comes back only if it is
 // repaired. One gone for good, blown up or taken (salvage.js), leaves its pilot `afoot`: in the pool with no robot, healing a turn each
 // round, until its side takes a robot it can get into, or the mothership builds it a new one of the same build, for REBUILD_ENERGY (rules.js checkDeploy).
 //
@@ -20,7 +20,7 @@ import { FACTIONS } from './constants.js';
 export const POOL_SIZE = START.frames;
 
 /** The energy a new robot for a pilot afoot takes. */
-export const REBUILD_ENERGY = 80;
+export const REBUILD_ENERGY = 40;
 
 /** The dice for the robot number `n` of `side` in the deal `deal`; the first ones are rolled together, from those of number 0. */
 const diceFor = (deal, side, n) => new Mulberry32([side, n].reduce((seed, x) => Math.imul(seed ^ (x + 1000), 2654435761) >>> 0, (deal >>> 0) ^ 0x51ed270b));
