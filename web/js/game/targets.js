@@ -2,7 +2,10 @@
 // the rule's own check (sim/rules.js), which changes nothing, so the answers can never disagree with what the rules allow.
 
 import { compareHex, sameHex, key } from '../core/hex.js';
-import { unitSnapshot, moveReach, deploySpots, mayComeOut, basesOf } from '../sim/rules.js';
+import { unitSnapshot, moveReach, deploySpots, mayComeOut, basesOf, rebuildPrice, powerNeeded } from '../sim/rules.js';
+import { treasuryOf } from '../sim/treasury.js';
+import { provinceOf } from '../sim/territory.js';
+import { fit, turnsToHeal } from '../combat/hangar.js';
 
 /** The unit of `side` standing on `h`, else a wreck of it there, if any. */
 export function unitOf(world, h, side) {
@@ -42,4 +45,15 @@ export function placementSpots(world, side, recruit) {
       return [];
     }
   });
+}
+
+/** Why the recruit `r` of `side` cannot be deployed now, in words, or null. */
+export function heldBack(world, side, r) {
+  const turns = turnsToHeal(r.spec.pilot);
+  if (!fit(r.spec.pilot)) return `Its pilot is too badly hurt to fight: whole in ${turns} round${turns === 1 ? '' : 's'}`;
+  const price = rebuildPrice(r);
+  const coins = Math.max(0, ...basesOf(world, side).map((h) => treasuryOf(world, provinceOf(world, h))));
+  if (price > coins) return `A new robot takes ${price} minerals: you have ${coins}`;
+  const power = powerNeeded(world, side, r);
+  return price + power > coins ? `It takes ${power} minerals a round to power it with your other robots${price ? `, and ${price} to build it` : ''}: you have ${coins}` : null;
 }

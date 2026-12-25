@@ -31,7 +31,7 @@ sides of their own, not factions: they have no motherships of their own, no play
 | Water | planet | below | a roll of Swimming or Flying/Gliding | Swimming | |
 | Asteroids, mountains | space, planet | above | a roll of Climbing or Scaling | Climbing or Scaling | They block the sight of what is behind them |
 
-- Each faction starts with its home land, a mothership on it that holds 24 minerals, and a **pool** of 3 robots, none of
+- Each faction starts with its home land, a mothership on it that holds 30 minerals, and a **pool** of 3 robots, none of
   them on the map (see Deploying). The map stays the same, the robots do not: every game deals new ones, a restart too. On a random or a formula map every home is the mothership's hex and the six round it, so all
   starts are equal and only the terrain differs.
 - Everything else is neutral, and may hold parasites.
@@ -66,9 +66,9 @@ A game starts with the turns of round 1, its first income and upkeep already run
 - **Income:** each hex makes 1 mineral a round, none in a nebula or under a parasite. It goes to the nearest unit
   of the province whose **zone** reaches the hex; ties go to the first in hex order. The zone is the unit's hex and the six beside it, further for a pilot
   good at Foraging. Minerals no unit collected are gone after the upkeep, so no hex holds any while units move.
-- **A robot runs on energy**, which its core stores: 16 in a light one, 24 in a medium one, 32 in a heavy one. Each round it uses 4 for the frame, 1 for each medium
+- **A robot runs on energy**, which its core stores: 20 in a light one, 30 in a medium one, 40 in a heavy one. Each round it uses 5 for the frame, 1 for each medium
   attachment and 2 for each heavy one, less a step of its pilot's Survival, and at least 1. A light attachment uses none.
-- **The mothership makes energy out of minerals:** 2 for each. In the upkeep every core first gives what its robot used. Then the mothership fills those of its province's units
+- **The mothership makes energy out of minerals:** 1 for each. **A robot uses about 8 a round, and with the usual zone collects 7 at most,** so a side keeps about five going: more only with much land, good foragers, or minerals to spare. In the upkeep every core first gives what its robot used. Then the mothership fills those of its province's units
   **within 5 hexes**, those on water, mountains and other ground no side can hold too: first enough for the coming round, the nearest first, then until they are full.
 - The mothership sends energy out by its own relay: with that destroyed, none goes out until it is mended.
 - **A relay**, an attachment, sends the energy on: 5 hexes further, and one more a step of the pilot's Signaling, from any robot that carries one and is reached itself. Relays pass it on to one another.
@@ -135,11 +135,11 @@ factions' robots walk through it.
 - **Every faction starts with 3 pilots, 3 frames and 20 parts, all by chance,** dealt anew for every game: the pilots' stats, what they prefer, and each part's kind, set and bonus (see
   [What a player starts with](docs/combat-mechanics.md#what-a-player-starts-with)). The parts are shared out among the three to best use, and each has a light core at least and the weapon its pilot knows best. A part no slot is left for stays out.
 - **For every robot deployed a new one by chance takes its place**, with a pilot of level 1 and 7 parts rolled for it. So three always wait, and no two pilots of a side have one name.
-- They wait in the mothership, a faction's **pool**, and come out at will: **deploying costs nothing**, and the core is full. They come out in the mothership's turn, at the start of
+- They wait in the mothership, a faction's **pool**, and come out at will: **deploying costs nothing**, and the core is full. But the mothership sends one out only while its province holds **the minerals to power it for a round with all the side's other robots** that are on, near or far. With too few it is passed over, and the log says how many it takes. They come out in the mothership's turn, at the start of
   each round, each on a free land hex beside it, and have their own turn later in that round.
-- **There is no limit to how many robots a side has on the map.** Each uses energy every round, though (see Income and energy): with more than its minerals can run, the furthest live on their cores, and are off when those are empty.
+- **No number limits how many robots a side has on the map,** only the energy they use every round (see Income and energy): with more than its minerals can run, the furthest live on their cores, and are off when those are empty.
 - A robot put out does not come back to the mothership: it is a wreck, to be repaired where it lies. A pilot whose robot is gone for good waits in the pool, **afoot**, for one
-  its side takes, or for **a new one**: the mothership builds the robot again, with the parts it had at the end, for **80 energy**, 40 minerals of its province, once the pilot is fit, and it comes out as any other. A pilot who dies in a reactor's blast, or is taken by the parasites, is gone.
+  its side takes, or for **a new one**: the mothership builds the robot again, with the parts it had at the end, for **40 minerals** of its province, once the pilot is fit, and it comes out as any other. A pilot who dies in a reactor's blast, or is taken by the parasites, is gone.
 
 ## Acting
 
@@ -199,7 +199,7 @@ A robot strikes once a round, in its turn, at an enemy its side picks. What it p
   - Of several for one slot the best is taken. What is destroyed is no use to anyone, and the **core** stays: what is left can still be repaired, or taken whole.
   - The panel tells what a robot would put on at a hex you point at, its card which slots it has free, and the wreck's card what is on it.
 - **It lasts 5 rounds** if no one mends it, then falls apart. Each step of repair, or whoever takes it, gives it 5 more. When it falls apart its pilot is afoot.
-- **A step of repair** gives a share of the hull back, mends every damaged part a step (destroyed, critical, damaged, scratched, intact), and closes leaks and breaches. It takes **4 energy**, and whoever
+- **A step of repair** gives a share of the hull back, mends every damaged part a step (destroyed, critical, damaged, scratched, intact), and closes leaks and breaches. It takes **2 energy**, and whoever
   repairs must have had a **quiet round**: neither striking nor struck at.
   - A **mothership** mends itself and every unit beside it, a quarter of the hull each, out of minerals (2 a step). For the others it needs its repair arm. The pilot of one with nothing left to mend heals a turn.
   - A robot with a **repair arm**, an attachment, mends the worst damaged unit beside it, out of its core: a fifth of the hull, and a twentieth more a step of Metal-crafts.

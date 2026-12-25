@@ -385,7 +385,8 @@ test('a recruit costs no minerals', () => {
 });
 
 test('after one robot the mothership may send another', () => {
-  const { s } = holding();
+  const { s, ship } = holding();
+  s.game.get(ship, 'Coins').coins = 100;
   click(s, H(1, 2));
   assert.equal(deploying(s), true);
 });

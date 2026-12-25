@@ -17,19 +17,16 @@
 
 import { applyCommand, outcome, inGame, playNext } from '../sim/world.js';
 import { reserveRecruit } from '../sim/roster.js';
-import { fit, turnsToHeal } from '../combat/hangar.js';
 import { factionsPlaying, turnNow, known, strikable } from '../sim/round.js';
 import { FACTIONS, SCAVENGERS } from '../sim/constants.js';
 import { humans, setHumans, personAt } from '../sim/players.js';
 import { canMoveAtAll, snapshot, unitSnapshot, rebuildPrice } from '../sim/rules.js';
-import { treasuryOf } from '../sim/treasury.js';
-import { provinceOf } from '../sim/territory.js';
 import { startWorld } from '../sim/scenario.js';
 import { CommandError } from '../sim/errors.js';
 import { UnitType } from '../sim/tier.js';
 import { sameHex, toPixel } from '../core/hex.js';
 import { describe, explain } from './text.js';
-import { placementSpots, unitOf, reachTargets, wayTo } from './targets.js';
+import { placementSpots, unitOf, reachTargets, wayTo, heldBack } from './targets.js';
 import { turnOrder } from './turn-order.js';
 import { hides } from '../sim/vision.js';
 import { sumOf } from '../net/save.js';
@@ -490,14 +487,11 @@ export function callRecruit(s, id) {
     s.message = "Robots come out in your mothership's turn, at the start of each round.";
     return;
   }
-  const from = s.game.get(turnNow(s.game).unit, 'HexPos').hex;
+  const why = r && heldBack(s.world, s.me, r);
   if (!r) {
     s.message = 'That robot is already on the map.';
-  } else if (!fit(r.spec.pilot)) {
-    const turns = turnsToHeal(r.spec.pilot);
-    s.message = `${r.spec.pilot.name} is too badly hurt to fight: whole in ${turns} round${turns === 1 ? '' : 's'}.`;
-  } else if (price > treasuryOf(s.world, provinceOf(s.world, from))) {
-    s.message = `A new robot for ${r.spec.pilot.name} takes ${price} minerals.`;
+  } else if (why) {
+    s.message = `${why}.`;
   } else if (placementSpots(knownTo(s), s.me, id).length === 0) {
     s.message = `Nowhere to place ${r.spec.called}: every hex beside your mothership is taken.`;
   } else {

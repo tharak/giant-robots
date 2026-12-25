@@ -9,7 +9,7 @@ import { spawnUnit, spawnBase, snapshot, unitSnapshot, deploySpots, spawnHaunted
 import { strike, aimOf, endFighting, targetsOf } from '../js/sim/combat.js';
 import { upkeepPhase, REPAIR_ENERGY, BASE_MENDS } from '../js/sim/economy.js';
 import { sources, PER_MINERAL } from '../js/sim/energy.js';
-import { setEnergy, wreck, mend, WRECK_LASTS } from '../js/sim/robots.js';
+import { setEnergy, wreck, mend, mapFigures, WRECK_LASTS } from '../js/sim/robots.js';
 import { salvage } from '../js/sim/salvage.js';
 import { scavengerActs, scavengerComes, COMES_FROM } from '../js/sim/scavengers.js';
 import { zombiesAct, bestStep } from '../js/sim/zombies.js';
@@ -462,18 +462,20 @@ function toRebuild(minerals) {
   return { w, base, one, order: { type: 'Deploy', side: 0, from: H(1, 3), at: H(2, 3), recruit: one.id } };
 }
 const PRICE = REBUILD_ENERGY / PER_MINERAL;
+/** The minerals that power that robot for a round. */
+const POWER = mapFigures(steadySpec()).energy.uses / PER_MINERAL;
 
 test('the mothership builds the same robot again for a pilot who is afoot', () => {
-  const { w, one, order } = toRebuild(PRICE);
+  const { w, one, order } = toRebuild(PRICE + POWER);
   carryOut(w, order);
   const [u] = snapshot(w).filter((x) => x.side === 0 && x.tier === 'robot');
   assert.deepEqual([u.hull, u.name], [u.maxHull, one.spec.called]);
 });
 
 test('a new robot takes its price in minerals', () => {
-  const { w, base, order } = toRebuild(PRICE + 5);
+  const { w, base, order } = toRebuild(PRICE + POWER + 5);
   carryOut(w, order);
-  assert.equal(w.get(base, 'Coins').coins, 5);
+  assert.equal(w.get(base, 'Coins').coins, POWER + 5);
 });
 
 test('a new robot is refused with too few minerals', () => {
@@ -482,7 +484,7 @@ test('a new robot is refused with too few minerals', () => {
 });
 
 test('a pilot with a new robot is no longer afoot', () => {
-  const { w, one, order } = toRebuild(PRICE);
+  const { w, one, order } = toRebuild(PRICE + POWER);
   carryOut(w, order);
   assert.deepEqual([one.out, one.afoot], [true, false]);
 });
@@ -539,9 +541,10 @@ test('energy reaches a robot on water, which no side holds', () => {
   assert.ok(robotOf(w, id).energy > 0);
 });
 
-test('on a small map as many robots come out as there are free hexes', () => {
+test('with minerals enough as many robots come out as there are free hexes', () => {
   const w = startWorld(1, ISLANDS[1]);
-  const from = snapshot(w).find((u) => u.side === 0 && u.tier === 'base').hex;
+  const { entity, hex: from } = snapshot(w).find((u) => u.side === 0 && u.tier === 'base');
+  w.get(entity, 'Coins').coins = 500;
   const beside = deploySpots(w, 0, from, reserves(w, 0)[0]);
   beside.forEach((at, i) => carryOut(w, { type: 'Deploy', side: 0, from, at, recruit: reserves(w, 0)[0].id }));
   assert.equal(snapshot(w).filter((u) => u.side === 0 && u.tier === 'robot').length, beside.length);

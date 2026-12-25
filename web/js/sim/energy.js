@@ -16,8 +16,8 @@ import { UnitType } from './tier.js';
 import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 
-/** The energy a mineral makes. */
-export const PER_MINERAL = 2;
+/** The energy a mineral makes. With what a robot uses (combat/robots.js FRAME_USES), it keeps armies small: most robots use more in a round than one can collect, 7, so a side runs about five. */
+export const PER_MINERAL = 1;
 
 /** Where energy goes out from in `province`, as { hex, reach }: its motherships whose relay works, and the relays among `units` it reaches, one after the other. */
 export function sources(province, units) {

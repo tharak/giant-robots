@@ -23,8 +23,8 @@ export const MAX_ROUNDS = 100;
 /** Where every pair of factions starts, and the most regard can reach. */
 export const START_REGARD = 100;
 
-/** The minerals in each mothership before the first income (7 on a random map): enough to keep more robots going at first than its home can. */
-export const START_COINS = 24;
+/** The minerals in each mothership before the first income (7 on a random map): enough for the three robots it starts with to come out at once (rules.js canPower), more than its home can keep going. */
+export const START_COINS = 30;
 
 /** The size of a random map, in hexes: big enough that battles last and pilots go up levels. */
 export const COLS = 32;

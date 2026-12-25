@@ -62,7 +62,7 @@ test('the waist helps Acrobatics', () => {
 });
 
 test('a larger core stores more energy', () => {
-  assert.deepEqual(Object.keys(CORES).map((core) => reachOf(newRobot(0, { ...spec(), core })).store), [16, 24, 32]);
+  assert.deepEqual(Object.keys(CORES).map((core) => reachOf(newRobot(0, { ...spec(), core })).store), [20, 30, 40]);
 });
 
 test('a core rolled has a size and no bonus', () => {
