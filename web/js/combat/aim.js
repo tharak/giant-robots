@@ -60,10 +60,10 @@ export function killXp(foe, own) {
   const d = foe - own;
   return d >= 0 ? 200 + 50 * d : [150, 130, 110][-d - 1] ?? Math.max(40, 140 + 10 * d);
 }
-/** The book's experience counts this many times: for the blows given and taken. Ours. */
-export const XP_TIMES = 5;
-/** And for the criticals given and the kill, so many: whoever puts out one of its own level, alone, has the 10,000 for the next one (hangar.js xpFor). Ours. */
-export const KILL_TIMES = 50;
+/** The book's experience counts this many times for what a robot takes, hits and criticals. Ours. */
+export const TAKEN_TIMES = 5;
+/** And so many for what it does, hits, criticals and the kill: whoever puts out one of its own level, alone, has the 10,000 for the next one (hangar.js xpFor). Ours. */
+export const DONE_TIMES = 50;
 
 /**
  * What each pilot learns from the entries of `log` (section 31.2.3), as id -> experience: 1 for each hit given and taken;
@@ -73,26 +73,26 @@ export const KILL_TIMES = 50;
  */
 export function learnt(log, levelOf, memory = { given: {}, last: {} }) {
   const xp = {};
-  const add = (id, n, times = XP_TIMES) => { xp[id] = (xp[id] ?? 0) + n * times; };
+  const add = (id, n, times) => { xp[id] = (xp[id] ?? 0) + n * times; };
   const { given, last } = memory;
   for (const e of log) {
     // No one learns from hitting its own.
     if (e.hits && !e.stray) {
-      add(e.actor, e.hits);
-      add(e.target, e.hits);
+      add(e.actor, e.hits, DONE_TIMES);
+      add(e.target, e.hits, TAKEN_TIMES);
       if (e.severity) {
         const grade = SHAKES[e.severity];
         const pair = `${e.actor} ${e.target}`;
         const most = killXp(levelOf(e.target), levelOf(e.actor));
         const now = Math.min(most - (given[pair] ?? 0), 5 * grade * levelOf(e.target) * (e.melee ? 2 : 1));
         given[pair] = (given[pair] ?? 0) + now;
-        add(e.actor, now, KILL_TIMES);
-        add(e.target, 100 * grade);
+        add(e.actor, now, DONE_TIMES);
+        add(e.target, 100 * grade, TAKEN_TIMES);
       }
       last[e.target] = e.actor;
     }
     const by = last[e.actor];
-    if (e.out && by !== undefined) add(by, Math.max(0, killXp(levelOf(e.actor), levelOf(by)) - (given[`${by} ${e.actor}`] ?? 0)), KILL_TIMES);
+    if (e.out && by !== undefined) add(by, Math.max(0, killXp(levelOf(e.actor), levelOf(by)) - (given[`${by} ${e.actor}`] ?? 0)), DONE_TIMES);
   }
   return xp;
 }
