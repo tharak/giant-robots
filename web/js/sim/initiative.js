@@ -35,6 +35,18 @@ export function rollInitiative(world) {
   world.setResource('Initiative', { order, rolls });
 }
 
+/** The recruit `r`, new in `side`'s pool, rolls for the round under way, and has its place in it: after those who rolled as much. */
+export function joinInitiative(world, side, r) {
+  const now = world.resource('Initiative');
+  if (!now) return;
+  const key = recruitKey(side, r.id);
+  const roll = percentile.initiative(r, new Mulberry32(Math.imul((world.resource('Seed') ?? 0) ^ 0x2f6e2b1, 2246822519) + Math.imul(world.resource('Turn').round, 2654435761) + now.order.length + 1));
+  const bases = new Set(world.query('Base', 'Robot').map((id) => robotKey(world, id)));
+  const at = now.order.findIndex((k) => !bases.has(k) && now.rolls[k] < roll);
+  now.rolls[key] = roll;
+  now.order.splice(at < 0 ? now.order.length : at, 0, key);
+}
+
 /** What the robot `key` rolled this round, or null if it did not. */
 export const initiativeOf = (world, key) => world.resource('Initiative')?.rolls[key] ?? null;
 

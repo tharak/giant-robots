@@ -13,7 +13,7 @@ import { GROUNDS } from '../js/map/ground.js';
 import { SKILLS, LEARNT_SKILLS } from '../js/combat/skills.js';
 import { WEAPONS, ITEMS, ATTACHMENTS, MOUNTS, BODY_SLOTS } from '../js/combat/robots.js';
 import { setBonuses } from '../js/combat/sets.js';
-import { armyPool } from '../js/sim/roster.js';
+import { armyPool, POOL_SIZE } from '../js/sim/roster.js';
 import { ENERGY_REACH } from '../js/sim/constants.js';
 import { newRobot, figuresOf, mapFigures } from '../js/sim/robots.js';
 
@@ -23,7 +23,7 @@ const SAMPLE = 1200;
 
 /** The specs rolled at `level`: level 1 from the battles' pools, as a battle deploys them; the others as the hangar rolls them. */
 function specsAt(level) {
-  if (level === 1) return Array.from({ length: SAMPLE / 12 }, (_, seed) => armyPool(seed + 1, 0).map((r) => r.spec)).flat();
+  if (level === 1) return Array.from({ length: SAMPLE / POOL_SIZE }, (_, seed) => armyPool(seed + 1, 0).map((r) => r.spec)).flat();
   return Array.from({ length: SAMPLE }, (_, i) => rollRobot(new Mulberry32(1000 * level + i), level));
 }
 const rolled = Object.fromEntries(LEVELS.map((l) => [l, specsAt(l)]));

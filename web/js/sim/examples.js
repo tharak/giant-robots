@@ -9,6 +9,7 @@ const offsetOf = (h) => [toOffset(h).col, toOffset(h).row];
 import { openWorld, outcome, applyCommand } from './world.js';
 import { carryOut, newRound } from './round.js';
 import { robotKey } from './initiative.js';
+import { dealPools, reserves } from './roster.js';
 import { snapshot, spawnUnit, spawnBase, spawnHauntedBase, checkMove } from './rules.js';
 import { sync, named, wreck, setEnergy } from './robots.js';
 import { plainSuit } from '../combat/suits.js';
@@ -844,6 +845,27 @@ export const EXAMPLES = [
       must(unitsAt(w, [2, 3])[0]?.tier === 'robot', 'a robot should appear on (2,3)');
       must(unitsAt(w, [2, 3])[0].energy === unitsAt(w, [2, 3])[0].store, 'its core should be full');
       must(coinsOf(w, [1, 3]) === 10, 'the mothership should keep its 10');
+    },
+  },
+  {
+    id: 'deploy-new',
+    rule: 'Deploying',
+    title: 'A new robot by chance takes the place of one deployed',
+    expect: 'Three robots wait in the mothership on (1,3). One comes out onto (2,3), and a new one joins the other two: three still wait.',
+    setup(w) {
+      dealPools(w, 5, [0]);
+      base(w, [1, 3], 0, 10);
+      own(w, [2, 3], 0);
+    },
+    act(w) {
+      const waiting = () => `In the mothership: ${reserves(w, 0).map((r) => r.spec.called).join(', ')}`;
+      const before = waiting();
+      carryOut(w, { type: 'Deploy', side: 0, from: H([1, 3]), at: H([2, 3]), recruit: reserves(w, 0)[0].id });
+      return [before, `${robotAt(w, [2, 3]).spec.called} comes out`, waiting()];
+    },
+    check(w) {
+      must(unitsAt(w, [2, 3])[0]?.tier === 'robot', 'a robot should appear on (2,3)');
+      must(reserves(w, 0).length === 3, 'three robots should wait in the mothership');
     },
   },
   {

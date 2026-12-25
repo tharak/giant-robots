@@ -9,7 +9,7 @@ import { formulaMap } from '../map/formulas.js';
 import { starterMap, STARTER_SEED, HOMES, ISLAND_HOMES } from '../map/starter.js';
 import { islandMap } from '../map/islands.js';
 import { COLS, ROWS, START_COINS, ZOMBIES, FACTIONS } from './constants.js';
-import { armyPool } from './roster.js';
+import { dealPools } from './roster.js';
 import { named } from './robots.js';
 import { spawnUnit, spawnBase, spawnHauntedBase } from './rules.js';
 import { UnitType } from './tier.js';
@@ -25,16 +25,15 @@ import * as territory from './territory.js';
  */
 export function startWorld(seed, island = null, deal = null) {
   const world = island?.formula ? formulaGame(island.formula, island.seed ?? 1) : island ? islandGame(island) : skirmish(seed);
-  if (deal !== null) dealPools(world, deal);
+  if (deal !== null) begin(world, deal);
   return world;
 }
 /** A deal by chance, for a new game. The one thing about a game that no seed tells: the world that is made with it holds its robots, and that is what friends are sent (net/table.js). */
 export const anyDeal = () => Math.floor(Math.random() * 2 ** 32);
 
-/** Rolls the pool of every faction in the game from the number `deal` (roster.js armyPool), and then who acts first. */
-function dealPools(world, deal) {
-  const playing = factionsPlaying(world);
-  world.setResource('Roster', Array.from({ length: FACTIONS }, (_, side) => (playing.includes(side) ? armyPool(deal, side) : [])));
+/** Deals every faction in the game its robots from the number `deal` (roster.js dealPools), and rolls who acts first. */
+function begin(world, deal) {
+  dealPools(world, deal, factionsPlaying(world));
   rollInitiative(world);
 }
 
@@ -88,7 +87,7 @@ export const starter = () => setUp(starterMap(), HOMES);
  * mothership: on the one of the map's `bases` in the home, or on its middle hex. A home with no land is left out,
  * and its faction with it. Then come the map's `extras`: zombies and their bases.
  *
- * Each faction's pool is its list in `squads` (robot specs), or without them one rolled for the battle (roster.js armyPool).
+ * Each faction's pool is its list in `squads` (robot specs), or without them one dealt for the game (roster.js dealPools).
  * Every faction's first income and upkeep run before the first turn.
  */
 function setUp(map, homes, squads = null) {
@@ -107,7 +106,7 @@ function setUp(map, homes, squads = null) {
   const playing = factionsPlaying(world);
   // Before the pools: no round has passed for their pilots to heal in.
   for (const f of playing) beginFaction(world, f);
-  if (!squads) dealPools(world, map.seed);
+  if (!squads) begin(world, map.seed);
   else {
     world.setResource('Roster', Array.from({ length: FACTIONS }, (_, side) => (squads[side] ?? []).map((spec, i) => ({ id: `c${side}-${i}`, spec: named(spec), out: false }))));
     rollInitiative(world);

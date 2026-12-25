@@ -218,11 +218,16 @@ export const plainCore = () => ({ slot: 'core', bonus: 0, kind: 'light', make: n
 /** The body every frame comes with: plain parts, all of one set. */
 export const plainBody = (rng) => { const make = pick(rng, MAKES); return BODY_SLOTS.map((slot) => ({ slot, bonus: 0, kind: null, make })); };
 
-/** A side of so many `frames`, all rolled: a pilot for each, grown to `level`, `count` parts, the pilots' own weapons and the frames' plain cores and bodies. */
-export function rollSide(rng, frames, level = 1, count = START.parts, names = [...NAMES]) {
+/** What so many `frames` are made ready with, all rolled: a pilot for each, grown to `level`, `count` parts, the pilots' own weapons and the frames' plain cores. */
+export function rollStock(rng, frames, level = 1, count = START.parts, names = [...NAMES]) {
   const each = Array.from({ length: frames });
   const pilots = each.map(() => atLevel(rollPilot(rng, names.splice(rng.range(0, names.length), 1)[0]), level));
-  return { frames, pilots, parts: [...Array.from({ length: count }, () => rollPart(rng)), ...pilots.map(ownWeapon), ...each.map(plainCore), ...each.flatMap(() => plainBody(rng))] };
+  return { frames, pilots, parts: [...Array.from({ length: count }, () => rollPart(rng)), ...pilots.map(ownWeapon), ...each.map(plainCore)] };
+}
+/** A side of the hangar's: that, and a plain body for each frame. */
+export function rollSide(rng, frames, level = 1, count = START.parts, names = [...NAMES]) {
+  const stock = rollStock(rng, frames, level, count, names);
+  return { ...stock, parts: [...stock.parts, ...Array.from({ length: frames }).flatMap(() => plainBody(rng))] };
 }
 
 /** What a player starts with from `seed`, with every pilot grown to `level`, and an enemy by the same rolls. */
@@ -373,21 +378,14 @@ export function put(loadout, i, slot, what) {
   return loadout.map((o, k) => ({ ...o, parts: Object.fromEntries(Object.entries(o.parts).map(([s, n]) => [s, k === i && s === slot ? what : what !== null && n === what ? (s === slot ? here : null) : n])) }));
 }
 
-/** In how many of 100 a body slot of a robot of the game is left empty, for a part it finds (sim/salvage.js). Its chest never is. */
-const BARE_ODDS = 33;
-/** How many attachments it is rolled, besides the weapon its pilot brings. */
-const ROBOT_ATTACHMENTS = 3;
-/**
- * A robot ready to fight, all by chance: a pilot grown to `level`, a core, a part in most of the body slots, each of a set and with a bonus of its own, and attachments.
- * `carries`: the plain attachments it has besides.
- */
-export function rollRobot(rng, level = 1, name = pick(rng, NAMES), carries = []) {
-  const pilot = atLevel(rollPilot(rng, name), level);
-  const body = BODY_SLOTS.filter((slot) => die(rng, 100) > BARE_ODDS || slot === 'chest');
-  const attachments = Array.from({ length: ROBOT_ATTACHMENTS }, () => 'attachment');
-  const stock = { frames: 1, pilots: [pilot], parts: [...['core', ...body, ...attachments].map((slot) => rollPart(rng, slot)), ownWeapon(pilot)] };
-  stock.parts.push(...carries.filter((kind) => !stock.parts.some((p) => p.kind === kind)).map((kind) => ({ slot: 'attachment', bonus: 0, kind, make: null })));
-  return assemble(stock, autoEquip(stock), 0);
+/** So many robots of the game, all by chance: pilots, parts and cores as rollStock rolls them, the parts shared out (autoEquip). Slots no part came for are left empty, for those a robot finds (sim/loot.js). */
+export function rollSquad(rng, frames = START.frames, level = 1, count = START.parts, names = [...NAMES]) {
+  const stock = rollStock(rng, frames, level, count, names);
+  return squad(stock, autoEquip(stock));
 }
+/** How many parts are rolled for a robot that comes alone: its share of a start's. */
+export const PARTS_EACH = Math.ceil(START.parts / START.frames);
+/** One such robot, its pilot called `name`. */
+export const rollRobot = (rng, level = 1, name = pick(rng, NAMES)) => rollSquad(rng, 1, level, PARTS_EACH, [name])[0];
 /** The robot `spec` with `pilot` as it is now in it. */
 export const seat = (spec, pilot) => ({ ...spec, pilot, stats: pilot.stats, wounds: woundsOf(pilot) });
