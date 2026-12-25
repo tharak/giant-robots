@@ -31,7 +31,7 @@ sides of their own, not factions: they have no motherships of their own, no play
 | Water | planet | below | a roll of Swimming or Flying/Gliding | Swimming | |
 | Asteroids, mountains | space, planet | above | a roll of Climbing or Scaling | Climbing or Scaling | They block the sight of what is behind them |
 
-- Each faction starts with its home land, a mothership on it that holds 24 minerals, and a **pool** of 12 robots, none of
+- Each faction starts with its home land, a mothership on it that holds 24 minerals, and a **pool** of 3 robots, none of
   them on the map (see Deploying). The map stays the same, the robots do not: every game deals new ones, a restart too. On a random or a formula map every home is the mothership's hex and the six round it, so all
   starts are equal and only the terrain differs.
 - Everything else is neutral, and may hold parasites.
@@ -84,7 +84,7 @@ and the parts. All of them are rolled (`combat/hangar.js`); nothing is chosen bu
   energy it stores. Everything else only adds: seven body parts, each of one of the twelve zodiac sets, with **an armor of its own** (light, medium or
   heavy) and a bonus on a whole category of skills; and attachments, weapons among them, each with a bonus on single skills, on mounts of their size (light on
   the head, medium on arms, chest, waist and legs, heavy on the back).
-- **A robot is a mix by chance:** a core, a chest, about two in three of the other six body parts, each of any set and with a bonus of its own, the weapon its pilot knows best and up to three attachments. The slots
+- **A robot is a mix by chance** of the parts its side got (see Deploying), of any set and each with a bonus of its own: about half of its body slots are filled. The slots
   left empty are bare frame, with light armor, and have room for the parts it finds (see Wrecks, repairs and salvage).
 - A **pilot** has ten stats, **every skill**, two stats and two skills it prefers, and a level.
 - **No robot has a price.** What keeps an army small is the energy it uses each round (see Income and energy). Its **worth**, 8, 4 more for each level of its pilot past the
@@ -132,9 +132,10 @@ factions' robots walk through it.
 
 ## Deploying
 
-- A faction gets robots only from its **pool**, which is rolled anew for every game: 12 of them, at level 1, no two pilots of one name. Three
-  of them at least have a repair arm, and three others a relay.
-- All of them wait in the mothership, and come out at will: **deploying costs nothing**, and the core is full. They come out in the mothership's turn, at the start of
+- **Every faction starts with 3 pilots, 3 frames and 20 parts, all by chance,** dealt anew for every game: the pilots' stats, what they prefer, and each part's kind, set and bonus (see
+  [What a player starts with](docs/combat-mechanics.md#what-a-player-starts-with)). The parts are shared out among the three to best use, and each has a light core at least and the weapon its pilot knows best. A part no slot is left for stays out.
+- **For every robot deployed a new one by chance takes its place**, with a pilot of level 1 and 7 parts rolled for it. So three always wait, and no two pilots of a side have one name.
+- They wait in the mothership, a faction's **pool**, and come out at will: **deploying costs nothing**, and the core is full. They come out in the mothership's turn, at the start of
   each round, each on a free land hex beside it, and have their own turn later in that round.
 - **There is no limit to how many robots a side has on the map.** Each uses energy every round, though (see Income and energy): with more than its minerals can run, the furthest live on their cores, and are off when those are empty.
 - A robot put out does not come back to the mothership: it is a wreck, to be repaired where it lies. A pilot whose robot is gone for good waits in the pool, **afoot**, for one
@@ -278,7 +279,7 @@ Plain JavaScript modules. `web/js/sim/` knows nothing of the page; `web/js/app.j
 `HexPos`, `Unit`, `Acted`, `Coins`, `Move`, `Zone`, `Energy` and a `Robot`; one from a pool a `Recruit`; `Base` and `HauntedBase` mark
 those. The kinds of unit are the table in `sim/tier.js`. Minerals are called coins in the code.
 
-**Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn` (the phase, and whose turn it is), `Initiative`, `Fight` (who hurt whom), `Roster` (the pools), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for
+**Resources:** `Seed`, `Rng` (chances), `Dice` (the fighting), `Turn` (the phase, and whose turn it is), `Initiative`, `Fight` (who hurt whom), `Roster` (the pools), `Supply` (what new robots are rolled from), `EventLog`, `Relations`, `Players`, `TileIndex`. `AiNoise` and `Pacifists` are only for
 `tools/fairness.mjs`, `Sandbox` for the sample map.
 
 **Commands** go through `applyCommand` (`sim/world.js`), and there are five. In the turn of a faction's unit: `Move`, `Strike`, `Deploy` and `Pass`, which ends it. At any other time: `Step`, which plays the next piece of the round (`sim/round.js`). A refused one throws a

@@ -151,7 +151,7 @@ export function attached(spec, skill, parts = {}) {
 }
 
 /** What a robot is called: after the set of its chest. */
-export const nameFor = (makes) => makes.chest ?? 'Frame';
+export const nameFor = (makes) => makes.chest ?? BODY_SLOTS.map((s) => makes[s]).find(Boolean) ?? 'Frame';
 
 const gone = (r, part) => r.parts[part] >= DESTROYED;
 

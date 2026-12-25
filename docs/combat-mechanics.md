@@ -134,6 +134,9 @@ The book prices an item by its bonus (T-5.3): +5 costs 10 times the plain item, 
 `web/hangar.html` rolls it: **3 pilots, 3 frames and 20 parts**. Each pilot brings a weapon of the kind it knows best, and each frame a light core and a whole body of one set, by chance, all with no bonus. The player seats a pilot in each frame and equips it, then
 fights three against three [on a map](#battles-on-a-map). The enemy is rolled the same way. The code is `web/js/combat/hangar.js`.
 
+**A game's factions start the same way** (`web/js/sim/roster.js`), but for the plain bodies: a slot no part came for stays empty, for a part found on a wreck. The best use of the parts is
+found for them (`autoEquip`). Each robot that comes later, one for each deployed, has a third of the 20 parts rolled for it: 7.
+
 **A pilot is never built, only rolled:**
 
 | Step | Roll | From |
@@ -350,7 +353,7 @@ armor**, whatever the part wears. With any other weapon half of it is DB. Full p
 
 The hangar's battles are games (`game.html?campaign`, `web/js/sim/scenario.js` `fieldGame`): the game's rules, all of them
 ([RULES.md](../RULES.md)), on a random map of 20 × 14 hexes with two factions, the westmost and eastmost homes, a mothership
-each. Each side's pool is its squad, deployed from the mothership as in any game. At the end the hangar takes the pilots as
+each. Each side's pool is its squad, deployed from the mothership as in any game, and no new robots come. At the end the hangar takes the pilots as
 the game left them (grown, hurt, dead in a blast, or taken by the parasites), a part off each enemy robot put out if it won, and a scrap for every
 10 minerals left (`web/js/lab/campaign.js` `afterBattle`). The hangar's "Try it" plays the battle 10 times between AIs.
 

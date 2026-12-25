@@ -57,7 +57,7 @@ a round on the published game.
 [RULES.md](RULES.md) has them all, and `web/rules.html` shows them on small maps. In short:
 
 - **Rounds:** income, upkeep, then every robot rolls its initiative and the units take their turns one at a time, the highest first, whatever their side: walk, then strike, at once. The motherships go first, and send robots out.
-- **Robots and pilots:** each side has a pool of 12, dealt anew for every game, each a mix of parts of any set with some slots left empty, and deploys them at will, as many as it can give energy. The mothership builds a new
+- **Robots and pilots:** each side starts with 3 pilots, 3 frames and 20 parts by chance, shared out among them, dealt anew for every game. It deploys robots at will, as many as it can give energy, and for each one a new one by chance takes its place. The mothership builds a new
   robot, at a high price, for a pilot who lost theirs. There is one kind of
   robot; the pilot, the frame, the core, the body parts and the attachments make the difference
   ([docs/combat-mechanics.md](docs/combat-mechanics.md)).

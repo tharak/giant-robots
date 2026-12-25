@@ -13,7 +13,7 @@ import { setEnergy, wreck, mend, WRECK_LASTS } from '../js/sim/robots.js';
 import { salvage } from '../js/sim/salvage.js';
 import { scavengerActs, scavengerComes, COMES_FROM } from '../js/sim/scavengers.js';
 import { zombiesAct, bestStep } from '../js/sim/zombies.js';
-import { rosterOf, reserves, armyPool, REBUILD_ENERGY, MENDERS, RELAYS } from '../js/sim/roster.js';
+import { rosterOf, reserves, REBUILD_ENERGY } from '../js/sim/roster.js';
 import { unitsPerFaction } from '../js/sim/world.js';
 import { FACTIONS, SCAVENGERS, ZOMBIES } from '../js/sim/constants.js';
 import { carryOut } from '../js/sim/round.js';
@@ -545,15 +545,4 @@ test('on a small map as many robots come out as there are free hexes', () => {
   const beside = deploySpots(w, 0, from, reserves(w, 0)[0]);
   beside.forEach((at, i) => carryOut(w, { type: 'Deploy', side: 0, from, at, recruit: reserves(w, 0)[0].id }));
   assert.equal(snapshot(w).filter((u) => u.side === 0 && u.tier === 'robot').length, beside.length);
-});
-
-/** How many robots of the first pool carry an attachment `kind`. */
-const carrying = (kind) => armyPool(1, 0).filter((r) => r.spec.attachments.some((a) => a.kind === kind)).length;
-
-test('every pool has robots with a repair arm', () => {
-  assert.ok(carrying('repair') >= MENDERS);
-});
-
-test('every pool has robots with a relay', () => {
-  assert.ok(carrying('relay') >= RELAYS);
 });

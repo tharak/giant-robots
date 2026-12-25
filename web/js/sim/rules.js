@@ -10,7 +10,7 @@ import * as territory from './territory.js';
 import * as treasury from './treasury.js';
 import { markFence, clearFence } from './fence.js';
 import * as relations from './relations.js';
-import { reserveRecruit, REBUILD_ENERGY } from './roster.js';
+import { reserveRecruit, resupply, REBUILD_ENERGY } from './roster.js';
 import { PER_MINERAL } from './energy.js';
 import { fit } from '../combat/hangar.js';
 import { isOff } from '../combat/percentile.js';
@@ -320,12 +320,14 @@ export function deploySpots(world, side, from, called) {
   return neighbors(from).filter((h) => territory.isLand(world, h) && canStep(world, u, h) && !taken.has(key(h))).sort(compareHex);
 }
 
-/** The robot `called` of `side`'s pool, a new one if its pilot is afoot, comes out of the mothership on `from` onto `h`, its core full. Returns its unit. */
+/** The robot `called` of `side`'s pool, a new one if its pilot is afoot, comes out of the mothership on `from` onto `h`, its core full. For one that waited there, a new one takes its place (roster.js resupply). Returns its unit. */
 export function comeOut(world, side, called, from, h) {
   const price = rebuildPrice(called);
   if (price) treasury.spend(world, territory.provinceOf(world, from), price, from);
   const id = spawnUnit(world, side, h, UnitType.ROBOT, false, 0, { spec: called.spec });
   world.insert(id, 'Recruit', { id: called.id });
+  const { afoot } = called;
   Object.assign(called, { out: true, afoot: false });
+  if (!afoot) resupply(world, side);
   return id;
 }

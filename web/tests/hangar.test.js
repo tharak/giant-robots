@@ -5,11 +5,11 @@ import { Mulberry32 } from '../js/core/rng.js';
 import { SETS, setBonuses } from '../js/combat/sets.js';
 import { newRobot } from '../js/sim/robots.js';
 import { loaded } from './robots.js';
-import { ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, armored, mounts, weaponOf, DESTROYED } from '../js/combat/robots.js';
+import { ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, armored, mounts, weaponOf, nameFor, DESTROYED } from '../js/combat/robots.js';
 import { STATS, build, bonus, statBonus, skillNow, percentile } from '../js/combat/percentile.js';
 import { ROBOTS } from '../js/combat/suits.js';
 import { SKILLS, LEARNT_SKILLS, USED_CATEGORIES, skillRanks, categoryRanks } from '../js/combat/skills.js';
-import { START, STAT_START, FAVOURITES, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, refit, MAKES, partName, partDoes } from '../js/combat/hangar.js';
+import { START, STAT_START, FAVOURITES, BONUS_TABLE, PART_TABLE, statGain, rollPotential, rollPilot, levelUp, atLevel, rollStart, bare, put, autoEquip, assemble, squad, fits, works, rollPart, rollRobot, rollSquad, rollStock, refit, MAKES, partName, partDoes } from '../js/combat/hangar.js';
 
 test('two dice that differ are read as table T-2.3 does, by how far the stat may rise', () => {
   assert.deepEqual([10, 11, 20, 21].map((far) => statGain(3, 8, far)), [3, 8, 8, 11]);
@@ -234,12 +234,25 @@ test('a robot rolled has a core', () => {
 /** Robots of the game, one from each of 200 seeds. */
 const some = Array.from({ length: 200 }, (_, i) => rollRobot(new Mulberry32(i + 1)));
 
-test('a robot rolled mixes the parts of several sets', () => {
-  assert.ok(some.every((r) => new Set(Object.values(r.makes).filter(Boolean)).size > 1));
+test('most robots rolled mix the parts of several sets', () => {
+  assert.ok(some.filter((r) => new Set(Object.values(r.makes).filter(Boolean)).size > 1).length > 150);
 });
 
-test('a robot rolled has a chest', () => {
-  assert.ok(some.every((r) => r.makes.chest));
+test('a robot with no chest is called by the set of another part', () => {
+  assert.equal(nameFor({ chest: null, legR: 'Leo' }), 'Leo');
+});
+
+test('a squad has a robot for each of its three pilots', () => {
+  assert.equal(new Set(rollSquad(new Mulberry32(1)).map((r) => r.pilot.name)).size, START.pilots);
+});
+
+test('the stock of a squad has 20 rolled parts besides a weapon and a core for each robot', () => {
+  assert.equal(rollStock(new Mulberry32(1), 3).parts.length, 20 + 3 + 3);
+});
+
+test('no part of a squad is on two robots', () => {
+  const on = rollSquad(new Mulberry32(1)).flatMap((r) => Object.values(r.equipped).filter(Boolean));
+  assert.equal(new Set(on).size, on.length);
 });
 
 test('most robots rolled have a body slot free', () => {

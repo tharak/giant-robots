@@ -8,7 +8,7 @@ import { snapshot } from '../js/sim/rules.js';
 import { basesPerFaction } from '../js/sim/world.js';
 import { STARTER_SEED } from '../js/map/starter.js';
 import { FACTIONS } from '../js/sim/constants.js';
-import { reserves, POOL_SIZE } from '../js/sim/roster.js';
+import { reserves } from '../js/sim/roster.js';
 
 test('the starter seed gives the fixed starter map', () => {
   const a = snapshot(skirmish(STARTER_SEED)).map((u) => `${u.side}${u.hex.q},${u.hex.r}`);
@@ -24,9 +24,9 @@ test('no faction starts with a robot out', () => {
   assert.ok(snapshot(starter()).every((u) => u.tier === 'base'));
 });
 
-test('each faction starts with a pool of robots', () => {
+test('each faction starts with three robots in its mothership', () => {
   const world = starter();
-  assert.deepEqual([0, 1, 2].map((f) => reserves(world, f).length), [POOL_SIZE, POOL_SIZE, POOL_SIZE]);
+  assert.deepEqual([0, 1, 2].map((f) => reserves(world, f).length), [3, 3, 3]);
 });
 
 test('the starter map opens with nothing but the factions on it', () => {
