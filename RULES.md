@@ -110,7 +110,7 @@ What a robot can do comes from its skills, each with what its parts add and what
 | Chain, Plate | Lighten medium and heavy armor, down to half |
 | Weapons | Attack (OB): **one skill category for every weapon**, melee or gun, and every pilot prefers it |
 | Weight-lifting | Ramming: the attack of a robot with no weapon left |
-| Swashbuckling | Dodging: half of it is defence (DB) |
+| Swashbuckling | Dodging: it is defence (DB), less what its armor takes |
 | Body Development | Its hull |
 | Stun Removal, Tumbling, Acrobatics | Shake off a stun, roll with a blow, get back up |
 | Diving | Ejecting |
@@ -180,7 +180,8 @@ A robot strikes once a round, in its turn, at an enemy its side picks. What it p
 - **A shot flies straight and goes for the first robot on its line, your own included.** So a gun takes aim only at an enemy no one stands before. **A miss flies on** and rolls against
   the next on the line, as far as the gun reaches; a hit stops it, and so do a parry and higher ground. **Drones** fly over whatever stands between.
 - **A strike** is an open-ended d100 + the attacker's **OB** − the target's **DB** and parry, read off the table of the armor of the part it goes for: hits off its hull and, from a
-  high enough total, a **critical**, A to E, which breaks parts, stuns, knocks down, starts a leak, wounds the pilot or breaches the reactor.
+  high enough total, a **critical**, A to E, which breaks parts, stuns, knocks down, starts a leak, wounds the pilot or breaches the reactor. **Between pilots of one level
+  about one strike in ten misses**, at any level; one in five to two in five against who prefers dodging, one in three against a shield, and more from afar.
 - **Armor opens.** Every critical makes the armor of the part it goes for a step lighter, until the robot is repaired: heavy, medium, light.
 - **Parry.** A robot keeps some of its OB back when it pays. **A shield** is a weapon for it: all it keeps back is defence, against blades and shots, and what it stops meets heavy armor. It
   bashes when no other weapon is left, better than a ram. Any other blade parries blades alone, and only half of what it keeps back is defence.
