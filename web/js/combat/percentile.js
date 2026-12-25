@@ -119,11 +119,11 @@ export const burden = once((spec) => weigh(spec, (armor) => (ARMOR_SKILL[armor] 
 /** Whether `spec` is a heavy robot: what it wears weighs as much as a whole suit of medium armor. */
 export const isHeavy = (spec) => weight(spec) >= BURDEN.medium;
 
-/** Where each armor starts to be hit, how many points of total make a hit, and where criticals start. */
+/** Where each armor starts to be hit, how many points of total make a hit, and where criticals start. Between equals with no shield, about one blow in ten misses. */
 export const ARMORS = Object.freeze({
-  light: { from: 78, per: 6, critical: 96 },
-  medium: { from: 68, per: 6, critical: 101 },
-  heavy: { from: 58, per: 12, critical: 117 },
+  light: { from: 48, per: 9, critical: 96 },
+  medium: { from: 38, per: 9, critical: 101 },
+  heavy: { from: 28, per: 18, critical: 117 },
 });
 const SEVERITY_STEP = 12;
 /** A weapon type's shift of the point where criticals start: slash slides off plate, crush does not care. */
@@ -298,8 +298,8 @@ export function reaction(spec) {
   return quickness > 0 ? Math.max(0, quickness - weight(spec)) : quickness;
 }
 
-/** What Swashbuckling adds to defence: half of what is left of it in this armor. */
-export const dodging = (spec, skill) => Math.max(0, Math.round((skill - burden(spec)) / 2));
+/** What Swashbuckling adds to defence: what is left of it in this armor. */
+export const dodging = (spec, skill) => Math.max(0, skill - burden(spec));
 
 /** What the parry of `r` adds to its defence: all of the attack it gave for it with a shield, half with any other weapon. */
 export const parryOf = (r) => (r.stun > 0 || isOff(r) ? 0 : Math.round(r.parry * (hasShield(r) ? 1 : 0.5)));
@@ -340,7 +340,7 @@ export const percentile = {
           ...(spec.main === 'ram' ? [['Ramming, with no weapon', signed(b.ram), 'Its offence (OB)']] : []),
           ...Object.entries(b.weapons).map(([w, own], i) => [`${WEAPONS_CATEGORY}: ${w}`, sum(own, attached(spec, ATTACHMENTS[w].name)), i ? 'Its offence once the weapons before it are lost' : 'Its offence (OB)']),
           ['Reaction', reaction(spec) === quick ? signed(quick) : `${signed(quick)} ${signed(reaction(spec) - quick)} = ${signed(reaction(spec))}`, 'Defence from Quickness, less what a slow robot takes away; turn order too'],
-          ['Swashbuckling', `${signed(b.dodge)}: ${signed(dodging(spec, b.dodge))}`, 'Dodging: half of it, less the armor, is defence'],
+          ['Swashbuckling', `${signed(b.dodge)}: ${signed(dodging(spec, b.dodge))}`, 'Dodging: less the armor, it is defence'],
           ['Body Development', sum(b.body, b.hull - b.body), 'Its hull'],
           ['Stun Removal', signed(b.stun), 'With a d100, past 100 it shakes off a turn of stun'],
           ...SKILLS.filter((s) => LEARNT_SKILLS.includes(s.name)).map((s) => [s.name, sum(ownSkill(r, s.name), skillNow(r, s.name) - ownSkill(r, s.name)), s.does]),

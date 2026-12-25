@@ -32,10 +32,10 @@ burden (up to 10 all in medium, 20 all in heavy, less the Chain or Plate total, 
 
 | Skill | Category | What it does | Pilot, level 1 | Pilot, level 5 | Pilot, level 10 | With the robot, level 1 |
 |---|---|---|---:|---:|---:|---:|
-| Any weapon | Weapons | Attack (OB) with it: every pilot favours weapons, and is as good with each | 51 | 100 | 131 | 56 |
+| Any weapon | Weapons | Attack (OB) with it: every pilot favours weapons, and is as good with each | 51 | 88 | 114 | 56 |
 | Body Development | Body Development | Its hull | 39 | 72 | 101 |  |
 | Stun Removal | Self Control | Shakes off turns of stun | 12 | 43 | 69 |  |
-| Swashbuckling | Combat Maneuvers | Dodging: half of it is defence (DB), the less the heavier the armor | 22 | 52 | 79 |  |
+| Swashbuckling | Combat Maneuvers | Dodging: all of it is defence (DB), the less the heavier the armor | 22 | 52 | 79 |  |
 | Chain | Armor • Medium | Takes the burden of medium armor off its maneuvers, down to half | 22 | 53 | 79 | 22 |
 | Plate | Armor • Heavy | Takes the burden of heavy armor off its maneuvers, down to half | 22 | 53 | 79 | 22 |
 | Jumping | Athletic • Brawn | Leaps over open space, on a roll: the better of it and Flying/Gliding counts | 12 | 43 | 69 | 14 |
@@ -81,7 +81,7 @@ in the game; **none** has no use yet. The average is a level 1 pilot's total, as
 | Locate Hidden | Awareness • Searching | used | Finds the hidden robot its Observation only senses, on a roll past 100 | 18 |
 | Observation | Awareness • Searching | used | Looks for hidden robots around it, every round, whatever it does: sees them, or only senses that one is there | 18 |
 | Body Development | Body Development | used | Its hull | 39 |
-| Swashbuckling | Combat Maneuvers | used | Dodging: half of it is defence (DB), the less the heavier the armor | 22 |
+| Swashbuckling | Combat Maneuvers | used | Dodging: all of it is defence (DB), the less the heavier the armor | 22 |
 | Signaling | Communications | used | A relay it carries sends energy a hex further a step | 14 |
 | Metal-crafts | Crafts | used | Its repair arm gives more of the hull back a round | 13 |
 | Foraging | Outdoor • Environmental | used | Collects minerals from hexes further off | 12 |
@@ -285,8 +285,8 @@ Fixed on a part of the body that has a mount of their size: head light, right ar
 
 | Figure | Level 1 | Level 5 | Level 10 |
 |---|---:|---:|---:|
-| OB (attack) | 56 | 104 | 135 |
-| DB (defence) | 15 | 36 | 49 |
+| OB (attack) | 56 | 93 | 118 |
+| DB (defence) | 24 | 61 | 87 |
 | Hull | 45 | 77 | 106 |
 | What it wears takes off Quickness | 5.2 | 4.7 | 4.7 |
 | What it wears takes off maneuvers | 2.6 | 2.4 | 2.4 |

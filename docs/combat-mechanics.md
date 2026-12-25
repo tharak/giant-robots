@@ -175,11 +175,11 @@ down. On average, before any part, for who prefers it / who does not (weapons, w
 | Level | Weapons | Hull | Swashbuckling | Any other skill, in medium armor |
 | --- | --- | --- | --- | --- |
 | 1 | 51 | 49 / 38 | 31 / 21 | 19 / 10 |
-| 3 | 77 | 77 / 55 | 57 / 37 | 45 / 25 |
-| 5 | 100 | 101 / 69 | 80 / 50 | 67 / 38 |
-| 10 | 131 | 149 / 97 | 111 / 76 | 97 / 63 |
-| 20 | 151 | 216 / 144 | 131 / 106 | 116 / 92 |
-| 30 | 161 | 276 / 181 | 141 / 121 | 126 / 107 |
+| 3 | 71 | 77 / 55 | 57 / 37 | 45 / 25 |
+| 5 | 88 | 101 / 69 | 80 / 50 | 67 / 38 |
+| 10 | 114 | 149 / 97 | 111 / 76 | 97 / 63 |
+| 20 | 134 | 216 / 144 | 131 / 106 | 116 / 92 |
+| 30 | 144 | 276 / 181 | 141 / 121 | 126 / 107 |
 
 ### Experience
 
@@ -301,14 +301,14 @@ Under 31 the bonus is negative: −1 at 26–30, −2 at 21–25, −3 at 20, th
 ## Skills
 
 **Every pilot has every skill.** At level n a skill and its category have n ranks each, or 2n for the skills the pilot prefers, weapons
-among them. Category ranks give 2 each and skill ranks 3 each, up to 10 ranks. Nobody buys any.
+among them. Category ranks give 2 each and skill ranks 3 each, up to 10 ranks; a weapon's give 3.5 up to 10, 2.5 up to 20, 1.5 up to 30 and 0.5 past them. Nobody buys any.
 
 | Skill | Total | Used for |
 |---|---|---|
-| Weapons, any of them | Strength + Agility + Intuition + 30 (ours; a book Fighter's is 20) + 5 a rank | OB |
+| Weapons, any of them | Strength + Agility + Intuition + 33 (ours; a book Fighter's is 20) + 3.5 a rank (ours) | OB |
 | Ramming | Weight-lifting: Strength + Constitution + Agility + 5 a rank | OB with no weapon |
 | Stun Removal | Self discipline twice + Presence + 5 a rank | Shaking off stun |
-| Swashbuckling | Agility + Quickness + Self discipline + 10 + 5 a rank | Half of it is DB |
+| Swashbuckling | Agility + Quickness + Self discipline + 10 + 5 a rank | DB |
 | Body Development | Constitution twice + Self discipline + 10 + 6 a rank, and 3 ranks more | Hull |
 
 The other skills in use add up the same way: [RULES.md](../RULES.md#units) says what each does, and
@@ -321,14 +321,14 @@ as far as a rifle shoots.
 ## An attack, step by step
 
 1. **Roll** an open-ended d100: on 96–100 roll again and add, on 1–5 roll again and take away; either goes on while the new roll is 96 or more.
-2. **Total** = three stat bonuses + the 30 of weapons + 2 a category rank + 3 a skill rank up to 10 ranks (−15 for none of either) + Empathy's bonus + the robot's item − armor
+2. **Total** = three stat bonuses + the 33 of weapons + 3.5 a rank up to 10 ranks + Empathy's bonus + the robot's item − armor
 (a whole suit of medium 10, of heavy 20, off running, climbing, gliding and hiding) − lost parts − 2 for each wound of the pilot.
 
 | Armor of the part it goes for | First hit at | One more hit every | Slash critical from | Puncture from | Crush from | A whole suit takes off its Quickness (3 × bonus) |
 |---|---|---|---|---|---|---|
-| Light | 78 | 6 | 91 | 96 | 100 | 0 |
-| Medium | 68 | 6 | 101 | 99 | 101 | 10 |
-| Heavy | 58 | 12 | 123 | 119 | 111 | 20 |
+| Light | 48 | 9 | 91 | 96 | 100 | 0 |
+| Medium | 38 | 9 | 101 | 99 | 101 | 10 |
+| Heavy | 28 | 18 | 123 | 119 | 111 | 20 |
 
 ## What the effects of a critical do
 
@@ -345,8 +345,20 @@ as far as a rifle shoots.
 | Knocked down | −25 DB until its next turn that is not lost to stun | So stun keeps it down |
 | Reactor breach | Out of the fight, at once or in n rounds | Nothing |
 
-**Dodging**: half of the pilot's Swashbuckling, less what its armor takes off maneuvers, is DB; none while stunned. That half is ours: without
+**Dodging**: the pilot's Swashbuckling, less what its armor takes off maneuvers, is DB; none while stunned. That is ours: without
 it, attack outgrows defence as pilots gain levels.
+
+**Misses**: where each armor is first hit, and how fast weapons rise, are set so that between pilots of one level about a blow in ten misses, at any level, by who has nothing
+for defence. On average over random robots, with no parry and a gun at its best range:
+
+| Level of both | Nothing for defence | Prefers Swashbuckling | A shield |
+|---|---|---|---|
+| 1 | 11% | 20% | 33% |
+| 2 | 12% | 24% | 33% |
+| 3 | 12% | 28% | 33% |
+| 5 | 10% | 35% | 31% |
+| 7 | 11% | 38% | 32% |
+| 10 | 11% | 41% | 32% |
 
 **Parrying**: a robot keeps back 0 to 80 of its OB, in steps of 20, until its next turn. **With a shield all of it is DB, and what the shield meets counts as heavy
 armor**, whatever the part wears. With any other weapon half of it is DB. Full parry gives +50 DB and no attack. The book gives every weapon the whole; ours sets the shield apart.
@@ -374,35 +386,35 @@ With the test pilot (Agility 80, Constitution 75, Memory 45, Reasoning 70, Self 
 
 | Robot | Weapons, armor | OB: pilot + robot | DB | Hull: pilot + robot | Wins |
 | --- | --- | --- | --- | --- | --- |
-| Aries | lance, medium | 52 + 10 = 62 | 11 | 39 + 10 = 49 | 28% |
-| Taurus | hammer, heavy | 62 + 10 = 72 | 7 | 39 + 10 = 49 | 60% |
-| Gemini | drones, light | 52 + 10 = 62 | 22 | 39 + 10 = 49 | 44% |
-| Cancer | hammer, heavy | 52 + 10 = 62 | 7 | 39 + 20 = 59 | 49% |
-| Leo | saber and shield, medium | 62 + 10 = 72 | 31 | 39 + 10 = 49 | 60% |
-| Virgo | axe, light | 52 + 10 = 62 | 22 | 39 + 10 = 49 | 36% |
-| Libra | saber and shield, medium | 52 + 10 = 62 | 31 | 39 + 10 = 49 | 46% |
-| Scorpio | knife and shield, light | 52 + 10 = 62 | 42 | 39 + 10 = 49 | 61% |
-| Sagittarius | rifle, light | 62 + 10 = 72 | 22 | 39 + 10 = 49 | 60% |
-| Capricorn | lance, heavy | 52 + 10 = 62 | 7 | 39 + 10 = 49 | 43% |
-| Aquarius | cannon, heavy | 62 + 10 = 72 | 7 | 39 + 10 = 49 | 66% |
-| Pisces | gun and shield, medium | 52 + 10 = 62 | 31 | 39 + 10 = 49 | 46% |
+| Aries | lance, medium | 52 + 10 = 62 | 20 | 39 + 10 = 49 | 28% |
+| Taurus | hammer, heavy | 62 + 10 = 72 | 14 | 39 + 10 = 49 | 65% |
+| Gemini | drones, light | 52 + 10 = 62 | 33 | 39 + 10 = 49 | 48% |
+| Cancer | hammer, heavy | 52 + 10 = 62 | 14 | 39 + 20 = 59 | 57% |
+| Leo | saber and shield, medium | 62 + 10 = 72 | 40 | 39 + 10 = 49 | 53% |
+| Virgo | axe, light | 52 + 10 = 62 | 33 | 39 + 10 = 49 | 36% |
+| Libra | saber and shield, medium | 52 + 10 = 62 | 40 | 39 + 10 = 49 | 37% |
+| Scorpio | knife and shield, light | 52 + 10 = 62 | 53 | 39 + 10 = 49 | 54% |
+| Sagittarius | rifle, light | 62 + 10 = 72 | 33 | 39 + 10 = 49 | 65% |
+| Capricorn | lance, heavy | 52 + 10 = 62 | 14 | 39 + 10 = 49 | 46% |
+| Aquarius | cannon, heavy | 62 + 10 = 72 | 14 | 39 + 10 = 49 | 73% |
+| Pisces | gun and shield, medium | 52 + 10 = 62 | 40 | 39 + 10 = 49 | 38% |
 
 How often the robot of the row beats the one of the column, over 300 fights of each pair:
 
 |  | Aries | Taurus | Gemini | Cancer | Leo | Virgo | Libra | Scorpio | Sagittarius | Capricorn | Aquarius | Pisces |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Aries |  | 22% | 31% | 28% | 27% | 40% | 35% | 20% | 19% | 35% | 17% | 34% |
-| Taurus | 78% |  | 59% | 58% | 54% | 71% | 66% | 51% | 44% | 72% | 42% | 64% |
-| Gemini | 69% | 41% |  | 57% | 32% | 52% | 43% | 26% | 34% | 52% | 38% | 47% |
-| Cancer | 72% | 42% | 43% |  | 41% | 65% | 54% | 35% | 34% | 64% | 38% | 52% |
-| Leo | 73% | 46% | 68% | 59% |  | 78% | 66% | 62% | 56% | 60% | 38% | 61% |
-| Virgo | 60% | 29% | 48% | 35% | 22% |  | 35% | 24% | 34% | 41% | 27% | 37% |
-| Libra | 65% | 34% | 57% | 46% | 34% | 65% |  | 42% | 42% | 45% | 24% | 46% |
-| Scorpio | 80% | 49% | 75% | 65% | 38% | 76% | 58% |  | 65% | 60% | 45% | 62% |
-| Sagittarius | 81% | 56% | 66% | 66% | 44% | 66% | 58% | 35% |  | 70% | 55% | 68% |
-| Capricorn | 65% | 28% | 48% | 36% | 41% | 59% | 55% | 40% | 30% |  | 24% | 49% |
-| Aquarius | 83% | 58% | 62% | 62% | 62% | 73% | 76% | 55% | 45% | 76% |  | 71% |
-| Pisces | 66% | 36% | 53% | 48% | 39% | 63% | 54% | 38% | 32% | 51% | 29% |  |
+| Aries |  | 18% | 26% | 22% | 31% | 41% | 44% | 24% | 17% | 31% | 12% | 41% |
+| Taurus | 82% |  | 64% | 56% | 65% | 77% | 76% | 64% | 46% | 72% | 38% | 75% |
+| Gemini | 74% | 36% |  | 48% | 40% | 55% | 58% | 33% | 34% | 54% | 30% | 62% |
+| Cancer | 78% | 44% | 52% |  | 55% | 68% | 69% | 51% | 39% | 67% | 34% | 66% |
+| Leo | 69% | 35% | 60% | 45% |  | 74% | 67% | 59% | 43% | 48% | 23% | 62% |
+| Virgo | 60% | 23% | 45% | 32% | 26% |  | 44% | 27% | 28% | 38% | 22% | 47% |
+| Libra | 56% | 24% | 42% | 31% | 33% | 56% |  | 41% | 25% | 34% | 16% | 45% |
+| Scorpio | 76% | 36% | 67% | 49% | 41% | 73% | 59% |  | 48% | 56% | 31% | 60% |
+| Sagittarius | 83% | 54% | 67% | 61% | 57% | 72% | 75% | 52% |  | 71% | 49% | 79% |
+| Capricorn | 69% | 28% | 46% | 33% | 52% | 62% | 66% | 44% | 29% |  | 19% | 63% |
+| Aquarius | 88% | 62% | 70% | 66% | 77% | 78% | 84% | 69% | 51% | 81% |  | 82% |
+| Pisces | 59% | 25% | 38% | 34% | 38% | 53% | 55% | 40% | 21% | 37% | 18% |  |
 
 ## Critical tables
 
@@ -565,7 +577,7 @@ description is only an idea: no code does it.
 |  |  | Direction Sense, Time Sense | No use |
 | Body Development | Co/Sd/Co | Body Development | **In use.** Its hull |
 | Combat Maneuvers | Ag/Qu/Sd | Quickdraw | Acts earlier in the first round |
-|  |  | Swashbuckling | **In use.** Dodging: half of it is defence (DB), the less the heavier the armor |
+|  |  | Swashbuckling | **In use.** Dodging: all of it is defence (DB), the less the heavier the armor |
 |  |  | Two-weapon Combat | Attacks with both hands |
 |  |  | Mounted Combat | No use |
 | Communications | Re/Me/Em | Lip Reading | Shows an enemy order nearby |

@@ -309,10 +309,10 @@ function deals(list, count) {
   return go(all, count);
 }
 const NO_ITEMS = Object.freeze(Object.fromEntries(Object.keys(ITEMS).map((s) => [s, 0])));
-/** How good a pilot is at the moment, whatever the robot: its best weapon and its hull, less its wounds. */
+/** How good a pilot is at the moment, whatever the robot: its weapons, its hull and its dodging, less its wounds. */
 function ability(pilot) {
   const b = build({ stats: pilot.stats, pilot, main: pilot.trained[0], off: null, items: NO_ITEMS });
-  return b.main + b.body / 2 + b.dodge / 2 - 2 * injury({ wounds: woundsOf(pilot) });
+  return b.main + b.body / 2 + b.dodge - 2 * injury({ wounds: woundsOf(pilot) });
 }
 
 /** What each item of a set already on a robot is worth to another of it, in bonus. */

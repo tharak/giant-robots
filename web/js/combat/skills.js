@@ -10,6 +10,8 @@ const PROGRESSIONS = Object.freeze({
   combined: { category: null, skill: [-30, 5, 3, 1.5, 0.5] },
   limited: { category: null, skill: [0, 1, 1, 0.5, 0] },
   special: { category: null, skill: [0, 6, 5, 4, 3] },
+  // Ours: every pilot's weapons have two ranks a level, and rise with defence, so that equals miss as often at any level.
+  weapons: { category: null, skill: [-30, 3.5, 2.5, 1.5, 0.5] },
 });
 
 // What a skill is for. A use starts with its kind: `!` in use, `?` an idea for what it could do; no use is written as ''.
@@ -35,7 +37,7 @@ const LIST = {
   'Awareness • Searching': cat('in/re/sd', { 'Detect Traps': '?Sees traps, if the game gets them', 'Lie Perception': '', 'Locate Hidden': '!Finds the hidden robot its Observation only senses, on a roll past 100', Observation: '!Looks for hidden robots around it, every round, whatever it does: sees them, or only senses that one is there', 'Poison Perception': '', 'Reading Tracks': '?Shows which units crossed a hex last round', Surveillance: '?Notices better the longer it stands still', Tracking: '?Keeps a hidden robot it noticed in sight for a round more' }),
   'Awareness • Senses': cat('in/sd/in', { 'Direction Sense': '', 'Sense Awareness': '?Notices over higher ground', 'Situational Awareness': '?Two attackers get no advantage on it', 'Time Sense': '' }),
   'Body Development': cat('co/sd/co', { 'Body Development': '!Its hull' }, 'special', 10),
-  'Combat Maneuvers': cat('ag/qu/sd', { 'Mounted Combat': '', Quickdraw: '?Acts earlier in the first round', Swashbuckling: '!Dodging: half of it is defence (DB), the less the heavier the armor', 'Two-weapon Combat': '?Attacks with both hands' }, 'combined', 10),
+  'Combat Maneuvers': cat('ag/qu/sd', { 'Mounted Combat': '', Quickdraw: '?Acts earlier in the first round', Swashbuckling: '!Dodging: all of it is defence (DB), the less the heavier the armor', 'Two-weapon Combat': '?Attacks with both hands' }, 'combined', 10),
   Communications: cat('re/me/em', { 'Language (spoken)': '', 'Language (written)': '', 'Lip Reading': '?Shows an enemy order nearby', Signaling: '!A relay it carries sends energy a hex further a step' }),
   Crafts: cat('ag/me/sd', { ...none('Cooking|Leather-crafts|Rope Mastery|Wood-crafts|Other craft'), 'Metal-crafts': '!Its repair arm gives more of the hull back a round', 'Stone-crafts': '?Cheaper towers' }, 'combined'),
   'Directed Spells': cat('ag/sd/ag', none('Directed attack')),
@@ -63,7 +65,7 @@ const LIST = {
   'Technical/Trade • Vocational': cat('me/in/re', { ...none('Appraisal|Evaluate Metal|Evaluate Stone'), Administration: '?Its province makes more energy of a mineral', 'Boat Pilot': '', 'Evaluate Armor': '?Shows an enemy\'s weakest armor', 'Evaluate Weapon': '?Shows an enemy\'s attack', Navigation: '?Runs further inside its own province', Tactics: '?Its side acts earlier in the round' }, 'combined'),
   Urban: cat('in/pr/re', { ...none('Contacting|Mingling|Streetwise'), Scrounging: '?Gets the minerals of what it helped kill' }),
   // One for all of them, melee and guns alike, in place of the book's seven.
-  [WEAPONS_CATEGORY]: cat('st/ag/in', { 'One skill for each weapon': '!Attack (OB) with it' }, 'standard', 30),
+  [WEAPONS_CATEGORY]: cat('st/ag/in', { 'One skill for each weapon': '!Attack (OB) with it' }, 'weapons', 33),
 };
 export const CATEGORIES = Object.freeze(LIST);
 

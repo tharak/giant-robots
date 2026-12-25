@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { SETS, setBonuses } from '../js/combat/sets.js';
 import { newRobot } from '../js/sim/robots.js';
+import { armyPool } from '../js/sim/roster.js';
 import { loaded } from './robots.js';
 import { ITEMS, SLOTS, MOUNTS, SIZES, ATTACHMENTS, BODY_SLOTS, WEAPONS, armored, mounts, weaponOf, nameFor, DESTROYED } from '../js/combat/robots.js';
 import { STATS, build, bonus, statBonus, skillNow, percentile } from '../js/combat/percentile.js';
@@ -96,11 +97,44 @@ test('a skill that is preferred adds to no other', () => {
 });
 
 test('ranks of a skill count for less past 10, 20 and 30, as in table T-2.2', () => {
-  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 32].map((n) => skillRanks(WEAPONS_CATEGORY, n)), [-15, 3, 30, 32, 50, 51, 60, 61]);
+  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 32].map((n) => skillRanks('Athletic • Brawn', n)), [-15, 3, 30, 32, 50, 51, 60, 61]);
 });
 
 test('ranks of a category count for less past 10, 20 and 30, as in table T-2.2', () => {
-  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 40].map((n) => categoryRanks(WEAPONS_CATEGORY, n)), [-15, 2, 20, 21, 30, 31, 35, 35]);
+  assert.deepEqual([0, 1, 10, 11, 20, 21, 30, 40].map((n) => categoryRanks('Athletic • Brawn', n)), [-15, 2, 20, 21, 30, 31, 35, 35]);
+});
+
+test('ranks of weapons, which every pilot has two of a level, count for less than others', () => {
+  assert.deepEqual([2, 10, 20, 30, 40].map((n) => skillRanks(WEAPONS_CATEGORY, n)), [7, 35, 60, 75, 80]);
+});
+
+/** The share of blows that miss between pilots of `level`, over 60 rolled robots of which `kind` are struck; `likes`, the skills they prefer in place of their own. */
+function missed(level, kind, likes = null) {
+  const robots = Array.from({ length: 20 }, (_, seed) => armyPool(seed + 1, 0)).flat().map(({ spec }, id) => {
+    const pilot = atLevel(likes ? { ...spec.pilot, likes: { ...spec.pilot.likes, skills: likes } } : spec.pilot, level);
+    return newRobot(id, { ...spec, pilot, stats: pilot.stats });
+  });
+  const odds = robots.flatMap((r) => robots.filter((t) => t !== r && kind(t)).map((t) => percentile.odds({ robots: { [t.id]: t } }, r, { target: t.id }).hit));
+  return 1 - odds.reduce((a, b) => a + b, 0) / odds.length;
+}
+const shielded = (r) => r.spec.attachments.some((a) => a.kind === 'shield');
+const dodges = (r) => r.spec.pilot.likes.skills.includes('Swashbuckling');
+
+for (const level of [1, 3, 5, 10]) {
+  test(`between pilots of level ${level} about a blow in ten misses who has nothing for defence`, () => {
+    const share = missed(level, (r) => !shielded(r) && !dodges(r));
+    assert.ok(share > 0.07 && share < 0.15, `${Math.round(100 * share)}%`);
+  });
+}
+
+test('a pilot who prefers dodging is missed more', () => {
+  const kinds = [[WEAPONS_CATEGORY, 'Swashbuckling'], [WEAPONS_CATEGORY]];
+  const [dodger, other] = kinds.map((likes) => missed(1, (r) => !shielded(r), likes));
+  assert.ok(dodger > 1.4 * other, `${dodger} and ${other}`);
+});
+
+test('a robot with a shield is missed more', () => {
+  assert.ok(missed(1, shielded) > 2 * missed(1, (r) => !shielded(r) && !dodges(r)));
 });
 
 test('a pilot grows a level at a time', () => {
