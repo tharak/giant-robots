@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { SETS } from '../js/combat/sets.js';
 import { step } from '../js/combat/skills.js';
 import { put, seat, xpFor, learnFrom, autoEquip, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN, BONUS_TABLE } from '../js/combat/hangar.js';
-import { killXp, XP_TIMES, KILL_TIMES, learnt } from '../js/combat/aim.js';
+import { killXp, TAKEN_TIMES, DONE_TIMES, learnt } from '../js/combat/aim.js';
 import { outcome } from '../js/sim/world.js';
 import { rosterOf } from '../js/sim/roster.js';
 import { snapshot, removeUnit } from '../js/sim/rules.js';
@@ -44,7 +44,7 @@ test('a kill gives experience by the levels of the two', () => {
 test('hits, criticals given and a kill make up what an attacker learns', () => {
   // 10 hits; a B given in melee, 5 × 2 × 2; and the rest of the 200 for the kill.
   const log = [{ actor: 0, target: 1, hits: 10, severity: 'B', melee: true }, { actor: 1, out: 'hull' }];
-  assert.equal(learnt(log, () => 1)[0], 10 * XP_TIMES + 200 * KILL_TIMES);
+  assert.equal(learnt(log, () => 1)[0], 210 * DONE_TIMES);
 });
 
 test('whoever puts out one of its own level, alone, has the experience for level 2', () => {
@@ -58,7 +58,7 @@ test('putting out what cannot fight is worth a tenth of that', () => {
 test('a critical taken teaches who takes it', () => {
   // 10 hits, and 200 for a B taken.
   const log = [{ actor: 0, target: 1, hits: 10, severity: 'B', melee: true }, { actor: 1, out: 'hull' }];
-  assert.equal(learnt(log, () => 1)[1], 210 * XP_TIMES);
+  assert.equal(learnt(log, () => 1)[1], 210 * TAKEN_TIMES);
 });
 
 test('higher levels take more experience', () => {

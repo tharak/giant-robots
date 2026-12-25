@@ -218,7 +218,7 @@ They have no home and hold no land. While more robots of the factions lie still 
 
 ## Pilots
 
-- **Experience** is by the book (section 31.2.3), for hits and criticals given and taken, times 5, and for what it does to an enemy, criticals and putting it out, times 50. **So a pilot of level 1 to 4
+- **Experience** is by the book (section 31.2.3), times 50 for what a robot does, hits, criticals and putting an enemy out, and times 5 for the hits and criticals it takes. **So a pilot of level 1 to 4
   who beats one of its own level, alone, goes up a level.** What cannot fight, as a parasite, is worth a tenth of that. The kill goes to who struck last.
 - **Levels** come by themselves, with no highest: 10,000 experience each at first, up to 50,000. Each rolls the stats again, more often those the pilot prefers, and
   raises every skill a rank, those it prefers, weapons among them, two.
