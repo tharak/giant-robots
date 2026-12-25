@@ -3,6 +3,7 @@
 
 import { SETS } from './sets.js';
 import { MOUNTS, BODY_SLOTS, mounts, armorsOf } from './robots.js';
+import { WEAPONS_CATEGORY } from './skills.js';
 
 /** The bonus of every body part and attachment of the lab's robots. */
 const LAB_BONUS = 10;
@@ -22,9 +23,9 @@ export const ROBOTS = Object.freeze(Object.entries(SETS).map(([make, set]) => {
   };
 }));
 
-/** The pilot of every fight in the lab, to compare the robots alone: average, and trained with whatever weapon its robot holds (`trained` is filled in by man). */
+/** The pilot of every fight in the lab, to compare the robots alone: average, and preferring its weapons as every pilot does. */
 export const TEST_PILOT = Object.freeze({
-  name: 'Test pilot', role: 'the same in every robot', level: 1, trained: null,
+  name: 'Test pilot', role: 'the same in every robot', level: 1, trained: [], likes: { stats: [], skills: [WEAPONS_CATEGORY] },
   stats: { ag: 80, co: 75, me: 45, re: 70, sd: 70, em: 42, in: 70, pr: 43, qu: 85, st: 80 },
 });
 
@@ -38,7 +39,7 @@ export const TEST_PILOTS = Object.freeze({
 /** The robot of number `robot` with `pilot` in it, ready to fight on `side`. */
 export function man(robot, pilot = TEST_PILOT, side = 0) {
   const r = ROBOTS[robot];
-  return { ...r, side, pilot: pilot.trained ? pilot : { ...pilot, trained: [r.main] }, stats: pilot.stats };
+  return { ...r, side, pilot, stats: pilot.stats };
 }
 
 /** Two robots to fight each other, by number, the same pilot in both. */

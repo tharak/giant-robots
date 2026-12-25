@@ -1,7 +1,7 @@
 // The trees of trees.html: every category and skill, and every socket with what goes in it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIES, SKILLS } from '../js/combat/skills.js';
+import { CATEGORIES, SKILLS, WEAPONS_CATEGORY } from '../js/combat/skills.js';
 import { SLOTS } from '../js/combat/robots.js';
 import { fits, MAKES } from '../js/combat/hangar.js';
 import { ATTACHMENTS, MOUNTS } from '../js/combat/robots.js';
@@ -16,7 +16,7 @@ test('each category of the skill tree has its skills, or a note', () => {
 });
 
 test('the skills of a category are those of the rules', () => {
-  for (const c of skillTree().filter((x) => !x.name.startsWith('Weapon'))) assert.deepEqual(c.children.map((s) => s.name), SKILLS.filter((s) => s.category === c.name).map((s) => s.name));
+  for (const c of skillTree().filter((x) => x.name !== WEAPONS_CATEGORY)) assert.deepEqual(c.children.map((s) => s.name), SKILLS.filter((s) => s.category === c.name).map((s) => s.name));
 });
 
 test('the frame tree has every socket', () => {

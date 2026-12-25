@@ -25,23 +25,23 @@ export const CONDITIONS = Object.freeze(['intact', 'scratched', 'damaged', 'crit
 export const DESTROYED = 4;
 
 /**
- * Weapons. `type`: the critical they cause; `hits`: how hard they hit (percentile). `category`: the
- * Rolemaster skill category. `size`: where it can be mounted (MOUNTS). A shield is for parrying (percentile.js parryOf), and
- * bashes when no other weapon is left, `bash` better than a ram. On a map (sim/combat.js), a gun shoots to `range` hexes, with 10 less for each past `near`;
+ * Weapons. `type`: the critical they cause; `hits`: how hard they hit (percentile). Their skills are of one
+ * category (skills.js WEAPONS_CATEGORY). `size`: where it can be mounted (MOUNTS). A shield is for parrying (percentile.js parryOf), and
+ * bashes when no other weapon is left. On a map (sim/combat.js), a gun shoots to `range` hexes, with 10 less for each past `near`;
  * what `flies` goes over whatever stands between.
  */
 export const WEAPONS = Object.freeze({
-  saber: { name: 'saber', size: 'medium', type: 'slash', hits: 1, category: '1-H Edged' },
-  axe: { name: 'axe', size: 'heavy', type: 'slash', hits: 1.3, category: '1-H Edged' },
-  lance: { name: 'lance', size: 'heavy', type: 'puncture', hits: 1.9, category: 'Pole Arms' },
-  hammer: { name: 'hammer', size: 'medium', type: 'crush', hits: 1.9, category: '2-Handed' },
-  rifle: { name: 'rifle', size: 'heavy', type: 'puncture', ranged: true, range: 8, near: 4, hits: 1.8, category: 'Missile' },
-  cannon: { name: 'cannon', size: 'heavy', type: 'crush', ranged: true, range: 6, near: 3, hits: 2.4, category: 'Missile Artillery' },
-  gun: { name: 'gun', size: 'light', type: 'puncture', ranged: true, range: 4, near: 2, hits: 1, category: 'Missile' },
-  drones: { name: 'drones', size: 'heavy', type: 'puncture', ranged: true, flies: true, range: 6, near: 4, hits: 1.7, category: 'Missile Artillery' },
-  knife: { name: 'knife', size: 'light', type: 'slash', hits: 0.7, category: '1-H Edged' },
-  shield: { name: 'shield', size: 'medium', type: 'crush', hits: 0.8, bash: 10, category: null },
-  ram: { name: 'ram', type: 'crush', hits: 0.6, category: null },
+  saber: { name: 'saber', size: 'medium', type: 'slash', hits: 1 },
+  axe: { name: 'axe', size: 'heavy', type: 'slash', hits: 1.3 },
+  lance: { name: 'lance', size: 'heavy', type: 'puncture', hits: 1.9 },
+  hammer: { name: 'hammer', size: 'medium', type: 'crush', hits: 1.9 },
+  rifle: { name: 'rifle', size: 'heavy', type: 'puncture', ranged: true, range: 8, near: 4, hits: 1.8 },
+  cannon: { name: 'cannon', size: 'heavy', type: 'crush', ranged: true, range: 6, near: 3, hits: 2.4 },
+  gun: { name: 'gun', size: 'light', type: 'puncture', ranged: true, range: 4, near: 2, hits: 1 },
+  drones: { name: 'drones', size: 'heavy', type: 'puncture', ranged: true, flies: true, range: 6, near: 4, hits: 1.7 },
+  knife: { name: 'knife', size: 'light', type: 'slash', hits: 0.7 },
+  shield: { name: 'shield', size: 'medium', type: 'crush', hits: 0.8 },
+  ram: { name: 'ram', type: 'crush', hits: 0.6 },
 });
 
 /** The sizes of weapons and attachments, the smallest first. */

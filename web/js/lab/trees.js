@@ -9,7 +9,7 @@ import { skillsOf, itemsOf, bonusOf } from './parts-graph.js';
 /** Rolemaster's categories of skills, each with its skills. */
 export const skillTree = () => Object.keys(CATEGORIES).map((category) => ({
   name: category,
-  note: skillsOf(category).length ? '' : 'The game has no weapon of this kind',
+  note: '',
   children: skillsOf(category).map((s) => ({ name: s.name, note: s.kind === 'could' ? `Idea: ${s.does}` : s.does, children: [] })),
 }));
 

@@ -3,17 +3,17 @@
 
 import { ITEMS, MOUNTS, ATTACHMENTS, BODY_SLOTS, WEAPONS } from '../combat/robots.js';
 import { SETS, SET_BONUS } from '../combat/sets.js';
-import { CATEGORIES, SKILLS, USED_CATEGORIES } from '../combat/skills.js';
+import { CATEGORIES, SKILLS, USED_CATEGORIES, WEAPONS_CATEGORY } from '../combat/skills.js';
 
 /** The columns, left to right. */
 export const COLUMNS = Object.freeze(['set', 'part', 'category', 'skill']);
 
-/** The skills as the game counts them: a weapon category has one for each of its weapons. */
+/** The skills as the game counts them: that of the weapons has one for each. */
 export function skillsOf(category) {
   const rows = SKILLS.filter((s) => s.category === category);
-  if (!category.startsWith('Weapon')) return rows;
-  const weapons = Object.entries(WEAPONS).filter(([, w]) => w.category && `Weapon • ${w.category}` === category);
-  return weapons.map(([kind, w]) => ({ category, name: ATTACHMENTS[kind]?.name ?? w.name, kind: 'used', does: `Attacks with the ${w.name} (OB)` })).filter((s) => s.name !== 'ram');
+  if (category !== WEAPONS_CATEGORY) return rows;
+  const weapons = Object.keys(WEAPONS).filter((kind) => ATTACHMENTS[kind]?.helps.includes(ATTACHMENTS[kind].name));
+  return weapons.map((kind) => ({ category, name: ATTACHMENTS[kind].name, kind: 'used', does: `Attacks with the ${kind} (OB)` }));
 }
 
 /** The items of the set `make`: its body parts, then its weapon: { slot, name, where, helps, categories }: the skills it helps, and the whole categories. */

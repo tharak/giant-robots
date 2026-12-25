@@ -514,6 +514,21 @@ test('a core that helped a skill becomes one of a size by its bonus', () => {
   assert.deepEqual(beforePlainFrames().parts.slice(0, 3), ['light', 'medium', 'heavy'].map((kind) => ({ slot: 'core', bonus: 0, kind, make: null })));
 });
 
+/** The pilots of a hangar of version 10, when weapons were of several categories: the first preferred one of them and hiding, the second foraging. */
+function beforeOneCategory() {
+  const now = newCampaign(6);
+  const likes = [['Pole Arms', 'Hiding'], ['Foraging', 'Hiding']];
+  return opened({ ...now, version: 10, pilots: now.pilots.map((p, i) => ({ ...p, likes: { ...p.likes, skills: likes[i] ?? [] } })) }).pilots.map((p) => p.likes.skills);
+}
+
+test('a pilot who preferred a kind of weapon prefers them all', () => {
+  assert.deepEqual(beforeOneCategory()[0], ['Weapons', 'Hiding']);
+});
+
+test('a pilot who preferred no weapon prefers them too', () => {
+  assert.deepEqual(beforeOneCategory()[1], ['Weapons', 'Foraging', 'Hiding']);
+});
+
 test('a weapon of a set that no longer has it goes to the set that does', () => {
   assert.deepEqual(beforePlainFrames().parts.slice(3).map((p) => p.make), ['Scorpio', null]);
 });

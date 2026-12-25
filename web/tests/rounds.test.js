@@ -722,10 +722,10 @@ function lineUp() {
   const w = facing();
   return { w, gun: putRobot(w, 0, H(1, 1), 'Sagittarius'), first: putRobot(w, 1, H(3, 1)), second: putRobot(w, 1, H(5, 1)) };
 }
-/** Whom the shot of the gun is rolled against, one after the other, with dice that roll `roll`. */
-function shotAt(roll) {
+/** Whom the shot of the gun is rolled against, one after the other, with dice that roll `rolls`. */
+function shotAt(...rolls) {
   const f = lineUp();
-  f.w.setResource('Dice', loaded(roll));
+  f.w.setResource('Dice', loaded(...rolls));
   const targets = strike(f.w, f.gun, f.first).filter((e) => e.type === 'Fought' && e.unit === f.gun && e.target !== null).map((e) => (e.target === f.first ? 'first' : 'second'));
   return [...new Set(targets)];
 }
@@ -740,7 +740,8 @@ test('a shot that hits stops', () => {
 });
 
 test('a shot that misses flies on to the next', () => {
-  assert.deepEqual(shotAt(SLIPS), ['first', 'second']);
+  // 5 and under rolls again, and takes that away.
+  assert.deepEqual(shotAt(5, 60), ['first', 'second']);
 });
 
 test('drones fly over whatever stands between', () => {

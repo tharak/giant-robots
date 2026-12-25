@@ -5,7 +5,7 @@
 
 import { Mulberry32 } from '../core/rng.js';
 import { WEAPONS, ITEMS, SLOTS, MOUNTS, ATTACHMENTS, BODY_SLOTS, CORES, SIZES, mounts, armsIn, armorsOf, nameFor } from './robots.js';
-import { LEARNT_SKILLS } from './skills.js';
+import { LEARNT_SKILLS, WEAPONS_CATEGORY } from './skills.js';
 import { SETS, SET_BONUS, setsIn } from './sets.js';
 import { STATS, SHAKES, build, grit, injury, statBonus, openEnded } from './percentile.js';
 
@@ -62,23 +62,22 @@ export function rollStats(rng) {
   return { stats, rolls, potential };
 }
 
-/** The weapons a pilot may know best. */
+/** The weapons a pilot may bring. */
 export const MAIN_WEAPONS = Object.freeze(['saber', 'axe', 'lance', 'hammer', 'rifle', 'cannon']);
-/** The skills a pilot may prefer: every one in use. A weapon's goes by its category. */
-export const FAVOURITES = Object.freeze([...new Set(MAIN_WEAPONS.map((w) => WEAPONS[w].category)), 'Body Development', 'Stun Removal', 'Swashbuckling', ...LEARNT_SKILLS]);
-/** What a pilot prefers, by chance: two stats and two skills. They have a bonus (percentile.js) and rise twice as fast (skills.js ranksAt). */
-export const rollLikes = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: shuffle(rng, FAVOURITES).slice(0, 2) });
+/** The skills a pilot may prefer besides its weapons: every other one in use. */
+export const FAVOURITES = Object.freeze(['Body Development', 'Stun Removal', 'Swashbuckling', ...LEARNT_SKILLS]);
+/** What a pilot prefers: its weapons, as they all do, and by chance two stats and two skills more. They have a bonus (percentile.js) and rise twice as fast (skills.js ranksAt). */
+export const rollLikes = (rng) => ({ stats: shuffle(rng, Object.keys(STATS)).slice(0, 2), skills: [WEAPONS_CATEGORY, ...shuffle(rng, FAVOURITES).slice(0, 2)] });
 /** The stat gain rolls at a new level of a stat it prefers, where the others have one. */
 export const LIKED_ROLLS = 2;
 
 export const NAMES = Object.freeze('Ada Bram Cato Dara Eno Faye Goro Hale Iris Jun Kato Lio Mika Nadir Odile Pax Quill Rhea Sol Tamsin Ugo Vesna Wim Xan Yara Zeno Arlo Beryl Cyra Dov Edda Finch Greta Hugo Ilse Joss Kaya Lars Moss Nell'.split(' '));
 
-/** A pilot of level 1, all by chance. It has every skill; `trained`, the weapon it knows best, rises faster. One who prefers a kind of weapon knows it best. */
+/** A pilot of level 1, all by chance. It has every skill; `trained`, the weapon it brings. */
 export function rollPilot(rng, name = pick(rng, NAMES)) {
   const rolled = rollStats(rng);
   const likes = rollLikes(rng);
-  const kind = MAIN_WEAPONS.filter((w) => likes.skills.includes(WEAPONS[w].category));
-  const first = pick(rng, kind.length ? kind : MAIN_WEAPONS);
+  const first = pick(rng, MAIN_WEAPONS);
   // Every level to come is already in the stars: the same pilot always grows the same way.
   return { name, level: 1, xp: 0, role: first, ...rolled, likes, trained: [first], fate: rng.nextU32() };
 }
@@ -211,7 +210,7 @@ const setDoes = (make) => { const { sign, theme, core } = SETS[make]; return `${
 export const WORTH = Object.freeze({ 0: 1, 5: 2, 10: 4, 15: 8, 20: 16, 25: 32 });
 
 export const START = Object.freeze({ pilots: 3, frames: 3, parts: 20 });
-/** The weapon a pilot brings: the one it knows best, with no bonus. So none is ever without. */
+/** The weapon a pilot brings, with no bonus. So none is ever without. */
 export const ownWeapon = (pilot) => ({ slot: 'attachment', bonus: 0, kind: pilot.trained[0], make: null });
 /** The core every frame comes with. */
 export const plainCore = () => ({ slot: 'core', bonus: 0, kind: 'light', make: null });
@@ -319,7 +318,7 @@ function ability(pilot) {
 /** What each item of a set already on a robot is worth to another of it, in bonus. */
 const SET_PULL = 3;
 
-/** A sound loadout: the best pilots who can fight, each with the weapon that is best in its hands, and the best of the other parts shared out. */
+/** A sound loadout: the best pilots who can fight, each with the best weapon there is, and the best of the other parts shared out. */
 export function autoEquip(stock) {
   const out = bare(stock.frames);
   const best = (options, worth) => options.reduce((a, b) => (worth(b) > worth(a) ? b : a));

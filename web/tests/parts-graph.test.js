@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mulberry32 } from '../js/core/rng.js';
 import { ITEMS, ATTACHMENTS, WEAPONS, BODY_SLOTS, armored } from '../js/combat/robots.js';
-import { CATEGORIES, SKILLS, USED_CATEGORIES } from '../js/combat/skills.js';
+import { CATEGORIES, SKILLS, USED_CATEGORIES, WEAPONS_CATEGORY } from '../js/combat/skills.js';
 import { build, skillOf } from '../js/combat/percentile.js';
 import { rollRobot } from '../js/combat/hangar.js';
 import { graphOf, connected } from '../js/lab/parts-graph.js';
@@ -43,7 +43,7 @@ test('the whole graph has every category', () => {
 
 test('the whole graph has every skill but those of the weapons', () => {
   const names = new Set(graphOf({ all: true }).nodes.filter((n) => n.column === 'skill').map((n) => n.name));
-  assert.deepEqual(SKILLS.filter((s) => !s.category.startsWith('Weapon') && !names.has(s.name)), []);
+  assert.deepEqual(SKILLS.filter((s) => s.category !== WEAPONS_CATEGORY && !names.has(s.name)), []);
 });
 
 /** The names in `column` connected with the box `id`. */
@@ -80,7 +80,7 @@ function gaining(more) {
   const none = Object.fromEntries(Object.keys(ITEMS).map((k) => [k, 0]));
   const plain = { ...rolled, stats: Object.fromEntries(Object.keys(rolled.stats).map((s) => [s, 90])), armor: armored('light'), core: 'light', sets: {}, items: none, attachments: [] };
   const spec = { ...plain, ...more, items: { ...none, ...more.items } };
-  const names = SKILLS.filter((s) => s.kind === 'used' && !s.category.startsWith('Weapon') && s.name !== 'Swashbuckling').map((s) => s.name);
+  const names = SKILLS.filter((s) => s.kind === 'used' && s.category !== WEAPONS_CATEGORY && s.name !== 'Swashbuckling').map((s) => s.name);
   return names.filter((s) => (s === 'Body Development' ? build(spec).hull - build(plain).hull : skillOf(spec, s) - skillOf(plain, s)) === 20).sort();
 }
 

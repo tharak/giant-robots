@@ -3,7 +3,7 @@
 Written by `web/tools/skill-extremes.mjs`. Every skill is rolled 4000 times (an open-ended d100 + its total) by four
 pairings of pilot and robot, and passes past 100, as a hide (Hiding) does:
 
-- **No bonus**: every stat at 50 (bonus 0), nothing favoured; every part plain.
+- **No bonus**: every stat at 50 (bonus 0), nothing favoured but weapons, as every pilot does; every part plain.
 - **Best pilot**: every stat at 100 (bonus +10) and favoured (+2), every skill favoured (+5); the plain robot.
 - **Best robot**: the plain pilot; every part at +25 (the best a part rolls), and an attachment and a whole set that help it, if there are any.
 - **Both best**: the best pilot in the best robot.
@@ -15,14 +15,14 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 
 | Skill | Category | Use | No bonus: total | Best pilot: total | Best robot: total | Both best: total | No bonus: passes | Best pilot: passes | Best robot: passes | Both best: passes |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Saber | Weapon • 1-H Edged | used | 25 | 73 | 60 | 108 | 25% | 72% | 60% | 95% |
-| Axe | Weapon • 1-H Edged | used | 25 | 73 | 60 | 108 | 24% | 72% | 61% | 96% |
-| Lance | Weapon • Pole Arms | used | 25 | 73 | 50 | 98 | 25% | 72% | 51% | 95% |
-| Hammer | Weapon • 2-Handed | used | 25 | 73 | 60 | 108 | 25% | 73% | 60% | 95% |
-| Rifle | Weapon • Missile | used | 25 | 73 | 60 | 108 | 26% | 72% | 60% | 95% |
-| Cannon | Weapon • Missile Artillery | used | 25 | 73 | 60 | 108 | 24% | 73% | 59% | 96% |
-| Gun | Weapon • Missile | used | 25 | 73 | 60 | 108 | 25% | 73% | 60% | 95% |
-| Drones | Weapon • Missile Artillery | used | 25 | 73 | 60 | 108 | 25% | 72% | 62% | 96% |
+| Saber | Weapons | used | 45 | 93 | 80 | 128 | 46% | 93% | 80% | 96% |
+| Axe | Weapons | used | 45 | 93 | 80 | 128 | 45% | 93% | 80% | 97% |
+| Lance | Weapons | used | 45 | 93 | 80 | 128 | 45% | 93% | 81% | 97% |
+| Hammer | Weapons | used | 45 | 93 | 80 | 128 | 45% | 93% | 80% | 96% |
+| Rifle | Weapons | used | 45 | 93 | 80 | 128 | 46% | 93% | 80% | 97% |
+| Cannon | Weapons | used | 45 | 93 | 80 | 128 | 44% | 93% | 79% | 97% |
+| Gun | Weapons | used | 45 | 93 | 80 | 128 | 45% | 93% | 80% | 96% |
+| Drones | Weapons | used | 45 | 93 | 80 | 128 | 44% | 92% | 81% | 96% |
 | Plate | Armor • Heavy | used | 15 | 73 | 15 | 73 | 15% | 74% | 14% | 74% |
 | Chain | Armor • Medium | used | 15 | 73 | 15 | 73 | 14% | 74% | 15% | 74% |
 | Jumping | Athletic • Brawn | used | 5 | 63 | 65 | 123 | 5% | 63% | 67% | 97% |
@@ -185,10 +185,10 @@ Left out, having no stats to add: Power Point Development (Power Point Developme
 
 | Pairing | Total | Rolled | Passes |
 |---|---:|---:|---:|
-| No bonus | 7 | 57 | 7% |
-| Best pilot | 64 | 114 | 64% |
-| Best robot | 17 | 67 | 17% |
-| Both best | 74 | 124 | 71% |
+| No bonus | 8 | 58 | 8% |
+| Best pilot | 65 | 115 | 65% |
+| Best robot | 18 | 68 | 18% |
+| Both best | 75 | 125 | 72% |
 
 What the best pilot adds to a skill: 47 to 58. What the best robot adds: 0 to 60 (nothing to a skill no part serves).
 Both: 47 to 118.

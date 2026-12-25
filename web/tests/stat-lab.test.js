@@ -7,7 +7,7 @@ import { itemOf, bodyFor, PART_IDS, DESTROYED, weaponOf, hurtPart, armorAt, armo
 import { ROBOTS, TEST_PILOTS, man, duel } from '../js/combat/suits.js';
 import { CRITICALS, SEVERITIES, parseCell, lookup } from '../js/combat/criticals.js';
 import { STATS, weight, reaction, bond, injury, grit, SHAKES, bonus, attackResult, reachOf, noticing, skillNow, percentile, build, USELESS } from '../js/combat/percentile.js';
-import { CATEGORIES, SKILLS, step, ranksAt } from '../js/combat/skills.js';
+import { CATEGORIES, SKILLS, WEAPONS_CATEGORY, step, ranksAt } from '../js/combat/skills.js';
 import { createBattle, current, act, actAi } from '../js/lab/battle.js';
 import { loaded } from './robots.js';
 
@@ -17,11 +17,6 @@ test('ranks come with the level', () => {
 
 test('a pilot has twice as many ranks in what it favours', () => {
   assert.deepEqual([0, 1, 4].map((l) => ranksAt(l, true)), [0, 2, 8]);
-});
-
-test('a pilot is better with the weapon it knows best', () => {
-  const spec = man(0);
-  assert.ok(build(spec).main > build({ ...spec, pilot: { ...spec.pilot, trained: ['saber'] } }).main);
 });
 
 test('every figure of a robot grows with the level of its pilot', () => {
@@ -156,8 +151,8 @@ test('a robot out of the fight does not act', () => {
   assert.ok(!acted.includes(gone));
 });
 
-test('the list has the 46 categories of the book', () => {
-  assert.equal(Object.keys(CATEGORIES).length, 46);
+test('the list has the categories of the book, those of weapons made one', () => {
+  assert.equal(Object.keys(CATEGORIES).length, 40);
 });
 
 test('the stats of every category are real', () => {
@@ -216,8 +211,8 @@ test('the robots of a duel are on two sides', () => {
   assert.deepEqual(duel(0, 5).map((r) => r.side), [0, 1]);
 });
 
-test('each pilot of a duel knows best the weapon they hold', () => {
-  assert.deepEqual(duel(0, 5).map((r) => r.pilot.trained), [['lance'], ['axe']]);
+test('each pilot of a duel prefers its weapons', () => {
+  assert.deepEqual(duel(0, 5).map((r) => r.pilot.likes.skills), [[WEAPONS_CATEGORY], [WEAPONS_CATEGORY]]);
 });
 
 /** The Aries of a duel, with `damage` done to its parts. */

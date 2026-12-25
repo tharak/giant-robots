@@ -23,7 +23,7 @@ export const SETS = Object.freeze({
     },
   },
   Taurus: {
-    sign: 'the bull', armor: 'heavy', theme: 'Slow, thick and hard-hitting', core: 'Weapon • 2-Handed',
+    sign: 'the bull', armor: 'heavy', theme: 'Slow, thick and hard-hitting', core: 'Weapons',
     weapon: { kind: 'hammer', name: 'Stampede maul' },
     parts: {
       head: 'Bull horns',
@@ -62,7 +62,7 @@ export const SETS = Object.freeze({
     },
   },
   Leo: {
-    sign: 'the lion', armor: 'medium', theme: 'Leads from the front, blade in hand', core: 'Weapon • 1-H Edged',
+    sign: 'the lion', armor: 'medium', theme: 'Leads from the front, blade in hand', core: 'Weapons',
     weapon: { kind: 'saber', name: 'King\'s fang' },
     parts: {
       head: 'Mane crest',
@@ -114,7 +114,7 @@ export const SETS = Object.freeze({
     },
   },
   Sagittarius: {
-    sign: 'the archer', armor: 'light', theme: 'Runs, sees far and shoots', core: 'Weapon • Missile',
+    sign: 'the archer', armor: 'light', theme: 'Runs, sees far and shoots', core: 'Weapons',
     weapon: { kind: 'rifle', name: 'Centaur\'s bow' },
     parts: {
       head: 'Hunter\'s hood',
@@ -140,7 +140,7 @@ export const SETS = Object.freeze({
     },
   },
   Aquarius: {
-    sign: 'the water-bearer', armor: 'heavy', theme: 'Pours fire from afar behind a shield', core: 'Weapon • Missile Artillery',
+    sign: 'the water-bearer', armor: 'heavy', theme: 'Pours fire from afar behind a shield', core: 'Weapons',
     weapon: { kind: 'cannon', name: 'Flood cannon' },
     parts: {
       head: 'Rain visor',
