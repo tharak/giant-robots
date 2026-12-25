@@ -52,24 +52,28 @@ export function bestParry(battle, r, t) {
   return PARRIES.filter((p) => p === 0 || p <= ob).reduce((a, b) => (value(b) > value(a) + 1e-9 ? b : a));
 }
 
+/** What putting out an enemy of level 0 is worth: one that cannot fight, as a parasite. Ours. */
+const HARMLESS = 20;
 /** Experience for a kill, by the levels of the enemy and of the pilot (the book's Kill Points). */
 export function killXp(foe, own) {
+  if (foe < 1) return HARMLESS;
   const d = foe - own;
   return d >= 0 ? 200 + 50 * d : [150, 130, 110][-d - 1] ?? Math.max(40, 140 + 10 * d);
 }
-/** All the book's experience counts this many times, for a level every few battles. Ours. */
+/** The book's experience counts this many times: for the blows given and taken. Ours. */
 export const XP_TIMES = 5;
-
+/** And for the criticals given and the kill, so many: whoever puts out one of its own level, alone, has the 10,000 for the next one (hangar.js xpFor). Ours. */
+export const KILL_TIMES = 50;
 
 /**
  * What each pilot learns from the entries of `log` (section 31.2.3), as id -> experience: 1 for each hit given and taken;
  * for a critical taken 100 a grade, A to E; for one given 5 a grade and level of the enemy, twice in melee; and the kill,
- * less the criticals given before it. `levelOf(id)` is the level of a robot's pilot. `memory` keeps who hurt whom
+ * less the criticals given before it. `levelOf(id)` is the level of a robot's pilot, 0 for what cannot fight. `memory` keeps who hurt whom
  * between calls, for a fight told in pieces.
  */
 export function learnt(log, levelOf, memory = { given: {}, last: {} }) {
   const xp = {};
-  const add = (id, n) => { xp[id] = (xp[id] ?? 0) + n; };
+  const add = (id, n, times = XP_TIMES) => { xp[id] = (xp[id] ?? 0) + n * times; };
   const { given, last } = memory;
   for (const e of log) {
     // No one learns from hitting its own.
@@ -82,14 +86,13 @@ export function learnt(log, levelOf, memory = { given: {}, last: {} }) {
         const most = killXp(levelOf(e.target), levelOf(e.actor));
         const now = Math.min(most - (given[pair] ?? 0), 5 * grade * levelOf(e.target) * (e.melee ? 2 : 1));
         given[pair] = (given[pair] ?? 0) + now;
-        add(e.actor, now);
+        add(e.actor, now, KILL_TIMES);
         add(e.target, 100 * grade);
       }
       last[e.target] = e.actor;
     }
     const by = last[e.actor];
-    if (e.out && by !== undefined) add(by, Math.max(0, killXp(levelOf(e.actor), levelOf(by)) - (given[`${by} ${e.actor}`] ?? 0)));
+    if (e.out && by !== undefined) add(by, Math.max(0, killXp(levelOf(e.actor), levelOf(by)) - (given[`${by} ${e.actor}`] ?? 0)), KILL_TIMES);
   }
-  for (const id of Object.keys(xp)) xp[id] = Math.round(xp[id] * XP_TIMES);
   return xp;
 }
