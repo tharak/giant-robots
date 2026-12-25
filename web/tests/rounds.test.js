@@ -18,6 +18,10 @@ import { fromOffset, key } from '../js/core/hex.js';
 import { TERRAIN } from '../js/map/mapgen.js';
 import { GROUNDS } from '../js/map/ground.js';
 import { explore, SEES, SENSES } from '../js/combat/skills.js';
+import { ZOMBIES } from '../js/sim/constants.js';
+import { board } from '../js/sim/robots.js';
+import { rollPilot } from '../js/combat/hangar.js';
+import { Mulberry32 } from '../js/core/rng.js';
 import { putRobot, nearlyOut, pool, steadySpec, loaded, MAKES, SLIPS } from './robots.js';
 
 const H = (c, r) => fromOffset(c, r);
@@ -215,6 +219,28 @@ test('what a strike puts out falls at once', () => {
   f.w.setResource('Dice', loaded(MAKES));
   strikes(f);
   assert.ok(!f.w.has(f.foe, 'Unit') || f.w.get(f.foe, 'Robot').wreck);
+});
+
+/** The level of a pilot of level 1 who puts out a unit of `tier`, or a robot of its own level. */
+function levelAfter(tier = null) {
+  const f = duel(H(4, 3));
+  if (tier) f.w.despawn(f.foe);
+  const foe = tier ? spawnUnit(f.w, ZOMBIES, H(4, 3), tier) : f.foe;
+  // The pilot of the other tests never learns.
+  board(f.w, f.mine, rollPilot(new Mulberry32(1)));
+  nearlyOut(f.w, foe);
+  f.w.setResource('Dice', loaded(MAKES));
+  strike(f.w, f.mine, foe);
+  assert.ok(!f.w.has(foe, 'Unit') || f.w.get(foe, 'Robot').wreck, 'it is out');
+  return f.w.get(f.mine, 'Robot').spec.pilot.level;
+}
+
+test('a pilot of level 1 who beats another alone goes up to level 2', () => {
+  assert.equal(levelAfter(), 2);
+});
+
+test('a parasite put out is not worth a level', () => {
+  assert.equal(levelAfter('zombie'), 1);
 });
 
 test('one that ends its turn without a strike parries with all it has', () => {

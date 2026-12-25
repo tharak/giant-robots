@@ -218,7 +218,8 @@ export function standoff(world) {
 /** The pilots learn from what the fight `told` (combat/aim.js learnt). The Fight resource keeps who hurt whom from round to round. */
 function lessons(world, told, battle) {
   if (!world.resource('Fight')) world.setResource('Fight', { given: {}, last: {} });
-  const levels = Object.fromEntries(Object.values(battle.robots).map((r) => [r.id, r.spec.pilot.level]));
+  // What fights with no pilot, a host or a tower, teaches as one of level 1; what cannot fight has level 0.
+  const levels = Object.fromEntries(Object.values(battle.robots).map((r) => [r.id, r.spec.crew === false && r.spec.armed !== false ? 1 : r.spec.pilot.level]));
   // A robot already gone may have hurt one that goes out now.
   const xp = learnt(told, (id) => levels[id] ?? 1, world.resource('Fight'));
   const events = [];

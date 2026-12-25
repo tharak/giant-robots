@@ -183,14 +183,17 @@ down. On average, before any part, for who prefers it / who does not (weapons, w
 
 ### Experience
 
-After each battle, by the book (section 31.2.3), then **times 5, which is ours**, for a level about every four battles at first:
+As the fight goes, by the book (section 31.2.3), then **times 5 or 50, which is ours**: a pilot who beats one of its own level, alone, gets 10,000 for it, a level up to level 4.
 
-| For | Points |
-|---|---|
-| Each hit given, and each taken | 1 |
-| A critical taken | 100 for an A to 500 for an E |
-| A critical given | 5 to 25, times the enemy's level; twice in melee |
-| The robot put out | 200 at the same level, +50 a level above, down to 40 for one far below; less what its criticals already gave |
+| For | Points | Times |
+|---|---|---|
+| Each hit given, and each taken | 1 | 5 |
+| A critical taken | 100 for an A to 500 for an E | 5 |
+| A critical given | 5 to 25, times the enemy's level; twice in melee | 50 |
+| The robot put out, to who struck it last | 200 at the same level, +50 a level above, down to 40 for one far below; less what its own criticals on it already gave | 50 |
+| What cannot fight put out: a parasite, a scavenger, a mothership (ours) | 20 | 50 |
+
+A host or a tower, with no pilot, counts as one of level 1.
 
 The next level needs 10,000 up to level 4, 20,000 up to 9, 30,000 up to 14, 40,000 up to 19 and 50,000 from there on: the steps of T-2.6.
 

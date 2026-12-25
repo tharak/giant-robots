@@ -218,7 +218,8 @@ They have no home and hold no land. While more robots of the factions lie still 
 
 ## Pilots
 
-- **Experience** is by the book (section 31.2.3), times five: for hits and criticals given and taken, and robots put out.
+- **Experience** is by the book (section 31.2.3), for hits and criticals given and taken, times 5, and for what it does to an enemy, criticals and putting it out, times 50. **So a pilot of level 1 to 4
+  who beats one of its own level, alone, goes up a level.** What cannot fight, as a parasite, is worth a tenth of that. The kill goes to who struck last.
 - **Levels** come by themselves, with no highest: 10,000 experience each at first, up to 50,000. Each rolls the stats again, more often those the pilot prefers, and
   raises every skill a rank, those it prefers, weapons among them, two.
 - **Injuries** heal beside a mothership, in the pool, or while its robot is a wreck, 30 of the book's days a round. Nothing is permanent but death, which comes only from a reactor's blast.
