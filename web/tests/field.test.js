@@ -137,13 +137,13 @@ test('selling what a box gives does not pay for the next, on average', () => {
   assert.ok(worth < BOX_PRICE, `${worth}`);
 });
 
-/** A battle of a hangar after its last shot: `winner` stands, and the first robot of the rival was put out twice, repaired in between. */
+/** A battle of a hangar after its last shot: `winner` stands, and the first robot of the rival came out and was put out twice, repaired in between. */
 function fought(winner) {
   const c = ready(9);
   const b = battleOf(c);
   for (const u of snapshot(b)) if (u.side !== winner) removeUnit(b, u.entity);
   const { called } = rosterOf(b, 1)[0].spec;
-  for (let i = 0; i < 2; i++) b.resource('EventLog').push({ type: 'Defeated', side: 1, name: called });
+  for (let i = 0; i < 2; i++) b.resource('EventLog').push({ type: 'Deployed', side: 1, name: called }, { type: 'Defeated', side: 1, name: called });
   return { c, b, ...afterBattle(c, b) };
 }
 /** A browser's storage, empty. */

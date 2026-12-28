@@ -144,7 +144,7 @@ export function afterBattle(state, world) {
     for (const e of world.resource('EventLog')) {
       const spec = e.type === 'Defeated' && e.side === 1 ? theirs.get(e.name) : null;
       // One it put out twice, repaired in between, gives a part once.
-      theirs.delete(e.name);
+      if (spec) theirs.delete(e.name);
       const parts = spec ? Object.values(spec.equipped ?? {}).filter(Boolean) : [];
       if (parts.length) loot.push(parts[rng.range(0, parts.length)]);
     }
