@@ -49,6 +49,7 @@
   .spares li.new { border-color: var(--l0); }
   .spares li button { padding: 1px 7px; margin-left: 4px; font-size: 12px; }
   .spares li { border: 1px solid var(--glass-line); padding: 3px 9px; }
+  #report ul { margin: 0 0 8px; padding-left: 18px; } #report p { margin: 0; } #report .high { color: var(--l0); } .low { color: var(--l2); }
   @media (max-width: 900px) {
     main { padding: 10px 8px 30px; }
     header .tools { margin-left: 0; }
@@ -61,9 +62,8 @@
 <body>
 <header>
   <h1>Hangar</h1>
-  <a href="stat-lab.html">Combat lab</a>
-  <a href="parts-3d.html">Parts in 3D</a>
-  <a href="parts-graph.html">Parts and skills</a>
+  <a href="index.html">Start page</a>
+  <a href="game.html">The islands</a>
   <a href="https://github.com/tharak/giant-robots/blob/main/docs/combat-mechanics.md#what-a-player-starts-with">How it all works</a>
   <div class="tools">
     <button id="auto">Equip for me</button>
@@ -74,6 +74,8 @@
   </div>
 </header>
 <main>
+  <section class="panel" id="report" aria-live="polite" hidden></section>
+  <section class="panel" id="welcome" hidden><h2>Your squad is ready</h2><p class="note">Go to battle as it is, or change what each robot wears and who sits in it. A battle ends when one side has nothing left, or after 30 rounds: then whoever had fewer robots put out wins. Pilots who come back have learnt something, and may be hurt. Rest them, or send others.</p></section>
   <section class="panel battle"><p id="next"></p><span id="tried" aria-live="polite"></span><button id="rest" title="Every pilot heals, and new pilots look for work">Rest</button><button id="try">Try it 10 times</button><button class="go" id="fight">Go to battle</button></section>
   <section class="frames" id="frames"></section>
   <section class="panel">

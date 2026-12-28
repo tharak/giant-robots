@@ -4,7 +4,7 @@
 import { World } from '../ecs/world.js';
 import { key } from '../core/hex.js';
 import { Mulberry32 } from '../core/rng.js';
-import { FACTIONS, MAX_ROUNDS } from './constants.js';
+import { FACTIONS, MAX_ROUNDS, FIELD_ROUNDS } from './constants.js';
 import { CommandError } from './errors.js';
 import { newRelations } from './relations.js';
 import { isHuman } from './players.js';
@@ -71,7 +71,7 @@ export function inGame(world, faction) {
 /**
  * The game's result, for the people playing it (sim/players.js): 'lost' when none of them has a
  * unit left, 'won' when one faction alone has units (then it is a person's), 'draw' past the round
- * limit, else 'ongoing'. With one person this is their win or loss; with more, winner() says who.
+ * limit, else 'ongoing'. A battle of the hangar is shorter: past its own limit the side whose robots were put out less often has won. With one person this is their win or loss; with more, winner() says who.
  */
 export function outcome(world) {
   const units = unitsPerFaction(world);
@@ -79,6 +79,10 @@ export function outcome(world) {
   const alive = units.flatMap((n, f) => (n > 0 ? [f] : []));
   if (!alive.some((f) => isHuman(world, f))) return 'lost';
   if (alive.length === 1) return 'won';
+  if (world.resource('Field') && round > FIELD_ROUNDS) {
+    const lost = (side) => world.resource('EventLog').filter((e) => e.type === 'Defeated' && e.side === side).length;
+    return lost(0) === lost(1) ? 'draw' : lost(0) < lost(1) ? 'won' : 'lost';
+  }
   if (round > MAX_ROUNDS) return 'draw';
   return 'ongoing';
 }

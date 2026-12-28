@@ -11,6 +11,9 @@ Rolemaster books are the place to look first: [docs/rolemaster-sources.md](docs/
 - **Lose:** you have none.
 - **Draw:** the game passes round 100 with neither of the above.
 
+In the hangar, the main game, each battle is against one other squad, and the pilots and robots go on to the next. It passes round 30 at most:
+then the side whose robots were put out less often wins, and it is a draw if they are even.
+
 A map seats up to six factions; every map of the game today seats three: you and two rivals. The parasites and the scavengers are
 sides of their own, not factions: they have no motherships of their own, no player and hold no regard.
 

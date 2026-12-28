@@ -4,14 +4,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SETS } from '../js/combat/sets.js';
 import { step } from '../js/combat/skills.js';
-import { put, seat, xpFor, learnFrom, autoEquip, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN, BONUS_TABLE } from '../js/combat/hangar.js';
+import { put, works, seat, xpFor, learnFrom, autoEquip, bare, injure, heal, fit, woundsOf, turnsToHeal, DAYS_A_TURN, BONUS_TABLE } from '../js/combat/hangar.js';
 import { killXp, TAKEN_TIMES, DONE_TIMES, learnt } from '../js/combat/aim.js';
-import { outcome } from '../js/sim/world.js';
+import { outcome, playOut } from '../js/sim/world.js';
 import { rosterOf } from '../js/sim/roster.js';
 import { snapshot, removeUnit } from '../js/sim/rules.js';
 import { factionsPlaying } from '../js/sim/round.js';
 import { Mulberry32 } from '../js/core/rng.js';
-import { RECRUITS, REST_PRICE, pilotPrice, hire, rest, WORTH, BOX_PRICE, newCampaign, sell, buyBox, nextEnemy, matchOf, afterBattle, battleOf, load, save } from '../js/lab/campaign.js';
+import { RECRUITS, REST_PRICE, pilotPrice, hire, rest, WORTH, BOX_PRICE, newCampaign, readyCampaign, sell, buyBox, nextEnemy, matchOf, afterBattle, battleOf, load, save } from '../js/lab/campaign.js';
 
 /** A new hangar with its frames equipped. */
 const ready = (seed) => { const c = newCampaign(seed); return { ...c, loadout: autoEquip(c) }; };
@@ -547,4 +547,35 @@ test('the cores stay in their frames', () => {
 
 test('frames from before the chest had a mount get it, free', () => {
   assert.ok(beforePlainFrames().loadout.every((o) => o.parts.onChest === null));
+});
+
+test('a new hangar can go to battle at once', () => {
+  for (const seed of [1, 2, 3]) {
+    const c = readyCampaign(seed);
+    assert.equal(c.loadout.filter(works).length, c.frames);
+    assert.deepEqual({ ...c, loadout: null }, { ...newCampaign(seed), loadout: null });
+  }
+});
+
+test('the hangar remembers what the last battle did, until the squad rests', () => {
+  const c = readyCampaign(5);
+  const b = battleOf(c, 1);
+  playOut(b);
+  const { state, report } = afterBattle(c, b);
+  assert.deepEqual(JSON.parse(JSON.stringify(state.last)), state.last);
+  assert.equal(state.last.winner, report.winner);
+  assert.deepEqual(state.last.grown.map((g) => [g.name, g.dead]), report.grown.map((g) => [g.name, Boolean(g.dead)]));
+  assert.equal(rest(state).last, null);
+});
+
+test('a hangar battle past its last round goes to the side that lost fewer robots', () => {
+  const b = battleOf(readyCampaign(5));
+  b.resource('Turn').round = 30;
+  assert.equal(outcome(b), 'ongoing');
+  b.resource('Turn').round = 31;
+  assert.equal(outcome(b), 'draw');
+  b.resource('EventLog').push({ type: 'Defeated', side: 7 }, { type: 'Defeated', side: 1 });
+  assert.equal(outcome(b), 'won');
+  b.resource('EventLog').push({ type: 'Defeated', side: 0 }, { type: 'Defeated', side: 0 });
+  assert.equal(outcome(b), 'lost');
 });

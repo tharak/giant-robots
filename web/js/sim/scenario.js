@@ -137,6 +137,8 @@ export function fieldGame(seed, squads) {
     } catch {
       continue;
     }
-    return setUp(map, map.homes, squads);
+    const world = setUp(map, map.homes, squads);
+    world.setResource('Field', true);
+    return world;
   }
 }

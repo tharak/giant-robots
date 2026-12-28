@@ -19,6 +19,8 @@ export const SCAVENGERS = FACTIONS + 1;
 
 /** Rounds before a game is a draw: battles on the random maps' size run to 60 or 70 (tools/fairness.mjs). */
 export const MAX_ROUNDS = 100;
+/** Rounds a battle of the hangar lasts at most (scenario.js fieldGame): then the side that lost fewer robots has won. */
+export const FIELD_ROUNDS = 30;
 
 /** Where every pair of factions starts, and the most regard can reach. */
 export const START_REGARD = 100;

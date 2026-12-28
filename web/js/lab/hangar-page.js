@@ -5,7 +5,7 @@ import { ITEMS, SLOTS, MOUNTS, BODY_SLOTS, WEAPONS, ATTACHMENTS, armsIn, armorsO
 import { STATS, LIKED_STAT, LIKED_SKILL, statBonus, build, percentile, reachOf, noticing } from '../combat/percentile.js';
 import { createBattle } from './battle.js';
 import { autoEquip, bare, put, assemble, works, fits, attachmentsOn, partName, partDoes, levelOf, helpText, fit, woundsOf, turnsToHeal, xpFor } from '../combat/hangar.js';
-import { newCampaign, load, save, sell, canSell, buyBox, battleOf, nextEnemy, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
+import { readyCampaign, load, save, sell, canSell, buyBox, battleOf, nextEnemy, WORTH, BOX_PRICE, REST_PRICE, hire, rest, pilotPrice } from './campaign.js';
 import { playOut } from '../sim/world.js';
 import { setBonuses } from '../combat/sets.js';
 import { wireframe } from '../combat/wireframe.js';
@@ -18,7 +18,7 @@ const signed = (n) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
 /** How many times the next battle is tried between AIs: each a whole game, a second or so. */
 const TRIES = 10;
 
-let state = load() ?? newCampaign(1 + Math.floor(Math.random() * 999999));
+let state = load() ?? readyCampaign(1 + Math.floor(Math.random() * 999999));
 let opened = null; // the number of the part of the last box
 
 function change(next) {
@@ -97,8 +97,23 @@ function show(i) {
   return tables[i].canvas;
 }
 
+/** What the last battle did to the squad (campaign.js afterBattle). */
+function drawReport() {
+  const { last, battles, wins } = state;
+  $('welcome').hidden = battles > 0;
+  $('report').hidden = !last;
+  if (!last) return;
+  const head = { 0: 'You won', 1: 'You lost', draw: 'A draw' }[last.winner];
+  const fate = (g) => (g.dead ? `<b class="low">${g.how === 'blast' ? 'died when the reactor blew' : 'was taken by the parasites, robot and all'}</b>`
+    : `${g.xp} experience${g.to > g.from ? `, <b class="high">now level ${g.to}</b>` : ''}${g.hurt.length ? `. Hurt: ${g.hurt.join(', ')}` : '. Unhurt'}`);
+  $('report').innerHTML = `<h2>${head} battle ${battles}, after ${last.rounds} rounds</h2><p class="note">${wins} of ${battles} won so far.</p>
+    <ul>${last.grown.map((g) => `<li><strong>${g.name}</strong>: ${fate(g)}</li>`).join('')}</ul>
+    <p>${last.loot.length ? `Taken off the enemy: ${last.loot.map(partName).join(', ')}. ` : ''}${last.scrap} scrap.</p>`;
+}
+
 function draw() {
   const { frames, pilots, parts, loadout } = state;
+  drawReport();
   const all = Array.from({ length: frames }, (_, i) => i);
   $('frames').innerHTML = all.map((i) => {
     const makes = makesOf(i);
@@ -180,7 +195,7 @@ $('fresh').addEventListener('click', () => {
   opened = null;
   $('fresh').textContent = 'New start';
   const typed = Math.floor(Number($('start').value));
-  change(newCampaign(typed > 0 ? typed : 1 + Math.floor(Math.random() * 999999), levelOf($('level').value)));
+  change(readyCampaign(typed > 0 ? typed : 1 + Math.floor(Math.random() * 999999), levelOf($('level').value)));
 });
 
 save(state);

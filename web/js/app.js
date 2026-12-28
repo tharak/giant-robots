@@ -220,7 +220,7 @@ function campaignOver() {
     saveCampaign(campaign.result.state);
   }
   const { report } = campaign.result;
-  const head = { 0: 'Victory: the enemy squad is out.', 1: 'Defeat: your squad is out.', draw: 'Draw: neither squad finished the job.' }[report.winner];
+  const head = { 0: 'Victory: the enemy squad is beaten.', 1: 'Defeat: your squad is beaten.', draw: 'Draw: both lost as many robots.' }[report.winner];
   const pilots = report.grown.map((g) => (g.dead ? (g.how === 'blast' ? `${g.name} died in the blast.` : `${g.name} was taken by the parasite, robot and all.`) : `${g.name}: ${g.xp} experience${g.to > g.from ? `, level ${g.from} → ${g.to}` : ''}${g.pilot.injuries?.length ? `, hurt` : ''}.`));
   const loot = report.loot.length ? `Taken off the enemy: ${report.loot.length} part(s).` : '';
   return [head, `${report.rounds} rounds. ${report.scrap} scrap from the minerals.`, ...pilots, loot, 'Press Enter to go back to the hangar.'].filter(Boolean).join('\n');
@@ -994,7 +994,7 @@ const kept = new URLSearchParams(location.search).has('campaign') ? loadCampaign
 if (kept?.loadout.some((o) => o.pilot !== null)) {
   campaign = { state: kept, result: null };
   s = newSession(battleSeed(kept), { name: 'Hangar battle', build: () => battleOf(kept) });
-  s.message = 'Your squad waits at the mothership: send it out in the mothership\'s turn.';
+  s.message = 'Your squad waits at the mothership: send it out in the mothership\'s turn. After 30 rounds, whoever lost fewer robots wins.';
   setScreen('battle');
 } else setScreen(friends.invited ? 'friends' : 'menu');
 requestAnimationFrame(frame);

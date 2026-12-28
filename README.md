@@ -1,7 +1,12 @@
 # Dominion Isles
 
-A turn-based game of robots and their pilots on a hex map. Everything about them is rolled: the pilots, the cores and the parts,
-twelve zodiac sets of them. You deploy your pool of robots from your mothership, take land whose minerals
+A turn-based game of giant robots and their pilots on a hex map. Everything about them is rolled: the pilots, the cores and the parts,
+twelve zodiac sets of them.
+
+**The hangar is the main game.** You keep three robots and their pilots from battle to battle. Each battle is short, on a small map,
+against one enemy squad. Pilots learn from it, get hurt, rest and can die. What you take off the enemy goes on your own robots.
+
+**The islands are the long game,** alone or with friends: you deploy your pool of robots from your mothership, take land whose minerals
 keep them running, and put out the rival factions. The fighting and the skills are after Rolemaster.
 
 It runs in the browser with no build step: plain ES modules, and HTML for both
@@ -17,7 +22,7 @@ npx http-server web                    # or any static server, then open the pag
 
 GitHub runs the tests only when `VERSION` changes; every push to main updates the site without them.
 
-`web/index.html` lists every page; the game is `web/game.html`. Opening a page
+Start at `web/index.html`. The hangar is `web/hangar.html`, the islands `web/game.html`. Opening a page
 straight from disk also works in most browsers, but a local server avoids
 module-loading restrictions.
 
@@ -73,8 +78,8 @@ a round on the published game.
 
 ## Layout
 
-- `web/index.html`: the list of pages, and the main page.
-- `web/hangar.html`: a rolled start of three pilots with a plain weapon each, three frames and twenty parts, to equip and take to battle; with the shop, and pilots who gain levels. Kept in the browser.
+- `web/index.html`: the start page: the hangar, the islands, and the pages that show how it is built.
+- `web/hangar.html`: the main game. A rolled start of three pilots with a plain weapon each, three frames and twenty parts, equipped and ready for battle; what the last battle did to the squad, the shop, and pilots who gain levels. Kept in the browser.
 - `web/parts-3d.html`: every part of every set as a 3D model, to put on one robot with any other, turn round, see damaged and save as `.glb`.
 - `game.html?campaign`: the hangar's battle. A game like any other (`sim/scenario.js` `fieldGame`), on a small random map with two
   factions, a mothership each, each squad its side's pool. At its end the hangar takes what came of it (`lab/campaign.js` `afterBattle`).

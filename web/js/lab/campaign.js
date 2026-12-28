@@ -23,6 +23,11 @@ export function newCampaign(seed, level = 1) {
   const { player } = rollStart(seed, level);
   return withRecruits({ version: VERSION, seed, ...player, loadout: bare(), scrap: 0, boxes: 0, battles: 0, wins: 0, turn: 0, fallen: [] });
 }
+/** The same, with the squad equipped, so that a player can go to battle at once. */
+export function readyCampaign(seed, level = 1) {
+  const state = newCampaign(seed, level);
+  return { ...state, loadout: autoEquip(state) };
+}
 const VERSION = 11;
 
 /** How many pilots look for work each turn. */
@@ -52,7 +57,7 @@ export function hire(state, n) {
 }
 
 /** A turn at the base with no battle: every pilot heals. It can put the player in debt, so that nobody is ever stuck. */
-export const rest = (state) => withRecruits({ ...state, pilots: state.pilots.map(heal), scrap: state.scrap - REST_PRICE, turn: state.turn + 1 });
+export const rest = (state) => withRecruits({ ...state, last: null, pilots: state.pilots.map(heal), scrap: state.scrap - REST_PRICE, turn: state.turn + 1 });
 
 const without = (list, n) => list.filter((_, i) => i !== n);
 
@@ -166,8 +171,9 @@ export function afterBattle(state, world) {
   const loadout = state.loadout.map((o) => ({ ...o, pilot: o.pilot !== null && !dead.has(o.pilot) && fit(pilots[o.pilot]) ? number.get(o.pilot) : null }));
   const fallen = [...state.fallen, ...[...dead].map((n) => ({ name: state.pilots[n].name, level: state.pilots[n].level, battle: state.battles + 1 }))];
   const winner = won ? 0 : result === 'lost' ? 1 : 'draw';
+  const last = { winner, scrap, loot, rounds: world.resource('Turn').round, grown: grown.map(({ name, xp = 0, from, to = from, dead: gone = false, how = null, pilot = null }) => ({ name, xp, from, to, dead: gone, how, hurt: (pilot?.injuries ?? []).map((i) => i.name) })) };
   return {
-    state: withRecruits({ ...state, pilots: pilots.filter((_, n) => !dead.has(n)), loadout, fallen, turn: state.turn + 1, parts: [...state.parts, ...loot], scrap: state.scrap + scrap, battles: state.battles + 1, wins: state.wins + (won ? 1 : 0) }),
+    state: withRecruits({ ...state, last, pilots: pilots.filter((_, n) => !dead.has(n)), loadout, fallen, turn: state.turn + 1, parts: [...state.parts, ...loot], scrap: state.scrap + scrap, battles: state.battles + 1, wins: state.wins + (won ? 1 : 0) }),
     report: { winner, grown, loot, scrap, rounds: world.resource('Turn').round },
   };
 }

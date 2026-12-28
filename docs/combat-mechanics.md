@@ -371,7 +371,7 @@ armor**, whatever the part wears. With any other weapon half of it is DB. Full p
 
 The hangar's battles are games (`game.html?campaign`, `web/js/sim/scenario.js` `fieldGame`): the game's rules, all of them
 ([RULES.md](../RULES.md)), on a random map of 20 × 14 hexes with two factions, the westmost and eastmost homes, a mothership
-each. Each side's pool is its squad, deployed from the mothership as in any game, and no new robots come. At the end the hangar takes the pilots as
+each. Each side's pool is its squad, deployed from the mothership as in any game, and no new robots come. After round 30 the side whose robots were put out less often has won. At the end the hangar takes the pilots as
 the game left them (grown, hurt, dead in a blast, or taken by the parasites), a part off each enemy robot put out if it won, and a scrap for every
 10 minerals left (`web/js/lab/campaign.js` `afterBattle`). The hangar's "Try it" plays the battle 10 times between AIs.
 
