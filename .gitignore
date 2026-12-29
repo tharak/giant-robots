@@ -4,3 +4,4 @@ dist/
 # our sprites (web/assets/sprites, drawn by tools/draw_sprites.py) with it.
 web/assets/atlas.json
 web/assets/atlas.webp
+__pycache__/
