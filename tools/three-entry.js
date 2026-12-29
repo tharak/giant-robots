@@ -7,6 +7,9 @@ export {
   Vector2, Vector3, Vector4, Matrix4, Quaternion, Euler, Raycaster, Plane, Box3, Sphere,
   CanvasTexture, DataTexture, RGBAFormat, WebGLRenderTarget,
   AdditiveBlending, NormalBlending, DoubleSide, FrontSide, BackSide,
-  PCFShadowMap, PCFSoftShadowMap, BasicShadowMap, SRGBColorSpace, LinearSRGBColorSpace, ACESFilmicToneMapping, NoToneMapping, DynamicDrawUsage, REVISION,
+  PCFShadowMap, BasicShadowMap, SRGBColorSpace, LinearSRGBColorSpace, ACESFilmicToneMapping, NoToneMapping, DynamicDrawUsage, REVISION,
+  // The duel (web/js/duel/) only:
+  Texture, DepthTexture, PMREMGenerator, OrthographicCamera, SpotLight, InterleavedBuffer, InterleavedBufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry,
+  HalfFloatType, UnsignedIntType, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, NearestFilter, LinearMipmapLinearFilter, CustomBlending, OneFactor, OneMinusSrcAlphaFactor,
 } from 'three';
 export { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';

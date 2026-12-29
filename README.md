@@ -78,6 +78,11 @@ a round on the published game.
 - `web/parts-3d.html`: every part of every set as a 3D model, to put on one robot with any other, turn round, see damaged and save as `.glb`.
 - `game.html?campaign`: the hangar's battle. A game like any other (`sim/scenario.js` `fieldGame`), on a small random map with two
   factions, a mothership each, each squad its side's pool. At its end the hangar takes what came of it (`lab/campaign.js` `afterBattle`).
+- `web/duel.html`, `web/js/duel/`: the duel: two robots one against one, realistic, by the same rules as the combat lab. `page.js` runs it: the turns, the
+  camera, the orders. `bout.js` tells what of a turn there is to see, `moves.js` has the poses and moves (legs find the floor, blows are aimed at the part
+  they hit), `fighter.js` plays them, `effects.js` has the sparks, smoke, fire and loose plates. `mech.js` is the robot, `pieces.js` its single plates, `paint.js` its
+  paint, wear and damage, `studio.js` the lights, the floor and the lens. There is one robot so far, Taurus, and no scenery. It is made by
+  [tools/mech](tools/mech/README.md) into `web/assets/duel/`.
 - `web/stat-lab.html`, `web/js/lab/`, `web/js/combat/`: the combat lab: robots in 3D one against one by the game's own rules, to try
   its stats, skills and critical tables (`docs/stat-systems.md`). After changing any of them, `node web/tools/lab-history.mjs "what changed"`
   adds their results to the page's history.

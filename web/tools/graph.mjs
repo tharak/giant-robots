@@ -36,7 +36,7 @@ const COLUMN = { entry: 0, game: 1, view: 2, sim: 3, component: 4, page: 5 };
 function columnOf(path) {
   if (path === 'app.js' || path === 'build.js') return COLUMN.entry;
   if (path.startsWith('game/') || path.startsWith('net/')) return COLUMN.game;
-  if (path.startsWith('ascii/') || path.startsWith('view3d/') || path.startsWith('models/') || path.startsWith('vendor/')) return COLUMN.view;
+  if (path.startsWith('ascii/') || path.startsWith('view3d/') || path.startsWith('models/') || path.startsWith('duel/') || path.startsWith('vendor/')) return COLUMN.view;
   return COLUMN.sim;
 }
 
