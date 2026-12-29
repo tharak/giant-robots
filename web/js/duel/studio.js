@@ -30,12 +30,14 @@ const texture = (url, { colour = false, tiled = false } = {}) => new Promise((do
   image.src = url;
 });
 
-/** The pictures the duel needs, from the folder `from`. */
+/** The pictures all robots of the duel share, from the folder `from`. */
 export async function pictures(from) {
-  const [masks, grunge, surface, decals, studio] = await Promise.all([
-    texture(`${from}taurus-masks.jpg`), texture(`${from}grunge.jpg`, { tiled: true }), texture(`${from}surface.jpg`, { tiled: true }), texture(`${from}decals.png`, { colour: true }), texture(`${from}studio.jpg`)]);
-  return { masks, grunge, surface, decals, studio };
+  const [grunge, surface, decals, studio] = await Promise.all([
+    texture(`${from}grunge.jpg`, { tiled: true }), texture(`${from}surface.jpg`, { tiled: true }), texture(`${from}decals.webp`, { colour: true }), texture(`${from}studio.jpg`)]);
+  return { grunge, surface, decals, studio };
 }
+/** The robot `sign`'s own picture: where it is worn, open and dirty (tools/mech/build.py). */
+export const masksOf = (from, sign) => texture(`${from}${sign.toLowerCase()}-masks.jpg`);
 
 const FULL = 'varying vec2 vUv; void main() { vUv = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 

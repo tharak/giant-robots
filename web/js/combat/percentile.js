@@ -443,19 +443,19 @@ export const percentile = {
     const sum = `d100 ${roll} + ${ob} OB ${db < 0 ? '+' : '−'} ${Math.abs(db)} DB = ${total}`;
     if (hits === 0) {
       const parried = stopped > 0 && attackResult(total + stopped, armorNow(t, goesFor), w).hits > 0;
-      log({ actor: r.id, target: t.id, tone: 'miss', parried, text: parried ? `${nameOf(t)} parries ${nameOf(r)}'s ${w.name}.` : `${nameOf(r)}'s ${w.name} misses ${nameOf(t)}.`, detail: sum });
+      log({ actor: r.id, target: t.id, tone: 'miss', parried, text: parried ? `${nameOf(t)} parries ${nameOf(r)}'s ${w.name}.` : `${nameOf(r)}'s ${w.name} ${w.flies ? 'miss' : 'misses'} ${nameOf(t)}.`, detail: sum });
       return parried ? 'parried' : 'missed';
     }
     t.taken += hits;
     if (!severity) {
-      log({ actor: r.id, target: t.id, tone: 'hit', hit: true, melee: !w.ranged, hits, text: `${nameOf(r)}'s ${w.name} hits ${nameOf(t)}: ${hits} hits, no critical.`, detail: sum });
+      log({ actor: r.id, target: t.id, tone: 'hit', hit: true, melee: !w.ranged, hits, text: `${nameOf(r)}'s ${w.name} ${w.flies ? 'hit' : 'hits'} ${nameOf(t)}: ${hits} hits, no critical.`, detail: sum });
     } else {
       const crit = lookup(w.type, severity, at);
       const { part, broke } = this.applyCritical(t, crit, severity, w.type, rng);
       const said = describe(crit.effects);
       log({
         actor: r.id, target: t.id, tone: 'critical', hit: true, melee: !w.ranged, hits: hits + crit.effects.h, severity, critical: crit, part, broke,
-        text: `${nameOf(r)}'s ${w.name} hits ${nameOf(t)}: ${hits} hits and ${severity === 'A' || severity === 'E' ? 'an' : 'a'} ${severity} ${w.type} critical. The ${PARTS[part].name} ${crit.verb}${said.length ? ` (${said.join(', ')})` : ''}.`,
+        text: `${nameOf(r)}'s ${w.name} ${w.flies ? 'hit' : 'hits'} ${nameOf(t)}: ${hits} hits and ${severity === 'A' || severity === 'E' ? 'an' : 'a'} ${severity} ${w.type} critical. The ${PARTS[part].name} ${crit.verb}${said.length ? ` (${said.join(', ')})` : ''}.`,
         detail: `${sum}; critical roll ${crit.roll}`,
       });
     }

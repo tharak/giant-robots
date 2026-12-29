@@ -19,8 +19,11 @@
   .top { position: fixed; inset: 0 0 auto; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 16px; align-items: start; pointer-events: none; text-shadow: 0 1px 3px #000; }
   .robot { max-width: 420px; width: 100%; }
   .robot h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 4px; font-size: 16px; font-weight: 650; letter-spacing: .02em; }
-  .robot h2 span { font-weight: 400; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .robot h2 .hull { font-weight: 400; font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .robot:last-child { justify-self: end; }
+  .name { pointer-events: auto; padding: 3px 8px; margin: -3px 0 0 -8px; background: none; border-color: transparent; font-weight: inherit; text-align: left; text-shadow: inherit; line-height: 1.25; }
+  .name::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 2px 3px 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: .7; }
+  .name:hover { background: var(--glass); }
   .bar { height: 9px; background: rgba(0, 0, 0, .6); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--blue); transition: width .45s ease-out; }
   #robot-1 .bar i { background: var(--red); margin-left: auto; }
@@ -56,14 +59,34 @@
   #over h1 { margin: 0; font-size: 26px; font-weight: 650; }
   #over p { margin: 0 0 10px; color: var(--dim); }
   #over button { padding: 10px 20px; background: var(--text); color: #111; font-weight: 600; }
+  #pick { width: min(1020px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 18px; color: var(--text); background: rgba(12, 13, 16, .94); border: 1px solid var(--line); border-radius: 8px; }
+  #pick::backdrop { background: rgba(0, 0, 0, .55); }
+  #pick header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  #pick h1 { flex: 1; margin: 0; font-size: 18px; font-weight: 650; }
+  #pick header button { padding: 6px 12px; min-height: 36px; }
+  #pick-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  #pick-grid button { display: flex; flex-direction: column; align-items: center; padding: 0 0 9px; overflow: hidden; background: #15171b; }
+  #pick-grid i { width: 100%; aspect-ratio: 1; margin-bottom: 7px; background: #1b1e23 url(assets/duel/portraits.webp) 0 0 / 400% 300%; }
+  #pick-grid b { font-weight: 600; font-size: 15px; }
+  #pick-grid span { font-size: 12.5px; color: var(--dim); text-align: center; }
+  #pick-grid [aria-pressed=true] { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
+  #fetching { display: none; margin: 0 0 6px; font-size: 13px; color: var(--dim); }
+  [data-loading] #fetching { display: block; }
   #loading { position: fixed; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; background: #08090b; transition: opacity .7s; }
   [data-ready] #loading { opacity: 0; pointer-events: none; }
 
+  @media (max-width: 860px) { #pick-grid { grid-template-columns: repeat(4, 1fr); } }
   @media (max-width: 720px) {
     .top { grid-template-columns: 1fr 1fr; gap: 6px 12px; padding-inline: 12px; }
     .middle { grid-column: 1 / -1; grid-row: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     #round { margin: 0; }
     .robot h2 { font-size: 14px; }
+    .name { min-height: 36px; margin-top: -9px; white-space: nowrap; }
+    .name span { display: none; }
+    #pick { padding: 12px; }
+    #pick-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    #pick-grid b { font-size: 14px; }
+    #pick-grid span { font-size: 11.5px; }
     .hurt { font-size: 11px; }
     #orders { grid-template-columns: 1fr 1fr; width: 100%; }
     #orders button { min-height: 58px; padding: 6px; }
@@ -85,7 +108,7 @@
 <canvas id="view" aria-label="Two robots facing each other. Drag to look round them."></canvas>
 <header class="top">
   <section class="robot" id="robot-0" aria-label="Your robot">
-    <h2>Taurus 07 (you) <span class="hull"></span></h2>
+    <h2><button type="button" class="name" data-choose="0" title="Choose your robot"></button> <span class="hull"></span></h2>
     <div class="bar" role="meter" aria-label="Hull" aria-valuemin="0"><i></i></div>
     <p class="state"></p>
     <ul class="hurt"></ul>
@@ -100,18 +123,23 @@
     </div>
   </div>
   <section class="robot" id="robot-1" aria-label="The other robot">
-    <h2>Taurus 13 <span class="hull"></span></h2>
+    <h2><button type="button" class="name" data-choose="1" title="Choose the other robot"></button> <span class="hull"></span></h2>
     <div class="bar" role="meter" aria-label="Hull" aria-valuemin="0"><i></i></div>
     <p class="state"></p>
     <ul class="hurt"></ul>
   </section>
 </header>
 <div class="bottom">
+  <p id="fetching" role="status">Loading the robots…</p>
   <div class="words" role="status"><p id="said"></p><p id="sum"></p></div>
   <div id="orders"></div>
   <section id="over" hidden><h1 id="result"></h1><p id="how"></p><button id="again" type="button">Fight again</button></section>
 </div>
-<div id="loading">Loading the robots (9 MB)…</div>
+<dialog id="pick" aria-labelledby="pick-title">
+  <header><h1 id="pick-title"></h1><button id="pick-any" type="button">Any</button><form method="dialog"><button>Close</button></form></header>
+  <div id="pick-grid"></div>
+</dialog>
+<div id="loading">Loading the robots (12 MB)…</div>
 <script type="module" src="js/duel/page.js"></script>
 </body>
 </html>

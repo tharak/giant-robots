@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Draws what the realistic robots are painted with: python tools/mech/textures.py. It writes, in web/assets/duel/:
+"""Draws what the realistic robots are painted with: python tools/mech/textures.py [grunge surface decals studio]. It writes, in web/assets/duel/:
 
   grunge.jpg   tiles over GRUNGE metres: red, where paint chips; green, scratches; blue, grime
   surface.jpg  tiles over SURFACE metres: red and green, the slope of the metal under the paint; blue, its grain
-  decals.png   the markings (taurus.py PICTURES says which there are)
+  decals.webp  the markings (body.py PICTURES says which there are)
   studio.jpg   the light all round, for what is reflected: a photographed studio (Poly Haven, CC0, as it comes with Blender)
                with our own soft boxes in it, brightness squeezed as in `squeeze`
 
@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFile, ImageFilter, ImageFont
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
-from taurus import PICTURES  # noqa: E402
+from body import PICTURES  # noqa: E402
 
 OUT = here.parent.parent / 'web' / 'assets' / 'duel'
 N = 1024
@@ -104,6 +104,7 @@ FONT = '/usr/share/fonts/opentype/inter/InterDisplay-ExtraBold.otf'
 MONO = '/usr/share/fonts/truetype/jetbrains-mono/JetBrainsMono-Bold.ttf'
 WHITE, BLACK, YELLOW, RED = (224, 219, 204), (22, 22, 24), (226, 168, 28), (176, 40, 28)
 SCALE = 2
+SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces']
 
 
 def font(path, size):
@@ -146,7 +147,7 @@ def stencil(im, columns, wide=5):
 
 
 def picture(name):
-    w, h = PICTURES[name]
+    w, h = PICTURES[name.split('-')[0]]
     im = Image.new('RGBA', (w * SCALE, h * SCALE), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     if name in ('number', 'number2'):
@@ -154,11 +155,13 @@ def picture(name):
         stencil(im, (62, 190), 6)
     elif name == 'stripes':
         hazard(d, 0, 8, w, h - 8, YELLOW, BLACK, 52)
-    elif name == 'bull':
+    elif name.startswith('sign-'):
         # The set's sign, in a ring.
-        d.ellipse([8 * SCALE, 8 * SCALE, (w - 8) * SCALE, (h - 8) * SCALE], outline=(*WHITE, 255), width=11 * SCALE)
-        d.ellipse([84 * SCALE, 112 * SCALE, 172 * SCALE, 200 * SCALE], outline=(*WHITE, 255), width=17 * SCALE)
-        d.arc([62 * SCALE, 20 * SCALE, 194 * SCALE, 128 * SCALE], 8, 172, fill=(*WHITE, 255), width=17 * SCALE)
+        d.ellipse([7 * SCALE, 7 * SCALE, (w - 7) * SCALE, (h - 7) * SCALE], outline=(*WHITE, 255), width=8 * SCALE)
+        glyph = chr(0x2648 + SIGNS.index(name[5:])) + '\ufe0e'
+        f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 142 * SCALE)
+        x0, y0, x1, y1 = d.textbbox((0, 0), glyph[0], font=f)
+        d.text((w * SCALE / 2 - (x0 + x1) / 2, h * SCALE / 2 - (y0 + y1) / 2), glyph[0], font=f, fill=(*WHITE, 255))
     elif name == 'warning':
         area(d, 0, 0, w, h, YELLOW, 8)
         area(d, 7, 7, w - 7, h - 7, BLACK, 5)
@@ -183,9 +186,16 @@ def picture(name):
     elif name == 'tow':
         text(d, (w / 2, 26), 'TOW', 40, WHITE)
         text(d, (w / 2, 68), '90 t', 34, WHITE)
-    elif name == 'name':
-        text(d, (w / 2, 52), 'TAURUS', 104, WHITE)
-        stencil(im, (72, 156, 248, 338, 430), 5)
+    elif name.startswith('name-'):
+        said = name[5:].upper()
+        size = 104
+        while font(FONT, size).getlength(said) > (w - 24) * SCALE:
+            size -= 2
+        f = font(FONT, size)
+        text(d, (w / 2, 52), said, size, WHITE)
+        at = w / 2 - f.getlength(said) / SCALE / 2
+        # What holds the middles of its round letters.
+        stencil(im, [at + (f.getlength(said[:k]) + f.getlength(said[:k + 1])) / 2 / SCALE - 2 for k, c in enumerate(said) if c in 'AOQRPBDGCSU'], 5)
         text(d, (w / 2, 114), 'DOMINION ISLES HEAVY WORKS', 20, WHITE, MONO)
     # Sprayed on: the edges are a little soft.
     return im.resize((w, h), Image.LANCZOS)
@@ -193,16 +203,17 @@ def picture(name):
 
 def decals():
     """All of them on one sheet; prints where each is, for js/duel/paint.js DECALS."""
-    sheet = Image.new('RGBA', (1024, 768), (0, 0, 0, 0))
+    sheet = Image.new('RGBA', (2048, 1024), (0, 0, 0, 0))
+    wanted = {**{k: v for k, v in PICTURES.items() if k not in ('sign', 'name')}, **{f'{k}-{sign}': PICTURES[k] for k in ('sign', 'name') for sign in SIGNS}}
     x = y = tall = 0
     where = {}
-    for name, (w, h) in sorted(PICTURES.items(), key=lambda p: -p[1][1]):
-        if x + w > 1024:
+    for name, (w, h) in sorted(wanted.items(), key=lambda p: -p[1][1]):
+        if x + w > 2048:
             x, y, tall = 0, y + tall + 4, 0
         sheet.paste(picture(name), (x, y))
         where[name] = [x, y, w, h]
         x, tall = x + w + 4, max(tall, h)
-    assert y + tall <= 768, (y, tall)
+    assert y + tall <= 1024, (y, tall)
     # Colour goes on under what is clear, so that no dark line shows round the edges.
     a = np.asarray(sheet).astype(np.float32)
     clear = a[:, :, 3:] / 255
@@ -216,7 +227,7 @@ def decals():
     out = np.concatenate([plain, a[:, :, 3:]], -1)
     # A clear pixel keeps its colour only if it is not quite clear.
     out[:, :, 3] = np.maximum(out[:, :, 3], 1)
-    Image.fromarray(out.astype(np.uint8)).save(OUT / 'decals.png', optimize=True)
+    Image.fromarray(out.astype(np.uint8)).save(OUT / 'decals.webp', quality=90, method=6, exact=True)
     print('DECALS =', where)
 
 
@@ -269,8 +280,7 @@ def studio(w=1024, h=512):
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
-    grunge()
-    surface()
-    decals()
-    studio()
+    made = {'grunge': grunge, 'surface': surface, 'decals': decals, 'studio': studio}
+    for name in sys.argv[1:] or made:
+        made[name]()
     print({p.name: f'{p.stat().st_size / 1e3:.0f} kB' for p in sorted(OUT.iterdir())})
