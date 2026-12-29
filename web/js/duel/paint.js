@@ -5,7 +5,7 @@
 import * as T from '../vendor/three.js';
 
 /** In the order tools/mech/build.py numbers them. */
-export const MATERIALS = ['paint', 'under', 'mark', 'steel', 'gun', 'cast', 'forged', 'rubber', 'horn', 'dark', 'burnt', 'brass', 'eye', 'core', 'lamp', 'glass', 'rod'];
+export const MATERIALS = ['paint', 'under', 'mark', 'steel', 'gun', 'cast', 'forged', 'rubber', 'horn', 'dark', 'burnt', 'brass', 'eye', 'core', 'lamp', 'glass', 'rod', 'trim', 'gilt'];
 
 /** What is under the paint, or has none: { colour, metal, rough, chips, bumps, glow }. `chips`: how readily its coat comes off (0: it has none). */
 const PLAIN = {
@@ -26,17 +26,77 @@ const PLAIN = {
   lamp: { colour: 0x20201e, rough: 0.1, glow: 1.6 },
   glass: { colour: 0x07090c, rough: 0.06, metal: 0.2 },
   rod: { colour: 0xb9bcc0, metal: 1, rough: 0.16, bumps: 0.08 },
+  trim: { colour: 0xb98a2a, rough: 0.48, chips: 0.6, bumps: 0.32 },
+  gilt: { colour: 0xb8893c, metal: 1, rough: 0.32, bumps: 0.3 },
 };
 
-/** How each side paints its robot: the colours of its materials, and of its light. Blue is deep marine over graphite, Red the bull's own oxide. */
-export const LIVERIES = [
-  { paint: 0x24404f, under: 0x24272a, mark: 0xb9b6a8, light: 0x4fc0ff, number: 'number' },
-  { paint: 0x6e2a1c, under: 0x292625, mark: 0xb98a2a, light: 0xff4d14, number: 'number2' },
-];
+/**
+ * How each robot is painted: the colours of its materials, and of its light. The first is its own; the second is what one wears against
+ * another of its kind. The colours are its set's (models/paints.js), as they look on old machines.
+ */
+export const LIVERIES = Object.freeze({
+  Aries: [
+    { paint: 0xb9ad93, under: 0x5a2420, mark: 0x8a2f24, trim: 0x8a2f24, gilt: 0xa07c48, horn: 0xb59a6c, light: 0xff7a26 },
+    { paint: 0x4a4440, under: 0x27231f, mark: 0xb9ad93, trim: 0x9c7430, gilt: 0x9a9690, horn: 0x6d6152, light: 0x5cc4ff },
+  ],
+  Taurus: [
+    { paint: 0x6e2a1c, under: 0x292625, mark: 0xb98a2a, light: 0xff4d14 },
+    { paint: 0x24404f, under: 0x24272a, mark: 0xb9b6a8, light: 0x4fc0ff },
+  ],
+  Gemini: [
+    { paint: 0xb4bcc8, under: 0x2b4384, mark: 0xb4bcc8, trim: 0x2b4384, gilt: 0xc9ccd2, light: 0x7fb4ff },
+    { paint: 0x33363d, under: 0x8f2f3a, mark: 0x33363d, trim: 0x8f2f3a, gilt: 0x8d8f94, light: 0xff5a62 },
+  ],
+  Cancer: [
+    { paint: 0x8a3a20, under: 0x451f18, mark: 0xa88a68, trim: 0xa88a68, gilt: 0x8a6a48, horn: 0x9a5a38, light: 0x59e0d0 },
+    { paint: 0x2c4a52, under: 0x1c2a30, mark: 0xb2a890, trim: 0xb2a890, gilt: 0x7d8288, horn: 0x5f7076, light: 0xffa23a },
+  ],
+  Leo: [
+    { paint: 0x9a6c1e, under: 0x46281a, mark: 0xb9b09a, trim: 0x64281a, gilt: 0xa8834a, horn: 0xb9ab90, light: 0xffb030 },
+    { paint: 0x33302e, under: 0x211c1a, mark: 0x9c3324, trim: 0x9c3324, gilt: 0x9d9992, horn: 0x8a8378, light: 0xff4a30 },
+  ],
+  Virgo: [
+    { paint: 0xb3a983, under: 0x3c5a32, mark: 0x47703a, trim: 0x47703a, gilt: 0xc39a3e, horn: 0xb4a071, light: 0xa8f070 },
+    { paint: 0x5a4a5c, under: 0x2c2430, mark: 0xb08a4a, trim: 0x8c5a3c, gilt: 0xa88d5a, horn: 0x9b8a72, light: 0xffc060 },
+  ],
+  Libra: [
+    { paint: 0x4b6274, under: 0x2a323a, mark: 0xaaa28c, trim: 0xaaa28c, gilt: 0xb48f38, light: 0xffe08a },
+    { paint: 0x7d7566, under: 0x37332c, mark: 0x7c2a24, trim: 0x7c2a24, gilt: 0x9aa0a6, light: 0xff6a50 },
+  ],
+  Scorpio: [
+    { paint: 0x3b2752, under: 0x1b1724, mark: 0x7da03a, trim: 0x7da03a, gilt: 0x6e6a78, horn: 0x4d4658, light: 0xa4f53c },
+    { paint: 0x6b2320, under: 0x241614, mark: 0xb3a05e, trim: 0xb3a05e, gilt: 0x857a70, horn: 0x5a4038, light: 0xffb52e },
+  ],
+  Sagittarius: [
+    { paint: 0x345a42, under: 0x4d3620, mark: 0xa4977a, trim: 0x6e4c2a, gilt: 0xa88a4e, horn: 0x8f7a58, light: 0x7dffb0 },
+    { paint: 0x5e4630, under: 0x2e2a26, mark: 0xa8a28e, trim: 0x3f5a48, gilt: 0x92908a, horn: 0x7a6a54, light: 0xffa04a },
+  ],
+  Capricorn: [
+    { paint: 0x63676f, under: 0x33373f, mark: 0x9f9377, trim: 0x9f9377, gilt: 0x8c7a58, horn: 0x9c8b6c, light: 0x9fc8ff },
+    { paint: 0x6b5a48, under: 0x35302a, mark: 0x4d6c78, trim: 0x4d6c78, gilt: 0x8b8780, horn: 0x7f7363, light: 0xff9040 },
+  ],
+  Aquarius: [
+    { paint: 0x27608a, under: 0x24343f, mark: 0xa9c0c8, trim: 0xa9c0c8, gilt: 0x9da7ad, light: 0x48d8ff },
+    { paint: 0x8a8e8c, under: 0x3a4244, mark: 0x9a4a22, trim: 0x9a4a22, gilt: 0xa27e4a, light: 0xff8a3c },
+  ],
+  Pisces: [
+    { paint: 0x1c6460, under: 0x27474c, mark: 0xb8c4b8, trim: 0xb4563c, gilt: 0x9fb0ac, light: 0x54ffe0 },
+    { paint: 0x39406e, under: 0x23263a, mark: 0xb9b2c6, trim: 0x9a5a86, gilt: 0x9a9cb0, light: 0xff7ac0 },
+  ],
+});
+/** The livery of the robot `sign` on `side` (0 or 1) against `foe`. */
+export const liveryOf = (sign, side, foe) => ({ ...LIVERIES[sign][side === 1 && sign === foe ? 1 : 0], number: side ? 'number2' : 'number' });
 
-/** Where each marking is on decals.png (tools/mech/textures.py prints it): x, y, width and height in pixels, of SHEET. */
-const SHEET = [1024, 768];
-export const DECALS = { bull: [0, 0, 256, 256], number: [260, 0, 256, 192], number2: [520, 0, 256, 192], warning: [0, 260, 256, 160], crush: [260, 260, 256, 160], hydraulic: [520, 260, 256, 128], name: [0, 424, 512, 128], stripes: [516, 424, 256, 96], step: [0, 556, 256, 96], tow: [260, 556, 128, 96] };
+/** Where each marking is on decals.webp (tools/mech/textures.py prints it): x, y, width and height in pixels, of SHEET. */
+const SHEET = [2048, 1024];
+export const DECALS = {
+  number: [0, 0, 256, 192], number2: [260, 0, 256, 192], warning: [980, 196, 256, 160], crush: [1240, 196, 256, 160], hydraulic: [1500, 196, 256, 128], stripes: [1548, 788, 256, 96],
+  step: [0, 920, 256, 96], tow: [260, 920, 128, 96], 'sign-Aries': [520, 0, 192, 192], 'name-Aries': [0, 392, 512, 128], 'sign-Taurus': [716, 0, 192, 192], 'name-Taurus': [516, 392, 512, 128],
+  'sign-Gemini': [912, 0, 192, 192], 'name-Gemini': [1032, 392, 512, 128], 'sign-Cancer': [1108, 0, 192, 192], 'name-Cancer': [0, 524, 512, 128], 'sign-Leo': [1304, 0, 192, 192],
+  'name-Leo': [516, 524, 512, 128], 'sign-Virgo': [1500, 0, 192, 192], 'name-Virgo': [1032, 524, 512, 128], 'sign-Libra': [1696, 0, 192, 192], 'name-Libra': [0, 656, 512, 128],
+  'sign-Scorpio': [0, 196, 192, 192], 'name-Scorpio': [516, 656, 512, 128], 'sign-Sagittarius': [196, 196, 192, 192], 'name-Sagittarius': [1032, 656, 512, 128], 'sign-Capricorn': [392, 196, 192, 192],
+  'name-Capricorn': [0, 788, 512, 128], 'sign-Aquarius': [588, 196, 192, 192], 'name-Aquarius': [516, 788, 512, 128], 'sign-Pisces': [784, 196, 192, 192], 'name-Pisces': [1032, 788, 512, 128],
+};
 
 const linear = (hex) => new T.Color(hex);
 

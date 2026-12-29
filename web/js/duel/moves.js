@@ -1,23 +1,26 @@
 // How a robot of the duel stands and moves. A pose is numbers by name (REST has them all): angles in degrees, places in metres,
 // from where the robot has its home, facing +z. Its feet are put where the pose says and its legs find their own way there, so it
 // stands on the floor whatever the rest of it does. A move is poses in time; between two of them each number goes smoothly.
+// These are the moves of one with a hammer, and what all robots do alike; styles.js fits them to each robot and its weapon.
 
 import * as T from '../vendor/three.js';
 
 /**
  * The numbers of a pose. `x`, `y`, `z`: how far the hips are from where they stand; `hips`, `trunk`, `head`, `armR`, `armL`: three turns each,
  * X (over forwards), Y (round, to its left) and Z (over to its right); `elbowR`, `wristR`...: bends; `footR`...: X, Y, Z its place (Y: lifted) , `P` its pitch
- * (toes down) and `A` its turn outwards.
+ * (toes down) and `A` its turn outwards; `hold`: how firmly its left hand is on its weapon, 0 to 1; `gunX`, `gunY`: how a weapon on its shoulder is turned;
+ * `tailX`, `tailY`: its tail, over forwards and to its left.
  */
 export const REST = Object.freeze({
   x: 0, y: 0, z: 0, hipsX: 0, hipsY: 0, hipsZ: 0, trunkX: 0, trunkY: 0, trunkZ: 0, headX: 0, headY: 0, headZ: 0,
   armRX: 0, armRY: 0, armRZ: 0, elbowR: 0, twistR: 0, wristR: 0, wristRY: 0, wristRZ: 0,
   armLX: 0, armLY: 0, armLZ: 0, elbowL: 0, twistL: 0, wristL: 0, wristLY: 0, wristLZ: 0,
   footRX: -1.24, footRY: 0, footRZ: 0, footRP: 0, footRA: 0, footLX: 1.24, footLY: 0, footLZ: 0, footLP: 0, footLA: 0,
+  hold: 0, gunX: 0, gunY: 0, tailX: 0, tailY: 0,
 });
 export const CHANNELS = Object.freeze(Object.keys(REST));
 
-const pose = (base, more = {}) => Object.freeze({ ...base, ...more });
+export const pose = (base, more = {}) => Object.freeze({ ...base, ...more });
 
 /** Ready to fight: left foot and anvil arm forward, the maul up behind them. */
 export const GUARD = pose(REST, {
@@ -42,9 +45,12 @@ export const FALLEN = pose(REST, {
 const LOADED = { hipsY: -36, trunkY: -30, trunkX: -8, trunkZ: -5, headY: 56, headX: -2, armRX: -168, armRZ: -14, elbowR: -62, wristR: -14, armLX: -52, armLZ: 20, elbowL: -48 };
 
 /**
- * The moves: { time, keys: [[when, the pose then, how it gets there]], lands, burn }. `lands`: when the blow does; `burn`: from when to when the
- * maul's rockets do. 'in' starts slowly, 'out' ends slowly, 'both' does both, 'even' neither.
+ * The moves: { time, keys: [[when, the pose then, how it gets there, as]], lands, burn }. `lands`: when the blow does; `burn`: from when to when the
+ * maul's rockets do. 'in' starts slowly, 'out' ends slowly, 'both' does both, 'even' neither. `as`: SAME if every robot takes just that pose; the
+ * others are taken from its own stance (styles.js).
  */
+export const SAME = true;
+
 export const MOVES = Object.freeze({
   // Down on its head and shoulders.
   high: {
@@ -133,19 +139,19 @@ export const MOVES = Object.freeze({
     time: 3.4, stays: true, steps: [0.55, 1.4], keys: [
       [0.14, pose(GUARD, { z: -0.7, y: -0.3, trunkX: -30, trunkY: 20, trunkZ: 8, headX: -34, headZ: 16, armLX: -70, armLZ: 50, elbowL: -30, armRX: -40, armRZ: -50, elbowR: -36, footLP: -14, footLY: 0.16 }), 'out'],
       [0.6, pose(GUARD, { z: -1.0, y: -0.7, trunkX: -8, trunkY: 10, headX: 0, armLX: -30, armLZ: 30, elbowL: -30, armRX: -10, armRZ: -26, elbowR: -34, footRZ: -1.9, footLZ: 0.4 }), 'both'],
-      [1.05, pose(FALLEN, { y: -1.2, z: -0.5, trunkX: 10, headX: 22, armRX: -30, armLX: -14, footRZ: -2.0, footRP: 30, footLZ: 0.5 }), 'both'],
-      [1.4, pose(FALLEN, { y: -2.3, z: -0.5, trunkX: 12, headX: 6, armRX: -50, armLX: -24, footRZ: -2.9, footLZ: 0.25 }), 'in'],
-      [1.6, pose(FALLEN, { y: -2.12, z: -0.5, trunkX: 20, footRZ: -2.9, footLZ: 0.25 }), 'out'],
-      [2.2, pose(FALLEN, { z: -0.5, trunkX: 39, headX: 42, footRZ: -2.9, footLZ: 0.25 }), 'in'],
-      [2.6, pose(FALLEN, { z: -0.5, trunkX: 32, footRZ: -2.9, footLZ: 0.25 }), 'out'],
-      [3.4, pose(FALLEN, { z: -0.5, footRZ: -2.9, footLZ: 0.25 }), 'both'],
+      [1.05, pose(FALLEN, { y: -1.2, z: -0.5, trunkX: 10, headX: 22, armRX: -30, armLX: -14, footRZ: -2.0, footRP: 30, footLZ: 0.5 }), 'both', SAME],
+      [1.4, pose(FALLEN, { y: -2.3, z: -0.5, trunkX: 12, headX: 6, armRX: -50, armLX: -24, footRZ: -2.9, footLZ: 0.25 }), 'in', SAME],
+      [1.6, pose(FALLEN, { y: -2.12, z: -0.5, trunkX: 20, footRZ: -2.9, footLZ: 0.25 }), 'out', SAME],
+      [2.2, pose(FALLEN, { z: -0.5, trunkX: 39, headX: 42, footRZ: -2.9, footLZ: 0.25 }), 'in', SAME],
+      [2.6, pose(FALLEN, { z: -0.5, trunkX: 32, footRZ: -2.9, footLZ: 0.25 }), 'out', SAME],
+      [3.4, pose(FALLEN, { z: -0.5, footRZ: -2.9, footLZ: 0.25 }), 'both', SAME],
     ],
   },
   cheer: {
     time: 3.6, steps: [], keys: [
       [0.7, pose(GUARD, { y: -0.7, trunkX: 26, headX: 14, headY: 10, armRX: -20, elbowR: -60, armLX: -20, elbowL: -100, footLZ: 0.5, footRZ: -0.4 }), 'both'],
-      [1.35, pose(GUARD, { y: 0.02, trunkX: -12, trunkY: 4, hipsY: -4, headX: -26, headY: 0, armRX: -172, armRZ: -16, elbowR: -10, wristR: 10, armLX: -30, armLZ: 42, elbowL: -100, footLZ: 0.5, footRZ: -0.4 }), 'both'],
-      [2.7, pose(GUARD, { y: 0, trunkX: -15, trunkY: -4, hipsY: -4, headX: -30, headY: 4, armRX: -176, armRZ: -18, elbowR: -6, wristR: 8, armLX: -30, armLZ: 44, elbowL: -104, footLZ: 0.5, footRZ: -0.4 }), 'both'],
+      [1.35, pose(GUARD, { y: 0.02, trunkX: -12, trunkY: 4, hipsY: -4, headX: -26, headY: 0, armRX: -172, armRZ: -16, elbowR: -10, wristR: 10, armLX: -30, armLZ: 42, elbowL: -100, footLZ: 0.5, footRZ: -0.4 }), 'both', SAME],
+      [2.7, pose(GUARD, { y: 0, trunkX: -15, trunkY: -4, hipsY: -4, headX: -30, headY: 4, armRX: -176, armRZ: -18, elbowR: -6, wristR: 8, armLX: -30, armLZ: 44, elbowL: -104, footLZ: 0.5, footRZ: -0.4 }), 'both', SAME],
       [3.6, GUARD, 'both'],
     ],
   },
@@ -189,16 +195,16 @@ const basis = (q, along, across) => {
 
 /**
  * The leg from the hip to the ankle, both in the space of the robot: { thigh, shin }, their turns in that space. `bones`: the thigh and the
- * shin at rest, from joint to joint; `aim`: which way the knee points.
+ * shin at rest, from joint to joint; `aim`: which way the knee points, or, with `fold` -1, the way it does not: that of an elbow, or of a horse's hock.
  */
-export function legTo(hip, ankle, bones, aim) {
+export function legTo(hip, ankle, bones, aim, fold = 1) {
   const [a, b] = [bones[0].length(), bones[1].length()];
   const way = ankle.clone().sub(hip);
   const far = Math.min(way.length(), (a + b) * 0.9995);
   way.normalize();
   const bend = Math.acos(Math.min(1, Math.max(-1, (a * a + far * far - b * b) / (2 * a * far))));
   const across = aim.clone().cross(way).normalize(); // the knee's axle, towards +x as the robot stands
-  const thigh = way.clone().applyAxisAngle(across, -bend);
+  const thigh = way.clone().applyAxisAngle(across, -bend * fold);
   const knee = hip.clone().addScaledVector(thigh, a);
   const shin = hip.clone().addScaledVector(way, far).sub(knee).normalize();
   const rest = (bone) => basis(new T.Quaternion(), bone, new T.Vector3(1, 0, 0)).invert();
@@ -208,77 +214,143 @@ export function legTo(hip, ankle, bones, aim) {
 /** How high an ankle is over the floor when its foot stands. */
 export const ANKLE = 0.7;
 
-/** Puts the joints `joints` (name -> an object of three.js at its place, whose `rest` that is) in the pose `p`. */
-export function strike(joints, p) {
-  const set = (name, x = 0, y = 0, z = 0) => turned(joints[name].quaternion, x, y, z);
+/** How far from the middle Taurus has its hips: the feet of a narrower robot stand nearer to each other. */
+const HIP = 1.0;
+/** Where the hind feet stand behind the hips, and how far they follow the front ones. */
+const HIND = 0.55;
+
+const set = (joints, name, x = 0, y = 0, z = 0) => turned(joints[name].quaternion, x, y, z);
+
+/** What the weapon in its hand hangs from, in the pose `p`: hips, trunk and arms. */
+function trunkAndArms(joints, p) {
   joints.pelvis.position.copy(joints.pelvis.rest).add(new T.Vector3(p.x, p.y, p.z));
-  set('pelvis', p.hipsX, p.hipsY, p.hipsZ);
-  set('torso', p.trunkX, p.trunkY, p.trunkZ);
-  set('head', p.headX, p.headY, p.headZ);
+  set(joints, 'pelvis', p.hipsX, p.hipsY, p.hipsZ);
+  set(joints, 'torso', p.trunkX, p.trunkY, p.trunkZ);
   for (const s of ['R', 'L']) {
-    set(`up${s}`, p[`arm${s}X`], p[`arm${s}Y`], p[`arm${s}Z`]);
-    // The pad follows its arm part of the way.
-    joints[`pad${s}`].quaternion.identity().slerp(joints[`up${s}`].quaternion, 0.42);
+    set(joints, `up${s}`, p[`arm${s}X`], p[`arm${s}Y`], p[`arm${s}Z`]);
     // The forearm bends at the elbow, and turns about itself.
     joints[`fore${s}`].quaternion.setFromEuler(euler.set(p[`elbow${s}`] * RAD, p[`twist${s}`] * RAD, 0, 'XYZ'));
-    set(`hand${s}`, p[`wrist${s}`], p[`wrist${s}Y`], p[`wrist${s}Z`]);
-    const { position, quaternion } = joints.pelvis;
-    const hip = joints[`thigh${s}`].rest.clone().applyQuaternion(quaternion).add(position);
-    const out = p[`foot${s}A`] * (s === 'R' ? -1 : 1);
-    const sole = turned(new T.Quaternion(), 0, out, 0);
-    // A foot turns on its toes when its heel comes up, and on its heel when they do.
-    const pitch = p[`foot${s}P`];
-    const pivot = new T.Vector3(0, -ANKLE, pitch > 0 ? 1.2 : -0.75);
-    const tilt = turned(new T.Quaternion(), pitch, 0, 0);
-    const ankle = new T.Vector3(0, 0, 0).sub(pivot).applyQuaternion(tilt).add(pivot).applyQuaternion(sole).add(new T.Vector3(p[`foot${s}X`], ANKLE + p[`foot${s}Y`], p[`foot${s}Z`]));
-    const aim = new T.Vector3(0, 0, 1).applyQuaternion(sole).add(new T.Vector3(0, 0, 1).applyQuaternion(quaternion)).setY(0.15).normalize();
-    const { thigh, shin } = legTo(hip, ankle, [joints[`shin${s}`].rest, joints[`foot${s}`].rest], aim);
-    const inPelvis = quaternion.clone().invert();
-    joints[`thigh${s}`].quaternion.copy(inPelvis).multiply(thigh);
-    joints[`shin${s}`].quaternion.copy(thigh).invert().multiply(shin);
-    joints[`foot${s}`].quaternion.copy(shin).invert().multiply(sole).multiply(tilt);
+    set(joints, `hand${s}`, p[`wrist${s}`], p[`wrist${s}Y`], p[`wrist${s}Z`]);
   }
+  set(joints, 'weapon', p.gunX, p.gunY);
 }
 
+const across = (v, axis) => v.addScaledVector(axis, -v.dot(axis)).normalize();
+
+/** Puts the left hand on the weapon at the place `at` of it, as far as it reaches; `firm`: 0 to 1. */
+function grasp(joints, at, firm) {
+  const root = joints.pelvis.parent;
+  joints.weapon.updateWorldMatrix(true, false);
+  joints.torso.updateWorldMatrix(true, false);
+  const inRoot = root.matrixWorld.clone().invert();
+  const goal = joints.weapon.localToWorld(new T.Vector3(...at)).applyMatrix4(inRoot);
+  const trunk = joints.pelvis.quaternion.clone().multiply(joints.torso.quaternion);
+  const shoulder = joints.torso.localToWorld(joints.upL.rest.clone()).applyMatrix4(inRoot);
+  const lower = joints.handL.rest.clone().add(new T.Vector3(0, joints.weapon.rest.y, 0));
+  const reach = joints.foreL.rest.length() + lower.length();
+  const far = goal.distanceTo(shoulder) / reach;
+  const k = firm * (1 - Math.min(1, Math.max(0, (far - 0.985) / 0.2)));
+  if (k <= 0) return;
+  // Its elbow is down and to the outside.
+  const { thigh: upper, shin: fore } = legTo(shoulder, goal, [joints.foreL.rest, lower], new T.Vector3(-0.75, 1, 0.3).applyQuaternion(trunk), -1);
+  // The palm along the shaft, whichever way is nearer.
+  const down = new T.Vector3(0, 1, 0).applyQuaternion(fore);
+  const along = across(joints.weapon.localToWorld(new T.Vector3(at[0], at[1], at[2] + 1)).applyMatrix4(inRoot).sub(goal), down);
+  const palm = across(new T.Vector3(0, 0, 1).applyQuaternion(fore), down);
+  if (along.dot(palm) < 0) along.negate();
+  const twist = Math.atan2(palm.clone().cross(along).dot(down), palm.dot(along));
+  fore.premultiply(new T.Quaternion().setFromAxisAngle(down, twist));
+  joints.upL.quaternion.slerp(trunk.invert().multiply(upper), k);
+  joints.foreL.quaternion.slerp(upper.clone().invert().multiply(fore), k);
+  joints.handL.quaternion.slerp(new T.Quaternion(), k);
+}
+
+/** A leg `name` ('R', 'L', and behind them 'HR', 'HL') with its foot at `spot`, turned `out` and pitched `pitch` (degrees). */
+function stand(joints, name, spot, out, pitch, fold = 1) {
+  const { position, quaternion } = joints.pelvis;
+  const hip = joints[`thigh${name}`].rest.clone().applyQuaternion(quaternion).add(position);
+  const sole = turned(new T.Quaternion(), 0, out, 0);
+  // A foot turns on its toes when its heel comes up, and on its heel when they do.
+  const pivot = new T.Vector3(0, -ANKLE, pitch > 0 ? 1.2 : -0.75);
+  const tilt = turned(new T.Quaternion(), pitch, 0, 0);
+  const ankle = new T.Vector3(0, 0, 0).sub(pivot).applyQuaternion(tilt).add(pivot).applyQuaternion(sole).add(spot);
+  const aim = new T.Vector3(0, 0, 1).applyQuaternion(sole).add(new T.Vector3(0, 0, 1).applyQuaternion(quaternion)).setY(0.15).normalize();
+  const { thigh, shin } = legTo(hip, ankle, [joints[`shin${name}`].rest, joints[`foot${name}`].rest], aim, fold);
+  joints[`thigh${name}`].quaternion.copy(quaternion).invert().multiply(thigh);
+  joints[`shin${name}`].quaternion.copy(thigh).invert().multiply(shin);
+  joints[`foot${name}`].quaternion.copy(shin).invert().multiply(sole).multiply(tilt);
+}
+
+/** Puts the robot `body` in the pose `p`: { joints, info }, its joints (name -> an object of three.js at its place, whose `rest` that is) and what its file says of them. */
+export function strike({ joints, info = {} }, p) {
+  trunkAndArms(joints, p);
+  set(joints, 'head', p.headX, p.headY, p.headZ);
+  if (p.hold > 0 && info.weapon?.hold) grasp(joints, info.weapon.hold, p.hold);
+  for (const s of ['R', 'L']) {
+    // The pad follows its arm part of the way.
+    joints[`pad${s}`].quaternion.identity().slerp(joints[`up${s}`].quaternion, 0.42);
+    const side = s === 'R' ? -1 : 1;
+    const wide = Math.abs(joints[`thigh${s}`].rest.x) - HIP;
+    stand(joints, s, new T.Vector3(p[`foot${s}X`] + side * wide, ANKLE + p[`foot${s}Y`], p[`foot${s}Z`]), p[`foot${s}A`] * side, p[`foot${s}P`]);
+    if (info.hind) {
+      // A hind foot goes with the front foot of the other side, and stays behind the hips as they turn.
+      const o = s === 'R' ? 'L' : 'R';
+      const at = joints[`thighH${s}`].rest.clone().setY(0).applyQuaternion(turned(new T.Quaternion(), 0, p.hipsY, 0));
+      stand(joints, `H${s}`, new T.Vector3(p.x * 0.5 + at.x + side * 0.12, ANKLE + p[`foot${o}Y`] * 0.8, at.z + (p[`foot${o}Z`] + p.z) * HIND), p.hipsY * 0.5, 0, -1);
+    }
+  }
+  info.tail?.forEach((name, i, all) => {
+    const wave = p.sway === undefined ? 0 : Math.sin(p.sway * 1.3 - i * 0.75) * 3.2;
+    set(joints, name, p.tailX / all.length + wave * 0.35, p.tailY / all.length + wave, 0);
+  });
+}
 
 // ---- Aiming ----
 
-/** The middle of the maul's striking face, from its grip, and which way it strikes. */
-export const FACE = Object.freeze([0, -1.18, 3.05]);
+/** The numbers of a pose that aiming may change, and by how much each likes to: of a weapon in the hand, and of one on the shoulder. */
+const HELD = { z: 0.5, trunkY: 16, trunkX: 9, armRX: 26, armRY: 20, armRZ: 22, elbowR: 16, twistR: 26, wristR: 18, wristRY: 9, wristRZ: 9 };
+const MOUNTED = { trunkY: 9, trunkX: 4, gunX: 40, gunY: 40 };
 
-/** The numbers of a pose that aiming may change, and by how much each likes to. */
-const GIVES = { z: 0.5, trunkY: 16, trunkX: 9, armRX: 26, armRY: 20, armRZ: 22, elbowR: 16, twistR: 26, wristR: 18 };
+/** Is the weapon of the robot with the joints `joints` on its trunk, and not in its hand? */
+const mounted = (joints) => joints.weapon.parent === joints.torso;
 
 /**
- * The pose nearest to `p` in which the maul's face is at `at` and strikes the way `way`, both in the space of the robot whose joints are
- * `joints` (they are left in it): Gauss and Newton's way to the least error, by small steps.
+ * The pose nearest to `p` in which the weapon of `body` is as it is wanted, in the space of the robot (whose joints are left so): its place `of`
+ * (its striking face if not said) at `at`, striking the way `way`, and its +z towards `up`; each only if given. Gauss and Newton's way to the
+ * least error, by small steps.
  */
-export function aimed(joints, p, at, way, tries = 14) {
-  const names = Object.keys(GIVES);
-  const goal = new T.Vector3(...at);
-  const dir = new T.Vector3(...way).normalize();
+export function aimed({ joints, info }, p, { at = null, of = info.weapon.face, way = null, up = null }, tries = 14) {
+  const gives = mounted(joints) ? MOUNTED : HELD;
+  const names = Object.keys(gives);
+  const goal = at && new T.Vector3(...at);
+  const dir = way && new T.Vector3(...way).normalize();
   const root = joints.pelvis.parent;
-  const [face, grip] = [new T.Vector3(), new T.Vector3()];
+  const [spot, foot] = [new T.Vector3(), new T.Vector3()];
+  const top = up && new T.Vector3(...up);
+  const heading = (v) => root.worldToLocal(joints.weapon.localToWorld(new T.Vector3(...v))).sub(foot).normalize();
   const errors = (q) => {
-    strike(joints, q);
-    joints.pelvis.updateWorldMatrix(true, true);
-    root.worldToLocal(joints.maul.localToWorld(face.set(...FACE)));
-    root.worldToLocal(joints.maul.localToWorld(grip.set(FACE[0], 0, FACE[2])));
-    const goes = face.clone().sub(grip).normalize();
-    return [...face.clone().sub(goal).multiplyScalar(4).toArray(), ...goes.sub(dir).multiplyScalar(1.6).toArray(), ...names.map((n) => (q[n] - p[n]) / GIVES[n] * 0.45)];
+    trunkAndArms(joints, q);
+    joints.weapon.updateWorldMatrix(true, false);
+    root.worldToLocal(joints.weapon.localToWorld(foot.set(0, 0, 0)));
+    const e = names.map((n) => (q[n] - p[n]) / gives[n] * 0.45);
+    if (goal) e.push(...root.worldToLocal(joints.weapon.localToWorld(spot.set(...of))).sub(goal).multiplyScalar(4).toArray());
+    if (dir) e.push(...heading(info.weapon.goes).sub(dir).multiplyScalar(goal && of === info.weapon.face ? 1.6 : 5).toArray());
+    if (up) e.push(...heading([0, 0, 1]).sub(top).multiplyScalar(dir ? 0.8 : 4).toArray());
+    return e;
   };
   const q = { ...p };
   for (let k = 0; k < tries; k++) {
     const e = errors(q);
     const slopes = names.map((n) => {
-      const h = GIVES[n] * 0.01;
+      const h = gives[n] * 0.01;
       const more = errors({ ...q, [n]: q[n] + h });
-      return more.map((v, i) => (v - e[i]) / h * GIVES[n]);
+      return more.map((v, i) => (v - e[i]) / h * gives[n]);
     });
     const step = solve(slopes.map((a, i) => slopes.map((b, j) => a.reduce((s, v, r) => s + v * b[r], 0) + (i === j ? 0.05 : 0))), slopes.map((a) => -a.reduce((s, v, r) => s + v * e[r], 0)));
-    names.forEach((n, i) => { q[n] += GIVES[n] * Math.max(-0.7, Math.min(0.7, step[i])); });
+    names.forEach((n, i) => { q[n] += gives[n] * Math.max(-0.7, Math.min(0.7, step[i])); });
+    if (step.every((v) => Math.abs(v) < 0.004)) break;
   }
-  errors(q);
+  strike({ joints, info }, q);
   return q;
 }
 
@@ -300,20 +372,4 @@ function solve(a, b) {
     b[i] /= a[i][i];
   }
   return b;
-}
-
-/** The move `move` made to land at `at`, going `way`: its blow, and what follows it, are aimed there; `through`: how far past it the maul goes on (it met nothing). */
-export function aimedMove(joints, move, at, way, through = 0) {
-  const i = move.keys.findIndex(([when]) => when === move.lands);
-  const [when, p, how] = move.keys[i];
-  const hit = aimed(joints, p, at, way);
-  const keys = [...move.keys];
-  keys[i] = [when, hit, how];
-  // After it: a little further the same way, or, having met armor, a little back.
-  const next = through ? through : -0.28;
-  const [then, after, so] = keys[i + 1];
-  const rest = { ...after };
-  for (const c of Object.keys(GIVES)) rest[c] = hit[c] + (through ? (after[c] - p[c]) : 0);
-  keys[i + 1] = [then, aimed(joints, rest, at.map((v, k) => v + way[k] / Math.hypot(...way) * next), way), so];
-  return { ...move, keys };
 }

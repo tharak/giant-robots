@@ -3,10 +3,10 @@ exhausts, horns, hooves and a rocket maul. Built by build.py out of the shapes i
 
 import math
 
-from mathutils import Matrix, Vector
+from mathutils import Matrix
 
-from kit import (V, FRAME, TAU, Mech, along, at, bolt, bevel, both, box, clad, facing, grille, grooved, heads, hose, hub, hull, lathe, merge, mirrored, ngon,
-                 octa, panel, placed, plate, plate_ring, raised, rect, ring, rivet, rod, shackle, shrink, skin, slab, socket, spline, split, spots, sweep, vent, wedge)
+from kit import V, FRAME, TAU, Mech, along, at, bolt, bevel, box, clad, facing, grooved, heads, hose, hub, hull, lathe, merge, ngon, octa, panel, placed, plate, plate_ring, raised, rect, ring, shackle, shrink, skin, slab, socket, spline, split, spots, sweep, vent
+from body import SIDES, X90, clamp, horn, lampset, lying, rung
 
 LIMBS = {
     'pelvis': (None, (0, 4.75, 0)),
@@ -21,45 +21,16 @@ LIMBS = {
         ('shin', 'thigh', (0.12, -1.95, 0.1)),
         ('foot', 'shin', (0, -1.95, -0.1)),
     )},
-    'maul': ('handR', (0, -0.72, 0)),
+    'weapon': ('handR', (0, -0.72, 0)),
 }
-SIDES = (('R', -1), ('L', 1))
-
-X90 = Matrix.Rotation(math.pi / 2, 4, 'X')
-Z90 = Matrix.Rotation(math.pi / 2, 4, 'Z')
-
-
-def handed(s, *bms):
-    """Shapes made for the left side, for the side `s`."""
-    bm = merge(*bms)
-    return mirrored(bm) if s < 0 else bm
-
-
-def lying(r, a, b, n=20, c=0.02):
-    """A cylinder from `a` to `b`."""
-    return placed(rod(r, (V(b) - V(a)).length, n, c), along(a, b))
-
-
-def clamp(p, n, r=0.09, up=(0, 1, 0)):
-    """A bracket that holds a hose of radius `r` to a surface."""
-    return placed(merge(box(r * 3.4, r * 1.3, 0.03, 0.006, 1), placed(ring(r * 1.12, 0.018, 16, 6), at(0, 0, r * 0.6)), placed(bolt(0.022, 0.02), at(r * 1.4, 0, 0.012)), placed(bolt(0.022, 0.02), at(-r * 1.4, 0, 0.012))), facing(p, n, up))
-
-
-def rung(w=0.34, out=0.1, r=0.018):
-    """A grab handle, w wide, on z = 0."""
-    way = spline([(-w / 2, 0, 0), (-w / 2, 0, out * 0.75), (-w / 2 + out * 0.4, 0, out), (w / 2 - out * 0.4, 0, out), (w / 2, 0, out * 0.75), (w / 2, 0, 0)], 4)
-    return merge(sweep(way, r, 8), *[placed(box(0.07, 0.07, 0.014, 0.004, 1), at(s * w / 2, 0, 0.006)) for s in (1, -1)])
-
-
-def lampset(r=0.12):
-    """A round lamp facing +z: { body, glass }."""
-    body = placed(lathe([(r * 0.5, -0.2), (r * 0.85, -0.14), (r * 1.18, -0.05), (r * 1.18, 0.05), (r * 1.02, 0.05), (r * 0.98, -0.01), (r * 0.02, -0.02)], 24, 0.006), X90)
-    glass = placed(lathe([(r * 0.95, -0.012), (r * 0.7, 0.022), (r * 0.35, 0.036), (r * 0.02, 0.04)], 20), X90)
-    return body, glass
 
 
 def build():
     m = Mech(LIMBS)
+    m.info = {
+        'weapon': {'kind': 'hammer', 'face': (0, -1.18, 3.05), 'goes': (0, -1, 0), 'jets': [(0, 1.12, 3.05 + z) for z in (-0.32, 0, 0.32)]},
+        'vents': [((x * 1.17, 4.75, -1.86), (x * 0.08, 1, -0.16)) for x in (-1, 1)],
+    }
     pelvis(m)
     torso(m)
     engine(m)
@@ -312,19 +283,6 @@ def engine(m):
 
 
 # ---- The head ----
-
-def horn(way, r, ridges=0.45):
-    """A horn along `way`, ridged near its root, thinning to a point."""
-    pts = spline(way, 12)
-
-    def size(t):
-        w = r * (1 - t) ** 0.72 + 0.012
-        if t < ridges:
-            w *= 1 + 0.035 * math.sin(t * 95) * (1 - t / ridges)
-        return w
-
-    return sweep(pts, size, 20)
-
 
 def head(m):
     m.on('head')
@@ -640,7 +598,7 @@ def foot(m, name, s):
 
 def maul(m):
     """Held at the origin, its haft along +z. It strikes with the face at -y; three rockets behind drive it."""
-    m.on('maul')
+    m.on('weapon')
     turn = Matrix.Rotation(math.pi / 2, 4, 'X')
     way = lambda bm, z=0: placed(bm, Matrix.Translation((0, 0, z)) @ turn)
     haft = [(0.05, -1.62), (0.17, -1.6), (0.21, -1.5), (0.21, -1.32), (0.15, -1.26), (0.13, -1.22), (0.13, 2.3), (0.02, 2.3)]
@@ -687,8 +645,8 @@ def decals(m):
     d = m.decals.append
     for _, s in SIDES:
         d(('torso', 1, (1.0 * s, 2.24, 3), (0, 0, -1), (0, 1, 0), 'number' if s > 0 else 'stripes', 0.62 if s > 0 else 0.7))
-    d(('padR', 1, (-3, 0.2, 0.0), (1, 0, 0), (0, 1, 0), 'bull', 0.7))
-    d(('padL', 1, (3, 0.2, 0.0), (-1, 0, 0), (0, 1, 0), 'bull', 0.7))
+    d(('padR', 1, (-3, 0.2, 0.0), (1, 0, 0), (0, 1, 0), 'sign', 0.7))
+    d(('padL', 1, (3, 0.2, 0.0), (-1, 0, 0), (0, 1, 0), 'sign', 0.7))
     d(('padR', 1, (-0.25, 0.1, 3), (0, 0, -1), (0, 1, 0), 'number', 0.46))
     d(('padL', 1, (0.2, 0.32, 3), (0, 0, -1), (0, 1, 0), 'warning', 0.42))
     d(('thighR', 1, (-0.05, -1.1, 3), (0, 0, -1), (0, 1, 0), 'step', 0.4))
@@ -700,9 +658,6 @@ def decals(m):
     d(('foreR', 1, (0.0, -1.3, 3), (0, 0, -1), (0, 1, 0), 'hydraulic', 0.44))
     d(('pelvis', 1, (0.0, -0.3, 3), (0, 0, -1), (0, 1, 0), 'tow', 0.3))
     d(('torso', 0, (0.0, 3.05, -4), (0, 0, 1), (0, 1, 0), 'name', 0.9))
-    d(('maul', 0, (3, 0.0, 3.05), (-1, 0, 0), (0, 0, 1), 'name', 0.62))
-    d(('maul', 0, (-3, 0.0, 3.05), (1, 0, 0), (0, 0, 1), 'name', 0.62))
+    d(('weapon', 0, (3, 0.0, 3.05), (-1, 0, 0), (0, 0, 1), 'name', 0.62))
+    d(('weapon', 0, (-3, 0.0, 3.05), (1, 0, 0), (0, 0, 1), 'name', 0.62))
 
-
-# The pictures on decals.jpg (textures.py draws them): how wide and how high each is, in pixels.
-PICTURES = {'number': (256, 192), 'number2': (256, 192), 'stripes': (256, 96), 'bull': (256, 256), 'warning': (256, 160), 'step': (256, 96), 'hydraulic': (256, 128), 'crush': (256, 160), 'tow': (128, 96), 'name': (512, 128)}

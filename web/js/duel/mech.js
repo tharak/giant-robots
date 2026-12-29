@@ -4,15 +4,15 @@
 import * as T from '../vendor/three.js';
 import { FIELDS, MARK } from './mech-file.js';
 import { lostOf, pieces } from './pieces.js';
-import { LIVERIES, MATERIALS, coat, metal, stencil, onSheet } from './paint.js';
+import { MATERIALS, coat, metal, stencil, onSheet } from './paint.js';
 
 const NORMAL = { place: true, normal: true, atlas: true, tile: true, kind: true };
 
-/** The limbs that wear with each part of the rules' robot (combat/robots.js PARTS). */
+/** The limbs that wear with each part of the rules' robot (combat/robots.js PARTS); not every robot has a tail, or hind legs. */
 export const LIMBS_OF = Object.freeze({
-  sensor: ['head'], head: ['head'], chest: ['torso'], waist: ['pelvis'],
-  armR: ['padR', 'upR', 'foreR'], handR: ['handR', 'maul'], armL: ['padL', 'upL', 'foreL'], handL: ['handL'],
-  legR: ['thighR', 'shinR'], footR: ['footR'], legL: ['thighL', 'shinL'], footL: ['footL'],
+  sensor: ['head'], head: ['head'], chest: ['torso'], waist: ['pelvis', ...Array.from({ length: 8 }, (_, i) => `tail${i + 1}`)],
+  armR: ['padR', 'upR', 'foreR'], handR: ['handR', 'weapon'], armL: ['padL', 'upL', 'foreL'], handL: ['handL'],
+  legR: ['thighR', 'shinR', 'thighHR', 'shinHR'], footR: ['footR', 'footHR'], legL: ['thighL', 'shinL', 'thighHL', 'shinHL'], footL: ['footL', 'footHL'],
 });
 
 /** What is smaller than this across is a bolt, not a plate: 0.3 m, in the numbers a place is stored in. */
@@ -84,6 +84,12 @@ function shapesOf(file) {
   return out;
 }
 
+/** Frees the geometry of the robot in `file`, when none of its kind is left. */
+export function forget(file) {
+  for (const { geometry } of Object.values(shapes.get(file) ?? {}).flat()) geometry.dispose();
+  shapes.delete(file);
+}
+
 /** Shadows, and the mirror (its camera's userData.coarse), are drawn without the bolts and hoses, the last of a set's triangles. */
 function coarse(_gl, _scene, camera, shadow) {
   const g = this.geometry;
@@ -119,10 +125,11 @@ const UP = new T.Vector3(0, 1, 0);
 const [v0, v1, v2] = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
 
 export class Mech {
-  /** The robot in `file` for `side` (paint.js LIVERIES), painted with `maps` (studio.js pictures). */
-  constructor(file, maps, side) {
-    const livery = LIVERIES[side];
-    this.side = side;
+  /** The robot `sign` out of its `file`, in `livery` (paint.js liveryOf), painted with `maps`: the pictures all share (studio.js pictures), and its own `masks`. */
+  constructor(sign, file, maps, livery) {
+    this.sign = sign;
+    this.file = file;
+    this.info = file.info;
     this.light = new T.Color(livery.light);
     this.root = new T.Group();
     this.paint = coat(livery, maps);
@@ -166,7 +173,7 @@ export class Mech {
   #mark({ limb, plate, picture, corners }, sheet, livery) {
     const n = corners.length / MARK;
     const [place, normal, uv] = [new Float32Array(n * 3), new Float32Array(n * 3), new Float32Array(n * 2)];
-    const name = picture === 'number' ? livery.number : picture;
+    const name = picture === 'number' ? livery.number : picture === 'sign' || picture === 'name' ? `${picture}-${this.sign}` : picture;
     for (let i = 0; i < n; i++) {
       const c = corners.subarray(i * MARK, (i + 1) * MARK);
       place.set(c.subarray(0, 3), i * 3);
@@ -212,7 +219,7 @@ export class Mech {
     for (const [part, limbs] of Object.entries(LIMBS_OF)) for (const limb of limbs) worst[limb] = Math.max(worst[limb] ?? 0, parts[part] ?? 0);
     const off = [];
     for (const [limb, level] of Object.entries(worst)) {
-      if (limb === 'maul') continue;
+      if (limb === 'weapon' || !this.joints[limb]) continue;
       const own = this.hurts[limb];
       if (HURT[level] > own.uHurt.value) own.uHeat.value = 1;
       own.uHurt.value = HURT[level];
@@ -248,6 +255,29 @@ export class Mech {
       }
     }
     return going.map(({ set, piece }) => ({ geometry: part(set.mesh.geometry, piece.index), material: set.mesh.material, matrixWorld: set.mesh.matrixWorld.clone() }));
+  }
+
+  /** Is its weapon still there to be seen? */
+  get holds() {
+    return this.joints.weapon.visible;
+  }
+
+  /** Takes its weapon away, drones and all. Returns the plates of it, as `hurt` does. */
+  drop() {
+    const limbs = new Set(['weapon', ...(this.info.weapon.drones ?? [])]);
+    this.root.updateMatrixWorld(true);
+    this.joints.weapon.visible = false;
+    return this.plates.filter((p) => limbs.has(p.limb) && !p.painted && p.plate !== FRAME).map((p) => p.mesh);
+  }
+
+  /** Frees what only this robot has: what it was painted with, and the plates that were cut. */
+  dispose() {
+    const shared = new Set([...Object.values(shapesOf(this.file)).flat().map((x) => x.geometry), ...rodShape.values()]);
+    this.root.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material.dispose();
+      if (!shared.has(o.geometry)) o.geometry.dispose();
+    });
   }
 
   /** What was hot cools; `dt` in seconds. */

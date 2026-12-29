@@ -1,17 +1,25 @@
-// A duel by the game's own rules (combat/percentile.js, fought as in the combat lab, lab/battle.js): Taurus against Taurus, and what
-// of each turn there is to see.
+// A duel by the game's own rules (combat/percentile.js, fought as in the combat lab, lab/battle.js): any two of the robots of the zodiac,
+// and what of each turn there is to see.
 
 import { createBattle } from '../lab/battle.js';
 import { ROBOTS, man, TEST_PILOT } from '../combat/suits.js';
-import { weaponOf } from '../combat/robots.js';
+import { SETS } from '../combat/sets.js';
+import { hasWorking } from '../combat/robots.js';
 
-/** The two robots' names: Blue's and Red's. */
-export const NAMES = Object.freeze(['Taurus 07', 'Taurus 13']);
+/** The robots there are to fight with: { name, weapon (its kind), title (what that is called) }. */
+export const CHOICE = Object.freeze(ROBOTS.map((r) => ({ name: r.name, weapon: r.main, title: SETS[r.name].weapon.name })));
+/** The two that fight if nobody says otherwise. */
+export const FIRST = Object.freeze(['Leo', 'Taurus']);
+const NUMBERS = ['07', '13'];
+/** The two robots' names, for the robots `signs` ('Leo', 'Taurus'): Blue's and Red's. */
+export const namesOf = (signs) => signs.map((sign, side) => `${sign} ${NUMBERS[side]}`);
+/** The robot asked for by `name`, in any letters, or null. */
+export const signOf = (name) => CHOICE.find((r) => r.name.toLowerCase() === name?.toLowerCase())?.name ?? null;
 
-/** A new duel from `seed`. */
-export function newBout(seed) {
-  const bull = ROBOTS.findIndex((r) => r.name === 'Taurus');
-  return createBattle(seed, NAMES.map((name, side) => ({ ...man(bull, TEST_PILOT, side), name })));
+/** A new duel from `seed` between the robots `signs`. */
+export function newBout(seed, signs = FIRST) {
+  const names = namesOf(signs);
+  return createBattle(seed, signs.map((sign, side) => ({ ...man(ROBOTS.findIndex((r) => r.name === sign), TEST_PILOT, side), name: names[side] })));
 }
 
 /** What the player can order: how much of its attack goes into parrying, or all of it. */
@@ -24,8 +32,8 @@ export const ORDERS = Object.freeze([
 /** The order `o` as the rules take it, for the robot `r` against the robot `foe`. */
 export const orderOf = (o, foe) => (o.guard ? { guard: true } : { target: foe.id, parry: o.parry });
 
-/** Does the robot `r` still have its maul? */
-export const armed = (r) => weaponOf(r).name === 'hammer';
+/** Does the weapon of the robot `r` still work? */
+export const armed = (r) => hasWorking(r, r.spec.main);
 
 /** The entries of the fight's log as what is seen, in order: { kind, robot, ... }. A strike has { foe, came, part, severity }: `came`, what came of it. */
 export function scenes(entries) {
@@ -42,29 +50,18 @@ export function scenes(entries) {
   });
 }
 
-/**
- * How a blow goes for each part: the move (moves.js MOVES), the limb and the place on it where it lands, and which way it strikes, for one
- * who faces the robot struck.
- */
+/** From where a blow comes at each part (moves.js MOVES), if it is one with a hammer or a blade. Where on the robot it lands is in the robot's file (info.hits). */
 export const BLOWS = Object.freeze({
-  sensor: { move: 'high', limb: 'head', at: [0, 0.9, 0.9], way: [0, -1, 0.35] },
-  head: { move: 'high', limb: 'head', at: [0, 1.0, 0.7], way: [0, -1, 0.3] },
-  chest: { move: 'high', limb: 'torso', at: [0, 2.1, 1.85], way: [0, -0.7, 0.75] },
-  waist: { move: 'side', limb: 'pelvis', at: [0.2, 0.15, 1.0], way: [0.75, -0.1, 0.65] },
-  armR: { move: 'high', limb: 'padR', at: [-0.6, 0.95, 0.5], way: [0.05, -1, 0.35] },
-  handR: { move: 'side', limb: 'foreR', at: [0, -1.1, 0.85], way: [0.7, -0.5, 0.6] },
-  armL: { move: 'side', limb: 'padL', at: [1.1, 0.1, 0.7], way: [0.95, -0.15, 0.3] },
-  handL: { move: 'side', limb: 'foreL', at: [0.5, -1.2, 0.8], way: [0.9, -0.2, 0.4] },
-  legR: { move: 'low', limb: 'shinR', at: [0, 0.05, 0.75], way: [0.25, -0.7, 0.65] },
-  footR: { move: 'low', limb: 'footR', at: [0, -0.2, 1.0], way: [0.15, -1, 0.3] },
-  legL: { move: 'low', limb: 'shinL', at: [0, 0.05, 0.75], way: [0.35, -0.65, 0.65] },
-  footL: { move: 'low', limb: 'footL', at: [0, -0.2, 1.0], way: [0.15, -1, 0.3] },
+  sensor: 'high', head: 'high', chest: 'high', waist: 'side', armR: 'high', handR: 'side', armL: 'side', handL: 'side', legR: 'low', footR: 'low', legL: 'low', footL: 'low',
 });
 /** Where a blow that does little lands: on armor that takes it. */
 const PLAIN = ['chest', 'armR', 'armL', 'waist'];
-export const blowFor = (scene, n = 0) => BLOWS[scene.part ?? PLAIN[n % PLAIN.length]];
-/** And one that meets the anvil. */
-export const PARRIED = Object.freeze({ move: 'high', limb: 'foreL', at: [1.25, -1.05, 0], way: [0, -0.6, 0.8] });
+/** The blow of `scene`, the `n`th of the duel: { part, blow }. One that is parried meets the arm or the shield before the robot. */
+export function blowFor(scene, n = 0) {
+  if (scene.came === 'parried') return { part: 'parry', blow: 'high' };
+  const part = scene.part ?? PLAIN[n % PLAIN.length];
+  return { part, blow: BLOWS[part] };
+}
 
 /** What the robot struck does, by what came of the blow. */
 export function answer({ came, part, severity }) {

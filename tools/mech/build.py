@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Makes a realistic robot for the duel (web/duel.html): python tools/mech/build.py [--size 2048] [--no-bake]
+"""Makes a realistic robot for the duel (web/duel.html): python tools/mech/build.py aries [--size 2048] [--no-bake]
 
-Out of taurus.py it writes, in web/assets/duel/:
-  taurus.bin        the triangles, gzipped (js/duel/mech-file.js reads it), after a header in JSON: limbs, plates, pistons, decals
-  taurus-masks.jpg  what the paint does where: red, how near an edge (it chips there); green, how open to the sky;
-                    blue, how open close by (dirt gathers where it is not)
+Out of aries.py, or whichever of ROBOTS it is asked for, it writes, in web/assets/duel/:
+  aries.bin        the triangles, gzipped (js/duel/mech-file.js reads it), after a header in JSON: limbs, plates, pistons, decals,
+                   and what the game must know of its weapon and of where it can be struck
+  aries-masks.jpg  what the paint does where: red, how near an edge (it chips there); green, how open to the sky;
+                   blue, how open close by (dirt gathers where it is not)
 
 It needs Blender as a module (pip install bpy), numpy and pillow. See tools/mech/README.md.
 """
 
 import argparse
 import gzip
+import importlib
 import json
 import math
 import random
@@ -22,25 +24,36 @@ from pathlib import Path
 import bpy  # noqa: I001 (bmesh is only there once bpy is)
 import bmesh
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Vector
 from PIL import Image, ImageFile, ImageFilter
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 import kit  # noqa: E402
-import taurus  # noqa: E402
+from body import PICTURES  # noqa: E402
 
 # A grainy picture is larger than Pillow thinks it can be.
 ImageFile.MAXBLOCK = 1 << 24
 
 OUT = here.parent.parent / 'web' / 'assets' / 'duel'
+ROBOTS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces']
 # The order is the shader's (web/js/duel/paint.js MATERIALS).
-MATERIALS = ['paint', 'under', 'mark', 'steel', 'gun', 'cast', 'forged', 'rubber', 'horn', 'dark', 'burnt', 'brass', 'eye', 'core', 'lamp', 'glass', 'rod']
-# The left one of these is the right one's mirror image, and has its triangles.
+MATERIALS = ['paint', 'under', 'mark', 'steel', 'gun', 'cast', 'forged', 'rubber', 'horn', 'dark', 'burnt', 'brass', 'eye', 'core', 'lamp', 'glass', 'rod', 'trim', 'gilt']
+# The left one of these is the right one's mirror image, and has its triangles. A robot may have its own (its module's TWINS).
 TWINS = {'thighL': 'thighR', 'shinL': 'shinR', 'footL': 'footR', 'upL': 'upR'}
 # What each corner of a triangle has: its place, its normal, where it is on the masks and on the tiled textures, and its material and tone.
 FIELDS = [('place', '<i2', 4), ('normal', 'i1', 4), ('atlas', '<u2', 2), ('tile', '<i2', 2), ('kind', 'u1', 4)]
 METRES = 8.0  # what the largest number of a place stands for
+# Where a blow for each part of the rules' robot lands: on which limb, through what place on it (each number a share of the limb's half
+# size from its middle, or in metres below its joint as ('at', x, y, z)), and which way a swung weapon strikes there, for one who faces the robot.
+STRUCK = {
+    'sensor': ('head', (0, 0.1, 0.3), (0, -1, 0.35)), 'head': ('head', (0, 0, 0), (0, -1, 0.3)),
+    'chest': ('torso', ('at', 0, 1.75, 0), (0, -0.7, 0.75)), 'waist': ('pelvis', ('at', 0.2, 0.05, 0), (0.75, -0.1, 0.65)),
+    'armR': ('padR', (0.1, 0, 0.1), (0.05, -1, 0.35)), 'handR': ('foreR', ('at', 0, -1.1, 0), (0.7, -0.5, 0.6)),
+    'armL': ('padL', (0, 0, 0.1), (0.95, -0.15, 0.3)), 'handL': ('foreL', ('at', 0, -1.2, 0), (0.9, -0.2, 0.4)),
+    'legR': ('shinR', ('at', 0, 0, 0), (0.25, -0.7, 0.65)), 'footR': ('footR', ('at', 0, -0.4, 0.75), (0.15, -1, 0.3)),
+    'legL': ('shinL', ('at', 0, 0, 0), (0.35, -0.65, 0.65)), 'footL': ('footL', ('at', 0, -0.4, 0.75), (0.15, -1, 0.3)),
+}
 TILE = 16.0  # and of a place on the tiled textures, in metres
 
 
@@ -52,7 +65,7 @@ def body_of(m, limb):
     """The limb as one mesh object, with what each corner needs: its material, plate, tone and place on the tiled textures."""
     rng = random.Random(limb)
     whole = bmesh.new()
-    names = [('mat', 'int'), ('plate', 'int'), ('tone', 'float'), ('small', 'int')]
+    names = [('mat', 'int'), ('plate', 'int'), ('tone', 'float'), ('small', 'int'), ('thin', 'float')]
     lay = {n: getattr(whole.faces.layers, kind).new(n) for n, kind in names}
     tile = whole.loops.layers.uv.new('tile')
     whole.loops.layers.uv.new('atlas')
@@ -67,9 +80,10 @@ def body_of(m, limb):
         bpy.data.meshes.remove(tmp)
         whole.faces.ensure_lookup_table()
         whole.normal_update()
+        thin = float(id(bm) in m.thin)
         tone, du, dv = rng.random(), rng.uniform(0, 5), rng.uniform(0, 5)
         for f in whole.faces[start:]:
-            f[lay['mat']], f[lay['plate']], f[lay['tone']], f[lay['small']] = MATERIALS.index(material), plate, tone, int(small)
+            f[lay['mat']], f[lay['plate']], f[lay['tone']], f[lay['small']], f[lay['thin']] = MATERIALS.index(material), plate, tone, int(small), thin
             f.smooth = True
             # Laid flat along the axis it faces most, upright, so that what runs down it runs down.
             n = [abs(v) for v in f.normal]
@@ -198,7 +212,17 @@ def masks_of(size, samples):
             sub.operation = 'SUBTRACT'
             sub.inputs[0].default_value = 1.0
             nt.links.new(last, sub.inputs[1])
-            last = sub.outputs[0]
+            # Less of it on what is thin all over.
+            thin, less = nt.nodes.new('ShaderNodeAttribute'), nt.nodes.new('ShaderNodeMath')
+            thin.attribute_name = 'thin'
+            less.operation = 'MULTIPLY_ADD'
+            less.inputs[1].default_value, less.inputs[2].default_value = -0.72, 1.0
+            nt.links.new(thin.outputs['Fac'], less.inputs[0])
+            last = nt.nodes.new('ShaderNodeMath')
+            last.operation = 'MULTIPLY'
+            nt.links.new(sub.outputs[0], last.inputs[0])
+            nt.links.new(less.outputs[0], last.inputs[1])
+            last = last.outputs[0]
         nt.links.new(last, join.inputs[i])
     nt.links.new(join.outputs[0], emit.inputs[0])
     nt.links.new(emit.outputs[0], out.inputs[0])
@@ -360,8 +384,46 @@ def packed(o):
     return corners, parts
 
 
+def hits(m):
+    """Where on the robot a blow for each part lands: { part: { limb, swing: [place, way], thrust: [place, way] } }, the ways the striker's own."""
+    out, trees = {}, {}
+
+    def tree(limb):
+        if limb not in trees:
+            own = [bm for of, material, plate, bm, small in m.shapes if of == limb and plate != kit.FRAME and not small]
+            pts = [v.co for bm in own for v in bm.verts]
+            lo, hi = (Vector([f(p[k] for p in pts) for k in range(3)]) for f in (min, max))
+            trees[limb] = (kit.tree_of(own), (lo + hi) / 2, (hi - lo) / 2)
+        return trees[limb]
+
+    def met(limb, p, way):
+        # The striker faces the robot: what is right for one is left for the other.
+        go = Vector((-way[0], way[1], -way[2])).normalized()
+        at, _, _, _ = tree(limb)[0].ray_cast(p - go * 9, go)
+        return [round(v, 3) for v in (at or p)]
+
+    for part, (limb, where, way) in STRUCK.items():
+        _, mid, half = tree(limb)
+        p = Vector(where[1:]) if where[0] == 'at' else mid + Vector([a * b for a, b in zip(where, half)])
+        out[part] = {'limb': limb, 'swing': [met(limb, p, way), way], 'thrust': [met(limb, p, (0, -0.06, 1)), (0, -0.06, 1)]}
+    # A parry: on the outside of the left forearm, or on the shield there.
+    at, _, _, _ = tree('foreL')[0].ray_cast(Vector((9, -1.05, 0)), Vector((-1, 0, 0)))
+    out['parry'] = {'limb': 'foreL', 'swing': [[round(v, 3) for v in at], (0, -0.6, 0.8)], 'thrust': [[round(v, 3) for v in at], (0, -0.06, 1)]}
+    # The light of its core: where its reactor blows out.
+    out['core'] = {'limb': 'torso', 'thrust': [met('torso', Vector((0, 1.8, 0)), (0, 0, 1)), (0, 0, 1)]}
+    return out
+
+
+def small(a):
+    """An array of rows as bytes that pack well: each number less the one of the row before, and its high bytes apart from its low ones."""
+    a = np.ascontiguousarray(a)
+    step = np.diff(a, axis=0, prepend=np.zeros((1, a.shape[1]), a.dtype)).astype(a.dtype).T.copy()
+    return step.view(np.uint8).reshape(a.shape[1], len(a), a.dtype.itemsize).transpose(0, 2, 1).tobytes()
+
+
 def main():
     ask = argparse.ArgumentParser()
+    ask.add_argument('robots', nargs='+', choices=ROBOTS)
     ask.add_argument('--size', type=int, default=2048)
     ask.add_argument('--samples', type=int, default=16)
     ask.add_argument('--no-bake', action='store_true')
@@ -369,14 +431,21 @@ def main():
     a = ask.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    for name in a.robots:
+        make(name, out, a)
+
+
+def make(name, out, a):
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.preferences.addon_enable(module='cycles')
-    m = taurus.build()
-    lap(t0, 'built')
-    own = [limb for limb in m.limbs if limb not in TWINS]
+    robot = importlib.import_module(name)
+    twins = getattr(robot, 'TWINS', TWINS)
+    m = robot.build()
+    lap(t0, f'{name}: built')
+    own = [limb for limb in m.limbs if limb not in twins]
     objects = [body_of(m, limb) for limb in own]
-    others = [body_of(m, limb) for limb in TWINS]
+    others = [body_of(m, limb) for limb in twins]
     lap(t0, f'{sum(len(o.data.polygons) for o in objects)} faces')
     unwrap(objects)
     lap(t0, 'unwrapped')
@@ -385,47 +454,45 @@ def main():
         lap(t0, f'baked at {a.size}')
         # The median of nine points: what grain the few samples leave is gone, and the edges stay.
         masks = Image.fromarray((np.clip(px[::-1], 0, 1) * 255 + 0.5).astype(np.uint8)).filter(ImageFilter.MedianFilter(3))
-        masks.save(out / 'taurus-masks.jpg', quality=86, subsampling=0, optimize=True)
+        masks.save(out / f'{name}-masks.jpg', quality=80, subsampling=0, optimize=True)
 
     blob = bytearray()
 
     def put(data):
-        while len(blob) % 4:
-            blob.append(0)
         start = len(blob)
         blob.extend(data)
         return start
 
-    head = {'metres': METRES, 'tile': TILE, 'limbs': {}, 'pistons': [], 'decals': []}
+    head = {'metres': METRES, 'tile': TILE, 'limbs': {}, 'pistons': [], 'decals': [], 'info': {**m.info, 'hits': hits(m)}}
     count = 0
     for limb, o in zip(own, objects):
         corners, parts = packed(o)
         plates = {}
         for k, (index, large) in parts.items():
-            plates[k] = [put(index.tobytes()), len(index), large]
+            plates[k] = [put(small(index.astype('<i4').reshape(-1, 1))), len(index), large]
             count += len(index) // 3
         parent, joint = m.limbs[limb]
-        head['limbs'][limb] = {'parent': parent, 'at': list(joint), 'count': len(corners), 'corners': {f[0]: put(corners[f[0]].tobytes()) for f in FIELDS}, 'plates': plates}
-    for limb, twin in TWINS.items():
+        head['limbs'][limb] = {'parent': parent, 'at': list(joint), 'count': len(corners), 'corners': {f[0]: put(small(corners[f[0]])) for f in FIELDS}, 'plates': plates}
+    for limb, twin in twins.items():
         parent, joint = m.limbs[limb]
         head['limbs'][limb] = {'parent': parent, 'at': list(joint), 'mirrors': twin}
     # Parents first.
     head['limbs'] = {limb: head['limbs'][limb] for limb in m.limbs}
     for a_, pa, b_, pb, r in m.pistons:
-        head['pistons'].append([a_, [round(v, 3) for v in pa], b_, [round(v, 3) for v in pb], r])
+        head['pistons'].append([a_, [round(v, 3) for v in pa], b_, [round(v, 3) for v in pb], round(r, 3)])
     for limb, plate, origin, way, up, picture, width in m.decals:
-        tris = projected(m, limb, plate, origin, way, up, width, width * taurus.PICTURES[picture][1] / taurus.PICTURES[picture][0])
+        tris = projected(m, limb, plate, origin, way, up, width, width * PICTURES[picture][1] / PICTURES[picture][0])
         if not tris:
             print('nothing there for', picture, limb)
             continue
         data = np.array([[*p, *n, *uv] for p, n, uv in tris], dtype='<f4')
-        head['decals'].append({'limb': limb, 'plate': plate, 'picture': picture, 'corners': [put(data.tobytes()), len(tris)]})
-    text = json.dumps(head, separators=(',', ':')).encode()
-    text += b' ' * (-len(text) % 4)
+        head['decals'].append({'limb': limb, 'plate': plate, 'picture': picture, 'corners': [put(small(data.view('<i4'))), len(tris)]})
+    text = json.dumps(head, separators=(',', ':'), default=lambda v: [float(x) for x in v]).encode()
     data = struct.pack('<4sI', b'MECH', len(text)) + text + bytes(blob)
-    with open(out / 'taurus.bin', 'wb') as f:
+    with open(out / f'{name}.bin', 'wb') as f:
         f.write(gzip.compress(data, 9, mtime=0))
-    lap(t0, f'{count} triangles to store, {len(data) / 1e6:.1f} MB, {(out / "taurus.bin").stat().st_size / 1e6:.1f} MB packed')
+    lap(t0, f'{count} triangles to store, {len(data) / 1e6:.1f} MB, {(out / f"{name}.bin").stat().st_size / 1e6:.1f} MB packed')
 
 
-main()
+if __name__ == '__main__':
+    main()

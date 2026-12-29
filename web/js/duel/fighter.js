@@ -1,9 +1,8 @@
 // A robot of the duel in motion: what it does now, how it stands when it does nothing, and how it shakes when it is struck.
 
-import { ANKLE, BEHIND, CHANNELS, DAZED, FALLEN, GUARD, MOVES, REST, during, strike } from './moves.js';
+import { ANKLE, CHANNELS, REST, during, strike } from './moves.js';
+import { Style } from './styles.js';
 
-/** How it stands between its moves. */
-const STANCES = { guard: GUARD, behind: BEHIND, dazed: DAZED, fallen: FALLEN };
 /** What a blow shakes: how much each number gives, for a push of 1. */
 const SHAKES = { trunkX: 16, trunkY: 10, trunkZ: 9, headX: 22, headZ: 14, hipsX: 5, y: 0.14, z: 0.22, armLZ: 14, armRZ: 12, elbowR: 14, elbowL: 16 };
 const STIFF = 190;
@@ -15,8 +14,9 @@ export class Fighter {
     this.mech = mech;
     mech.root.position.set(x, 0, z);
     mech.root.rotation.y = yaw;
+    this.style = new Style(mech);
     this.stance = 'guard';
-    this.pose = { ...GUARD };
+    this.pose = { ...this.style.guard };
     this.shown = { ...REST };
     this.shaking = Object.fromEntries(Object.keys(SHAKES).map((c) => [c, { at: 0, going: 0 }]));
     this.move = null;
@@ -26,10 +26,15 @@ export class Fighter {
     this.settle();
   }
 
-  /** Begins `move` (moves.js MOVES) from where it is. `heard`: { lands(), step(at), done() }, called as they come. */
+  /** It has lost its weapon: from now on it stands and fights without. */
+  disarm() {
+    this.style = new Style(this.mech, false);
+  }
+
+  /** Begins `move`, one of its style's by name or one made for it, from where it is. `heard`: { fires(), lands(), step(at), done() }, called as they come. */
   play(move, heard = {}) {
-    this.done?.();
-    this.move = move;
+    this.named = typeof move === 'string' ? move : null;
+    this.move = this.named ? this.style.moves[move] : move;
     this.time = 0;
     this.from = { ...this.pose };
     this.heard = heard;
@@ -48,7 +53,7 @@ export class Fighter {
     }
   }
 
-  /** Is its maul's fire lit? */
+  /** Is the fire of its hammer lit? */
   get burning() {
     const b = this.move?.burn;
     return Boolean(b && this.time >= b[0] && this.time <= b[1]);
@@ -61,6 +66,7 @@ export class Fighter {
       this.time += dt;
       const now = this.time;
       during(m, this.from, Math.min(now, m.time), this.pose);
+      for (const s of m.fires ?? []) if (was < s && now >= s) heard.fires?.(s);
       if (m.lands && was < m.lands && now >= m.lands) {
         // Where it is as it lands, not as it was a moment before.
         during(m, this.from, m.lands, this.pose);
@@ -78,7 +84,7 @@ export class Fighter {
       }
     } else {
       // Back to its stance, from wherever the move left it.
-      const to = this.stance === 'fallen' ? this.resting ?? FALLEN : STANCES[this.stance];
+      const to = (this.stance === 'fallen' && this.resting) || this.style.stances[this.stance];
       const k = 1 - Math.exp(-dt * 4.5);
       for (const c of CHANNELS) this.pose[c] += (to[c] - this.pose[c]) * k;
     }
@@ -112,7 +118,10 @@ export class Fighter {
     p.armLX += Math.sin(t * 1.7 + 0.9) * 1.6 * a;
     p.elbowL += Math.sin(t * 0.9 + 2) * 2.2 * a;
     for (const [c, s] of Object.entries(this.shaking)) p[c] += s.at;
-    strike(this.mech.joints, p);
+    p.tailY += Math.sin(t * 0.8) * 15 * a;
+    p.tailX += Math.sin(t * 0.47) * 5 * a;
+    p.sway = down ? undefined : t;
+    strike(this.mech, p);
     this.mech.settle();
   }
 
@@ -121,5 +130,3 @@ export class Fighter {
     return this.mech.joints[`foot${side}`].localToWorld(into.set(0, -ANKLE, 0.3));
   }
 }
-
-export { MOVES };

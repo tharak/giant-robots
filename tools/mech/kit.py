@@ -429,13 +429,6 @@ def plate_ring(outer, inner, t, c=0.02, bev=0.008):
     return bevel(skin(rings, loop=True), bev, 1)
 
 
-def grille(w, h, nx, ny, t=0.05, bar=0.03):
-    """A mesh of bars."""
-    out = [placed(box(bar, h, t, 0.006, 1), at(-w / 2 + w * (i + 0.5) / nx, 0, -t / 2)) for i in range(nx)]
-    out += [placed(box(w, bar, t * 0.7, 0.006, 1), at(0, -h / 2 + h * (i + 0.5) / ny, -t / 2 - 0.012)) for i in range(ny)]
-    return merge(*out)
-
-
 def hub(r, t, n=8, bolts=True):
     """The cap of a joint about the x axis, facing +x: { disc, cap, bolts }."""
     turn = Matrix.Rotation(-math.pi / 2, 4, 'Z')
@@ -496,18 +489,23 @@ class Mech:
         self.shapes = []  # (limb, material, plate, bmesh, whether it is small: a bolt or a hose)
         self.limb = None
         self.plate = 0
+        self.thin = set()  # which of the shapes are thin: ids of their bmeshes
         self.pistons = []
         self.decals = []
+        self.info = {}  # what the game must know of it: its weapon, its exhausts
 
     def on(self, limb, plate=0):
         self.limb, self.plate = limb, plate
         return self
 
-    def add(self, material, *bms, m=None, plate=None, small=False):
+    def add(self, material, *bms, m=None, plate=None, small=False, thin=False):
         bm = merge(*bms) if len(bms) != 1 or isinstance(bms[0], (list, tuple)) else bms[0]
         if m is not None:
             placed(bm, m)
         self.shapes.append((self.limb, material, self.plate if plate is None else plate, bm, small or material == 'rubber'))
+        if thin:
+            # All of a thin sheet is near an edge: it would lose all of its paint.
+            self.thin.add(id(bm))
         return bm
 
     def joint(self, limb):

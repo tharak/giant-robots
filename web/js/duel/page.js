@@ -1,4 +1,4 @@
-// The duel's page (duel.html): one robot against another, as real as a browser can show them. The rules are the game's (bout.js); this
+// The duel's page (duel.html): one robot against another, any two of the twelve, as real as a browser can show them. The rules are the game's (bout.js); this
 // file shows each turn of them, moves the camera and takes the player's orders.
 
 import * as T from '../vendor/three.js';
@@ -6,14 +6,15 @@ import { percentile } from '../combat/percentile.js';
 import { PARTS, CONDITIONS } from '../combat/robots.js';
 import { current, act, actAi } from '../lab/battle.js';
 import { can3d } from '../view3d/gl.js';
-import { Studio, QUALITY, pictures } from './studio.js';
+import { Studio, QUALITY, masksOf, pictures } from './studio.js';
 import { readMech, unpacked } from './mech-file.js';
-import { Mech } from './mech.js';
-import { Fighter, MOVES } from './fighter.js';
-import { BEHIND, FACE, aimedMove, strike } from './moves.js';
+import { Mech, forget } from './mech.js';
+import { Fighter } from './fighter.js';
+import { strike } from './moves.js';
 import { Effects, Rockets } from './effects.js';
-import { LIVERIES } from './paint.js';
-import { NAMES, ORDERS, PARRIED, answer, armed, blowFor, force, newBout, orderOf, scenes } from './bout.js';
+import { Sortie } from './drones.js';
+import { liveryOf } from './paint.js';
+import { CHOICE, FIRST, ORDERS, answer, armed, blowFor, force, namesOf, newBout, orderOf, scenes, signOf } from './bout.js';
 
 const $ = (id) => document.getElementById(id);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -24,8 +25,9 @@ const asked = new URLSearchParams(location.search);
 const wait = (ms) => new Promise((done) => { waits.push({ left: ms / 1000, done }); });
 const waits = []; // told by the duel's own clock, which slows down with it
 
-let studio, effects, file, maps;
-let sides = []; // { mech, fighter, rockets }
+let studio, effects, maps;
+let signs = [signOf(asked.get('you')) ?? FIRST[0], signOf(asked.get('foe')) ?? FIRST[1]]; // which robots fight: yours, and the other
+let sides = []; // { mech, fighter, rockets, sortie }
 let bout = null;
 let busy = false; // something is being shown
 let auto = asked.has('watch');
@@ -102,24 +104,26 @@ const zoom = (by) => { view.far = Math.min(1.6, Math.max(0.3, view.far * by)); }
 
 const spot = (side, limb, at) => sides[side].mech.joints[limb].localToWorld(new T.Vector3(...at));
 
-/** Where on the robot of `side` the blow `b` lands, as that robot will stand then. */
-function whereOn(side, b, stance) {
+/** The place `hit` ([limb, [where on it, which way]]) of the robot of `side`, as that robot will stand then. */
+function whereOn(side, limb, at, stance) {
   const { mech, fighter } = sides[side];
-  if (stance) strike(mech.joints, stance);
+  if (stance) strike(mech, stance);
   mech.root.updateMatrixWorld(true);
-  const at = spot(side, b.limb, b.at);
+  const place = spot(side, limb, at);
   if (stance) fighter.settle();
-  return at;
+  return place;
 }
 
 /** Shows what the plates that came off do, and marks the limbs hurt. */
 function showHurt(side, way, at) {
   const r = bout.robots[side];
-  const { mech } = sides[side];
-  for (const p of mech.hurt(r.parts, at)) effects.scrap(p, way, 6);
-  if (!armed(r) && mech.joints.maul.visible) {
-    for (const p of mech.plates.filter((x) => x.limb === 'maul' && !x.painted)) effects.scrap(p.mesh, way, 3); // whole, handle and all
-    mech.joints.maul.visible = false;
+  const s = sides[side];
+  for (const p of s.mech.hurt(r.parts, at)) effects.scrap(p, way, 6);
+  if (!armed(r) && s.mech.holds) {
+    s.sortie?.end();
+    s.sortie = null;
+    for (const p of s.mech.drop()) effects.scrap(p, way, 3); // whole, handle and all
+    s.fighter.disarm();
   }
 }
 
@@ -133,33 +137,59 @@ function step(side) {
   view.shake = Math.max(view.shake, 0.16);
 }
 
-/** The blow of `scene`, from the first step to the last. */
+/** The attack of `scene`, from the first step to the last. */
 function strikes(scene) {
   const [by, on] = [scene.robot, scene.foe];
   const [a, t] = [sides[by], sides[on]];
+  const { info } = a.mech;
+  const { does } = a.fighter.style.as;
   const parried = scene.came === 'parried';
   const missed = scene.came === 'missed';
   const hard = force(scene);
   const last = bout.robots[on].out !== null;
+  const shot = info.weapon.shot ?? 'tracer';
+  const { part, blow } = blowFor(scene, blows++);
+  // One without a weapon rams whatever is before it.
+  const hit = t.mech.info.hits[does === 'charge' && !parried ? 'chest' : part];
+  const [place, local] = does === 'swing' ? hit.swing : hit.thrust;
+  const at = whereOn(on, hit.limb, place, parried ? t.fighter.style.stances.behind : null);
+  // A shot that misses goes by it, on one side or the other.
+  if (missed && (does === 'shoot' || does === 'send')) at.add(scratch.set(0, 0.5, blows % 2 ? 1.9 : -1.9));
+  const move = a.fighter.style.attack(a.mech.root.worldToLocal(at.clone()).toArray(), { blow, way: local, came: scene.came });
+  a.fighter.settle();
+  const muzzle = () => a.mech.joints.weapon.localToWorld(new T.Vector3(...info.weapon.face));
   return new Promise((done) => {
-    const ram = !a.mech.joints.maul.visible;
-    const b = parried ? PARRIED : blowFor(scene, blows++);
-    let move = ram ? MOVES.charge : MOVES[b.move];
-    const at = whereOn(on, b, parried ? BEHIND : null);
-    if (!ram) {
-      const local = a.mech.root.worldToLocal(at.clone());
-      move = aimedMove(a.mech.joints, move, local.toArray(), b.way, missed ? 1.5 : 0);
-      a.fighter.settle();
-    }
     const reply = answer(scene);
-    const early = MOVES[reply].early ?? 0;
-    if (early) after(move.lands - early, () => t.fighter.play(MOVES[reply], { step: () => step(on) }));
+    const early = t.fighter.style.moves[reply].early ?? 0;
+    if (early) after(move.lands - early, () => t.fighter.play(reply, { step: () => step(on) }));
+    if (move.sends) {
+      after(move.sends, () => {
+        a.sortie = new Sortie(a.mech, at, (from, time) => {
+          effects.shoot('tracer', from, at, time, { past: missed, light: a.mech.light });
+          studio.spark.position.copy(from);
+          studio.spark.intensity = 160;
+          if (!missed) after(time, () => effects.burst(at, from.clone().sub(at).normalize(), 14, 9, 1));
+        });
+      });
+    }
     view.shot = { at: new T.Vector3(t.mech.root.position.x * 0.16, 0.2, 0), near: 0.03 + 0.07 * hard };
     a.fighter.play(move, {
       step: () => step(by),
+      fires: () => {
+        const from = muzzle();
+        const size = shot === 'shell' ? 2.1 : 1;
+        const way = at.clone().sub(from).normalize();
+        if (shot === 'bolt') effects.burst(from, way, 24, 12, 0.7); // thrown by its string, not by powder
+        else effects.muzzle(from, way, size);
+        effects.shoot(shot, from, at, move.lands - move.fires[0], { past: missed, light: shot === 'harpoon' ? null : a.mech.light });
+        studio.spark.position.copy(from).addScaledVector(way, 0.6);
+        studio.spark.intensity = shot === 'bolt' ? 300 : 900 * size;
+        studio.flash = 0.05 * size;
+        view.shake = Math.max(view.shake, 0.22 * size);
+      },
       lands: () => {
-        const met = ram ? at : a.mech.joints.maul.localToWorld(new T.Vector3(...FACE));
-        const way = new T.Vector3(...b.way).transformDirection(a.mech.root.matrixWorld);
+        const met = does === 'swing' || does === 'thrust' ? muzzle() : at.clone();
+        const way = does === 'swing' ? new T.Vector3(...local).transformDirection(a.mech.root.matrixWorld) : at.clone().sub(spot(by, 'torso', [0, 1.5, 0])).normalize();
         refresh();
         if (missed) {
           if (met.y < 1.5) effects.dust(met, 1.5);
@@ -168,6 +198,7 @@ function strikes(scene) {
         const back = way.clone().negate().add(new T.Vector3(0, 0.5, 0)).normalize();
         effects.burst(met, back, Math.round(60 + 260 * hard), 9 + 16 * hard, 1.1);
         for (let i = 0; i < 3 + 9 * hard; i++) effects.puff(met, new T.Vector3((Math.random() - 0.5) * 5, Math.random() * 2, (Math.random() - 0.5) * 5), { alpha: 0.28, size: [0.3, 1.5 + hard], life: 1.1 });
+        if (shot === 'shell' && does === 'shoot') effects.shellBurst(met, back, hard);
         studio.spark.position.copy(met).addScaledVector(way, -0.8);
         studio.spark.intensity = 500 + 2600 * hard;
         studio.flash = 0.12 + 0.3 * hard;
@@ -178,8 +209,9 @@ function strikes(scene) {
           speed = last ? 0.16 : 0.1;
           showHurt(on, way, met);
         }
-        t.fighter.shake(parried ? 0.5 : 0.6 + hard, (at.x - t.mech.root.position.x) * 0 + (b.way[0] || 0));
-        if (!early && !last) t.fighter.play(MOVES[reply], { step: () => step(on) });
+        if (!parried && does === 'shoot') effects.stick(shot, t.mech.joints[hit.limb], met, way);
+        t.fighter.shake(parried ? 0.5 : 0.6 + hard, does === 'swing' ? local[0] : 0);
+        if (!early && !last) t.fighter.play(reply, { step: () => step(on) });
       },
       done: () => { view.shot = null; done(); },
     });
@@ -195,7 +227,7 @@ async function falls({ robot, why }) {
   const { mech, fighter } = sides[robot];
   view.shot = { at: mech.root.position.clone().multiplyScalar(0.7).setY(-0.7), near: 0.24 };
   if (why === 'breach') {
-    const core = spot(robot, 'torso', [0, 1.9, 1.2]);
+    const core = spot(robot, mech.info.hits.core.limb, mech.info.hits.core.thrust[0]);
     effects.blast(core);
     studio.spark.position.copy(core);
     studio.spark.intensity = 6000;
@@ -203,7 +235,7 @@ async function falls({ robot, why }) {
     view.shake = 2;
   }
   dark.push({ mech, left: 1.8 });
-  await new Promise((done) => fighter.play(MOVES.fall, { step: () => { step(robot); view.shake = 0.7; }, done }));
+  await new Promise((done) => fighter.play('fall', { step: () => { step(robot); view.shake = 0.7; }, done }));
 }
 const dark = []; // the robots whose lights are going out
 
@@ -221,7 +253,7 @@ async function show(entries) {
       await strikes(scene);
     } else if (scene.kind === 'guard') {
       fighter.stand('behind');
-      await new Promise((done) => fighter.play(MOVES.brace, { done }));
+      await new Promise((done) => fighter.play('brace', { done }));
     } else if (scene.kind === 'stunned') {
       fighter.stand('dazed');
       await wait(1500);
@@ -258,10 +290,10 @@ function order(i) {
 
 function over() {
   const won = bout.winner;
-  if (won !== 'draw') sides[won].fighter.play(MOVES.cheer);
+  if (won !== 'draw') sides[won].fighter.play('cheer');
   view.shot = won === 'draw' ? null : { at: sides[won].mech.root.position.clone().multiplyScalar(0.55).setY(0.9), near: 0.14 };
   $('result').textContent = won === 'draw' ? 'A draw' : won === 0 ? 'You win' : 'You lose';
-  $('how').textContent = won === 'draw' ? `Both still stand after ${bout.round - 1} rounds.` : `${NAMES[won]} is the one standing, in round ${bout.round}.`;
+  $('how').textContent = won === 'draw' ? `Both still stand after ${bout.round - 1} rounds.` : `${bout.robots[won].spec.name} is the one standing, in round ${bout.round}.`;
   $('over').hidden = false;
   $('orders').hidden = true;
   $('again').focus({ preventScroll: true });
@@ -302,29 +334,82 @@ function say({ text, detail }) {
 
 // ---- The page ----
 
-function begin(seed) {
-  turn++;
-  for (const w of waits.splice(0)) void w;
-  bout = newBout(seed);
-  history.replaceState(null, '', `?seed=${seed}${auto ? '&watch' : ''}${location.hash}`);
+/** The files of each robot in use, by its sign: { file, masks }, or the promise of them. */
+const known = new Map();
+/** Loads the robot `sign`, unless it is here. */
+function load(sign) {
+  if (!known.has(sign)) {
+    const got = Promise.all([
+      fetch(`${FILES}${sign.toLowerCase()}.bin`).then((r) => { if (!r.ok) throw new Error(`Can't load ${sign}`); return unpacked(r); }).then(readMech),
+      masksOf(FILES, sign),
+    ]).then(([file, masks]) => ({ file, masks }));
+    known.set(sign, got);
+    got.catch(() => known.delete(sign));
+  }
+  return known.get(sign);
+}
+
+/** A new duel from `seed` between the robots `pair`, once they are loaded. */
+async function begin(seed, pair = signs) {
+  const mine = ++turn;
+  busy = true;
+  document.body.dataset.loading = 'true';
+  let files;
+  try {
+    files = await Promise.all(pair.map(load));
+  } finally {
+    if (mine === turn) delete document.body.dataset.loading;
+  }
+  if (mine !== turn) return;
+  signs = pair;
+  waits.length = 0;
+  bout = newBout(seed, signs);
+  const query = new URLSearchParams({ you: signs[0].toLowerCase(), foe: signs[1].toLowerCase(), seed });
+  if (auto) query.set('watch', '');
+  history.replaceState(null, '', `?${query}${location.hash}`);
   effects.sweep();
   dark.length = 0;
-  for (const s of sides) studio.scene.remove(s.mech.root);
-  sides = [0, 1].map((side) => {
-    const mech = new Mech(file, maps, side);
+  const former = sides;
+  for (const s of former) studio.scene.remove(s.mech.root);
+  sides = signs.map((sign, side) => {
+    const { file, masks } = files[side];
+    const mech = new Mech(sign, file, { ...maps, masks }, liveryOf(sign, side, signs[0]));
     studio.scene.add(mech.root);
     const fighter = new Fighter(mech, { x: side ? APART : -APART, yaw: side ? -Math.PI / 2 : Math.PI / 2 });
-    return { mech, fighter, rockets: new Rockets(mech.joints.maul, LIVERIES[side].light), breath: Math.random() };
+    const { jets } = mech.info.weapon;
+    return { mech, fighter, rockets: jets && new Rockets(mech.joints.weapon, mech.light, jets), sortie: null, breath: Math.random() };
   });
   speed = 1;
   slow = 0;
   view.shot = null;
   busy = false;
   studio.prepare();
+  // What the former two had is freed once the new ones are there, so that what both need is not made again.
+  for (const s of former) s.mech.dispose();
+  for (const [sign, got] of [...known]) if (!signs.includes(sign)) { known.delete(sign); got.then(({ file, masks }) => { forget(file); masks.dispose(); }); }
   $('over').hidden = true;
   $('orders').hidden = false;
-  say({ text: `${NAMES[0]} is yours. The first to act: ${NAMES[bout.order[0]]}.` });
+  const names = namesOf(signs);
+  names.forEach((name, side) => { $(`robot-${side}`).querySelector('.name').innerHTML = side ? name : `${name}<span> (you)</span>`; });
+  say({ text: `${names[0]} is yours. The first to act: ${names[bout.order[0]]}.` });
   next();
+}
+
+const seedNow = () => 1 + Math.floor(Math.random() * 999999);
+
+// ---- Which robots ----
+
+let choosing = 0;
+/** Asks which robot is to fight on `side`. */
+function choose(side) {
+  choosing = side;
+  $('pick-title').textContent = side ? 'Choose the other robot' : 'Choose your robot';
+  $('pick-grid').innerHTML = CHOICE.map((r, i) => `<button type="button" data-sign="${r.name}" aria-pressed="${r.name === signs[side]}"><i style="background-position:${((i % 4) * 100) / 3}% ${(Math.floor(i / 4) * 100) / 2}%"></i><b>${r.name}</b><span>${r.title}</span></button>`).join('');
+  $('pick').showModal();
+}
+function chosen(sign) {
+  $('pick').close();
+  if (sign) begin(seedNow(), signs.map((s, side) => (side === choosing ? sign : s))).catch(failed);
 }
 
 const [up, top] = [new T.Vector3(), new T.Vector3()];
@@ -335,18 +420,23 @@ function tick(real, clock) {
   for (const w of [...waits]) if ((w.left -= dt) <= 0 && waits.includes(w)) { waits.splice(waits.indexOf(w), 1); w.done(); }
   sides.forEach((s) => {
     s.fighter.update(dt);
-    s.rockets.update(dt, s.fighter.burning && s.mech.joints.maul.visible);
+    s.rockets?.update(dt, s.fighter.burning && s.mech.holds);
+    if (s.sortie) {
+      if (!s.sortie.update(dt)) s.sortie = null;
+      else for (const { joint } of s.sortie.drones) {
+        joint.updateWorldMatrix(false, false);
+        effects.jet(joint.localToWorld(top.set(0, 0, -0.72)), up.set(0, 0, -1).transformDirection(joint.matrixWorld), 0.9 + Math.random() * 0.5, s.mech.light);
+      }
+    }
     s.mech.cool(dt);
     // The exhausts breathe, and roar in a blow.
-    const roar = s.fighter.burning || (s.fighter.move === MOVES.cheer && s.fighter.time > 1.1 && s.fighter.time < 2.6);
+    const roar = s.fighter.burning || (s.fighter.named === 'cheer' && s.fighter.move && s.fighter.time > 1.1 && s.fighter.time < 2.6);
     s.breath -= dt * (s.fighter.stance === 'fallen' ? 0.5 : 1);
     if (s.breath < 0) {
       s.breath = roar ? 0.03 : 0.16;
-      for (const side of [-1, 1]) {
-        s.mech.joints.torso.localToWorld(top.set(side * 1.17, 4.75, -1.86));
-        up.set(side * 0.08, 1, -0.16).transformDirection(s.mech.joints.torso.matrixWorld);
-        effects.exhaust(top, up, roar ? 1 : 0);
-      }
+      const { vents, ventsOn = 'torso' } = s.mech.info;
+      const joint = s.mech.joints[ventsOn];
+      for (const [at, way] of vents) effects.exhaust(joint.localToWorld(top.set(...at)), up.set(...way).transformDirection(joint.matrixWorld), roar ? 1 : 0);
     }
   });
   for (const d of dark) {
@@ -383,7 +473,7 @@ async function main() {
   }
   const chosen = asked.get('quality') ?? localStorage.getItem('duel-quality');
   const level = QUALITY[chosen] ? Number(chosen) : matchMedia('(pointer: coarse)').matches ? 2 : 1;
-  [maps, file] = await Promise.all([pictures(FILES), fetch(`${FILES}taurus.bin`).then((r) => { if (!r.ok) throw new Error('Can\'t load the robot'); return unpacked(r); }).then(readMech)]);
+  [maps] = await Promise.all([pictures(FILES), ...signs.map(load)]);
   studio = new Studio($('view'), maps, level);
   effects = new Effects(studio.scene, maps);
   $('quality').innerHTML = QUALITY.map((q, i) => `<option value="${i}" ${i === level ? 'selected' : ''}>${q.name}</option>`).join('');
@@ -391,7 +481,7 @@ async function main() {
   resetView();
   steer($('view'));
   const seed = Number(asked.get('seed'));
-  begin(Number.isInteger(seed) && seed > 0 ? seed : 1 + Math.floor(Math.random() * 999999));
+  await begin(Number.isInteger(seed) && seed > 0 ? seed : seedNow());
   document.body.dataset.ready = 'true';
   let [before, clock] = [performance.now(), 0];
   const frame = (now) => {
@@ -411,16 +501,28 @@ async function main() {
 }
 
 $('orders').addEventListener('click', (e) => { const b = e.target.closest('[data-order]'); if (b) order(Number(b.dataset.order)); });
-$('again').addEventListener('click', () => begin(1 + Math.floor(Math.random() * 999999)));
+$('again').addEventListener('click', () => begin(seedNow()).catch(failed));
+document.querySelectorAll('[data-choose]').forEach((b) => b.addEventListener('click', () => choose(Number(b.dataset.choose))));
+$('pick-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-sign]'); if (b) chosen(b.dataset.sign); });
+$('pick-any').addEventListener('click', () => chosen(CHOICE[Math.floor(Math.random() * CHOICE.length)].name));
+$('pick').addEventListener('click', (e) => { if (e.target === $('pick')) $('pick').close(); });
 $('auto').addEventListener('click', () => {
   auto = !auto;
   $('auto').setAttribute('aria-pressed', auto);
-  if (!busy && bout.winner === null) next();
+  if (bout && !busy && bout.winner === null) next();
 });
 $('auto').setAttribute('aria-pressed', auto);
 $('quality').addEventListener('change', () => { localStorage.setItem('duel-quality', $('quality').value); studio.set(Number($('quality').value)); });
 $('centre').addEventListener('click', resetView);
-document.addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'SELECT' && '1234'.includes(e.key)) order(Number(e.key) - 1); });
+document.addEventListener('keydown', (e) => { if (!e.ctrlKey && !e.metaKey && !e.altKey && e.target.tagName !== 'SELECT' && !$('pick').open && '1234'.includes(e.key)) order(Number(e.key) - 1); });
+
+/** The robots chosen can't be had: the duel there was goes on. */
+function failed(error) {
+  console.error(error);
+  busy = false;
+  say({ text: `${error.message}. Is the connection there?` });
+  if (bout && bout.winner === null) next();
+}
 
 main().catch((error) => {
   console.error(error);
